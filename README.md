@@ -43,8 +43,8 @@ You need your Mac with Xcode, your iPad Pro and the piano. Clone this repository
 
 | Part | Status |
 |---|---|
-| Core logic, all bundled songs and lessons | **82 automated tests pass** on Linux and on macOS. Every bundled song passes when played perfectly and reads back from its notation file unchanged. Every lesson question has a valid answer. Scale and chord spellings in all keys match a hand-made table. |
-| iPad app | **Compiles** for the iPad simulator in the cloud build, and launches. Every main screen has been checked in simulator screenshots. |
+| Core logic, all bundled songs and lessons | **85 automated tests pass** on Linux and on macOS. Every bundled song passes when played perfectly and reads back from its notation file unchanged. Every lesson question has a valid answer. Scale and chord spellings in all keys match a hand-made table. |
+| iPad app | **Compiles** for the iPad simulator in the cloud build, and launches. Every main screen has been checked in simulator screenshots. A simulated piano plays scripted runs through the same path real MIDI uses: a clean wait-mode run, a disconnect, a disconnect then reconnect, and an in-time run with a wrong note. Each result is checked by screenshot. |
 | Sheet-music drawing and note highlighting | Every note the app grades is found in the drawn score, for all 11 songs (browser test). |
 | Your Roland FRP-1 and iPad | **Not tested.** The simulator has no Bluetooth or MIDI. Bluetooth MIDI support comes from retailer listings. Things to try first: pairing, demonstrations through the piano's speakers, the pedal, and the timing correction (Settings → Timing → Measure it). |
 | Lesson content and song arrangements | Drafts. **No piano teacher has reviewed them.** Facts and answers are machine-checked, and technique advice is kept to widely agreed basics. Some songs were written out from memory, and each song's page says so. Compare them with a printed edition. |
@@ -78,7 +78,7 @@ Piano-App/
     Sources/TheoryKit           scales, chords, keys, intervals, exercise generators and checkers
     Sources/Curriculum          skills, lessons, songs, saved progress; Content/ holds the JSON
     Sources/pianotool           command-line helper: rank, check a file, grade a recording
-    Tests/                      82 tests
+    Tests/                      85 tests
   tools/build_songs.py          edit songs here, then run it to regenerate the song files
   tools/build_lessons.py        edit lessons here, then run it to regenerate the lesson files
   tools/notation-test/          browser test for the sheet-music page

@@ -87,6 +87,17 @@ public enum TechniqueMetrics {
         return nil
     }
 
+    /// In wait mode the music stops for you, so timing evenness only means something when you did not stop:
+    /// no disconnect, and no gap between notes longer than three times the usual gap.
+    static func flowedWithoutStopping(_ onsets: [Int64], events: [PerformanceEvent]) -> Bool {
+        if events.contains(where: { $0.type == .disconnect }) { return false }
+        let sorted = onsets.sorted()
+        let gaps = zip(sorted, sorted.dropFirst()).map { $1 - $0 }.filter { $0 > 30_000 }   // ignore notes of one chord
+        guard gaps.count >= 3 else { return false }
+        let median = gaps.sorted()[gaps.count / 2]
+        return gaps.allSatisfy { $0 <= median * 3 }
+    }
+
     /// Measures a graded attempt. Only notes that were matched to the score are used.
     public static func measure(timeline: PassageTimeline, report: AttemptReport, events: [PerformanceEvent]) -> TechniqueReport {
         let attackById = Dictionary(uniqueKeysWithValues: timeline.attacks.map { ($0.id, $0) })
@@ -112,7 +123,7 @@ public enum TechniqueMetrics {
         var errorsMs: [Double] = []
         if report.mode == .rhythm {
             errorsMs = played.map { Double($0.on.timeUs - $0.attack.timeUs) / 1000 }
-        } else if let first = played.first, let last = played.last, last.attack.timeUs > first.attack.timeUs {
+        } else if let first = played.first, let last = played.last, last.attack.timeUs > first.attack.timeUs, flowedWithoutStopping(played.map { $0.on.timeUs }, events: events) {
             // Wait mode has no fixed beat: compare against the learner's own average speed.
             let scale = Double(last.on.timeUs - first.on.timeUs) / Double(last.attack.timeUs - first.attack.timeUs)
             errorsMs = played.map {

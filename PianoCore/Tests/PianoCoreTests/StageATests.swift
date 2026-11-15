@@ -344,3 +344,40 @@ final class MixTests: XCTestCase {
         XCTAssertNil(LearningPath.generate(score: short).first { $0.kind == .mix }, "one phrase has nothing to mix")
     }
 }
+
+final class WaitModeEvennessTests: XCTestCase {
+    func run(_ times: [Int64], disconnect: Bool = false) throws -> TechniqueReport {
+        let s = try tiny("C4:q D4 E4 F4 | G4 A4 B4 C5")
+        let t = s.timeline(passage: s.wholePassage)
+        var w = WaitModeSession(timeline: t, hand: .right)
+        var events: [PerformanceEvent] = []
+        for (i, a) in t.attacks(for: .right).enumerated() {
+            if disconnect && i == 4 {
+                events.append(PerformanceEvent(seq: Int64(events.count + 1), type: .disconnect, timeUs: times[i] - 10))
+                events.append(PerformanceEvent(seq: Int64(events.count + 1), type: .reconnect, timeUs: times[i] - 5))
+            }
+            events.append(PerformanceEvent(seq: Int64(events.count + 1), type: .noteOn, pitch: a.midi, velocity: 70, timeUs: times[i]))
+        }
+        for e in events { _ = w.handle(e) }
+        XCTAssertEqual(w.report().result, .pass)
+        return TechniqueMetrics.measure(timeline: t, report: w.report(), events: events)
+    }
+
+    func testFluentWaitModeRunIsMeasured() throws {
+        let m = try run((0..<8).map { Int64($0) * 400_000 + ($0 % 2 == 0 ? 15_000 : 0) })
+        XCTAssertNotNil(m.timingSpreadMs)
+    }
+
+    func testAPauseToThinkIsNotCalledUneven() throws {
+        var times = (0..<8).map { Int64($0) * 400_000 }
+        for i in 5..<8 { times[i] += 3_000_000 }   // stopped for three seconds before the sixth note
+        let m = try run(times)
+        XCTAssertNil(m.timingSpreadMs)
+        XCTAssertNil(TechniqueMetrics.cue(for: m).flatMap { $0.kind == .evenPulse ? $0 : nil })
+    }
+
+    func testADisconnectIsNotCalledUneven() throws {
+        let m = try run((0..<8).map { Int64($0) * 400_000 }, disconnect: true)
+        XCTAssertNil(m.timingSpreadMs)
+    }
+}
