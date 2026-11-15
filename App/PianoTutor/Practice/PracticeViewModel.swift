@@ -34,6 +34,8 @@ final class PracticeViewModel: ObservableObject {
     @Published private(set) var pedalUnused = false
     /// A note about the next-day review, after a full-speed run of the whole piece.
     @Published private(set) var reviewNote: String?
+    /// One thing to listen for next time, after a clean run.
+    @Published private(set) var cue: MusicalCue?
 
     private var timeline: PassageTimeline?
     private var wait: WaitModeSession?
@@ -198,7 +200,7 @@ final class PracticeViewModel: ObservableObject {
         stop()
         notation.clearMarks()
         events = []; seq = 0; litAttacks = []; wrongHeld = []; correctHeld = []
-        report = nil; suggestion = nil; technique = nil; pedalReport = nil; pedalUnused = false; reviewNote = nil
+        report = nil; suggestion = nil; technique = nil; pedalReport = nil; pedalUnused = false; reviewNote = nil; cue = nil
         attemptBegan = Date()
         if mode == .wait { startWait() } else { startRhythm() }
     }
@@ -310,12 +312,13 @@ final class PracticeViewModel: ObservableObject {
             if let group = groupBefore {
                 notation.mark(group.attacks.filter { $0.midi == pitch }.map { $0.matchKey }, state: "correct")
             }
-            if complete { feedback = session.isFinished ? "" : "Good." }
+            if complete { feedback = (session.isFinished || !app.progress.settings.helpLevel.describesEachSlip) ? "" : "Good." }
             updateWaitCursor()
             if session.isFinished { finishWait() }
         case .wrong(_, let octave):
             wrongHeld.insert(pitch)
             let wanted = session.remainingPitches.sorted().map { MIDINote.name($0) }.joined(separator: ", ")
+            if !app.progress.settings.helpLevel.describesEachSlip { feedback = ""; break }
             if octave { feedback = "Right note, wrong octave. Look for the blue key." }
             else if session.needsHint { feedback = "Not \(MIDINote.name(pitch)). The note\(session.remainingPitches.count == 1 ? " is" : "s are") \(wanted)." }
             else { feedback = "Not \(MIDINote.name(pitch)). Find the blue key." }
@@ -410,6 +413,7 @@ final class PracticeViewModel: ObservableObject {
         report = result
         let measured = TechniqueMetrics.measure(timeline: t, report: result, events: events)
         technique = measured
+        cue = result.result == .pass ? TechniqueMetrics.cue(for: measured, melodyInRightHand: hand == .both) : nil
         if !song.chordChanges.isEmpty && result.result != .inconclusive {
             if TechniqueMetrics.usedPedal(events) {
                 let changes = TechniqueMetrics.pedalChanges(timeline: t, report: result, events: events, changes: song.chordChanges)

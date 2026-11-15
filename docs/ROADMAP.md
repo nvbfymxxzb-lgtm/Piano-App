@@ -54,6 +54,8 @@ These are the continuation plan's Phase 1, plus what the piano session will need
 
 ### Stage B: the piano session (🎹, when you're at the Mac)
 
+**Ready for you:** the printable checklist is `docs/PIANO-SESSION.md`. `setup.sh` now asks for the bundle identifier itself.
+
 This is the continuation plan's Phase 0, run on the Stage A build. Follow its seven tests in order (pairing ×10, all 88 keys and the pedal, five latency calibrations, grading at 60% tempo, rolled against broken chords, demonstration through the piano, disconnect mid-attempt). At the end, use **Export diagnostics** (A7) and send me the file.
 
 From that file, I tune the timing windows offline by re-grading your recordings, and send back a build with your piano's numbers. The README then gets the measured figures.
@@ -64,7 +66,7 @@ From that file, I tune the timing windows offline by re-grading your recordings,
 
 The continuation plan's Phase 2. To make it quick:
 
-1. ☁️ I make a **proof sheet** per song: the app's version, printed as sheet music, measure numbers on, so you can lay it beside an IMSLP edition.
+1. ☁️ **Done:** `docs/song-proof-sheets.pdf` (regenerate with `tools/proof-sheets/make.js`). A **proof sheet** per song: the app's version, printed as sheet music, measure numbers on, so you can lay it beside an IMSLP edition.
 2. 📖 You (or a teacher in one session) mark differences on the sheet.
 3. ☁️ I apply the corrections, record the edition used, and change the song's status from `draft` to `crossChecked`.
 
@@ -77,6 +79,8 @@ The continuation plan's Phase 3, unchanged: learn one level 1–2 piece you can'
 **Done when:** one piece learned end to end, the friction log written, and the top issues fixed and re-tested.
 
 ### Stage E: features the research points to (☁️, gated by D)
+
+**Built early, November 15, 2026** (you asked to take the project as far as possible): E1 (help level you choose), E3 (one musical cue per clean run, worded as the sound to aim for) and a first version of E5 (today's focus: the two measures that caught you most often in recent runs). They are first tries to judge in Stage D, not proven improvements. E2, E4, E6 and E7 are still to come.
 
 Ranked by how cheap they are and how directly the research supports them. Each one is a hypothesis to try in your own practice, not a proven improvement.
 

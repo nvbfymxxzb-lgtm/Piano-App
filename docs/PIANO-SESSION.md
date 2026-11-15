@@ -1,0 +1,101 @@
+# Piano session checklist (Stage B)
+
+Print this or keep it open beside the piano. It takes about an hour. You need the Mac, the iPad Pro, the Roland FRP-1, and, if you have one, a USB-B to USB-C cable for test 3.
+
+Write your results in the blanks. At the end you send back **one file**, and the grading gets tuned to your piano from it.
+
+## 0. Install the app (about 15 minutes, once)
+
+1. On the Mac, open Terminal, go to the Piano-App folder and run `./setup.sh`. It asks for a bundle identifier the first time: type something like `com.yourname.pianotutor`.
+2. In Xcode: select the **PianoTutor** target, then **Signing & Capabilities**, and choose your Apple ID as the **Team**.
+3. Plug in the iPad, choose it at the top of the Xcode window, and press **Run** (⌘R).
+4. The first time, the iPad asks you to trust the developer: open **Settings → General → VPN & Device Management** on the iPad.
+
+☐ The app opens on the iPad.
+
+## 1. Pairing (Bluetooth)
+
+1. Turn on the piano. **Close Roland's Piano Partner app** if it is open, because only one app can be connected at a time.
+2. In Piano Tutor, open **Settings → Connection → Pair Bluetooth MIDI**, choose the piano, and wait for "Connected".
+3. Repeat ten times. Each time, turn the piano off and on, or walk out of range and back, then reconnect.
+
+| | Result |
+|---|---|
+| Successful connections out of 10 | ____ / 10 |
+| Typical time to reconnect | ____ seconds |
+| Did the piano need a Bluetooth mode setting? | ☐ No ☐ Yes: ______ |
+
+## 2. Every key and the pedal
+
+On the same **Connection** screen, press all 88 keys from bottom to top, then press and release the pedal a few times.
+
+| | Result |
+|---|---|
+| Every key lit up on the screen | ☐ Yes ☐ No, these didn't: ______ |
+| Pedal shows Down, then Up | ☐ Yes ☐ No |
+| Pedal values (written next to "Pedal") | Up: ____ Down: ____ |
+| "Play a test note through the piano" made a sound from the piano | ☐ Yes ☐ No, it came from the iPad |
+
+## 3. Timing (latency)
+
+1. **Settings → Timing → Measure it.** Press any key exactly with each click, by ear rather than by eye. Do this **five times** and write down each result.
+2. If you have the USB cable, connect it, turn Bluetooth off on the iPad, and measure five more times.
+
+| | Run 1 | Run 2 | Run 3 | Run 4 | Run 5 |
+|---|---|---|---|---|---|
+| Bluetooth (ms) | | | | | |
+| USB cable (ms) | | | | | |
+
+If the five Bluetooth numbers are close together (within about 20 ms), one fixed correction works. If they are spread widely, Bluetooth is jittery, and the cable may be better for "In time" practice.
+
+Leave the timing correction set from your last Bluetooth run.
+
+## 4. Is the grading fair?
+
+1. Open **Songs → When the Saints Go Marching In → Phrase 1: in time, slowly** (60% speed).
+2. Play it as well as you can, exactly with the clicks.
+
+| | Result |
+|---|---|
+| You felt on time, and the app agreed | ☐ |
+| You felt on time, but the app said **late** | ☐ |
+| You felt on time, but the app said **early** | ☐ |
+| A note you played right was marked wrong | ☐ Which measure? ____ |
+
+## 5. Chords
+
+In **Wait for me** mode, with **Strict chords** on in Settings, open any song with left-hand chords (for example Ode to Joy, Phrase 1: left hand). Then:
+
+1. Play each chord as one crisp chord.
+2. Play each chord slightly rolled, as a relaxed hand often does.
+3. Play each chord very slowly, one note at a time.
+
+| | Accepted? |
+|---|---|
+| Crisp chords | ☐ Yes ☐ No |
+| Slightly rolled | ☐ Yes ☐ No |
+| One note at a time | ☐ Yes ☐ No |
+
+The aim is that crisp and slightly rolled chords pass and note-by-note does not. Write down what happened; the tolerance gets adjusted from your recordings.
+
+## 6. Demonstration through the piano
+
+On any song, press **Listen**.
+
+☐ The piano played it with its own sound   ☐ The iPad played it   ☐ Nothing played
+
+## 7. Disconnecting in the middle
+
+1. Start **Wait for me** on any phrase and play a few notes.
+2. Turn the piano off. The app should say practice is **paused**.
+3. Turn the piano back on and reconnect. You should carry on from the same notes, and the result should not count missed notes for the gap.
+
+☐ Paused when disconnected   ☐ Carried on after reconnecting   ☐ Nothing was marked wrong for the gap
+
+## 8. Send the results back
+
+1. **Settings → Export diagnostics**, then save the file to Files (or AirDrop it to the Mac).
+2. Upload it to the Piano-App repository on GitHub, in a folder called `diagnostics/`, or attach it in the chat.
+3. Include this sheet's answers. A photo of the filled-in page is fine.
+
+From those, the next build uses timing windows fitted to your piano, and the README records the measured figures.

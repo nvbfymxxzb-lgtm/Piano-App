@@ -172,6 +172,23 @@ struct SongDetailView: View {
                     }
                 }
             }
+            if let focus = progress.focusWindow(measureCount: song.score.measures.count) {
+                let a = song.score.measures[focus.lowerBound].number, b = song.score.measures[focus.upperBound].number
+                Section {
+                    NavigationLink {
+                        PracticeView(app: app, song: song, step: LearningStep(
+                            id: "focus", kind: .trouble, title: "Today's focus: measures \(a)–\(b)",
+                            detail: "Play measures \(a)–\(b) slowly in time until you get two clean runs in a row.",
+                            firstMeasure: focus.lowerBound, lastMeasure: focus.upperBound, hand: .both, mode: .rhythm, tempoPercent: 70))
+                    } label: {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Label("Measures \(a)–\(b)", systemImage: "scope").font(.headline)
+                            Text("These measures have caught you most often in your recent runs. A few slow, clean repetitions here will do more than playing the whole piece again.")
+                                .font(.subheadline).foregroundStyle(.secondary)
+                        }
+                    }
+                } header: { Text("Today's focus") }
+            }
             Section {
                 ForEach(song.steps) { step in
                     NavigationLink {

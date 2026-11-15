@@ -4,6 +4,12 @@ import MusicModel
 /// One step on the way to learning a song.
 public struct LearningStep: Codable, Hashable, Identifiable, Sendable {
     public enum Kind: String, Codable, Sendable { case listen, phrase, join, trouble, wholeSlow, wholeFull, perform }
+
+    public init(id: String, kind: Kind, title: String, detail: String, firstMeasure: Int, lastMeasure: Int,
+                hand: HandSelection, mode: PracticeMode, tempoPercent: Int) {
+        self.id = id; self.kind = kind; self.title = title; self.detail = detail; self.firstMeasure = firstMeasure
+        self.lastMeasure = lastMeasure; self.hand = hand; self.mode = mode; self.tempoPercent = tempoPercent
+    }
     public var id: String
     public var kind: Kind
     public var title: String
@@ -186,12 +192,16 @@ public struct SongProgress: Codable, Hashable, Sendable {
     /// Spaced review of the whole piece once it has been played at full speed. 0 means not yet scheduled.
     public var reviewBox: Int = 0
     public var nextReview: Date?
+    /// The worst measures (up to three, measure indexes) of each recent graded attempt, oldest first.
+    public var troubleHistory: [[Int]] = []
+
+    public static let troubleHistoryLength = 10
 
     public init(songId: String) { self.songId = songId }
 
     enum CodingKeys: String, CodingKey {
         case songId, completedSteps, bestFullTempoPercent, lastPracticed, attempts, userRating
-        case gradedRuns, cleanRuns, recentErrors, reviewBox, nextReview
+        case gradedRuns, cleanRuns, recentErrors, reviewBox, nextReview, troubleHistory
     }
 
     /// Reads progress saved by any earlier version of the app; fields it did not have start at their defaults.
@@ -208,6 +218,7 @@ public struct SongProgress: Codable, Hashable, Sendable {
         recentErrors = try c.decodeIfPresent([Int].self, forKey: .recentErrors) ?? []
         reviewBox = try c.decodeIfPresent(Int.self, forKey: .reviewBox) ?? 0
         nextReview = try c.decodeIfPresent(Date.self, forKey: .nextReview)
+        troubleHistory = try c.decodeIfPresent([[Int]].self, forKey: .troubleHistory) ?? []
     }
 
     /// Counts an attempt. Attempts that could not be graded change nothing but the attempt count.
@@ -219,6 +230,33 @@ public struct SongProgress: Codable, Hashable, Sendable {
         if report.result == .pass { cleanRuns += 1 }
         recentErrors.append(report.missedCount + report.wrongCount + report.extraCount)
         if recentErrors.count > SongProgress.errorHistoryLength { recentErrors.removeFirst(recentErrors.count - SongProgress.errorHistoryLength) }
+        troubleHistory.append(Array(report.troubleMeasures.prefix(3)))
+        if troubleHistory.count > SongProgress.troubleHistoryLength { troubleHistory.removeFirst(troubleHistory.count - SongProgress.troubleHistoryLength) }
+    }
+
+    /// Two neighbouring measures that have caused the most trouble lately, with recent attempts counting more.
+    /// Nil until a spot has caught the learner in at least two different attempts.
+    public func focusWindow(measureCount: Int) -> ClosedRange<Int>? {
+        guard measureCount > 0 else { return nil }
+        var weight = [Double](repeating: 0, count: measureCount)
+        var attempts = [Set<Int>](repeating: [], count: measureCount)
+        for (age, measures) in troubleHistory.reversed().enumerated() {
+            let recency = 1.0 / Double(age + 1).squareRoot()
+            for (rank, m) in measures.enumerated() where m >= 0 && m < measureCount {
+                weight[m] += recency * (rank == 0 ? 1.0 : 0.6)
+                attempts[m].insert(age)
+            }
+        }
+        var best: (score: Double, start: Int)? = nil
+        for start in 0..<measureCount {
+            let end = min(start + 1, measureCount - 1)
+            let score = weight[start] + (end != start ? weight[end] : 0)
+            let seen = attempts[start].union(end != start ? attempts[end] : [])
+            guard seen.count >= 2, score > 0 else { continue }
+            if best == nil || score > best!.score + 1e-9 { best = (score, start) }
+        }
+        guard let start = best?.start else { return nil }
+        return start...min(start + 1, measureCount - 1)
     }
 
     /// Share of graded attempts that passed, or nil before any.

@@ -97,6 +97,14 @@ final class PublicAPITests: XCTestCase {
         _ = (ProgressStore.ImportError.notProgressFile as ProgressStore.ImportError).description
         _ = PerformanceEvent(seq: 1, type: .reconnect, timeUs: 0)
 
+        // Stage E additions used by the app.
+        _ = HelpLevel.allCases.map { ($0.title, $0.explanation, $0.hintAfterWrongNotes, $0.describesEachSlip) }
+        progress.settings.helpLevel = .little
+        tolerances.hintAfterWrongNotes = progress.settings.helpLevel.hintAfterWrongNotes
+        _ = TechniqueMetrics.cue(for: technique, melodyInRightHand: true)?.message
+        _ = sp2.focusWindow(measureCount: song.score.measures.count)
+        _ = LearningStep(id: "focus", kind: .trouble, title: "t", detail: "d", firstMeasure: 0, lastMeasure: 1, hand: .both, mode: .rhythm, tempoPercent: 70)
+
         let block = try XCTUnwrap(lesson.blocks.first)
         _ = (block.text, block.keys, block.labels, block.scaleTonic, block.scaleType, block.hand, block.chords, block.chordLabels, block.exercise, block.generator, block.songId, block.items)
         _ = (lesson.title, lesson.summary, lesson.minutes, lesson.skillIds, lesson.sources, lesson.id)

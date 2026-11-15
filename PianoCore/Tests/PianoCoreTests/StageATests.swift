@@ -205,3 +205,71 @@ final class StageATests: XCTestCase {
         }
     }
 }
+
+/// Research-based additions from Stage E: help level, one musical cue, today's focus.
+final class StageETests: XCTestCase {
+    func testHelpLevelControlsWhenHintsAppear() throws {
+        let s = try tiny("C4:w")
+        let t = s.timeline(passage: s.wholePassage)
+        for (level, wrongBeforeHint) in [(HelpLevel.lots, 1), (.some, 3)] {
+            var tol = Tolerances(); tol.hintAfterWrongNotes = level.hintAfterWrongNotes
+            var w = WaitModeSession(timeline: t, hand: .right, tolerances: tol)
+            for i in 0..<wrongBeforeHint { XCTAssertFalse(w.needsHint, "\(level)"); _ = w.handle(.noteOn(61, at: Int64(i), seq: Int64(i))) }
+            XCTAssertTrue(w.needsHint, "\(level)")
+        }
+        var tol = Tolerances(); tol.hintAfterWrongNotes = HelpLevel.little.hintAfterWrongNotes
+        var w = WaitModeSession(timeline: t, hand: .right, tolerances: tol)
+        for i in 0..<50 { _ = w.handle(.noteOn(61, at: Int64(i), seq: Int64(i))) }
+        XCTAssertFalse(w.needsHint, "little help never shows note names")
+        XCTAssertFalse(w.report().assisted)
+    }
+
+    func testOldSettingsDefaultToSomeHelp() throws {
+        let json = #"{"strictChords":true,"calibrationOffsetMs":0,"demoThroughPiano":true,"metronomeOn":true,"showNoteNames":false,"accompanyOtherHand":true,"keyTouchNote":""}"#
+        XCTAssertEqual(try JSONDecoder().decode(AppSettings.self, from: Data(json.utf8)).helpLevel, .some)
+        let unknown = #"{"helpLevel":"maximum"}"#
+        XCTAssertEqual(try JSONDecoder().decode(AppSettings.self, from: Data(unknown.utf8)).helpLevel, .some, "an unknown value falls back rather than failing")
+    }
+
+    func testOneCueAtATime() {
+        var t = TechniqueReport(outliers: [])
+        XCTAssertNil(TechniqueMetrics.cue(for: t))
+        t.legatoShare = 0.4
+        XCTAssertEqual(TechniqueMetrics.cue(for: t)?.kind, .joinNotes)
+        t.handBalance = -10
+        XCTAssertEqual(TechniqueMetrics.cue(for: t)?.kind, .melodyOnTop)
+        XCTAssertEqual(TechniqueMetrics.cue(for: t, melodyInRightHand: false)?.kind, .joinNotes)
+        t.handSyncMs = 60
+        XCTAssertEqual(TechniqueMetrics.cue(for: t)?.kind, .handsTogether)
+        t.timingSpreadMs = 70
+        XCTAssertEqual(TechniqueMetrics.cue(for: t)?.kind, .evenPulse, "the most basic problem comes first")
+        for kind in [TechniqueMetrics.cue(for: t)!] {
+            for bodyWord in ["wrist", "finger", "arm", "shoulder", "relax"] { XCTAssertFalse(kind.message.lowercased().contains(bodyWord)) }
+        }
+    }
+
+    func report(trouble: [Int], result: AttemptResult = .fail) -> AttemptReport {
+        AttemptReport(mode: .rhythm, evaluations: [], scoredCount: 10, matchedCount: 8, missedCount: 2, extraCount: 0, wrongCount: 0,
+                      onTimeCount: 8, excludedCount: 0, assisted: false, result: result, troubleMeasures: trouble, meanOnsetErrorUs: nil)
+    }
+
+    func testFocusFindsTheRecurringTroubleSpot() {
+        var p = SongProgress(songId: "x")
+        XCTAssertNil(p.focusWindow(measureCount: 16))
+        p.record(report(trouble: [5]))
+        XCTAssertNil(p.focusWindow(measureCount: 16), "one bad run is not a pattern")
+        p.record(report(trouble: [6, 2]))
+        p.record(report(trouble: [5, 6]))
+        p.record(report(trouble: [], result: .pass))
+        XCTAssertEqual(p.focusWindow(measureCount: 16), 5...6)
+        // A new spot that keeps failing takes over.
+        for _ in 0..<4 { p.record(report(trouble: [11, 12])) }
+        XCTAssertEqual(p.focusWindow(measureCount: 16), 11...12)
+        XCTAssertEqual(p.focusWindow(measureCount: 12), 10...11, "measures beyond the piece are ignored")
+        p.record(report(trouble: [0], result: .inconclusive))
+        XCTAssertEqual(p.troubleHistory.count, 8, "ungraded runs add nothing")
+        for _ in 0..<20 { p.record(report(trouble: [])) }
+        XCTAssertEqual(p.troubleHistory.count, SongProgress.troubleHistoryLength)
+        XCTAssertNil(p.focusWindow(measureCount: 16), "old trouble ages out once the runs are clean")
+    }
+}

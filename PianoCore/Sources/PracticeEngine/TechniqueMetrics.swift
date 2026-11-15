@@ -28,6 +28,13 @@ public struct TechniqueReport: Codable, Hashable, Sendable {
     }
 }
 
+/// A single suggestion about the sound of the last run, worded as the musical result to aim for.
+public struct MusicalCue: Codable, Hashable, Sendable {
+    public enum Kind: String, Codable, Sendable { case evenPulse, melodyOnTop, joinNotes, handsTogether }
+    public var kind: Kind
+    public var message: String
+}
+
 public struct PedalReport: Codable, Hashable, Sendable {
     public var cleanChanges: Int
     public var blurredChanges: Int
@@ -52,6 +59,24 @@ public enum TechniqueMetrics {
         guard v.count > 1 else { return 0 }
         let m = mean(v)
         return (v.map { ($0 - m) * ($0 - m) }.reduce(0, +) / Double(v.count)).squareRoot()
+    }
+
+    /// Picks at most one thing to listen for next time, from a clean run's measurements.
+    /// The wording describes the sound, not the body; thresholds are starting points to tune on a real piano.
+    public static func cue(for t: TechniqueReport, melodyInRightHand: Bool = true) -> MusicalCue? {
+        if let spread = t.timingSpreadMs, spread > 45 {
+            return MusicalCue(kind: .evenPulse, message: "Aim for a steady pulse, like a clock ticking underneath the music. Some notes rushed and some dragged.")
+        }
+        if let sync = t.handSyncMs, sync > 40 {
+            return MusicalCue(kind: .handsTogether, message: "Let the two hands land as one sound, so each chord and its bass note ring together.")
+        }
+        if melodyInRightHand, let balance = t.handBalance, balance < -3 {
+            return MusicalCue(kind: .melodyOnTop, message: "Let the melody sing over the accompaniment, as if the left hand were a quiet band behind a singer.")
+        }
+        if let share = t.legatoShare, share < 0.6 {
+            return MusicalCue(kind: .joinNotes, message: "Let each note flow into the next, the way a singer joins words in a phrase.")
+        }
+        return nil
     }
 
     /// Measures a graded attempt. Only notes that were matched to the score are used.

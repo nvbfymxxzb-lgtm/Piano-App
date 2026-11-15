@@ -125,12 +125,27 @@ struct PracticeView: View {
     }
 
     private var loopButton: some View {
-        Button { showLoop = true } label: {
-            Label("Loop", systemImage: "repeat").frame(minHeight: 44)
+        HStack(spacing: 10) {
+            Menu {
+                Picker("Help while finding notes", selection: $app.progress.settings.helpLevel) {
+                    ForEach(HelpLevel.allCases, id: \.self) { level in
+                        Text(level.title).tag(level)
+                    }
+                }
+                Text(app.progress.settings.helpLevel.explanation)
+            } label: {
+                Label(app.progress.settings.helpLevel.title, systemImage: "lifepreserver").frame(minHeight: 44)
+            }
+            .buttonStyle(.bordered)
+            .disabled(model.isRunning)
+
+            Button { showLoop = true } label: {
+                Label("Loop", systemImage: "repeat").frame(minHeight: 44)
+            }
+            .buttonStyle(.bordered)
+            .disabled(model.isBusy)
+            .popover(isPresented: $showLoop) { loopEditor }
         }
-        .buttonStyle(.bordered)
-        .disabled(model.isBusy)
-        .popover(isPresented: $showLoop) { loopEditor }
     }
 
     private var loopEditor: some View {
@@ -230,6 +245,9 @@ struct SummaryView: View {
                     }
                     if let t = model.technique, report.result != .inconclusive, t.timingSpreadMs != nil {
                         Section {
+                            if let cue = model.cue {
+                                Label(cue.message, systemImage: "music.note").font(.body.weight(.medium)).padding(.vertical, 4)
+                            }
                             if let v = t.timingSpreadMs { row("Evenness of timing", String(format: "%.0f ms spread", v), hint: "Lower is more even.") }
                             if let v = t.velocitySpread { row("Evenness of loudness", String(format: "%.0f", v), hint: "Lower is more even. Use it only when you meant to play at one level.") }
                             if let share = t.legatoShare, let overlap = t.legatoOverlapMs {

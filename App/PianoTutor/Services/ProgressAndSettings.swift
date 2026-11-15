@@ -117,6 +117,10 @@ struct SettingsView: View {
                 Toggle("Strict chords (notes together)", isOn: $app.progress.settings.strictChords)
                 Toggle("Metronome in time mode", isOn: $app.progress.settings.metronomeOn)
                 Toggle("Play the other hand when practising one hand", isOn: $app.progress.settings.accompanyOtherHand)
+                Picker("Help while finding notes", selection: $app.progress.settings.helpLevel) {
+                    ForEach(HelpLevel.allCases, id: \.self) { Text($0.title).tag($0) }
+                }
+                Text(app.progress.settings.helpLevel.explanation).font(.footnote).foregroundStyle(.secondary)
                 Toggle("Always show note names on the keyboard", isOn: $app.progress.settings.showNoteNames)
                 Toggle("Play demonstrations on the piano", isOn: $app.progress.settings.demoThroughPiano)
             }

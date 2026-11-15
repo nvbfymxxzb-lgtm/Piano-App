@@ -57,20 +57,21 @@ jobs:
         run: |
           set -x
           APP=$(find build/Build/Products -name "PianoTutor.app" -maxdepth 3 | head -1)
+          BUNDLE_ID=$(awk '/PRODUCT_BUNDLE_IDENTIFIER:/ {print $2}' project.yml)
           DEVICE=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for r in sorted(d, reverse=True) if 'iOS' in r for x in d[r] if 'iPad Pro' in x['name'] or 'iPad Air' in x['name']))")
           xcrun simctl boot "$DEVICE"
           xcrun simctl bootstatus "$DEVICE" -b
           xcrun simctl install "$DEVICE" "$APP"
           mkdir -p screenshots
           shoot() {
-            xcrun simctl terminate "$DEVICE" com.yourname.pianotutor || true
-            xcrun simctl launch "$DEVICE" com.yourname.pianotutor -uiScreen "$2" $3
+            xcrun simctl terminate "$DEVICE" "$BUNDLE_ID" || true
+            xcrun simctl launch "$DEVICE" "$BUNDLE_ID" -uiScreen "$2" $3
             sleep 9
             xcrun simctl io "$DEVICE" screenshot "screenshots/$1.png"
           }
           shoot 01-welcome welcome
           shoot 02-songs songs -uiSampleProgress
-          shoot 03-song-detail song:minuet-in-g
+          shoot 03-song-detail song:ode-to-joy -uiSampleProgress
           shoot 04-practice practice:minuet-in-g -uiLandscape
           shoot 05-theory theory
           shoot 06-lesson-chords lesson:p3.2

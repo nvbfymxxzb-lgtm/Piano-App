@@ -236,6 +236,7 @@ final class AppModel: ObservableObject {
         var t = Tolerances()
         t.strictChords = progress.settings.strictChords
         t.calibrationOffsetUs = Int64(progress.settings.calibrationOffsetMs) * 1000
+        t.hintAfterWrongNotes = progress.settings.helpLevel.hintAfterWrongNotes
         return t
     }
 }

@@ -148,6 +148,39 @@ public struct LessonProgress: Codable, Hashable, Sendable {
     public init() {}
 }
 
+/// How much the app helps while you find the notes in wait mode.
+/// Research on motor learning suggests constant correction helps at first but can become a crutch,
+/// and that learners who choose their own level of help often learn better. So it is the learner's choice.
+public enum HelpLevel: String, Codable, Sendable, CaseIterable {
+    case lots      // note names after the first wrong note, a message for every slip
+    case some      // note names after three wrong notes (the original behaviour)
+    case little    // no note names, no message per slip: the keyboard marks and the summary at the end
+
+    public var title: String {
+        switch self {
+        case .lots: return "Lots of help"
+        case .some: return "Some help"
+        case .little: return "Little help"
+        }
+    }
+    public var explanation: String {
+        switch self {
+        case .lots: return "Note names appear after the first wrong note, with a message for each slip. Good for a new piece."
+        case .some: return "Note names appear after three wrong notes on the same chord."
+        case .little: return "No note names and no message per slip: work it out, and read the summary at the end. Good once the notes are mostly known."
+        }
+    }
+    /// Wrong notes on one chord before note names are shown. Never, for little help.
+    public var hintAfterWrongNotes: Int {
+        switch self {
+        case .lots: return 1
+        case .some: return 3
+        case .little: return Int.max
+        }
+    }
+    public var describesEachSlip: Bool { self != .little }
+}
+
 public struct AppSettings: Codable, Hashable, Sendable {
     public var strictChords = true
     public var calibrationOffsetMs = 0
@@ -156,10 +189,11 @@ public struct AppSettings: Codable, Hashable, Sendable {
     public var showNoteNames = false
     public var accompanyOtherHand = true
     public var keyTouchNote = ""
+    public var helpLevel: HelpLevel = .some
     public init() {}
 
     enum CodingKeys: String, CodingKey {
-        case strictChords, calibrationOffsetMs, demoThroughPiano, metronomeOn, showNoteNames, accompanyOtherHand, keyTouchNote
+        case strictChords, calibrationOffsetMs, demoThroughPiano, metronomeOn, showNoteNames, accompanyOtherHand, keyTouchNote, helpLevel
     }
 
     public init(from decoder: Decoder) throws {
@@ -172,6 +206,7 @@ public struct AppSettings: Codable, Hashable, Sendable {
         showNoteNames = try c.decodeIfPresent(Bool.self, forKey: .showNoteNames) ?? d.showNoteNames
         accompanyOtherHand = try c.decodeIfPresent(Bool.self, forKey: .accompanyOtherHand) ?? d.accompanyOtherHand
         keyTouchNote = try c.decodeIfPresent(String.self, forKey: .keyTouchNote) ?? d.keyTouchNote
+        helpLevel = (try? c.decodeIfPresent(HelpLevel.self, forKey: .helpLevel)) ?? d.helpLevel
     }
 }
 

@@ -34,7 +34,7 @@ enum LaunchScreen {
         let past = Date().addingTimeInterval(-86_400 * 2)
         func report(_ result: AttemptResult, errors: Int) -> AttemptReport {
             AttemptReport(mode: .rhythm, evaluations: [], scoredCount: 40, matchedCount: 40 - errors, missedCount: errors, extraCount: 0, wrongCount: 0,
-                          onTimeCount: 36, excludedCount: 0, assisted: false, result: result, troubleMeasures: [], meanOnsetErrorUs: nil)
+                          onTimeCount: 36, excludedCount: 0, assisted: false, result: result, troubleMeasures: errors > 0 ? [9, 10] : [], meanOnsetErrorUs: nil)
         }
         var ode = SongProgress(songId: "ode-to-joy")
         for e in [7, 5, 4, 4, 2, 1] { ode.record(report(.fail, errors: e), now: past) }

@@ -1,0 +1,55 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+  @page { size: Letter; margin: 14mm 12mm; }
+  body { font: 11pt -apple-system, "Helvetica Neue", Arial, sans-serif; color: #111; margin: 0; }
+  .song { page-break-after: always; }
+  .song:last-child { page-break-after: auto; }
+  h1 { font-size: 17pt; margin: 0 0 2px 0; }
+  .meta { color: #444; font-size: 9.5pt; margin-bottom: 6px; }
+  .check { border: 1px solid #999; border-radius: 6px; padding: 6px 10px; font-size: 9.5pt; margin: 6px 0 4px 0; }
+  .check b { display: block; margin-bottom: 2px; }
+  .lines { border-top: 1px solid #bbb; margin-top: 6px; height: 0; }
+  .box { display: inline-block; width: 9px; height: 9px; border: 1px solid #333; margin-right: 5px; vertical-align: -1px; }
+  .cover h1 { font-size: 22pt; margin-top: 30mm; }
+  .cover p { font-size: 11pt; line-height: 1.45; max-width: 160mm; }
+</style></head>
+<body>
+<div id="out"></div>
+<script src="../../App/PianoTutor/Resources/notation/opensheetmusicdisplay.min.js"></script>
+<script>
+async function render(songs, today) {
+  const out = document.getElementById('out');
+  const cover = document.createElement('div');
+  cover.className = 'song cover';
+  cover.innerHTML = `<h1>Piano Tutor: song proof sheets</h1>
+    <p>These are the ${songs.length} bundled songs exactly as the app grades them, printed ${today}.
+    Lay each sheet beside a printed edition (for example a public-domain one from IMSLP) and compare measure by measure:
+    pitches, accidentals, rhythms, ties, and which hand plays what.</p>
+    <p>Mark anything different on the sheet, write the edition you compared with in the box, and send a photo or scan back.
+    The corrections go into <code>tools/build_songs.py</code>, and the song's status changes from <i>draft</i> to <i>checked</i>.</p>
+    <p>Several pieces are simplified arrangements on purpose (for example a shortened Prelude in C). In those, note real
+    wrong notes, not intended simplifications. The note under each title says which applies.</p>`;
+  out.appendChild(cover);
+  for (const s of songs) {
+    const div = document.createElement('div');
+    div.className = 'song';
+    div.innerHTML = `<h1>${s.title}</h1>
+      <div class="meta">${s.composer} · Level ${s.level} · ${s.rights}</div>
+      <div class="check"><b>Checked against</b> Edition: ____________________________________ &nbsp; Checked by: ______________ &nbsp; Date: ________<br>
+      <span class="box"></span>Pitches and accidentals &nbsp; <span class="box"></span>Rhythms and rests &nbsp; <span class="box"></span>Ties &nbsp;
+      <span class="box"></span>Hands (top staff right, bottom staff left) &nbsp; <span class="box"></span>No differences found</div>
+      <div class="score"></div>`;
+    out.appendChild(div);
+    const osmd = new opensheetmusicdisplay.OpenSheetMusicDisplay(div.querySelector('.score'), {
+      backend: 'svg', autoResize: false, drawTitle: false, drawComposer: false, drawPartNames: false,
+      drawMeasureNumbers: true, measureNumberInterval: 1, drawFingerings: true, pageFormat: 'Endless'
+    });
+    await osmd.load(s.xml);
+    osmd.zoom = 0.72;
+    osmd.render();
+  }
+  return songs.length;
+}
+</script>
+</body></html>
