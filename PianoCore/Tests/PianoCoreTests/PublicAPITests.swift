@@ -172,4 +172,19 @@ final class PublicAPITests: XCTestCase {
         _ = reasons
         _ = TraceHeader(songId: song.id, passage: timeline.passage, hand: .both, mode: .rhythm, tempoPercent: 100, intent: intent)
     }
+
+    /// Review T10 placement, as PlacementView and SongsView use it.
+    func testPlacementIsUsable() {
+        let pack = ContentPack.loadBundled()
+        var p = PlacementProfile()
+        p.canDo.insert(PlacementProfile.statements[0].id); p.canDo.remove("x"); p.adjustment = 1; p.savedAt = Date()
+        for area in PlacementArea.allCases { _ = (area.title, p.score(area)) }
+        let statement: PlacementStatement = PlacementProfile.statements[0]
+        _ = (statement.id, statement.area, statement.text, p.baseLevel, p.startLevel, p.weakestArea)
+        let r = p.recommendation(songs: pack.songs, started: { _ in false })
+        switch r.action { case .lesson(let id): _ = id; case .song(let id): _ = id }
+        _ = (r.reason, p.suggestedSong(songs: pack.songs, started: { _ in false }))
+        var progress = AppProgress(); progress.placement = p
+        _ = LearningStep(id: "x", kind: .phrase, title: "", detail: "", firstMeasure: 0, lastMeasure: 1, hand: .both, mode: .wait, tempoPercent: 100)
+    }
 }

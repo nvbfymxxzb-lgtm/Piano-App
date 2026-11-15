@@ -335,10 +335,12 @@ public struct AppProgress: Codable, Hashable, Sendable {
     public var settings = AppSettings()
     public var practiceSeconds: Double = 0
     public var techniqueHistory: [TechniqueSample] = []
+    /// The learner's saved starting point. Nil until they answer the placement questions (review T10).
+    public var placement: PlacementProfile?
 
     public init() {}
 
-    enum CodingKeys: String, CodingKey { case schemaVersion, songs, lessons, skills, settings, practiceSeconds, techniqueHistory }
+    enum CodingKeys: String, CodingKey { case schemaVersion, songs, lessons, skills, settings, practiceSeconds, techniqueHistory, placement }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -349,6 +351,8 @@ public struct AppProgress: Codable, Hashable, Sendable {
         settings = try c.decodeIfPresent(AppSettings.self, forKey: .settings) ?? AppSettings()
         practiceSeconds = try c.decodeIfPresent(Double.self, forKey: .practiceSeconds) ?? 0
         techniqueHistory = try c.decodeIfPresent([TechniqueSample].self, forKey: .techniqueHistory) ?? []
+        // A damaged placement is dropped rather than losing the rest of the progress.
+        placement = (try? c.decodeIfPresent(PlacementProfile.self, forKey: .placement)) ?? nil
     }
 
     /// Totals across every song. Error-free counts only cover runs since that was tracked (see SongProgress).

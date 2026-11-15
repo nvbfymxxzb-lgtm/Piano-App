@@ -1,60 +1,110 @@
 import SwiftUI
 import PianoCore
 
-/// A short self-assessment that suggests where to start in each section.
+/// A short self-assessment that saves a starting point (review T10). Four areas, two statements each.
+/// The result is a suggestion with its reason; it never marks anything as learned, and it can be changed any time.
 struct PlacementView: View {
     @EnvironmentObject private var app: AppModel
     @Environment(\.dismiss) private var dismiss
-    @State private var answers: [Int: Bool] = [:]
+    @State private var profile = PlacementProfile()
+    @State private var loaded = false
+    @State private var checking: SongEntry?
+    @State private var checkResult: String?
 
     init() {}
 
-    struct Question { let text: String; let level: Int; let lesson: String }
-
-    static let questions: [Question] = [
-        Question(text: "I can play a simple melody with block chords in the left hand.", level: 1, lesson: "p3.1"),
-        Question(text: "I can play the C, G and F major scales with the right fingering.", level: 2, lesson: "p2.1"),
-        Question(text: "I know what a chord inversion is and can play one.", level: 2, lesson: "p3.2"),
-        Question(text: "I can name the key signature of G, D and F major.", level: 2, lesson: "m3.2"),
-        Question(text: "I can play a broken-chord pattern in the left hand under a tune.", level: 3, lesson: "p3.4"),
-        Question(text: "I can play a piece where the two hands have different rhythms.", level: 3, lesson: "p4.4"),
-        Question(text: "I use the right pedal and change it cleanly between chords.", level: 4, lesson: "p4.3"),
-        Question(text: "I can tell which chord is I, IV and V in a key.", level: 3, lesson: "m4.2"),
-    ]
-
-    private var suggestedLevel: Int {
-        var level = 1
-        for q in PlacementView.questions.sorted(by: { $0.level < $1.level }) where answers[PlacementView.questions.firstIndex { $0.text == q.text }!] == true {
-            level = max(level, q.level)
-        }
-        return level
-    }
-
-    private var suggestedLessons: [Lesson] {
-        PlacementView.questions.enumerated().filter { answers[$0.offset] != true }.compactMap { app.pack.lesson($0.element.lesson) }.prefix(3).map { $0 }
+    private var recommendation: PlacementProfile.Recommendation {
+        profile.recommendation(songs: app.songs.filter { $0.origin == .bundled }, started: { !app.songProgress($0).completedSteps.isEmpty })
     }
 
     var body: some View {
         NavigationStack {
             List {
-                Section {
-                    ForEach(Array(PlacementView.questions.enumerated()), id: \.offset) { i, q in
-                        Toggle(q.text, isOn: Binding(get: { answers[i] ?? false }, set: { answers[i] = $0 }))
+                ForEach(PlacementArea.allCases, id: \.self) { area in
+                    Section(area.title) {
+                        ForEach(PlacementProfile.statements.filter { $0.area == area }, id: \.id) { statement($0) }
                     }
-                } header: { Text("Switch on what you can already do") } footer: {
-                    Text("This only suggests a starting point. Every song and lesson stays open to you.")
                 }
-                Section("Suggested start") {
-                    if let song = app.songs.first(where: { $0.level == suggestedLevel }) {
-                        LabeledContent("Songs", value: "Level \(suggestedLevel), for example \(song.title)")
+                Section {
+                    ForEach(PlacementProfile.statements.filter { $0.area == nil }, id: \.id) { statement($0) }
+                } header: { Text("Pedal") } footer: {
+                    Text("The pedal does not change where you start: it is taught alongside the pieces that need it.")
+                }
+                Section {
+                    recommendationRow
+                    Stepper("Start songs at level \(profile.startLevel)", value: $profile.adjustment, in: (1 - profile.baseLevel)...(5 - profile.baseLevel))
+                        .accessibilityHint("Make the start easier or harder than the answers suggest.")
+                    if profile.adjustment != 0 {
+                        Text("Your answers suggest level \(profile.baseLevel); you moved it \(profile.adjustment > 0 ? "harder" : "easier").")
+                            .font(.footnote).foregroundStyle(.secondary)
                     }
-                    ForEach(suggestedLessons) { lesson in
-                        Label(lesson.title, systemImage: "book")
+                } header: { Text("Suggested start") } footer: {
+                    Text("This is only a suggestion from what you told the app. It does not mark anything as learned, and every song and lesson stays open to you.")
+                }
+                if let song = app.songs.first(where: { $0.origin == .bundled && $0.level == 1 }) {
+                    Section {
+                        Button("Play a short check (about a minute)") { checking = song }
+                            .disabled(!app.isPianoConnected)
+                        if let checkResult { Text(checkResult).font(.subheadline) }
+                    } footer: {
+                        Text(app.isPianoConnected
+                             ? "Optional: the first two measures of \(song.title), at your own pace. It helps you choose, but it does not change your answers or your progress."
+                             : "Optional, once the piano is connected.")
                     }
                 }
             }
             .navigationTitle("Where to start")
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") {
+                        profile.savedAt = Date()
+                        app.progress.placement = profile
+                        dismiss()
+                    }
+                }
+            }
+            .onAppear {
+                guard !loaded else { return }
+                loaded = true
+                if let saved = app.progress.placement { profile = saved }
+            }
+            .sheet(item: $checking) { song in
+                NavigationStack {
+                    PracticeView(app: app, song: song, step: checkStep(song)) { report, _ in
+                        checkResult = report.result == .pass
+                            ? "You played it\(report.isErrorFree ? " without a mistake" : ""). If that felt easy, try a harder start."
+                            : "That was hard going: starting at level 1 is a good choice."
+                        checking = nil
+                    }
+                }
+            }
         }
+    }
+
+    private func statement(_ s: PlacementStatement) -> some View {
+        Toggle(s.text, isOn: Binding(get: { profile.canDo.contains(s.id) },
+                                     set: { if $0 { profile.canDo.insert(s.id) } else { profile.canDo.remove(s.id) } }))
+    }
+
+    @ViewBuilder private var recommendationRow: some View {
+        let r = recommendation
+        VStack(alignment: .leading, spacing: 6) {
+            switch r.action {
+            case .lesson(let id):
+                Label("Next: \(app.pack.lesson(id)?.title ?? id)", systemImage: "book").font(.headline)
+            case .song(let id):
+                Label("Next: \(app.song(id)?.title ?? id)", systemImage: "music.note").font(.headline)
+            }
+            Text(r.reason).font(.subheadline).foregroundStyle(.secondary)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func checkStep(_ song: SongEntry) -> LearningStep {
+        let last = min(1, max(0, song.score.measures.count - 1))
+        return LearningStep(id: "placement-check", kind: .phrase, title: "Short check", detail: "Play these two measures at your own pace.",
+                            firstMeasure: song.score.measures.first?.isPickup == true ? 1 : 0, lastMeasure: song.score.measures.first?.isPickup == true ? min(2, song.score.measures.count - 1) : last,
+                            hand: .both, mode: .wait, tempoPercent: 100)
     }
 }

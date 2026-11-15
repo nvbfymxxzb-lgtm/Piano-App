@@ -87,12 +87,15 @@ struct SongsView: View {
         }
     }
 
-    /// The song being learned, or the easiest one not yet started.
+    /// The song being learned; else the easiest one not yet started at the saved starting level (review T10);
+    /// else the easiest one not yet started.
     private var suggested: SongEntry? {
         let due = Set(app.songsDueForReview.map { $0.id })
         let inProgress = app.songs.filter { !due.contains($0.id) }.filter { let p = app.songProgress($0.id); return !p.completedSteps.isEmpty && p.fraction(of: $0.steps) < 1 }
         if let recent = inProgress.max(by: { (app.songProgress($0.id).lastPracticed ?? .distantPast) < (app.songProgress($1.id).lastPracticed ?? .distantPast) }) { return recent }
-        return app.songs.first { app.songProgress($0.id).completedSteps.isEmpty }
+        let started: (String) -> Bool = { !app.songProgress($0).completedSteps.isEmpty }
+        if let placement = app.progress.placement, let song = placement.suggestedSong(songs: app.songs, started: started) { return song }
+        return app.songs.first { !started($0.id) }
     }
 
     static func levelName(_ level: Int) -> String {
