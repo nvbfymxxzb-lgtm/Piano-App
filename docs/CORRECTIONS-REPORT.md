@@ -105,3 +105,22 @@ Run 43754795625 (`24cf034`): the app compiled, and 11 of 12 scripted outcomes ma
 - Multi-day retention with real lessons.
 
 The checklist is `docs/PIANO-SESSION.md`. A teacher or edition check is still needed for arrangements, pedal tasks and difficulty.
+
+## Final cloud build
+
+**Run 43768735335, commit `046d118`: green.**
+
+| Job or step | Result |
+|---|---|
+| Core tests (macOS) | passed |
+| Import crash probes | 14 files, 0 crashes |
+| iPad simulator build | succeeded |
+| Scripted outcomes | **12 of 12 matched** |
+
+The 12 scripted outcomes are the seven earlier runs plus the five correction scripts:
+- **`free-practice-pass` (R1):** pass, 62 of 62 notes, played right hand + Wait, `credited: false`, `completedSteps: 0`.
+- **`stop-in-tail` (R6):** nothing saved, no summary.
+- **`tap-in-time`, `tap-one-late` (R9):** the right wording for each.
+- **`tap-disconnect-half` (R3):** interrupted, not graded.
+
+The screenshots and `results.json` from this build are on the `ci-screenshots` branch. All of this is simulator evidence, not a physical-piano check.
