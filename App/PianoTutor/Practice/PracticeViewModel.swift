@@ -4,7 +4,8 @@ import PianoCore
 
 /// Runs one practice screen: demonstration, wait mode, rhythm mode, grading and the suggestion afterwards.
 final class PracticeViewModel: ObservableObject {
-    enum Phase: Equatable { case idle, demo, countIn, playing, paused, finished }
+    /// `observing`: scoring is over, but key releases and pedal are still recorded for a short tail so the last note can be measured.
+    enum Phase: Equatable { case idle, demo, countIn, playing, paused, observing, finished }
 
     let app: AppModel
     let song: SongEntry
@@ -53,7 +54,7 @@ final class PracticeViewModel: ObservableObject {
     private var soundingDemo: Set<Int> = []
 
     var score: Score { song.score }
-    var isBusy: Bool { phase == .demo || phase == .countIn || phase == .playing || phase == .paused }
+    var isBusy: Bool { phase == .demo || phase == .countIn || phase == .playing || phase == .paused || phase == .observing }
     /// An attempt is under way (possibly paused by a disconnect).
     var isRunning: Bool { phase == .playing || phase == .countIn || phase == .paused }
 
@@ -92,7 +93,7 @@ final class PracticeViewModel: ObservableObject {
     /// After a mixed run: move on to the next phrase in the order, or finish the step.
     private func advanceMix(after result: AttemptReport) -> Suggestion? {
         guard var plan = mix, let step, let segments = step.segments else { return nil }
-        guard result.result != .inconclusive else { return nil }   // a disconnected run is simply played again
+        guard result.result.isGraded else { return nil }   // an interrupted or ungradable run is simply played again
         plan.record(passed: result.result == .pass)
         mix = plan
         if let next = plan.current {
@@ -141,11 +142,11 @@ final class PracticeViewModel: ObservableObject {
         let t = makeTimeline(tempo: script.hasPrefix("rhythm") ? tempoPercent : 100)
         let groups = Dictionary(grouping: t.attacks(for: hand), by: { $0.timeUs }).sorted { $0.key < $1.key }.map { $0.value.map { $0.midi } }
         switch script {
-        case "wait-clean", "wait-disconnect", "wait-reconnect":
+        case "wait-one-slip", "wait-no-mistakes", "wait-disconnect", "wait-reconnect":
             mode = .wait
             start()
             // wait-disconnect: the piano drops out half way and stays away. wait-reconnect: it comes back 1.5 s later.
-            let cutAt = script == "wait-clean" ? Int.max : groups.count / 2
+            let cutAt = script.hasPrefix("wait-dis") || script == "wait-reconnect" ? groups.count / 2 : Int.max
             let gap = script == "wait-reconnect" ? 2.0 : 600.0
             for (i, pitches) in groups.enumerated() {
                 let delay = 0.3 + Double(i) * 0.22 + (i >= cutAt ? gap : 0)
@@ -158,7 +159,7 @@ final class PracticeViewModel: ObservableObject {
                     }
                 }
             }
-            if script == "wait-clean" {
+            if script == "wait-one-slip" {
                 // One wrong note early on, so the screenshot shows how a slip is handled.
                 press(61, at: 0.3 + 0.22 * 2 + 0.1)
             }
@@ -172,8 +173,32 @@ final class PracticeViewModel: ObservableObject {
                 let pitch = a.id == second ? a.midi + 1 : a.midi
                 press(pitch, at: lead + Double(a.timeUs) / 1_000_000, hold: max(0.08, Double(a.durationUs) / 1_000_000 * 0.9))
             }
+        case "rhythm-pedal-held", "rhythm-late-disconnect":
+            // Pedal held from before the first note to beyond the end, and the last key let go while it is still down:
+            // the review's crash case. Or: every note right, then the piano drops out at 95% of the run.
+            mode = .rhythm
+            start()
+            let lead = Double(startUs - Clock.nowUs) / 1_000_000
+            let attacks = t.attacks(for: hand)
+            let total = Double(t.totalUs) / 1_000_000
+            if script == "rhythm-pedal-held" {
+                pedal(127, at: lead - 0.5)
+                for a in attacks { press(a.midi, at: lead + Double(a.timeUs) / 1_000_000, hold: 0.1) }
+            } else {
+                for a in attacks where Double(a.timeUs) / 1_000_000 < total * 0.95 {
+                    press(a.midi, at: lead + Double(a.timeUs) / 1_000_000, hold: max(0.08, Double(a.durationUs) / 1_000_000 * 0.9))
+                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + lead + total * 0.95) { [weak self] in self?.app.connectionChanged(false) }
+            }
         default:
             break
+        }
+    }
+
+    private func pedal(_ value: Int, at delay: Double) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + max(0, delay)) { [weak self] in
+            guard let self, let m = MIDIDecoder.decode(status: 0xB0, data1: 64, data2: UInt8(value)) else { return }
+            self.app.receive(m, timeUs: Clock.nowUs)
         }
     }
 
@@ -295,7 +320,7 @@ final class PracticeViewModel: ObservableObject {
     func start() {
         stop()
         notation.clearMarks()
-        events = []; seq = 0; litAttacks = []; wrongHeld = []; correctHeld = []
+        events = []; seq = 0; litAttacks = []; wrongHeld = []; correctHeld = []; pendingResult = nil; pedalDownNow = false
         report = nil; suggestion = nil; technique = nil; pedalReport = nil; pedalUnused = false; reviewNote = nil; cue = nil
         attemptBegan = Date()
         if mode == .wait { startWait() } else { startRhythm() }
@@ -388,10 +413,21 @@ final class PracticeViewModel: ObservableObject {
         default: break
         }
         defer { refreshKeyboard() }
+        if phase == .observing {
+            // After scoring: keep releases and pedal for the measurements, never as new scored notes.
+            guard message.type == .noteOff || message.type == .pedal || message.type == .allNotesOff else { return }
+            seq += 1
+            events.append(PerformanceEvent(seq: seq, type: message.type, pitch: message.pitch, velocity: message.velocity, channel: message.channel,
+                                           pedalValue: message.pedalValue, timeUs: timeUs - startUs, source: app.inputSource))
+            if message.type == .pedal { pedalDownNow = (message.pedalValue ?? 0) >= 64 }
+            if held.isEmpty && !pedalDownNow { completeObservation() }
+            return
+        }
         guard phase == .playing || phase == .countIn else { return }
+        if message.type == .pedal { pedalDownNow = (message.pedalValue ?? 0) >= 64 }
         seq += 1
         let event = PerformanceEvent(seq: seq, type: message.type, pitch: message.pitch, velocity: message.velocity, channel: message.channel,
-                                     pedalValue: message.pedalValue, timeUs: timeUs - startUs, source: .bleMidi)
+                                     pedalValue: message.pedalValue, timeUs: timeUs - startUs, source: app.inputSource)
         events.append(event)
         guard message.type == .noteOn, let pitch = message.pitch else { return }
         if mode == .wait { handleWait(event, pitch: pitch) } else { handleRhythmLive(event, pitch: pitch) }
@@ -442,6 +478,7 @@ final class PracticeViewModel: ObservableObject {
     }
 
     private func connectionChanged(_ connected: Bool) {
+        if !connected && phase == .observing { held = []; pedalDownNow = false; completeObservation(); return }
         if connected {
             // Wait mode carries on exactly where it stopped. The reconnect is recorded so a replay grades the same way.
             guard phase == .paused, var session = wait else { return }
@@ -464,6 +501,7 @@ final class PracticeViewModel: ObservableObject {
             if var session = wait { _ = session.handle(event); wait = session }
             phase = .paused
             expectedNow = []
+            app.writeAutoPlayResult(["script": LaunchScreen.autoPlay ?? "", "state": "paused", "attempts": app.songProgress(song.id).attempts])
             feedback = "The piano disconnected. Practice is paused and nothing is marked wrong. Reconnect and carry on where you stopped."
             refreshKeyboard()
         } else {
@@ -481,7 +519,7 @@ final class PracticeViewModel: ObservableObject {
     }
 
     private func finishRhythm() {
-        guard let t = timeline, phase == .playing || phase == .countIn else { return }
+        guard let t = timeline, phase == .playing || phase == .countIn || phase == .paused else { return }
         sequencer.stop()
         for note in soundingDemo { app.noteOff(note) }
         soundingDemo = []
@@ -501,16 +539,34 @@ final class PracticeViewModel: ObservableObject {
         finish(result, timeline: t)
     }
 
+    /// Longest time to keep listening for releases and pedal after scoring ends.
+    static let observationTail: TimeInterval = 1.5
+    private var pendingResult: (AttemptReport, PassageTimeline)?
+    private var pedalDownNow = false
+
+    /// Scoring is decided. Interrupted or ungradable runs finish at once; graded runs keep listening briefly
+    /// so that the last held note and the final pedal can be measured.
     private func finish(_ result: AttemptReport, timeline t: PassageTimeline) {
-        phase = .finished
         countInText = nil
         expectedNow = []
         notation.setCurrent([], scroll: false)
         report = result
+        progressFraction = 1
+        pendingResult = (result, t)
+        guard result.result.isGraded, !(held.isEmpty && !pedalDownNow) else { completeObservation(); return }
+        phase = .observing
+        feedback = "…"
+        DispatchQueue.main.asyncAfter(deadline: .now() + PracticeViewModel.observationTail) { [weak self] in self?.completeObservation() }
+    }
+
+    private func completeObservation() {
+        guard let (result, t) = pendingResult else { return }
+        pendingResult = nil
+        phase = .finished
         let measured = TechniqueMetrics.measure(timeline: t, report: result, events: events)
-        technique = measured
+        technique = result.result.isGraded ? measured : nil
         cue = result.result == .pass ? TechniqueMetrics.cue(for: measured, melodyInRightHand: hand == .both) : nil
-        if !song.chordChanges.isEmpty && result.result != .inconclusive {
+        if !song.chordChanges.isEmpty && result.result.isGraded {
             if TechniqueMetrics.usedPedal(events) {
                 let changes = TechniqueMetrics.pedalChanges(timeline: t, report: result, events: events, changes: song.chordChanges)
                 let checked = TechniqueMetrics.pedal(changes: changes, events: events)
@@ -520,19 +576,33 @@ final class PracticeViewModel: ObservableObject {
             }
         }
         let ranFirst = firstMeasure, ranLast = lastMeasure
+        let context = RunContext(firstMeasure: ranFirst, lastMeasure: ranLast, hand: hand, mode: mode,
+                                 tempoPercent: mode == .rhythm ? tempoPercent : 100, helpLevel: app.progress.settings.helpLevel.rawValue)
         let advice = advanceMix(after: result)
             ?? coach.record(result, score: score, firstMeasure: ranFirst, lastMeasure: ranLast, hand: hand, tempoPercent: tempoPercent)
         suggestion = advice
         feedback = advice.message
-        progressFraction = 1
-        let trace = PerformanceTrace(header: TraceHeader(songId: song.id, passage: t.passage, hand: hand, mode: mode, tempoPercent: mode == .rhythm ? tempoPercent : 100,
+        let trace = PerformanceTrace(header: TraceHeader(songId: song.id, passage: t.passage, hand: hand, mode: mode, tempoPercent: context.tempoPercent,
                                                          calibrationOffsetUs: app.tolerances.calibrationOffsetUs, inputName: app.midi.sourceNames.first ?? ""),
                                      events: events)
         if let onExerciseFinished {
             onExerciseFinished(result, measured)
         } else {
             // A mix step is completed by its whole run of phrases, not by one clean phrase.
-            reviewNote = app.recordAttempt(song: song, step: step?.kind == .mix ? nil : step, report: result, technique: measured, seconds: Date().timeIntervalSince(attemptBegan), trace: trace)
+            reviewNote = app.recordAttempt(song: song, step: step?.kind == .mix ? nil : step, report: result, context: context,
+                                           technique: measured, seconds: Date().timeIntervalSince(attemptBegan), trace: trace)
+            if let script = LaunchScreen.autoPlay {
+                let saved = app.songProgress(song.id)
+                var fields: [String: Any] = [
+                    "script": script, "result": result.result.rawValue, "errorFree": result.isErrorFree, "mistakes": result.mistakeCount,
+                    "matched": result.matchedCount, "scored": result.scoredCount, "label": RunLabel(result).title,
+                    "attempts": saved.attempts, "gradedRuns": saved.gradedRuns, "passedRuns": saved.passedRuns,
+                    "errorFreeRuns": saved.errorFreeRuns, "interruptedRuns": saved.interruptedRuns, "reviewBox": saved.reviewBox,
+                    "recordings": app.traceStore.files(songId: song.id).count, "tailEvents": events.filter { $0.timeUs > t.totalUs }.count,
+                ]
+                if let held = measured.heldFullShare { fields["heldFullShare"] = held }
+                app.writeAutoPlayResult(fields)
+            }
         }
         refreshKeyboard()
         showSummary = true

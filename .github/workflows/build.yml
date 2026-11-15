@@ -82,14 +82,55 @@ jobs:
           shoot 12-settings settings
           shoot 13-practice-chords practice:prelude-in-c
           # Simulated piano: scripted performances through the same path real MIDI uses.
-          WAIT=12 shoot 14-play-wait-clean "practice:ode-to-joy@p0.both.wait" -uiAutoPlay wait-clean
-          WAIT=8 shoot 15-play-disconnected "practice:ode-to-joy@p0.both.wait" -uiAutoPlay wait-disconnect
-          WAIT=14 shoot 16-play-reconnected "practice:ode-to-joy@p0.both.wait" -uiAutoPlay wait-reconnect
-          WAIT=26 shoot 17-play-rhythm-mistake "practice:ode-to-joy@p0.both.80" -uiAutoPlay rhythm-mistake
+          # Each run saves what it recorded to the app's Documents; it is copied out and checked in the next step.
+          mkdir -p results
+          play() {
+            name=$1; step=$2; script=$3
+            WAIT=$4 shoot "$name" "practice:ode-to-joy@$step" -uiAutoPlay "$script"
+            DATA=$(xcrun simctl get_app_container "$DEVICE" "$BUNDLE_ID" data)
+            cp "$DATA/Documents/autoplay-result.json" "results/$script.json" 2>/dev/null || echo '{"missing": true}' > "results/$script.json"
+            echo "$script: $(cat results/$script.json)"
+          }
+          play 14-play-wait-one-slip p0.both.wait wait-one-slip 12
+          play 14b-play-wait-no-mistakes p0.both.wait wait-no-mistakes 12
+          play 15-play-disconnected p0.both.wait wait-disconnect 8
+          play 16-play-reconnected p0.both.wait wait-reconnect 14
+          play 17-play-rhythm-mistake p0.both.80 rhythm-mistake 26
+          play 18-play-pedal-held p0.both.80 rhythm-pedal-held 26
+          play 19-play-late-disconnect p0.both.80 rhythm-late-disconnect 24
           shoot 10-connection connection
           shoot 11-practice-scale lesson:p2.4
           for f in screenshots/*.png; do sips -Z 1400 -s format jpeg -s formatOptions 70 "$f" --out "${f%.png}.jpg" >/dev/null && rm "$f"; done
           xcrun simctl spawn "$DEVICE" log show --last 3m --predicate 'process == "PianoTutor"' --style compact 2>/dev/null | grep -iE "error|fault|crash" | head -40 || true
+      - name: Check what each scripted run saved
+        run: |
+          python3 - <<'PY'
+          import json, sys, os
+          expect = {
+            # A forgiving pass with one wrong note is a pass, never "no mistakes".
+            "wait-one-slip":         {"result": "pass", "errorFree": False, "mistakes": 1, "gradedRuns": 1, "passedRuns": 1, "errorFreeRuns": 0, "recordings": 1},
+            "wait-no-mistakes":      {"result": "pass", "errorFree": True, "mistakes": 0, "errorFreeRuns": 1},
+            # Still disconnected: paused, nothing recorded.
+            "wait-disconnect":       {"state": "paused", "attempts": 0},
+            # Reconnected and finished: graded normally, nothing marked wrong for the gap.
+            "wait-reconnect":        {"result": "pass", "errorFree": True, "mistakes": 0, "interruptedRuns": 0},
+            "rhythm-mistake":        {"result": "fail", "gradedRuns": 1, "passedRuns": 0, "errorFreeRuns": 0},
+            # Pedal held through the final note: no crash, the run reaches its result and saves a recording.
+            "rhythm-pedal-held":     {"result": "pass", "recordings": 1},
+            # Disconnect at 95%: interrupted, never graded, nothing advances.
+            "rhythm-late-disconnect":{"result": "interrupted", "gradedRuns": 0, "interruptedRuns": 1, "reviewBox": 0, "recordings": 1},
+          }
+          failures = 0
+          for script, want in expect.items():
+              got = json.load(open(f"results/{script}.json"))
+              bad = {k: (v, got.get(k)) for k, v in want.items() if got.get(k) != v}
+              status = "ok  " if not bad else "FAIL"
+              if bad: failures += 1
+              print(f"{status} {script}: " + ("matches" if not bad else ", ".join(f"{k} expected {v[0]!r} got {v[1]!r}" for k, v in bad.items())))
+          os.makedirs("screenshots", exist_ok=True)
+          json.dump({s: json.load(open(f"results/{s}.json")) for s in expect}, open("screenshots/results.json", "w"), indent=1, sort_keys=True)
+          sys.exit(1 if failures else 0)
+          PY
       - name: Upload screenshots
         if: always()
         uses: actions/upload-artifact@v4
@@ -98,7 +139,7 @@ jobs:
           path: screenshots/
           if-no-files-found: ignore
       - name: Publish screenshots to the ci-screenshots branch
-        if: github.event_name == 'push'
+        if: always() && github.event_name == 'push'
         run: |
           cd screenshots
           git init -q -b ci-screenshots

@@ -9,34 +9,43 @@ struct ProgressScreen: View {
         NavigationStack {
             List {
                 Section {
-                    if let ratio = app.progress.overallCleanRunRatio {
-                        let graded = app.progress.songs.values.reduce(0) { $0 + $1.gradedRuns }
-                        let clean = app.progress.songs.values.reduce(0) { $0 + $1.cleanRuns }
+                    let p = app.progress
+                    if p.totalGradedRuns > 0 {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text("\(Int((ratio * 100).rounded()))% clean runs").font(.largeTitle.weight(.bold))
-                            Text("\(clean) of \(graded) graded runs had no mistakes").foregroundStyle(.secondary)
+                            if let ratio = p.overallErrorFreeRatio {
+                                Text("\(Int((ratio * 100).rounded()))% of runs with no mistakes").font(.largeTitle.weight(.bold))
+                                Text("\(p.totalErrorFreeRuns) of \(p.totalErrorFreeTrackedRuns) graded runs had no missed, wrong or extra notes and no hints.")
+                                    .foregroundStyle(.secondary)
+                            }
+                            Text("Passed \(p.totalPassedRuns) of \(p.totalGradedRuns) graded runs. A pass allows a slip or two.")
+                                .foregroundStyle(.secondary)
+                            if p.totalErrorFreeTrackedRuns < p.totalGradedRuns {
+                                Text("Runs from before this was counted separately (\(p.totalGradedRuns - p.totalErrorFreeTrackedRuns)) show as passes only.")
+                                    .font(.caption).foregroundStyle(.secondary)
+                            }
                         }
                         .padding(.vertical, 4)
                         ForEach(app.songs.filter { app.songProgress($0.id).gradedRuns > 0 }) { song in
-                            let p = app.songProgress(song.id)
+                            let sp = app.songProgress(song.id)
                             VStack(alignment: .leading, spacing: 2) {
                                 HStack {
                                     Text(song.title)
                                     Spacer()
-                                    Text("\(p.cleanRuns) of \(p.gradedRuns) clean").monospacedDigit().foregroundStyle(.secondary)
+                                    Text("passed \(sp.passedRuns) of \(sp.gradedRuns)\(sp.errorFreeRatio != nil ? " · no mistakes \(sp.errorFreeRuns)" : "")")
+                                        .monospacedDigit().foregroundStyle(.secondary)
                                 }
-                                if let trend = p.errorTrend {
-                                    Text(String(format: "Mistakes per run: %.1f at first, %.1f lately", trend.earlier, trend.recent))
+                                if let ctx = sp.mainContext, let trend = sp.errorTrend(for: ctx) {
+                                    Text(String(format: "Mistakes per run, %@: %.1f at first, %.1f lately", contextText(ctx, song), trend.earlier, trend.recent))
                                         .font(.caption).foregroundStyle(trend.recent < trend.earlier ? Color.green : Color.secondary)
                                 }
                             }
                         }
                     } else {
-                        Text("Once you have played a few graded runs, this shows how many were clean. Playing a passage correctly several times tends to stick better than playing it many times with mistakes.")
+                        Text("Once you have played a few graded runs, this shows how many had no mistakes. Playing a passage correctly several times tends to stick better than playing it many times with mistakes.")
                             .foregroundStyle(.secondary)
                     }
                 } header: { Text("How cleanly you play") } footer: {
-                    Text("A clean run has every note right and nothing extra. Runs cut short by a disconnect are not counted.")
+                    Text("Runs stopped by a disconnect, or that could not be graded, are not counted. Trends compare runs of the same passage, hand and mode.")
                 }
                 Section("Practice") {
                     LabeledContent("Time practising", value: duration(app.progress.practiceSeconds))
@@ -85,6 +94,14 @@ struct ProgressScreen: View {
             }
             .navigationTitle("Progress")
         }
+    }
+
+    private func contextText(_ c: RunContext, _ song: SongEntry) -> String {
+        let m = song.score.measures
+        let a = m.indices.contains(c.firstMeasure) ? m[c.firstMeasure].number : "\(c.firstMeasure + 1)"
+        let b = m.indices.contains(c.lastMeasure) ? m[c.lastMeasure].number : "\(c.lastMeasure + 1)"
+        let hands = c.hand == .both ? "both hands" : (c.hand == .right ? "right hand" : "left hand")
+        return "measures \(a)–\(b), \(hands), \(c.mode == .wait ? "wait mode" : "in time")"
     }
 
     private func duration(_ seconds: Double) -> String {

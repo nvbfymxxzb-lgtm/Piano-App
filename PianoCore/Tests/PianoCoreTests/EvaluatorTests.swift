@@ -71,7 +71,7 @@ final class WaitModeTests: XCTestCase {
         XCTAssertEqual(w.handle(PerformanceEvent(seq: 2, type: .disconnect, timeUs: 5)), .paused)
         XCTAssertEqual(w.handle(.noteOn(62, at: 6, seq: 3)), .paused)
         let r = w.report()
-        XCTAssertEqual(r.missedCount, 0); XCTAssertEqual(r.result, .inconclusive)
+        XCTAssertEqual(r.missedCount, 0); XCTAssertEqual(r.result, .interrupted, "still disconnected: not graded (review R2)")
         w.resume()
         XCTAssertEqual(w.handle(.noteOn(62, at: 7, seq: 4)), .correct(midi: 62, groupComplete: true))
     }
@@ -178,7 +178,7 @@ final class RhythmModeTests: XCTestCase {
         XCTAssertEqual(r.missedCount, 0, "a dropped connection never adds missed notes")
         XCTAssertGreaterThan(r.excludedCount, 0)
         XCTAssertTrue(r.evaluations.filter { $0.classification == .excluded }.allSatisfy { $0.excludedReason == .inputDisconnected })
-        XCTAssertEqual(r.result, .inconclusive)
+        XCTAssertEqual(r.result, .interrupted, "any disconnect in an in-time run means not graded (review R2)")
     }
 
     func testOneHandPracticeIgnoresTheOtherHand() {

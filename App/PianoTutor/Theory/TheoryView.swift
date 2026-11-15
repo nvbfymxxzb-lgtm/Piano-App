@@ -44,7 +44,9 @@ struct LessonRow: View {
     init(lesson: Lesson) { self.lesson = lesson }
 
     var body: some View {
-        let done = app.progress.lessons[lesson.id]?.completed ?? false
+        let saved = app.progress.lessons[lesson.id]
+        let done = saved?.completed ?? false
+        let started = !done && !(saved?.taskResults.isEmpty ?? true)
         let missing = lesson.skillIds.flatMap { app.pack.skill($0)?.prerequisites ?? [] }
             .filter { !(app.progress.skills[$0]?.correct ?? 0 > 0) && !lesson.skillIds.contains($0) }
         HStack(spacing: 12) {
@@ -52,6 +54,7 @@ struct LessonRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(lesson.title).font(.headline)
                 Text(lesson.summary).font(.subheadline).foregroundStyle(.secondary)
+                if started { Text("In progress: your answers are saved").font(.caption).foregroundStyle(.blue) }
                 if !done, let first = missing.first, let skill = app.pack.skill(first) {
                     Text("Builds on: \(skill.title)").font(.caption).foregroundStyle(.secondary)
                 }
@@ -70,12 +73,19 @@ func stableSeed(_ text: String) -> UInt64 {
     return hash
 }
 
+/// What a block reports back to its lesson.
+enum BlockOutcome {
+    case task(TaskResult)
+    case checklist(done: Bool)
+}
+
 struct LessonView: View {
     @EnvironmentObject private var app: AppModel
     @Environment(\.dismiss) private var dismiss
     let lesson: Lesson
-    /// Block index → share of questions answered right first time.
-    @State private var results: [Int: Double] = [:]
+    @State private var results: [Int: TaskResult] = [:]
+    @State private var checklistsDone: Set<Int> = []
+    @State private var restored = false
 
     init(lesson: Lesson) { self.lesson = lesson }
 
@@ -90,27 +100,43 @@ struct LessonView: View {
         lesson.blocks.indices.first { needsPiano(lesson.blocks[$0]) && results[$0] == nil }
     }
 
+    private var outcome: LessonScoring.Outcome { LessonScoring.evaluate(lesson, results: results, checklistsDone: checklistsDone) }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 Text(lesson.summary).font(.title3).foregroundStyle(.secondary)
                 ForEach(Array(lesson.blocks.enumerated()), id: \.offset) { index, block in
-                    BlockView(lessonId: lesson.id, index: index, block: block, isActive: activePianoBlock == index) { score in
-                        results[index] = score
+                    BlockView(lessonId: lesson.id, index: index, block: block, isActive: activePianoBlock == index,
+                              saved: results[index], checklistDone: checklistsDone.contains(index)) { result in
+                        switch result {
+                        case .task(let r): results[index] = r
+                        case .checklist(let done): if done { checklistsDone.insert(index) } else { checklistsDone.remove(index) }
+                        }
                     }
                 }
                 if let sources = lesson.sources, !sources.isEmpty {
                     Text("Sources: " + sources.joined(separator: " ")).font(.footnote).foregroundStyle(.secondary)
                 }
+                let o = outcome
+                VStack(alignment: .leading, spacing: 6) {
+                    if o.required > 0 { Text("Questions answered: \(o.answered) of \(o.required)").font(.subheadline) }
+                    if o.selfChecks > 0 { Text("Checklists ticked: \(o.selfChecksDone) of \(o.selfChecks)").font(.subheadline) }
+                }
+                .foregroundStyle(.secondary)
                 Button {
-                    let scores = Array(results.values)
-                    app.completeLesson(lesson, score: scores.isEmpty ? 1 : scores.reduce(0, +) / Double(scores.count))
+                    app.saveLesson(lesson, results: results, checklistsDone: checklistsDone)
                     dismiss()
                 } label: {
-                    Label("Finish lesson", systemImage: "checkmark").font(.headline).frame(maxWidth: .infinity, minHeight: 48)
+                    Label(o.isComplete ? "Finish lesson" : "Save and leave", systemImage: o.isComplete ? "checkmark" : "tray.and.arrow.down")
+                        .font(.headline).frame(maxWidth: .infinity, minHeight: 48)
                 }
                 .buttonStyle(.borderedProminent)
-                .padding(.top, 8)
+                .padding(.top, 4)
+                if !o.isComplete {
+                    Text("Your answers so far are kept. The lesson counts as done once every question is answered and every checklist ticked.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
             }
             .padding(24)
             .frame(maxWidth: 820, alignment: .leading)
@@ -119,6 +145,15 @@ struct LessonView: View {
         .navigationTitle(lesson.title)
         .navigationBarTitleDisplayMode(.large)
         .toolbar { ToolbarItem(placement: .topBarTrailing) { ConnectionBadge() } }
+        .onAppear {
+            guard !restored else { return }
+            restored = true
+            app.lessonViewed(lesson)
+            if let saved = app.progress.lessons[lesson.id] {
+                results = saved.results
+                checklistsDone = saved.checklistsDone
+            }
+        }
         .onDisappear { app.silence() }
     }
 }
@@ -129,8 +164,12 @@ struct BlockView: View {
     let index: Int
     let block: LessonBlock
     let isActive: Bool
-    let onResult: (Double) -> Void
+    /// An answer saved earlier, shown so a resumed lesson does not look blank.
+    var saved: TaskResult? = nil
+    var checklistDone: Bool = false
+    let onResult: (BlockOutcome) -> Void
     @State private var checked: Set<Int> = []
+    @State private var restoredChecklist = false
 
     var body: some View {
         switch block.type {
@@ -182,7 +221,7 @@ struct BlockView: View {
                 ForEach(Array((block.items ?? []).enumerated()), id: \.offset) { i, item in
                     Button {
                         if checked.contains(i) { checked.remove(i) } else { checked.insert(i) }
-                        if checked.count == (block.items ?? []).count { onResult(1) }
+                        onResult(.checklist(done: checked.count == (block.items ?? []).count))
                     } label: {
                         HStack(alignment: .top, spacing: 10) {
                             Image(systemName: checked.contains(i) ? "checkmark.square.fill" : "square").font(.title3)
@@ -194,6 +233,11 @@ struct BlockView: View {
                 }
             }
             .padding(16).background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 14))
+            .onAppear {
+                guard !restoredChecklist else { return }
+                restoredChecklist = true
+                if checklistDone { checked = Set((block.items ?? []).indices) }
+            }
         case .songLink:
             if let song = app.song(block.songId ?? "") {
                 NavigationLink { SongDetailView(song: song) } label: {
@@ -212,11 +256,21 @@ struct BlockView: View {
             }
         case .exercise:
             if let exercise = block.exercise {
-                ExerciseCard(exercise: exercise, isActive: isActive) { firstTry in onResult(firstTry ? 1 : 0) }
+                VStack(alignment: .leading, spacing: 6) {
+                    if let saved { SavedAnswerBadge(result: saved) }
+                    ExerciseCard(exercise: exercise, isActive: isActive) { firstTry, assisted in
+                        onResult(.task(TaskResult(score: firstTry ? 1 : 0, assisted: assisted)))
+                    }
+                }
             }
         case .generated:
             if let generator = block.generator {
-                GeneratedSet(spec: generator, baseSeed: stableSeed("\(lessonId)#\(index)"), caption: block.text, isActive: isActive, onResult: onResult)
+                VStack(alignment: .leading, spacing: 6) {
+                    if let saved { SavedAnswerBadge(result: saved) }
+                    GeneratedSet(spec: generator, baseSeed: stableSeed("\(lessonId)#\(index)"), caption: block.text, isActive: isActive) { r in
+                        onResult(.task(r))
+                    }
+                }
             }
         }
     }
@@ -254,10 +308,11 @@ struct GeneratedSet: View {
     let baseSeed: UInt64
     let caption: String?
     let isActive: Bool
-    let onResult: (Double) -> Void
+    let onResult: (TaskResult) -> Void
     @State private var round: UInt64 = 0
     @State private var position = 0
     @State private var firstTryCorrect = 0
+    @State private var anyAssisted = false
     @State private var currentSolved = false
 
     private var exercises: [Exercise] { ExerciseGenerator.make(spec, seed: baseSeed &+ round, idPrefix: "g\(baseSeed % 100_000).\(round)") }
@@ -268,8 +323,9 @@ struct GeneratedSet: View {
             if let caption { Text(caption).font(.headline) }
             if position < list.count {
                 Text("Question \(position + 1) of \(list.count)").font(.caption).foregroundStyle(.secondary)
-                ExerciseCard(exercise: list[position], isActive: isActive) { firstTry in
+                ExerciseCard(exercise: list[position], isActive: isActive) { firstTry, assisted in
                     if firstTry { firstTryCorrect += 1 }
+                    if assisted { anyAssisted = true }
                     currentSolved = true
                 }
                 .id(list[position].id)
@@ -277,7 +333,8 @@ struct GeneratedSet: View {
                     Button(position + 1 < list.count ? "Next question" : "Finish these") {
                         position += 1
                         currentSolved = false
-                        if position >= list.count { onResult(Double(firstTryCorrect) / Double(max(list.count, 1))) }
+                        // Only a finished set counts; an unfinished one stays unanswered.
+                        if position >= list.count { onResult(TaskResult(score: Double(firstTryCorrect) / Double(max(list.count, 1)), assisted: anyAssisted)) }
                     }
                     .buttonStyle(.borderedProminent)
                 }
@@ -285,7 +342,7 @@ struct GeneratedSet: View {
                 HStack {
                     Label("\(firstTryCorrect) of \(list.count) right first time", systemImage: "checkmark.seal").font(.headline)
                     Spacer()
-                    Button("More questions") { round += 1; position = 0; firstTryCorrect = 0; currentSolved = false }.buttonStyle(.bordered)
+                    Button("More questions") { round += 1; position = 0; firstTryCorrect = 0; anyAssisted = false; currentSolved = false }.buttonStyle(.bordered)
                 }
                 .padding(14).background(Color.green.opacity(0.1), in: RoundedRectangle(cornerRadius: 14))
             }
@@ -298,12 +355,13 @@ struct ExerciseCard: View {
     @EnvironmentObject private var app: AppModel
     let exercise: Exercise
     let isActive: Bool
-    /// Called once when the question is answered correctly; the flag says whether the first answer was right.
-    let onSolved: (Bool) -> Void
+    /// Called once when the question is answered: whether the first answer was right, and whether the answer was revealed.
+    let onSolved: (_ firstTry: Bool, _ assisted: Bool) -> Void
 
     @State private var wrongPicks: Set<Int> = []
     @State private var solved = false
     @State private var hadMistake = false
+    @State private var revealed = false
     @State private var status = ""
     @State private var chordIndex = 0
     @State private var showScale = false
@@ -395,6 +453,7 @@ struct ExerciseCard: View {
 
     private func reveal() {
         hadMistake = true
+        revealed = true
         if let chord = exercise.chord { app.playNotes(chord.pitches(above: 55).map { $0.midi }, together: true) }
         finish()
     }
@@ -402,7 +461,7 @@ struct ExerciseCard: View {
     private func finish() {
         guard !solved else { return }
         solved = true
-        onSolved(!hadMistake)
+        onSolved(!hadMistake, revealed)
     }
 
     private func pianoChanged(_ held: Set<Int>) {
@@ -447,7 +506,8 @@ struct ExerciseCard: View {
         return NavigationStack {
             PracticeView(app: app, song: entry) { report, technique in
                 if report.result == .pass {
-                    var parts: [String] = ["Clean."]
+                    if !report.isErrorFree { hadMistake = true }
+                    var parts: [String] = [RunLabel(report).title + "."]
                     if let spread = technique?.timingSpreadMs { parts.append(String(format: "Timing spread %.0f ms.", spread)) }
                     if let share = technique?.legatoShare { parts.append(String(format: "%.0f%% of notes joined.", share * 100)) }
                     scaleResult = parts.joined(separator: " ")
@@ -459,5 +519,15 @@ struct ExerciseCard: View {
             }
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { showScale = false } } }
         }
+    }
+}
+
+/// Shows that a question was answered in an earlier visit.
+struct SavedAnswerBadge: View {
+    let result: TaskResult
+    var body: some View {
+        Label(result.assisted ? "Answered before, with help" : (result.score >= 1 ? "Answered before: right first time" : String(format: "Answered before: %.0f%% first time", result.score * 100)),
+              systemImage: "clock.arrow.circlepath")
+            .font(.caption).foregroundStyle(.secondary)
     }
 }

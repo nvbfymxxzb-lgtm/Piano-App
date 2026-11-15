@@ -81,8 +81,11 @@ final class PublicAPITests: XCTestCase {
                                  onTimeCount: 4, excludedCount: 0, assisted: false, result: .pass, troubleMeasures: [], meanOnsetErrorUs: nil)
         var sp2 = SongProgress(songId: song.id)
         sp2.record(made, now: Date()); sp2.recordFullRun(passed: true, now: Date())
-        _ = (sp2.cleanRunRatio, sp2.errorTrend?.recent, sp2.isReviewDue(), sp2.reviewBox, sp2.nextReview, sp2.cleanRuns, sp2.gradedRuns)
-        _ = (progress.overallCleanRunRatio, progress.songsDueForReview())
+        _ = (sp2.passRatio, sp2.errorFreeRatio, sp2.isReviewDue(), sp2.reviewBox, sp2.nextReview, sp2.passedRuns, sp2.errorFreeRuns, sp2.gradedRuns, sp2.interruptedRuns, sp2.legacyRunsWithoutErrorFreeData)
+        let ctx = RunContext(firstMeasure: 0, lastMeasure: 1, hand: .both, mode: .rhythm, tempoPercent: 100, helpLevel: "some")
+        sp2.record(made, context: ctx, now: Date())
+        _ = (sp2.mainContext?.span, sp2.errorTrend(for: ctx)?.recent, made.isErrorFree, made.mistakeCount, made.allOnTime, made.result.isGraded, RunLabel(made).title, RunLabel(made).facts)
+        _ = (progress.overallErrorFreeRatio, progress.totalGradedRuns, progress.totalPassedRuns, progress.totalErrorFreeRuns, progress.totalErrorFreeTrackedRuns, progress.songsDueForReview())
         _ = song.chordChanges.map { ($0.measureIndex, $0.onset) }
         let changes = TechniqueMetrics.pedalChanges(timeline: timeline, report: report, events: [], changes: song.chordChanges)
         let pedalReport = TechniqueMetrics.pedal(changes: changes, events: [])
@@ -113,6 +116,15 @@ final class PublicAPITests: XCTestCase {
         progress.settings.showChordNames = false
         _ = ChordFinder.harmonyLabels(for: song.score)
         _ = LearningStep(id: "focus", kind: .trouble, title: "t", detail: "d", firstMeasure: 0, lastMeasure: 1, hand: .both, mode: .rhythm, tempoPercent: 70)
+
+        // Review batch 1 additions used by the app.
+        let outcome = LessonScoring.evaluate(lesson, results: [0: TaskResult(score: 1, assisted: false)], checklistsDone: [])
+        _ = (outcome.required, outcome.answered, outcome.selfChecks, outcome.selfChecksDone, outcome.score, outcome.assisted, outcome.isComplete, outcome.earnsMastery, outcome.state)
+        _ = (LessonScoring.requiredTasks(lesson), LessonScoring.selfChecks(lesson))
+        var lp = LessonProgress()
+        lp.taskResults = ["0": TaskResult(score: 0.5, assisted: true)]; lp.checklistsDone = [1]; lp.firstViewed = Date(); lp.completedAt = nil
+        _ = (lp.results[0]?.score, lp.results[0]?.assisted, lp.completed, lp.bestScore)
+        _ = (AttemptResult.interrupted.isGraded, InputSource.midi, InputSource.virtual)
 
         let block = try XCTUnwrap(lesson.blocks.first)
         _ = (block.text, block.keys, block.labels, block.scaleTonic, block.scaleType, block.hand, block.chords, block.chordLabels, block.exercise, block.generator, block.songId, block.items)

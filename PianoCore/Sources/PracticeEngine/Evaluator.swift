@@ -52,7 +52,44 @@ public struct Evaluation: Codable, Hashable, Sendable {
     }
 }
 
-public enum AttemptResult: String, Codable, Sendable { case pass, fail, inconclusive }
+/// The outcome of one attempt.
+/// - `pass` / `fail`: graded.
+/// - `interrupted`: the piano disconnected during an in-time run, or a wait-mode run is still disconnected. Never graded,
+///   never counted in progress, reviews or mastery; the recording keeps every note played before the drop.
+/// - `inconclusive`: too little of the passage could be graded (for example unsupported notation). Never counted either.
+/// Stopping a run with the Stop button records nothing at all.
+public enum AttemptResult: String, Codable, Sendable {
+    case pass, fail, inconclusive, interrupted
+    /// Pass or fail. Only graded runs count in progress, reviews and mastery.
+    public var isGraded: Bool { self == .pass || self == .fail }
+}
+
+/// The words every screen uses for a result, so the summary, progress and lessons never disagree.
+public struct RunLabel: Equatable, Sendable {
+    public let title: String
+    /// Short separate facts: notes, timing, hints.
+    public let facts: [String]
+
+    public init(_ r: AttemptReport) {
+        switch r.result {
+        case .interrupted: title = "Stopped: the piano disconnected"
+        case .inconclusive: title = "Could not grade this run"
+        case .fail: title = "Not yet"
+        case .pass:
+            if r.isErrorFree { title = "No mistakes" }
+            else if r.mistakeCount == 0 { title = "Passed, with hints" }
+            else { title = "Passed, with \(r.mistakeCount) slip\(r.mistakeCount == 1 ? "" : "s")" }
+        }
+        var f: [String] = []
+        if r.result.isGraded {
+            f.append("\(r.matchedCount) of \(r.scoredCount) notes right")
+            if r.mistakeCount > 0 { f.append("\(r.mistakeCount) mistake\(r.mistakeCount == 1 ? "" : "s") (missed, wrong or extra notes)") }
+            if r.mode == .rhythm { f.append("\(r.onTimeCount) of \(r.matchedCount) on the beat") }
+            if r.assisted { f.append("Used hints") }
+        }
+        facts = f
+    }
+}
 
 /// The grade for one run through a passage.
 public struct AttemptReport: Codable, Hashable, Sendable {
@@ -81,6 +118,13 @@ public struct AttemptReport: Codable, Hashable, Sendable {
     }
 
     public var accuracy: Double { scoredCount == 0 ? 0 : Double(matchedCount) / Double(scoredCount) }
+
+    /// Missed, wrong and extra notes. Timing is reported separately.
+    public var mistakeCount: Int { missedCount + wrongCount + extraCount }
+    /// Graded and passed with no missed, wrong or extra notes and no hints. A forgiving pass with a slip is not error-free.
+    public var isErrorFree: Bool { result == .pass && mistakeCount == 0 && !assisted }
+    /// In rhythm mode: every played note landed inside the on-time window. Always true in wait mode.
+    public var allOnTime: Bool { mode == .wait || onTimeCount == matchedCount }
     public var onTimeShare: Double { matchedCount == 0 ? 0 : Double(onTimeCount) / Double(matchedCount) }
 }
 
@@ -88,7 +132,7 @@ public enum Evaluator {
     public static let version = "eval-1"
 
     /// Applies the pass rule to a set of evaluations.
-    static func report(mode: PracticeMode, evaluations: [Evaluation], assisted: Bool) -> AttemptReport {
+    static func report(mode: PracticeMode, evaluations: [Evaluation], assisted: Bool, interrupted: Bool = false) -> AttemptReport {
         let expected = evaluations.filter { $0.expectedId != nil }
         let excluded = expected.filter { $0.classification == .excluded }.count
         let scored = expected.count - excluded
@@ -103,7 +147,9 @@ public enum Evaluator {
         let mean = errors.isEmpty ? nil : errors.reduce(0, +) / Int64(errors.count)
 
         var result: AttemptResult
-        if expected.isEmpty || Double(excluded) > 0.10 * Double(expected.count) {
+        if interrupted {
+            result = .interrupted
+        } else if expected.isEmpty || Double(excluded) > 0.10 * Double(expected.count) {
             result = .inconclusive
         } else {
             let extraLimit = max(1, Int((0.05 * Double(scored)).rounded(.down)))
@@ -242,7 +288,7 @@ public struct WaitModeSession: Sendable {
                 }
             }
         }
-        return Evaluator.report(mode: .wait, evaluations: all, assisted: assisted)
+        return Evaluator.report(mode: .wait, evaluations: all, assisted: assisted, interrupted: paused)
     }
 }
 
@@ -374,6 +420,7 @@ public enum RhythmEvaluator {
             let kb = (b.expectedId == nil ? 1 : 0, b.expectedId ?? "", b.observedSeqs.first ?? -1)
             return ka < kb
         }
-        return Evaluator.report(mode: .rhythm, evaluations: evaluations, assisted: false)
+        return Evaluator.report(mode: .rhythm, evaluations: evaluations, assisted: false,
+                                interrupted: events.contains { $0.type == .disconnect })
     }
 }

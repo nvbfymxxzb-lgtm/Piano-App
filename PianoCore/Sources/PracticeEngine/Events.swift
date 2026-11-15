@@ -1,7 +1,8 @@
 import Foundation
 import MusicModel
 
-public enum InputSource: String, Codable, Sendable { case bleMidi, usbMidi, virtual, replay, screen }
+/// Where an event came from. `midi` means a MIDI input whose route (USB or Bluetooth) was not identified.
+public enum InputSource: String, Codable, Sendable { case bleMidi, usbMidi, midi, virtual, replay, screen }
 public enum EventType: String, Codable, Sendable { case noteOn, noteOff, pedal, allNotesOff, disconnect, reconnect }
 
 /// One thing the learner did, with its time in microseconds from the start of the passage.

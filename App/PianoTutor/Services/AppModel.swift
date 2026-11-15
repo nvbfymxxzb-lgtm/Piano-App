@@ -40,8 +40,27 @@ final class AppModel: ObservableObject {
 
         midi.onMessage = { [weak self] message, timeUs in self?.receive(message, timeUs: timeUs) }
         midi.onConnectionChange = { [weak self] connected in self?.connectionChanged(connected) }
-        if LaunchScreen.simulatedPiano { isPianoConnected = true }
+        if LaunchScreen.simulatedPiano {
+            // Scripted runs start from empty progress so the cloud build can check exactly what one run saved.
+            isPianoConnected = true
+            progress = AppProgress()
+            try? FileManager.default.removeItem(at: AppModel.autoPlayResultURL)
+        }
     }
+
+    /// Where a scripted run writes what it saved, for the cloud build to check.
+    static var autoPlayResultURL: URL {
+        (FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first ?? FileManager.default.temporaryDirectory)
+            .appendingPathComponent("autoplay-result.json")
+    }
+
+    func writeAutoPlayResult(_ fields: [String: Any]) {
+        guard LaunchScreen.autoPlay != nil, let data = try? JSONSerialization.data(withJSONObject: fields, options: [.sortedKeys]) else { return }
+        try? data.write(to: AppModel.autoPlayResultURL, options: .atomic)
+    }
+
+    /// The route events are tagged with. Until a specific input is selected (review T8), the route is not identified.
+    var inputSource: InputSource { LaunchScreen.simulatedPiano ? .virtual : .midi }
 
     /// Every message from the piano arrives here, whether from Core MIDI or the simulated piano used by the cloud build.
     func receive(_ message: MIDIDecoder.Message, timeUs: Int64) {
@@ -124,10 +143,11 @@ final class AppModel: ObservableObject {
 
     /// Saves an attempt. Returns a note about the next-day review when this run scheduled one.
     @discardableResult
-    func recordAttempt(song: SongEntry, step: LearningStep?, report: AttemptReport, technique: TechniqueReport?, seconds: Double, trace: PerformanceTrace) -> String? {
+    func recordAttempt(song: SongEntry, step: LearningStep?, report: AttemptReport, context: RunContext?, technique: TechniqueReport?,
+                       seconds: Double, trace: PerformanceTrace) -> String? {
         var p = songProgress(song.id)
         let now = Date()
-        p.record(report, now: now)
+        p.record(report, context: context, now: now)
         if let step, report.result == .pass { p.completedSteps.insert(step.id) }
         let wholePiece = trace.header.passage == song.score.wholePassage
         if report.result == .pass, report.mode == .rhythm, wholePiece {
@@ -136,7 +156,7 @@ final class AppModel: ObservableObject {
         // A run of the whole piece, both hands, in time, at full speed, starts or advances the review schedule.
         var note: String? = nil
         let fullRun = report.mode == .rhythm && wholePiece && trace.header.hand == .both && trace.header.tempoPercent >= 100
-        if fullRun && report.result != .inconclusive {
+        if fullRun && report.result.isGraded {
             let wasDue = p.isReviewDue(now: now)
             let firstTime = p.reviewBox == 0
             p.recordFullRun(passed: report.result == .pass, now: now)
@@ -150,7 +170,7 @@ final class AppModel: ObservableObject {
         }
         progress.songs[song.id] = p
         progress.practiceSeconds += seconds
-        if report.result != .inconclusive, !song.skillIds.isEmpty, step?.kind == .wholeFull || step?.kind == .perform {
+        if report.result.isGraded, !song.skillIds.isEmpty, step?.kind == .wholeFull || step?.kind == .perform {
             progress.record(skills: song.skillIds, success: report.result == .pass)
         }
         if let technique, report.result == .pass, technique.timingSpreadMs != nil {
@@ -178,13 +198,31 @@ final class AppModel: ObservableObject {
         progress.songs[song.id] = p
     }
 
-    func completeLesson(_ lesson: Lesson, score: Double) {
+    /// Marks a lesson opened.
+    func lessonViewed(_ lesson: Lesson) {
         var p = progress.lessons[lesson.id] ?? LessonProgress()
-        p.completed = true
-        p.bestScore = max(p.bestScore, score)
+        if p.firstViewed == nil { p.firstViewed = Date() }
         p.lastOpened = Date()
         progress.lessons[lesson.id] = p
-        progress.record(skills: lesson.skillIds, success: score >= 0.7)
+    }
+
+    /// Saves where the learner is in a lesson. Completion and skill credit follow LessonScoring, never the button pressed.
+    @discardableResult
+    func saveLesson(_ lesson: Lesson, results: [Int: TaskResult], checklistsDone: Set<Int>) -> LessonScoring.Outcome {
+        var p = progress.lessons[lesson.id] ?? LessonProgress()
+        p.taskResults = Dictionary(uniqueKeysWithValues: results.map { ("\($0.key)", $0.value) })
+        p.checklistsDone = checklistsDone
+        p.lastOpened = Date()
+        let outcome = LessonScoring.evaluate(lesson, results: results, checklistsDone: checklistsDone)
+        if outcome.isComplete {
+            if !p.completed { p.completedAt = Date() }
+            p.completed = true
+            p.bestScore = max(p.bestScore, outcome.score)
+            // Only assessed work counts towards skills; self-checks never do. Retention itself follows SkillProgress's due-review rule.
+            if outcome.required > 0 { progress.record(skills: lesson.skillIds, success: outcome.earnsMastery) }
+        }
+        progress.lessons[lesson.id] = p
+        return outcome
     }
 
     // MARK: Backups and diagnostics

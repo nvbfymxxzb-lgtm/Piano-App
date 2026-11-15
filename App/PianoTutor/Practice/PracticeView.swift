@@ -209,13 +209,21 @@ struct SummaryView: View {
                 if let report = model.report {
                     Section {
                         HStack(spacing: 14) {
-                            Image(systemName: icon(report.result)).font(.system(size: 40)).foregroundStyle(color(report.result))
+                            Image(systemName: icon(report)).font(.system(size: 40)).foregroundStyle(color(report))
                             VStack(alignment: .leading, spacing: 4) {
-                                Text(title(report.result)).font(.title2.weight(.bold))
+                                Text(RunLabel(report).title).font(.title2.weight(.bold))
                                 Text(model.suggestion?.message ?? "").foregroundStyle(.secondary)
                             }
                         }
                         .padding(.vertical, 6)
+                    }
+                    if !report.result.isGraded {
+                        Section {
+                            Text(report.result == .interrupted
+                                 ? "This run was not graded and does not count in your progress. The notes you played before the drop are kept in the recording."
+                                 : "This passage has notation the app does not check, so the run does not count either way.")
+                                .font(.subheadline).foregroundStyle(.secondary)
+                        }
                     }
                     Section("Notes") {
                         row("Played correctly", "\(report.matchedCount) of \(report.scoredCount)")
@@ -305,13 +313,19 @@ struct SummaryView: View {
             : "Measure \(number): the pedal went back down before the new chord, leaving a gap in the sound."
     }
 
-    private func title(_ r: AttemptResult) -> String {
-        switch r { case .pass: return "Clean run"; case .fail: return "Not yet"; case .inconclusive: return "Could not grade this run" }
+    private func icon(_ r: AttemptReport) -> String {
+        switch r.result {
+        case .pass: return r.isErrorFree ? "checkmark.circle.fill" : "checkmark.circle"
+        case .fail: return "arrow.counterclockwise.circle.fill"
+        case .inconclusive: return "questionmark.circle.fill"
+        case .interrupted: return "pause.circle.fill"
+        }
     }
-    private func icon(_ r: AttemptResult) -> String {
-        switch r { case .pass: return "checkmark.circle.fill"; case .fail: return "arrow.counterclockwise.circle.fill"; case .inconclusive: return "questionmark.circle.fill" }
-    }
-    private func color(_ r: AttemptResult) -> Color {
-        switch r { case .pass: return .green; case .fail: return .orange; case .inconclusive: return .gray }
+    private func color(_ r: AttemptReport) -> Color {
+        switch r.result {
+        case .pass: return .green
+        case .fail: return .orange
+        case .inconclusive, .interrupted: return .gray
+        }
     }
 }

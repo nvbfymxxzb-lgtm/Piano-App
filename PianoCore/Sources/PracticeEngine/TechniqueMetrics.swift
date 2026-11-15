@@ -177,10 +177,21 @@ public enum TechniqueMetrics {
             }
             return out
         }()
-        func soundingEnd(_ keyUp: Int64) -> Int64 {
-            let downAtRelease = pedalTimeline.last(where: { $0.0 <= keyUp })?.1 ?? false
-            guard downAtRelease else { return keyUp }
-            return pedalTimeline.first(where: { $0.0 > keyUp && !$0.1 })?.0 ?? Int64.max
+        // The recording's last moment. Nothing after it was observed, so nothing after it is assumed.
+        let observationEnd = events.map { $0.timeUs }.max() ?? 0
+        let releaseAll = events.filter { $0.type == .allNotesOff || $0.type == .disconnect }.map { $0.timeUs }.sorted()
+
+        /// When did the note stop sounding? Nil when it was still sounding (key or pedal) when the recording ended:
+        /// the length is then known only to be at least `observationEnd - onset`.
+        enum SoundingEnd { case at(Int64); case stillSoundingAtEnd }
+        func soundingEnd(onset: Int64, keyUp: Int64?) -> SoundingEnd {
+            let releaseByReset = releaseAll.first { $0 > onset }
+            guard let up = keyUp ?? releaseByReset else { return .stillSoundingAtEnd }
+            let downAtRelease = pedalTimeline.last(where: { $0.0 <= up })?.1 ?? false
+            guard downAtRelease else { return .at(up) }
+            if let pedalUp = pedalTimeline.first(where: { $0.0 > up && !$0.1 })?.0 { return .at(pedalUp) }
+            if let reset = releaseAll.first(where: { $0 > up }) { return .at(reset) }
+            return .stillSoundingAtEnd
         }
         let quarterUs: Int64 = {
             guard timeline.beatTimesUs.count > 1 else { return 500_000 }
@@ -188,10 +199,18 @@ public enum TechniqueMetrics {
         }()
         var heldChecks = 0, heldOK = 0
         for p in played where p.attack.durationUs >= quarterUs * 9 / 10 {
-            guard let off = p.offUs else { continue }
+            let needed = p.attack.durationUs / 4 * 3
+            let held: Bool
+            switch soundingEnd(onset: p.on.timeUs, keyUp: p.offUs) {
+            case .at(let end):
+                held = end >= p.on.timeUs && end - p.on.timeUs >= needed
+            case .stillSoundingAtEnd:
+                // Open-ended: count it only if the part we did observe already covers the length; otherwise it is unknown.
+                guard observationEnd >= p.on.timeUs, observationEnd - p.on.timeUs >= needed else { continue }
+                held = true
+            }
             heldChecks += 1
-            let sounded = soundingEnd(off) - p.on.timeUs
-            if sounded * 4 >= p.attack.durationUs * 3 { heldOK += 1 }
+            if held { heldOK += 1 }
             else if result.shortNoteMeasures.count < 3 && !result.shortNoteMeasures.contains(p.attack.measureIndex) {
                 result.shortNoteMeasures.append(p.attack.measureIndex)
             }

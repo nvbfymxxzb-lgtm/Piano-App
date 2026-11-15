@@ -128,8 +128,10 @@ public struct Coach: Codable, Hashable, Sendable {
     public mutating func record(_ report: AttemptReport, score: Score, firstMeasure: Int, lastMeasure: Int,
                                 hand: HandSelection, tempoPercent: Int) -> Suggestion {
         switch report.result {
+        case .interrupted:
+            return Suggestion(action: .checkConnection, message: "The piano disconnected, so this run was stopped and not graded. Nothing counts against you. Reconnect and start again.")
         case .inconclusive:
-            return Suggestion(action: .checkConnection, message: "Too much of that run could not be graded, so it does not count either way. Check the piano connection and try again.")
+            return Suggestion(action: .repeatSame, message: "Too little of this passage can be graded (it has notation the app does not check), so this run does not count either way.")
         case .pass:
             consecutivePasses += 1; consecutiveFails = 0
             if report.mode == .rhythm && tempoPercent < 100 && consecutivePasses >= 2 && !report.assisted {
@@ -139,7 +141,9 @@ public struct Coach: Codable, Hashable, Sendable {
             if consecutivePasses >= 2 || report.mode == .wait {
                 return Suggestion(action: .nextStep, message: report.assisted ? "You got there with hints. Try once more without them, or move on." : "That was secure. Move on to the next step.")
             }
-            return Suggestion(action: .repeatSame, message: "Clean run. Play it once more to make sure it was not luck.")
+            return Suggestion(action: .repeatSame, message: report.isErrorFree
+                              ? "No mistakes. Play it once more to make sure it was not luck."
+                              : "Passed, with \(report.mistakeCount) slip\(report.mistakeCount == 1 ? "" : "s"). Once more, aiming for no mistakes.")
         case .fail:
             consecutiveFails += 1; consecutivePasses = 0
             let name: (Int) -> String = { score.measures.indices.contains($0) ? score.measures[$0].number : "\($0 + 1)" }
@@ -181,23 +185,60 @@ public struct Coach: Codable, Hashable, Sendable {
     }
 }
 
+/// What was practised in one attempt, so results are only compared with like.
+public struct RunContext: Codable, Hashable, Sendable {
+    public var firstMeasure: Int
+    public var lastMeasure: Int
+    public var hand: HandSelection
+    public var mode: PracticeMode
+    public var tempoPercent: Int
+    public var helpLevel: String
+    public init(firstMeasure: Int, lastMeasure: Int, hand: HandSelection, mode: PracticeMode, tempoPercent: Int, helpLevel: String) {
+        self.firstMeasure = firstMeasure; self.lastMeasure = lastMeasure; self.hand = hand; self.mode = mode
+        self.tempoPercent = tempoPercent; self.helpLevel = helpLevel
+    }
+    /// Same passage, hand and mode. Tempo and help may change as the learner progresses.
+    public func isComparable(to other: RunContext) -> Bool {
+        firstMeasure == other.firstMeasure && lastMeasure == other.lastMeasure && hand == other.hand && mode == other.mode
+    }
+    public var span: Int { lastMeasure - firstMeasure + 1 }
+}
+
+/// One graded attempt, kept briefly for trends.
+public struct RunRecord: Codable, Hashable, Sendable {
+    public var date: Date
+    public var context: RunContext?
+    public var passed: Bool
+    public var errorFree: Bool
+    public var mistakes: Int
+}
+
 /// Saved progress on one song.
+///
+/// Definitions: a *graded* run passed or failed (interrupted and ungradable runs are not graded). *Passed* allows a
+/// small number of slips. *Error-free* means no missed, wrong or extra notes and no hints. Progress files from before
+/// November 15, 2026 recorded passes under the name "cleanRuns"; they load as passes, and error-free data for those runs
+/// is reported as unknown rather than estimated.
 public struct SongProgress: Codable, Hashable, Sendable {
     public static let reviewIntervalsInDays = [1, 3, 7, 14, 30]
-    public static let errorHistoryLength = 30
+    public static let historyLength = 40
 
     public var songId: String
     public var completedSteps: Set<String> = []
     public var bestFullTempoPercent: Int = 0
     public var lastPracticed: Date?
+    /// Every attempt that reached a result, graded or not.
     public var attempts: Int = 0
     public var userRating: Int?         // 1 too easy … 5 too hard
-    /// Attempts that could be graded (not cut short by a disconnect).
     public var gradedRuns: Int = 0
-    /// Graded attempts that passed.
-    public var cleanRuns: Int = 0
-    /// Mistakes (missed, wrong and extra notes) in recent graded attempts, oldest first.
-    public var recentErrors: [Int] = []
+    public var passedRuns: Int = 0
+    public var errorFreeRuns: Int = 0
+    /// Graded runs recorded before error-free runs were tracked separately (unknown whether they were error-free).
+    public var legacyRunsWithoutErrorFreeData: Int = 0
+    /// Attempts stopped by a disconnect. Counted separately; never graded.
+    public var interruptedRuns: Int = 0
+    /// Recent graded attempts with what was practised, oldest first.
+    public var recentRuns: [RunRecord] = []
     /// Spaced review of the whole piece once it has been played at full speed. 0 means not yet scheduled.
     public var reviewBox: Int = 0
     public var nextReview: Date?
@@ -210,10 +251,11 @@ public struct SongProgress: Codable, Hashable, Sendable {
 
     enum CodingKeys: String, CodingKey {
         case songId, completedSteps, bestFullTempoPercent, lastPracticed, attempts, userRating
-        case gradedRuns, cleanRuns, recentErrors, reviewBox, nextReview, troubleHistory
+        case gradedRuns, passedRuns, errorFreeRuns, legacyRunsWithoutErrorFreeData, interruptedRuns, recentRuns
+        case reviewBox, nextReview, troubleHistory
+        case cleanRuns   // read only: the pre-November-15 name for passed runs
     }
 
-    /// Reads progress saved by any earlier version of the app; fields it did not have start at their defaults.
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         songId = try c.decode(String.self, forKey: .songId)
@@ -223,24 +265,84 @@ public struct SongProgress: Codable, Hashable, Sendable {
         attempts = try c.decodeIfPresent(Int.self, forKey: .attempts) ?? 0
         userRating = try c.decodeIfPresent(Int.self, forKey: .userRating)
         gradedRuns = try c.decodeIfPresent(Int.self, forKey: .gradedRuns) ?? 0
-        cleanRuns = try c.decodeIfPresent(Int.self, forKey: .cleanRuns) ?? 0
-        recentErrors = try c.decodeIfPresent([Int].self, forKey: .recentErrors) ?? []
+        if let passed = try c.decodeIfPresent(Int.self, forKey: .passedRuns) {
+            passedRuns = passed
+            errorFreeRuns = try c.decodeIfPresent(Int.self, forKey: .errorFreeRuns) ?? 0
+            legacyRunsWithoutErrorFreeData = try c.decodeIfPresent(Int.self, forKey: .legacyRunsWithoutErrorFreeData) ?? 0
+        } else {
+            // Older file: its "clean" runs were passes; whether any were error-free is unknown.
+            passedRuns = try c.decodeIfPresent(Int.self, forKey: .cleanRuns) ?? 0
+            errorFreeRuns = 0
+            legacyRunsWithoutErrorFreeData = gradedRuns
+        }
+        interruptedRuns = try c.decodeIfPresent(Int.self, forKey: .interruptedRuns) ?? 0
+        recentRuns = try c.decodeIfPresent([RunRecord].self, forKey: .recentRuns) ?? []
         reviewBox = try c.decodeIfPresent(Int.self, forKey: .reviewBox) ?? 0
         nextReview = try c.decodeIfPresent(Date.self, forKey: .nextReview)
         troubleHistory = try c.decodeIfPresent([[Int]].self, forKey: .troubleHistory) ?? []
     }
 
-    /// Counts an attempt. Attempts that could not be graded change nothing but the attempt count.
-    public mutating func record(_ report: AttemptReport, now: Date = Date()) {
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(songId, forKey: .songId)
+        try c.encode(completedSteps, forKey: .completedSteps)
+        try c.encode(bestFullTempoPercent, forKey: .bestFullTempoPercent)
+        try c.encodeIfPresent(lastPracticed, forKey: .lastPracticed)
+        try c.encode(attempts, forKey: .attempts)
+        try c.encodeIfPresent(userRating, forKey: .userRating)
+        try c.encode(gradedRuns, forKey: .gradedRuns)
+        try c.encode(passedRuns, forKey: .passedRuns)
+        try c.encode(errorFreeRuns, forKey: .errorFreeRuns)
+        try c.encode(legacyRunsWithoutErrorFreeData, forKey: .legacyRunsWithoutErrorFreeData)
+        try c.encode(interruptedRuns, forKey: .interruptedRuns)
+        try c.encode(recentRuns, forKey: .recentRuns)
+        try c.encode(reviewBox, forKey: .reviewBox)
+        try c.encodeIfPresent(nextReview, forKey: .nextReview)
+        try c.encode(troubleHistory, forKey: .troubleHistory)
+    }
+
+    /// Counts an attempt. Only graded runs change the run counts, trends and trouble spots.
+    public mutating func record(_ report: AttemptReport, context: RunContext? = nil, now: Date = Date()) {
         attempts += 1
         lastPracticed = now
-        guard report.result != .inconclusive else { return }
+        if report.result == .interrupted { interruptedRuns += 1; return }
+        guard report.result.isGraded else { return }
         gradedRuns += 1
-        if report.result == .pass { cleanRuns += 1 }
-        recentErrors.append(report.missedCount + report.wrongCount + report.extraCount)
-        if recentErrors.count > SongProgress.errorHistoryLength { recentErrors.removeFirst(recentErrors.count - SongProgress.errorHistoryLength) }
+        if report.result == .pass { passedRuns += 1 }
+        if report.isErrorFree { errorFreeRuns += 1 }
+        recentRuns.append(RunRecord(date: now, context: context, passed: report.result == .pass, errorFree: report.isErrorFree, mistakes: report.mistakeCount))
+        if recentRuns.count > SongProgress.historyLength { recentRuns.removeFirst(recentRuns.count - SongProgress.historyLength) }
         troubleHistory.append(Array(report.troubleMeasures.prefix(3)))
         if troubleHistory.count > SongProgress.troubleHistoryLength { troubleHistory.removeFirst(troubleHistory.count - SongProgress.troubleHistoryLength) }
+    }
+
+    /// Share of graded runs that passed, or nil before any.
+    public var passRatio: Double? { gradedRuns == 0 ? nil : Double(passedRuns) / Double(gradedRuns) }
+
+    /// Share of tracked graded runs with no mistakes and no hints. Nil when there is no evidence yet.
+    public var errorFreeRatio: Double? {
+        let tracked = gradedRuns - legacyRunsWithoutErrorFreeData
+        return tracked <= 0 ? nil : Double(errorFreeRuns) / Double(tracked)
+    }
+
+    /// The context practised most often (ties go to the longer passage): the one worth showing a trend for.
+    public var mainContext: RunContext? {
+        var groups: [(RunContext, Int)] = []
+        for r in recentRuns {
+            guard let c = r.context else { continue }
+            if let i = groups.firstIndex(where: { $0.0.isComparable(to: c) }) { groups[i].1 += 1 } else { groups.append((c, 1)) }
+        }
+        return groups.max { ($0.1, $0.0.span) < ($1.1, $1.0.span) }?.0
+    }
+
+    /// Average mistakes in the earlier and later halves (up to five runs each) of runs comparable with `context`.
+    /// Nil until there are at least six such runs.
+    public func errorTrend(for context: RunContext) -> (earlier: Double, recent: Double)? {
+        let runs = recentRuns.filter { $0.context.map { $0.isComparable(to: context) } ?? false }
+        guard runs.count >= 6 else { return nil }
+        let n = min(5, runs.count / 2)
+        let a = runs.prefix(n).map { $0.mistakes }, b = runs.suffix(n).map { $0.mistakes }
+        return (Double(a.reduce(0, +)) / Double(n), Double(b.reduce(0, +)) / Double(n))
     }
 
     /// Two neighbouring measures that have caused the most trouble lately, with recent attempts counting more.
@@ -268,17 +370,6 @@ public struct SongProgress: Codable, Hashable, Sendable {
         return start...min(start + 1, measureCount - 1)
     }
 
-    /// Share of graded attempts that passed, or nil before any.
-    public var cleanRunRatio: Double? { gradedRuns == 0 ? nil : Double(cleanRuns) / Double(gradedRuns) }
-
-    /// Average mistakes in the first and last five recent attempts, when there are at least six.
-    public var errorTrend: (earlier: Double, recent: Double)? {
-        guard recentErrors.count >= 6 else { return nil }
-        let n = min(5, recentErrors.count / 2)
-        let a = recentErrors.prefix(n), b = recentErrors.suffix(n)
-        return (Double(a.reduce(0, +)) / Double(n), Double(b.reduce(0, +)) / Double(n))
-    }
-
     /// Records a full-speed play-through of the whole piece and schedules the next review.
     /// The first pass schedules a check for tomorrow; each passed review spaces the next one further out;
     /// a failed review brings it back to tomorrow-level spacing.
@@ -292,7 +383,8 @@ public struct SongProgress: Codable, Hashable, Sendable {
             reviewBox = max(1, reviewBox - 1)
         }
         let days = SongProgress.reviewIntervalsInDays[reviewBox - 1]
-        nextReview = Calendar(identifier: .gregorian).startOfDay(for: now).addingTimeInterval(Double(days) * 86_400)
+        let cal = Calendar(identifier: .gregorian)
+        nextReview = cal.date(byAdding: .day, value: days, to: cal.startOfDay(for: now))
     }
 
     public func isReviewDue(now: Date = Date()) -> Bool {

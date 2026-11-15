@@ -148,20 +148,106 @@ public struct SkillProgress: Codable, Hashable, Sendable {
 
     public var isSecure: Bool { box >= 3 }
 
+    /// Records a result for this skill.
+    /// Retention rule: the first success puts the skill in box 1 (review tomorrow). After that, a success moves it up
+    /// only when its review is due, so repeats in the same sitting are practice, not retention. A failure always steps back.
     public mutating func record(success: Bool, now: Date = Date()) {
-        if success { correct += 1; box = min(box + 1, SkillProgress.intervalsInDays.count) }
-        else { incorrect += 1; box = max(box - 1, 0) }
+        let cal = Calendar(identifier: .gregorian)
+        if success {
+            correct += 1
+            if box == 0 { box = 1 }
+            else if isDue(now: now) { box = min(box + 1, SkillProgress.intervalsInDays.count) }
+            else { return }   // not due yet: the schedule stays as it is
+        } else {
+            incorrect += 1
+            box = max(box - 1, 0)
+        }
         let days = SkillProgress.intervalsInDays[max(0, min(box, SkillProgress.intervalsInDays.count) - 1)]
-        nextReview = now.addingTimeInterval(Double(days) * 86_400)
+        nextReview = cal.date(byAdding: .day, value: days, to: cal.startOfDay(for: now))
     }
     public func isDue(now: Date = Date()) -> Bool { nextReview.map { $0 <= now } ?? false }
 }
 
+/// The result of one assessed task in a lesson (a question, or a set of generated questions).
+public struct TaskResult: Codable, Hashable, Sendable {
+    /// Share answered right first time, 0…1.
+    public var score: Double
+    /// The learner asked for the answer, or needed help, somewhere in this task.
+    public var assisted: Bool
+    public init(score: Double, assisted: Bool) { self.score = min(max(score, 0), 1); self.assisted = assisted }
+}
+
+/// Where a learner is with one lesson. These states are distinct:
+/// viewed (opened), attempted (at least one task answered), completed (every required task answered and every
+/// self-check ticked). Retention is tracked per skill, not per lesson.
 public struct LessonProgress: Codable, Hashable, Sendable {
     public var completed: Bool = false
     public var bestScore: Double = 0
     public var lastOpened: Date?
+    public var firstViewed: Date?
+    public var completedAt: Date?
+    /// Saved answers, keyed by block index, so a lesson can be left and resumed.
+    public var taskResults: [String: TaskResult] = [:]
+    public var checklistsDone: Set<Int> = []
     public init() {}
+
+    enum CodingKeys: String, CodingKey { case completed, bestScore, lastOpened, firstViewed, completedAt, taskResults, checklistsDone }
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        completed = try c.decodeIfPresent(Bool.self, forKey: .completed) ?? false
+        bestScore = try c.decodeIfPresent(Double.self, forKey: .bestScore) ?? 0
+        lastOpened = try c.decodeIfPresent(Date.self, forKey: .lastOpened)
+        firstViewed = try c.decodeIfPresent(Date.self, forKey: .firstViewed)
+        completedAt = try c.decodeIfPresent(Date.self, forKey: .completedAt)
+        taskResults = try c.decodeIfPresent([String: TaskResult].self, forKey: .taskResults) ?? [:]
+        checklistsDone = try c.decodeIfPresent(Set<Int>.self, forKey: .checklistsDone) ?? []
+    }
+
+    public var results: [Int: TaskResult] {
+        Dictionary(uniqueKeysWithValues: taskResults.compactMap { k, v in Int(k).map { ($0, v) } })
+    }
+}
+
+/// The scoring rules for a lesson, taken from the lesson's content rather than from what the screen happened to show.
+public enum LessonScoring {
+    public enum State: String, Codable, Sendable { case viewed, attempted, completed }
+
+    public struct Outcome: Equatable, Sendable {
+        public var required: Int
+        public var answered: Int
+        public var selfChecks: Int
+        public var selfChecksDone: Int
+        /// Sum of task scores divided by every required task, answered or not.
+        public var score: Double
+        public var assisted: Bool
+        public var state: State
+        public var isComplete: Bool { state == .completed }
+        /// A completed lesson with at least one assessed task and at least 70% right first time.
+        /// Self-checks alone never count as evidence of a skill.
+        public var earnsMastery: Bool { isComplete && required > 0 && score >= 0.7 }
+    }
+
+    /// Blocks that must be answered: questions and generated question sets.
+    public static func requiredTasks(_ lesson: Lesson) -> [Int] {
+        lesson.blocks.indices.filter { [.exercise, .generated].contains(lesson.blocks[$0].type) }
+    }
+    /// Blocks the learner ticks off themselves.
+    public static func selfChecks(_ lesson: Lesson) -> [Int] {
+        lesson.blocks.indices.filter { lesson.blocks[$0].type == .checklist }
+    }
+
+    public static func evaluate(_ lesson: Lesson, results: [Int: TaskResult], checklistsDone: Set<Int>) -> Outcome {
+        let required = requiredTasks(lesson), checks = selfChecks(lesson)
+        let answered = required.filter { results[$0] != nil }
+        let score = required.isEmpty ? 0 : answered.reduce(0.0) { $0 + results[$1]!.score } / Double(required.count)
+        let checksDone = checks.filter { checklistsDone.contains($0) }.count
+        let state: State
+        if answered.count == required.count && checksDone == checks.count && !(required.isEmpty && checks.isEmpty) { state = .completed }
+        else if !answered.isEmpty || checksDone > 0 { state = .attempted }
+        else { state = .viewed }
+        return Outcome(required: required.count, answered: answered.count, selfChecks: checks.count, selfChecksDone: checksDone,
+                       score: score, assisted: answered.contains { results[$0]!.assisted }, state: state)
+    }
 }
 
 /// How much the app helps while you find the notes in wait mode.
@@ -254,11 +340,13 @@ public struct AppProgress: Codable, Hashable, Sendable {
         techniqueHistory = try c.decodeIfPresent([TechniqueSample].self, forKey: .techniqueHistory) ?? []
     }
 
-    /// Clean-run ratio across every song, or nil before any graded attempt.
-    public var overallCleanRunRatio: Double? {
-        let graded = songs.values.reduce(0) { $0 + $1.gradedRuns }
-        guard graded > 0 else { return nil }
-        return Double(songs.values.reduce(0) { $0 + $1.cleanRuns }) / Double(graded)
+    /// Totals across every song. Error-free counts only cover runs since that was tracked (see SongProgress).
+    public var totalGradedRuns: Int { songs.values.reduce(0) { $0 + $1.gradedRuns } }
+    public var totalPassedRuns: Int { songs.values.reduce(0) { $0 + $1.passedRuns } }
+    public var totalErrorFreeRuns: Int { songs.values.reduce(0) { $0 + $1.errorFreeRuns } }
+    public var totalErrorFreeTrackedRuns: Int { songs.values.reduce(0) { $0 + $1.gradedRuns - $1.legacyRunsWithoutErrorFreeData } }
+    public var overallErrorFreeRatio: Double? {
+        totalErrorFreeTrackedRuns <= 0 ? nil : Double(totalErrorFreeRuns) / Double(totalErrorFreeTrackedRuns)
     }
 
     /// Songs whose next-day or spaced review is due, soonest first.

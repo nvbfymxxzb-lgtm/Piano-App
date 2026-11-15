@@ -15,7 +15,7 @@ final class StageATests: XCTestCase {
         XCTAssertEqual(w.handle(.noteOn(62, at: 100, seq: 2)), .correct(midi: 62, groupComplete: true))
         XCTAssertEqual(w.handle(PerformanceEvent(seq: 3, type: .disconnect, timeUs: 200)), .paused)
         XCTAssertEqual(w.handle(.noteOn(99, at: 250, seq: 4)), .paused, "nothing counts while disconnected")
-        XCTAssertEqual(w.report().result, .inconclusive)
+        XCTAssertEqual(w.report().result, .interrupted)
         _ = w.handle(PerformanceEvent(seq: 5, type: .reconnect, timeUs: 300))
         XCTAssertEqual(w.index, 2, "carries on where it stopped")
         for (i, p) in [64, 65, 67].enumerated() { _ = w.handle(.noteOn(p, at: Int64(400 + i), seq: Int64(6 + i))) }
@@ -101,19 +101,21 @@ final class StageATests: XCTestCase {
                       onTimeCount: 10, excludedCount: 0, assisted: false, result: result, troubleMeasures: [], meanOnsetErrorUs: nil)
     }
 
-    func testCleanRunRatioAndTrend() {
+    func testRunCountsAndTrend() {
         var p = SongProgress(songId: "x")
-        XCTAssertNil(p.cleanRunRatio)
-        for e in [6, 5, 5, 4, 3] { p.record(report(.fail, errors: e)) }
-        p.record(report(.inconclusive))
-        for _ in 0..<5 { p.record(report(.pass)) }
+        XCTAssertNil(p.passRatio); XCTAssertNil(p.errorFreeRatio)
+        let ctx = RunContext(firstMeasure: 0, lastMeasure: 3, hand: .both, mode: .rhythm, tempoPercent: 100, helpLevel: "some")
+        for e in [6, 5, 5, 4, 3] { p.record(report(.fail, errors: e), context: ctx) }
+        p.record(report(.inconclusive), context: ctx)
+        for _ in 0..<5 { p.record(report(.pass), context: ctx) }
         XCTAssertEqual(p.attempts, 11)
-        XCTAssertEqual(p.gradedRuns, 10, "a disconnected run is not graded")
-        XCTAssertEqual(p.cleanRunRatio ?? 0, 0.5, accuracy: 1e-9)
-        XCTAssertEqual(p.errorTrend?.earlier ?? -1, 4.6, accuracy: 1e-9)
-        XCTAssertEqual(p.errorTrend?.recent ?? -1, 0, accuracy: 1e-9)
-        for _ in 0..<40 { p.record(report(.pass)) }
-        XCTAssertEqual(p.recentErrors.count, SongProgress.errorHistoryLength)
+        XCTAssertEqual(p.gradedRuns, 10, "an ungradable run is not graded")
+        XCTAssertEqual(p.passRatio ?? 0, 0.5, accuracy: 1e-9)
+        XCTAssertEqual(p.errorFreeRatio ?? 0, 0.5, accuracy: 1e-9)
+        XCTAssertEqual(p.errorTrend(for: ctx)?.earlier ?? -1, 4.6, accuracy: 1e-9)
+        XCTAssertEqual(p.errorTrend(for: ctx)?.recent ?? -1, 0, accuracy: 1e-9)
+        for _ in 0..<60 { p.record(report(.pass), context: ctx) }
+        XCTAssertEqual(p.recentRuns.count, SongProgress.historyLength)
     }
 
     // A4: next-day review for songs.

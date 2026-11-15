@@ -29,7 +29,8 @@ enum LaunchScreen {
     static var sampleProgress: Bool { ProcessInfo.processInfo.arguments.contains("-uiSampleProgress") }
 
     /// `-uiAutoPlay <script>` plays a scripted performance into the practice screen through the same path real MIDI uses.
-    /// Scripts: `wait-clean`, `rhythm-mistake`, `wait-disconnect`, `wait-reconnect`. Used only by the cloud build's screenshots.
+    /// Scripts: `wait-one-slip`, `wait-no-mistakes`, `wait-disconnect`, `wait-reconnect`, `rhythm-mistake`, `rhythm-pedal-held`,
+    /// `rhythm-late-disconnect`. Used only by the cloud build, which checks what each run saved.
     static var autoPlay: String? {
         let args = ProcessInfo.processInfo.arguments
         guard let i = args.firstIndex(of: "-uiAutoPlay"), i + 1 < args.count else { return nil }
