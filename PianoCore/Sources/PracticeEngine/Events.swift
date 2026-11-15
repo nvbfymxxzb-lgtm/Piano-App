@@ -113,17 +113,20 @@ public struct TraceHeader: Codable, Hashable, Sendable {
     public var originalReportHash: String?
     /// The input route the events came from.
     public var source: InputSource?
+    /// The musical intent the technique figures were measured against (melody hand, touch, dynamics).
+    public var intent: MusicalIntent?
 
     public init(songId: String, passage: Passage, hand: HandSelection, mode: PracticeMode, tempoPercent: Int,
                 calibrationOffsetUs: Int64 = 0, inputName: String = "", tolerances: Tolerances? = nil, helpLevel: String? = nil,
-                score: Score? = nil, originalReport: AttemptReport? = nil, source: InputSource? = nil) {
+                score: Score? = nil, originalReport: AttemptReport? = nil, source: InputSource? = nil,
+                intent: MusicalIntent? = nil) {
         self.songId = songId; self.passage = passage; self.hand = hand; self.mode = mode
         self.tempoPercent = tempoPercent; self.inputName = inputName
         self.calibrationOffsetUs = tolerances?.calibrationOffsetUs ?? calibrationOffsetUs
         self.tolerances = tolerances; self.helpLevel = helpLevel
         self.scoreSnapshot = score; self.scoreHash = score.map(Replay.hash)
         self.originalResult = originalReport?.result; self.originalReportHash = originalReport.map(Replay.hash)
-        self.source = source
+        self.source = source; self.intent = intent
     }
 }
 
@@ -237,6 +240,9 @@ public enum MIDIRouting {
         public var needsChoice: Bool
         public var route: InputSource
         public var isConnected: Bool { input != nil }
+        public init(input: Int32?, output: Int32?, needsChoice: Bool, route: InputSource) {
+            self.input = input; self.output = output; self.needsChoice = needsChoice; self.route = route
+        }
     }
 
     public static func choose(inputs: [MIDIEndpointInfo], outputs: [MIDIEndpointInfo], savedInput: Int32?, savedOutput: Int32?) -> Choice {
