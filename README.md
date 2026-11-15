@@ -57,7 +57,8 @@ You need your Mac with Xcode, your iPad Pro and the piano. Clone this repository
 
 - **Graded run**: passed or not yet. Interrupted runs (the piano disconnected mid-run in time) and runs over notation the app does not check are never graded or counted.
 - **Passed** allows a slip or two. **No mistakes (error-free)** means passed with no missed, wrong or extra notes and no hints. Timing is reported separately.
-- **Later check (retention)**: a run without help, on a later calendar day than the last run of the same passage, hand, mode and tempo. Every other run is practice (acquisition).
+- **Later check (retention)**: a run with no hint triggered and no note names on screen, of the same passage, hand and mode as an earlier run, on a later calendar day, at that run's speed or faster. A slower or helped run is practice (acquisition).
+- **Task credit**: a step or lesson task is completed only by the passage, hand and mode it asks for (in-time tasks at their speed or faster). Changing the controls makes the run free practice. Saved lesson answers never count again: a review needs fresh answers.
 - **Unknown stays ungraded**: if the app cannot tell what the music intends (melody hand, touch, dynamics, pedal task), it says nothing about it.
 
 ## Cloud build
