@@ -71,7 +71,7 @@ struct PlacementView: View {
             }
             .sheet(item: $checking) { song in
                 NavigationStack {
-                    PracticeView(app: app, song: song, step: checkStep(song)) { report, _ in
+                    PracticeView(app: app, song: song, step: checkStep(song)) { report, _, _ in
                         checkResult = report.result == .pass
                             ? "You played it\(report.isErrorFree ? " without a mistake" : ""). If that felt easy, try a harder start."
                             : "That was hard going: starting at level 1 is a good choice."

@@ -193,9 +193,21 @@ public struct RunContext: Codable, Hashable, Sendable {
     public var mode: PracticeMode
     public var tempoPercent: Int
     public var helpLevel: String
-    public init(firstMeasure: Int, lastMeasure: Int, hand: HandSelection, mode: PracticeMode, tempoPercent: Int, helpLevel: String) {
+    /// Note names were on screen by setting during the run (review R8). Older records: unknown, read as false.
+    public var noteNamesShown: Bool
+    public init(firstMeasure: Int, lastMeasure: Int, hand: HandSelection, mode: PracticeMode, tempoPercent: Int, helpLevel: String,
+                noteNamesShown: Bool = false) {
         self.firstMeasure = firstMeasure; self.lastMeasure = lastMeasure; self.hand = hand; self.mode = mode
-        self.tempoPercent = tempoPercent; self.helpLevel = helpLevel
+        self.tempoPercent = tempoPercent; self.helpLevel = helpLevel; self.noteNamesShown = noteNamesShown
+    }
+
+    enum CodingKeys: String, CodingKey { case firstMeasure, lastMeasure, hand, mode, tempoPercent, helpLevel, noteNamesShown }
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        firstMeasure = try c.decode(Int.self, forKey: .firstMeasure); lastMeasure = try c.decode(Int.self, forKey: .lastMeasure)
+        hand = try c.decode(HandSelection.self, forKey: .hand); mode = try c.decode(PracticeMode.self, forKey: .mode)
+        tempoPercent = try c.decode(Int.self, forKey: .tempoPercent); helpLevel = try c.decode(String.self, forKey: .helpLevel)
+        noteNamesShown = try c.decodeIfPresent(Bool.self, forKey: .noteNamesShown) ?? false
     }
     /// Same passage, hand and mode. Tempo and help may change as the learner progresses.
     public func isComparable(to other: RunContext) -> Bool {

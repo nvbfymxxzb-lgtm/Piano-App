@@ -249,4 +249,44 @@ final class PublicAPITests: XCTestCase {
         demos.cancel()
         _ = demos.isCurrent(token)
     }
+
+    /// Correction brief R1–R6, as the app uses them.
+    func testCorrectionsAreUsable() throws {
+        let pack = ContentPack.loadBundled()
+        let song = try XCTUnwrap(pack.songs.first)
+        let step = try XCTUnwrap(song.steps.first { $0.kind == .wholeFull })
+        let spec = AttemptSpec(songId: song.id, firstMeasure: 0, lastMeasure: 1, hand: .both, mode: .wait, tempoPercent: 100,
+                               helpLevel: "some", noteNamesShown: false)
+        _ = (spec.runContext, spec.hand, spec.mode, spec.tempoPercent, spec.helpLevel)
+        let task = TaskAssignment(songId: song.id, step: step)
+        _ = task.isSatisfied(by: spec)
+        _ = TaskAssignment(songId: song.id, firstMeasure: 0, lastMeasure: 1, hand: .right, mode: .rhythm, minTempoPercent: 80)
+        var life = AttemptLifecycle()
+        let token = life.begin(spec)
+        _ = (life.isCurrent(token), life.isObserving, life.spec, AttemptLifecycle.tailSeconds)
+        let t = song.score.timeline(passage: song.score.passage(measures: 0, 1))
+        let report = RhythmEvaluator.evaluate(timeline: t, hand: .both, events: [])
+        switch life.scoringFinished(token, report: report, stillSounding: true, now: 0) {
+        case .complete(let c): _ = (c.spec, c.report, c.token)
+        case .observe(let until): _ = until
+        case .stale: break
+        }
+        _ = life.timerFired(token, now: 2)
+        _ = life.tailEnded(token)
+        life.cancel()
+        var session = RhythmOnlySession(timeline: t, hand: .right, tolerances: Tolerances())
+        session.keyDown(pitch: 60, velocity: 64, timeUs: 0)
+        _ = (session.taps, session.wasInterrupted, session.disconnected(timeUs: 1), session.finish())
+        _ = (report.onTimeCount, report.scoredCount, report.mistakeCount, report.allOnTime, report.isErrorFree)
+        var tracker = MIDIRouting.Tracker()
+        let update = tracker.update(inputs: [], outputs: [], savedInput: nil, savedOutput: nil)
+        for change in update.changes { switch change { case .connected, .disconnected: break } }
+        tracker.forgetAutomaticChoice()
+        var progress = AppProgress()
+        let lesson = try XCTUnwrap(pack.lesson("p3.2"))
+        _ = progress.saveLesson(lesson, results: [:], checklistsDone: []).outcome
+        _ = TaskResult(score: 1, assisted: false).answeredAt
+        _ = progress.skills.values.first?.isDue()
+        _ = ScoreImportError.invalidValue("x").description
+    }
 }

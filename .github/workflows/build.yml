@@ -103,6 +103,19 @@ jobs:
           play 17-play-rhythm-mistake p0.both.80 rhythm-mistake 26
           play 18-play-pedal-held p0.both.80 rhythm-pedal-held 26
           play 19-play-late-disconnect p0.both.80 rhythm-late-disconnect 24
+          # Correction brief: the real screens, driven by the simulated piano.
+          play 29-free-practice-pass whole.100 free-practice-pass 14
+          play 30-stop-in-tail p0.both.wait stop-in-tail 14
+          tap() {
+            name=$1; script=$2
+            WAIT=14 shoot "$name" "rhythm:ode-to-joy@0-1" -uiAutoPlay "$script"
+            DATA=$(xcrun simctl get_app_container "$DEVICE" "$BUNDLE_ID" data)
+            cp "$DATA/Documents/autoplay-result.json" "results/$script.json" 2>/dev/null || echo '{"missing": true}' > "results/$script.json"
+            echo "$script: $(cat results/$script.json)"
+          }
+          tap 31-tap-in-time tap-in-time
+          tap 32-tap-one-late tap-one-late
+          tap 33-tap-disconnect tap-disconnect-half
           shoot 10-connection connection
           shoot 11-practice-scale lesson:p2.4
           # Review batch 3 screens: inspected by eye, not pass/fail evidence on their own.
@@ -137,6 +150,14 @@ jobs:
             "rhythm-pedal-held":     {"result": "pass", "recordings": 1},
             # Disconnect at 95%: interrupted, never graded, nothing advances.
             "rhythm-late-disconnect":{"result": "interrupted", "gradedRuns": 0, "interruptedRuns": 1, "reviewBox": 0, "recordings": 1},
+            # R1: an easier hand and mode on the full-speed step passes, but completes nothing.
+            "free-practice-pass":    {"result": "pass", "credited": False, "completedSteps": 0, "playedHand": "right", "playedMode": "wait"},
+            # R6: Stop during the release tail: nothing saved later, no summary.
+            "stop-in-tail":          {"attempts": 0, "gradedRuns": 0, "summaryShown": False, "recordings": 0},
+            # R3 and R9 on the rhythm-only screen.
+            "tap-in-time":           {"result": "pass", "headline": "Every tap in time."},
+            "tap-one-late":          {"result": "pass", "headline": "Passed, with some taps early, late or missing."},
+            "tap-disconnect-half":   {"result": "interrupted", "graded": False, "headline": "interrupted"},
           }
           failures = 0
           for script, want in expect.items():

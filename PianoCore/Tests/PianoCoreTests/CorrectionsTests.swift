@@ -211,3 +211,145 @@ final class R2LessonCreditTests: XCTestCase {
         XCTAssertTrue(skills(progress).isEmpty)
     }
 }
+
+/// Correction brief R1: credit goes only to the task actually played, judged from what was frozen at Start.
+final class R1TaskIdentityTests: XCTestCase {
+    let pack = ContentPack.loadBundled()
+
+    func spec(_ song: SongEntry, _ step: LearningStep, hand: HandSelection? = nil, mode: PracticeMode? = nil, tempo: Int? = nil,
+              first: Int? = nil, last: Int? = nil) -> AttemptSpec {
+        AttemptSpec(songId: song.id, firstMeasure: first ?? step.firstMeasure, lastMeasure: last ?? step.lastMeasure,
+                    hand: hand ?? step.hand, mode: mode ?? step.mode, tempoPercent: tempo ?? step.tempoPercent, helpLevel: "some")
+    }
+
+    func testAnEasierHandAndModeCannotCompleteTheWholePieceStep() throws {
+        let song = try XCTUnwrap(pack.songs.first { $0.id == "ode-to-joy" })
+        let whole = try XCTUnwrap(song.steps.first { $0.kind == .wholeFull })
+        XCTAssertEqual(whole.mode, .rhythm); XCTAssertEqual(whole.tempoPercent, 100)
+        let assignment = TaskAssignment(songId: song.id, step: whole)
+        XCTAssertTrue(assignment.isSatisfied(by: spec(song, whole)))
+        XCTAssertFalse(assignment.isSatisfied(by: spec(song, whole, hand: .right, mode: .wait)), "right hand + Wait is free practice")
+        XCTAssertFalse(assignment.isSatisfied(by: spec(song, whole, tempo: 60)), "slower than the step asks")
+        XCTAssertTrue(assignment.isSatisfied(by: spec(song, whole, tempo: 110)), "faster still counts")
+        XCTAssertFalse(assignment.isSatisfied(by: spec(song, whole, last: 1)), "a shorter passage is not the step")
+    }
+
+    func testALessonPhraseNeedsItsOwnPassageAndHand() throws {
+        let block = try XCTUnwrap(pack.lesson("b1.2")?.blocks.first { $0.type == .phrase && $0.hand == .both })
+        let m = try XCTUnwrap(block.measures)
+        let assignment = TaskAssignment(songId: block.songId!, firstMeasure: m[0], lastMeasure: m[1], hand: .both, mode: .wait, minTempoPercent: 0)
+        let asked = AttemptSpec(songId: block.songId!, firstMeasure: m[0], lastMeasure: m[1], hand: .both, mode: .wait, tempoPercent: 100, helpLevel: "some")
+        XCTAssertTrue(assignment.isSatisfied(by: asked))
+        var oneMeasure = asked; oneMeasure.lastMeasure = m[0]
+        var oneHand = asked; oneHand.hand = .right
+        XCTAssertFalse(assignment.isSatisfied(by: oneMeasure))
+        XCTAssertFalse(assignment.isSatisfied(by: oneHand))
+    }
+
+    func testTheSpecIsFrozenAtStart() {
+        var life = AttemptLifecycle()
+        let started = AttemptSpec(songId: "s", firstMeasure: 0, lastMeasure: 7, hand: .both, mode: .rhythm, tempoPercent: 100, helpLevel: "little")
+        let token = life.begin(started)
+        // Whatever the controls show later, the attempt carries what was started.
+        let done = life.scoringFinished(token, report: report(.pass), stillSounding: false, now: 0)
+        guard case .complete(let completed) = done else { return XCTFail("\(done)") }
+        XCTAssertEqual(completed.spec, started)
+    }
+
+    func report(_ result: AttemptResult) -> AttemptReport {
+        AttemptReport(mode: .rhythm, evaluations: [], scoredCount: 4, matchedCount: 4, missedCount: 0, extraCount: 0, wrongCount: 0,
+                      onTimeCount: 4, excludedCount: 0, assisted: false, result: result, troubleMeasures: [], meanOnsetErrorUs: nil)
+    }
+}
+
+/// Correction brief R6: the release tail is cancellable and completes an attempt at most once.
+final class R6TailLifecycleTests: XCTestCase {
+    let spec = AttemptSpec(songId: "s", firstMeasure: 0, lastMeasure: 3, hand: .both, mode: .wait, tempoPercent: 100, helpLevel: "some")
+    func report(_ result: AttemptResult = .pass) -> AttemptReport {
+        AttemptReport(mode: .wait, evaluations: [], scoredCount: 4, matchedCount: 4, missedCount: 0, extraCount: 0, wrongCount: 0,
+                      onTimeCount: 4, excludedCount: 0, assisted: false, result: result, troubleMeasures: [], meanOnsetErrorUs: nil)
+    }
+
+    func testStopListenOrLeavingDuringTheTailSavesNothingLater() {
+        for _ in ["Stop", "Listen", "leave"] {
+            var life = AttemptLifecycle()
+            let token = life.begin(spec)
+            XCTAssertEqual(life.scoringFinished(token, report: report(), stillSounding: true, now: 10), .observe(until: 11.5))
+            life.cancel()
+            // The old timer fires after the deadline: nothing completes.
+            XCTAssertNil(life.timerFired(token, now: 12))
+            XCTAssertNil(life.tailEnded(token))
+            XCTAssertEqual(life.state, .idle)
+        }
+    }
+
+    func testANewAttemptIsNotCutShortByTheOldTimer() {
+        var life = AttemptLifecycle()
+        let first = life.begin(spec)
+        _ = life.scoringFinished(first, report: report(), stillSounding: true, now: 10)
+        let second = life.begin(spec)   // Start pressed again within the old tail
+        XCTAssertNil(life.timerFired(first, now: 11.6), "the first attempt's timer cannot finish the second")
+        XCTAssertEqual(life.scoringFinished(second, report: report(), stillSounding: true, now: 11.0), .observe(until: 12.5))
+        XCTAssertNil(life.timerFired(second, now: 12.0), "not before its own deadline")
+        XCTAssertNotNil(life.timerFired(second, now: 12.5))
+    }
+
+    func testEarlyReleaseOrTimeoutCompletesExactlyOnce() {
+        var life = AttemptLifecycle()
+        let token = life.begin(spec)
+        _ = life.scoringFinished(token, report: report(), stillSounding: true, now: 0)
+        XCTAssertNotNil(life.tailEnded(token), "keys up early")
+        XCTAssertNil(life.timerFired(token, now: 2), "the timer afterwards does nothing")
+        var other = AttemptLifecycle()
+        let t2 = other.begin(spec)
+        _ = other.scoringFinished(t2, report: report(), stillSounding: true, now: 0)
+        XCTAssertNotNil(other.timerFired(t2, now: 1.5), "timeout")
+        XCTAssertNil(other.tailEnded(t2), "a late release afterwards does nothing")
+    }
+
+    func testUngradedOrSilentRunsCompleteAtOnceAndStaleScoringIsIgnored() {
+        var life = AttemptLifecycle()
+        let token = life.begin(spec)
+        guard case .complete = life.scoringFinished(token, report: report(.interrupted), stillSounding: true, now: 0) else { return XCTFail() }
+        let t2 = life.begin(spec)
+        life.cancel()
+        XCTAssertEqual(life.scoringFinished(t2, report: report(), stillSounding: false, now: 0), .stale, "scoring after Stop is ignored")
+    }
+}
+
+/// Correction brief R3: rhythm-only runs record disconnects and are reported as interrupted, never failed.
+final class R3RhythmOnlyDisconnectTests: XCTestCase {
+    let pack = ContentPack.loadBundled()
+
+    func session() throws -> (RhythmOnlySession, PassageTimeline) {
+        let song = try XCTUnwrap(pack.songs.first { $0.id == "ode-to-joy" })
+        let t = song.score.timeline(passage: song.score.passage(measures: 0, 1), tempoPercent: 80)
+        return (RhythmOnlySession(timeline: t, hand: .right, tolerances: Tolerances()), RhythmOnly.timeline(t, hand: .right))
+    }
+
+    func testDisconnectDuringCountInHalfwayOrAfterTheLastTapIsInterrupted() throws {
+        let (fresh, taps) = try session()
+        for when in ["count-in", "halfway", "after last onset"] {
+            var s = fresh
+            let cut: Int64
+            switch when {
+            case "count-in": cut = -400_000
+            case "halfway": cut = taps.attacks[taps.attacks.count / 2].timeUs - 10_000
+            default: cut = taps.attacks.last!.timeUs + 100_000
+            }
+            for a in taps.attacks where a.timeUs < cut { s.keyDown(pitch: 50, velocity: 64, timeUs: a.timeUs) }
+            let r = s.disconnected(timeUs: cut)
+            XCTAssertEqual(r.result, .interrupted, when)
+            XCTAssertFalse(r.result.isGraded, when)
+            // Later presses and a second finish do not change it.
+            s.keyDown(pitch: 50, velocity: 64, timeUs: cut + 1)
+            XCTAssertEqual(s.finish().result, .interrupted, when)
+        }
+    }
+
+    func testANormalRunStillPasses() throws {
+        var (s, taps) = try session()
+        for a in taps.attacks { s.keyDown(pitch: 40, velocity: 64, timeUs: a.timeUs) }
+        XCTAssertEqual(s.finish().result, .pass)
+    }
+}

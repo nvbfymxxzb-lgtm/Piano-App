@@ -531,7 +531,14 @@ struct ExerciseCard: View {
         let entry = SongEntry(id: "scale-\(tonic.ascii)-\(type.rawValue)-\(hand.rawValue)", origin: .bundled, level: 1, score: score,
                               intent: MusicalIntent(melody: MusicalIntent.Melody.none, touch: .legato, dynamics: .even))
         return NavigationStack {
-            PracticeView(app: app, song: entry) { report, technique in
+            PracticeView(app: app, song: entry) { report, technique, spec in
+                // Review R1: only the whole scale with the asked hand answers the question.
+                let task = TaskAssignment(songId: entry.id, firstMeasure: 0, lastMeasure: max(0, score.measures.count - 1),
+                                          hand: hand, mode: .wait, minTempoPercent: 0)
+                guard task.isSatisfied(by: spec) else {
+                    if report.result.isGraded { scaleResult = "That was practice on part of the scale. Play all of it with the \(hand == .both ? "two hands" : "\(hand.rawValue) hand") to answer." }
+                    return
+                }
                 if report.result == .pass {
                     if !report.isErrorFree { hadMistake = true }
                     var parts: [String] = [RunLabel(report).title + "."]

@@ -9,7 +9,7 @@ struct PracticeView: View {
     private let showsSteps: Bool
 
     init(app: AppModel, song: SongEntry, step: LearningStep? = nil, unassisted: Bool = false,
-         onExerciseFinished: ((AttemptReport, TechniqueReport?) -> Void)? = nil) {
+         onExerciseFinished: ((AttemptReport, TechniqueReport?, AttemptSpec) -> Void)? = nil) {
         let viewModel = PracticeViewModel(app: app, song: song, step: step)
         viewModel.unassisted = unassisted
         viewModel.onExerciseFinished = onExerciseFinished
@@ -96,7 +96,7 @@ struct PracticeView: View {
                 .frame(minWidth: 96, minHeight: 44)
         }
         .buttonStyle(.bordered)
-        .disabled(model.isRunning)
+        .disabled(model.isRunning || model.phase == .observing)
 
         Button { model.isRunning ? model.stop() : model.start() } label: {
             Label(model.isRunning ? "Stop" : "Start",
@@ -104,7 +104,8 @@ struct PracticeView: View {
                 .font(.title3.weight(.bold)).frame(minWidth: 130, minHeight: 50)
         }
         .buttonStyle(.borderedProminent)
-        .disabled(model.phase == .demo)
+        // During the short release tail the result is being finished: nothing to start or stop.
+        .disabled(model.phase == .demo || model.phase == .observing)
     }
 
     @ViewBuilder private var optionControls: some View {
@@ -114,6 +115,7 @@ struct PracticeView: View {
             Text("Right").tag(HandSelection.right)
         }
         .pickerStyle(.segmented).frame(width: 210)
+        .disabled(model.isBusy)
         .onChange(of: model.hand) { _, _ in model.passageChanged() }
 
         Picker("Mode", selection: $model.mode) {
@@ -121,13 +123,20 @@ struct PracticeView: View {
             Text("In time").tag(PracticeMode.rhythm)
         }
         .pickerStyle(.segmented).frame(width: 220)
+        .disabled(model.isBusy)
         .onChange(of: model.mode) { _, _ in model.passageChanged() }
 
         Stepper(value: $model.tempoPercent, in: 40...120, step: 5) {
             Text("Speed \(model.tempoPercent)%").monospacedDigit()
         }
         .frame(width: 220)
-        .disabled(model.isRunning)
+        .disabled(model.isBusy)
+        if model.isFreePractice {
+            // Review R1: the controls no longer match the step, so runs count as practice but do not complete it.
+            Label("Free practice: changed from the step, so it will not complete it", systemImage: "slider.horizontal.3")
+                .font(.footnote).foregroundStyle(.orange)
+                .accessibilityLabel("Free practice. The settings differ from the step, so this run will not complete it.")
+        }
     }
 
     private var loopButton: some View {
