@@ -130,6 +130,9 @@ final class MusicXMLParserDelegate: NSObject, XMLParserDelegate {
     var barlineLocation = "right"
     var pendingDuration: Int64 = 0
     var metronomeUnit: String?
+    var metronomeDots = 0
+    /// Precedence: an explicit <sound tempo> (exact playback speed) wins over a printed metronome mark in the same measure.
+    var soundTempoInMeasure = false
 
     func warn(_ code: String, _ message: String, measure: Int? = nil, once: Bool = true) {
         if once { if warned.contains(code) { return }; warned.insert(code) }
@@ -158,6 +161,7 @@ final class MusicXMLParserDelegate: NSObject, XMLParserDelegate {
             m.endings = activeEndings
             current = m
             cursor = .zero; maxCursor = .zero; lastOnset = .zero; eventCount = 0
+            soundTempoInMeasure = false
         case "note":
             inNote = true
             nRest = false; nChord = false; nGrace = false; nCue = false; nOrnament = false
@@ -182,8 +186,12 @@ final class MusicXMLParserDelegate: NSObject, XMLParserDelegate {
             } else {
                 endingsStopAfterMeasure = true
             }
+        case "metronome":
+            metronomeUnit = nil; metronomeDots = 0
+        case "beat-unit-dot":
+            metronomeDots += 1
         case "sound":
-            if let t = a["tempo"], let bpm = Double(t), bpm > 0, current?.tempoBPM == nil { current?.tempoBPM = Int(bpm.rounded()) }
+            if let t = a["tempo"], let bpm = Double(t), bpm > 0 { current?.tempoBPM = Int(bpm.rounded()); soundTempoInMeasure = true }
             for jump in ["dacapo", "segno", "dalsegno", "coda", "tocoda", "fine"] where a[jump] != nil {
                 warn("jumps", "The score has jumps (D.C., D.S., Coda or Fine). They are not followed; the music is played straight through.", measure: current?.index)
             }
@@ -230,15 +238,19 @@ final class MusicXMLParserDelegate: NSObject, XMLParserDelegate {
         case "fingering": if inNote { nFinger = Int(value) }
         case "beat-unit": metronomeUnit = value
         case "per-minute":
-            if let bpm = Double(value), bpm > 0, current?.tempoBPM == nil {
-                let factor: Double
+            if let bpm = Double(value), bpm > 0, !soundTempoInMeasure {
+                // The beat unit as a number of quarter notes, with each dot adding half of the previous value.
+                var quarters: Double
                 switch metronomeUnit ?? "quarter" {
-                case "half": factor = 2
-                case "eighth": factor = 0.5
-                case "whole": factor = 4
-                default: factor = 1
+                case "whole": quarters = 4
+                case "half": quarters = 2
+                case "eighth": quarters = 0.5
+                case "16th": quarters = 0.25
+                default: quarters = 1
                 }
-                current?.tempoBPM = Int((bpm * factor).rounded())
+                var add = quarters / 2
+                for _ in 0..<metronomeDots { quarters += add; add /= 2 }
+                current?.tempoBPM = Int((bpm * quarters).rounded())
             }
         case "backup":
             cursor = cursor - Rational(pendingDuration, 4 * divisions)

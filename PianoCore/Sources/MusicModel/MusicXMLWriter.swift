@@ -92,7 +92,8 @@ public enum MusicXMLWriter {
             }
             if !attributes.isEmpty { x += "<attributes>\(attributes)</attributes>\n" }
             if let bpm = m.tempoBPM, showTempo {
-                x += "<direction placement=\"above\"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>\(bpm)</per-minute></metronome></direction-type><staff>1</staff><sound tempo=\"\(bpm)\"/></direction>\n"
+                let mark = score.tempoMark(atMeasure: m.index)
+                x += "<direction placement=\"above\"><direction-type><metronome><beat-unit>quarter</beat-unit>\(mark.dotted ? "<beat-unit-dot/>" : "")<per-minute>\(mark.perMinute)</per-minute></metronome></direction-type><staff>1</staff><sound tempo=\"\(bpm)\"/></direction>\n"
             }
             if m.repeatStart || !m.endings.isEmpty {
                 x += "<barline location=\"left\">"

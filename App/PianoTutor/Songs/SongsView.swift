@@ -156,7 +156,7 @@ struct SongDetailView: View {
                 if !song.about.isEmpty { Text(song.about) }
                 LabeledContent("Level", value: "\(song.level)\(song.levelIsEstimated ? " (estimated from the notes)" : "")")
                 LabeledContent("Key", value: Theory.keyName(fifths: song.score.measures.first?.keyFifths ?? 0, minor: song.score.measures.first?.minor ?? false))
-                LabeledContent("Tempo", value: "♩ = \(song.score.baseTempo)")
+                LabeledContent("Tempo", value: "\(song.score.tempoMark(atMeasure: 0).unit) = \(song.score.tempoMark(atMeasure: 0).perMinute)")
                 if !song.difficulty.topReasons.isEmpty {
                     LabeledContent("What makes it hard", value: song.difficulty.topReasons.joined(separator: "; "))
                 }

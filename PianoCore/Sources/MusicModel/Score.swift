@@ -116,6 +116,15 @@ public struct Score: Codable, Hashable, Sendable {
 
     public var baseTempo: Int { tempo(atMeasure: 0) }
 
+    /// The tempo as a player reads it: in compound meters (6/8, 9/8, 12/8) the beat is a dotted quarter.
+    /// Tempo is stored in quarter notes per minute; this converts for display and for writing the mark.
+    public func tempoMark(atMeasure index: Int) -> (unit: String, perMinute: Int, dotted: Bool) {
+        let q = tempo(atMeasure: index)
+        let m = measures.last { $0.index <= index } ?? measures.first
+        if let m, m.time.beatLength == Rational(3, 8) { return ("♩.", Int((Double(q) * 2 / 3).rounded()), true) }
+        return ("♩", q, false)
+    }
+
     public func notes(inMeasure index: Int) -> [ScoreNote] { notes.filter { $0.measureIndex == index } }
 
     /// Measures in the order they are played, with repeats and first/second endings expanded.

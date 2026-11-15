@@ -29,6 +29,9 @@ public struct Exercise: Codable, Hashable, Identifiable, Sendable {
     public var semitones: Int?
     public var options: [String]?
     public var answer: Int?
+    /// For interval questions: the two written notes, such as "C#4" and "E#4". Labels, prompt and answer all come from these.
+    public var rootSpelled: String?
+    public var targetSpelled: String?
     public var explanation: String?
     public var skillIds: [String]?
 
@@ -207,20 +210,35 @@ public enum ExerciseGenerator {
                 e = Exercise(id: id, kind: .choice, prompt: "What is the key signature of \(k.tonic) \(k.minor ? "minor" : "major")?", options: o.options, answer: o.answer,
                              explanation: f == 0 ? "\(k.tonic) \(k.minor ? "minor" : "major") has no sharps or flats." : "\(k.tonic) \(k.minor ? "minor" : "major") has \(text(f)): \(sig).")
             case .intervalName, .earInterval, .intervalPlay:
-                let semis = rng.pick(spec.semitones ?? [2, 3, 4, 5, 7, 12])
-                let root = 55 + Int(rng.next() % 10)
-                let name = Theory.intervalNamesBySemitones[min(max(semis, 0), 12)]
+                let wanted = Set(spec.semitones ?? [2, 3, 4, 5, 7, 12])
+                let types = IntervalType.all.filter { wanted.contains($0.semitones) }
+                guard !types.isEmpty else { continue }
+                let type = rng.pick(types)
+                guard let (root, target) = IntervalType.spell(type, rootChoices: IntervalType.roots, rng: &rng) else { continue }
+                let rootText = root.description, targetText = target.description
+                let keyNote = MIDINote.name(target.midi)
+                let sameKey = keyNote == targetText ? "" : " On the keyboard that is the key also called \(keyNote)."
                 if spec.kind == .intervalPlay {
-                    e = Exercise(id: id, kind: .playInterval, prompt: "Play the note a \(name) above \(MIDINote.name(root)).", rootMidi: root, semitones: semis,
-                                 explanation: "A \(name) is \(semis) half steps: \(MIDINote.name(root)) up to \(MIDINote.name(root + semis)).")
+                    e = Exercise(id: id, kind: .playInterval, prompt: "Play the note a \(type.name) above \(rootText).",
+                                 rootMidi: root.midi, semitones: target.midi - root.midi,
+                                 explanation: "A \(type.name) above \(rootText) is \(targetText): \(type.letterText) and \(type.semitones) half steps.\(sameKey)")
+                } else if spec.kind == .earInterval {
+                    // By ear, notes that sound the same cannot be told apart, so the answer is the sound, not the spelling.
+                    let pool = types.map { IntervalType.earName(semitones: $0.semitones) } + ["major third", "perfect fifth", "major second", "octave"]
+                    let correct = IntervalType.earName(semitones: type.semitones)
+                    let o = options(correct: correct, distractors: pool, rng: &rng)
+                    e = Exercise(id: id, kind: .earInterval, prompt: "Listen. Which interval is it?",
+                                 rootMidi: root.midi, semitones: target.midi - root.midi, options: o.options, answer: o.answer,
+                                 explanation: "That was a \(correct): \(type.semitones) half steps, for example \(rootText) up to \(targetText).")
                 } else {
-                    let pool = (spec.semitones ?? [1, 2, 3, 4, 5, 7, 8, 9, 12]).map { Theory.intervalNamesBySemitones[min(max($0, 0), 12)] }
-                    let o = options(correct: name, distractors: pool + ["major third", "perfect fifth", "major second", "octave"], rng: &rng)
-                    e = Exercise(id: id, kind: spec.kind == .earInterval ? .earInterval : .choice,
-                                 prompt: spec.kind == .earInterval ? "Listen. Which interval is it?" : "What is the interval from \(MIDINote.name(root)) up to \(MIDINote.name(root + semis))?",
-                                 rootMidi: root, semitones: semis, options: o.options, answer: o.answer,
-                                 explanation: "\(MIDINote.name(root)) up to \(MIDINote.name(root + semis)) is \(semis) half steps: a \(name).")
+                    let distractors = IntervalType.all.filter { $0.name != type.name && abs($0.semitones - type.semitones) <= 2 }.map { $0.name }
+                    let o = options(correct: type.name, distractors: distractors, rng: &rng)
+                    e = Exercise(id: id, kind: .choice, prompt: "What is the interval from \(rootText) up to \(targetText)?",
+                                 rootMidi: root.midi, semitones: target.midi - root.midi, options: o.options, answer: o.answer,
+                                 explanation: "\(rootText) up to \(targetText) is a \(type.name): \(type.letterText), and \(type.semitones) half steps.")
                 }
+                e.rootSpelled = root.description.replacingOccurrences(of: "♯", with: "#").replacingOccurrences(of: "♭", with: "b")
+                e.targetSpelled = target.description.replacingOccurrences(of: "♯", with: "#").replacingOccurrences(of: "♭", with: "b")
             case .earChord:
                 let chord = ChordSpec(root: rng.pick(roots), quality: rng.pick(qualities))
                 let o = options(correct: chord.quality.title, distractors: qualities.map { $0.title } + ["major", "minor", "diminished"], rng: &rng)
@@ -259,5 +277,51 @@ public enum ExerciseGenerator {
             result.append(e)
         }
         return result
+    }
+}
+
+/// A written interval: how many letter names it spans and how many half steps.
+struct IntervalType: Hashable {
+    let letters: Int          // 0 unison … 7 octave
+    let semitones: Int
+    let name: String
+
+    static let all: [IntervalType] = [
+        .init(letters: 1, semitones: 1, name: "minor second"), .init(letters: 1, semitones: 2, name: "major second"),
+        .init(letters: 2, semitones: 3, name: "minor third"), .init(letters: 2, semitones: 4, name: "major third"),
+        .init(letters: 3, semitones: 5, name: "perfect fourth"), .init(letters: 3, semitones: 6, name: "augmented fourth"),
+        .init(letters: 4, semitones: 6, name: "diminished fifth"), .init(letters: 4, semitones: 7, name: "perfect fifth"),
+        .init(letters: 5, semitones: 8, name: "minor sixth"), .init(letters: 5, semitones: 9, name: "major sixth"),
+        .init(letters: 6, semitones: 10, name: "minor seventh"), .init(letters: 6, semitones: 11, name: "major seventh"),
+        .init(letters: 7, semitones: 12, name: "perfect octave"),
+    ]
+
+    /// Roots in the middle of the keyboard, including flats and sharps.
+    static let roots: [String] = ["C", "D", "E", "F", "G", "A", "B", "Bb", "Eb", "Ab", "F#", "C#", "Db", "G#"]
+
+    var letterText: String {
+        let words = ["the same letter", "two letter names", "three letter names", "four letter names", "five letter names",
+                     "six letter names", "seven letter names", "eight letter names"]
+        return "\(words[letters]) counting both ends"
+    }
+
+    static func earName(semitones: Int) -> String {
+        semitones == 6 ? "tritone (augmented fourth or diminished fifth)" : (semitones == 12 ? "octave" : Theory.intervalNamesBySemitones[min(max(semitones, 0), 12)])
+    }
+
+    /// A spelled root and the spelled note this interval above it. Skips spellings that would need double sharps or flats.
+    static func spell(_ type: IntervalType, rootChoices: [String], rng: inout SeededGenerator) -> (SpelledPitch, SpelledPitch)? {
+        for _ in 0..<20 {
+            guard let name = NoteName(rng.pick(rootChoices)) else { continue }
+            var root = SpelledPitch(step: name.step, alter: name.alter, octave: 4)
+            if root.midi > 67 { root.octave = 3 }
+            let targetName = name.up(letters: type.letters, semitones: type.semitones)
+            guard abs(targetName.alter) <= 1 else { continue }
+            let octaves = root.step.advanced(by: type.letters).octaves
+            let target = SpelledPitch(step: targetName.step, alter: targetName.alter, octave: root.octave + octaves)
+            guard target.midi - root.midi == type.semitones else { continue }
+            return (root, target)
+        }
+        return nil
     }
 }
