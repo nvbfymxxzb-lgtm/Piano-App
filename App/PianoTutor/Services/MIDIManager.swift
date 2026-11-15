@@ -34,12 +34,12 @@ final class MIDIManager: ObservableObject {
     private let defaults = UserDefaults.standard
 
     private var savedInput: Int32? {
-        get { (defaults.object(forKey: "midi.input") as? Int).map(Int32.init) }
-        set { defaults.set(newValue.map(Int.init), forKey: "midi.input") }
+        get { (defaults.object(forKey: "midi.input") as? Int).map { Int32(truncatingIfNeeded: $0) } }
+        set { if let v = newValue { defaults.set(Int(v), forKey: "midi.input") } else { defaults.removeObject(forKey: "midi.input") } }
     }
     private var savedOutput: Int32? {
-        get { (defaults.object(forKey: "midi.output") as? Int).map(Int32.init) }
-        set { defaults.set(newValue.map(Int.init), forKey: "midi.output") }
+        get { (defaults.object(forKey: "midi.output") as? Int).map { Int32(truncatingIfNeeded: $0) } }
+        set { if let v = newValue { defaults.set(Int(v), forKey: "midi.output") } else { defaults.removeObject(forKey: "midi.output") } }
     }
 
     init() {
