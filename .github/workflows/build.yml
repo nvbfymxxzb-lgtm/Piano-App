@@ -3,9 +3,9 @@ name: Build
 on:
   push:
     branches: [main, "claude/**"]
-    paths-ignore: ["**.md", "docs/**"]
+    paths-ignore: ["**.md", "**.pdf", "**.zip", "**.png", "**.jpg", "docs/**"]
   pull_request:
-    paths-ignore: ["**.md", "docs/**"]
+    paths-ignore: ["**.md", "**.pdf", "**.zip", "**.png", "**.jpg", "docs/**"]
   workflow_dispatch:
 
 concurrency:
@@ -69,14 +69,15 @@ jobs:
             xcrun simctl io "$DEVICE" screenshot "screenshots/$1.png"
           }
           shoot 01-welcome welcome
-          shoot 02-songs songs
+          shoot 02-songs songs -uiSampleProgress
           shoot 03-song-detail song:minuet-in-g
           shoot 04-practice practice:minuet-in-g -uiLandscape
           shoot 05-theory theory
           shoot 06-lesson-chords lesson:p3.2
           shoot 07-lesson-scales lesson:p2.1
           shoot 08-lesson-theory lesson:m4.2
-          shoot 09-progress progress
+          shoot 09-progress progress -uiSampleProgress
+          shoot 12-settings settings
           shoot 10-connection connection
           shoot 11-practice-scale lesson:p2.4
           for f in screenshots/*.png; do sips -Z 1400 -s format jpeg -s formatOptions 70 "$f" --out "${f%.png}.jpg" >/dev/null && rm "$f"; done

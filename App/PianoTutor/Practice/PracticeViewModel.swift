@@ -4,7 +4,7 @@ import PianoCore
 
 /// Runs one practice screen: demonstration, wait mode, rhythm mode, grading and the suggestion afterwards.
 final class PracticeViewModel: ObservableObject {
-    enum Phase: Equatable { case idle, demo, countIn, playing, finished }
+    enum Phase: Equatable { case idle, demo, countIn, playing, paused, finished }
 
     let app: AppModel
     let song: SongEntry
@@ -28,6 +28,12 @@ final class PracticeViewModel: ObservableObject {
     @Published private(set) var technique: TechniqueReport?
     @Published private(set) var progressFraction: Double = 0
     @Published var showSummary = false
+    /// Pedal changes checked against the piece's chord changes, when the piece has them and the pedal was used.
+    @Published private(set) var pedalReport: PedalReport?
+    /// True when the piece has chord changes but no pedal movement was received.
+    @Published private(set) var pedalUnused = false
+    /// A note about the next-day review, after a full-speed run of the whole piece.
+    @Published private(set) var reviewNote: String?
 
     private var timeline: PassageTimeline?
     private var wait: WaitModeSession?
@@ -45,7 +51,9 @@ final class PracticeViewModel: ObservableObject {
     private var soundingDemo: Set<Int> = []
 
     var score: Score { song.score }
-    var isBusy: Bool { phase == .demo || phase == .countIn || phase == .playing }
+    var isBusy: Bool { phase == .demo || phase == .countIn || phase == .playing || phase == .paused }
+    /// An attempt is under way (possibly paused by a disconnect).
+    var isRunning: Bool { phase == .playing || phase == .countIn || phase == .paused }
 
     init(app: AppModel, song: SongEntry, step: LearningStep? = nil) {
         self.app = app
@@ -190,7 +198,7 @@ final class PracticeViewModel: ObservableObject {
         stop()
         notation.clearMarks()
         events = []; seq = 0; litAttacks = []; wrongHeld = []; correctHeld = []
-        report = nil; suggestion = nil; technique = nil
+        report = nil; suggestion = nil; technique = nil; pedalReport = nil; pedalUnused = false; reviewNote = nil
         attemptBegan = Date()
         if mode == .wait { startWait() } else { startRhythm() }
     }
@@ -335,16 +343,32 @@ final class PracticeViewModel: ObservableObject {
     }
 
     private func connectionChanged(_ connected: Bool) {
-        guard !connected, phase == .playing || phase == .countIn else { return }
+        if connected {
+            // Wait mode carries on exactly where it stopped. The reconnect is recorded so a replay grades the same way.
+            guard phase == .paused, var session = wait else { return }
+            seq += 1
+            let event = PerformanceEvent(seq: seq, type: .reconnect, timeUs: Clock.nowUs - startUs)
+            events.append(event)
+            _ = session.handle(event)
+            wait = session
+            phase = .playing
+            feedback = "Reconnected. Carry on from the blue notes."
+            updateWaitCursor()
+            return
+        }
+        guard phase == .playing || phase == .countIn else { return }
         seq += 1
         let event = PerformanceEvent(seq: seq, type: .disconnect, timeUs: Clock.nowUs - startUs)
         events.append(event)
         held = []; wrongHeld = []; correctHeld = []
         if mode == .wait {
             if var session = wait { _ = session.handle(event); wait = session }
-            feedback = "The piano disconnected. Practice is paused and nothing is being marked wrong. Reconnect, then press Start."
-            finishWait()
+            phase = .paused
+            expectedNow = []
+            feedback = "The piano disconnected. Practice is paused and nothing is marked wrong. Reconnect and carry on where you stopped."
+            refreshKeyboard()
         } else {
+            // In time mode the beat cannot wait, so the run stops. It is not graded, so nothing counts against you.
             sequencer.stop()
             finishRhythm()
         }
@@ -386,6 +410,15 @@ final class PracticeViewModel: ObservableObject {
         report = result
         let measured = TechniqueMetrics.measure(timeline: t, report: result, events: events)
         technique = measured
+        if !song.chordChanges.isEmpty && result.result != .inconclusive {
+            if TechniqueMetrics.usedPedal(events) {
+                let changes = TechniqueMetrics.pedalChanges(timeline: t, report: result, events: events, changes: song.chordChanges)
+                let checked = TechniqueMetrics.pedal(changes: changes, events: events)
+                pedalReport = checked.checkedChanges > 0 ? checked : nil
+            } else {
+                pedalUnused = true
+            }
+        }
         let advice = coach.record(result, score: score, firstMeasure: firstMeasure, lastMeasure: lastMeasure, hand: hand, tempoPercent: tempoPercent)
         suggestion = advice
         feedback = advice.message
@@ -396,7 +429,7 @@ final class PracticeViewModel: ObservableObject {
         if let onExerciseFinished {
             onExerciseFinished(result, measured)
         } else {
-            app.recordAttempt(song: song, step: step, report: result, technique: measured, seconds: Date().timeIntervalSince(attemptBegan), trace: trace)
+            reviewNote = app.recordAttempt(song: song, step: step, report: result, technique: measured, seconds: Date().timeIntervalSince(attemptBegan), trace: trace)
         }
         refreshKeyboard()
         showSummary = true

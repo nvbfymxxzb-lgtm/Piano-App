@@ -168,14 +168,90 @@ public struct Coach: Codable, Hashable, Sendable {
 
 /// Saved progress on one song.
 public struct SongProgress: Codable, Hashable, Sendable {
+    public static let reviewIntervalsInDays = [1, 3, 7, 14, 30]
+    public static let errorHistoryLength = 30
+
     public var songId: String
     public var completedSteps: Set<String> = []
     public var bestFullTempoPercent: Int = 0
     public var lastPracticed: Date?
     public var attempts: Int = 0
     public var userRating: Int?         // 1 too easy … 5 too hard
+    /// Attempts that could be graded (not cut short by a disconnect).
+    public var gradedRuns: Int = 0
+    /// Graded attempts that passed.
+    public var cleanRuns: Int = 0
+    /// Mistakes (missed, wrong and extra notes) in recent graded attempts, oldest first.
+    public var recentErrors: [Int] = []
+    /// Spaced review of the whole piece once it has been played at full speed. 0 means not yet scheduled.
+    public var reviewBox: Int = 0
+    public var nextReview: Date?
 
     public init(songId: String) { self.songId = songId }
+
+    enum CodingKeys: String, CodingKey {
+        case songId, completedSteps, bestFullTempoPercent, lastPracticed, attempts, userRating
+        case gradedRuns, cleanRuns, recentErrors, reviewBox, nextReview
+    }
+
+    /// Reads progress saved by any earlier version of the app; fields it did not have start at their defaults.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        songId = try c.decode(String.self, forKey: .songId)
+        completedSteps = try c.decodeIfPresent(Set<String>.self, forKey: .completedSteps) ?? []
+        bestFullTempoPercent = try c.decodeIfPresent(Int.self, forKey: .bestFullTempoPercent) ?? 0
+        lastPracticed = try c.decodeIfPresent(Date.self, forKey: .lastPracticed)
+        attempts = try c.decodeIfPresent(Int.self, forKey: .attempts) ?? 0
+        userRating = try c.decodeIfPresent(Int.self, forKey: .userRating)
+        gradedRuns = try c.decodeIfPresent(Int.self, forKey: .gradedRuns) ?? 0
+        cleanRuns = try c.decodeIfPresent(Int.self, forKey: .cleanRuns) ?? 0
+        recentErrors = try c.decodeIfPresent([Int].self, forKey: .recentErrors) ?? []
+        reviewBox = try c.decodeIfPresent(Int.self, forKey: .reviewBox) ?? 0
+        nextReview = try c.decodeIfPresent(Date.self, forKey: .nextReview)
+    }
+
+    /// Counts an attempt. Attempts that could not be graded change nothing but the attempt count.
+    public mutating func record(_ report: AttemptReport, now: Date = Date()) {
+        attempts += 1
+        lastPracticed = now
+        guard report.result != .inconclusive else { return }
+        gradedRuns += 1
+        if report.result == .pass { cleanRuns += 1 }
+        recentErrors.append(report.missedCount + report.wrongCount + report.extraCount)
+        if recentErrors.count > SongProgress.errorHistoryLength { recentErrors.removeFirst(recentErrors.count - SongProgress.errorHistoryLength) }
+    }
+
+    /// Share of graded attempts that passed, or nil before any.
+    public var cleanRunRatio: Double? { gradedRuns == 0 ? nil : Double(cleanRuns) / Double(gradedRuns) }
+
+    /// Average mistakes in the first and last five recent attempts, when there are at least six.
+    public var errorTrend: (earlier: Double, recent: Double)? {
+        guard recentErrors.count >= 6 else { return nil }
+        let n = min(5, recentErrors.count / 2)
+        let a = recentErrors.prefix(n), b = recentErrors.suffix(n)
+        return (Double(a.reduce(0, +)) / Double(n), Double(b.reduce(0, +)) / Double(n))
+    }
+
+    /// Records a full-speed play-through of the whole piece and schedules the next review.
+    /// The first pass schedules a check for tomorrow; each passed review spaces the next one further out;
+    /// a failed review brings it back to tomorrow-level spacing.
+    public mutating func recordFullRun(passed: Bool, now: Date = Date()) {
+        if passed {
+            if reviewBox == 0 { reviewBox = 1 }
+            else if isReviewDue(now: now) { reviewBox = min(reviewBox + 1, SongProgress.reviewIntervalsInDays.count) }
+            else { return }   // an extra run before the review is due does not move the schedule
+        } else {
+            guard reviewBox > 0 else { return }
+            reviewBox = max(1, reviewBox - 1)
+        }
+        let days = SongProgress.reviewIntervalsInDays[reviewBox - 1]
+        nextReview = Calendar(identifier: .gregorian).startOfDay(for: now).addingTimeInterval(Double(days) * 86_400)
+    }
+
+    public func isReviewDue(now: Date = Date()) -> Bool {
+        guard reviewBox > 0, let nextReview else { return false }
+        return nextReview <= now
+    }
 
     public func fraction(of steps: [LearningStep]) -> Double {
         steps.isEmpty ? 0 : Double(steps.filter { completedSteps.contains($0.id) }.count) / Double(steps.count)

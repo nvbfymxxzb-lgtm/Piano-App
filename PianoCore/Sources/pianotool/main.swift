@@ -10,6 +10,9 @@ import Curriculum
 //   pianotool export-xml <folder>  write each bundled song as MusicXML
 //   pianotool check <file>         import a MusicXML/MXL file and report what the app makes of it
 //   pianotool grade <song-id> <trace.jsonl>   grade a recorded performance
+//   pianotool ratings <progress.json>          compare "how did it feel" ratings with the computed levels
+//   pianotool diagnostics <file.json> [tolerance overrides]   re-grade every recording in an exported diagnostics file
+//        overrides: --on-time-ms N  --accept-ms N  --chord-ms N  --offset-ms N
 
 let args = Array(CommandLine.arguments.dropFirst())
 let pack = ContentPack.loadBundled()
@@ -61,6 +64,62 @@ case "grade":
     let technique = TechniqueMetrics.measure(timeline: timeline, report: report, events: trace.events)
     if let t = technique.timingSpreadMs { print(String(format: "timing spread %.1f ms", t)) }
     if let l = technique.legatoShare { print(String(format: "legato joins %.0f%%", l * 100)) }
+case "ratings":
+    guard args.count > 1 else { print("usage: pianotool ratings <progress.json>"); exit(2) }
+    let progress = try ProgressStore.decodeBackup(Data(contentsOf: URL(fileURLWithPath: args[1])))
+    let words = [1: "too easy", 2: "comfortable", 3: "about right", 4: "hard", 5: "too hard"]
+    print("level  computed  felt          song")
+    var pairs: [(Int, Int)] = []
+    for song in pack.songs {
+        let rating = progress.songs[song.id]?.userRating ?? 0
+        if rating > 0 { pairs.append((song.level, rating)) }
+        print("L\(song.level)     \(String(format: "%5.1f", song.difficulty.score))     \((words[rating] ?? "-").padding(toLength: 12, withPad: " ", startingAt: 0))  \(song.title)")
+    }
+    if pairs.count >= 3 {
+        let agree = pairs.filter { (level, rating) in abs((level >= 4 ? 4 : level >= 2 ? 3 : 2) - rating) <= 1 }.count
+        print("\n\(agree) of \(pairs.count) rated songs feel roughly as hard as their level suggests.")
+    } else {
+        print("\nRate at least three songs (on each song's page) to compare.")
+    }
+case "diagnostics":
+    guard args.count > 1 else { print("usage: pianotool diagnostics <file.json> [--on-time-ms N --accept-ms N --chord-ms N --offset-ms N]"); exit(2) }
+    let bundle = try DiagnosticsBundle.decode(Data(contentsOf: URL(fileURLWithPath: args[1])))
+    print("\(bundle.device), \(bundle.system), app \(bundle.appVersion), recorded \(bundle.createdAt)")
+    print("inputs: \(bundle.midiInputs.joined(separator: ", "))   outputs: \(bundle.midiOutputs.joined(separator: ", "))")
+    print("calibration offset in the app: \(bundle.settings.calibrationOffsetMs) ms, strict chords: \(bundle.settings.strictChords)")
+    func option(_ name: String) -> Int64? {
+        guard let i = args.firstIndex(of: name), i + 1 < args.count, let v = Int64(args[i + 1]) else { return nil }
+        return v * 1000
+    }
+    var errorsMs: [Double] = []
+    for recording in bundle.recordings {
+        guard let trace = try? PerformanceTrace(jsonLines: recording.jsonLines), let song = pack.songs.first(where: { $0.id == trace.header.songId }) else {
+            print("skip \(recording.fileName): song not in this build"); continue
+        }
+        let timeline = song.score.timeline(passage: trace.header.passage, tempoPercent: trace.header.tempoPercent)
+        var tolerances = Tolerances()
+        tolerances.calibrationOffsetUs = option("--offset-ms") ?? trace.header.calibrationOffsetUs
+        if let v = option("--on-time-ms") { tolerances.onTimeUs = v }
+        if let v = option("--accept-ms") { tolerances.acceptUs = v }
+        if let v = option("--chord-ms") { tolerances.chordSpreadUs = v }
+        tolerances.strictChords = bundle.settings.strictChords
+        let report: AttemptReport
+        if trace.header.mode == .wait {
+            var session = WaitModeSession(timeline: timeline, hand: trace.header.hand, tolerances: tolerances)
+            for e in trace.events { _ = session.handle(e) }
+            report = session.report()
+        } else {
+            report = RhythmEvaluator.evaluate(timeline: timeline, hand: trace.header.hand, events: trace.events, tolerances: tolerances)
+            errorsMs += report.evaluations.compactMap { $0.onsetErrorUs }.map { Double($0) / 1000 }
+        }
+        print("\(report.result.rawValue.padding(toLength: 12, withPad: " ", startingAt: 0)) \(trace.header.mode.rawValue.padding(toLength: 6, withPad: " ", startingAt: 0)) \(trace.header.tempoPercent)%  matched \(report.matchedCount)/\(report.scoredCount)  on time \(report.onTimeCount)  wrong \(report.wrongCount)  extra \(report.extraCount)  \(song.title)")
+    }
+    if errorsMs.count >= 10 {
+        let sorted = errorsMs.sorted()
+        let median = sorted[sorted.count / 2]
+        print(String(format: "\nrhythm-mode timing: median %+.0f ms, middle half %+.0f to %+.0f ms (positive = late after correction)",
+                     median, sorted[sorted.count / 4], sorted[sorted.count * 3 / 4]))
+    }
 default:
-    print("usage: pianotool rank | export-xml <folder> | check <file> | grade <song-id> <trace.jsonl>")
+    print("usage: pianotool rank | export-xml <folder> | check <file> | grade <song-id> <trace.jsonl> | ratings <progress.json> | diagnostics <file.json>")
 }

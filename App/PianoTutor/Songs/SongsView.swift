@@ -23,6 +23,18 @@ struct SongsView: View {
     var body: some View {
         NavigationStack {
             List {
+                let due = app.songsDueForReview
+                if !due.isEmpty {
+                    Section {
+                        ForEach(due) { song in
+                            NavigationLink {
+                                PracticeView(app: app, song: song, step: song.steps.first { $0.kind == .wholeFull })
+                            } label: { SongRow(song: song, highlight: false) }
+                        }
+                    } header: { Text("Review today") } footer: {
+                        Text("Play these through once at full speed. Coming back after a break is what makes a piece stick.")
+                    }
+                }
                 if let next = suggested {
                     Section("Continue") {
                         NavigationLink(value: next.id) { SongRow(song: next, highlight: true) }
@@ -110,6 +122,10 @@ struct SongRow: View {
                 HStack {
                     Text(song.title).font(.headline)
                     if song.origin == .imported { Text("Imported").font(.caption2).padding(.horizontal, 6).padding(.vertical, 2).background(Color.blue.opacity(0.15), in: Capsule()) }
+                    if let rating = app.songProgress(song.id).userRating, rating > 0 {
+                        Text("You: \(["", "too easy", "comfortable", "about right", "hard", "too hard"][min(rating, 5)])")
+                            .font(.caption2).padding(.horizontal, 6).padding(.vertical, 2).background(Color.purple.opacity(0.15), in: Capsule())
+                    }
                     if song.levelIsEstimated { Text("Level estimated").font(.caption2).padding(.horizontal, 6).padding(.vertical, 2).background(Color.orange.opacity(0.18), in: Capsule()) }
                     if !song.score.warnings.isEmpty { Image(systemName: "exclamationmark.triangle").foregroundStyle(.orange).accessibilityLabel("Has import notes") }
                 }

@@ -74,6 +74,13 @@ public struct Measure: Codable, Hashable, Sendable {
     }
 }
 
+/// A point in the written score: a measure and a distance from its start, in whole notes.
+public struct ScorePosition: Codable, Hashable, Sendable {
+    public var measureIndex: Int
+    public var onset: Rational
+    public init(measureIndex: Int, onset: Rational = .zero) { self.measureIndex = measureIndex; self.onset = onset }
+}
+
 /// One pass through a measure during playback (repeats create several).
 public struct Occurrence: Codable, Hashable, Sendable {
     public var index: Int
@@ -153,6 +160,7 @@ public struct ExpectedAttack: Codable, Hashable, Sendable, Identifiable {
     public var occurrenceIndex: Int
     public var measureIndex: Int
     public var position: Rational      // whole notes from the passage start
+    public var onsetInMeasure: Rational  // whole notes from the start of its measure
     public var timeUs: Int64           // microseconds from the passage start at the chosen tempo
     public var durationUs: Int64       // sounding length including ties
     public var unscored: Bool
@@ -274,7 +282,7 @@ extension Score {
             attacks.append(ExpectedAttack(
                 id: "\(p.note.id)@\(p.occ.index)", noteId: p.note.id, matchKey: p.note.matchKey, midi: p.note.midi,
                 hand: p.note.hand, occurrenceIndex: p.occ.index, measureIndex: p.occ.measureIndex,
-                position: p.position, timeUs: p.timeUs, durationUs: max(endUs - p.timeUs, 1),
+                position: p.position, onsetInMeasure: p.note.onset, timeUs: p.timeUs, durationUs: max(endUs - p.timeUs, 1),
                 unscored: unscoredMeasures.contains(p.occ.measureIndex), finger: p.note.finger))
         }
         return PassageTimeline(passage: Passage(firstOccurrence: lo, lastOccurrence: hi), tempoPercent: tempoPercent,

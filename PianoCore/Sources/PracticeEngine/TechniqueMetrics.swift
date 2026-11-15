@@ -33,6 +33,17 @@ public struct PedalReport: Codable, Hashable, Sendable {
     public var blurredChanges: Int
     public var earlyChanges: Int
     public var details: [String]
+    /// Measures where a change was blurred or early, in playing order.
+    public var problemMeasures: [Int] = []
+
+    public var checkedChanges: Int { cleanChanges + blurredChanges + earlyChanges }
+}
+
+/// A moment the harmony changes, placed at the time the learner actually played the new chord.
+public struct PedalChange: Hashable, Sendable {
+    public var timeUs: Int64
+    public var measureIndex: Int
+    public init(timeUs: Int64, measureIndex: Int) { self.timeUs = timeUs; self.measureIndex = measureIndex }
 }
 
 public enum TechniqueMetrics {
@@ -124,6 +135,42 @@ public enum TechniqueMetrics {
         }
         if !syncs.isEmpty { result.handSyncMs = mean(syncs) }
         return result
+    }
+
+    /// Finds when the learner actually played each chord change of the score.
+    /// Changes with no correctly played note are skipped: there is nothing to time the pedal against.
+    public static func pedalChanges(timeline: PassageTimeline, report: AttemptReport, events: [PerformanceEvent],
+                                    changes: [ScorePosition]) -> [PedalChange] {
+        guard !changes.isEmpty else { return [] }
+        let wanted = Set(changes)
+        let eventBySeq = Dictionary(events.map { ($0.seq, $0) }, uniquingKeysWith: { a, _ in a })
+        let attackById = Dictionary(uniqueKeysWithValues: timeline.attacks.map { ($0.id, $0) })
+        var earliest: [String: (Int64, Int)] = [:]   // "occurrence|position" -> (time, measure)
+        for e in report.evaluations where [.hit, .onTime, .early, .late].contains(e.classification) {
+            guard let id = e.expectedId, let a = attackById[id], wanted.contains(ScorePosition(measureIndex: a.measureIndex, onset: a.onsetInMeasure)),
+                  let seq = e.observedSeqs.first, let on = eventBySeq[seq] else { continue }
+            let key = "\(a.occurrenceIndex)|\(a.onsetInMeasure)"
+            if let current = earliest[key], current.0 <= on.timeUs { continue }
+            earliest[key] = (on.timeUs, a.measureIndex)
+        }
+        return earliest.values.sorted { $0.0 < $1.0 }.map { PedalChange(timeUs: $0.0, measureIndex: $0.1) }
+    }
+
+    /// Checks pedal changes against chord changes, naming the measures that went wrong.
+    public static func pedal(changes: [PedalChange], events: [PerformanceEvent]) -> PedalReport {
+        var report = pedal(changeTimesUs: changes.map { $0.timeUs }, events: events)
+        report.details = []
+        for change in changes {
+            let single = pedal(changeTimesUs: [change.timeUs], events: events)
+            if single.blurredChanges > 0 { report.problemMeasures.append(change.measureIndex); report.details.append("blur:\(change.measureIndex)") }
+            else if single.earlyChanges > 0 { report.problemMeasures.append(change.measureIndex); report.details.append("early:\(change.measureIndex)") }
+        }
+        return report
+    }
+
+    /// True when the attempt contains any pedal movement at all.
+    public static func usedPedal(_ events: [PerformanceEvent]) -> Bool {
+        events.contains { $0.type == .pedal && ($0.pedalValue ?? 0) >= 64 }
     }
 
     /// Checks pedal changes against the moments the harmony changes.

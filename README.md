@@ -8,6 +8,11 @@ An iPad app that teaches piano step by step on your own Roland FRP-1, over Bluet
   - *Music theory*: 4 units, 12 lessons (rhythm and meter, intervals, keys, chords and progressions in major and minor).
   - Most questions are answered on the piano. Generated question sets give unlimited practice.
 - **Grading** you can trust: *Wait for me* mode stops until you play the right notes. *In time* mode grades every note against the beat. A dropped connection never counts as mistakes, and the same performance always gets the same grade.
+- **Comes back to pieces**: once you play a whole piece cleanly at full speed, it returns for a check the next day, then after 3, 7, 14 and 30 days.
+- **Clean runs first**: the Progress screen leads with the share of runs played without a mistake, and how your mistakes per run are trending.
+- **Pedal checks**: in Gymnopédie, the Lullaby and the Prelude in C, the app checks that you change the pedal with each new chord.
+- **Never lose a session to Bluetooth**: if the piano disconnects in *Wait for me* mode, practice pauses and carries on when it reconnects. In *In time* mode the run stops and is not graded.
+- **Backups and diagnostics**: save your progress to Files; export your recent runs so the grading can be tuned to your piano.
 - **Where to start**: a one-minute self-check on the welcome screen suggests a song level and first lessons.
 - **How it sounded**: after a clean run the app reports evenness of timing and loudness, legato joins, balance between the hands, and how together the hands land. It says plainly that it hears the result, not your hands.
 
@@ -32,7 +37,7 @@ You need your Mac with Xcode, your iPad Pro and the piano. Clone this repository
 
 | Part | Status |
 |---|---|
-| Core logic, all bundled songs and lessons | **58 automated tests pass** on Linux and on macOS. Every bundled song passes when played perfectly and reads back from its notation file unchanged. Every lesson question has a valid answer. Scale and chord spellings in all keys match a hand-made table. |
+| Core logic, all bundled songs and lessons | **69 automated tests pass** on Linux and on macOS. Every bundled song passes when played perfectly and reads back from its notation file unchanged. Every lesson question has a valid answer. Scale and chord spellings in all keys match a hand-made table. |
 | iPad app | **Compiles** for the iPad simulator in the cloud build, and launches. Every main screen has been checked in simulator screenshots. |
 | Sheet-music drawing and note highlighting | Every note the app grades is found in the drawn score, for all 11 songs (browser test). |
 | Your Roland FRP-1 and iPad | **Not tested.** The simulator has no Bluetooth or MIDI. Bluetooth MIDI support comes from retailer listings. Things to try first: pairing, demonstrations through the piano's speakers, the pedal, and the timing correction (Settings → Timing → Measure it). |
@@ -67,14 +72,20 @@ Piano-App/
     Sources/TheoryKit           scales, chords, keys, intervals, exercise generators and checkers
     Sources/Curriculum          skills, lessons, songs, saved progress; Content/ holds the JSON
     Sources/pianotool           command-line helper: rank, check a file, grade a recording
-    Tests/                      58 tests
+    Tests/                      69 tests
   tools/build_songs.py          edit songs here, then run it to regenerate the song files
   tools/build_lessons.py        edit lessons here, then run it to regenerate the lesson files
   tools/notation-test/          browser test for the sheet-music page
+  docs/ROADMAP.md               what happens next, stage by stage
+  docs/research/                the uploaded continuation plan, app study and research library
   docs/PLAN.md                  the refined plan (v3); docs/ORIGINAL-PLAN.md is the first plan
 ```
 
-Run the core tests on the Mac with `cd PianoCore && swift test`. Check a MusicXML file before importing it with `swift run pianotool check song.mxl`.
+Run the core tests on the Mac with `cd PianoCore && swift test`. Other `pianotool` commands, run from the `PianoCore` folder:
+
+- `swift run pianotool check song.mxl` reports what the app makes of a MusicXML file before you import it.
+- `swift run pianotool diagnostics PianoTutor-diagnostics-….json` re-grades every recording in an exported diagnostics file. Add `--offset-ms 40`, `--on-time-ms 90`, `--accept-ms 220` or `--chord-ms 150` to see how other timing settings would have graded the same playing.
+- `swift run pianotool ratings PianoTutor-progress-….json` compares your "how did it feel" ratings with the computed levels.
 
 ## Changing content
 

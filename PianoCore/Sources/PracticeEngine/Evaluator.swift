@@ -179,7 +179,7 @@ public struct WaitModeSession: Sendable {
 
     public mutating func handle(_ e: PerformanceEvent) -> WaitFeedback {
         if e.type == .disconnect { paused = true; satisfied = []; firstSatisfiedUs = nil; satisfiedSeqs = [:]; return .paused }
-        if e.type == .reconnect { return .ignored }
+        if e.type == .reconnect { paused = false; return .ignored }
         guard e.type == .noteOn, let midi = e.pitch else { return .ignored }
         guard !paused else { return .paused }
         guard let group = currentGroup else { return .finished }

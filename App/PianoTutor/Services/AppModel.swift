@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import UIKit
 import PianoCore
 
 /// Everything the screens share: the song and lesson library, saved progress, the piano connection and sound.
@@ -9,7 +10,8 @@ final class AppModel: ObservableObject {
     let pack: ContentPack
     private let importStore: ImportedSongStore
     private let progressURL: URL
-    private let tracesFolder: URL
+    let traceStore: TraceStore
+    private let supportFolder: URL
 
     @Published private(set) var songs: [SongEntry] = []
     @Published var progress: AppProgress { didSet { saveSoon() } }
@@ -28,7 +30,8 @@ final class AppModel: ObservableObject {
             ?? FileManager.default.temporaryDirectory
         let root = support.appendingPathComponent("PianoTutor", isDirectory: true)
         progressURL = root.appendingPathComponent("progress.json")
-        tracesFolder = root.appendingPathComponent("traces", isDirectory: true)
+        traceStore = TraceStore(folder: root.appendingPathComponent("recordings", isDirectory: true))
+        supportFolder = root
         importStore = ImportedSongStore(folder: root.appendingPathComponent("imported", isDirectory: true))
         pack = ContentPack.loadBundled()
         progress = ProgressStore.load(from: progressURL)
@@ -115,13 +118,31 @@ final class AppModel: ObservableObject {
 
     // MARK: Progress
 
-    func recordAttempt(song: SongEntry, step: LearningStep?, report: AttemptReport, technique: TechniqueReport?, seconds: Double, trace: PerformanceTrace) {
+    /// Saves an attempt. Returns a note about the next-day review when this run scheduled one.
+    @discardableResult
+    func recordAttempt(song: SongEntry, step: LearningStep?, report: AttemptReport, technique: TechniqueReport?, seconds: Double, trace: PerformanceTrace) -> String? {
         var p = songProgress(song.id)
-        p.attempts += 1
-        p.lastPracticed = Date()
+        let now = Date()
+        p.record(report, now: now)
         if let step, report.result == .pass { p.completedSteps.insert(step.id) }
-        if report.result == .pass, report.mode == .rhythm, step == nil || step?.kind == .wholeFull || step?.kind == .wholeSlow || step?.kind == .perform {
+        let wholePiece = trace.header.passage == song.score.wholePassage
+        if report.result == .pass, report.mode == .rhythm, wholePiece {
             p.bestFullTempoPercent = max(p.bestFullTempoPercent, trace.header.tempoPercent)
+        }
+        // A run of the whole piece, both hands, in time, at full speed, starts or advances the review schedule.
+        var note: String? = nil
+        let fullRun = report.mode == .rhythm && wholePiece && trace.header.hand == .both && trace.header.tempoPercent >= 100
+        if fullRun && report.result != .inconclusive {
+            let wasDue = p.isReviewDue(now: now)
+            let firstTime = p.reviewBox == 0
+            p.recordFullRun(passed: report.result == .pass, now: now)
+            if report.result == .pass && firstTime {
+                note = "Come back tomorrow and play it once more. Pieces often feel easier after a night's sleep, and the app will remind you."
+            } else if report.result == .pass && wasDue, let next = p.nextReview {
+                note = "Review done. The next check is \(next.formatted(.relative(presentation: .named)))."
+            } else if report.result == .fail && wasDue {
+                note = "This one slipped a little since last time, which is normal. It will come back for review tomorrow."
+            }
         }
         progress.songs[song.id] = p
         progress.practiceSeconds += seconds
@@ -129,15 +150,16 @@ final class AppModel: ObservableObject {
             progress.record(skills: song.skillIds, success: report.result == .pass)
         }
         if let technique, report.result == .pass, technique.timingSpreadMs != nil {
-            progress.techniqueHistory.append(.init(date: Date(), songId: song.id, report: technique))
+            progress.techniqueHistory.append(.init(date: now, songId: song.id, report: technique))
             if progress.techniqueHistory.count > 500 { progress.techniqueHistory.removeFirst(progress.techniqueHistory.count - 500) }
         }
-        // Keep the last performance so a grading problem can be reproduced later.
-        if let text = try? trace.jsonLines() {
-            try? FileManager.default.createDirectory(at: tracesFolder, withIntermediateDirectories: true)
-            try? Data(text.utf8).write(to: tracesFolder.appendingPathComponent("last-\(song.id).jsonl"), options: .atomic)
-        }
+        // Keep recent performances so grading can be checked and tuned later (Settings → Export diagnostics).
+        try? traceStore.save(trace, songId: song.id, at: now)
+        return note
     }
+
+    /// Songs due for their next-day or spaced review today.
+    var songsDueForReview: [SongEntry] { progress.songsDueForReview().compactMap { song($0) } }
 
     func markStepDone(song: SongEntry, step: LearningStep) {
         var p = songProgress(song.id)
@@ -161,10 +183,42 @@ final class AppModel: ObservableObject {
         progress.record(skills: lesson.skillIds, success: score >= 0.7)
     }
 
-    func traceURL(for song: SongEntry) -> URL? {
-        let url = tracesFolder.appendingPathComponent("last-\(song.id).jsonl")
-        return FileManager.default.fileExists(atPath: url.path) ? url : nil
+    // MARK: Backups and diagnostics
+
+    /// Writes a copy of all progress to a file that can be saved or sent with the share sheet.
+    func makeProgressBackup() throws -> URL {
+        let stamp = Date().formatted(.iso8601.year().month().day())
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("PianoTutor-progress-\(stamp).json")
+        try ProgressStore.encodeBackup(progress).write(to: url, options: .atomic)
+        return url
     }
+
+    /// Reads a backup without changing anything yet.
+    func readProgressBackup(from url: URL) throws -> AppProgress {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        return try ProgressStore.decodeBackup(Data(contentsOf: url))
+    }
+
+    func replaceProgress(with backup: AppProgress) { progress = backup }
+
+    /// Recent recordings, calibration and piano details, in one file to send for grading to be tuned.
+    func makeDiagnostics() throws -> URL {
+        let info = Bundle.main.infoDictionary
+        let version = "\(info?["CFBundleShortVersionString"] as? String ?? "?") (\(info?["CFBundleVersion"] as? String ?? "?"))"
+        var system = utsname()
+        uname(&system)
+        let machine = withUnsafeBytes(of: &system.machine) { raw in String(decoding: raw.prefix { $0 != 0 }, as: UTF8.self) }
+        let bundle = DiagnosticsBundle.collect(from: traceStore, appVersion: version, device: "\(UIDevice.current.model) (\(machine))",
+                                               system: "\(UIDevice.current.systemName) \(UIDevice.current.systemVersion)",
+                                               midiInputs: midi.sourceNames, midiOutputs: midi.destinationNames, settings: progress.settings)
+        let stamp = Date().formatted(.iso8601.year().month().day())
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("PianoTutor-diagnostics-\(stamp).json")
+        try bundle.encoded().write(to: url, options: .atomic)
+        return url
+    }
+
+    var recordingCount: Int { traceStore.allFiles().count }
 
     func resetProgress() { progress = AppProgress() }
 

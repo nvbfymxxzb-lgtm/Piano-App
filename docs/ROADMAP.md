@@ -35,7 +35,9 @@ The continuation plan puts the hardware session first and holds code work until 
 
 Each item has an **acceptance test**: what has to be true for it to count as done. Items marked ☁️ can be done in the cloud now; 🎹 needs you at the piano; 📖 needs an edition or a teacher.
 
-### Stage A: make every promise true (☁️, start now)
+### Stage A: make every promise true (☁️) — **done November 15, 2026**
+
+All eight items are built and tested (69 core tests). A8's bundle identifier still waits for your choice.
 
 These are the continuation plan's Phase 1, plus what the piano session will need.
 

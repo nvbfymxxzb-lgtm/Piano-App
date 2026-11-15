@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 import PianoCore
 
 struct ProgressScreen: View {
@@ -7,6 +8,36 @@ struct ProgressScreen: View {
     var body: some View {
         NavigationStack {
             List {
+                Section {
+                    if let ratio = app.progress.overallCleanRunRatio {
+                        let graded = app.progress.songs.values.reduce(0) { $0 + $1.gradedRuns }
+                        let clean = app.progress.songs.values.reduce(0) { $0 + $1.cleanRuns }
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("\(Int((ratio * 100).rounded()))% clean runs").font(.largeTitle.weight(.bold))
+                            Text("\(clean) of \(graded) graded runs had no mistakes").foregroundStyle(.secondary)
+                        }
+                        .padding(.vertical, 4)
+                        ForEach(app.songs.filter { app.songProgress($0.id).gradedRuns > 0 }) { song in
+                            let p = app.songProgress(song.id)
+                            VStack(alignment: .leading, spacing: 2) {
+                                HStack {
+                                    Text(song.title)
+                                    Spacer()
+                                    Text("\(p.cleanRuns) of \(p.gradedRuns) clean").monospacedDigit().foregroundStyle(.secondary)
+                                }
+                                if let trend = p.errorTrend {
+                                    Text(String(format: "Mistakes per run: %.1f at first, %.1f lately", trend.earlier, trend.recent))
+                                        .font(.caption).foregroundStyle(trend.recent < trend.earlier ? Color.green : Color.secondary)
+                                }
+                            }
+                        }
+                    } else {
+                        Text("Once you have played a few graded runs, this shows how many were clean. Playing a passage correctly several times tends to stick better than playing it many times with mistakes.")
+                            .foregroundStyle(.secondary)
+                    }
+                } header: { Text("How cleanly you play") } footer: {
+                    Text("A clean run has every note right and nothing extra. Runs cut short by a disconnect are not counted.")
+                }
                 Section("Practice") {
                     LabeledContent("Time practising", value: duration(app.progress.practiceSeconds))
                     LabeledContent("Songs started", value: "\(app.songs.filter { !app.songProgress($0.id).completedSteps.isEmpty }.count) of \(app.songs.count)")
@@ -66,6 +97,10 @@ struct SettingsView: View {
     @EnvironmentObject private var app: AppModel
     @State private var confirmReset = false
     @State private var calibrating = false
+    @State private var shareURL: URL?
+    @State private var shareError: String?
+    @State private var showRestorePicker = false
+    @State private var pendingRestore: AppProgress?
     @State private var showPlacement = false
 
     var body: some View {
@@ -94,8 +129,18 @@ struct SettingsView: View {
             Section("Starting point") {
                 Button("Find my starting point again") { showPlacement = true }
             }
-            Section("Data") {
+            Section {
+                Button("Save a backup of my progress") { share { try app.makeProgressBackup() } }
+                Button("Restore progress from a backup") { showRestorePicker = true }
                 Button("Reset all progress", role: .destructive) { confirmReset = true }
+            } header: { Text("Your progress") } footer: {
+                Text("Progress is stored only on this iPad, and deleting the app deletes it. Save a backup to Files or iCloud Drive now and then.")
+            }
+            Section {
+                Button("Export diagnostics (\(app.recordingCount) recordings)") { share { try app.makeDiagnostics() } }
+                    .disabled(app.recordingCount == 0)
+            } header: { Text("Diagnostics") } footer: {
+                Text("One file with your last 10 runs of each song, your timing correction and the piano's name, so the grading can be tuned to your piano. It contains no audio and nothing personal.")
             }
             Section("About") {
                 Text("Sheet music is drawn with OpenSheetMusicDisplay (BSD 3-Clause licence). Songs are public-domain compositions arranged for this app. Lessons are drafts that have not been reviewed by a teacher.")
@@ -107,8 +152,43 @@ struct SettingsView: View {
             Button("Reset", role: .destructive) { app.resetProgress() }
         } message: { Text("Song steps, lesson results and technique history will be cleared. Imported songs stay.") }
         .sheet(isPresented: $calibrating) { CalibrationView() }
+        .sheet(item: Binding(get: { shareURL.map(SharedFile.init) }, set: { shareURL = $0?.url })) { file in ShareSheet(url: file.url) }
+        .fileImporter(isPresented: $showRestorePicker, allowedContentTypes: [.json]) { result in
+            guard case .success(let url) = result else { return }
+            do { pendingRestore = try app.readProgressBackup(from: url) }
+            catch { shareError = (error as? ProgressStore.ImportError)?.description ?? "The backup could not be read." }
+        }
+        .confirmationDialog("Replace your current progress with this backup?",
+                            isPresented: Binding(get: { pendingRestore != nil }, set: { if !$0 { pendingRestore = nil } }), titleVisibility: .visible) {
+            Button("Replace", role: .destructive) { if let backup = pendingRestore { app.replaceProgress(with: backup) }; pendingRestore = nil }
+        } message: {
+            Text("The backup has \(pendingRestore?.songs.count ?? 0) songs and \(pendingRestore?.lessons.count ?? 0) lessons. Your current progress will be replaced.")
+        }
+        .alert("Something went wrong", isPresented: Binding(get: { shareError != nil }, set: { if !$0 { shareError = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: { Text(shareError ?? "") }
         .sheet(isPresented: $showPlacement) { PlacementView() }
     }
+}
+
+extension SettingsView {
+    fileprivate func share(_ make: () throws -> URL) {
+        do { shareURL = try make() } catch { shareError = "The file could not be created: \(error.localizedDescription)" }
+    }
+}
+
+struct SharedFile: Identifiable {
+    let url: URL
+    var id: String { url.path }
+}
+
+/// The system share sheet, for saving a file to Files or sending it.
+struct ShareSheet: UIViewControllerRepresentable {
+    let url: URL
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems: [url], applicationActivities: nil)
+    }
+    func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
 }
 
 /// Plays 16 clicks; the learner taps any key on each. The median lateness becomes the timing correction.

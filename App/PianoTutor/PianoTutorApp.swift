@@ -26,6 +26,30 @@ enum LaunchScreen {
         return args[i + 1]
     }
     static var landscape: Bool { ProcessInfo.processInfo.arguments.contains("-uiLandscape") }
+    static var sampleProgress: Bool { ProcessInfo.processInfo.arguments.contains("-uiSampleProgress") }
+
+    /// Made-up progress so screenshots of the Progress and Songs screens have something to show.
+    static func makeSampleProgress() -> AppProgress {
+        var p = AppProgress()
+        let past = Date().addingTimeInterval(-86_400 * 2)
+        func report(_ result: AttemptResult, errors: Int) -> AttemptReport {
+            AttemptReport(mode: .rhythm, evaluations: [], scoredCount: 40, matchedCount: 40 - errors, missedCount: errors, extraCount: 0, wrongCount: 0,
+                          onTimeCount: 36, excludedCount: 0, assisted: false, result: result, troubleMeasures: [], meanOnsetErrorUs: nil)
+        }
+        var ode = SongProgress(songId: "ode-to-joy")
+        for e in [7, 5, 4, 4, 2, 1] { ode.record(report(.fail, errors: e), now: past) }
+        for _ in 0..<5 { ode.record(report(.pass, errors: 0), now: past) }
+        ode.completedSteps = ["listen", "p0.rh", "p0.lh", "p0.both.wait"]
+        ode.recordFullRun(passed: true, now: past)
+        ode.userRating = 2
+        p.songs[ode.songId] = ode
+        var saints = SongProgress(songId: "when-the-saints")
+        for e in [3, 2, 0, 1, 0, 0] { saints.record(report(e == 0 ? .pass : .fail, errors: e), now: past) }
+        saints.userRating = 3
+        p.songs[saints.songId] = saints
+        p.practiceSeconds = 3 * 3600 + 25 * 60
+        return p
+    }
 }
 
 struct DirectScreen: View {
@@ -46,11 +70,13 @@ struct DirectScreen: View {
             case "theory": TheoryView()
             case "progress": ProgressScreen()
             case "connection": NavigationStack { ConnectionView() }
+            case "settings": NavigationStack { SettingsView() }
             case "welcome": WelcomeView {}
             default: SongsView()
             }
         }
         .onAppear {
+            if LaunchScreen.sampleProgress { app.progress = LaunchScreen.makeSampleProgress() }
             guard LaunchScreen.landscape else { return }
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
                 guard let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene else { return }

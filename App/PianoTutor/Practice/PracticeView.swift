@@ -90,11 +90,11 @@ struct PracticeView: View {
                 .frame(minWidth: 96, minHeight: 44)
         }
         .buttonStyle(.bordered)
-        .disabled(model.phase == .playing || model.phase == .countIn)
+        .disabled(model.isRunning)
 
-        Button { (model.phase == .playing || model.phase == .countIn) ? model.stop() : model.start() } label: {
-            Label((model.phase == .playing || model.phase == .countIn) ? "Stop" : "Start",
-                  systemImage: (model.phase == .playing || model.phase == .countIn) ? "stop.fill" : "play.fill")
+        Button { model.isRunning ? model.stop() : model.start() } label: {
+            Label(model.isRunning ? "Stop" : "Start",
+                  systemImage: model.isRunning ? "stop.fill" : "play.fill")
                 .font(.title3.weight(.bold)).frame(minWidth: 130, minHeight: 50)
         }
         .buttonStyle(.borderedProminent)
@@ -121,7 +121,7 @@ struct PracticeView: View {
             Text("Speed \(model.tempoPercent)%").monospacedDigit()
         }
         .frame(width: 220)
-        .disabled(model.phase == .playing || model.phase == .countIn)
+        .disabled(model.isRunning)
     }
 
     private var loopButton: some View {
@@ -210,6 +210,24 @@ struct SummaryView: View {
                             row("Measures to work on", report.troubleMeasures.prefix(3).map { model.score.measures.indices.contains($0) ? model.score.measures[$0].number : "\($0 + 1)" }.joined(separator: ", "))
                         }
                     }
+                    if let note = model.reviewNote {
+                        Section { Label(note, systemImage: "moon.stars") }
+                    }
+                    if let pedal = model.pedalReport {
+                        Section {
+                            row("Clean pedal changes", "\(pedal.cleanChanges) of \(pedal.checkedChanges)")
+                            ForEach(Array(pedal.details.enumerated()), id: \.offset) { _, detail in
+                                Text(pedalText(detail)).font(.subheadline)
+                            }
+                        } header: { Text("Pedal") } footer: {
+                            Text("Lift the pedal as the new bass note sounds and press it straight down again, so each chord rings without the last one.")
+                        }
+                    } else if model.pedalUnused {
+                        Section("Pedal") {
+                            Text("This piece sounds best with the right pedal, changed on each new bass note. Connect a pedal to the piano and the app will check your changes.")
+                                .font(.subheadline).foregroundStyle(.secondary)
+                        }
+                    }
                     if let t = model.technique, report.result != .inconclusive, t.timingSpreadMs != nil {
                         Section {
                             if let v = t.timingSpreadMs { row("Evenness of timing", String(format: "%.0f ms spread", v), hint: "Lower is more even.") }
@@ -251,6 +269,15 @@ struct SummaryView: View {
             if let hint { Text(hint).font(.caption).foregroundStyle(.secondary) }
         }
     }
+    private func pedalText(_ detail: String) -> String {
+        let parts = detail.split(separator: ":")
+        guard parts.count == 2, let m = Int(parts[1]) else { return detail }
+        let number = model.score.measures.indices.contains(m) ? model.score.measures[m].number : "\(m + 1)"
+        return parts[0] == "blur"
+            ? "Measure \(number): the pedal stayed down through the chord change, so the two chords blurred."
+            : "Measure \(number): the pedal went back down before the new chord, leaving a gap in the sound."
+    }
+
     private func title(_ r: AttemptResult) -> String {
         switch r { case .pass: return "Clean run"; case .fail: return "Not yet"; case .inconclusive: return "Could not grade this run" }
     }

@@ -49,8 +49,16 @@ public struct ContentPack: Sendable {
                 let file = try decoder.decode(SongFile.self, from: Data(contentsOf: url))
                 let score = try TinyNotation.parse(file.source)
                 let phrases = file.phrases?.compactMap { $0.count == 2 && $0[0] <= $0[1] ? $0[0]...$0[1] : nil }
+                var changes: [ScorePosition] = []
+                for c in file.chordChanges ?? [] {
+                    guard c.count == 3, c[2] > 0, score.measures.indices.contains(c[0]),
+                          Rational(c[1], c[2]) < score.measures[c[0]].length, c[1] >= 0 else {
+                        pack.problems.append(ContentProblem(file: url.lastPathComponent, message: "bad chord change \(c)")); continue
+                    }
+                    changes.append(ScorePosition(measureIndex: c[0], onset: Rational(c[1], c[2])))
+                }
                 pack.songs.append(SongEntry(id: file.id, origin: .bundled, level: file.level, about: file.about, skillIds: file.skillIds,
-                                            reviewState: file.reviewState, score: score, phrases: phrases))
+                                            reviewState: file.reviewState, score: score, phrases: phrases, chordChanges: changes))
             } catch { pack.problems.append(ContentProblem(file: url.lastPathComponent, message: "\(error)")) }
         }
         pack.songs = ContentPack.ranked(pack.songs)

@@ -77,6 +77,9 @@ public struct SongFile: Codable, Hashable, Identifiable, Sendable {
     public var rights: String
     /// Phrase boundaries as [first, last] measure indexes. Nil lets the app split the piece itself.
     public var phrases: [[Int]]?
+    /// Where the harmony changes, as [measure index, onset numerator, onset denominator] (onset in whole notes).
+    /// Used to check pedal changes. Nil means the piece has no pedal feedback.
+    public var chordChanges: [[Int]]?
     public var source: SongSource
 }
 
@@ -97,9 +100,12 @@ public struct SongEntry: Identifiable, Sendable {
     public var displayXML: String
     public var difficulty: DifficultyReport
     public var steps: [LearningStep]
+    /// Where the harmony changes. Empty means no pedal feedback for this piece.
+    public var chordChanges: [ScorePosition]
 
     public init(id: String, origin: SongOrigin, level: Int? = nil, about: String = "", skillIds: [String] = [],
-                reviewState: ReviewState = .draft, score: Score, displayXML: String? = nil, phrases: [ClosedRange<Int>]? = nil) {
+                reviewState: ReviewState = .draft, score: Score, displayXML: String? = nil, phrases: [ClosedRange<Int>]? = nil,
+                chordChanges: [ScorePosition] = []) {
         let report = DifficultyAnalyzer.analyze(score)
         self.id = id; self.origin = origin; self.title = score.title; self.composer = score.composer
         self.level = level ?? report.estimatedLevel
@@ -109,6 +115,7 @@ public struct SongEntry: Identifiable, Sendable {
         self.displayXML = displayXML ?? MusicXMLWriter.write(score)
         self.difficulty = report
         self.steps = LearningPath.generate(score: score, phrases: phrases, troubleSpots: report.hardestWindows)
+        self.chordChanges = chordChanges
     }
 }
 
@@ -150,6 +157,22 @@ public struct AppSettings: Codable, Hashable, Sendable {
     public var accompanyOtherHand = true
     public var keyTouchNote = ""
     public init() {}
+
+    enum CodingKeys: String, CodingKey {
+        case strictChords, calibrationOffsetMs, demoThroughPiano, metronomeOn, showNoteNames, accompanyOtherHand, keyTouchNote
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let d = AppSettings()
+        strictChords = try c.decodeIfPresent(Bool.self, forKey: .strictChords) ?? d.strictChords
+        calibrationOffsetMs = try c.decodeIfPresent(Int.self, forKey: .calibrationOffsetMs) ?? d.calibrationOffsetMs
+        demoThroughPiano = try c.decodeIfPresent(Bool.self, forKey: .demoThroughPiano) ?? d.demoThroughPiano
+        metronomeOn = try c.decodeIfPresent(Bool.self, forKey: .metronomeOn) ?? d.metronomeOn
+        showNoteNames = try c.decodeIfPresent(Bool.self, forKey: .showNoteNames) ?? d.showNoteNames
+        accompanyOtherHand = try c.decodeIfPresent(Bool.self, forKey: .accompanyOtherHand) ?? d.accompanyOtherHand
+        keyTouchNote = try c.decodeIfPresent(String.self, forKey: .keyTouchNote) ?? d.keyTouchNote
+    }
 }
 
 /// Everything the app remembers about the learner. Saved as one JSON file.
@@ -164,6 +187,31 @@ public struct AppProgress: Codable, Hashable, Sendable {
     public var techniqueHistory: [TechniqueSample] = []
 
     public init() {}
+
+    enum CodingKeys: String, CodingKey { case schemaVersion, songs, lessons, skills, settings, practiceSeconds, techniqueHistory }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        schemaVersion = try c.decodeIfPresent(Int.self, forKey: .schemaVersion) ?? 1
+        songs = try c.decodeIfPresent([String: SongProgress].self, forKey: .songs) ?? [:]
+        lessons = try c.decodeIfPresent([String: LessonProgress].self, forKey: .lessons) ?? [:]
+        skills = try c.decodeIfPresent([String: SkillProgress].self, forKey: .skills) ?? [:]
+        settings = try c.decodeIfPresent(AppSettings.self, forKey: .settings) ?? AppSettings()
+        practiceSeconds = try c.decodeIfPresent(Double.self, forKey: .practiceSeconds) ?? 0
+        techniqueHistory = try c.decodeIfPresent([TechniqueSample].self, forKey: .techniqueHistory) ?? []
+    }
+
+    /// Clean-run ratio across every song, or nil before any graded attempt.
+    public var overallCleanRunRatio: Double? {
+        let graded = songs.values.reduce(0) { $0 + $1.gradedRuns }
+        guard graded > 0 else { return nil }
+        return Double(songs.values.reduce(0) { $0 + $1.cleanRuns }) / Double(graded)
+    }
+
+    /// Songs whose next-day or spaced review is due, soonest first.
+    public func songsDueForReview(now: Date = Date()) -> [String] {
+        songs.values.filter { $0.isReviewDue(now: now) }.sorted { ($0.nextReview ?? now, $0.songId) < ($1.nextReview ?? now, $1.songId) }.map { $0.songId }
+    }
 
     public struct TechniqueSample: Codable, Hashable, Sendable {
         public var date: Date
@@ -188,6 +236,32 @@ public struct AppProgress: Codable, Hashable, Sendable {
 }
 
 public enum ProgressStore {
+    public enum ImportError: Error, Equatable, CustomStringConvertible {
+        case notProgressFile
+        case newerVersion(Int)
+        public var description: String {
+            switch self {
+            case .notProgressFile: return "This file is not a Piano Tutor progress backup."
+            case .newerVersion(let v): return "This backup was made by a newer version of the app (format \(v)). Update the app first."
+            }
+        }
+    }
+
+    static var decoder: JSONDecoder { let d = JSONDecoder(); d.dateDecodingStrategy = .iso8601; return d }
+    static var encoder: JSONEncoder { let e = JSONEncoder(); e.dateEncodingStrategy = .iso8601; e.outputFormatting = [.sortedKeys, .prettyPrinted]; return e }
+
+    /// Reads a backup, refusing anything that is not a progress file this version understands.
+    public static func decodeBackup(_ data: Data) throws -> AppProgress {
+        // Older files may lack newer fields, but every real progress file has these two.
+        struct Signature: Decodable { let schemaVersion: Int; let songs: [String: SongProgress] }
+        guard (try? decoder.decode(Signature.self, from: data)) != nil,
+              let progress = try? decoder.decode(AppProgress.self, from: data) else { throw ImportError.notProgressFile }
+        guard progress.schemaVersion <= AppProgress.currentSchemaVersion else { throw ImportError.newerVersion(progress.schemaVersion) }
+        return progress
+    }
+
+    public static func encodeBackup(_ progress: AppProgress) throws -> Data { try encoder.encode(progress) }
+
     public static func load(from url: URL) -> AppProgress {
         guard let data = try? Data(contentsOf: url) else { return AppProgress() }
         let d = JSONDecoder(); d.dateDecodingStrategy = .iso8601
@@ -204,4 +278,81 @@ public enum ProgressStore {
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try e.encode(progress).write(to: url, options: .atomic)
     }
+}
+
+/// Keeps the most recent recordings of each song, so grading problems can be replayed and tolerances tuned.
+public struct TraceStore: Sendable {
+    public static let keepPerSong = 10
+    public var folder: URL
+    public init(folder: URL) { self.folder = folder }
+
+    static func stamp(_ date: Date) -> String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX"); f.timeZone = TimeZone(identifier: "UTC"); f.dateFormat = "yyyyMMdd-HHmmss-SSS"
+        return f.string(from: date)
+    }
+
+    /// Saves a recording and removes the oldest ones beyond the limit for that song.
+    @discardableResult
+    public func save(_ trace: PerformanceTrace, songId: String, at date: Date = Date()) throws -> URL {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let url = folder.appendingPathComponent("\(songId)__\(TraceStore.stamp(date)).jsonl")
+        try Data(try trace.jsonLines().utf8).write(to: url, options: .atomic)
+        let old = files(songId: songId)
+        if old.count > TraceStore.keepPerSong {
+            for extra in old.prefix(old.count - TraceStore.keepPerSong) { try? FileManager.default.removeItem(at: extra) }
+        }
+        return url
+    }
+
+    /// Recordings for one song, oldest first.
+    public func files(songId: String) -> [URL] {
+        allFiles().filter { $0.lastPathComponent.hasPrefix("\(songId)__") }
+    }
+
+    /// Every recording, oldest first within each song.
+    public func allFiles() -> [URL] {
+        ((try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? [])
+            .filter { $0.pathExtension == "jsonl" }.sorted { $0.lastPathComponent < $1.lastPathComponent }
+    }
+}
+
+/// Everything needed to tune grading for one piano, in one file the learner can send back.
+public struct DiagnosticsBundle: Codable, Hashable, Sendable {
+    public static let currentFormat = 1
+    public struct Recording: Codable, Hashable, Sendable {
+        public var fileName: String
+        public var jsonLines: String
+        public init(fileName: String, jsonLines: String) { self.fileName = fileName; self.jsonLines = jsonLines }
+    }
+    public var format = DiagnosticsBundle.currentFormat
+    public var createdAt: Date
+    public var appVersion: String
+    public var device: String
+    public var system: String
+    public var midiInputs: [String]
+    public var midiOutputs: [String]
+    public var settings: AppSettings
+    public var evaluatorVersion = Evaluator.version
+    public var toleranceVersion = Tolerances.version
+    public var recordings: [Recording]
+
+    public init(createdAt: Date, appVersion: String, device: String, system: String, midiInputs: [String], midiOutputs: [String],
+                settings: AppSettings, recordings: [Recording]) {
+        self.createdAt = createdAt; self.appVersion = appVersion; self.device = device; self.system = system
+        self.midiInputs = midiInputs; self.midiOutputs = midiOutputs; self.settings = settings; self.recordings = recordings
+    }
+
+    public static func collect(from store: TraceStore, createdAt: Date = Date(), appVersion: String, device: String, system: String,
+                               midiInputs: [String], midiOutputs: [String], settings: AppSettings) -> DiagnosticsBundle {
+        let recordings = store.allFiles().compactMap { url -> Recording? in
+            guard let text = try? String(contentsOf: url, encoding: .utf8) else { return nil }
+            return Recording(fileName: url.lastPathComponent, jsonLines: text)
+        }
+        return DiagnosticsBundle(createdAt: createdAt, appVersion: appVersion, device: device, system: system,
+                                 midiInputs: midiInputs, midiOutputs: midiOutputs, settings: settings, recordings: recordings)
+    }
+
+    public func encoded() throws -> Data { try ProgressStore.encoder.encode(self) }
+    public static func decode(_ data: Data) throws -> DiagnosticsBundle { try ProgressStore.decoder.decode(DiagnosticsBundle.self, from: data) }
 }

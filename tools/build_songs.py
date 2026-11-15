@@ -12,7 +12,7 @@ RIGHTS_TRAD = "Traditional tune, public domain. Arrangement written for this app
 SONGS = []
 
 def song(id, level, title, composer, about, skills, key, time, tempo, rh, lh, minor=False, pickup=False, rh2=None, lh2=None,
-         rights=RIGHTS_TRAD, anchor=None, phrases=None):
+         rights=RIGHTS_TRAD, anchor=None, phrases=None, pedal_each_measure=False):
     src = dict(title=title, composer=composer, keyFifths=key, minor=minor, time=time, tempo=tempo, pickup=pickup,
                rh=" ".join(rh.split()), lh=" ".join(lh.split()))
     if rh2: src["rh2"] = " ".join(rh2.split())
@@ -20,6 +20,10 @@ def song(id, level, title, composer, about, skills, key, time, tempo, rh, lh, mi
     d = dict(id=id, level=level, about=about, skillIds=skills, reviewState="draft", rights=rights, source=src)
     if anchor: d["levelAnchor"] = anchor
     if phrases: d["phrases"] = phrases
+    if pedal_each_measure:
+        # The harmony changes on every downbeat: a pedal change belongs there. A pickup has no change of its own.
+        count = len([m for m in src["rh"].split("|") if m.strip()])
+        d["chordChanges"] = [[m, 0, 1] for m in range(1 if pickup else 0, count)]
     SONGS.append(d)
 
 C, G7, F = "[C3 E3 G3]", "[B2 D3 G3]", "[C3 F3 A3]"
@@ -86,7 +90,7 @@ song("brahms-lullaby", 3, "Lullaby (Wiegenlied)", "Johannes Brahms, arr.",
         C5:h A4:e F4 | G4:h E4:e C4 | F4:q G4 A4 | G4:h C4:e C4 | C5:h A4:e F4 | G4:h E4:e C4 | F4:q. E4:e D4:q | C4:h""",
      f"""r:q | {WC} | {WC} | {WC} | {WG} | {WG} | {WG} | {WG} | {WC} |
          {WF} | {WC} | {WG} | {WC} | {WF} | {WC} | {WG} | [C3 E3 G3]:h""",
-     pickup=True, rights="Melody by Brahms (died 1897), public domain. Transposed and arranged for this app.")
+     pickup=True, rights="Melody by Brahms (died 1897), public domain. Transposed and arranged for this app.", pedal_each_measure=True)
 
 song("greensleeves", 3, "Greensleeves", "Traditional (16th century), arr.",
      "A minor-key tune in six-eight time, with the long–short–long lilt that this meter is known for. Watch for the G sharp and F sharp.",
@@ -123,7 +127,8 @@ song("prelude-in-c", 4, "Prelude in C (opening)", "Johann Sebastian Bach, BWV 84
      "One broken chord per measure, shared between the hands: the left hand plays the first two notes and the right hand answers with three. The aim is a perfectly even stream of notes.",
      ["p.brokenChords", "p.legato", "m.seventhChords", "m.roman"], 0, "4/4", 60,
      " | ".join(p[0] for p in pr) + " | [E4 G4 C5]:w", " | ".join(p[1] for p in pr) + " | [C3 G3]:w",
-     rights="Composition by J. S. Bach (died 1750), public domain. Measures 1–11 with the held notes simplified and a closing chord added for this app.")
+     rights="Composition by J. S. Bach (died 1750), public domain. Measures 1–11 with the held notes simplified and a closing chord added for this app.",
+     pedal_each_measure=True)
 
 GY_G = ("G2:h.", "r:q [B3 D4 F#4]:h"); GY_D = ("D2:h.", "r:q [A3 C#4 F#4]:h")
 gy = [GY_G, GY_D] * 6
@@ -132,7 +137,8 @@ song("gymnopedie-1", 4, "Gymnopédie No. 1 (opening)", "Erik Satie",
      ["p.pedal", "p.handIndependence", "p.dynamics", "m.seventhChords"], 2, "3/4", 72,
      "r:h. | r:h. | r:h. | r:h. | r:q F#5:q A5 | G5:q F#5 C#5 | B4:q C#5 D5 | A4:h. | F#4:h.~ | F#4:h.~ | F#4:h.~ | F#4:h.",
      " | ".join(g[0] for g in gy), lh2=" | ".join(g[1] for g in gy),
-     rights="Composition by Satie (died 1925), public domain in most countries: check your own. First 12 measures written out from memory for this app.")
+     rights="Composition by Satie (died 1925), public domain in most countries: check your own. First 12 measures written out from memory for this app.",
+     pedal_each_measure=True)
 
 song("fur-elise", 5, "Für Elise (theme)", "Ludwig van Beethoven",
      "Fast alternating notes in the right hand and broken chords that pass from the left hand up into the right. Learn the hand-over between left and right slowly.",
