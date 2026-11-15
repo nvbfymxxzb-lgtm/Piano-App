@@ -7,6 +7,7 @@ struct SongsView: View {
     @EnvironmentObject private var app: AppModel
     @State private var showImporter = false
     @State private var skillFilter: String?
+    @State private var planLength: SessionPlan.Length?
 
     private var importTypes: [UTType] {
         var types: [UTType] = [.xml]
@@ -39,6 +40,19 @@ struct SongsView: View {
                     Section("Continue") {
                         NavigationLink(value: next.id) { SongRow(song: next, highlight: true) }
                     }
+                    // Review T12: an optional short plan, usable with no setup.
+                    Section {
+                        HStack(spacing: 10) {
+                            ForEach(SessionPlan.Length.allCases, id: \.self) { length in
+                                Button("\(length.rawValue) min") { planLength = length }
+                                    .buttonStyle(.bordered).frame(minHeight: 44)
+                                    .accessibilityLabel("Start a \(length.rawValue) minute practice plan")
+                            }
+                        }
+                    } header: { Text("Practice plan") } footer: {
+                        Text("Optional: a review if one is due, a focus loop on your goal, a short check without help, and one tap on how it went.")
+                    }
+                    .sheet(item: $planLength) { length in SessionPlanView(length: length, goalId: next.id) }
                 }
                 ForEach(1...6, id: \.self) { level in
                     let songs = visibleSongs.filter { $0.level == level }

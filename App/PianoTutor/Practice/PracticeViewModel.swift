@@ -12,6 +12,9 @@ final class PracticeViewModel: ObservableObject {
     let notation = NotationController()
     /// When set, the screen is an exercise from a lesson and finishing reports back instead of saving song progress.
     var onExerciseFinished: ((AttemptReport, TechniqueReport?) -> Void)?
+    /// A plan's check (review T12): the least help whatever the setting, so the run counts as unassisted.
+    var unassisted = false
+    private var helpLevel: HelpLevel { unassisted ? .little : app.progress.settings.helpLevel }
 
     @Published var step: LearningStep?
     @Published var firstMeasure: Int
@@ -333,6 +336,7 @@ final class PracticeViewModel: ObservableObject {
         let t = makeTimeline(tempo: 100)
         timeline = t
         gradingTolerances = app.tolerances
+        gradingTolerances.hintAfterWrongNotes = helpLevel.hintAfterWrongNotes
         wait = WaitModeSession(timeline: t, hand: hand, tolerances: gradingTolerances)
         startUs = Clock.nowUs
         phase = .playing
@@ -357,6 +361,7 @@ final class PracticeViewModel: ObservableObject {
         let t = makeTimeline(tempo: tempoPercent)
         timeline = t
         gradingTolerances = app.tolerances
+        gradingTolerances.hintAfterWrongNotes = helpLevel.hintAfterWrongNotes
         wait = nil
         let firstBar = score.measures[min(max(firstMeasure, 0), max(score.measures.count - 1, 0))]
         let beatUs: Int64 = t.beatTimesUs.count > 1 ? max(t.beatTimesUs[1] - t.beatTimesUs[0], 100_000) : 500_000
@@ -449,13 +454,13 @@ final class PracticeViewModel: ObservableObject {
             if let group = groupBefore {
                 notation.mark(group.attacks.filter { $0.midi == pitch }.map { $0.matchKey }, state: "correct")
             }
-            if complete { feedback = (session.isFinished || !app.progress.settings.helpLevel.describesEachSlip) ? "" : "Good." }
+            if complete { feedback = (session.isFinished || !helpLevel.describesEachSlip) ? "" : "Good." }
             updateWaitCursor()
             if session.isFinished { finishWait() }
         case .wrong(_, let octave):
             wrongHeld.insert(pitch)
             let wanted = session.remainingPitches.sorted().map { MIDINote.name($0) }.joined(separator: ", ")
-            if !app.progress.settings.helpLevel.describesEachSlip { feedback = ""; break }
+            if !helpLevel.describesEachSlip { feedback = ""; break }
             if octave { feedback = "Right note, wrong octave. Look for the blue key." }
             else if session.needsHint { feedback = "Not \(MIDINote.name(pitch)). The note\(session.remainingPitches.count == 1 ? " is" : "s are") \(wanted)." }
             else { feedback = "Not \(MIDINote.name(pitch)). Find the blue key." }
@@ -583,7 +588,7 @@ final class PracticeViewModel: ObservableObject {
         }
         let ranFirst = firstMeasure, ranLast = lastMeasure
         let context = RunContext(firstMeasure: ranFirst, lastMeasure: ranLast, hand: hand, mode: mode,
-                                 tempoPercent: mode == .rhythm ? tempoPercent : 100, helpLevel: app.progress.settings.helpLevel.rawValue)
+                                 tempoPercent: mode == .rhythm ? tempoPercent : 100, helpLevel: helpLevel.rawValue)
         let advice = advanceMix(after: result)
             ?? coach.record(result, score: score, firstMeasure: ranFirst, lastMeasure: ranLast, hand: hand, tempoPercent: tempoPercent)
         suggestion = advice
@@ -591,7 +596,7 @@ final class PracticeViewModel: ObservableObject {
         // The recording freezes everything needed to grade it again the same way (review T7).
         let trace = PerformanceTrace(header: TraceHeader(songId: song.id, passage: t.passage, hand: hand, mode: mode, tempoPercent: context.tempoPercent,
                                                          inputName: app.midi.sourceNames.first ?? "", tolerances: gradingTolerances,
-                                                         helpLevel: app.progress.settings.helpLevel.rawValue, score: song.score,
+                                                         helpLevel: helpLevel.rawValue, score: song.score,
                                                          originalReport: result, source: app.inputSource, intent: song.intent),
                                      events: events)
         if let onExerciseFinished {
@@ -662,7 +667,7 @@ final class PracticeViewModel: ObservableObject {
     private func refreshKeyboard() {
         var marks: [Int: KeyMark] = [:]
         var labels: [Int: String] = [:]
-        let showNames = app.progress.settings.showNoteNames || (wait?.needsHint ?? false)
+        let showNames = !unassisted && (app.progress.settings.showNoteNames || (wait?.needsHint ?? false))
         if phase == .playing || phase == .countIn {
             for note in expectedNow { marks[note] = .expected; if showNames { labels[note] = SpelledPitch.from(midi: note).name } }
         }

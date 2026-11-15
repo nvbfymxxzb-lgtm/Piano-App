@@ -245,3 +245,115 @@ final class T11BridgeTests: XCTestCase {
         }
     }
 }
+
+/// Review T12: a small session plan, and acquisition kept apart from retention.
+final class T12SessionPlanTests: XCTestCase {
+    let pack = ContentPack.loadBundled()
+    let day: TimeInterval = 86_400
+    let start = Date(timeIntervalSince1970: 1_800_000_000)
+
+    func report(pass: Bool, assisted: Bool = false) -> AttemptReport {
+        AttemptReport(mode: .rhythm, evaluations: [], scoredCount: 10, matchedCount: 10, missedCount: 0, extraCount: 0, wrongCount: 0,
+                      onTimeCount: 10, excludedCount: 0, assisted: assisted, result: pass ? .pass : .fail, troubleMeasures: [], meanOnsetErrorUs: nil)
+    }
+
+    func testAShortPlanNeedsNoSetup() throws {
+        let goal = try XCTUnwrap(pack.songs.first)
+        let plan = SessionPlan.make(length: .five, goal: goal, songs: pack.songs, progress: AppProgress(), now: start)
+        XCTAssertEqual(plan.items.map { $0.kind }, [.focus, .check, .reflect], "nothing due: focus, check, reflect")
+        XCTAssertEqual(plan.items.map { $0.minutes }.reduce(0, +), 5)
+        XCTAssertTrue(plan.items.first { $0.kind == .check }!.unassisted)
+        XCTAssertFalse(plan.items.first { $0.kind == .focus }!.unassisted)
+        // Without any goal it still works: just the reflection, nothing invented.
+        XCTAssertEqual(SessionPlan.make(length: .ten, goal: nil, songs: pack.songs, progress: AppProgress()).items.map { $0.kind }, [.reflect])
+    }
+
+    func testOneDueReviewAndTheChosenGoal() throws {
+        var progress = AppProgress()
+        let reviewSong = pack.songs[1], goal = pack.songs[2]
+        var p = SongProgress(songId: reviewSong.id)
+        p.recordFullRun(passed: true, now: start)
+        progress.songs[reviewSong.id] = p
+        var other = SongProgress(songId: pack.songs[3].id)
+        other.recordFullRun(passed: true, now: start)
+        progress.songs[pack.songs[3].id] = other
+        let plan = SessionPlan.make(length: .twenty, goal: goal, songs: pack.songs, progress: progress, now: start.addingTimeInterval(3 * day))
+        XCTAssertEqual(plan.items.filter { $0.kind == .review }.count, 1, "one review, even when two are due")
+        XCTAssertEqual(plan.items.map { $0.kind }, [.review, .focus, .check, .reflect])
+        XCTAssertEqual(plan.goalSongId, goal.id)
+        XCTAssertEqual(plan.items.map { $0.minutes }.reduce(0, +), 20)
+        // Changing the goal is just making the plan again with another song.
+        let changed = SessionPlan.make(length: .twenty, goal: pack.songs[4], songs: pack.songs, progress: progress, now: start.addingTimeInterval(3 * day))
+        XCTAssertEqual(changed.items.first { $0.kind == .focus }?.songId, pack.songs[4].id)
+    }
+
+    func testFocusUsesTheTroubleSpotOnceItRepeats() throws {
+        let goal = try XCTUnwrap(pack.songs.first { $0.score.measures.count > 6 })
+        var p = SongProgress(songId: goal.id)
+        p.troubleHistory = [[3], [3, 4], [4]]
+        var progress = AppProgress(); progress.songs[goal.id] = p
+        let focus = try XCTUnwrap(SessionPlan.make(length: .ten, goal: goal, songs: pack.songs, progress: progress).items.first { $0.kind == .focus }?.step)
+        XCTAssertEqual(focus.firstMeasure...focus.lastMeasure, 3...4)
+    }
+
+    func testImmediateRepeatsAreAcquisitionLaterUnassistedRunsAreRetention() {
+        let context = RunContext(firstMeasure: 0, lastMeasure: 3, hand: .both, mode: .rhythm, tempoPercent: 100, helpLevel: "little")
+        var p = SongProgress(songId: "x")
+        p.record(report(pass: true), context: context, now: start)
+        p.record(report(pass: true), context: context, now: start.addingTimeInterval(60))
+        XCTAssertEqual(p.recentRuns.map { $0.phase }, [.acquisition, .acquisition])
+        // The next day, unassisted: retention.
+        p.record(report(pass: false), context: context, now: start.addingTimeInterval(day))
+        XCTAssertEqual(p.recentRuns.last?.phase, .retention)
+        // Straight after: practising again.
+        p.record(report(pass: true), context: context, now: start.addingTimeInterval(day + 60))
+        XCTAssertEqual(p.recentRuns.last?.phase, .acquisition)
+        // A later day but with help: still practising, not a check.
+        p.record(report(pass: true, assisted: true), context: context, now: start.addingTimeInterval(3 * day))
+        XCTAssertEqual(p.recentRuns.last?.phase, .acquisition)
+        // A different passage the next day is not a check of this one.
+        let other = RunContext(firstMeasure: 4, lastMeasure: 7, hand: .both, mode: .rhythm, tempoPercent: 100, helpLevel: "little")
+        p.record(report(pass: true), context: other, now: start.addingTimeInterval(4 * day))
+        XCTAssertEqual(p.recentRuns.last?.phase, .acquisition)
+        XCTAssertEqual(p.retentionChecks, 1)
+        XCTAssertEqual(p.retentionPasses, 0)
+        var progress = AppProgress(); progress.songs["x"] = p
+        XCTAssertEqual(progress.totalRetentionChecks, 1)
+    }
+
+    func testSessionEndGivesOneNextAction() {
+        let hard = SessionRecord(date: start, minutes: 10, goalSongId: "x", done: [.focus, .check], reflection: .hard, checkPassed: true)
+        let easy = SessionRecord(date: start, minutes: 10, goalSongId: "x", done: [.focus, .check], reflection: .easy, checkPassed: true)
+        let failed = SessionRecord(date: start, minutes: 10, goalSongId: "x", done: [.focus, .check], reflection: .easy, checkPassed: false)
+        let left = SessionRecord(date: start, minutes: 10, goalSongId: "x", done: [.focus], reflection: nil, checkPassed: nil)
+        XCTAssertTrue(hard.nextAction.contains("slower"))
+        XCTAssertTrue(easy.nextAction.contains("next step"))
+        XCTAssertTrue(failed.nextAction.contains("slower"), "a failed check outweighs feeling easy")
+        XCTAssertTrue(left.nextAction.contains("where you left off"), "leaving early is fine")
+        for r in [hard, easy, failed, left] { XCTAssertEqual(r.nextAction.components(separatedBy: "Next time").count, 2, "exactly one action") }
+    }
+
+    func testUnfairGradeFeedbackPointsAtTheExactRecordingAndKeepsIt() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("t12-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = TraceStore(folder: folder)
+        let header = TraceHeader(songId: "s", passage: Passage(firstOccurrence: 0, lastOccurrence: 0), hand: .both, mode: .rhythm, tempoPercent: 100)
+        let first = try store.save(PerformanceTrace(header: header, events: []), songId: "s", at: start)
+        var progress = AppProgress()
+        progress.recordFeedback(GradeFeedback(date: start, songId: "s", traceFile: first.lastPathComponent, result: .fail, note: "I played it right"))
+        // Many later recordings: the flagged one survives pruning.
+        for i in 1...(TraceStore.keepPerSong + 3) {
+            _ = try store.save(PerformanceTrace(header: header, events: []), songId: "s", at: start.addingTimeInterval(Double(i)),
+                               protecting: Set(progress.gradeFeedback.map { $0.traceFile }))
+        }
+        XCTAssertTrue(FileManager.default.fileExists(atPath: first.path))
+        // It is only shared inside a diagnostics export the learner makes.
+        let bundle = DiagnosticsBundle.collect(from: store, appVersion: "t", device: "d", system: "s", midiInputs: [], midiOutputs: [],
+                                               settings: AppSettings(), feedback: progress.gradeFeedback)
+        XCTAssertEqual(bundle.feedback?.first?.traceFile, first.lastPathComponent)
+        XCTAssertTrue(bundle.recordings.contains { $0.fileName == first.lastPathComponent })
+        // Old progress files load without sessions or feedback.
+        let old = try JSONDecoder().decode(AppProgress.self, from: Data(#"{"schemaVersion":1}"#.utf8))
+        XCTAssertTrue(old.sessions.isEmpty && old.gradeFeedback.isEmpty)
+    }
+}

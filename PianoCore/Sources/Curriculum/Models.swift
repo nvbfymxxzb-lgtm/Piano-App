@@ -346,10 +346,16 @@ public struct AppProgress: Codable, Hashable, Sendable {
     public var techniqueHistory: [TechniqueSample] = []
     /// The learner's saved starting point. Nil until they answer the placement questions (review T10).
     public var placement: PlacementProfile?
+    /// Recent practice-plan sessions, newest last (review T12).
+    public var sessions: [SessionRecord] = []
+    /// Grades the learner said seemed wrong, each pointing at its recording on this iPad.
+    public var gradeFeedback: [GradeFeedback] = []
+    public static let sessionHistoryLength = 30
+    public static let feedbackLength = 50
 
     public init() {}
 
-    enum CodingKeys: String, CodingKey { case schemaVersion, songs, lessons, skills, settings, practiceSeconds, techniqueHistory, placement }
+    enum CodingKeys: String, CodingKey { case schemaVersion, songs, lessons, skills, settings, practiceSeconds, techniqueHistory, placement, sessions, gradeFeedback }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -362,7 +368,24 @@ public struct AppProgress: Codable, Hashable, Sendable {
         techniqueHistory = try c.decodeIfPresent([TechniqueSample].self, forKey: .techniqueHistory) ?? []
         // A damaged placement is dropped rather than losing the rest of the progress.
         placement = (try? c.decodeIfPresent(PlacementProfile.self, forKey: .placement)) ?? nil
+        sessions = (try? c.decodeIfPresent([SessionRecord].self, forKey: .sessions)) ?? []
+        gradeFeedback = (try? c.decodeIfPresent([GradeFeedback].self, forKey: .gradeFeedback)) ?? []
     }
+
+    public mutating func recordSession(_ record: SessionRecord) {
+        sessions.append(record)
+        if sessions.count > AppProgress.sessionHistoryLength { sessions.removeFirst(sessions.count - AppProgress.sessionHistoryLength) }
+    }
+
+    public mutating func recordFeedback(_ feedback: GradeFeedback) {
+        gradeFeedback.removeAll { $0.traceFile == feedback.traceFile }
+        gradeFeedback.append(feedback)
+        if gradeFeedback.count > AppProgress.feedbackLength { gradeFeedback.removeFirst(gradeFeedback.count - AppProgress.feedbackLength) }
+    }
+
+    /// Later unassisted checks across songs: the retention figure, kept apart from practice runs.
+    public var totalRetentionChecks: Int { songs.values.reduce(0) { $0 + $1.retentionChecks } }
+    public var totalRetentionPasses: Int { songs.values.reduce(0) { $0 + $1.retentionPasses } }
 
     /// Totals across every song. Error-free counts only cover runs since that was tracked (see SongProgress).
     public var totalGradedRuns: Int { songs.values.reduce(0) { $0 + $1.gradedRuns } }
@@ -459,11 +482,13 @@ public struct TraceStore: Sendable {
 
     /// Saves a recording and removes the oldest ones beyond the limit for that song.
     @discardableResult
-    public func save(_ trace: PerformanceTrace, songId: String, at date: Date = Date()) throws -> URL {
+    /// Saves a recording and drops the oldest beyond the limit, except files named in `protecting`
+    /// (recordings the learner flagged as graded wrongly).
+    public func save(_ trace: PerformanceTrace, songId: String, at date: Date = Date(), protecting: Set<String> = []) throws -> URL {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let url = folder.appendingPathComponent("\(songId)__\(TraceStore.stamp(date)).jsonl")
         try Data(try trace.jsonLines().utf8).write(to: url, options: .atomic)
-        let old = files(songId: songId)
+        let old = files(songId: songId).filter { !protecting.contains($0.lastPathComponent) }
         if old.count > TraceStore.keepPerSong {
             for extra in old.prefix(old.count - TraceStore.keepPerSong) { try? FileManager.default.removeItem(at: extra) }
         }
@@ -501,21 +526,26 @@ public struct DiagnosticsBundle: Codable, Hashable, Sendable {
     public var evaluatorVersion = Evaluator.version
     public var toleranceVersion = Tolerances.version
     public var recordings: [Recording]
+    /// Grades the learner flagged, each naming its recording above.
+    public var feedback: [GradeFeedback]?
 
     public init(createdAt: Date, appVersion: String, device: String, system: String, midiInputs: [String], midiOutputs: [String],
-                settings: AppSettings, recordings: [Recording]) {
+                settings: AppSettings, recordings: [Recording], feedback: [GradeFeedback]? = nil) {
         self.createdAt = createdAt; self.appVersion = appVersion; self.device = device; self.system = system
         self.midiInputs = midiInputs; self.midiOutputs = midiOutputs; self.settings = settings; self.recordings = recordings
+        self.feedback = feedback
     }
 
     public static func collect(from store: TraceStore, createdAt: Date = Date(), appVersion: String, device: String, system: String,
-                               midiInputs: [String], midiOutputs: [String], settings: AppSettings) -> DiagnosticsBundle {
+                               midiInputs: [String], midiOutputs: [String], settings: AppSettings,
+                               feedback: [GradeFeedback] = []) -> DiagnosticsBundle {
         let recordings = store.allFiles().compactMap { url -> Recording? in
             guard let text = try? String(contentsOf: url, encoding: .utf8) else { return nil }
             return Recording(fileName: url.lastPathComponent, jsonLines: text)
         }
         return DiagnosticsBundle(createdAt: createdAt, appVersion: appVersion, device: device, system: system,
-                                 midiInputs: midiInputs, midiOutputs: midiOutputs, settings: settings, recordings: recordings)
+                                 midiInputs: midiInputs, midiOutputs: midiOutputs, settings: settings, recordings: recordings,
+                                 feedback: feedback.isEmpty ? nil : feedback)
     }
 
     public func encoded() throws -> Data { try ProgressStore.encoder.encode(self) }

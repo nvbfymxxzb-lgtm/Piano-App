@@ -11,14 +11,20 @@ struct ProgressScreen: View {
                 Section {
                     let p = app.progress
                     if p.totalGradedRuns > 0 {
+                        // Review T12: no single percentage across unlike tasks. Later unassisted checks (what stayed) are
+                        // shown apart from practice runs (building it up); per-song trends compare like with like below.
                         VStack(alignment: .leading, spacing: 4) {
-                            if let ratio = p.overallErrorFreeRatio {
-                                Text("\(Int((ratio * 100).rounded()))% of runs with no mistakes").font(.largeTitle.weight(.bold))
-                                Text("\(p.totalErrorFreeRuns) of \(p.totalErrorFreeTrackedRuns) graded runs had no missed, wrong or extra notes and no hints.")
+                            if p.totalRetentionChecks > 0 {
+                                Text("Later checks: \(p.totalRetentionPasses) of \(p.totalRetentionChecks) passed").font(.title.weight(.bold))
+                                Text("A check is a run without help, on a later day than the last time you played that passage the same way.")
+                                    .foregroundStyle(.secondary)
+                            } else {
+                                Text("\(p.totalGradedRuns) practice run\(p.totalGradedRuns == 1 ? "" : "s")").font(.title.weight(.bold))
+                                Text("Come back to a passage on another day and play it without help: that shows what has stayed.")
                                     .foregroundStyle(.secondary)
                             }
-                            Text("Passed \(p.totalPassedRuns) of \(p.totalGradedRuns) graded runs. A pass allows a slip or two.")
-                                .foregroundStyle(.secondary)
+                            Text("Practice runs so far: \(p.totalPassedRuns) passed of \(p.totalGradedRuns), \(p.totalErrorFreeRuns) with no mistakes. These mix easy and hard passages, so compare songs below instead.")
+                                .font(.subheadline).foregroundStyle(.secondary)
                             if p.totalErrorFreeTrackedRuns < p.totalGradedRuns {
                                 Text("Runs from before this was counted separately (\(p.totalGradedRuns - p.totalErrorFreeTrackedRuns)) show as passes only.")
                                     .font(.caption).foregroundStyle(.secondary)
@@ -178,7 +184,7 @@ struct SettingsView: View {
         .confirmationDialog("What the diagnostics file contains", isPresented: $confirmDiagnostics, titleVisibility: .visible) {
             Button("Create the file") { share { try app.makeDiagnostics() } }
         } message: {
-            Text("\(app.recordingCount) recordings of your playing: every key you pressed, when, and how hard, plus the pedal; the notes of each song; your settings, including anything you typed in the Key Touch note; the MIDI device names (\((app.midi.sourceNames + app.midi.destinationNames).joined(separator: ", ").isEmpty ? "none connected" : (app.midi.sourceNames + app.midi.destinationNames).joined(separator: ", "))); the iPad model and iPadOS version. No audio, no name or account details.")
+            Text("\(app.recordingCount) recordings of your playing: every key you pressed, when, and how hard, plus the pedal; the notes of each song; any grades you marked as seeming wrong, with your note; your settings, including anything you typed in the Key Touch note; the MIDI device names (\((app.midi.sourceNames + app.midi.destinationNames).joined(separator: ", ").isEmpty ? "none connected" : (app.midi.sourceNames + app.midi.destinationNames).joined(separator: ", "))); the iPad model and iPadOS version. No audio, no name or account details.")
         }
         .sheet(item: Binding(get: { shareURL.map(SharedFile.init) }, set: { shareURL = $0?.url })) { file in ShareSheet(url: file.url) }
         .fileImporter(isPresented: $showRestorePicker, allowedContentTypes: [.json]) { result in

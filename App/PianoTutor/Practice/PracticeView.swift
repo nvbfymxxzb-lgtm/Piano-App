@@ -8,8 +8,10 @@ struct PracticeView: View {
     @State private var showLoop = false
     private let showsSteps: Bool
 
-    init(app: AppModel, song: SongEntry, step: LearningStep? = nil, onExerciseFinished: ((AttemptReport, TechniqueReport?) -> Void)? = nil) {
+    init(app: AppModel, song: SongEntry, step: LearningStep? = nil, unassisted: Bool = false,
+         onExerciseFinished: ((AttemptReport, TechniqueReport?) -> Void)? = nil) {
         let viewModel = PracticeViewModel(app: app, song: song, step: step)
+        viewModel.unassisted = unassisted
         viewModel.onExerciseFinished = onExerciseFinished
         _model = StateObject(wrappedValue: viewModel)
         showsSteps = onExerciseFinished == nil
@@ -198,10 +200,13 @@ struct ConnectionBadge: View {
 }
 
 struct SummaryView: View {
+    @EnvironmentObject private var app: AppModel
     @ObservedObject var model: PracticeViewModel
     let showsSteps: Bool
     let close: () -> Void
     @Environment(\.dismiss) private var dismiss
+    @State private var flagging = false
+    @State private var flagNote = ""
 
     var body: some View {
         NavigationStack {
@@ -287,10 +292,28 @@ struct SummaryView: View {
                             Text("These figures come from the keys you pressed. They describe the sound, not your hand position, and they depend on your piano's Key Touch setting.")
                         }
                     }
+                    // Review T12: a grade that seems wrong is tied to this exact recording, kept on this iPad.
+                    if report.result.isGraded, let last = app.lastRecording, last.songId == model.song.id {
+                        Section {
+                            if app.isFlagged(last.file) {
+                                Label("Noted, with this run's recording. It stays on this iPad; it is only shared if you export diagnostics in Settings.", systemImage: "flag.fill")
+                                    .font(.subheadline)
+                            } else {
+                                Button { flagNote = ""; flagging = true } label: { Label("This grade seems wrong", systemImage: "flag") }
+                            }
+                        }
+                    }
                 }
             }
             .navigationTitle("Result")
             .navigationBarTitleDisplayMode(.inline)
+            .alert("What seemed wrong?", isPresented: $flagging) {
+                TextField("Optional, for example: I played the last chord", text: $flagNote)
+                Button("Save with the recording") { app.flagLastGrade(note: flagNote) }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("The recording of this run is kept so the grading can be checked. Nothing is sent anywhere.")
+            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Back to the music") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {

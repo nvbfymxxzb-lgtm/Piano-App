@@ -210,4 +210,31 @@ final class PublicAPITests: XCTestCase {
         _ = (e.staffNotes, e.clef, e.kind == .playNote, ExerciseChecker.note(held: [67], midi: 67))
         _ = LessonBlock.self
     }
+
+    /// Review T12, as SessionPlanView, the summary and the Progress screen use it.
+    func testSessionPlanIsUsable() throws {
+        let pack = ContentPack.loadBundled()
+        var progress = AppProgress()
+        for length in SessionPlan.Length.allCases { _ = (length.id, length.rawValue) }
+        let plan = SessionPlan.make(length: .ten, goal: pack.songs.first, songs: pack.songs, progress: progress)
+        for item in plan.items {
+            _ = (item.id, item.kind, item.songId, item.step?.title, item.minutes, item.title, item.detail, item.unassisted)
+            switch item.kind { case .review, .focus, .check, .reflect: break }
+        }
+        for r in SessionReflection.allCases { _ = r.title }
+        let record = SessionRecord(date: Date(), minutes: 10, goalSongId: nil, done: [.focus], reflection: .easy, checkPassed: nil)
+        _ = record.nextAction
+        progress.recordSession(record)
+        progress.recordFeedback(GradeFeedback(date: Date(), songId: "x", traceFile: "x.jsonl", result: .fail, note: ""))
+        _ = (progress.gradeFeedback.map { $0.traceFile }, progress.totalRetentionChecks, progress.totalRetentionPasses)
+        let sp = SongProgress(songId: "x")
+        _ = (sp.recentRuns.last?.passed, sp.recentRuns.last?.phase, sp.retentionChecks)
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("api-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let header = TraceHeader(songId: "x", passage: Passage(firstOccurrence: 0, lastOccurrence: 0), hand: .both, mode: .rhythm, tempoPercent: 100)
+        _ = try TraceStore(folder: folder).save(PerformanceTrace(header: header, events: []), songId: "x", at: Date(), protecting: [])
+        _ = DiagnosticsBundle.collect(from: TraceStore(folder: folder), appVersion: "", device: "", system: "", midiInputs: [], midiOutputs: [],
+                                      settings: progress.settings, feedback: progress.gradeFeedback)
+        let level: HelpLevel = .little; _ = level.hintAfterWrongNotes
+    }
 }

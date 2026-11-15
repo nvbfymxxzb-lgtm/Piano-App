@@ -182,10 +182,28 @@ final class AppModel: ObservableObject {
             if progress.techniqueHistory.count > 500 { progress.techniqueHistory.removeFirst(progress.techniqueHistory.count - 500) }
         }
         // Keep recent performances so grading can be checked and tuned later (Settings → Export diagnostics).
-        do { try traceStore.save(trace, songId: song.id, at: now) }
-        catch { saveProblem = "This run was graded, but its recording could not be saved: \(error.localizedDescription)" }
+        do {
+            // Recordings the learner flagged as graded wrongly are never pruned.
+            let url = try traceStore.save(trace, songId: song.id, at: now, protecting: Set(progress.gradeFeedback.map { $0.traceFile }))
+            lastRecording = LastRecording(songId: song.id, file: url.lastPathComponent, result: report.result)
+        } catch {
+            lastRecording = nil
+            saveProblem = "This run was graded, but its recording could not be saved: \(error.localizedDescription)"
+        }
         return note
     }
+
+    struct LastRecording: Equatable { let songId: String; let file: String; let result: AttemptResult }
+    /// The recording of the most recent graded run, so the learner can say its grade seemed wrong.
+    @Published private(set) var lastRecording: LastRecording?
+
+    /// Marks the last run's grade as seeming wrong. Stays on this iPad; it is only shared inside a diagnostics export.
+    func flagLastGrade(note: String) {
+        guard let r = lastRecording else { return }
+        progress.recordFeedback(GradeFeedback(date: Date(), songId: r.songId, traceFile: r.file, result: r.result, note: note))
+    }
+
+    func isFlagged(_ file: String) -> Bool { progress.gradeFeedback.contains { $0.traceFile == file } }
 
     /// Songs due for their next-day or spaced review today.
     var songsDueForReview: [SongEntry] { progress.songsDueForReview().compactMap { song($0) } }
@@ -258,7 +276,8 @@ final class AppModel: ObservableObject {
         let machine = withUnsafeBytes(of: &system.machine) { raw in String(decoding: raw.prefix { $0 != 0 }, as: UTF8.self) }
         let bundle = DiagnosticsBundle.collect(from: traceStore, appVersion: version, device: "\(UIDevice.current.model) (\(machine))",
                                                system: "\(UIDevice.current.systemName) \(UIDevice.current.systemVersion)",
-                                               midiInputs: midi.sourceNames, midiOutputs: midi.destinationNames, settings: progress.settings)
+                                               midiInputs: midi.sourceNames, midiOutputs: midi.destinationNames, settings: progress.settings,
+                                               feedback: progress.gradeFeedback)
         let stamp = Date().formatted(.iso8601.year().month().day())
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("PianoTutor-diagnostics-\(stamp).json")
         try bundle.encoded().write(to: url, options: .atomic)
