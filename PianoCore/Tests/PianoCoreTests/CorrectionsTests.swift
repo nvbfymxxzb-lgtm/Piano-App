@@ -152,3 +152,62 @@ final class R4MIDIPinningTests: XCTestCase {
         XCTAssertEqual(fresh.changes, [.connected(2)])
     }
 }
+
+/// Correction brief R2: saved lesson answers are not new evidence; each assessment counts once.
+final class R2LessonCreditTests: XCTestCase {
+    let lesson = ContentPack.loadBundled().lesson("p3.2")!
+    let day0 = Date(timeIntervalSince1970: 1_800_000_000)
+    let dayLength: TimeInterval = 86_400
+
+    func answers(at date: Date) -> [Int: TaskResult] {
+        Dictionary(uniqueKeysWithValues: LessonScoring.requiredTasks(lesson).map { ($0, TaskResult(score: 1, assisted: false, answeredAt: date)) })
+    }
+    var checks: Set<Int> { Set(LessonScoring.selfChecks(lesson)) }
+    func skills(_ p: AppProgress) -> [String: SkillProgress] { p.skills.filter { lesson.skillIds.contains($0.key) } }
+
+    func testReopeningAndFinishingWithoutNewAnswersChangesNothing() throws {
+        var progress = AppProgress()
+        XCTAssertTrue(progress.saveLesson(lesson, results: answers(at: day0), checklistsDone: checks, now: day0).credited)
+        let afterFirst = skills(progress)
+        XCTAssertFalse(afterFirst.isEmpty)
+        // Due day: reopen (the saved answers come back) and finish again with nothing new.
+        let restored = try XCTUnwrap(progress.lessons[lesson.id]).results
+        let due = day0.addingTimeInterval(2 * dayLength)
+        XCTAssertFalse(progress.saveLesson(lesson, results: restored, checklistsDone: checks, now: due).credited)
+        XCTAssertEqual(skills(progress), afterFirst, "box, counters and next review unchanged")
+    }
+
+    func testAFreshReviewAdvancesOnceAndOnlyOnce() {
+        var progress = AppProgress()
+        progress.saveLesson(lesson, results: answers(at: day0), checklistsDone: checks, now: day0)
+        let due = day0.addingTimeInterval(2 * dayLength)
+        let fresh = answers(at: due)
+        XCTAssertTrue(progress.saveLesson(lesson, results: fresh, checklistsDone: checks, now: due).credited)
+        let afterReview = skills(progress)
+        XCTAssertTrue(afterReview.values.allSatisfy { $0.box == 2 }, "\(afterReview.mapValues { $0.box })")
+        // Saving the same review again, even later, cannot count twice.
+        XCTAssertFalse(progress.saveLesson(lesson, results: fresh, checklistsDone: checks, now: due.addingTimeInterval(60)).credited)
+        XCTAssertEqual(skills(progress), afterReview)
+    }
+
+    func testMixingOldAndNewAnswersIsNotAFreshAssessment() {
+        var progress = AppProgress()
+        progress.saveLesson(lesson, results: answers(at: day0), checklistsDone: checks, now: day0)
+        let due = day0.addingTimeInterval(2 * dayLength)
+        var mixed = answers(at: day0)
+        if let first = mixed.keys.sorted().first { mixed[first] = TaskResult(score: 1, assisted: false, answeredAt: due) }
+        XCTAssertFalse(progress.saveLesson(lesson, results: mixed, checklistsDone: checks, now: due).credited)
+    }
+
+    func testOlderSavedLessonsDoNotCountAgain() throws {
+        // A lesson completed before answer times were kept: its answers have no time and it is already credited.
+        let json = #"{"completed":true,"bestScore":1,"completedAt":"2026-11-01T10:00:00Z","taskResults":{"1":{"score":1,"assisted":false}}}"#
+        let d = JSONDecoder(); d.dateDecodingStrategy = .iso8601
+        let old = try d.decode(LessonProgress.self, from: Data(json.utf8))
+        XCTAssertNotNil(old.creditedThrough)
+        var progress = AppProgress(); progress.lessons[lesson.id] = old
+        let legacy = Dictionary(uniqueKeysWithValues: LessonScoring.requiredTasks(lesson).map { ($0, TaskResult(score: 1, assisted: false, answeredAt: nil)) })
+        XCTAssertFalse(progress.saveLesson(lesson, results: legacy, checklistsDone: checks, now: day0).credited)
+        XCTAssertTrue(skills(progress).isEmpty)
+    }
+}

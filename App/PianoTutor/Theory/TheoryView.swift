@@ -86,8 +86,15 @@ struct LessonView: View {
     @State private var results: [Int: TaskResult] = [:]
     @State private var checklistsDone: Set<Int> = []
     @State private var restored = false
+    /// Bumped to clear the questions for a fresh round of answers (review R2: only fresh answers count again).
+    @State private var round = 0
 
     init(lesson: Lesson) { self.lesson = lesson }
+
+    /// Skills from this lesson that are due for review.
+    private var reviewDue: Bool {
+        lesson.skillIds.contains { app.progress.skills[$0]?.isDue() ?? false }
+    }
 
     private func needsPiano(_ block: LessonBlock) -> Bool {
         if let e = block.exercise { return e.usesPiano && e.kind != .playScale }
@@ -106,6 +113,17 @@ struct LessonView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 Text(lesson.summary).font(.title3).foregroundStyle(.secondary)
+                if app.progress.lessons[lesson.id]?.completed == true && !LessonScoring.requiredTasks(lesson).isEmpty {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(reviewDue
+                             ? "Time to review: answer the questions again. Saved answers from last time show what you did, but only new answers count."
+                             : "You have finished this lesson. Your saved answers are shown; answering again is practice, and counts once a review is due.")
+                            .font(.subheadline)
+                        Button("Answer the questions again") { results = [:]; round += 1 }.buttonStyle(.bordered)
+                    }
+                    .padding(14).frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color.blue.opacity(0.08), in: RoundedRectangle(cornerRadius: 12))
+                }
                 ForEach(Array(lesson.blocks.enumerated()), id: \.offset) { index, block in
                     BlockView(lessonId: lesson.id, index: index, block: block, isActive: activePianoBlock == index,
                               saved: results[index], checklistDone: checklistsDone.contains(index)) { result in
@@ -114,6 +132,7 @@ struct LessonView: View {
                         case .checklist(let done): if done { checklistsDone.insert(index) } else { checklistsDone.remove(index) }
                         }
                     }
+                    .id("\(round)-\(index)")
                 }
                 if let sources = lesson.sources, !sources.isEmpty {
                     Text("Sources: " + sources.joined(separator: " ")).font(.footnote).foregroundStyle(.secondary)

@@ -242,23 +242,11 @@ final class AppModel: ObservableObject {
         progress.lessons[lesson.id] = p
     }
 
-    /// Saves where the learner is in a lesson. Completion and skill credit follow LessonScoring, never the button pressed.
+    /// Saves where the learner is in a lesson. Completion and skill credit follow the core rules (review R2):
+    /// only a complete set of answers given since the last credit counts towards skills.
     @discardableResult
     func saveLesson(_ lesson: Lesson, results: [Int: TaskResult], checklistsDone: Set<Int>) -> LessonScoring.Outcome {
-        var p = progress.lessons[lesson.id] ?? LessonProgress()
-        p.taskResults = Dictionary(uniqueKeysWithValues: results.map { ("\($0.key)", $0.value) })
-        p.checklistsDone = checklistsDone
-        p.lastOpened = Date()
-        let outcome = LessonScoring.evaluate(lesson, results: results, checklistsDone: checklistsDone)
-        if outcome.isComplete {
-            if !p.completed { p.completedAt = Date() }
-            p.completed = true
-            p.bestScore = max(p.bestScore, outcome.score)
-            // Only assessed work counts towards skills; self-checks never do. Retention itself follows SkillProgress's due-review rule.
-            if outcome.required > 0 { progress.record(skills: lesson.skillIds, success: outcome.earnsMastery) }
-        }
-        progress.lessons[lesson.id] = p
-        return outcome
+        progress.saveLesson(lesson, results: results, checklistsDone: checklistsDone).outcome
     }
 
     // MARK: Backups and diagnostics

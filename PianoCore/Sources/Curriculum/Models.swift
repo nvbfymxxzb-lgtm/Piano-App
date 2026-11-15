@@ -226,7 +226,11 @@ public struct TaskResult: Codable, Hashable, Sendable {
     public var score: Double
     /// The learner asked for the answer, or needed help, somewhere in this task.
     public var assisted: Bool
-    public init(score: Double, assisted: Bool) { self.score = min(max(score, 0), 1); self.assisted = assisted }
+    /// When this answer was given. Answers saved before this was tracked have none, and never count as new evidence.
+    public var answeredAt: Date?
+    public init(score: Double, assisted: Bool, answeredAt: Date? = Date()) {
+        self.score = min(max(score, 0), 1); self.assisted = assisted; self.answeredAt = answeredAt
+    }
 }
 
 /// Where a learner is with one lesson. These states are distinct:
@@ -241,9 +245,12 @@ public struct LessonProgress: Codable, Hashable, Sendable {
     /// Saved answers, keyed by block index, so a lesson can be left and resumed.
     public var taskResults: [String: TaskResult] = [:]
     public var checklistsDone: Set<Int> = []
+    /// The newest answer time of the last set of answers that counted towards skills (review R2).
+    /// A later save only counts again if every required task has been answered after this.
+    public var creditedThrough: Date?
     public init() {}
 
-    enum CodingKeys: String, CodingKey { case completed, bestScore, lastOpened, firstViewed, completedAt, taskResults, checklistsDone }
+    enum CodingKeys: String, CodingKey { case completed, bestScore, lastOpened, firstViewed, completedAt, taskResults, checklistsDone, creditedThrough }
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         completed = try c.decodeIfPresent(Bool.self, forKey: .completed) ?? false
@@ -253,6 +260,9 @@ public struct LessonProgress: Codable, Hashable, Sendable {
         completedAt = try c.decodeIfPresent(Date.self, forKey: .completedAt)
         taskResults = try c.decodeIfPresent([String: TaskResult].self, forKey: .taskResults) ?? [:]
         checklistsDone = try c.decodeIfPresent(Set<Int>.self, forKey: .checklistsDone) ?? []
+        creditedThrough = try c.decodeIfPresent(Date.self, forKey: .creditedThrough)
+        // Older files: a completed lesson already counted once; its saved answers are not new evidence.
+        if creditedThrough == nil && completed { creditedThrough = completedAt ?? .distantPast }
     }
 
     public var results: [Int: TaskResult] {
@@ -402,6 +412,36 @@ public struct AppProgress: Codable, Hashable, Sendable {
         placement = (try? c.decodeIfPresent(PlacementProfile.self, forKey: .placement)) ?? nil
         sessions = (try? c.decodeIfPresent([SessionRecord].self, forKey: .sessions)) ?? []
         gradeFeedback = (try? c.decodeIfPresent([GradeFeedback].self, forKey: .gradeFeedback)) ?? []
+    }
+
+    /// Saves where the learner is in a lesson (review R2). Completion follows LessonScoring. Skills are credited only
+    /// for a complete set of required answers all given after the last credited set: reopening, restoring or saving
+    /// old answers again never counts as a new assessment. Returns the outcome and whether skills were credited.
+    @discardableResult
+    public mutating func saveLesson(_ lesson: Lesson, results: [Int: TaskResult], checklistsDone: Set<Int>, now: Date = Date())
+        -> (outcome: LessonScoring.Outcome, credited: Bool) {
+        var p = lessons[lesson.id] ?? LessonProgress()
+        p.taskResults = Dictionary(uniqueKeysWithValues: results.map { ("\($0.key)", $0.value) })
+        p.checklistsDone = checklistsDone
+        p.lastOpened = now
+        let outcome = LessonScoring.evaluate(lesson, results: results, checklistsDone: checklistsDone)
+        var credited = false
+        if outcome.isComplete {
+            if !p.completed { p.completedAt = now }
+            p.completed = true
+            p.bestScore = max(p.bestScore, outcome.score)
+            let required = LessonScoring.requiredTasks(lesson)
+            let times = required.compactMap { results[$0]?.answeredAt }
+            if outcome.required > 0, times.count == required.count, let oldest = times.min(), let newest = times.max(),
+               oldest > (p.creditedThrough ?? .distantPast) {
+                // Self-checks never count; retention itself follows SkillProgress's due-review rule.
+                record(skills: lesson.skillIds, success: outcome.earnsMastery, now: now)
+                p.creditedThrough = newest
+                credited = true
+            }
+        }
+        lessons[lesson.id] = p
+        return (outcome, credited)
     }
 
     public mutating func recordSession(_ record: SessionRecord) {
