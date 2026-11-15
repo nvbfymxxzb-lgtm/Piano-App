@@ -40,7 +40,7 @@ struct ProgressScreen: View {
                 }
                 Section("Practice") {
                     LabeledContent("Time practising", value: duration(app.progress.practiceSeconds))
-                    LabeledContent("Songs started", value: "\(app.songs.filter { !app.songProgress($0.id).completedSteps.isEmpty }.count) of \(app.songs.count)")
+                    LabeledContent("Songs started", value: "\(app.songs.filter { let p = app.songProgress($0.id); return !p.completedSteps.isEmpty || p.attempts > 0 }.count) of \(app.songs.count)")
                     LabeledContent("Lessons finished", value: "\(app.progress.lessons.values.filter { $0.completed }.count) of \(app.pack.lessons.count)")
                 }
                 let due = app.pack.skills.filter { app.progress.skills[$0.id]?.isDue() ?? false }
