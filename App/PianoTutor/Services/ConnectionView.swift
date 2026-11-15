@@ -54,6 +54,7 @@ struct ConnectionView: View {
     var body: some View {
         List {
             Section { ConnectionHelp() }
+            PianoChoiceSection(midi: app.midi)
             Section("Test") {
                 MIDIStatusRows(midi: app.midi)
                 KeyboardView(lowest: 21, highest: 108, marks: Dictionary(uniqueKeysWithValues: app.heldNotes.map { ($0, KeyMark.correct) }))
@@ -78,3 +79,36 @@ struct ConnectionView: View {
     }
 }
 
+
+/// Which MIDI input is the piano, and where demonstrations go. Shown whenever there is more than one choice.
+struct PianoChoiceSection: View {
+    @ObservedObject var midi: MIDIManager
+
+    var body: some View {
+        if midi.inputs.count > 1 || midi.choice.needsChoice || (midi.choice.input == nil && !midi.inputs.isEmpty) {
+            Section {
+                ForEach(midi.inputs, id: \.id) { input in
+                    Button { midi.selectInput(input.id) } label: {
+                        HStack {
+                            Image(systemName: midi.choice.input == input.id ? "largecircle.fill.circle" : "circle")
+                            VStack(alignment: .leading) {
+                                Text(input.name)
+                                Text(midi.routeName(input.route)).font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                }
+                if midi.outputs.count > 1 {
+                    Picker("Demonstrations play on", selection: Binding(get: { midi.choice.output ?? -1 }, set: { midi.selectOutput($0 == -1 ? nil : $0) })) {
+                        Text("The iPad").tag(Int32(-1))
+                        ForEach(midi.outputs, id: \.id) { Text("\($0.name) (\(midi.routeName($0.route)))").tag($0.id) }
+                    }
+                }
+            } header: { Text("Which one is your piano?") } footer: {
+                Text(midi.choice.needsChoice
+                     ? "More than one MIDI input is available, for example the piano over both USB and Bluetooth. Choose one, so no note is counted twice."
+                     : "The app listens only to the input you choose. If it disappears, practice pauses even if other MIDI devices are still there.")
+            }
+        }
+    }
+}

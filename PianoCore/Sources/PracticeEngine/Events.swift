@@ -207,3 +207,58 @@ public enum Replay {
                        isExperiment: overrides != nil, matchesOriginal: matches, limitations: limits)
     }
 }
+
+/// A MIDI endpoint as the app sees it. `id` is Core MIDI's unique ID, which survives renaming and reconnection.
+public struct MIDIEndpointInfo: Hashable, Codable, Sendable {
+    public var id: Int32
+    public var name: String
+    /// The driver that owns the endpoint, used only to say which route it is.
+    public var driver: String
+    public init(id: Int32, name: String, driver: String) { self.id = id; self.name = name; self.driver = driver }
+
+    public var route: InputSource {
+        let d = driver.lowercased()
+        if d.contains("bluetooth") { return .bleMidi }
+        if d.contains("usb") { return .usbMidi }
+        return .midi
+    }
+}
+
+/// Which input to listen to and which output to send demonstrations to.
+///
+/// Rules: with exactly one input, use it. With several (including the same piano over USB and Bluetooth), wait for the
+/// learner to choose: never take the first in a list. A saved choice is kept even while that device is absent, and then
+/// the piano counts as disconnected; another input does not take over. The output follows the chosen input's device and
+/// route unless one was chosen separately.
+public enum MIDIRouting {
+    public struct Choice: Equatable, Sendable {
+        public var input: Int32?
+        public var output: Int32?
+        public var needsChoice: Bool
+        public var route: InputSource
+        public var isConnected: Bool { input != nil }
+    }
+
+    public static func choose(inputs: [MIDIEndpointInfo], outputs: [MIDIEndpointInfo], savedInput: Int32?, savedOutput: Int32?) -> Choice {
+        var input: Int32? = nil
+        var needsChoice = false
+        if let saved = savedInput {
+            input = inputs.contains { $0.id == saved } ? saved : nil
+        } else if inputs.count == 1 {
+            input = inputs[0].id
+        } else if inputs.count > 1 {
+            needsChoice = true
+        }
+        let chosen = inputs.first { $0.id == input }
+        var output: Int32? = nil
+        if let savedOutput, outputs.contains(where: { $0.id == savedOutput }) {
+            output = savedOutput
+        } else if let chosen {
+            // Same device and route: same name and same driver. Only if that is unambiguous.
+            let matches = outputs.filter { $0.name == chosen.name && $0.driver == chosen.driver }
+            if matches.count == 1 { output = matches[0].id }
+            else if outputs.count == 1 && inputs.count == 1 { output = outputs[0].id }
+        }
+        return Choice(input: input, output: output, needsChoice: needsChoice, route: chosen?.route ?? .midi)
+    }
+}

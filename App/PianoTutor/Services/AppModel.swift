@@ -46,6 +46,8 @@ final class AppModel: ObservableObject {
             // Scripted runs start from empty progress so the cloud build can check exactly what one run saved.
             isPianoConnected = true
             progress = AppProgress()
+            // Recordings live in their own folder, so clear it too: each scripted run counts only its own.
+            try? FileManager.default.removeItem(at: root.appendingPathComponent("recordings", isDirectory: true))
             try? FileManager.default.removeItem(at: AppModel.autoPlayResultURL)
         }
     }
@@ -61,8 +63,8 @@ final class AppModel: ObservableObject {
         try? data.write(to: AppModel.autoPlayResultURL, options: .atomic)
     }
 
-    /// The route events are tagged with. Until a specific input is selected (review T8), the route is not identified.
-    var inputSource: InputSource { LaunchScreen.simulatedPiano ? .virtual : .midi }
+    /// The route events are tagged with: Bluetooth or USB when the driver says so, otherwise not identified.
+    var inputSource: InputSource { LaunchScreen.simulatedPiano ? .virtual : midi.route }
 
     /// Every message from the piano arrives here, whether from Core MIDI or the simulated piano used by the cloud build.
     func receive(_ message: MIDIDecoder.Message, timeUs: Int64) {

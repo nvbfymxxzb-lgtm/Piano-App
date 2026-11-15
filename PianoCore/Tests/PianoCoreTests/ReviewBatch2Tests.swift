@@ -193,3 +193,52 @@ final class T7ReplayContractTests: XCTestCase {
         XCTAssertNotEqual(Replay.hash(s), Replay.hash(try tiny("[C4 E4 G4]:w | E4:w")))
     }
 }
+
+/// Review batch 2, T8: the app tracks the piano you chose, not "any MIDI device".
+final class T8MIDIRoutingTests: XCTestCase {
+    let pianoBLE = MIDIEndpointInfo(id: 101, name: "FRP-1", driver: "com.apple.AppleMIDIBluetoothDriver")
+    let pianoUSB = MIDIEndpointInfo(id: 202, name: "FRP-1", driver: "com.apple.AppleMIDIUSBDriver")
+    let keyboard = MIDIEndpointInfo(id: 303, name: "Session", driver: "")
+
+    func testOneInputIsUsedWithoutAsking() {
+        let r = MIDIRouting.choose(inputs: [pianoBLE], outputs: [pianoBLE], savedInput: nil, savedOutput: nil)
+        XCTAssertEqual(r.input, 101); XCTAssertEqual(r.output, 101); XCTAssertFalse(r.needsChoice)
+        XCTAssertEqual(r.route, .bleMidi)
+    }
+
+    func testSeveralInputsMeanTheLearnerChooses() {
+        let r = MIDIRouting.choose(inputs: [pianoBLE, keyboard], outputs: [pianoBLE, keyboard], savedInput: nil, savedOutput: nil)
+        XCTAssertNil(r.input, "never just the first in the list")
+        XCTAssertTrue(r.needsChoice)
+        XCTAssertNil(r.output, "no demonstrations go anywhere until a piano is chosen")
+    }
+
+    func testTheSamePianoOnTwoRoutesIsNotListenedToTwice() {
+        let r = MIDIRouting.choose(inputs: [pianoBLE, pianoUSB], outputs: [pianoBLE, pianoUSB], savedInput: nil, savedOutput: nil)
+        XCTAssertTrue(r.needsChoice, "USB and Bluetooth both present: choose one, so no note is counted twice")
+        let chosen = MIDIRouting.choose(inputs: [pianoBLE, pianoUSB], outputs: [pianoBLE, pianoUSB], savedInput: 202, savedOutput: nil)
+        XCTAssertEqual(chosen.input, 202); XCTAssertEqual(chosen.route, .usbMidi)
+        XCTAssertEqual(chosen.output, 202, "the output defaults to the same device and route as the input")
+    }
+
+    func testRemovingTheChosenPianoIsADisconnectEvenIfAnotherInputRemains() {
+        let before = MIDIRouting.choose(inputs: [pianoBLE, keyboard], outputs: [], savedInput: 101, savedOutput: nil)
+        XCTAssertTrue(before.isConnected)
+        let after = MIDIRouting.choose(inputs: [keyboard], outputs: [], savedInput: 101, savedOutput: nil)
+        XCTAssertFalse(after.isConnected)
+        XCTAssertNil(after.input, "the other input does not take over")
+        XCTAssertFalse(after.needsChoice, "the choice is remembered; it is the piano that is missing")
+    }
+
+    func testIdentitySurvivesARename() {
+        var renamed = pianoBLE; renamed.name = "Roland FRP-1"
+        let r = MIDIRouting.choose(inputs: [renamed, keyboard], outputs: [], savedInput: 101, savedOutput: nil)
+        XCTAssertEqual(r.input, 101); XCTAssertTrue(r.isConnected)
+    }
+
+    func testRouteIsReportedHonestly() {
+        XCTAssertEqual(MIDIEndpointInfo(id: 1, name: "x", driver: "com.apple.AppleMIDIBluetoothDriver").route, .bleMidi)
+        XCTAssertEqual(MIDIEndpointInfo(id: 1, name: "x", driver: "com.apple.AppleMIDIUSBDriver").route, .usbMidi)
+        XCTAssertEqual(MIDIEndpointInfo(id: 1, name: "x", driver: "").route, .midi, "unknown driver: route not identified, not guessed")
+    }
+}

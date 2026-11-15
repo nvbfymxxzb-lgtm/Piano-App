@@ -3,26 +3,44 @@ import CoreMIDI
 import PianoCore
 
 /// Talks to the piano through Core MIDI: listens to every MIDI source (USB or Bluetooth) and can send notes back.
+/// Talks to the piano through Core MIDI. It listens only to the input the learner chose (or the only one present),
+/// sends demonstrations only to the matching output, and reports the piano as disconnected when that device goes,
+/// even if other MIDI devices remain (review T8). The rules themselves are in `MIDIRouting`.
 final class MIDIManager: ObservableObject {
-    @Published private(set) var sourceNames: [String] = []
-    @Published private(set) var destinationNames: [String] = []
+    @Published private(set) var inputs: [MIDIEndpointInfo] = []
+    @Published private(set) var outputs: [MIDIEndpointInfo] = []
+    @Published private(set) var choice = MIDIRouting.Choice(input: nil, output: nil, needsChoice: false, route: .midi)
     @Published private(set) var lastMessageText = "Nothing received yet"
     @Published private(set) var pedalValue = 0
     @Published private(set) var messageCount = 0
 
-    var isConnected: Bool { !sourceNames.isEmpty }
-    var canSend: Bool { !destinationNames.isEmpty }
+    var isConnected: Bool { choice.isConnected }
+    var canSend: Bool { choice.output != nil }
+    var sourceNames: [String] { inputs.filter { $0.id == choice.input }.map { "\($0.name) (\(routeName($0.route)))" } }
+    var destinationNames: [String] { outputs.filter { $0.id == choice.output }.map { $0.name } }
+    var route: InputSource { choice.route }
 
     /// Called on the main thread for every note and pedal message, with the time it happened in microseconds.
     var onMessage: ((MIDIDecoder.Message, Int64) -> Void)?
-    /// Called on the main thread when the last input disappears or the first one appears.
+    /// Called on the main thread when the chosen piano appears or disappears.
     var onConnectionChange: ((Bool) -> Void)?
 
     private var client = MIDIClientRef()
     private var inputPort = MIDIPortRef()
     private var outputPort = MIDIPortRef()
-    private var connectedSources: [MIDIEndpointRef] = []
+    private var connectedSource: MIDIEndpointRef = 0
+    private var outputEndpoint: MIDIEndpointRef = 0
     private var refreshPending = false
+    private let defaults = UserDefaults.standard
+
+    private var savedInput: Int32? {
+        get { (defaults.object(forKey: "midi.input") as? Int).map(Int32.init) }
+        set { defaults.set(newValue.map(Int.init), forKey: "midi.input") }
+    }
+    private var savedOutput: Int32? {
+        get { (defaults.object(forKey: "midi.output") as? Int).map(Int32.init) }
+        set { defaults.set(newValue.map(Int.init), forKey: "midi.output") }
+    }
 
     init() {
         let status = MIDIClientCreateWithBlock("PianoTutor" as CFString, &client) { [weak self] _ in
@@ -37,6 +55,14 @@ final class MIDIManager: ObservableObject {
         refresh()
     }
 
+    func routeName(_ r: InputSource) -> String {
+        switch r { case .bleMidi: return "Bluetooth"; case .usbMidi: return "USB"; default: return "MIDI" }
+    }
+
+    /// The learner's choice of piano. Nil forgets it.
+    func selectInput(_ id: Int32?) { savedInput = id; savedOutput = nil; refresh() }
+    func selectOutput(_ id: Int32?) { savedOutput = id; refresh() }
+
     private func scheduleRefresh() {
         guard !refreshPending else { return }
         refreshPending = true
@@ -46,12 +72,23 @@ final class MIDIManager: ObservableObject {
         }
     }
 
-    private func name(of endpoint: MIDIEndpointRef) -> String {
+    private func string(_ object: MIDIObjectRef, _ property: CFString) -> String? {
         var value: Unmanaged<CFString>?
-        if MIDIObjectGetStringProperty(endpoint, kMIDIPropertyDisplayName, &value) == noErr, let value {
-            return value.takeRetainedValue() as String
+        guard MIDIObjectGetStringProperty(object, property, &value) == noErr, let value else { return nil }
+        return value.takeRetainedValue() as String
+    }
+
+    private func info(_ endpoint: MIDIEndpointRef) -> MIDIEndpointInfo {
+        var uid: Int32 = 0
+        MIDIObjectGetIntegerProperty(endpoint, kMIDIPropertyUniqueID, &uid)
+        var driver = string(endpoint, kMIDIPropertyDriverOwner) ?? ""
+        if driver.isEmpty {
+            var entity = MIDIEntityRef(), device = MIDIDeviceRef()
+            if MIDIEndpointGetEntity(endpoint, &entity) == noErr, MIDIEntityGetDevice(entity, &device) == noErr {
+                driver = string(device, kMIDIPropertyDriverOwner) ?? ""
+            }
         }
-        return "MIDI device"
+        return MIDIEndpointInfo(id: uid, name: string(endpoint, kMIDIPropertyDisplayName) ?? "MIDI device", driver: driver)
     }
 
     private func isOffline(_ endpoint: MIDIEndpointRef) -> Bool {
@@ -60,25 +97,30 @@ final class MIDIManager: ObservableObject {
         return offline != 0
     }
 
-    /// Finds the current MIDI sources and destinations and listens to every source.
+    /// Finds the current MIDI devices, applies the routing rules and listens only to the chosen input.
     func refresh() {
         let wasConnected = isConnected
-        var sources: [MIDIEndpointRef] = []
+        var sources: [(MIDIEndpointRef, MIDIEndpointInfo)] = []
         for i in 0..<MIDIGetNumberOfSources() {
             let endpoint = MIDIGetSource(i)
-            if endpoint != 0 && !isOffline(endpoint) { sources.append(endpoint) }
+            if endpoint != 0 && !isOffline(endpoint) { sources.append((endpoint, info(endpoint))) }
         }
-        for old in connectedSources where !sources.contains(old) { MIDIPortDisconnectSource(inputPort, old) }
-        for new in sources where !connectedSources.contains(new) { MIDIPortConnectSource(inputPort, new, nil) }
-        connectedSources = sources
-        sourceNames = sources.map { name(of: $0) }
-
-        var destinations: [String] = []
+        var destinations: [(MIDIEndpointRef, MIDIEndpointInfo)] = []
         for i in 0..<MIDIGetNumberOfDestinations() {
             let endpoint = MIDIGetDestination(i)
-            if endpoint != 0 && !isOffline(endpoint) { destinations.append(name(of: endpoint)) }
+            if endpoint != 0 && !isOffline(endpoint) { destinations.append((endpoint, info(endpoint))) }
         }
-        destinationNames = destinations
+        inputs = sources.map { $0.1 }
+        outputs = destinations.map { $0.1 }
+        choice = MIDIRouting.choose(inputs: inputs, outputs: outputs, savedInput: savedInput, savedOutput: savedOutput)
+
+        let wanted = sources.first { $0.1.id == choice.input }?.0 ?? 0
+        if wanted != connectedSource {
+            if connectedSource != 0 { MIDIPortDisconnectSource(inputPort, connectedSource) }
+            if wanted != 0 { MIDIPortConnectSource(inputPort, wanted, nil) }
+            connectedSource = wanted
+        }
+        outputEndpoint = destinations.first { $0.1.id == choice.output }?.0 ?? 0
         if wasConnected != isConnected { onConnectionChange?(isConnected) }
     }
 
@@ -120,10 +162,8 @@ final class MIDIManager: ObservableObject {
         let list = buffer.bindMemory(to: MIDIEventList.self, capacity: 1)
         let packet = MIDIEventListInit(list, ._1_0)
         _ = MIDIEventListAdd(list, size, packet, 0, 1, &word)
-        for i in 0..<MIDIGetNumberOfDestinations() {
-            let endpoint = MIDIGetDestination(i)
-            if endpoint != 0 && !isOffline(endpoint) { MIDISendEventList(outputPort, endpoint, list) }
-        }
+        // Only the chosen output: demonstrations never go to another device.
+        if outputEndpoint != 0 && !isOffline(outputEndpoint) { MIDISendEventList(outputPort, outputEndpoint, list) }
     }
 
     func noteOn(_ note: Int, velocity: Int) { send(status: 0x90, data1: UInt8(clamping: note), data2: UInt8(clamping: max(1, min(127, velocity)))) }
