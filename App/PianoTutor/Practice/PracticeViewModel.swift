@@ -224,10 +224,15 @@ final class PracticeViewModel: ObservableObject {
             }
         case "free-practice-pass":
             // Review R1: opened on "Whole piece, full speed", switched to the right hand and Wait, played perfectly.
+            // The screen reacts to the picker changes on its next update (and, correctly, cancels anything running),
+            // so start only once that has happened, as a learner would.
             hand = .right; mode = .wait; passageChanged()
-            let easy = Dictionary(grouping: makeTimeline(tempo: 100).attacks(for: .right), by: { $0.timeUs }).sorted { $0.key < $1.key }.map { $0.value.map { $0.midi } }
-            start()
-            for (i, pitches) in easy.enumerated() { for p in pitches { press(p, at: 0.3 + Double(i) * 0.22) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in
+                guard let self else { return }
+                let easy = Dictionary(grouping: self.makeTimeline(tempo: 100).attacks(for: .right), by: { $0.timeUs }).sorted { $0.key < $1.key }.map { $0.value.map { $0.midi } }
+                self.start()
+                for (i, pitches) in easy.enumerated() { for p in pitches { self.press(p, at: 0.3 + Double(i) * 0.22) } }
+            }
         case "stop-in-tail":
             // Review R6: a passing wait-mode run with the last key still held, then Stop during the release tail.
             mode = .wait

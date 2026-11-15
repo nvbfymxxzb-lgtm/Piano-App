@@ -51,7 +51,7 @@ These are new scripted runs. They drive the actual practice and rhythm-only scre
 | `tap-one-late` | R9 | 7 of 8 on time: "Passed, with some taps early, late or missing." |
 | `tap-disconnect-half` | R3 | Piano drops out halfway: result `interrupted`, `graded: false`. |
 
-Run 43754795625 (`24cf034`): the app compiled, and 11 of 12 scripted outcomes matched, including `stop-in-tail` and all three rhythm-only runs. `free-practice-pass` wrote no result because the build stopped waiting before the whole piece finished; its wait was raised from 14 s to 24 s. The final run for `9cce635` is 43767677043; it was still running when this report was committed (see the Actions tab and the `ci-screenshots` branch for its result).
+Run 43754795625 (`24cf034`): the app compiled, and 11 of 12 scripted outcomes matched, including `stop-in-tail` and all three rhythm-only runs. `free-practice-pass` wrote no result because the build stopped waiting before the whole piece finished; its wait was raised from 14 s to 24 s. Run 43767677043 (`9cce635`): app built, core tests and crash probes passed, 11 of 12 scripted outcomes matched again. `free-practice-pass` still saved nothing. The cause was the script, not the app: it started the run in the same moment it changed hand and mode, and the screen's change handlers then (correctly, per R1/R6) cancelled the running attempt. The script now waits a second before starting, as a learner would. The run after this fix is recorded at the end.
 
 ## Before and after, per finding
 
