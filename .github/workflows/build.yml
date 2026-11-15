@@ -28,6 +28,11 @@ jobs:
         run: |
           set -o pipefail
           swift test 2>&1 | tee test.log | grep -E "error:|Executed [0-9]+ tests" | tail -20
+      - name: Import crash probes, each in its own process
+        working-directory: PianoCore
+        run: |
+          swift build --product pianotool
+          ../tools/crash-probes/run.sh .build/debug/pianotool
 
   ipad-app:
     name: iPad app build and screenshots

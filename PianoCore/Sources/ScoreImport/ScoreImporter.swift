@@ -17,6 +17,8 @@ public enum ScoreImportError: Error, Equatable, CustomStringConvertible {
     case timewise
     case archive(String)
     case empty
+    /// A number in the file is outside what a score can mean (review R5).
+    case invalidValue(String)
 
     public var description: String {
         switch self {
@@ -26,6 +28,7 @@ public enum ScoreImportError: Error, Equatable, CustomStringConvertible {
         case .timewise: return "This file uses the 'timewise' MusicXML layout, which is not supported. Export it as partwise MusicXML."
         case .archive(let why): return "The compressed file could not be opened: \(why)."
         case .empty: return "The score has no notes."
+        case .invalidValue(let why): return "The file has a value the app cannot use: \(why)."
         }
     }
 }
@@ -75,6 +78,7 @@ public enum ScoreImporter {
         parser.shouldResolveExternalEntities = false
         parser.delegate = delegate
         let ok = parser.parse()
+        if let why = delegate.invalid { throw ScoreImportError.invalidValue(why) }
         if delegate.isTimewise { throw ScoreImportError.timewise }
         guard delegate.sawPartwise else {
             throw ScoreImportError.notMusicXML(ok ? "no <score-partwise> element" : (parser.parserError?.localizedDescription ?? "the XML is malformed"))
@@ -82,12 +86,52 @@ public enum ScoreImporter {
         if !ok && delegate.measures.isEmpty { throw ScoreImportError.notMusicXML(parser.parserError?.localizedDescription ?? "the XML is malformed") }
         var score = delegate.finish(fallbackTitle: fallbackTitle)
         guard score.notes.contains(where: { !$0.isGrace }) else { throw ScoreImportError.empty }
+        guard score.timingIsSafe() else {
+            throw ScoreImportError.invalidValue("its note lengths are too fine, or the piece too long, to time exactly")
+        }
         if !ok { score.warnings.append(ScoreWarning(code: "truncated", message: "The file ended unexpectedly; only the readable part was imported.")) }
         return ImportResult(score: score, displayXML: text)
     }
 }
 
 final class MusicXMLParserDelegate: NSObject, XMLParserDelegate {
+    // Limits on numbers read from a file (review R5). Real scores sit far inside them; anything outside is
+    // rejected before it reaches fraction arithmetic, so a hostile file returns an error instead of trapping.
+    static let maxDivisions: Int64 = 40_320
+    /// All note positions share the denominator 4 × lcm(divisions); keep it small enough for exact arithmetic.
+    static let maxDivisionsLCM: Int64 = 1_000_000
+    static let maxDurationWholeNotes: Int64 = 16
+    static let maxMeasures = 10_000
+    static let maxNotes = 200_000
+    static let tempoRange = 10...600
+
+    /// Why the file was rejected, when it was.
+    var invalid: String?
+    var divisionsLCM: Int64 = 1
+
+    func reject(_ why: String, _ parser: XMLParser) {
+        if invalid == nil { invalid = why }
+        parser.abortParsing()
+    }
+
+    /// An integer from the file within `range`, or nil (and the file is rejected) when it is not one.
+    func integer(_ text: String, _ range: ClosedRange<Int64>, _ what: String, _ parser: XMLParser) -> Int64? {
+        guard let v = Int64(text), range.contains(v) else { reject("\(what) \"\(text.prefix(30))\" is outside \(range.lowerBound)…\(range.upperBound)", parser); return nil }
+        return v
+    }
+
+    /// A tempo in quarter notes per minute from a file value, or nil when it is not finite or not a usable speed.
+    static func tempo(_ bpm: Double) -> Int? {
+        guard bpm.isFinite, bpm >= Double(tempoRange.lowerBound), bpm <= Double(tempoRange.upperBound) else { return nil }
+        return Int(bpm.rounded())
+    }
+
+    static func lcm(_ a: Int64, _ b: Int64) -> Int64? {
+        let g = Rational.gcd(a, b)
+        let (m, overflow) = (a / max(g, 1)).multipliedReportingOverflow(by: b)
+        return overflow ? nil : m
+    }
+
     var sawPartwise = false
     var isTimewise = false
     var partIndex = -1
@@ -210,7 +254,10 @@ final class MusicXMLParserDelegate: NSObject, XMLParserDelegate {
         case "beat-unit-dot":
             metronomeDots += 1
         case "sound":
-            if let t = a["tempo"], let bpm = Double(t), bpm > 0 { current?.tempoBPM = Int(bpm.rounded()); soundTempoInMeasure = true }
+            if let t = a["tempo"], let raw = Double(t) {
+                if let bpm = MusicXMLParserDelegate.tempo(raw) { current?.tempoBPM = bpm; soundTempoInMeasure = true }
+                else { warn("tempoRange", "A tempo in the file is outside \(MusicXMLParserDelegate.tempoRange.lowerBound)–\(MusicXMLParserDelegate.tempoRange.upperBound) beats per minute and was ignored.", measure: current?.index) }
+            }
             for jump in ["dacapo", "segno", "dalsegno", "coda", "tocoda", "fine"] where a[jump] != nil {
                 warn("jumps", "The score has jumps (D.C., D.S., Coda or Fine). They are not followed; the music is played straight through.", measure: current?.index)
             }
@@ -237,24 +284,48 @@ final class MusicXMLParserDelegate: NSObject, XMLParserDelegate {
         if name == "creator" && composer == nil && !value.isEmpty { composer = value }
         guard parsingThisPart else { return }
         switch name {
-        case "divisions": if let v = Int64(value), v > 0 { divisions = v }
-        case "fifths": if let v = Int(value) { keyFifths = v; if cursor == .zero { current?.keyFifths = v } }
+        case "divisions":
+            guard let v = integer(value, 1...MusicXMLParserDelegate.maxDivisions, "divisions", parser) else { return }
+            guard let l = MusicXMLParserDelegate.lcm(divisionsLCM, v), l <= MusicXMLParserDelegate.maxDivisionsLCM else {
+                reject("divisions change too often for exact timing (\(v))", parser); return
+            }
+            divisionsLCM = l
+            divisions = v
+        case "fifths":
+            guard let v = integer(value, -7...7, "key signature", parser) else { return }
+            keyFifths = Int(v); if cursor == .zero { current?.keyFifths = Int(v) }
         case "mode": minor = value == "minor"; if cursor == .zero { current?.minor = minor }
         case "beats":
-            if parent == "time", let v = Int(value.split(separator: "+").first ?? "") { time.beats = v }
+            if parent == "time" {
+                guard let v = integer(String(value.split(separator: "+").first ?? ""), 1...64, "beats", parser) else { return }
+                time.beats = Int(v)
+            }
         case "beat-type":
-            if parent == "time", let v = Int(value), v > 0 {
-                time.beatType = v
+            if parent == "time" {
+                guard let v = integer(value, 1...64, "beat type", parser), [1, 2, 4, 8, 16, 32, 64].contains(v) else {
+                    if invalid == nil { reject("beat type \"\(value.prefix(30))\" is not 1, 2, 4, 8, 16, 32 or 64", parser) }
+                    return
+                }
+                time.beatType = Int(v)
                 current?.time = time
             }
         case "step": if inNote { nStep = value.first.flatMap { Step(letter: $0) } }
-        case "alter": if inNote { nAlter = Int(Double(value) ?? 0) }
-        case "octave": if inNote { nOctave = Int(value) ?? 4 }
+        case "alter":
+            // Microtones (fractions) round to the nearest semitone; anything beyond a double sharp or flat is rejected.
+            guard inNote else { return }
+            guard let d = Double(value), d.isFinite, (-2.0...2.0).contains(d) else { reject("alter \"\(value.prefix(30))\" is outside -2…2", parser); return }
+            nAlter = Int(d.rounded())
+        case "octave":
+            guard inNote, let v = integer(value, 0...9, "octave", parser) else { return }
+            nOctave = Int(v)
         case "duration":
-            if inNote { nDuration = Int64(value) ?? 0 } else { pendingDuration = Int64(value) ?? 0 }
+            guard let v = integer(value, 0...(divisions * 4 * MusicXMLParserDelegate.maxDurationWholeNotes), "duration", parser) else { return }
+            if inNote { nDuration = v } else { pendingDuration = v }
         case "voice": if inNote { nVoice = value }
-        case "staff": if inNote { nStaff = Int(value) ?? 1 }
-        case "fingering": if inNote { nFinger = Int(value) }
+        case "staff":
+            guard inNote, let v = integer(value, 1...9, "staff", parser) else { return }
+            nStaff = Int(v)
+        case "fingering": if inNote { nFinger = Int(value).flatMap { (1...5).contains($0) ? $0 : nil } }
         case "beat-unit": metronomeUnit = value
         case "per-minute":
             if let bpm = Double(value), bpm > 0, !soundTempoInMeasure {
@@ -268,8 +339,9 @@ final class MusicXMLParserDelegate: NSObject, XMLParserDelegate {
                 default: quarters = 1
                 }
                 var add = quarters / 2
-                for _ in 0..<metronomeDots { quarters += add; add /= 2 }
-                current?.tempoBPM = Int((bpm * quarters).rounded())
+                for _ in 0..<min(metronomeDots, 4) { quarters += add; add /= 2 }
+                if let bpm = MusicXMLParserDelegate.tempo(bpm * quarters) { current?.tempoBPM = bpm }
+                else { warn("tempoRange", "A tempo mark in the file is outside \(MusicXMLParserDelegate.tempoRange.lowerBound)–\(MusicXMLParserDelegate.tempoRange.upperBound) beats per minute and was ignored.", measure: current?.index) }
             }
         case "backup":
             cursor = cursor - Rational(pendingDuration, 4 * divisions)
@@ -280,8 +352,13 @@ final class MusicXMLParserDelegate: NSObject, XMLParserDelegate {
         case "note":
             inNote = false
             finishNote()
+            if notes.count > MusicXMLParserDelegate.maxNotes { reject("more than \(MusicXMLParserDelegate.maxNotes) notes", parser) }
         case "measure":
             finishMeasure()
+            if measures.count > MusicXMLParserDelegate.maxMeasures { reject("more than \(MusicXMLParserDelegate.maxMeasures) measures", parser) }
+            if let last = measures.last, last.length > Rational(Int64(MusicXMLParserDelegate.maxDurationWholeNotes), 1) * Rational(4) {
+                reject("measure \(last.number) is \(last.length) whole notes long", parser)
+            }
         default: break
         }
     }

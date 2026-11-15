@@ -298,6 +298,35 @@ extension Score {
         Rational(Int64(240_000_000) * 100, Int64(tempo(atMeasure: measure)) * Int64(max(tempoPercent, 1)))
     }
 
+    /// Practice speeds the app offers (the tempo control and lesson phrases).
+    public static let practicePercents = Array(stride(from: 40, through: 120, by: 5))
+
+    /// True when every timeline this score can produce stays within exact 64-bit arithmetic (review R5).
+    /// Mirrors `timeline(passage:tempoPercent:)` with overflow-checked fractions; a file failing it is rejected at import.
+    public func timingIsSafe(tempoPercents: [Int] = Score.practicePercents) -> Bool {
+        let order = playbackOrder()
+        let byMeasure = Dictionary(grouping: notes, by: { $0.measureIndex })
+        for percent in tempoPercents {
+            var timeCursor = Rational.zero, positionCursor = Rational.zero
+            for occ in order {
+                let m = measures[occ.measureIndex]
+                let perWhole = microsPerWhole(measure: m.index, tempoPercent: percent)
+                guard let measureUs = Rational.checkedProduct(m.length, perWhole),
+                      let end = Rational.checkedSum(timeCursor, measureUs),
+                      let nextPosition = Rational.checkedSum(positionCursor, m.length) else { return false }
+                for note in byMeasure[m.index] ?? [] {
+                    guard let onUs = Rational.checkedProduct(note.onset, perWhole),
+                          let lengthUs = Rational.checkedProduct(note.duration, perWhole),
+                          let start = Rational.checkedSum(timeCursor, onUs),
+                          Rational.checkedSum(start, lengthUs) != nil,
+                          Rational.checkedSum(positionCursor, note.onset) != nil else { return false }
+                }
+                timeCursor = end; positionCursor = nextPosition
+            }
+        }
+        return true
+    }
+
     public func timeline(passage: Passage, tempoPercent: Int = 100) -> PassageTimeline {
         let order = playbackOrder()
         guard !order.isEmpty else {
