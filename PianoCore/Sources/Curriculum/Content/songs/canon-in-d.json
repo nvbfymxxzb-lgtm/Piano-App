@@ -9,6 +9,7 @@
   ],
   "reviewState": "draft",
   "rights": "Composition by Pachelbel (died 1706), public domain. Simplified arrangement written for this app.",
+  "intent": {"melody": "right", "touch": "legato"},
   "source": {
     "title": "Canon in D (theme)",
     "composer": "Johann Pachelbel, arr.",

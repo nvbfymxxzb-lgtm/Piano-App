@@ -235,12 +235,14 @@ final class StageETests: XCTestCase {
 
     func testOneCueAtATime() {
         var t = TechniqueReport(outliers: [])
+        let rightMelody = MusicalIntent(melody: .right)
         XCTAssertNil(TechniqueMetrics.cue(for: t))
         t.legatoShare = 0.4
         XCTAssertEqual(TechniqueMetrics.cue(for: t)?.kind, .joinNotes)
         t.handBalance = -10
-        XCTAssertEqual(TechniqueMetrics.cue(for: t)?.kind, .melodyOnTop)
-        XCTAssertEqual(TechniqueMetrics.cue(for: t, melodyInRightHand: false)?.kind, .joinNotes)
+        XCTAssertEqual(TechniqueMetrics.cue(for: t, intent: rightMelody, bothHands: true)?.kind, .melodyOnTop)
+        XCTAssertEqual(TechniqueMetrics.cue(for: t, intent: rightMelody, bothHands: false)?.kind, .joinNotes)
+        XCTAssertEqual(TechniqueMetrics.cue(for: t)?.kind, .joinNotes, "unknown melody hand: no melody advice (review T9)")
         t.handSyncMs = 60
         XCTAssertEqual(TechniqueMetrics.cue(for: t)?.kind, .handsTogether)
         t.timingSpreadMs = 70

@@ -68,7 +68,7 @@ case "grade":
         report = RhythmEvaluator.evaluate(timeline: timeline, hand: trace.header.hand, events: trace.events, tolerances: tolerances)
     }
     print("result: \(report.result.rawValue)  matched \(report.matchedCount)/\(report.scoredCount)  missed \(report.missedCount)  wrong \(report.wrongCount)  extra \(report.extraCount)  not graded \(report.excludedCount)")
-    let technique = TechniqueMetrics.measure(timeline: timeline, report: report, events: trace.events)
+    let technique = TechniqueMetrics.measure(timeline: timeline, report: report, events: trace.events, intent: trace.header.intent ?? song.intent)
     if let t = technique.timingSpreadMs { print(String(format: "timing spread %.1f ms", t)) }
     if let l = technique.legatoShare { print(String(format: "legato joins %.0f%%", l * 100)) }
 case "chords":

@@ -10,6 +10,7 @@
   ],
   "reviewState": "draft",
   "rights": "Composition by J. S. Bach (died 1750), public domain. Measures 1–11 with the held notes simplified and a closing chord added for this app.",
+  "intent": {"melody": "none"},
   "source": {
     "title": "Prelude in C (opening)",
     "composer": "Johann Sebastian Bach, BWV 846, simplified",

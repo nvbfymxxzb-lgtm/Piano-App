@@ -224,32 +224,88 @@ struct CalibrationView: View {
     @EnvironmentObject private var app: AppModel
     @Environment(\.dismiss) private var dismiss
     @State private var running = false
-    @State private var result: Int?
     @State private var count = 0
     @State private var clickTimes: [Int64] = []
     @State private var tapTimes: [Int64] = []
     @State private var sequencer = Sequencer()
+    /// Finished trials in this sitting. Nothing is saved until the learner confirms a suggestion (review T9).
+    @State private var trials: [TapCalibration.Trial] = []
+    @State private var confirming = false
+
+    private var suggestion: TapCalibration.Suggestion {
+        TapCalibration.suggestion(trials: trials, currentMs: app.progress.settings.calibrationOffsetMs)
+    }
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 24) {
-                Text("Press any key on the piano exactly with each click. Listen, don't watch the screen.").font(.title3).multilineTextAlignment(.center)
-                Text(running ? "\(count) / 16" : " ").font(.system(size: 64, weight: .bold, design: .rounded)).monospacedDigit()
-                if let result {
-                    Text("Your average delay: \(result) ms").font(.title2.weight(.semibold))
-                    Button("Use this") { app.progress.settings.calibrationOffsetMs = max(-150, min(150, result)); dismiss() }.buttonStyle(.borderedProminent)
+            ScrollView {
+                VStack(spacing: 20) {
+                    Text("Press any key on the piano exactly with each click. Listen, don't watch the screen.").font(.title3).multilineTextAlignment(.center)
+                    Text("This sets a timing correction for grading. It covers the whole loop (the iPad's sound, the piano's connection and your own habit of playing slightly ahead of or behind a click), so it is not a measurement of the piano's delay. Two steady trials that agree are needed before anything changes.")
+                        .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                    Text(running ? "\(count) / 16" : " ").font(.system(size: 64, weight: .bold, design: .rounded)).monospacedDigit()
+                    if !trials.isEmpty {
+                        VStack(alignment: .leading, spacing: 6) {
+                            ForEach(Array(trials.enumerated()), id: \.offset) { i, trial in
+                                HStack {
+                                    Text("Trial \(i + 1)")
+                                    Spacer()
+                                    Text("\(trial.count) of \(trial.clicks) taps · middle \(trial.medianMs) ms · spread \(trial.spreadMs) ms").monospacedDigit().foregroundStyle(.secondary)
+                                    Image(systemName: trial.isStable ? "checkmark.circle" : "exclamationmark.triangle").accessibilityLabel(trial.isStable ? "steady" : "too uneven")
+                                }
+                            }
+                        }
+                        .font(.subheadline)
+                        .padding(12).background(.thinMaterial, in: RoundedRectangle(cornerRadius: 10))
+                        suggestionView
+                    }
+                    Button(running ? "Stop" : (trials.isEmpty ? "Start" : "Another trial")) { running ? stop() : start() }
+                        .buttonStyle(.bordered).disabled(!app.isPianoConnected)
+                    if !app.isPianoConnected { Text("Connect the piano first.").foregroundStyle(.orange) }
                 }
-                Button(running ? "Stop" : "Start") { running ? stop() : start() }.buttonStyle(.bordered).disabled(!app.isPianoConnected)
-                if !app.isPianoConnected { Text("Connect the piano first.").foregroundStyle(.orange) }
+                .padding(30)
             }
-            .padding(30)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { stop(); dismiss() } } }
+            .confirmationDialog("Change the timing correction?", isPresented: $confirming, titleVisibility: .visible) {
+                if case .change(let to, _) = suggestion {
+                    Button("Use \(to) ms") { app.progress.settings.calibrationOffsetMs = to; dismiss() }
+                }
+                Button("Keep \(app.progress.settings.calibrationOffsetMs) ms", role: .cancel) {}
+            } message: {
+                if case .change(let to, let from) = suggestion {
+                    Text("Grading will treat key presses as \(abs(to)) ms \(to >= 0 ? "earlier" : "later") than they arrive, instead of the current \(from) ms. Recordings keep the value they were graded with.")
+                }
+            }
         }
         .onDisappear { stop() }
     }
 
+    @ViewBuilder private var suggestionView: some View {
+        let current = app.progress.settings.calibrationOffsetMs
+        switch suggestion {
+        case .needMoreTrials:
+            Text("One more trial, to check the result repeats.").foregroundStyle(.secondary)
+        case .change(let to, let from):
+            VStack(spacing: 8) {
+                Text("Suggested correction: \(to) ms (now \(from) ms)").font(.title3.weight(.semibold))
+                Button("Use \(to) ms…") { confirming = true }.buttonStyle(.borderedProminent)
+            }
+        case .keep(_, let reason):
+            Text(keepText(reason, current: current)).foregroundStyle(.secondary).multilineTextAlignment(.center)
+        }
+    }
+
+    private func keepText(_ reason: TapCalibration.KeepReason, current: Int) -> String {
+        switch reason {
+        case .unstable: return "The taps were too uneven to trust, so the correction stays at \(current) ms. Try again when you can listen without hurrying."
+        case .notRepeatable: return "The last two trials disagree, so the correction stays at \(current) ms. Another trial may settle it."
+        case .alreadyClose: return "The result matches the current correction (\(current) ms). Nothing to change."
+        case .outOfRange: return "The result is outside what the setting allows (−150 to 150 ms). Check the piano's connection; the correction stays at \(current) ms."
+        }
+    }
+
     private func start() {
-        result = nil; count = 0; clickTimes = []; tapTimes = []
+        count = 0; clickTimes = []; tapTimes = []
         running = true
         let beat: Int64 = 600_000
         let start = Clock.nowUs + 800_000
@@ -268,13 +324,8 @@ struct CalibrationView: View {
 
     private func finish() {
         stop()
-        var offsets: [Int64] = []
-        for click in clickTimes {
-            if let tap = tapTimes.min(by: { abs($0 - click) < abs($1 - click) }), abs(tap - click) < 300_000 { offsets.append(tap - click) }
-        }
-        guard offsets.count >= 8 else { result = nil; count = 0; return }
-        let sorted = offsets.sorted()
-        result = Int(sorted[sorted.count / 2] / 1000)
+        trials.append(TapCalibration.trial(clicks: clickTimes, taps: tapTimes))
+        count = 0
     }
 
     private func stop() {

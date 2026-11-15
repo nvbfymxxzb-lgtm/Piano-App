@@ -10,6 +10,7 @@
   ],
   "reviewState": "draft",
   "rights": "Composition by Satie (died 1925), public domain in most countries: check your own. First 12 measures written out from memory for this app.",
+  "intent": {"melody": "right", "touch": "legato"},
   "source": {
     "title": "Gymnopédie No. 1 (opening)",
     "composer": "Erik Satie",

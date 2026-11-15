@@ -261,16 +261,23 @@ struct SummaryView: View {
                                 Label(cue.message, systemImage: "music.note").font(.body.weight(.medium)).padding(.vertical, 4)
                             }
                             if let v = t.timingSpreadMs { row("Evenness of timing", String(format: "%.0f ms spread", v), hint: "Lower is more even.") }
-                            if let v = t.velocitySpread { row("Evenness of loudness", String(format: "%.0f", v), hint: "Lower is more even. Use it only when you meant to play at one level.") }
+                            // Loudness evenness only means something when the piece is meant at one level.
+                            if model.song.intent.dynamics == .even, let v = t.velocitySpread { row("Evenness of loudness", String(format: "%.0f", v), hint: "Lower is more even.") }
                             if let share = t.legatoShare, let overlap = t.legatoOverlapMs {
-                                row("Joined notes (legato)", String(format: "%.0f%% joined, %+.0f ms", share * 100, overlap), hint: "A small positive overlap is legato. Negative means gaps.")
+                                row("Joined notes (legato)", String(format: "%.0f%% joined, %+.0f ms", share * 100, overlap), hint: "Counted only where the music asks for joined notes: not staccato, slur ends, breaths, rests or repeated keys. A small positive overlap is legato; negative means gaps.")
                             }
                             if let held = t.heldFullShare {
                                 let where_ = t.shortNoteMeasures.compactMap { model.score.measures.indices.contains($0) ? model.score.measures[$0].number : nil }
                                 row("Long notes held for their full length", String(format: "%.0f%%", held * 100),
                                     hint: where_.isEmpty ? "The pedal counts as holding a note." : "Cut short in measure\(where_.count > 1 ? "s" : "") \(where_.joined(separator: ", ")). The pedal counts as holding a note.")
                             }
-                            if let v = t.handBalance { row("Balance, right minus left", String(format: "%+.0f", v), hint: "Positive means the right hand was louder.") }
+                            if let v = t.handBalance {
+                                let melody = model.song.intent.melody
+                                row("Balance, right minus left", String(format: "%+.0f", v),
+                                    hint: melody == .right ? "Positive means the right hand, which has the tune, was louder."
+                                        : melody == .left ? "Negative means the left hand, which has the tune, was louder."
+                                        : "Positive means the right hand was louder. Which hand should lead depends on the music.")
+                            }
                             if let v = t.handSyncMs { row("Hands together", String(format: "%.0f ms apart", v), hint: "How far apart the hands landed when they should be together.") }
                             ForEach(t.outliers.prefix(3), id: \.self) { o in
                                 Text("Measure \(model.score.measures.indices.contains(o.measureIndex) ? model.score.measures[o.measureIndex].number : "?"): a note was \(o.reason) than the rest.")
@@ -308,9 +315,7 @@ struct SummaryView: View {
         let parts = detail.split(separator: ":")
         guard parts.count == 2, let m = Int(parts[1]) else { return detail }
         let number = model.score.measures.indices.contains(m) ? model.score.measures[m].number : "\(m + 1)"
-        return parts[0] == "blur"
-            ? "Measure \(number): the pedal stayed down through the chord change, so the two chords blurred."
-            : "Measure \(number): the pedal went back down before the new chord, leaving a gap in the sound."
+        return "Measure \(number): " + TechniqueMetrics.pedalAdvice(String(parts[0]))
     }
 
     private func icon(_ r: AttemptReport) -> String {

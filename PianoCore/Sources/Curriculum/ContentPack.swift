@@ -50,15 +50,26 @@ public struct ContentPack: Sendable {
                 let score = try TinyNotation.parse(file.source)
                 let phrases = file.phrases?.compactMap { $0.count == 2 && $0[0] <= $0[1] ? $0[0]...$0[1] : nil }
                 var changes: [ScorePosition] = []
-                for c in file.chordChanges ?? [] {
+                var tasks: [PedalTask] = []
+                if let named = file.pedalTasks, named.count != (file.chordChanges ?? []).count {
+                    pack.problems.append(ContentProblem(file: url.lastPathComponent, message: "pedalTasks has \(named.count) entries for \((file.chordChanges ?? []).count) chord changes"))
+                }
+                for (i, c) in (file.chordChanges ?? []).enumerated() {
                     guard c.count == 3, c[2] > 0, score.measures.indices.contains(c[0]),
                           Rational(c[1], c[2]) < score.measures[c[0]].length, c[1] >= 0 else {
                         pack.problems.append(ContentProblem(file: url.lastPathComponent, message: "bad chord change \(c)")); continue
                     }
                     changes.append(ScorePosition(measureIndex: c[0], onset: Rational(c[1], c[2])))
+                    let name = file.pedalTasks.flatMap { i < $0.count ? $0[i] : nil } ?? PedalTask.clearAndRepedal.rawValue
+                    guard let task = PedalTask(rawValue: name) else {
+                        pack.problems.append(ContentProblem(file: url.lastPathComponent, message: "unknown pedal task \(name)"))
+                        tasks.append(.unknown); continue
+                    }
+                    tasks.append(task)
                 }
                 pack.songs.append(SongEntry(id: file.id, origin: .bundled, level: file.level, about: file.about, skillIds: file.skillIds,
-                                            reviewState: file.reviewState, score: score, phrases: phrases, chordChanges: changes))
+                                            reviewState: file.reviewState, score: score, phrases: phrases, chordChanges: changes,
+                                            pedalTasks: tasks, intent: file.intent ?? .unknown))
             } catch { pack.problems.append(ContentProblem(file: url.lastPathComponent, message: "\(error)")) }
         }
         pack.songs = ContentPack.ranked(pack.songs)

@@ -42,20 +42,47 @@ public struct MusicalCue: Codable, Hashable, Sendable {
 
 public struct PedalReport: Codable, Hashable, Sendable {
     public var cleanChanges: Int
+    /// The pedal stayed down through a change (or a release) it should have cleared.
     public var blurredChanges: Int
+    /// The pedal went back down before the new chord sounded, catching the old harmony.
     public var earlyChanges: Int
+    /// Lifted for the change but pressed again only well after the new chord.
+    public var lateRepress: Int = 0
+    /// Lifted for the change and not pressed again.
+    public var noRepress: Int = 0
+    /// Lifted where the music asks the pedal to stay down.
+    public var liftedInHold: Int = 0
+    /// One code per problem, "kind:measureIndex" (kinds: blur, early, late, norepress, lifted), in playing order.
     public var details: [String]
-    /// Measures where a change was blurred or early, in playing order.
+    /// Measures where a change had a problem, in playing order.
     public var problemMeasures: [Int] = []
 
-    public var checkedChanges: Int { cleanChanges + blurredChanges + earlyChanges }
+    public init(cleanChanges: Int = 0, blurredChanges: Int = 0, earlyChanges: Int = 0, details: [String] = []) {
+        self.cleanChanges = cleanChanges; self.blurredChanges = blurredChanges; self.earlyChanges = earlyChanges; self.details = details
+    }
+
+    public var checkedChanges: Int { cleanChanges + blurredChanges + earlyChanges + lateRepress + noRepress + liftedInHold }
+}
+
+/// What the pedal should do at a marked moment (review T9). Unknown moments are not checked.
+public enum PedalTask: String, Codable, Hashable, Sendable {
+    /// Lift as the new harmony sounds and press again straight after: the usual legato pedal change.
+    case clearAndRepedal
+    /// Lift and stay up, as at a cadence or before a dry passage.
+    case releaseOnly
+    /// Keep the pedal down through this moment on purpose.
+    case holdThrough
+    case unknown
 }
 
 /// A moment the harmony changes, placed at the time the learner actually played the new chord.
 public struct PedalChange: Hashable, Sendable {
     public var timeUs: Int64
     public var measureIndex: Int
-    public init(timeUs: Int64, measureIndex: Int) { self.timeUs = timeUs; self.measureIndex = measureIndex }
+    public var task: PedalTask
+    public init(timeUs: Int64, measureIndex: Int, task: PedalTask = .clearAndRepedal) {
+        self.timeUs = timeUs; self.measureIndex = measureIndex; self.task = task
+    }
 }
 
 public enum TechniqueMetrics {
@@ -68,15 +95,26 @@ public enum TechniqueMetrics {
 
     /// Picks at most one thing to listen for next time, from a clean run's measurements.
     /// The wording describes the sound, not the body; thresholds are starting points to tune on a real piano.
-    public static func cue(for t: TechniqueReport, melodyInRightHand: Bool = true) -> MusicalCue? {
+    /// The cue when nothing is known about the music's intent: no melody advice.
+    public static func cue(for t: TechniqueReport) -> MusicalCue? { cue(for: t, intent: .unknown, bothHands: false) }
+
+    /// Melody advice needs a known melody hand and both hands playing; legato advice needs a judged legato (see `measure`).
+    public static func cue(for t: TechniqueReport, intent: MusicalIntent, bothHands: Bool) -> MusicalCue? {
         if let spread = t.timingSpreadMs, spread > 45 {
             return MusicalCue(kind: .evenPulse, message: "Aim for a steady pulse, like a clock ticking underneath the music. Some notes rushed and some dragged.")
         }
         if let sync = t.handSyncMs, sync > 40 {
             return MusicalCue(kind: .handsTogether, message: "Let the two hands land as one sound, so each chord and its bass note ring together.")
         }
-        if melodyInRightHand, let balance = t.handBalance, balance < -3 {
-            return MusicalCue(kind: .melodyOnTop, message: "Let the melody sing over the accompaniment, as if the left hand were a quiet band behind a singer.")
+        if bothHands, let balance = t.handBalance, let melody = intent.melody, melody != .none {
+            // handBalance is right minus left; turn it into melody minus accompaniment.
+            let melodyOver = melody == .right ? balance : -balance
+            if melodyOver < -3 {
+                let message = melody == .right
+                    ? "Let the melody sing over the accompaniment, as if the left hand were a quiet band behind a singer."
+                    : "The tune is in the left hand here: let it sing, with the right hand as a quiet band around it."
+                return MusicalCue(kind: .melodyOnTop, message: message)
+            }
         }
         if let held = t.heldFullShare, held < 0.7 {
             return MusicalCue(kind: .joinNotes, message: "Let the long notes ring for their full length before moving on; the music needs that space.")
@@ -85,6 +123,50 @@ public enum TechniqueMetrics {
             return MusicalCue(kind: .joinNotes, message: "Let each note flow into the next, the way a singer joins words in a phrase.")
         }
         return nil
+    }
+
+    /// A written quarter note or longer, ties included, whatever the meter. Falls back to the click length
+    /// only for attacks made without a written length.
+    static func isLongNote(_ a: ExpectedAttack, timeline: PassageTimeline) -> Bool {
+        if let written = a.writtenLength { return written >= Rational(1, 4) }
+        guard timeline.beatTimesUs.count > 1 else { return a.durationUs >= 450_000 }
+        return a.durationUs >= (timeline.beatTimesUs[1] - timeline.beatTimesUs[0]) * 9 / 10
+    }
+
+    /// Wait mode: for each played note (in score order), how much longer than written the music was taking around it.
+    /// Nil for every note when the tempo was not steady enough to judge lengths: a stop, or neighbouring gaps that
+    /// differ by more than half again from each other.
+    static func waitModeScales(_ pairs: [(written: Int64, played: Int64)], events: [PerformanceEvent]) -> (Int) -> Double? {
+        // One entry per distinct written onset (chords count once), with the earliest key of the chord.
+        var onsets: [(written: Int64, played: Int64)] = []
+        var groupOf: [Int] = []
+        for pair in pairs {
+            if let last = onsets.last, last.written == pair.written {
+                onsets[onsets.count - 1].played = min(last.played, pair.played)
+            } else { onsets.append(pair) }
+            groupOf.append(onsets.count - 1)
+        }
+        guard flowedWithoutStopping(onsets.map { $0.played }, events: events) else { return { _ in nil } }
+        var ratios: [Double] = []
+        for (a, b) in zip(onsets, onsets.dropFirst()) {
+            let written = b.written - a.written
+            guard written > 0 else { ratios.append(.nan); continue }
+            ratios.append(Double(b.played - a.played) / Double(written))
+        }
+        let valid = ratios.filter { $0.isFinite && $0 > 0 }
+        guard valid.count >= 3 else { return { _ in nil } }
+        let median = valid.sorted()[valid.count / 2]
+        guard valid.allSatisfy({ $0 <= median * 1.5 && $0 >= median / 1.5 }) else { return { _ in nil } }
+        let lastRatio = ratios.count - 1
+        return { (index: Int) -> Double? in
+            let g: Int = groupOf[index]
+            // The gaps on either side of this note's onset, and one more each way.
+            let lo: Int = max(0, g - 2), hi: Int = min(lastRatio, g + 1)
+            var near: [Double] = []
+            if lo <= hi { for k in lo...hi where ratios[k].isFinite && ratios[k] > 0 { near.append(ratios[k]) } }
+            guard !near.isEmpty else { return median }
+            return near.sorted()[near.count / 2]
+        }
     }
 
     /// In wait mode the music stops for you, so timing evenness only means something when you did not stop:
@@ -99,7 +181,13 @@ public enum TechniqueMetrics {
     }
 
     /// Measures a graded attempt. Only notes that were matched to the score are used.
-    public static func measure(timeline: PassageTimeline, report: AttemptReport, events: [PerformanceEvent]) -> TechniqueReport {
+    ///
+    /// Conservative by design (review T9): legato is judged only where the music asks for it (a slur, or a piece stated
+    /// legato) and never across staccato, a slur end, a breath, a rest or a repeated key; "louder than the rest" is
+    /// pointed out only when the piece is meant at one level; note lengths in wait mode are judged only against a
+    /// steady local tempo, and "long note" means a written quarter or longer in any meter.
+    public static func measure(timeline: PassageTimeline, report: AttemptReport, events: [PerformanceEvent],
+                               intent: MusicalIntent = .unknown) -> TechniqueReport {
         let attackById = Dictionary(uniqueKeysWithValues: timeline.attacks.map { ($0.id, $0) })
         let eventBySeq = Dictionary(events.map { ($0.seq, $0) }, uniquingKeysWith: { a, _ in a })
         struct Played { var attack: ExpectedAttack; var on: PerformanceEvent; var offUs: Int64? }
@@ -139,7 +227,7 @@ public enum TechniqueMetrics {
                                              reason: err > m ? "late" : "early"))
             }
         }
-        if let vs = result.velocitySpread, let vm = result.meanVelocity, vs > 0 {
+        if intent.dynamics == .even, let vs = result.velocitySpread, let vm = result.meanVelocity, vs > 0 {
             for p in played {
                 guard let v = p.on.velocity else { continue }
                 if Double(v) - vm > max(2 * vs, 20) {
@@ -157,8 +245,15 @@ public enum TechniqueMetrics {
                 if let last = groups.last, last[0].attack.timeUs == p.attack.timeUs { groups[groups.count - 1].append(p) } else { groups.append([p]) }
             }
             for (a, b) in zip(groups, groups.dropFirst()) where a.count == 1 && b.count == 1 {
+                let first = a[0].attack
                 // Only when the score has no rest between the two notes.
-                guard a[0].attack.timeUs + a[0].attack.durationUs >= b[0].attack.timeUs, let off = a[0].offUs else { continue }
+                guard first.timeUs + first.durationUs >= b[0].attack.timeUs, let off = a[0].offUs else { continue }
+                // A repeated key must come up before it can sound again.
+                guard first.midi != b[0].attack.midi else { continue }
+                // Intended releases: staccato, the end of a slur, a breath.
+                guard first.staccato != true, first.slur != .end, first.phraseEnd != true else { continue }
+                // Joined only where asked: inside a slur, or a piece whose stated touch is legato.
+                guard first.slur == .start || first.slur == .inside || intent.touch == .legato else { continue }
                 overlaps.append(Double(off - b[0].on.timeUs) / 1000)
             }
         }
@@ -193,13 +288,13 @@ public enum TechniqueMetrics {
             if let reset = releaseAll.first(where: { $0 > up }) { return .at(reset) }
             return .stillSoundingAtEnd
         }
-        let quarterUs: Int64 = {
-            guard timeline.beatTimesUs.count > 1 else { return 500_000 }
-            return timeline.beatTimesUs[1] - timeline.beatTimesUs[0]
-        }()
+        // How long each written length lasted as played. Rhythm mode follows the timeline (already at the practice tempo);
+        // wait mode follows the learner, so it uses the local tempo around each note, and only when that tempo was steady.
+        let localScale: (Int) -> Double? = report.mode == .rhythm ? { _ in 1 } : waitModeScales(played.map { ($0.attack.timeUs, $0.on.timeUs) }, events: events)
         var heldChecks = 0, heldOK = 0
-        for p in played where p.attack.durationUs >= quarterUs * 9 / 10 {
-            let needed = p.attack.durationUs / 4 * 3
+        for (index, p) in played.enumerated() where p.attack.staccato != true && isLongNote(p.attack, timeline: timeline) {
+            guard let scale = localScale(index) else { continue }
+            let needed = Int64(Double(p.attack.durationUs) * scale) / 4 * 3
             let held: Bool
             switch soundingEnd(onset: p.on.timeUs, keyUp: p.offUs) {
             case .at(let end):
@@ -233,33 +328,95 @@ public enum TechniqueMetrics {
 
     /// Finds when the learner actually played each chord change of the score.
     /// Changes with no correctly played note are skipped: there is nothing to time the pedal against.
+    /// `tasks` runs parallel to `changes`; missing entries mean `.clearAndRepedal`, the usual change on a new harmony.
     public static func pedalChanges(timeline: PassageTimeline, report: AttemptReport, events: [PerformanceEvent],
-                                    changes: [ScorePosition]) -> [PedalChange] {
+                                    changes: [ScorePosition], tasks: [PedalTask] = []) -> [PedalChange] {
         guard !changes.isEmpty else { return [] }
-        let wanted = Set(changes)
+        var taskAt: [ScorePosition: PedalTask] = [:]
+        for (i, c) in changes.enumerated() { taskAt[c] = i < tasks.count ? tasks[i] : .clearAndRepedal }
         let eventBySeq = Dictionary(events.map { ($0.seq, $0) }, uniquingKeysWith: { a, _ in a })
         let attackById = Dictionary(uniqueKeysWithValues: timeline.attacks.map { ($0.id, $0) })
-        var earliest: [String: (Int64, Int)] = [:]   // "occurrence|position" -> (time, measure)
+        var earliest: [String: (Int64, Int, PedalTask)] = [:]   // "occurrence|position" -> (time, measure, task)
         for e in report.evaluations where [.hit, .onTime, .early, .late].contains(e.classification) {
-            guard let id = e.expectedId, let a = attackById[id], wanted.contains(ScorePosition(measureIndex: a.measureIndex, onset: a.onsetInMeasure)),
+            guard let id = e.expectedId, let a = attackById[id],
+                  let task = taskAt[ScorePosition(measureIndex: a.measureIndex, onset: a.onsetInMeasure)],
                   let seq = e.observedSeqs.first, let on = eventBySeq[seq] else { continue }
             let key = "\(a.occurrenceIndex)|\(a.onsetInMeasure)"
             if let current = earliest[key], current.0 <= on.timeUs { continue }
-            earliest[key] = (on.timeUs, a.measureIndex)
+            earliest[key] = (on.timeUs, a.measureIndex, task)
         }
-        return earliest.values.sorted { $0.0 < $1.0 }.map { PedalChange(timeUs: $0.0, measureIndex: $0.1) }
+        return earliest.values.sorted { $0.0 < $1.0 }.map { PedalChange(timeUs: $0.0, measureIndex: $0.1, task: $0.2) }
     }
 
-    /// Checks pedal changes against chord changes, naming the measures that went wrong.
+    /// Pedal down/up moments. When the first pedal message is a lift, the pedal was already down when the
+    /// recording started, so it counts as down from the beginning.
+    static func pedalTransitions(_ events: [PerformanceEvent]) -> [(timeUs: Int64, down: Bool)] {
+        let pedals = events.filter { $0.type == .pedal }.sorted { ($0.timeUs, $0.seq) < ($1.timeUs, $1.seq) }
+        var down = false
+        var out: [(timeUs: Int64, down: Bool)] = []
+        if let first = pedals.first, (first.pedalValue ?? 0) < 64 { down = true; out.append((Int64.min, true)) }
+        for e in pedals {
+            let now = (e.pedalValue ?? 0) >= 64
+            if now != down { out.append((e.timeUs, now)); down = now }
+        }
+        return out
+    }
+
+    /// The lift must come within this window around the new chord.
+    static let liftBeforeUs: Int64 = 150_000, liftAfterUs: Int64 = 300_000
+    /// A re-press this far before the chord catches the old harmony.
+    static let earlyCatchUs: Int64 = 20_000
+
+    /// Checks each marked moment against what the pedal did, naming the measures that went wrong.
+    /// Moments with an unknown task, and moments where the pedal was already up with nothing to change, are not checked.
     public static func pedal(changes: [PedalChange], events: [PerformanceEvent]) -> PedalReport {
-        var report = pedal(changeTimesUs: changes.map { $0.timeUs }, events: events)
-        report.details = []
-        for change in changes {
-            let single = pedal(changeTimesUs: [change.timeUs], events: events)
-            if single.blurredChanges > 0 { report.problemMeasures.append(change.measureIndex); report.details.append("blur:\(change.measureIndex)") }
-            else if single.earlyChanges > 0 { report.problemMeasures.append(change.measureIndex); report.details.append("early:\(change.measureIndex)") }
+        let transitions = pedalTransitions(events)
+        func isDown(at t: Int64) -> Bool { transitions.last(where: { $0.timeUs <= t })?.down ?? false }
+        var report = PedalReport()
+        let ordered = changes.sorted { $0.timeUs < $1.timeUs }
+        for (i, c) in ordered.enumerated() {
+            let t = c.timeUs
+            let next = ordered[(i + 1)...].first { $0.timeUs > t }?.timeUs
+            let lift = transitions.first { !$0.down && $0.timeUs >= t - liftBeforeUs && $0.timeUs <= t + liftAfterUs }
+            let downBefore = isDown(at: t - liftBeforeUs)
+            var problem: String?
+            switch c.task {
+            case .unknown:
+                continue
+            case .clearAndRepedal:
+                guard let lift else {
+                    guard downBefore else { continue }   // already up: nothing to time against
+                    report.blurredChanges += 1; problem = "blur"; break
+                }
+                // A clean change presses again soon after the chord: within 0.8 s, or half way to the next change.
+                let bound = max(250_000, min(800_000, ((next ?? t + 1_600_000) - t) / 2))
+                let press = transitions.first { $0.down && $0.timeUs > lift.timeUs }
+                if let press, press.timeUs < t - earlyCatchUs { report.earlyChanges += 1; problem = "early" }
+                else if let press, press.timeUs <= t + bound { report.cleanChanges += 1 }
+                else if let press, next.map({ press.timeUs < $0 }) ?? true { report.lateRepress += 1; problem = "late" }
+                else { report.noRepress += 1; problem = "norepress" }
+            case .releaseOnly:
+                if lift != nil || !downBefore { report.cleanChanges += 1 } else { report.blurredChanges += 1; problem = "blur" }
+            case .holdThrough:
+                if lift != nil { report.liftedInHold += 1; problem = "lifted" }
+                else if downBefore { report.cleanChanges += 1 }
+                else { continue }   // pedal not in use here: nothing to say
+            }
+            if let problem { report.problemMeasures.append(c.measureIndex); report.details.append("\(problem):\(c.measureIndex)") }
         }
         return report
+    }
+
+    /// The sentence for one kind of pedal problem. Worded as what can be heard, without claiming more than the keys show.
+    public static func pedalAdvice(_ kind: String) -> String {
+        switch kind {
+        case "blur": return "the pedal stayed down through the change, so the two harmonies can run together."
+        case "early": return "the pedal went back down before the new chord sounded, so the old harmony can carry into it."
+        case "late": return "the pedal came back down late, so the new chord was dry for a moment."
+        case "norepress": return "the pedal lifted for the change but did not go back down."
+        case "lifted": return "the pedal lifted where the music asks it to stay down."
+        default: return "the pedal change did not match the music."
+        }
     }
 
     /// True when the attempt contains any pedal movement at all.
@@ -267,31 +424,8 @@ public enum TechniqueMetrics {
         events.contains { $0.type == .pedal && ($0.pedalValue ?? 0) >= 64 }
     }
 
-    /// Checks pedal changes against the moments the harmony changes.
-    /// A clean change lifts the pedal at or just after the new chord and presses it again.
+    /// Checks clear-and-repedal changes at the given times (legacy entry point; see `pedal(changes:events:)`).
     public static func pedal(changeTimesUs: [Int64], events: [PerformanceEvent]) -> PedalReport {
-        var transitions: [(Int64, Bool)] = []
-        var down = false
-        for e in events.sorted(by: { ($0.timeUs, $0.seq) < ($1.timeUs, $1.seq) }) where e.type == .pedal {
-            let now = (e.pedalValue ?? 0) >= 64
-            if now != down { transitions.append((e.timeUs, now)); down = now }
-        }
-        var report = PedalReport(cleanChanges: 0, blurredChanges: 0, earlyChanges: 0, details: [])
-        for (i, t) in changeTimesUs.enumerated() {
-            let lifts = transitions.filter { !$0.1 && $0.0 >= t - 150_000 && $0.0 <= t + 300_000 }
-            guard let lift = lifts.first else {
-                let heldThrough = transitions.last(where: { $0.0 < t - 150_000 })?.1 ?? false
-                if heldThrough { report.blurredChanges += 1; report.details.append("Change \(i + 1): pedal held through, harmonies blur") }
-                continue
-            }
-            let press = transitions.first(where: { $0.1 && $0.0 > lift.0 })
-            if let press, press.0 < t - 20_000 {
-                report.earlyChanges += 1
-                report.details.append("Change \(i + 1): pedal back down before the new chord sounded")
-            } else {
-                report.cleanChanges += 1
-            }
-        }
-        return report
+        pedal(changes: changeTimesUs.enumerated().map { PedalChange(timeUs: $0.element, measureIndex: $0.offset) }, events: events)
     }
 }

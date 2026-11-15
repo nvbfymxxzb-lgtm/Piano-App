@@ -127,6 +127,11 @@ final class MusicXMLParserDelegate: NSObject, XMLParserDelegate {
     var nVoice = "1", nStaff = 1
     var nTieStart = false, nTieStop = false
     var nFinger: Int?
+    var nSlurNumbers: [(String, Bool)] = []   // (number, isStart) in file order
+    var nStaccato = false, nPhraseEnd = false, nSlurStart = false, nSlurStop = false
+    /// Slurs still open on each staff, by slur number.
+    var openSlurs: [Int: Set<String>] = [:]
+    var dynamicMarks = 0
     var barlineLocation = "right"
     var pendingDuration: Int64 = 0
     var metronomeUnit: String?
@@ -167,6 +172,7 @@ final class MusicXMLParserDelegate: NSObject, XMLParserDelegate {
             nRest = false; nChord = false; nGrace = false; nCue = false; nOrnament = false
             nStep = nil; nAlter = 0; nOctave = 4; nDuration = 0; nVoice = "1"; nStaff = 1
             nTieStart = false; nTieStop = false; nFinger = nil
+            nStaccato = false; nPhraseEnd = false; nSlurStart = false; nSlurStop = false; nSlurNumbers = []
         case "rest": if inNote { nRest = true }
         case "chord": if inNote { nChord = true }
         case "grace": if inNote { nGrace = true }
@@ -175,6 +181,19 @@ final class MusicXMLParserDelegate: NSObject, XMLParserDelegate {
             if inNote { if a["type"] == "start" { nTieStart = true } else if a["type"] == "stop" { nTieStop = true } }
         case "ornaments", "tremolo", "arpeggiate", "glissando", "slide":
             if inNote { nOrnament = true }
+        case "staccato", "staccatissimo", "spiccato":
+            if inNote { nStaccato = true }
+        case "breath-mark", "caesura", "fermata":
+            if inNote { nPhraseEnd = true }
+        case "slur":
+            if inNote, let type = a["type"], type == "start" || type == "stop" {
+                nSlurNumbers.append((a["number"] ?? "1", type == "start"))
+                if type == "start" { nSlurStart = true } else { nSlurStop = true }
+            }
+        case "wedge":
+            if a["type"] == "crescendo" || a["type"] == "diminuendo" { dynamicMarks += 1 }
+        case "p", "pp", "ppp", "mp", "mf", "f", "ff", "fff", "sf", "sfz", "fp", "rf", "rfz", "fz":
+            if stack.dropLast().last == "dynamics" { dynamicMarks += 1 }
         case "barline": barlineLocation = a["location"] ?? "right"
         case "repeat":
             if a["direction"] == "forward" { current?.repeatStart = true } else if a["direction"] == "backward" { current?.repeatEnd = true }
@@ -300,9 +319,16 @@ final class MusicXMLParserDelegate: NSObject, XMLParserDelegate {
         if voice > 2 { warn("voices", "A staff has more than two voices. All notes are imported, but the display may be crowded.") }
         let tie: TieRole? = nTieStart && nTieStop ? .continue : (nTieStart ? .start : (nTieStop ? .stop : nil))
         let pitch = SpelledPitch(step: step, alter: nAlter, octave: nOctave)
+        // Slur role: a note that starts a slur (even one that also ends another) leads into the next note joined.
+        var open = openSlurs[nStaff] ?? []
+        let wasInSlur = !open.isEmpty
+        for (number, isStart) in nSlurNumbers { if isStart { open.insert(number) } else { open.remove(number) } }
+        openSlurs[nStaff] = open
+        let slur: SlurRole? = nSlurStart ? .start : (nSlurStop ? (open.isEmpty ? .end : .inside) : (wasInSlur ? .inside : nil))
         notes.append(ScoreNote(id: "m\(m.index).s\(nStaff).v\(voice).e\(eventCount).p\(chordIndex)", measureIndex: m.index, staff: nStaff,
                                voice: voice, pitch: pitch, onset: onset, duration: duration, tie: tie,
-                               hand: nStaff == 1 ? .right : .left, finger: nFinger))
+                               hand: nStaff == 1 ? .right : .left, finger: nFinger,
+                               staccato: nStaccato ? true : nil, slur: slur, phraseEnd: nPhraseEnd ? true : nil))
     }
 
     func finishMeasure() {
@@ -326,7 +352,9 @@ final class MusicXMLParserDelegate: NSObject, XMLParserDelegate {
         if measures.contains(where: { $0.endings.contains(where: { $0 > 2 }) }) {
             warn("endings", "The score has third or later endings. Only first and second endings are followed.")
         }
-        return Score(title: title ?? fallbackTitle, composer: composer ?? "", measures: measures, notes: notes,
-                     warnings: warnings, unscoredMeasures: unscored)
+        var score = Score(title: title ?? fallbackTitle, composer: composer ?? "", measures: measures, notes: notes,
+                          warnings: warnings, unscoredMeasures: unscored)
+        score.dynamicMarkCount = dynamicMarks > 0 ? dynamicMarks : nil
+        return score
     }
 }

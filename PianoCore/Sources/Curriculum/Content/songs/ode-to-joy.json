@@ -9,6 +9,7 @@
   ],
   "reviewState": "draft",
   "rights": "Melody by Beethoven (died 1827), public domain. Arrangement written for this app.",
+  "intent": {"melody": "right", "touch": "legato"},
   "source": {
     "title": "Ode to Joy",
     "composer": "Ludwig van Beethoven, arr.",

@@ -502,7 +502,9 @@ struct ExerciseCard: View {
         let type = exercise.scaleType ?? .major
         let hand = exercise.hand ?? .right
         let score = TheoryScores.scale(tonic: tonic, type: type, hand: hand, octaves: exercise.octaves ?? 1)
-        let entry = SongEntry(id: "scale-\(tonic.ascii)-\(type.rawValue)-\(hand.rawValue)", origin: .bundled, level: 1, score: score)
+        // Scales are legato and meant at one even level, so both are checked.
+        let entry = SongEntry(id: "scale-\(tonic.ascii)-\(type.rawValue)-\(hand.rawValue)", origin: .bundled, level: 1, score: score,
+                              intent: MusicalIntent(melody: MusicalIntent.Melody.none, touch: .legato, dynamics: .even))
         return NavigationStack {
             PracticeView(app: app, song: entry) { report, technique in
                 if report.result == .pass {

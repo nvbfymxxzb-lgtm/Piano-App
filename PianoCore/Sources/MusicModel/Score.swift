@@ -38,12 +38,20 @@ public struct ScoreNote: Codable, Hashable, Identifiable, Sendable {
     public var isGrace: Bool
     public var hand: Hand
     public var finger: Int?
+    /// Marked staccato (or staccatissimo/spiccato): meant to be short. Nil when the score says nothing.
+    public var staccato: Bool?
+    /// Where the note sits in a slur. Nil when no slur touches it.
+    public var slur: SlurRole?
+    /// A breath mark, caesura or fermata: the phrase breathes after this note.
+    public var phraseEnd: Bool?
 
     public init(id: String, measureIndex: Int, staff: Int, voice: Int, pitch: SpelledPitch, onset: Rational,
-                duration: Rational, tie: TieRole? = nil, isGrace: Bool = false, hand: Hand, finger: Int? = nil) {
+                duration: Rational, tie: TieRole? = nil, isGrace: Bool = false, hand: Hand, finger: Int? = nil,
+                staccato: Bool? = nil, slur: SlurRole? = nil, phraseEnd: Bool? = nil) {
         self.id = id; self.measureIndex = measureIndex; self.staff = staff; self.voice = voice
         self.pitch = pitch; self.midi = pitch.midi; self.onset = onset; self.duration = duration
         self.tie = tie; self.isGrace = isGrace; self.hand = hand; self.finger = finger
+        self.staccato = staccato; self.slur = slur; self.phraseEnd = phraseEnd
     }
 
     /// True when the learner must strike this note (not a tie continuation, not a grace note).
@@ -51,6 +59,34 @@ public struct ScoreNote: Codable, Hashable, Identifiable, Sendable {
 
     /// Key used to find the drawn note in the notation view: measure, MIDI pitch, onset.
     public var matchKey: String { "\(measureIndex):\(midi):\(onset.n)/\(onset.d)" }
+}
+
+public enum SlurRole: String, Codable, Hashable, Sendable { case start, inside, end }
+
+/// What the music asks for, where the app cannot tell from the notes alone.
+/// Every field is optional: nil means unknown, and unknown intent is never graded or corrected (review T9).
+public struct MusicalIntent: Codable, Hashable, Sendable {
+    /// Which hand carries the tune. `.none` means there is no single melody line, as in broken-chord pieces.
+    public enum Melody: String, Codable, Hashable, Sendable { case right, left, none }
+    /// `.legato`: notes are joined unless the score marks otherwise. `.mixed`: only slurred notes are joined.
+    public enum Touch: String, Codable, Hashable, Sendable { case legato, mixed }
+    /// `.even`: meant at one level. `.shaped`: loudness changes on purpose (crescendos, accents, dynamics).
+    public enum Dynamics: String, Codable, Hashable, Sendable { case even, shaped }
+
+    public var melody: Melody?
+    public var touch: Touch?
+    public var dynamics: Dynamics?
+
+    public init(melody: Melody? = nil, touch: Touch? = nil, dynamics: Dynamics? = nil) {
+        self.melody = melody; self.touch = touch; self.dynamics = dynamics
+    }
+
+    public static let unknown = MusicalIntent()
+
+    /// Fills unknown fields from another source (for example the score's own marks), keeping known ones.
+    public func merged(with other: MusicalIntent) -> MusicalIntent {
+        MusicalIntent(melody: melody ?? other.melody, touch: touch ?? other.touch, dynamics: dynamics ?? other.dynamics)
+    }
 }
 
 public struct Measure: Codable, Hashable, Sendable {
@@ -98,6 +134,14 @@ public struct Score: Codable, Hashable, Sendable {
     public var warnings: [ScoreWarning]
     /// Measures that hold notation the app does not grade (ornaments, grace notes, unsupported marks).
     public var unscoredMeasures: Set<Int>
+    /// Dynamic marks and hairpins found in the file. Nil for scores without them (and for the app's own songs).
+    public var dynamicMarkCount: Int?
+
+    /// What the score's own marks say about intent: shaped dynamics when it has hairpins or more than one dynamic.
+    /// Touch and melody are never guessed from the notes.
+    public var musicalIntent: MusicalIntent {
+        MusicalIntent(dynamics: (dynamicMarkCount ?? 0) >= 2 ? .shaped : nil)
+    }
 
     public init(title: String, composer: String = "", measures: [Measure], notes: [ScoreNote],
                 warnings: [ScoreWarning] = [], unscoredMeasures: Set<Int> = []) {
@@ -174,6 +218,11 @@ public struct ExpectedAttack: Codable, Hashable, Sendable, Identifiable {
     public var durationUs: Int64       // sounding length including ties
     public var unscored: Bool
     public var finger: Int?
+    /// Written length in whole notes, ties included. Lets "long note" mean a quarter or longer in any meter.
+    public var writtenLength: Rational?
+    public var staccato: Bool?
+    public var slur: SlurRole?
+    public var phraseEnd: Bool?
 }
 
 /// The notes of a passage placed in time at a chosen tempo.
@@ -278,12 +327,16 @@ extension Score {
         var attacks: [ExpectedAttack] = []
         for p in placed where p.note.isAttack {
             var endUs = p.endUs
+            var written = p.note.duration
+            var lastOfChain = p.note
             if p.note.tie == .start {
                 var searching = true
                 while searching {
                     searching = false
                     if let next = placed.first(where: { $0.note.midi == p.note.midi && !$0.note.isAttack && abs($0.timeUs - endUs) <= 1 && $0.timeUs > p.timeUs && $0.endUs > endUs }) {
                         endUs = next.endUs
+                        written += next.note.duration
+                        lastOfChain = next.note
                         searching = next.note.tie == .continue
                     }
                 }
@@ -292,7 +345,10 @@ extension Score {
                 id: "\(p.note.id)@\(p.occ.index)", noteId: p.note.id, matchKey: p.note.matchKey, midi: p.note.midi,
                 hand: p.note.hand, occurrenceIndex: p.occ.index, measureIndex: p.occ.measureIndex,
                 position: p.position, onsetInMeasure: p.note.onset, timeUs: p.timeUs, durationUs: max(endUs - p.timeUs, 1),
-                unscored: unscoredMeasures.contains(p.occ.measureIndex), finger: p.note.finger))
+                unscored: unscoredMeasures.contains(p.occ.measureIndex), finger: p.note.finger,
+                writtenLength: written, staccato: p.note.staccato,
+                // A slur or breath on the tied-to note governs how the whole held note ends.
+                slur: lastOfChain.slur ?? p.note.slur, phraseEnd: lastOfChain.phraseEnd ?? p.note.phraseEnd))
         }
         return PassageTimeline(passage: Passage(firstOccurrence: lo, lastOccurrence: hi), tempoPercent: tempoPercent,
                                attacks: attacks, totalUs: timeCursor.rounded, measureStartsUs: measureStarts,

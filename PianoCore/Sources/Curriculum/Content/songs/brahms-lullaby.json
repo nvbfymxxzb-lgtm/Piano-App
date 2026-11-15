@@ -10,6 +10,7 @@
   ],
   "reviewState": "draft",
   "rights": "Melody by Brahms (died 1897), public domain. Transposed and arranged for this app.",
+  "intent": {"melody": "right", "touch": "legato"},
   "source": {
     "title": "Lullaby (Wiegenlied)",
     "composer": "Johannes Brahms, arr.",

@@ -104,7 +104,7 @@ final class PublicAPITests: XCTestCase {
         _ = HelpLevel.allCases.map { ($0.title, $0.explanation, $0.hintAfterWrongNotes, $0.describesEachSlip) }
         progress.settings.helpLevel = .little
         tolerances.hintAfterWrongNotes = progress.settings.helpLevel.hintAfterWrongNotes
-        _ = TechniqueMetrics.cue(for: technique, melodyInRightHand: true)?.message
+        _ = TechniqueMetrics.cue(for: technique, intent: MusicalIntent(melody: .right), bothHands: true)?.message
         _ = sp2.focusWindow(measureCount: song.score.measures.count)
         _ = (technique.heldFullShare, technique.shortNoteMeasures)
         var mixPlan = MixPlan(segmentCount: 2, rounds: 2, seed: 1)
@@ -144,5 +144,32 @@ final class PublicAPITests: XCTestCase {
         try ProgressStore.save(progress, to: folder.appendingPathComponent("p.json"))
         _ = ProgressStore.load(from: folder.appendingPathComponent("p.json"))
         _ = ScoreImportError.tooLarge.description
+    }
+
+    /// Review T8 and T9 entry points the app calls.
+    func testRoutingIntentPedalAndCalibrationAreUsable() throws {
+        var choice = MIDIRouting.Choice(input: nil, output: nil, needsChoice: false, route: .midi)
+        choice = MIDIRouting.choose(inputs: [MIDIEndpointInfo(id: 1, name: "FRP-1", driver: "com.apple.AppleMIDIBluetoothDriver")],
+                                    outputs: [], savedInput: nil, savedOutput: nil)
+        _ = (choice.input, choice.output, choice.needsChoice, choice.route, choice.isConnected)
+        let pack = ContentPack.loadBundled()
+        let song = try XCTUnwrap(pack.songs.first)
+        let intent: MusicalIntent = song.intent
+        _ = (intent.melody, intent.touch, intent.dynamics, song.pedalTasks, MusicalIntent(melody: MusicalIntent.Melody.none, touch: .legato, dynamics: .even))
+        let timeline = song.score.timeline(passage: song.score.wholePassage)
+        let report = RhythmEvaluator.evaluate(timeline: timeline, hand: .both, events: [])
+        let technique = TechniqueMetrics.measure(timeline: timeline, report: report, events: [], intent: intent)
+        _ = TechniqueMetrics.cue(for: technique, intent: intent, bothHands: true)
+        let changes = TechniqueMetrics.pedalChanges(timeline: timeline, report: report, events: [], changes: song.chordChanges, tasks: song.pedalTasks)
+        let pedal = TechniqueMetrics.pedal(changes: changes, events: [])
+        _ = (pedal.lateRepress, pedal.noRepress, pedal.liftedInHold, TechniqueMetrics.pedalAdvice("blur"))
+        let trial = TapCalibration.trial(clicks: [0, 600_000], taps: [20_000, 620_000])
+        _ = (trial.count, trial.clicks, trial.medianMs, trial.spreadMs, trial.isStable)
+        switch TapCalibration.suggestion(trials: [trial], currentMs: 0) {
+        case .needMoreTrials, .change, .keep: break
+        }
+        let reasons: [TapCalibration.KeepReason] = [.unstable, .notRepeatable, .alreadyClose, .outOfRange]
+        _ = reasons
+        _ = TraceHeader(songId: song.id, passage: timeline.passage, hand: .both, mode: .rhythm, tempoPercent: 100, intent: intent)
     }
 }

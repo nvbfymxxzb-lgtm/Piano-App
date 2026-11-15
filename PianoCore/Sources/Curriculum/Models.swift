@@ -80,6 +80,11 @@ public struct SongFile: Codable, Hashable, Identifiable, Sendable {
     /// Where the harmony changes, as [measure index, onset numerator, onset denominator] (onset in whole notes).
     /// Used to check pedal changes. Nil means the piece has no pedal feedback.
     public var chordChanges: [[Int]]?
+    /// What the pedal should do at each chord change, parallel to `chordChanges`
+    /// ("clearAndRepedal", "releaseOnly", "holdThrough", "unknown"). Nil means clear-and-repedal at every change.
+    public var pedalTasks: [String]?
+    /// Melody hand, touch and dynamics as the arranger intends them. Nil fields are unknown and not graded.
+    public var intent: MusicalIntent?
     public var source: SongSource
 }
 
@@ -102,6 +107,10 @@ public struct SongEntry: Identifiable, Sendable {
     public var steps: [LearningStep]
     /// Where the harmony changes. Empty means no pedal feedback for this piece.
     public var chordChanges: [ScorePosition]
+    /// What the pedal should do at each of `chordChanges` (same length).
+    public var pedalTasks: [PedalTask]
+    /// The song file's stated intent, filled in from the score's own marks where the file says nothing.
+    public var intent: MusicalIntent
     /// Chord names worked out from the notes, in playing order (empty when none could be named).
     public var chordNames: [(position: ScorePosition, chord: ChordSpec)]
     /// Share of measures that must be nameable before chord names are shown for a piece.
@@ -111,7 +120,7 @@ public struct SongEntry: Identifiable, Sendable {
 
     public init(id: String, origin: SongOrigin, level: Int? = nil, about: String = "", skillIds: [String] = [],
                 reviewState: ReviewState = .draft, score: Score, displayXML: String? = nil, phrases: [ClosedRange<Int>]? = nil,
-                chordChanges: [ScorePosition] = []) {
+                chordChanges: [ScorePosition] = [], pedalTasks: [PedalTask] = [], intent: MusicalIntent = .unknown) {
         let report = DifficultyAnalyzer.analyze(score)
         self.id = id; self.origin = origin; self.title = score.title; self.composer = score.composer
         self.level = level ?? report.estimatedLevel
@@ -122,6 +131,8 @@ public struct SongEntry: Identifiable, Sendable {
         self.difficulty = report
         self.steps = LearningPath.generate(score: score, phrases: phrases, troubleSpots: report.hardestWindows)
         self.chordChanges = chordChanges
+        self.pedalTasks = chordChanges.indices.map { $0 < pedalTasks.count ? pedalTasks[$0] : .clearAndRepedal }
+        self.intent = intent.merged(with: score.musicalIntent)
         var found = ChordFinder.labels(for: score)
         // A few scattered names confuse more than they help: show them only when most measures can be named.
         let namedMeasures = Set(found.keys.map { $0.measureIndex }).count

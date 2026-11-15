@@ -248,12 +248,14 @@ final class TechniqueAndCoachTests: XCTestCase {
         events = renumber(events)
         let r = RhythmEvaluator.evaluate(timeline: t, hand: .both, events: events)
         XCTAssertEqual(r.result, .pass)
-        let m = TechniqueMetrics.measure(timeline: t, report: r, events: events)
+        // Legato is judged only where the music asks for it (review T9): this exercise is stated legato.
+        let legato = MusicalIntent(touch: .legato)
+        let m = TechniqueMetrics.measure(timeline: t, report: r, events: events, intent: legato)
         XCTAssertEqual(m.handBalance ?? 0, -30, accuracy: 0.001, "accompaniment louder than the melody")
         XCTAssertEqual(m.legatoShare ?? 0, 0.5, accuracy: 0.05)
         XCTAssertEqual(m.handSyncMs ?? -1, 0, accuracy: 0.001)
         let rightOnly = RhythmEvaluator.evaluate(timeline: t, hand: .right, events: events)
-        XCTAssertEqual(TechniqueMetrics.measure(timeline: t, report: rightOnly, events: events).legatoOverlapMs ?? 0, 30, accuracy: 0.001)
+        XCTAssertEqual(TechniqueMetrics.measure(timeline: t, report: rightOnly, events: events, intent: legato).legatoOverlapMs ?? 0, 30, accuracy: 0.001)
     }
 
     func testPedalTiming() {

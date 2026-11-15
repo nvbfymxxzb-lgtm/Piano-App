@@ -568,12 +568,13 @@ final class PracticeViewModel: ObservableObject {
         guard let (result, t) = pendingResult else { return }
         pendingResult = nil
         phase = .finished
-        let measured = TechniqueMetrics.measure(timeline: t, report: result, events: events)
+        // Advice only where the music's intent is known (review T9): the song's stated melody hand, touch and dynamics.
+        let measured = TechniqueMetrics.measure(timeline: t, report: result, events: events, intent: song.intent)
         technique = result.result.isGraded ? measured : nil
-        cue = result.result == .pass ? TechniqueMetrics.cue(for: measured, melodyInRightHand: hand == .both) : nil
+        cue = result.result == .pass ? TechniqueMetrics.cue(for: measured, intent: song.intent, bothHands: hand == .both) : nil
         if !song.chordChanges.isEmpty && result.result.isGraded {
             if TechniqueMetrics.usedPedal(events) {
-                let changes = TechniqueMetrics.pedalChanges(timeline: t, report: result, events: events, changes: song.chordChanges)
+                let changes = TechniqueMetrics.pedalChanges(timeline: t, report: result, events: events, changes: song.chordChanges, tasks: song.pedalTasks)
                 let checked = TechniqueMetrics.pedal(changes: changes, events: events)
                 pedalReport = checked.checkedChanges > 0 ? checked : nil
             } else {
@@ -591,7 +592,7 @@ final class PracticeViewModel: ObservableObject {
         let trace = PerformanceTrace(header: TraceHeader(songId: song.id, passage: t.passage, hand: hand, mode: mode, tempoPercent: context.tempoPercent,
                                                          inputName: app.midi.sourceNames.first ?? "", tolerances: gradingTolerances,
                                                          helpLevel: app.progress.settings.helpLevel.rawValue, score: song.score,
-                                                         originalReport: result, source: app.inputSource),
+                                                         originalReport: result, source: app.inputSource, intent: song.intent),
                                      events: events)
         if let onExerciseFinished {
             onExerciseFinished(result, measured)

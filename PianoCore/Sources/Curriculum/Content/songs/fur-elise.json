@@ -10,6 +10,7 @@
   ],
   "reviewState": "draft",
   "rights": "Composition by Beethoven (died 1827), public domain. Opening theme written out from memory for this app: check it against a printed edition.",
+  "intent": {"melody": "right"},
   "source": {
     "title": "Für Elise (theme)",
     "composer": "Ludwig van Beethoven",
