@@ -104,7 +104,7 @@ jobs:
           play 18-play-pedal-held p0.both.80 rhythm-pedal-held 26
           play 19-play-late-disconnect p0.both.80 rhythm-late-disconnect 24
           # Correction brief: the real screens, driven by the simulated piano.
-          play 29-free-practice-pass whole.100 free-practice-pass 14
+          play 29-free-practice-pass whole.100 free-practice-pass 24
           play 30-stop-in-tail p0.both.wait stop-in-tail 14
           tap() {
             name=$1; script=$2

@@ -13,6 +13,8 @@ final class PracticeViewModel: ObservableObject {
     /// When set, the screen is an exercise from a lesson and finishing reports back instead of saving song progress.
     /// The spec is what was actually played, frozen at Start, so the caller can check it against its task (review R1).
     var onExerciseFinished: ((AttemptReport, TechniqueReport?, AttemptSpec) -> Void)?
+    /// Called after an ordinary attempt is saved, with exactly that attempt's result and spec (review R7).
+    var onAttemptCompleted: ((AttemptReport, AttemptSpec) -> Void)?
     /// A plan's check (review T12): the least help whatever the setting, so the run counts as unassisted.
     var unassisted = false
     private var helpLevel: HelpLevel { unassisted ? .little : app.progress.settings.helpLevel }
@@ -690,6 +692,7 @@ final class PracticeViewModel: ObservableObject {
             onExerciseFinished(result, measured, spec)
         } else {
             // A mix step is completed by its whole run of phrases, not by one clean phrase. Free practice earns no step.
+            defer { onAttemptCompleted?(result, spec) }
             reviewNote = app.recordAttempt(song: song, step: credited && step?.kind != .mix ? step : nil, report: result, context: context,
                                            technique: measured, seconds: Date().timeIntervalSince(attemptBegan), trace: trace)
             if let script = LaunchScreen.autoPlay {

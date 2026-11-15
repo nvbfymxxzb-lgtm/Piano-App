@@ -11,8 +11,8 @@ struct SessionPlanView: View {
     @State private var plan: SessionPlan?
     @State private var done: Set<String> = []
     @State private var playing: SessionPlan.Item?
-    @State private var attemptsBefore = 0
-    @State private var started: SessionPlan.Item?
+    /// What each item's own runs produced (review R7): never read from the song's last run.
+    @State private var outcomes: [String: SessionPlan.Item.Outcome] = [:]
     @State private var checkPassed: Bool?
     @State private var finished: SessionRecord?
 
@@ -47,10 +47,12 @@ struct SessionPlanView: View {
             }
             .onAppear { if plan == nil { rebuild() } }
             .onChange(of: goalId) { _, _ in done = []; checkPassed = nil; rebuild() }
-            .sheet(item: $playing, onDismiss: afterRun) { item in
+            .sheet(item: $playing) { item in
                 if let id = item.songId, let song = app.song(id) {
                     NavigationStack {
-                        PracticeView(app: app, song: song, step: item.step, unassisted: item.unassisted)
+                        PracticeView(app: app, song: song, step: item.step, unassisted: item.unassisted) { report, spec in
+                            record(item, item.outcome(of: report, playing: spec))
+                        }
                             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Back to the plan") { playing = nil } } }
                     }
                 }
@@ -83,8 +85,8 @@ struct SessionPlanView: View {
                         Text(item.title).font(.headline)
                         if let step = item.step { Text(step.title).font(.subheadline) }
                         Text(item.detail).font(.subheadline).foregroundStyle(.secondary)
-                        if item.kind == .check, let checkPassed {
-                            Text(checkPassed ? "Check passed." : "Not this time: that is useful to know.").font(.subheadline.weight(.medium))
+                        if let outcome = outcomes[item.id] {
+                            Text(SessionPlanView.outcomeText(outcome, check: item.kind == .check)).font(.subheadline.weight(.medium))
                         }
                     }
                     Spacer()
@@ -111,20 +113,26 @@ struct SessionPlanView: View {
     }
 
     private func start(_ item: SessionPlan.Item) {
-        guard let id = item.songId else { return }
-        attemptsBefore = app.songProgress(id).attempts
-        started = item
+        guard item.songId != nil else { return }
         playing = item
     }
 
-    /// An item counts as done once it was actually played (an attempt was recorded while it was open).
-    private func afterRun() {
-        guard let item = started, let id = item.songId else { return }
-        started = nil
-        let p = app.songProgress(id)
-        guard p.attempts > attemptsBefore else { return }
+    /// Records one run of an item. Interrupted, ungraded and changed-task runs do not mark it done or set the check.
+    private func record(_ item: SessionPlan.Item, _ outcome: SessionPlan.Item.Outcome) {
+        // A graded result is kept over a later ungraded or changed one, so the item shows what was achieved.
+        if outcome == .passed || outcome == .notYet || outcomes[item.id] == nil { outcomes[item.id] = outcome }
+        guard outcome == .passed || outcome == .notYet else { return }
         done.insert(item.id)
-        if item.kind == .check { checkPassed = p.recentRuns.last?.passed }
+        if item.kind == .check { checkPassed = outcome == .passed }
+    }
+
+    static func outcomeText(_ outcome: SessionPlan.Item.Outcome, check: Bool) -> String {
+        switch outcome {
+        case .passed: return check ? "Check passed." : "Passed."
+        case .notYet: return check ? "Not this time: that is useful to know." : "Not yet."
+        case .notGraded: return "That run was not graded (the piano disconnected, or the passage cannot be checked). Try again."
+        case .differentTask: return "That run was a different passage, hand or speed, so it does not count for this item."
+        }
     }
 
     private func reflect(_ r: SessionReflection) {

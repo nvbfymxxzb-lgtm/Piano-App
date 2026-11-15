@@ -38,6 +38,17 @@ public enum RhythmOnly {
         RhythmEvaluator.evaluate(timeline: self.timeline(timeline, hand: hand), hand: .right, events: taps(events), tolerances: tolerances)
     }
 
+    /// The result line (review R9): "every tap in time" only when every tap was on time and none was missed or extra.
+    /// Pitch-error-free alone ignores timing, so it never earns this line.
+    public static func headline(_ r: AttemptReport) -> String {
+        switch r.result {
+        case .interrupted: return "Stopped: the piano disconnected."
+        case .inconclusive: return "This passage could not be checked."
+        case .fail: return "Not yet: try it again."
+        case .pass: return r.isErrorFree && r.allOnTime ? "Every tap in time." : "Passed, with some taps early, late or missing."
+        }
+    }
+
     /// One thing to say about one tap or missing tap, in the learner's terms.
     public struct Remark: Hashable, Sendable {
         public enum Kind: String, Hashable, Sendable { case early, late, missed, extra }

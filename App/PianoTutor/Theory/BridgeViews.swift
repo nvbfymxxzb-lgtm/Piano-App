@@ -156,12 +156,8 @@ struct RhythmTapView: View {
         .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
     }
 
-    /// Review R9: "every tap in time" only when every tap was on time and none was missed or extra.
-    static func headline(_ r: AttemptReport) -> String {
-        guard r.result == .pass else { return "Not yet: try it again." }
-        if r.isErrorFree && r.allOnTime { return "Every tap in time." }
-        return "Passed, with some taps early, late or missing."
-    }
+    /// Review R9: the wording comes from the core rule, so it is tested.
+    static func headline(_ r: AttemptReport) -> String { RhythmOnly.headline(r) }
 
     /// The passage drawn for the chosen hand only.
     private var excerpt: Score {

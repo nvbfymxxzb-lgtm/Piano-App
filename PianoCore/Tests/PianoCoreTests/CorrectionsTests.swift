@@ -353,3 +353,138 @@ final class R3RhythmOnlyDisconnectTests: XCTestCase {
         XCTAssertEqual(s.finish().result, .pass)
     }
 }
+
+func plainReport(_ result: AttemptResult, mode: PracticeMode = .rhythm, extra: Int = 0, onTime: Int = 10, assisted: Bool = false) -> AttemptReport {
+    AttemptReport(mode: mode, evaluations: [], scoredCount: 10, matchedCount: 10, missedCount: 0, extraCount: extra, wrongCount: 0,
+                  onTimeCount: onTime, excludedCount: 0, assisted: assisted, result: result, troubleMeasures: [], meanOnsetErrorUs: nil)
+}
+
+/// Correction brief R7: a plan item takes its result from the exact run launched for it.
+final class R7PlanCheckOutcomeTests: XCTestCase {
+    let pack = ContentPack.loadBundled()
+
+    func checkItem() throws -> SessionPlan.Item {
+        let goal = try XCTUnwrap(pack.songs.first { $0.id == "ode-to-joy" })
+        return try XCTUnwrap(SessionPlan.make(length: .ten, goal: goal, songs: pack.songs, progress: AppProgress()).items.first { $0.kind == .check })
+    }
+
+    func spec(for item: SessionPlan.Item) -> AttemptSpec {
+        let s = item.step!
+        return AttemptSpec(songId: item.songId!, firstMeasure: s.firstMeasure, lastMeasure: s.lastMeasure, hand: s.hand, mode: s.mode,
+                           tempoPercent: s.tempoPercent, helpLevel: "little")
+    }
+
+    func testDisconnectedOrInconclusiveChecksAreNotGradedWhateverCameBefore() throws {
+        let item = try checkItem()
+        // Previous pass, previous fail or no history: the song-wide last run is never consulted.
+        for _ in ["previous pass", "previous fail", "no history"] {
+            XCTAssertEqual(item.outcome(of: plainReport(.interrupted), playing: spec(for: item)), .notGraded)
+            XCTAssertEqual(item.outcome(of: plainReport(.inconclusive), playing: spec(for: item)), .notGraded)
+        }
+        XCTAssertEqual(item.outcome(of: plainReport(.pass), playing: spec(for: item)), .passed)
+        XCTAssertEqual(item.outcome(of: plainReport(.fail), playing: spec(for: item)), .notYet)
+    }
+
+    func testAChangedPassageDoesNotCount() throws {
+        let item = try checkItem()
+        var changed = spec(for: item); changed.lastMeasure = changed.firstMeasure
+        XCTAssertEqual(item.outcome(of: plainReport(.pass), playing: changed), .differentTask)
+    }
+}
+
+/// Correction brief R8: retention needs the same or a faster speed and no visible help.
+final class R8StrictRetentionTests: XCTestCase {
+    let start = Date(timeIntervalSince1970: 1_800_000_000)
+    func ctx(tempo: Int, names: Bool = false) -> RunContext {
+        RunContext(firstMeasure: 0, lastMeasure: 3, hand: .both, mode: .rhythm, tempoPercent: tempo, helpLevel: "little", noteNamesShown: names)
+    }
+
+    func testSlowerNextDayIsNotRetention() {
+        var p = SongProgress(songId: "x")
+        p.record(plainReport(.pass), context: ctx(tempo: 100), now: start)
+        p.record(plainReport(.pass), context: ctx(tempo: 40), now: start.addingTimeInterval(86_400))
+        XCTAssertEqual(p.recentRuns.last?.phase, .acquisition)
+    }
+
+    func testNoteNamesShownIsNotUnassistedRetention() {
+        var p = SongProgress(songId: "x")
+        p.record(plainReport(.pass), context: ctx(tempo: 100, names: true), now: start)
+        p.record(plainReport(.pass), context: ctx(tempo: 100, names: true), now: start.addingTimeInterval(86_400))
+        XCTAssertEqual(p.recentRuns.last?.phase, .acquisition)
+    }
+
+    func testSameOrFasterWithoutHelpOnALaterDayIsRetention() {
+        for tempo in [100, 110] {
+            var p = SongProgress(songId: "x")
+            p.record(plainReport(.pass), context: ctx(tempo: 100), now: start)
+            p.record(plainReport(.pass), context: ctx(tempo: tempo), now: start.addingTimeInterval(86_400))
+            XCTAssertEqual(p.recentRuns.last?.phase, .retention, "\(tempo)%")
+        }
+    }
+}
+
+/// Correction brief R9: "clean" and "every tap in time" mean what they say.
+final class R9HonestWordingTests: XCTestCase {
+    func testTwoPassesWithAnExtraNoteAreNotTwoCleanRuns() throws {
+        var coach = Coach()
+        let s = try tiny("C4:q D4 E4 F4")
+        let slip = plainReport(.pass, extra: 1)
+        XCTAssertFalse(slip.isErrorFree)
+        _ = coach.record(slip, score: s, firstMeasure: 0, lastMeasure: 0, hand: .both, tempoPercent: 80)
+        let advice = coach.record(slip, score: s, firstMeasure: 0, lastMeasure: 0, hand: .both, tempoPercent: 80)
+        XCTAssertFalse(advice.message.lowercased().contains("clean"), advice.message)
+        XCTAssertNotEqual(advice.action, .speedUp)
+        // Two passes with no mistakes do earn the speed-up.
+        var clean = Coach()
+        _ = clean.record(plainReport(.pass), score: s, firstMeasure: 0, lastMeasure: 0, hand: .both, tempoPercent: 80)
+        XCTAssertEqual(clean.record(plainReport(.pass), score: s, firstMeasure: 0, lastMeasure: 0, hand: .both, tempoPercent: 80).action, .speedUp)
+    }
+
+    func testEightOfTenOnTimeIsNotEveryTapInTime() throws {
+        let score = try tiny("C4:q D4 E4 F4 | G4 A4 B4 C5 | D5:h E5")
+        let timeline = score.timeline(passage: score.wholePassage)
+        var es = play(timeline, hand: .right)
+        var shifted = 0
+        for i in es.indices where es[i].type == .noteOn && shifted < 2 { es[i].timeUs += 150_000; shifted += 1 }
+        let r = RhythmOnly.evaluate(timeline: timeline, hand: .right, events: renumber(es))
+        XCTAssertEqual(r.result, .pass)
+        XCTAssertTrue(r.isErrorFree, "pitch-error-free on purpose: timing is separate")
+        XCTAssertNotEqual(RhythmOnly.headline(r), "Every tap in time.")
+        XCTAssertEqual(RhythmOnly.headline(plainReport(.pass)), "Every tap in time.")
+    }
+}
+
+/// Correction brief R10: a first plan starts at the first playable step, not the whole piece at full speed.
+final class R10FirstPlanSliceTests: XCTestCase {
+    let pack = ContentPack.loadBundled()
+
+    func focus(_ song: SongEntry, _ progress: AppProgress = AppProgress()) -> LearningStep? {
+        SessionPlan.make(length: .five, goal: song, songs: pack.songs, progress: progress).items.first { $0.kind == .focus }?.step
+    }
+
+    func testNewTwoHandSongStartsWithItsFirstPhrase() throws {
+        for id in ["ode-to-joy", "amazing-grace", "when-the-saints"] {   // two hands; the last two start with a pickup
+            let song = try XCTUnwrap(pack.songs.first { $0.id == id })
+            let step = try XCTUnwrap(focus(song))
+            XCTAssertNotEqual(step.kind, .wholeFull, id)
+            XCTAssertEqual(step.id, song.steps.first { $0.kind != .listen }?.id, id)
+            XCTAssertNotEqual(step.hand, .both, "\(id): first one hand")
+        }
+    }
+
+    func testOneHandSongStartsWithItsFirstPlayableStep() throws {
+        let s = try tiny("C4:q D4 E4 F4 | G4 A4 B4 C5 | C5 B4 A4 G4 | F4 E4 D4 C4")
+        let song = SongEntry(id: "one-hand", origin: .bundled, level: 1, score: s)
+        let step = try XCTUnwrap(focus(song))
+        XCTAssertNotEqual(step.kind, .wholeFull)
+        XCTAssertNotEqual(step.kind, .listen)
+    }
+
+    func testALearnedSongStillGetsTheWholePieceCheck() throws {
+        let song = try XCTUnwrap(pack.songs.first { $0.id == "ode-to-joy" })
+        var p = SongProgress(songId: song.id)
+        p.completedSteps = Set(song.steps.map { $0.id })
+        var progress = AppProgress(); progress.songs[song.id] = p
+        XCTAssertEqual(focus(song, progress)?.kind, .wholeFull)
+    }
+}

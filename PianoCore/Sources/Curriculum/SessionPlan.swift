@@ -72,10 +72,32 @@ public struct SessionPlan: Hashable, Sendable {
                                 title: "Measures \(a)–\(b)", detail: "The spot that has caught you most lately. Slowly, until it is easy, then a little faster.",
                                 firstMeasure: window.lowerBound, lastMeasure: window.upperBound, hand: .both, mode: .rhythm, tempoPercent: 70)
         }
-        if let next = progress.nextStep(in: song.steps), next.kind != .listen { return next }
+        // Review R10: the first playable step not yet done (listening is not a focus loop). Only a piece whose steps
+        // are all done falls back to the whole piece at full speed.
+        if let next = song.steps.first(where: { $0.kind != .listen && !progress.completedSteps.contains($0.id) }) { return next }
         return song.steps.first { $0.kind == .wholeFull } ?? song.steps.last ?? LearningStep(
             id: "plan-whole", kind: .wholeSlow, title: "The whole piece", detail: "Slowly, from the start.", firstMeasure: 0,
             lastMeasure: max(0, song.score.measures.count - 1), hand: .both, mode: .wait, tempoPercent: 100)
+    }
+}
+
+extension SessionPlan.Item {
+    /// What this item asks to be played. Nil for the reflection.
+    public var assignment: TaskAssignment? {
+        guard let songId, let step else { return nil }
+        return TaskAssignment(songId: songId, step: step)
+    }
+
+    /// Review R7: an item's result comes from the exact run launched for it, never from a song's last run.
+    public enum Outcome: String, Hashable, Sendable { case passed, notYet, notGraded, differentTask }
+
+    public func outcome(of report: AttemptReport, playing spec: AttemptSpec) -> Outcome {
+        guard assignment?.isSatisfied(by: spec) == true else { return .differentTask }
+        switch report.result {
+        case .pass: return .passed
+        case .fail: return .notYet
+        case .interrupted, .inconclusive: return .notGraded
+        }
     }
 }
 

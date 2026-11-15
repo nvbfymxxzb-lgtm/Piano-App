@@ -121,9 +121,11 @@ public struct Suggestion: Codable, Hashable, Sendable {
 public struct Coach: Codable, Hashable, Sendable {
     public private(set) var consecutivePasses = 0
     public private(set) var consecutiveFails = 0
+    /// Passes in a row with no mistakes and no hints (review R9: "clean" means this, not just "passed").
+    public private(set) var consecutiveCleanPasses = 0
     public init() {}
 
-    public mutating func reset() { consecutivePasses = 0; consecutiveFails = 0 }
+    public mutating func reset() { consecutivePasses = 0; consecutiveFails = 0; consecutiveCleanPasses = 0 }
 
     public mutating func record(_ report: AttemptReport, score: Score, firstMeasure: Int, lastMeasure: Int,
                                 hand: HandSelection, tempoPercent: Int) -> Suggestion {
@@ -134,9 +136,13 @@ public struct Coach: Codable, Hashable, Sendable {
             return Suggestion(action: .repeatSame, message: "Too little of this passage can be graded (it has notation the app does not check), so this run does not count either way.")
         case .pass:
             consecutivePasses += 1; consecutiveFails = 0
-            if report.mode == .rhythm && tempoPercent < 100 && consecutivePasses >= 2 && !report.assisted {
+            consecutiveCleanPasses = report.isErrorFree ? consecutiveCleanPasses + 1 : 0
+            if report.mode == .rhythm && tempoPercent < 100 && consecutiveCleanPasses >= 2 {
                 let next = min(100, tempoPercent + 5)
-                return Suggestion(action: .speedUp, message: "Two clean runs in a row. Try it a little faster, at \(next)%.", tempoPercent: next)
+                return Suggestion(action: .speedUp, message: "Two runs in a row with no mistakes. Try it a little faster, at \(next)%.", tempoPercent: next)
+            }
+            if report.mode == .rhythm && tempoPercent < 100 && consecutivePasses >= 2 {
+                return Suggestion(action: .repeatSame, message: "Passed twice, with slips. Once more at this speed, aiming for no mistakes, before going faster.")
             }
             if consecutivePasses >= 2 || report.mode == .wait {
                 return Suggestion(action: .nextStep, message: report.assisted ? "You got there with hints. Try once more without them, or move on." : "That was secure. Move on to the next step.")
@@ -145,7 +151,7 @@ public struct Coach: Codable, Hashable, Sendable {
                               ? "No mistakes. Play it once more to make sure it was not luck."
                               : "Passed, with \(report.mistakeCount) slip\(report.mistakeCount == 1 ? "" : "s"). Once more, aiming for no mistakes.")
         case .fail:
-            consecutiveFails += 1; consecutivePasses = 0
+            consecutiveFails += 1; consecutivePasses = 0; consecutiveCleanPasses = 0
             let name: (Int) -> String = { score.measures.indices.contains($0) ? score.measures[$0].number : "\($0 + 1)" }
             if consecutiveFails >= 3 {
                 consecutiveFails = 0
@@ -232,10 +238,12 @@ public struct RunRecord: Codable, Hashable, Sendable {
 public enum PracticePhase: String, Codable, Hashable, Sendable {
     case acquisition, retention
 
-    /// Retention: unassisted, and the last run in the same comparable context was on an earlier calendar day.
+    /// Retention (review R8): no hint triggered and no note names on screen, the same passage, hand and mode as an
+    /// earlier run on an earlier calendar day, and at that run's speed or faster. A slower or helped check is practice.
     public static func classify(assisted: Bool, context: RunContext?, previous: [RunRecord], now: Date) -> PracticePhase {
-        guard !assisted, let context else { return .acquisition }
-        guard let last = previous.last(where: { $0.context.map { $0.isComparable(to: context) } ?? false }) else { return .acquisition }
+        guard !assisted, let context, !context.noteNamesShown else { return .acquisition }
+        guard let last = previous.last(where: { $0.context.map { $0.isComparable(to: context) } ?? false }),
+              let before = last.context, context.tempoPercent >= before.tempoPercent else { return .acquisition }
         let cal = Calendar(identifier: .gregorian)
         return cal.startOfDay(for: last.date) < cal.startOfDay(for: now) ? .retention : .acquisition
     }
