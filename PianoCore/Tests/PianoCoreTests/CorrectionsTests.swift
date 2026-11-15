@@ -488,3 +488,90 @@ final class R10FirstPlanSliceTests: XCTestCase {
         XCTAssertEqual(focus(song, progress)?.kind, .wholeFull)
     }
 }
+
+/// Correction brief R11: release-only means lift and stay up.
+final class R11ReleaseOnlyTests: XCTestCase {
+    func ped(_ t: Int64, _ v: Int) -> PerformanceEvent { PerformanceEvent(seq: 0, type: .pedal, pedalValue: v, timeUs: t) }
+    let mark: Int64 = 1_000_000
+
+    func check(_ events: [PerformanceEvent], task: PedalTask = .releaseOnly, next: Int64? = nil, end: Int64? = 3_000_000) -> PedalReport {
+        var changes = [PedalChange(timeUs: mark, measureIndex: 1, task: task)]
+        if let next { changes.append(PedalChange(timeUs: next, measureIndex: 2, task: .unknown)) }
+        return TechniqueMetrics.pedal(changes: changes, events: renumber(events), passageEndUs: end)
+    }
+
+    func testLiftAndRemainUpIsClean() {
+        XCTAssertEqual(check([ped(0, 127), ped(1_000_000, 0), ped(3_000_000, 0)]).cleanChanges, 1)
+    }
+
+    func testImmediateRepressIsNotCleanForReleaseOnlyButIsForClearAndRepedal() {
+        let events = [ped(0, 127), ped(1_000_000, 0), ped(1_010_000, 127), ped(3_000_000, 0)]
+        let release = check(events)
+        XCTAssertEqual(release.cleanChanges, 0)
+        XCTAssertEqual(release.repedalInRelease, 1)
+        XCTAssertEqual(release.details, ["repedal:1"])
+        XCTAssertEqual(check(events, task: .clearAndRepedal).cleanChanges, 1)
+    }
+
+    func testRepressAtTheNextPedalMarkIsAllowed() {
+        let r = check([ped(0, 127), ped(1_000_000, 0), ped(2_000_000, 127), ped(3_000_000, 0)], next: 2_000_000)
+        XCTAssertEqual(r.cleanChanges, 1)
+    }
+
+    func testAShortRecordingIsUnknown() {
+        XCTAssertEqual(check([ped(0, 127), ped(1_000_000, 0)]).checkedChanges, 0)
+        XCTAssertEqual(check([ped(0, 127), ped(1_000_000, 0)], end: nil).checkedChanges, 0)
+    }
+}
+
+/// Correction brief R12: a note ends at the earliest terminating event.
+final class R12EarliestEndTests: XCTestCase {
+    /// Four quarter notes at 120 bpm (0.5 s each); a run graded in time.
+    func measure(_ build: (ExpectedAttack) -> [PerformanceEvent], extra: [PerformanceEvent] = []) throws -> TechniqueReport {
+        let s = try tiny("C4:q D4 E4 F4")
+        let t = s.timeline(passage: s.wholePassage)
+        let es = renumber(t.attacks(for: .right).flatMap(build) + extra)
+        let r = RhythmEvaluator.evaluate(timeline: t, hand: .right, events: es)
+        return TechniqueMetrics.measure(timeline: t, report: r, events: es)
+    }
+    func on(_ a: ExpectedAttack, channel: Int? = nil) -> PerformanceEvent {
+        PerformanceEvent(seq: 0, type: .noteOn, pitch: a.midi, velocity: 70, channel: channel, timeUs: a.timeUs)
+    }
+    func off(_ a: ExpectedAttack, after: Int64, channel: Int? = nil) -> PerformanceEvent {
+        PerformanceEvent(seq: 0, type: .noteOff, pitch: a.midi, velocity: 0, channel: channel, timeUs: a.timeUs + after)
+    }
+    func reset(_ t: Int64, channel: Int? = nil) -> PerformanceEvent { PerformanceEvent(seq: 0, type: .allNotesOff, channel: channel, timeUs: t) }
+
+    func testAnEarlierResetWinsOverALaterKeyUp() throws {
+        // Pedal up; note-on at 0, all-notes-off at 50 ms, key-up at 450 ms: each sounded 50 ms, so none was held.
+        let m = try measure { a in [self.on(a), self.reset(a.timeUs + 50_000), self.off(a, after: 450_000)] }
+        XCTAssertEqual(m.heldFullShare, 0)
+    }
+
+    func testResetWithNoLaterKeyUp() throws {
+        XCTAssertEqual(try measure { a in [self.on(a), self.reset(a.timeUs + 50_000)] }.heldFullShare, 0)
+    }
+
+    func testResetWhilePedalHeldSustainsUntilThePedalLifts() throws {
+        let pedal = [PerformanceEvent(seq: 0, type: .pedal, pedalValue: 127, timeUs: -100_000), PerformanceEvent(seq: 0, type: .pedal, pedalValue: 0, timeUs: 2_500_000)]
+        let m = try measure({ a in [self.on(a), self.reset(a.timeUs + 50_000)] }, extra: pedal)
+        XCTAssertEqual(m.heldFullShare, 1, "all-notes-off honours the sustain pedal")
+    }
+
+    func testADisconnectEndsWhatWasObserved() throws {
+        // Keys never released; the piano drops out 100 ms after the last note. The first three were observed long
+        // enough to count as held; the last one's length is unknown and is left out, not counted as held.
+        let late = try measure({ a in [self.on(a)] }, extra: [PerformanceEvent(seq: 0, type: .disconnect, timeUs: 1_600_000)])
+        XCTAssertEqual(late.heldFullShare, 1)
+        // Dropping out 200 ms in: nothing was observed long enough to judge, so no figure at all.
+        let early = try measure({ a in [self.on(a)] }, extra: [PerformanceEvent(seq: 0, type: .disconnect, timeUs: 200_000)])
+        XCTAssertNil(early.heldFullShare)
+    }
+
+    func testResetsOnAnotherChannelDoNotEndTheNote() throws {
+        let m = try measure { a in [self.on(a, channel: 0), self.reset(a.timeUs + 50_000, channel: 5), self.off(a, after: 450_000, channel: 0)] }
+        XCTAssertEqual(m.heldFullShare, 1)
+        let same = try measure { a in [self.on(a, channel: 0), self.reset(a.timeUs + 50_000, channel: 0), self.off(a, after: 450_000, channel: 0)] }
+        XCTAssertEqual(same.heldFullShare, 0)
+    }
+}

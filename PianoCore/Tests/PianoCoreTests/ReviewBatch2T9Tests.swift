@@ -260,7 +260,10 @@ final class T9ConservativeMetricsTests: XCTestCase {
     }
 
     func testReleaseOnlyAndCadenceReleaseNeedNoRepress() {
-        XCTAssertEqual(pedalResult([ped(0, 127), ped(1_050_000, 0)], task: .releaseOnly).cleanChanges, 1)
+        // Lift and stay up until the passage ends (review R11 needs the span observed).
+        let stayedUp = TechniqueMetrics.pedal(changes: [PedalChange(timeUs: change, measureIndex: 1, task: .releaseOnly)],
+                                              events: renumber([ped(0, 127), ped(1_050_000, 0), ped(2_000_000, 0)]), passageEndUs: 2_000_000)
+        XCTAssertEqual(stayedUp.cleanChanges, 1)
         XCTAssertEqual(pedalResult([ped(0, 127)], task: .releaseOnly).blurredChanges, 1)
     }
 

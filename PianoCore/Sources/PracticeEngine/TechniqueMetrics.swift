@@ -52,6 +52,8 @@ public struct PedalReport: Codable, Hashable, Sendable {
     public var noRepress: Int = 0
     /// Lifted where the music asks the pedal to stay down.
     public var liftedInHold: Int = 0
+    /// Pressed again inside a release-only span, before the next pedal mark (review R11).
+    public var repedalInRelease: Int = 0
     /// One code per problem, "kind:measureIndex" (kinds: blur, early, late, norepress, lifted), in playing order.
     public var details: [String]
     /// Measures where a change had a problem, in playing order.
@@ -61,7 +63,7 @@ public struct PedalReport: Codable, Hashable, Sendable {
         self.cleanChanges = cleanChanges; self.blurredChanges = blurredChanges; self.earlyChanges = earlyChanges; self.details = details
     }
 
-    public var checkedChanges: Int { cleanChanges + blurredChanges + earlyChanges + lateRepress + noRepress + liftedInHold }
+    public var checkedChanges: Int { cleanChanges + blurredChanges + earlyChanges + lateRepress + noRepress + liftedInHold + repedalInRelease }
 }
 
 /// What the pedal should do at a marked moment (review T9). Unknown moments are not checked.
@@ -191,10 +193,12 @@ public enum TechniqueMetrics {
         let attackById = Dictionary(uniqueKeysWithValues: timeline.attacks.map { ($0.id, $0) })
         let eventBySeq = Dictionary(events.map { ($0.seq, $0) }, uniquingKeysWith: { a, _ in a })
         struct Played { var attack: ExpectedAttack; var on: PerformanceEvent; var offUs: Int64? }
+        /// Channels match when both are known and equal, or either is unknown (review R12).
+        func sameChannel(_ a: Int?, _ b: Int?) -> Bool { a == nil || b == nil || a == b }
         var played: [Played] = []
         for e in report.evaluations where [.hit, .onTime, .early, .late].contains(e.classification) {
             guard let id = e.expectedId, let a = attackById[id], let seq = e.observedSeqs.first, let on = eventBySeq[seq] else { continue }
-            let off = events.first(where: { $0.type == .noteOff && $0.pitch == a.midi && ($0.timeUs, $0.seq) > (on.timeUs, on.seq) })
+            let off = events.first(where: { $0.type == .noteOff && $0.pitch == a.midi && sameChannel($0.channel, on.channel) && ($0.timeUs, $0.seq) > (on.timeUs, on.seq) })
             played.append(Played(attack: a, on: on, offUs: off?.timeUs))
         }
         played.sort { ($0.attack.timeUs, $0.attack.midi) < ($1.attack.timeUs, $1.attack.midi) }
@@ -274,19 +278,23 @@ public enum TechniqueMetrics {
         }()
         // The recording's last moment. Nothing after it was observed, so nothing after it is assumed.
         let observationEnd = events.map { $0.timeUs }.max() ?? 0
-        let releaseAll = events.filter { $0.type == .allNotesOff || $0.type == .disconnect }.map { $0.timeUs }.sorted()
+        let resets = events.filter { $0.type == .allNotesOff }.sorted { $0.timeUs < $1.timeUs }
+        let disconnects = events.filter { $0.type == .disconnect }.map { $0.timeUs }.sorted()
 
-        /// When did the note stop sounding? Nil when it was still sounding (key or pedal) when the recording ended:
-        /// the length is then known only to be at least `observationEnd - onset`.
-        enum SoundingEnd { case at(Int64); case stillSoundingAtEnd }
-        func soundingEnd(onset: Int64, keyUp: Int64?) -> SoundingEnd {
-            let releaseByReset = releaseAll.first { $0 > onset }
-            guard let up = keyUp ?? releaseByReset else { return .stillSoundingAtEnd }
+        /// When did the note stop sounding (review R12)? The key lets go at the earliest of its key-up and an
+        /// all-notes-off on its channel; a later key-up never extends it. If the sustain pedal is down then, the note
+        /// sounds until the pedal lifts (all-notes-off honours sustain, as MIDI specifies). A disconnect ends what was
+        /// observed: a note still sounding then is `.open(until:)`, its length known only to be at least that long.
+        enum SoundingEnd { case at(Int64); case open(until: Int64) }
+        func soundingEnd(onset: Int64, keyUp: Int64?, channel: Int?) -> SoundingEnd {
+            let cut = disconnects.first { $0 > onset }
+            let limit = cut ?? observationEnd
+            let reset = resets.first { $0.timeUs > onset && sameChannel($0.channel, channel) }?.timeUs
+            guard let up = [keyUp, reset].compactMap({ $0 }).filter({ $0 <= limit }).min() else { return .open(until: limit) }
             let downAtRelease = pedalTimeline.last(where: { $0.0 <= up })?.1 ?? false
             guard downAtRelease else { return .at(up) }
-            if let pedalUp = pedalTimeline.first(where: { $0.0 > up && !$0.1 })?.0 { return .at(pedalUp) }
-            if let reset = releaseAll.first(where: { $0 > up }) { return .at(reset) }
-            return .stillSoundingAtEnd
+            if let pedalUp = pedalTimeline.first(where: { $0.0 > up && !$0.1 })?.0, pedalUp <= limit { return .at(pedalUp) }
+            return .open(until: limit)
         }
         // How long each written length lasted as played. Rhythm mode follows the timeline (already at the practice tempo);
         // wait mode follows the learner, so it uses the local tempo around each note, and only when that tempo was steady.
@@ -296,12 +304,12 @@ public enum TechniqueMetrics {
             guard let scale = localScale(index) else { continue }
             let needed = Int64(Double(p.attack.durationUs) * scale) / 4 * 3
             let held: Bool
-            switch soundingEnd(onset: p.on.timeUs, keyUp: p.offUs) {
+            switch soundingEnd(onset: p.on.timeUs, keyUp: p.offUs, channel: p.on.channel) {
             case .at(let end):
                 held = end >= p.on.timeUs && end - p.on.timeUs >= needed
-            case .stillSoundingAtEnd:
+            case .open(let until):
                 // Open-ended: count it only if the part we did observe already covers the length; otherwise it is unknown.
-                guard observationEnd >= p.on.timeUs, observationEnd - p.on.timeUs >= needed else { continue }
+                guard until >= p.on.timeUs, until - p.on.timeUs >= needed else { continue }
                 held = true
             }
             heldChecks += 1
@@ -369,8 +377,11 @@ public enum TechniqueMetrics {
 
     /// Checks each marked moment against what the pedal did, naming the measures that went wrong.
     /// Moments with an unknown task, and moments where the pedal was already up with nothing to change, are not checked.
-    public static func pedal(changes: [PedalChange], events: [PerformanceEvent]) -> PedalReport {
+    /// `passageEndUs` bounds a release-only span when no later pedal mark does; without it, and without enough of the
+    /// recording to see the span through, a release-only moment is unknown (review R11).
+    public static func pedal(changes: [PedalChange], events: [PerformanceEvent], passageEndUs: Int64? = nil) -> PedalReport {
         let transitions = pedalTransitions(events)
+        let observationEnd = events.map { $0.timeUs }.max() ?? Int64.min
         func isDown(at t: Int64) -> Bool { transitions.last(where: { $0.timeUs <= t })?.down ?? false }
         var report = PedalReport()
         let ordered = changes.sorted { $0.timeUs < $1.timeUs }
@@ -396,7 +407,17 @@ public enum TechniqueMetrics {
                 else if let press, next.map({ press.timeUs < $0 }) ?? true { report.lateRepress += 1; problem = "late" }
                 else { report.noRepress += 1; problem = "norepress" }
             case .releaseOnly:
-                if lift != nil || !downBefore { report.cleanChanges += 1 } else { report.blurredChanges += 1; problem = "blur" }
+                guard lift != nil || !downBefore else { report.blurredChanges += 1; problem = "blur"; break }
+                // The pedal stays up until the next pedal mark (a re-press at that mark is fine) or the passage end.
+                let upFrom = lift?.timeUs ?? t
+                let spanEnd = next.map { $0 - liftBeforeUs } ?? passageEndUs
+                if let press = transitions.first(where: { $0.down && $0.timeUs > upFrom }), spanEnd.map({ press.timeUs < $0 }) ?? true {
+                    report.repedalInRelease += 1; problem = "repedal"
+                } else if let spanEnd, observationEnd >= spanEnd {
+                    report.cleanChanges += 1
+                } else {
+                    continue   // the recording stops before the span ends: unknown
+                }
             case .holdThrough:
                 if lift != nil { report.liftedInHold += 1; problem = "lifted" }
                 else if downBefore { report.cleanChanges += 1 }
@@ -415,6 +436,7 @@ public enum TechniqueMetrics {
         case "late": return "the pedal came back down late, so the new chord was dry for a moment."
         case "norepress": return "the pedal lifted for the change but did not go back down."
         case "lifted": return "the pedal lifted where the music asks it to stay down."
+        case "repedal": return "the pedal went down again where the music asks it to stay up."
         default: return "the pedal change did not match the music."
         }
     }

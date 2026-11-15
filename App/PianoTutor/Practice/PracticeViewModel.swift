@@ -671,7 +671,7 @@ final class PracticeViewModel: ObservableObject {
         if !song.chordChanges.isEmpty && result.result.isGraded {
             if TechniqueMetrics.usedPedal(events) {
                 let changes = TechniqueMetrics.pedalChanges(timeline: t, report: result, events: events, changes: song.chordChanges, tasks: song.pedalTasks)
-                let checked = TechniqueMetrics.pedal(changes: changes, events: events)
+                let checked = TechniqueMetrics.pedal(changes: changes, events: events, passageEndUs: t.totalUs)
                 pedalReport = checked.checkedChanges > 0 ? checked : nil
             } else {
                 pedalUnused = true
