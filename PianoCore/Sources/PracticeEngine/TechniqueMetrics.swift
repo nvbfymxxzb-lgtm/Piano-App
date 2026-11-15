@@ -18,6 +18,11 @@ public struct TechniqueReport: Codable, Hashable, Sendable {
     public var handBalance: Double?
     /// Mean gap in milliseconds between the hands when they should play together.
     public var handSyncMs: Double?
+    /// Share of long notes (a quarter note or longer) held for at least three quarters of their written length,
+    /// counting the pedal as holding them. Nil when the passage has fewer than three long notes.
+    public var heldFullShare: Double?
+    /// Measures where a long note was let go too early, in playing order (at most three).
+    public var shortNoteMeasures: [Int] = []
     /// Notes whose timing or loudness stands out, as match keys with a short reason.
     public var outliers: [Outlier]
 
@@ -72,6 +77,9 @@ public enum TechniqueMetrics {
         }
         if melodyInRightHand, let balance = t.handBalance, balance < -3 {
             return MusicalCue(kind: .melodyOnTop, message: "Let the melody sing over the accompaniment, as if the left hand were a quiet band behind a singer.")
+        }
+        if let held = t.heldFullShare, held < 0.7 {
+            return MusicalCue(kind: .joinNotes, message: "Let the long notes ring for their full length before moving on; the music needs that space.")
         }
         if let share = t.legatoShare, share < 0.6 {
             return MusicalCue(kind: .joinNotes, message: "Let each note flow into the next, the way a singer joins words in a phrase.")
@@ -147,6 +155,37 @@ public enum TechniqueMetrics {
             result.legatoOverlapMs = mean(overlaps)
             result.legatoShare = Double(overlaps.filter { $0 >= 0 }.count) / Double(overlaps.count)
         }
+
+        // Note lengths: when was each long note released, by the key or by the pedal, whichever was later?
+        let pedalTimeline: [(Int64, Bool)] = {
+            var down = false
+            var out: [(Int64, Bool)] = []
+            for e in events.sorted(by: { ($0.timeUs, $0.seq) < ($1.timeUs, $1.seq) }) where e.type == .pedal {
+                let now = (e.pedalValue ?? 0) >= 64
+                if now != down { out.append((e.timeUs, now)); down = now }
+            }
+            return out
+        }()
+        func soundingEnd(_ keyUp: Int64) -> Int64 {
+            let downAtRelease = pedalTimeline.last(where: { $0.0 <= keyUp })?.1 ?? false
+            guard downAtRelease else { return keyUp }
+            return pedalTimeline.first(where: { $0.0 > keyUp && !$0.1 })?.0 ?? Int64.max
+        }
+        let quarterUs: Int64 = {
+            guard timeline.beatTimesUs.count > 1 else { return 500_000 }
+            return timeline.beatTimesUs[1] - timeline.beatTimesUs[0]
+        }()
+        var heldChecks = 0, heldOK = 0
+        for p in played where p.attack.durationUs >= quarterUs * 9 / 10 {
+            guard let off = p.offUs else { continue }
+            heldChecks += 1
+            let sounded = soundingEnd(off) - p.on.timeUs
+            if sounded * 4 >= p.attack.durationUs * 3 { heldOK += 1 }
+            else if result.shortNoteMeasures.count < 3 && !result.shortNoteMeasures.contains(p.attack.measureIndex) {
+                result.shortNoteMeasures.append(p.attack.measureIndex)
+            }
+        }
+        if heldChecks >= 3 { result.heldFullShare = Double(heldOK) / Double(heldChecks) }
 
         let right = played.filter { $0.attack.hand == .right }.compactMap { $0.on.velocity }.map(Double.init)
         let left = played.filter { $0.attack.hand == .left }.compactMap { $0.on.velocity }.map(Double.init)

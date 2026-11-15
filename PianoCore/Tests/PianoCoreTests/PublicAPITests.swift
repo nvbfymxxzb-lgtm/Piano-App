@@ -103,6 +103,7 @@ final class PublicAPITests: XCTestCase {
         tolerances.hintAfterWrongNotes = progress.settings.helpLevel.hintAfterWrongNotes
         _ = TechniqueMetrics.cue(for: technique, melodyInRightHand: true)?.message
         _ = sp2.focusWindow(measureCount: song.score.measures.count)
+        _ = (technique.heldFullShare, technique.shortNoteMeasures)
         _ = LearningStep(id: "focus", kind: .trouble, title: "t", detail: "d", firstMeasure: 0, lastMeasure: 1, hand: .both, mode: .rhythm, tempoPercent: 70)
 
         let block = try XCTUnwrap(lesson.blocks.first)

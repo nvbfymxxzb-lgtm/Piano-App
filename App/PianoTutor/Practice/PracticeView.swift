@@ -253,6 +253,11 @@ struct SummaryView: View {
                             if let share = t.legatoShare, let overlap = t.legatoOverlapMs {
                                 row("Joined notes (legato)", String(format: "%.0f%% joined, %+.0f ms", share * 100, overlap), hint: "A small positive overlap is legato. Negative means gaps.")
                             }
+                            if let held = t.heldFullShare {
+                                let where_ = t.shortNoteMeasures.compactMap { model.score.measures.indices.contains($0) ? model.score.measures[$0].number : nil }
+                                row("Long notes held for their full length", String(format: "%.0f%%", held * 100),
+                                    hint: where_.isEmpty ? "The pedal counts as holding a note." : "Cut short in measure\(where_.count > 1 ? "s" : "") \(where_.joined(separator: ", ")). The pedal counts as holding a note.")
+                            }
                             if let v = t.handBalance { row("Balance, right minus left", String(format: "%+.0f", v), hint: "Positive means the right hand was louder.") }
                             if let v = t.handSyncMs { row("Hands together", String(format: "%.0f ms apart", v), hint: "How far apart the hands landed when they should be together.") }
                             ForEach(t.outliers.prefix(3), id: \.self) { o in

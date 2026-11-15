@@ -273,3 +273,39 @@ final class StageETests: XCTestCase {
         XCTAssertNil(p.focusWindow(measureCount: 16), "old trouble ages out once the runs are clean")
     }
 }
+
+final class NoteLengthTests: XCTestCase {
+    func run(_ release: (ExpectedAttack) -> Int64, pedal: [PerformanceEvent] = []) throws -> TechniqueReport {
+        let s = try tiny("C4:h D4 | E4:h F4 | G4:w")
+        let t = s.timeline(passage: s.wholePassage)
+        var events: [PerformanceEvent] = []
+        for a in t.attacks(for: .right) {
+            events.append(PerformanceEvent(seq: 0, type: .noteOn, pitch: a.midi, velocity: 70, timeUs: a.timeUs))
+            events.append(PerformanceEvent(seq: 0, type: .noteOff, pitch: a.midi, velocity: 0, timeUs: release(a)))
+        }
+        events = renumber(events + pedal)
+        let r = RhythmEvaluator.evaluate(timeline: t, hand: .right, events: events)
+        XCTAssertEqual(r.result, .pass)
+        return TechniqueMetrics.measure(timeline: t, report: r, events: events)
+    }
+
+    func testFullLengthNotes() throws {
+        let m = try run { $0.timeUs + $0.durationUs - 20_000 }
+        XCTAssertEqual(m.heldFullShare ?? -1, 1, accuracy: 1e-9)
+        XCTAssertTrue(m.shortNoteMeasures.isEmpty)
+    }
+
+    func testClippedNotesAreFound() throws {
+        // Every half note let go after a quarter: only the whole note is held.
+        let m = try run { $0.durationUs > 1_500_000 ? $0.timeUs + $0.durationUs - 20_000 : $0.timeUs + $0.durationUs / 2 }
+        XCTAssertEqual(m.heldFullShare ?? -1, 0.2, accuracy: 1e-9)
+        XCTAssertEqual(m.shortNoteMeasures, [0, 1])
+        XCTAssertEqual(TechniqueMetrics.cue(for: m)?.message.contains("long notes"), true)
+    }
+
+    func testThePedalHoldsNotesTheFingersLetGo() throws {
+        let pedal = [PerformanceEvent(seq: 0, type: .pedal, pedalValue: 127, timeUs: 0), PerformanceEvent(seq: 0, type: .pedal, pedalValue: 0, timeUs: 6_100_000)]
+        let m = try run({ $0.timeUs + 100_000 }, pedal: pedal)
+        XCTAssertEqual(m.heldFullShare ?? -1, 1, accuracy: 1e-9, "held by the pedal counts as held")
+    }
+}
