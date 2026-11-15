@@ -119,6 +119,7 @@ struct SettingsView: View {
     @State private var showRestorePicker = false
     @State private var pendingRestore: AppProgress?
     @State private var showPlacement = false
+    @State private var confirmDiagnostics = false
 
     var body: some View {
         Form {
@@ -156,13 +157,13 @@ struct SettingsView: View {
                 Button("Restore progress from a backup") { showRestorePicker = true }
                 Button("Reset all progress", role: .destructive) { confirmReset = true }
             } header: { Text("Your progress") } footer: {
-                Text("Progress is stored only on this iPad, and deleting the app deletes it. Save a backup to Files or iCloud Drive now and then.")
+                Text("Progress is stored only on this iPad, and deleting the app deletes it. Save a backup to Files or iCloud Drive now and then. The backup holds song steps, lesson answers, skill reviews and settings. Imported songs and recordings are not in it: keep your MusicXML files, and export diagnostics separately if you need the recordings.")
             }
             Section {
-                Button("Export diagnostics (\(app.recordingCount) recordings)") { share { try app.makeDiagnostics() } }
+                Button("Export diagnostics (\(app.recordingCount) recordings)") { confirmDiagnostics = true }
                     .disabled(app.recordingCount == 0)
             } header: { Text("Diagnostics") } footer: {
-                Text("One file with your last 10 runs of each song, your timing correction and the piano's name, so the grading can be tuned to your piano. It contains no audio and nothing personal.")
+                Text("A file with your recent runs so the grading can be tuned to your piano. You choose where it goes; the app never sends it anywhere by itself.")
             }
             Section("About") {
                 Text("Sheet music is drawn with OpenSheetMusicDisplay (BSD 3-Clause licence). Songs are public-domain compositions arranged for this app. Lessons are drafts that have not been reviewed by a teacher.")
@@ -174,6 +175,11 @@ struct SettingsView: View {
             Button("Reset", role: .destructive) { app.resetProgress() }
         } message: { Text("Song steps, lesson results and technique history will be cleared. Imported songs stay.") }
         .sheet(isPresented: $calibrating) { CalibrationView() }
+        .confirmationDialog("What the diagnostics file contains", isPresented: $confirmDiagnostics, titleVisibility: .visible) {
+            Button("Create the file") { share { try app.makeDiagnostics() } }
+        } message: {
+            Text("\(app.recordingCount) recordings of your playing: every key you pressed, when, and how hard, plus the pedal; the notes of each song; your settings, including anything you typed in the Key Touch note; the MIDI device names (\((app.midi.sourceNames + app.midi.destinationNames).joined(separator: ", ").isEmpty ? "none connected" : (app.midi.sourceNames + app.midi.destinationNames).joined(separator: ", "))); the iPad model and iPadOS version. No audio, no name or account details.")
+        }
         .sheet(item: Binding(get: { shareURL.map(SharedFile.init) }, set: { shareURL = $0?.url })) { file in ShareSheet(url: file.url) }
         .fileImporter(isPresented: $showRestorePicker, allowedContentTypes: [.json]) { result in
             guard case .success(let url) = result else { return }

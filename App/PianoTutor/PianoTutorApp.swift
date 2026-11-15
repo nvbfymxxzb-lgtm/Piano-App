@@ -10,6 +10,9 @@ struct PianoTutorApp: App {
         WindowGroup {
             RootView()
                 .environmentObject(app)
+                .alert("Not saved", isPresented: Binding(get: { app.saveProblem != nil }, set: { if !$0 { app.saveProblem = nil } })) {
+                    Button("OK", role: .cancel) {}
+                } message: { Text(app.saveProblem ?? "") }
                 .sheet(isPresented: Binding(get: { !didOnboard && LaunchScreen.requested == nil }, set: { if !$0 { didOnboard = true } })) {
                     WelcomeView { didOnboard = true }.environmentObject(app)
                 }

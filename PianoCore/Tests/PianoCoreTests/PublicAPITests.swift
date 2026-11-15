@@ -125,6 +125,12 @@ final class PublicAPITests: XCTestCase {
         lp.taskResults = ["0": TaskResult(score: 0.5, assisted: true)]; lp.checklistsDone = [1]; lp.firstViewed = Date(); lp.completedAt = nil
         _ = (lp.results[0]?.score, lp.results[0]?.assisted, lp.completed, lp.bestScore)
         _ = (AttemptResult.interrupted.isGraded, InputSource.midi, InputSource.virtual)
+        let fullTrace = PerformanceTrace(header: TraceHeader(songId: song.id, passage: timeline.passage, hand: .both, mode: .rhythm, tempoPercent: 80,
+                                                             inputName: "Piano", tolerances: tolerances, helpLevel: "some", score: song.score,
+                                                             originalReport: report, source: .midi), events: [])
+        let replayed = Replay.run(fullTrace, fallbackScore: nil)
+        _ = (replayed?.report.result, replayed?.matchesOriginal, replayed?.limitations, replayed?.isExperiment, replayed?.usedRecordedScore, Replay.hash(song.score))
+        _ = (song.score.tempoMark(atMeasure: 0).unit, song.score.tempoMark(atMeasure: 0).perMinute)
 
         let block = try XCTUnwrap(lesson.blocks.first)
         _ = (block.text, block.keys, block.labels, block.scaleTonic, block.scaleType, block.hand, block.chords, block.chordLabels, block.exercise, block.generator, block.songId, block.items)

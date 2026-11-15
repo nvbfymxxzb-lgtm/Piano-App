@@ -86,8 +86,14 @@ public struct ActiveNotes: Sendable {
 
 public enum PracticeMode: String, Codable, Sendable, CaseIterable { case wait, rhythm }
 
+/// Everything needed to grade a recording again exactly as it was graded live.
+///
+/// Version 2 (November 15, 2026) adds the effective grading settings, the help level, a snapshot of the song's notes with
+/// its identity hash, and the original result with its hash. Version-1 recordings still load; replaying them uses today's
+/// default settings and the current song, and says so.
 public struct TraceHeader: Codable, Hashable, Sendable {
-    public var traceVersion = 1
+    public static let currentVersion = 2
+    public var traceVersion = TraceHeader.currentVersion
     public var evaluatorVersion = Evaluator.version
     public var toleranceVersion = Tolerances.version
     public var songId: String
@@ -97,11 +103,27 @@ public struct TraceHeader: Codable, Hashable, Sendable {
     public var tempoPercent: Int
     public var calibrationOffsetUs: Int64
     public var inputName: String
+    /// The full grading settings in force (chord strictness, windows, hint threshold, calibration).
+    public var tolerances: Tolerances?
+    public var helpLevel: String?
+    /// The song as it was when this was recorded, so later edits or a missing imported song cannot change the replay.
+    public var scoreSnapshot: Score?
+    public var scoreHash: String?
+    public var originalResult: AttemptResult?
+    public var originalReportHash: String?
+    /// The input route the events came from.
+    public var source: InputSource?
 
     public init(songId: String, passage: Passage, hand: HandSelection, mode: PracticeMode, tempoPercent: Int,
-                calibrationOffsetUs: Int64 = 0, inputName: String = "") {
+                calibrationOffsetUs: Int64 = 0, inputName: String = "", tolerances: Tolerances? = nil, helpLevel: String? = nil,
+                score: Score? = nil, originalReport: AttemptReport? = nil, source: InputSource? = nil) {
         self.songId = songId; self.passage = passage; self.hand = hand; self.mode = mode
-        self.tempoPercent = tempoPercent; self.calibrationOffsetUs = calibrationOffsetUs; self.inputName = inputName
+        self.tempoPercent = tempoPercent; self.inputName = inputName
+        self.calibrationOffsetUs = tolerances?.calibrationOffsetUs ?? calibrationOffsetUs
+        self.tolerances = tolerances; self.helpLevel = helpLevel
+        self.scoreSnapshot = score; self.scoreHash = score.map(Replay.hash)
+        self.originalResult = originalReport?.result; self.originalReportHash = originalReport.map(Replay.hash)
+        self.source = source
     }
 }
 
@@ -127,5 +149,61 @@ public struct PerformanceTrace: Hashable, Sendable {
         let d = JSONDecoder()
         header = try d.decode(TraceHeader.self, from: Data(first.utf8))
         events = try lines.dropFirst().map { try d.decode(PerformanceEvent.self, from: Data($0.utf8)) }
+    }
+}
+
+/// Grades a recording again. By default it uses exactly what was recorded; anything else is a labelled experiment.
+public enum Replay {
+    public struct Outcome: Sendable {
+        public let report: AttemptReport
+        /// True when the recording's own snapshot of the song was used.
+        public let usedRecordedScore: Bool
+        /// True when the recording's own grading settings were used.
+        public let usedRecordedSettings: Bool
+        /// True when settings were overridden on purpose: not a reproduction of the original.
+        public let isExperiment: Bool
+        /// Whether the result matches the original exactly. Nil for experiments or when no original was recorded.
+        public let matchesOriginal: Bool?
+        /// Plain statements of anything that makes this replay less than exact.
+        public let limitations: [String]
+    }
+
+    /// FNV-1a over a canonical JSON encoding: a stable identity for scores and reports across runs and machines.
+    public static func hash<T: Encodable>(_ value: T) -> String {
+        let e = JSONEncoder(); e.outputFormatting = [.sortedKeys]
+        guard let data = try? e.encode(value) else { return "unencodable" }
+        var h: UInt64 = 0xcbf2_9ce4_8422_2325
+        for byte in data { h ^= UInt64(byte); h = h &* 0x0000_0100_0000_01B3 }
+        return String(format: "%016llx", h)
+    }
+
+    /// Nil when there is nothing to grade against: no snapshot in the recording and no song supplied.
+    public static func run(_ trace: PerformanceTrace, fallbackScore: Score?, overrides: Tolerances? = nil) -> Outcome? {
+        let h = trace.header
+        var limits: [String] = []
+        guard let score = h.scoreSnapshot ?? fallbackScore else { return nil }
+        if h.scoreSnapshot == nil {
+            limits.append("This recording has no copy of the notes, so it was graded against the current version of the song.")
+        }
+        var tolerances: Tolerances
+        if let overrides { tolerances = overrides }
+        else if let recorded = h.tolerances { tolerances = recorded }
+        else {
+            tolerances = Tolerances(); tolerances.calibrationOffsetUs = h.calibrationOffsetUs
+            limits.append("This recording does not store its grading settings, so today's defaults were used (only the timing correction was recorded).")
+        }
+        if h.evaluatorVersion != Evaluator.version { limits.append("Recorded with grader \(h.evaluatorVersion); replayed with \(Evaluator.version).") }
+        let timeline = score.timeline(passage: h.passage, tempoPercent: h.tempoPercent)
+        let report: AttemptReport
+        if h.mode == .wait {
+            var session = WaitModeSession(timeline: timeline, hand: h.hand, tolerances: tolerances)
+            for e in trace.events { _ = session.handle(e) }
+            report = session.report()
+        } else {
+            report = RhythmEvaluator.evaluate(timeline: timeline, hand: h.hand, events: trace.events, tolerances: tolerances)
+        }
+        let matches: Bool? = (overrides == nil && h.originalReportHash != nil) ? (hash(report) == h.originalReportHash) : nil
+        return Outcome(report: report, usedRecordedScore: h.scoreSnapshot != nil, usedRecordedSettings: overrides == nil && h.tolerances != nil,
+                       isExperiment: overrides != nil, matchesOriginal: matches, limitations: limits)
     }
 }

@@ -122,3 +122,74 @@ final class T6MetronomeTests: XCTestCase {
         XCTAssertTrue(MusicXMLWriter.write(s).contains("<beat-unit-dot/>"), "a compound meter is written with a dotted beat unit")
     }
 }
+
+/// Review batch 2, T7: a recording freezes everything needed to grade it again the same way.
+final class T7ReplayContractTests: XCTestCase {
+    /// A wait-mode run with a slightly rolled chord: strict chords fail it, relaxed chords pass it.
+    func recordRelaxed() throws -> (Score, PerformanceTrace, AttemptReport) {
+        let s = try tiny("[C4 E4 G4]:w | D4:w")
+        let t = s.timeline(passage: s.wholePassage)
+        var tol = Tolerances(); tol.strictChords = false
+        var w = WaitModeSession(timeline: t, hand: .right, tolerances: tol)
+        let events = renumber([.noteOn(60, at: 0), .noteOn(64, at: 200_000), .noteOn(67, at: 400_000), .noteOn(62, at: 900_000)])
+        for e in events { _ = w.handle(e) }
+        let report = w.report()
+        let trace = PerformanceTrace(header: TraceHeader(songId: "imported-xyz", passage: t.passage, hand: .right, mode: .wait, tempoPercent: 100,
+                                                         tolerances: tol, helpLevel: "some", score: s, originalReport: report), events: events)
+        return (s, trace, report)
+    }
+
+    func testReplayUsesTheRecordedSettingsNotTodays() throws {
+        let (_, trace, original) = try recordRelaxed()
+        XCTAssertEqual(original.result, .pass)
+        // The learner later turns strict chords on; the export carries that new setting. The old run must still grade the same.
+        let replay = try XCTUnwrap(Replay.run(try PerformanceTrace(jsonLines: trace.jsonLines()), fallbackScore: nil))
+        XCTAssertEqual(replay.report, original)
+        XCTAssertEqual(replay.matchesOriginal, true)
+        XCTAssertTrue(replay.limitations.isEmpty, "\(replay.limitations)")
+        XCTAssertFalse(replay.isExperiment)
+    }
+
+    func testOverridesAreLabelledExperiments() throws {
+        let (_, trace, _) = try recordRelaxed()
+        var strict = trace.header.tolerances!; strict.strictChords = true
+        let experiment = try XCTUnwrap(Replay.run(trace, fallbackScore: nil, overrides: strict))
+        XCTAssertTrue(experiment.isExperiment)
+        XCTAssertNotEqual(experiment.report.result, .pass, "the rolled chord fails under strict chords")
+        XCTAssertNil(experiment.matchesOriginal, "an experiment is not compared as if it were the original")
+    }
+
+    func testChangedArrangementStillReplaysFromTheSnapshot() throws {
+        let (_, trace, original) = try recordRelaxed()
+        let edited = try tiny("[C4 E4 G4]:w | E4:w")   // the bundled song changed after the recording
+        let replay = try XCTUnwrap(Replay.run(trace, fallbackScore: edited))
+        XCTAssertTrue(replay.usedRecordedScore)
+        XCTAssertEqual(replay.report, original)
+    }
+
+    func testImportedSongsReplayWithoutTheLibrary() throws {
+        let (_, trace, original) = try recordRelaxed()
+        XCTAssertEqual(Replay.run(trace, fallbackScore: nil)?.report, original, "the snapshot is enough; the song need not be in the bundled pack")
+    }
+
+    func testOldRecordingsStateTheirLimits() throws {
+        let (s, trace, _) = try recordRelaxed()
+        // A version-1 recording: no settings, no snapshot.
+        let old = PerformanceTrace(header: TraceHeader(songId: "x", passage: trace.header.passage, hand: .right, mode: .wait, tempoPercent: 100), events: trace.events)
+        var text = try old.jsonLines()
+        text = text.replacingOccurrences(of: "\"traceVersion\":2", with: "\"traceVersion\":1")
+        let decoded = try PerformanceTrace(jsonLines: text)
+        XCTAssertNil(Replay.run(decoded, fallbackScore: nil), "no snapshot and no song: cannot replay, and says so by returning nothing")
+        let replay = try XCTUnwrap(Replay.run(decoded, fallbackScore: s))
+        XCTAssertFalse(replay.usedRecordedScore)
+        XCTAssertTrue(replay.limitations.contains { $0.contains("settings") })
+        XCTAssertTrue(replay.limitations.contains { $0.contains("current version of the song") })
+        XCTAssertNil(replay.matchesOriginal, "no original result was recorded")
+    }
+
+    func testScoreIdentityHashIsStable() throws {
+        let (s, trace, _) = try recordRelaxed()
+        XCTAssertEqual(trace.header.scoreHash, Replay.hash(s))
+        XCTAssertNotEqual(Replay.hash(s), Replay.hash(try tiny("[C4 E4 G4]:w | E4:w")))
+    }
+}

@@ -14,7 +14,8 @@ import TheoryKit
 //   pianotool chords                           list the chord names worked out for each song
 //   pianotool ratings <progress.json>          compare "how did it feel" ratings with the computed levels
 //   pianotool diagnostics <file.json> [tolerance overrides]   re-grade every recording in an exported diagnostics file
-//        overrides: --on-time-ms N  --accept-ms N  --chord-ms N  --offset-ms N
+//        default: each recording is graded with its own recorded settings and notes, and compared with its original grade
+//        experiment: --on-time-ms N  --accept-ms N  --chord-ms N  --offset-ms N  --strict
 
 let args = Array(CommandLine.arguments.dropFirst())
 let pack = ContentPack.loadBundled()
@@ -103,34 +104,45 @@ case "diagnostics":
     let bundle = try DiagnosticsBundle.decode(Data(contentsOf: URL(fileURLWithPath: args[1])))
     print("\(bundle.device), \(bundle.system), app \(bundle.appVersion), recorded \(bundle.createdAt)")
     print("inputs: \(bundle.midiInputs.joined(separator: ", "))   outputs: \(bundle.midiOutputs.joined(separator: ", "))")
-    print("calibration offset in the app: \(bundle.settings.calibrationOffsetMs) ms, strict chords: \(bundle.settings.strictChords)")
+    print("settings at export (each recording carries its own): timing correction \(bundle.settings.calibrationOffsetMs) ms, strict chords \(bundle.settings.strictChords)")
     func option(_ name: String) -> Int64? {
         guard let i = args.firstIndex(of: name), i + 1 < args.count, let v = Int64(args[i + 1]) else { return nil }
         return v * 1000
     }
+    let experimental = ["--offset-ms", "--on-time-ms", "--accept-ms", "--chord-ms", "--strict"].contains { args.contains($0) }
+    print(experimental ? "EXPERIMENT: re-grading with changed settings (not a reproduction of the original grades)\n"
+                       : "Replaying with each recording's own settings and notes; MATCH means the original grade was reproduced exactly.\n")
     var errorsMs: [Double] = []
+    var matched = 0, differed = 0, unknown = 0
     for recording in bundle.recordings {
-        guard let trace = try? PerformanceTrace(jsonLines: recording.jsonLines), let song = pack.songs.first(where: { $0.id == trace.header.songId }) else {
-            print("skip \(recording.fileName): song not in this build"); continue
+        guard let trace = try? PerformanceTrace(jsonLines: recording.jsonLines) else { print("unreadable \(recording.fileName)"); continue }
+        let fallback = pack.songs.first { $0.id == trace.header.songId }?.score
+        var overrides: Tolerances? = nil
+        if experimental {
+            var t = trace.header.tolerances ?? { var d = Tolerances(); d.calibrationOffsetUs = trace.header.calibrationOffsetUs; return d }()
+            if let v = option("--offset-ms") { t.calibrationOffsetUs = v }
+            if let v = option("--on-time-ms") { t.onTimeUs = v }
+            if let v = option("--accept-ms") { t.acceptUs = v }
+            if let v = option("--chord-ms") { t.chordSpreadUs = v }
+            if args.contains("--strict") { t.strictChords = true }
+            overrides = t
         }
-        let timeline = song.score.timeline(passage: trace.header.passage, tempoPercent: trace.header.tempoPercent)
-        var tolerances = Tolerances()
-        tolerances.calibrationOffsetUs = option("--offset-ms") ?? trace.header.calibrationOffsetUs
-        if let v = option("--on-time-ms") { tolerances.onTimeUs = v }
-        if let v = option("--accept-ms") { tolerances.acceptUs = v }
-        if let v = option("--chord-ms") { tolerances.chordSpreadUs = v }
-        tolerances.strictChords = bundle.settings.strictChords
-        let report: AttemptReport
-        if trace.header.mode == .wait {
-            var session = WaitModeSession(timeline: timeline, hand: trace.header.hand, tolerances: tolerances)
-            for e in trace.events { _ = session.handle(e) }
-            report = session.report()
-        } else {
-            report = RhythmEvaluator.evaluate(timeline: timeline, hand: trace.header.hand, events: trace.events, tolerances: tolerances)
-            errorsMs += report.evaluations.compactMap { $0.onsetErrorUs }.map { Double($0) / 1000 }
+        guard let outcome = Replay.run(trace, fallbackScore: fallback, overrides: overrides) else {
+            print("cannot replay \(recording.fileName): it has no copy of its notes and the song is not in this build"); continue
         }
-        print("\(report.result.rawValue.padding(toLength: 12, withPad: " ", startingAt: 0)) \(trace.header.mode.rawValue.padding(toLength: 6, withPad: " ", startingAt: 0)) \(trace.header.tempoPercent)%  matched \(report.matchedCount)/\(report.scoredCount)  on time \(report.onTimeCount)  wrong \(report.wrongCount)  extra \(report.extraCount)  \(song.title)")
+        let report = outcome.report
+        if trace.header.mode == .rhythm { errorsMs += report.evaluations.compactMap { $0.onsetErrorUs }.map { Double($0) / 1000 } }
+        let check: String
+        switch outcome.matchesOriginal {
+        case .some(true): check = "MATCH  "; matched += 1
+        case .some(false): check = "DIFFERS"; differed += 1
+        case .none: check = experimental ? "       " : "no orig"; unknown += 1
+        }
+        let title = pack.songs.first { $0.id == trace.header.songId }?.title ?? trace.header.songId
+        print("\(check) \(RunLabel(report).title.padding(toLength: 26, withPad: " ", startingAt: 0)) \(trace.header.mode.rawValue.padding(toLength: 6, withPad: " ", startingAt: 0)) \(trace.header.tempoPercent)%  right \(report.matchedCount)/\(report.scoredCount)  on time \(report.onTimeCount)  mistakes \(report.mistakeCount)  \(title)")
+        for l in outcome.limitations { print("        note: \(l)") }
     }
+    if !experimental { print("\n\(matched) reproduced exactly, \(differed) differ, \(unknown) without an original grade to compare.") }
     if errorsMs.count >= 10 {
         let sorted = errorsMs.sorted()
         let median = sorted[sorted.count / 2]

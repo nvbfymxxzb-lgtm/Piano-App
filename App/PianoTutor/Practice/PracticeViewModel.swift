@@ -326,10 +326,14 @@ final class PracticeViewModel: ObservableObject {
         if mode == .wait { startWait() } else { startRhythm() }
     }
 
+    /// The grading settings for the current attempt, fixed when it starts.
+    private var gradingTolerances = Tolerances()
+
     private func startWait() {
         let t = makeTimeline(tempo: 100)
         timeline = t
-        wait = WaitModeSession(timeline: t, hand: hand, tolerances: app.tolerances)
+        gradingTolerances = app.tolerances
+        wait = WaitModeSession(timeline: t, hand: hand, tolerances: gradingTolerances)
         startUs = Clock.nowUs
         phase = .playing
         feedback = "Play the blue notes."
@@ -352,6 +356,7 @@ final class PracticeViewModel: ObservableObject {
     private func startRhythm() {
         let t = makeTimeline(tempo: tempoPercent)
         timeline = t
+        gradingTolerances = app.tolerances
         wait = nil
         let firstBar = score.measures[min(max(firstMeasure, 0), max(score.measures.count - 1, 0))]
         let beatUs: Int64 = t.beatTimesUs.count > 1 ? max(t.beatTimesUs[1] - t.beatTimesUs[0], 100_000) : 500_000
@@ -465,7 +470,7 @@ final class PracticeViewModel: ObservableObject {
 
     private func handleRhythmLive(_ event: PerformanceEvent, pitch: Int) {
         guard let t = timeline else { return }
-        let tolerances = app.tolerances
+        let tolerances = gradingTolerances
         let time = event.timeUs - tolerances.calibrationOffsetUs
         let candidates = t.attacks(for: hand).filter { $0.midi == pitch && !litAttacks.contains($0.id) && abs($0.timeUs - time) <= tolerances.acceptUs }
         if let best = candidates.min(by: { abs($0.timeUs - time) < abs($1.timeUs - time) }) {
@@ -523,7 +528,7 @@ final class PracticeViewModel: ObservableObject {
         sequencer.stop()
         for note in soundingDemo { app.noteOff(note) }
         soundingDemo = []
-        let result = RhythmEvaluator.evaluate(timeline: t, hand: hand, events: events, tolerances: app.tolerances)
+        let result = RhythmEvaluator.evaluate(timeline: t, hand: hand, events: events, tolerances: gradingTolerances)
         notation.clearMarks()
         var byState: [String: [String]] = [:]
         for e in result.evaluations {
@@ -582,8 +587,11 @@ final class PracticeViewModel: ObservableObject {
             ?? coach.record(result, score: score, firstMeasure: ranFirst, lastMeasure: ranLast, hand: hand, tempoPercent: tempoPercent)
         suggestion = advice
         feedback = advice.message
+        // The recording freezes everything needed to grade it again the same way (review T7).
         let trace = PerformanceTrace(header: TraceHeader(songId: song.id, passage: t.passage, hand: hand, mode: mode, tempoPercent: context.tempoPercent,
-                                                         calibrationOffsetUs: app.tolerances.calibrationOffsetUs, inputName: app.midi.sourceNames.first ?? ""),
+                                                         inputName: app.midi.sourceNames.first ?? "", tolerances: gradingTolerances,
+                                                         helpLevel: app.progress.settings.helpLevel.rawValue, score: song.score,
+                                                         originalReport: result, source: app.inputSource),
                                      events: events)
         if let onExerciseFinished {
             onExerciseFinished(result, measured)

@@ -18,6 +18,8 @@ final class AppModel: ObservableObject {
     @Published private(set) var heldNotes: Set<Int> = []
     @Published private(set) var isPianoConnected = false
     @Published var importError: String?
+    /// A save that failed. Shown once; the session carries on.
+    @Published var saveProblem: String?
 
     /// The practice screen sets this to receive every message with its exact time.
     var practiceHandler: ((MIDIDecoder.Message, Int64) -> Void)?
@@ -178,7 +180,8 @@ final class AppModel: ObservableObject {
             if progress.techniqueHistory.count > 500 { progress.techniqueHistory.removeFirst(progress.techniqueHistory.count - 500) }
         }
         // Keep recent performances so grading can be checked and tuned later (Settings → Export diagnostics).
-        try? traceStore.save(trace, songId: song.id, at: now)
+        do { try traceStore.save(trace, songId: song.id, at: now) }
+        catch { saveProblem = "This run was graded, but its recording could not be saved: \(error.localizedDescription)" }
         return note
     }
 
@@ -270,7 +273,8 @@ final class AppModel: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
             guard let self else { return }
             self.saveScheduled = false
-            try? ProgressStore.save(self.progress, to: self.progressURL)
+            do { try ProgressStore.save(self.progress, to: self.progressURL) }
+            catch { self.saveProblem = "Your progress could not be saved just now (\(error.localizedDescription)). The app will try again after your next change." }
         }
     }
 
