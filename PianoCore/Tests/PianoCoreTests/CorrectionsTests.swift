@@ -98,3 +98,57 @@ final class R5ImportNumbersTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode(Rational.self, from: Data(#"{"n":2,"d":4}"#.utf8)), Rational(1, 2))
     }
 }
+
+/// Correction brief R4: an automatically chosen piano is pinned; a different device never silently continues an attempt.
+final class R4MIDIPinningTests: XCTestCase {
+    let pianoA = MIDIEndpointInfo(id: 1, name: "FRP-1", driver: "com.apple.AppleMIDIBluetoothDriver")
+    let pianoB = MIDIEndpointInfo(id: 2, name: "Keyboard", driver: "com.apple.AppleMIDIUSBDriver")
+
+    func testAutoSelectedInputReplacedInOneRefreshDisconnectsAndWaits() {
+        var tracker = MIDIRouting.Tracker()
+        let first = tracker.update(inputs: [pianoA], outputs: [], savedInput: nil, savedOutput: nil)
+        XCTAssertEqual(first.choice.input, 1)
+        XCTAssertEqual(first.changes, [.connected(1)])
+        // A disappears and B appears in the same refresh: the attempt sees a disconnect, and B is not taken over.
+        let swapped = tracker.update(inputs: [pianoB], outputs: [], savedInput: nil, savedOutput: nil)
+        XCTAssertNil(swapped.choice.input)
+        XCTAssertTrue(swapped.choice.needsChoice, "wait for A or an explicit choice")
+        XCTAssertEqual(swapped.changes, [.disconnected(1)])
+        // A comes back: reconnected to A.
+        let back = tracker.update(inputs: [pianoA, pianoB], outputs: [], savedInput: nil, savedOutput: nil)
+        XCTAssertEqual(back.choice.input, 1)
+        XCTAssertEqual(back.changes, [.connected(1)])
+    }
+
+    func testAddingASecondInputDoesNotDropTheFirst() {
+        var tracker = MIDIRouting.Tracker()
+        _ = tracker.update(inputs: [pianoA], outputs: [], savedInput: nil, savedOutput: nil)
+        let both = tracker.update(inputs: [pianoA, pianoB], outputs: [], savedInput: nil, savedOutput: nil)
+        XCTAssertEqual(both.choice.input, 1)
+        XCTAssertFalse(both.choice.needsChoice)
+        XCTAssertEqual(both.changes, [])
+    }
+
+    func testManualSelectionIsABoundaryToo() {
+        var tracker = MIDIRouting.Tracker()
+        _ = tracker.update(inputs: [pianoA, pianoB], outputs: [], savedInput: 1, savedOutput: nil)
+        // Choosing B while A is connected: the attempt on A ends before B is listened to.
+        let switched = tracker.update(inputs: [pianoA, pianoB], outputs: [], savedInput: 2, savedOutput: nil)
+        XCTAssertEqual(switched.choice.input, 2)
+        XCTAssertEqual(switched.changes, [.disconnected(1), .connected(2)])
+        // A saved choice that disappears is a disconnect; the other input does not take over.
+        let gone = tracker.update(inputs: [pianoA], outputs: [], savedInput: 2, savedOutput: nil)
+        XCTAssertNil(gone.choice.input)
+        XCTAssertEqual(gone.changes, [.disconnected(2)])
+    }
+
+    func testForgettingThePinAllowsANewAutomaticChoice() {
+        var tracker = MIDIRouting.Tracker()
+        _ = tracker.update(inputs: [pianoA], outputs: [], savedInput: nil, savedOutput: nil)
+        _ = tracker.update(inputs: [], outputs: [], savedInput: nil, savedOutput: nil)
+        tracker.forgetAutomaticChoice()
+        let fresh = tracker.update(inputs: [pianoB], outputs: [], savedInput: nil, savedOutput: nil)
+        XCTAssertEqual(fresh.choice.input, 2)
+        XCTAssertEqual(fresh.changes, [.connected(2)])
+    }
+}

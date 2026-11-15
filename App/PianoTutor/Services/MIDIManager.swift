@@ -29,6 +29,8 @@ final class MIDIManager: ObservableObject {
     private var inputPort = MIDIPortRef()
     private var outputPort = MIDIPortRef()
     private var connectedSource: MIDIEndpointRef = 0
+    /// Pins the automatically chosen piano and reports every change of input as a boundary (review R4).
+    private var tracker = MIDIRouting.Tracker()
     private var outputEndpoint: MIDIEndpointRef = 0
     private var refreshPending = false
     private let defaults = UserDefaults.standard
@@ -60,7 +62,11 @@ final class MIDIManager: ObservableObject {
     }
 
     /// The learner's choice of piano. Nil forgets it.
-    func selectInput(_ id: Int32?) { savedInput = id; savedOutput = nil; refresh() }
+    func selectInput(_ id: Int32?) {
+        savedInput = id; savedOutput = nil
+        if id == nil { tracker.forgetAutomaticChoice() }
+        refresh()
+    }
     func selectOutput(_ id: Int32?) { savedOutput = id; refresh() }
 
     private func scheduleRefresh() {
@@ -99,7 +105,6 @@ final class MIDIManager: ObservableObject {
 
     /// Finds the current MIDI devices, applies the routing rules and listens only to the chosen input.
     func refresh() {
-        let wasConnected = isConnected
         var sources: [(MIDIEndpointRef, MIDIEndpointInfo)] = []
         for i in 0..<MIDIGetNumberOfSources() {
             let endpoint = MIDIGetSource(i)
@@ -112,7 +117,8 @@ final class MIDIManager: ObservableObject {
         }
         inputs = sources.map { $0.1 }
         outputs = destinations.map { $0.1 }
-        choice = MIDIRouting.choose(inputs: inputs, outputs: outputs, savedInput: savedInput, savedOutput: savedOutput)
+        let update = tracker.update(inputs: inputs, outputs: outputs, savedInput: savedInput, savedOutput: savedOutput)
+        choice = update.choice
 
         let wanted = sources.first { $0.1.id == choice.input }?.0 ?? 0
         if wanted != connectedSource {
@@ -121,7 +127,13 @@ final class MIDIManager: ObservableObject {
             connectedSource = wanted
         }
         outputEndpoint = destinations.first { $0.1.id == choice.output }?.0 ?? 0
-        if wasConnected != isConnected { onConnectionChange?(isConnected) }
+        // Every change of the chosen input is a boundary: a swap is a disconnect, then a connect (never a silent switch).
+        for change in update.changes {
+            switch change {
+            case .disconnected: onConnectionChange?(false)
+            case .connected: onConnectionChange?(true)
+            }
+        }
     }
 
     private func receive(_ eventList: UnsafePointer<MIDIEventList>) {

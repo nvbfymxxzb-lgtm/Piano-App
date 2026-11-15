@@ -269,6 +269,41 @@ public enum MIDIRouting {
     }
 }
 
+extension MIDIRouting {
+    /// A change of the input being listened to.
+    public enum Change: Hashable, Sendable { case connected(Int32), disconnected(Int32) }
+
+    /// Keeps the input stable across refreshes (review R4). An automatically chosen input is pinned for the session:
+    /// if it disappears, the piano counts as disconnected until it returns or the learner chooses, even when another
+    /// input is present. Any change of the chosen endpoint is reported as a disconnect, then a connect, so an attempt
+    /// never carries on silently with a different device.
+    public struct Tracker: Sendable {
+        public private(set) var pinned: Int32?
+        public private(set) var current: Int32?
+        public init() {}
+
+        public mutating func update(inputs: [MIDIEndpointInfo], outputs: [MIDIEndpointInfo], savedInput: Int32?, savedOutput: Int32?)
+            -> (choice: Choice, changes: [Change]) {
+            var choice = MIDIRouting.choose(inputs: inputs, outputs: outputs, savedInput: savedInput ?? pinned, savedOutput: savedOutput)
+            if savedInput == nil {
+                if pinned == nil, let auto = choice.input { pinned = auto }
+                // Pinned input absent: wait for it, or for the learner to choose another.
+                if let pinned, choice.input == nil { choice.needsChoice = !inputs.isEmpty && !inputs.contains { $0.id == pinned } }
+            }
+            var changes: [Change] = []
+            if choice.input != current {
+                if let old = current { changes.append(.disconnected(old)) }
+                if let new = choice.input { changes.append(.connected(new)) }
+                current = choice.input
+            }
+            return (choice, changes)
+        }
+
+        /// The learner asked for a new automatic choice (for example after removing the old piano for good).
+        public mutating func forgetAutomaticChoice() { pinned = nil }
+    }
+}
+
 /// Cancels demonstrations that are still scheduled (review T13): every scheduled note takes the current token,
 /// and leaving a screen moves the generation on, so notes queued earlier never sound afterwards.
 public struct DemoSchedule: Sendable {
