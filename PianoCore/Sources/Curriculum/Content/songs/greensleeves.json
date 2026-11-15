@@ -9,7 +9,10 @@
   ],
   "reviewState": "draft",
   "rights": "Traditional tune, public domain. Arrangement written for this app.",
-  "intent": {"melody": "right", "touch": "legato"},
+  "intent": {
+    "melody": "right",
+    "touch": "legato"
+  },
   "source": {
     "title": "Greensleeves",
     "composer": "Traditional (16th century), arr.",

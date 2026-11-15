@@ -11,6 +11,7 @@ ROOT = os.path.join(os.path.dirname(__file__), "..", "PianoCore", "Sources", "Cu
 
 SKILLS = [
     ("p.posture", "pianoTechnique", "Sitting and hand shape", []),
+    ("p.reading", "pianoTechnique", "Reading notes on the staff", []),
     ("p.keyboard", "pianoTechnique", "Finding notes on the keyboard", []),
     ("p.scales", "pianoTechnique", "Scales and fingering", ["p.posture"]),
     ("p.blockChords", "pianoTechnique", "Playing chords", ["m.triads"]),
@@ -88,6 +89,252 @@ def unit(id, track, order, title, summary, lessons):
     UNITS.append(dict(id=id, track=track, order=order, title=title, summary=summary, lessons=lessons))
 
 # ---------------------------------------------------------------- Piano technique & theory
+
+# Review T11: reading and rhythm bridges, each tied to a real two-measure phrase of a bundled song.
+# Phrase blocks name the song, the [first, last] measure indexes, the hand, and how to practise it
+# (wait, rhythm, or rhythmOnly: tap the rhythm on any key, pitch ignored).
+UNITS.append({
+    "id": "P0",
+    "track": "pianoTechnique",
+    "order": 0,
+    "title": "Reading and rhythm basics",
+    "summary": "Landmark notes, steps and skips, the two staves, and rhythm on its own, each tied to a real two-measure phrase.",
+    "lessons": [
+        {
+            "id": "b1.1",
+            "title": "Landmark notes",
+            "summary": "Three notes on each staff to find everything else from.",
+            "minutes": 6,
+            "skillIds": [
+                "p.reading"
+            ],
+            "reviewState": "draft",
+            "blocks": [
+                {
+                    "type": "text",
+                    "text": "Already reading both staves and counting comfortably? Skip this unit: nothing in it is required before the songs."
+                },
+                {
+                    "type": "text",
+                    "text": "You do not need to know every note by name. Learn a few landmarks and count up or down from them, one letter per line or space."
+                },
+                {
+                    "type": "keyboard",
+                    "keys": [
+                        60
+                    ],
+                    "labels": [
+                        "Middle C"
+                    ]
+                },
+                {
+                    "type": "text",
+                    "text": "On the treble staff: middle C sits on a short extra line just below the staff. G is on the second line from the bottom, the line the treble clef curls around. The C an octave above middle C is in the third space."
+                },
+                {
+                    "type": "generated",
+                    "generator": {
+                        "kind": "staffNote",
+                        "count": 4,
+                        "notes": [
+                            "C4",
+                            "G4",
+                            "C5"
+                        ],
+                        "clef": "treble"
+                    }
+                },
+                {
+                    "type": "text",
+                    "text": "On the bass staff: F below middle C is on the fourth line, between the two dots of the bass clef. The C an octave below middle C is in the second space."
+                },
+                {
+                    "type": "generated",
+                    "generator": {
+                        "kind": "staffNote",
+                        "count": 3,
+                        "notes": [
+                            "C3",
+                            "F3",
+                            "C4"
+                        ],
+                        "clef": "bass"
+                    }
+                },
+                {
+                    "type": "text",
+                    "text": "Now use it. The opening of Ode to Joy uses only the treble staff: it starts on E, the bottom line of the treble staff, just above middle C's extra line. Take it at your own pace; the music waits for you."
+                },
+                {
+                    "type": "phrase",
+                    "songId": "ode-to-joy",
+                    "measures": [
+                        0,
+                        1
+                    ],
+                    "phraseMode": "wait",
+                    "hand": "right"
+                }
+            ]
+        },
+        {
+            "id": "b1.2",
+            "title": "Steps, skips and the two staves",
+            "summary": "Reading by distance, and which staff goes to which hand.",
+            "minutes": 7,
+            "skillIds": [
+                "p.reading"
+            ],
+            "reviewState": "draft",
+            "blocks": [
+                {
+                    "type": "text",
+                    "text": "Already reading both staves and counting comfortably? Skip this unit: nothing in it is required before the songs."
+                },
+                {
+                    "type": "text",
+                    "text": "Notes move by distance. From a line to the very next space (or space to line) is a step: the next key. From a line to the next line is a skip: miss one key out. Same place, same key: a repeat."
+                },
+                {
+                    "type": "generated",
+                    "generator": {
+                        "kind": "stepSkip",
+                        "count": 4,
+                        "notes": [
+                            "C4",
+                            "D4",
+                            "E4",
+                            "F4",
+                            "G4",
+                            "A4",
+                            "B4",
+                            "C5"
+                        ]
+                    }
+                },
+                {
+                    "type": "text",
+                    "text": "Piano music is written on two staves joined by a brace. Usually the top (treble) staff is for the right hand and the bottom (bass) staff for the left. Middle C sits between them, on a short extra line, in either staff."
+                },
+                {
+                    "type": "text",
+                    "text": "Read the left hand of the same two measures: one held chord per measure: C, E and G, then B, D and G. Then put the hands together, still at your own pace."
+                },
+                {
+                    "type": "phrase",
+                    "songId": "ode-to-joy",
+                    "measures": [
+                        0,
+                        1
+                    ],
+                    "phraseMode": "wait",
+                    "hand": "left"
+                },
+                {
+                    "type": "phrase",
+                    "songId": "ode-to-joy",
+                    "measures": [
+                        0,
+                        1
+                    ],
+                    "phraseMode": "wait",
+                    "hand": "both"
+                }
+            ]
+        },
+        {
+            "id": "b1.3",
+            "title": "Rhythm on its own",
+            "summary": "Tap the rhythm on any key before adding the notes.",
+            "minutes": 8,
+            "skillIds": [
+                "m.rhythm"
+            ],
+            "reviewState": "draft",
+            "blocks": [
+                {
+                    "type": "text",
+                    "text": "Already reading both staves and counting comfortably? Skip this unit: nothing in it is required before the songs."
+                },
+                {
+                    "type": "text",
+                    "text": "Here only the timing counts: tap the rhythm on any key, with the metronome. Which key you press does not matter at all. Count out loud if it helps."
+                },
+                {
+                    "type": "phrase",
+                    "songId": "ode-to-joy",
+                    "measures": [
+                        0,
+                        1
+                    ],
+                    "phraseMode": "rhythmOnly",
+                    "hand": "right",
+                    "tempoPercent": 80
+                },
+                {
+                    "type": "text",
+                    "text": "Three-four time has three beats in a measure. Amazing Grace starts before the first full measure: that single note is a pickup, on beat 3."
+                },
+                {
+                    "type": "phrase",
+                    "songId": "amazing-grace",
+                    "measures": [
+                        0,
+                        2
+                    ],
+                    "phraseMode": "rhythmOnly",
+                    "hand": "right",
+                    "tempoPercent": 80
+                },
+                {
+                    "type": "text",
+                    "text": "A rest is a beat of silence: do not tap on it. When the Saints starts this line after a rest on beat 1, so the first tap is on beat 2."
+                },
+                {
+                    "type": "phrase",
+                    "songId": "when-the-saints",
+                    "measures": [
+                        2,
+                        3
+                    ],
+                    "phraseMode": "rhythmOnly",
+                    "hand": "right",
+                    "tempoPercent": 80
+                },
+                {
+                    "type": "text",
+                    "text": "A tie joins two notes of the same pitch into one longer note: tap once and hold through the tie. Here the long note carries across the bar line."
+                },
+                {
+                    "type": "phrase",
+                    "songId": "amazing-grace",
+                    "measures": [
+                        7,
+                        8
+                    ],
+                    "phraseMode": "rhythmOnly",
+                    "hand": "right",
+                    "tempoPercent": 80
+                },
+                {
+                    "type": "text",
+                    "text": "Six-eight time is felt as two beats, each split into three. Greensleeves starts on a pickup eighth note, the last one before the first full measure."
+                },
+                {
+                    "type": "phrase",
+                    "songId": "greensleeves",
+                    "measures": [
+                        0,
+                        2
+                    ],
+                    "phraseMode": "rhythmOnly",
+                    "hand": "right",
+                    "tempoPercent": 70
+                }
+            ]
+        }
+    ]
+})
 
 unit("P1", "pianoTechnique", 1, "Setting up", "How to sit, how to hold your hands, and how to find your way around the keys.", [
     lesson("p1.1", "Sitting and hand shape", "A comfortable position you can keep without strain.", 6, ["p.posture"], [

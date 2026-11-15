@@ -52,6 +52,14 @@ These are the continuation plan's Phase 1, plus what the piano session will need
 | A7 | **Diagnostics for the piano session.** Keep the last 10 recordings per song (not just 1). Add **Settings → Export diagnostics**: recordings, calibration results and piano details in one file you can send back. | Test that old recordings rotate out; the exported file re-grades identically with `pianotool`. |
 | A8 | **Housekeeping.** Move the research files into `docs/research/`, with the Markdown unpacked so changes can be compared. Stop PDF and zip uploads from triggering a Mac build. Rename the bundle identifier once you choose one. | No root-level clutter; uploading a document doesn't start a build. |
 
+### Review brief, batches 1–3 (☁️) — **built November 15, 2026; the piano and teacher gates are still open**
+
+The deep review's thirteen tickets (T1–T13) are built and tested in the cloud. Each one is in its own commit, and `docs/REVIEW-COMPLETION.md` reports per ticket what was reproduced, the tests, the changes, the migrations and the limits. What the cloud cannot do waits for the stop gates:
+- **Real piano:** pairing, pedal, two inputs, routes, calibration, echo, replay equality, multi-day use.
+- **Teacher or edition:** arrangements, fingering, pedal tasks, phrasing, difficulty.
+
+Stage A3's "clean-run ratio as the headline" is replaced. The Progress screen now leads with later unassisted checks, and no longer shows one ratio across unlike tasks (T12).
+
 ### Stage B: the piano session (🎹, when you're at the Mac)
 
 **Ready for you:** the printable checklist is `docs/PIANO-SESSION.md`. `setup.sh` now asks for the bundle identifier itself.

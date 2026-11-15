@@ -10,19 +10,6 @@
   ],
   "reviewState": "draft",
   "rights": "Composition by Satie (died 1925), public domain in most countries: check your own. First 12 measures written out from memory for this app.",
-  "intent": {"melody": "right", "touch": "legato"},
-  "source": {
-    "title": "Gymnopédie No. 1 (opening)",
-    "composer": "Erik Satie",
-    "keyFifths": 2,
-    "minor": false,
-    "time": "3/4",
-    "tempo": 72,
-    "pickup": false,
-    "rh": "r:h. | r:h. | r:h. | r:h. | r:q F#5:q A5 | G5:q F#5 C#5 | B4:q C#5 D5 | A4:h. | F#4:h.~ | F#4:h.~ | F#4:h.~ | F#4:h.",
-    "lh": "G2:h. | D2:h. | G2:h. | D2:h. | G2:h. | D2:h. | G2:h. | D2:h. | G2:h. | D2:h. | G2:h. | D2:h.",
-    "lh2": "r:q [B3 D4 F#4]:h | r:q [A3 C#4 F#4]:h | r:q [B3 D4 F#4]:h | r:q [A3 C#4 F#4]:h | r:q [B3 D4 F#4]:h | r:q [A3 C#4 F#4]:h | r:q [B3 D4 F#4]:h | r:q [A3 C#4 F#4]:h | r:q [B3 D4 F#4]:h | r:q [A3 C#4 F#4]:h | r:q [B3 D4 F#4]:h | r:q [A3 C#4 F#4]:h"
-  },
   "chordChanges": [
     [
       0,
@@ -84,5 +71,21 @@
       0,
       1
     ]
-  ]
+  ],
+  "intent": {
+    "melody": "right",
+    "touch": "legato"
+  },
+  "source": {
+    "title": "Gymnopédie No. 1 (opening)",
+    "composer": "Erik Satie",
+    "keyFifths": 2,
+    "minor": false,
+    "time": "3/4",
+    "tempo": 72,
+    "pickup": false,
+    "rh": "r:h. | r:h. | r:h. | r:h. | r:q F#5:q A5 | G5:q F#5 C#5 | B4:q C#5 D5 | A4:h. | F#4:h.~ | F#4:h.~ | F#4:h.~ | F#4:h.",
+    "lh": "G2:h. | D2:h. | G2:h. | D2:h. | G2:h. | D2:h. | G2:h. | D2:h. | G2:h. | D2:h. | G2:h. | D2:h.",
+    "lh2": "r:q [B3 D4 F#4]:h | r:q [A3 C#4 F#4]:h | r:q [B3 D4 F#4]:h | r:q [A3 C#4 F#4]:h | r:q [B3 D4 F#4]:h | r:q [A3 C#4 F#4]:h | r:q [B3 D4 F#4]:h | r:q [A3 C#4 F#4]:h | r:q [B3 D4 F#4]:h | r:q [A3 C#4 F#4]:h | r:q [B3 D4 F#4]:h | r:q [A3 C#4 F#4]:h"
+  }
 }

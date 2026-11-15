@@ -10,7 +10,9 @@
   ],
   "reviewState": "draft",
   "rights": "Traditional tune, public domain. Arrangement written for this app.",
-  "intent": {"melody": "right"},
+  "intent": {
+    "melody": "right"
+  },
   "source": {
     "title": "Auld Lang Syne",
     "composer": "Traditional, arr.",

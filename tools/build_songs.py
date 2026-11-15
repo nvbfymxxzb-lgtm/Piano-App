@@ -150,10 +150,130 @@ song("fur-elise", 5, "Für Elise (theme)", "Ludwig van Beethoven",
      minor=True, pickup=True,
      rights="Composition by Beethoven (died 1827), public domain. Opening theme written out from memory for this app: check it against a printed edition.")
 
+# Review T9: what each arrangement intends, where the notes alone cannot say. Draft judgements for a teacher to review;
+# a field left out is unknown, and unknown intent is never graded or corrected.
+INTENT = {
+    "amazing-grace": {
+        "melody": "right",
+        "touch": "legato"
+    },
+    "auld-lang-syne": {
+        "melody": "right"
+    },
+    "brahms-lullaby": {
+        "melody": "right",
+        "touch": "legato"
+    },
+    "canon-in-d": {
+        "melody": "right",
+        "touch": "legato"
+    },
+    "fur-elise": {
+        "melody": "right"
+    },
+    "greensleeves": {
+        "melody": "right",
+        "touch": "legato"
+    },
+    "gymnopedie-1": {
+        "melody": "right",
+        "touch": "legato"
+    },
+    "minuet-in-g": {
+        "touch": "mixed"
+    },
+    "ode-to-joy": {
+        "melody": "right",
+        "touch": "legato"
+    },
+    "prelude-in-c": {
+        "melody": "none"
+    },
+    "when-the-saints": {
+        "melody": "right"
+    }
+}
+
+# Review T13: where an arrangement comes from and what a musician has checked. Leave referenceEdition, measureMap and
+# signedOffBy as None until a musician has actually checked the piece against an edition.
+PROVENANCE = {
+    "amazing-grace": {
+        "melodySource": "Traditional hymn tune, usually called \"New Britain\". Public domain.",
+        "referenceEdition": None,
+        "measureMap": None,
+        "arrangementChanges": [
+            "Written for this app, not taken from a published arrangement.",
+            "In G major, three-four time, starting with a one-note pickup.",
+            "Left hand holds open fifths, one per measure."
+        ],
+        "checks": {
+            "pitches": "pending",
+            "rhythm": "pending",
+            "bass": "pending",
+            "accidentals": "pending",
+            "repeats": "pending",
+            "ties": "pending",
+            "phrases": "pending",
+            "physicalSpans": "pending"
+        },
+        "signedOffBy": None,
+        "signedOffOn": None
+    },
+    "ode-to-joy": {
+        "melodySource": "Theme from the finale of Beethoven's Symphony No. 9 (1824). Public domain.",
+        "referenceEdition": None,
+        "measureMap": None,
+        "arrangementChanges": [
+            "Written for this app, not taken from a published arrangement.",
+            "Transposed from D major, the key of the symphony's theme, to C major.",
+            "Right hand plays the melody between G below middle C and the G above; left hand holds three-note chords: C, and G with B at the bottom."
+        ],
+        "checks": {
+            "pitches": "pending",
+            "rhythm": "pending",
+            "bass": "pending",
+            "accidentals": "pending",
+            "repeats": "pending",
+            "ties": "pending",
+            "phrases": "pending",
+            "physicalSpans": "pending"
+        },
+        "signedOffBy": None,
+        "signedOffOn": None
+    },
+    "when-the-saints": {
+        "melodySource": "Traditional American song. Public domain.",
+        "referenceEdition": None,
+        "measureMap": None,
+        "arrangementChanges": [
+            "Written for this app, not taken from a published arrangement.",
+            "In C major, starting with a three-note pickup.",
+            "Left hand holds C, F (with C at the bottom) and G (with B at the bottom), so it barely moves."
+        ],
+        "checks": {
+            "pitches": "pending",
+            "rhythm": "pending",
+            "bass": "pending",
+            "accidentals": "pending",
+            "repeats": "pending",
+            "ties": "pending",
+            "phrases": "pending",
+            "physicalSpans": "pending"
+        },
+        "signedOffBy": None,
+        "signedOffOn": None
+    }
+}
+
 os.makedirs(OUT, exist_ok=True)
 for f in os.listdir(OUT):
     if f.endswith(".json"): os.remove(os.path.join(OUT, f))
 for s in SONGS:
+    # Keep "source" last, after the review fields.
+    source = s.pop("source")
+    if s["id"] in INTENT: s["intent"] = INTENT[s["id"]]
+    if s["id"] in PROVENANCE: s["provenance"] = PROVENANCE[s["id"]]
+    s["source"] = source
     with open(os.path.join(OUT, s["id"] + ".json"), "w") as f:
         json.dump(s, f, indent=2, ensure_ascii=False); f.write("\n")
 print(len(SONGS), "songs written")

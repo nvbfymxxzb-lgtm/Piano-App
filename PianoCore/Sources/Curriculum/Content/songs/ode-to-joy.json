@@ -9,7 +9,10 @@
   ],
   "reviewState": "draft",
   "rights": "Melody by Beethoven (died 1827), public domain. Arrangement written for this app.",
-  "intent": {"melody": "right", "touch": "legato"},
+  "intent": {
+    "melody": "right",
+    "touch": "legato"
+  },
   "provenance": {
     "melodySource": "Theme from the finale of Beethoven's Symphony No. 9 (1824). Public domain.",
     "referenceEdition": null,

@@ -38,17 +38,17 @@ On the same **Connection** screen, press all 88 keys from bottom to top, then pr
 
 ## 3. Timing (latency)
 
-1. **Settings → Timing → Measure it.** Press any key exactly with each click, by ear rather than by eye. Do this **five times** and write down each result.
+1. **Settings → Timing → Measure it.** Press any key exactly with each click, by ear rather than by eye. Each trial shows how many taps landed, the middle value and the spread. Do **five trials** and write down each middle value and spread. The app offers a new correction only when two steady trials agree; accept it at the end if it matches your notes.
 2. If you have the USB cable, connect it, turn Bluetooth off on the iPad, and measure five more times.
 
 | | Run 1 | Run 2 | Run 3 | Run 4 | Run 5 |
 |---|---|---|---|---|---|
-| Bluetooth (ms) | | | | | |
-| USB cable (ms) | | | | | |
+| Bluetooth: middle / spread (ms) | | | | | |
+| USB cable: middle / spread (ms) | | | | | |
 
 If the five Bluetooth numbers are close together (within about 20 ms), one fixed correction works. If they are spread widely, Bluetooth is jittery, and the cable may be better for "In time" practice.
 
-Leave the timing correction set from your last Bluetooth run.
+Leave the timing correction set from your last Bluetooth run. This number corrects the whole loop: the iPad's click, the connection, and your own habit of playing slightly ahead of or behind a click. It is not the piano's delay alone.
 
 ## 4. Is the grading fair?
 
@@ -91,6 +91,18 @@ On any song, press **Listen**.
 3. Turn the piano back on and reconnect. You should carry on from the same notes, and the result should not count missed notes for the gap.
 
 ☐ Paused when disconnected   ☐ Carried on after reconnecting   ☐ Nothing was marked wrong for the gap
+
+## 7b. Two connections at once
+
+1. With Bluetooth connected, also plug in the USB cable. **Settings → Connection** should ask which one to use, rather than listening to both.
+2. Choose one and play a phrase: each key should count once.
+3. Unplug (or turn off) the connection you chose while the other stays connected. The app should say the piano disconnected; the other connection must not take over.
+
+☐ Asked which to use   ☐ Each key counted once   ☐ Removing the chosen one showed "disconnected"
+
+## 7c. A grade that seems wrong
+
+If any run in this session got a grade that seemed wrong, tap **This grade seems wrong** on its result and say why in a few words. That recording is then kept and included in the export below.
 
 ## 8. Send the results back
 
