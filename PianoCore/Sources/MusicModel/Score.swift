@@ -250,6 +250,25 @@ public struct PassageTimeline: Sendable {
         }
     }
 
+    /// The same passage as one tap per distinct onset of the chosen hand(s), all on `pitch`, for rhythm-only practice
+    /// (review T11): chords count once, tie continuations and rests are not taps, and the beat grid is unchanged.
+    public func collapsedToOnsets(hand: HandSelection, pitch: Int = 60) -> PassageTimeline {
+        var taps: [ExpectedAttack] = []
+        for a in attacks(for: hand) where !a.unscored {
+            if let last = taps.last, last.timeUs == a.timeUs {
+                taps[taps.count - 1].durationUs = max(last.durationUs, a.durationUs)
+                continue
+            }
+            var t = a
+            t.id = "tap\(taps.count)@\(a.occurrenceIndex)"; t.midi = pitch; t.hand = .right
+            t.matchKey = "\(a.measureIndex):tap:\(a.onsetInMeasure.n)/\(a.onsetInMeasure.d)"
+            taps.append(t)
+        }
+        return PassageTimeline(passage: passage, tempoPercent: tempoPercent, attacks: taps, totalUs: totalUs,
+                               measureStartsUs: measureStartsUs, measureIndexes: measureIndexes,
+                               beatTimesUs: beatTimesUs, downbeatTimesUs: downbeatTimesUs)
+    }
+
     /// Attacks of the hand that is not being practised.
     public func otherHandAttacks(for hand: HandSelection) -> [ExpectedAttack] {
         switch hand {

@@ -25,7 +25,12 @@ public struct Skill: Codable, Hashable, Identifiable, Sendable {
 
 public enum BlockType: String, Codable, Sendable {
     case text, keyboard, scale, chords, listen, exercise, generated, songLink, checklist
+    /// A short passage of a real song to play, in wait, in-time or rhythm-only practice (review T11).
+    case phrase
 }
+
+/// How a phrase block is practised. `rhythmOnly` taps the rhythm on any key; pitch is ignored.
+public enum PhraseMode: String, Codable, Sendable { case wait, rhythm, rhythmOnly }
 
 /// One piece of a lesson: some explanation, a picture, something to hear, or a question.
 public struct LessonBlock: Codable, Hashable, Sendable {
@@ -43,6 +48,10 @@ public struct LessonBlock: Codable, Hashable, Sendable {
     public var generator: GeneratorSpec?
     public var songId: String?
     public var items: [String]?
+    /// For phrase blocks: [first, last] measure indexes, the way to practise, and the tempo for in-time modes.
+    public var measures: [Int]?
+    public var phraseMode: PhraseMode?
+    public var tempoPercent: Int?
 }
 
 public struct Lesson: Codable, Hashable, Identifiable, Sendable {
@@ -238,9 +247,9 @@ public enum LessonScoring {
         public var earnsMastery: Bool { isComplete && required > 0 && score >= 0.7 }
     }
 
-    /// Blocks that must be answered: questions and generated question sets.
+    /// Blocks that must be answered: questions, generated question sets and phrases to play.
     public static func requiredTasks(_ lesson: Lesson) -> [Int] {
-        lesson.blocks.indices.filter { [.exercise, .generated].contains(lesson.blocks[$0].type) }
+        lesson.blocks.indices.filter { [.exercise, .generated, .phrase].contains(lesson.blocks[$0].type) }
     }
     /// Blocks the learner ticks off themselves.
     public static func selfChecks(_ lesson: Lesson) -> [Int] {

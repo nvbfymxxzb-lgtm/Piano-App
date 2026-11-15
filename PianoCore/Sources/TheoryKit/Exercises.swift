@@ -10,6 +10,7 @@ public enum ExerciseKind: String, Codable, Sendable {
     case earInterval        // hear two notes, name the interval
     case earChord           // hear a chord, name its type
     case choice             // answer a question by tapping
+    case playNote           // play the note shown on the staff (review T11)
 }
 
 /// One question in a lesson.
@@ -34,6 +35,10 @@ public struct Exercise: Codable, Hashable, Identifiable, Sendable {
     public var targetSpelled: String?
     public var explanation: String?
     public var skillIds: [String]?
+    /// Notes to draw on a staff above the question, such as ["G4"] or ["E4", "G4"].
+    public var staffNotes: [String]?
+    /// "treble" or "bass". Nil means treble.
+    public var clef: String?
 
     public init(id: String, kind: ExerciseKind, prompt: String, chord: ChordSpec? = nil, requireInversion: Bool? = nil,
                 chords: [ChordSpec]? = nil, labels: [String]? = nil, scaleTonic: String? = nil, scaleType: ScaleType? = nil,
@@ -46,7 +51,14 @@ public struct Exercise: Codable, Hashable, Identifiable, Sendable {
     }
 
     /// True when the exercise is answered on the piano keys.
-    public var usesPiano: Bool { [.playChord, .playProgression, .playScale, .playInterval].contains(kind) }
+    public var usesPiano: Bool { [.playChord, .playProgression, .playScale, .playInterval, .playNote].contains(kind) }
+
+    /// Staff position counted in letter steps from the bottom line (0 = bottom line, 1 = first space, -2 = one ledger line below).
+    public static func staffStep(_ pitch: SpelledPitch, clef: String?) -> Int {
+        let diatonic = pitch.octave * 7 + pitch.step.rawValue
+        let bottom = clef == "bass" ? 2 * 7 + Step.g.rawValue : 4 * 7 + Step.e.rawValue   // G2 or E4
+        return diatonic - bottom
+    }
 }
 
 public enum ChordAnswer: Equatable, Sendable {
@@ -83,9 +95,31 @@ public enum ExerciseChecker {
     }
 
     public static func choice(_ exercise: Exercise, picked: Int) -> Bool { exercise.answer == picked }
+
+    /// One exact key: the written octave matters, because the staff shows it.
+    public static func note(held: Set<Int>, midi: Int) -> ChordAnswer {
+        guard !held.isEmpty else { return .nothing }
+        let extra = held.filter { $0 != midi }.sorted()
+        if !extra.isEmpty { return .wrongNotes(extra: extra) }
+        return .correct
+    }
 }
 
 public enum TheoryScores {
+    /// Notes for a staff question, written as one measure of equal notes, as MusicXML for a single staff.
+    public static func staffXML(notes: [String], clef: String?) -> String {
+        let pitches = notes.compactMap(SpelledPitch.init)
+        let count = max(pitches.count, 1)
+        let time = TimeSignature(beats: 4, beatType: 4)
+        let length = Rational(1, Int64(count))
+        let staffNotes = pitches.enumerated().map { i, p in
+            ScoreNote(id: "q\(i)", measureIndex: 0, staff: 1, voice: 1, pitch: p, onset: length * Rational(Int64(i)), duration: length,
+                      hand: clef == "bass" ? .left : .right)
+        }
+        let score = Score(title: "", measures: [Measure(index: 0, number: "1", length: Rational(1, 1), time: time)], notes: staffNotes)
+        return MusicXMLWriter.write(score, showFingering: false, singleStaff: true, showTempo: false, clef: clef ?? "treble")
+    }
+
     /// A scale written out as a short score, with standard fingering where the app has one.
     public static func scale(tonic: NoteName, type: ScaleType, hand: HandSelection = .right, octaves: Int = 1, tempo: Int = 72) -> Score {
         func line(_ h: Hand) -> String {
@@ -138,6 +172,10 @@ public enum TheoryScores {
 public struct GeneratorSpec: Codable, Hashable, Sendable {
     public enum Kind: String, Codable, Sendable {
         case chordPlay, chordSpell, keySignature, intervalName, intervalPlay, earInterval, earChord, romanPlay, romanName, scaleNotes
+        /// Play the note shown on the staff (from `notes`).
+        case staffNote
+        /// Two notes on the staff: step, skip or repeat? (from `notes`)
+        case stepSkip
     }
     public var kind: Kind
     public var count: Int
@@ -147,11 +185,16 @@ public struct GeneratorSpec: Codable, Hashable, Sendable {
     public var inversions: Bool?
     public var semitones: [Int]?
     public var degrees: [Int]?
+    /// Spelled notes for staff questions, such as ["C4", "G4", "C5"].
+    public var notes: [String]?
+    /// "treble" or "bass" for staff questions.
+    public var clef: String?
 
     public init(kind: Kind, count: Int, keys: [String]? = nil, qualities: [ChordQuality]? = nil, inversions: Bool? = nil,
-                semitones: [Int]? = nil, degrees: [Int]? = nil) {
+                semitones: [Int]? = nil, degrees: [Int]? = nil, notes: [String]? = nil, clef: String? = nil) {
         self.kind = kind; self.count = count; self.keys = keys; self.qualities = qualities
         self.inversions = inversions; self.semitones = semitones; self.degrees = degrees
+        self.notes = notes; self.clef = clef
     }
 }
 
@@ -259,6 +302,28 @@ public enum ExerciseGenerator {
                     e = Exercise(id: id, kind: .choice, prompt: "Which chord is \(roman) in \(keyName)?", options: o.options, answer: o.answer,
                                  explanation: "\(roman) in \(keyName) is \(chord.symbol) (\(chord.tones.map { $0.description }.joined(separator: " – "))).")
                 }
+            case .staffNote:
+                let pool = (spec.notes ?? ["C4", "G4", "C5"]).compactMap(SpelledPitch.init)
+                guard !pool.isEmpty else { return result }
+                let note = rng.pick(pool)
+                let clefName = spec.clef ?? "treble"
+                let place = Exercise.staffStep(note, clef: clefName)
+                let where_ = place < 0 ? "below the staff" : (place > 8 ? "above the staff" : (place % 2 == 0 ? "on line \(place / 2 + 1)" : "in space \(place / 2 + 1)"))
+                e = Exercise(id: id, kind: .playNote, prompt: "Play this note.", rootMidi: note.midi,
+                             explanation: "That is \(note.description), \(where_) of the \(clefName) staff\(note.midi == 60 ? ": middle C" : "").")
+                e.staffNotes = [note.description]; e.clef = clefName
+            case .stepSkip:
+                let pool = (spec.notes ?? ["C4", "D4", "E4", "F4", "G4", "A4", "B4", "C5"]).compactMap(SpelledPitch.init)
+                guard pool.count >= 2 else { return result }
+                let a = rng.pick(pool)
+                let near = pool.filter { abs(Exercise.staffStep($0, clef: nil) - Exercise.staffStep(a, clef: nil)) <= 2 }
+                let b = rng.pick(near)
+                let gap = abs(Exercise.staffStep(b, clef: spec.clef) - Exercise.staffStep(a, clef: spec.clef))
+                let answers = ["Repeat (the same note)", "Step (next line to next space)", "Skip (line to line, or space to space)"]
+                let correct = gap == 0 ? 0 : (gap == 1 ? 1 : 2)
+                e = Exercise(id: id, kind: .choice, prompt: "From the first note to the second: repeat, step or skip?", options: answers, answer: correct,
+                             explanation: gap == 0 ? "Both notes sit in the same place: a repeat." : (gap == 1 ? "\(a.name) to \(b.name) moves from a line to the next space (or space to line): a step." : "\(a.name) to \(b.name) jumps over one letter: a skip, line to line or space to space."))
+                e.staffNotes = [a.description, b.description]; e.clef = spec.clef
             case .scaleNotes:
                 let k = parseKey(rng.pick(keys))
                 let type: ScaleType = k.minor ? .naturalMinor : .major
@@ -271,7 +336,7 @@ public enum ExerciseGenerator {
                              explanation: "\(k.tonic) \(type.title): \(notes.prefix(7).map { $0.description }.joined(separator: " "))." )
             }
             // Avoid asking the same thing twice in a row.
-            let signature = "\(e.prompt)|\(e.rootMidi ?? -1)|\(e.semitones ?? -1)|\(e.chord?.symbol ?? "")"
+            let signature = "\(e.prompt)|\(e.rootMidi ?? -1)|\(e.semitones ?? -1)|\(e.chord?.symbol ?? "")|\(e.staffNotes ?? [])"
             if signature == lastSignature { continue }
             lastSignature = signature
             result.append(e)

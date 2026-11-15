@@ -60,8 +60,9 @@ public enum MusicXMLWriter {
         s.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;").replacingOccurrences(of: ">", with: "&gt;")
     }
 
+    /// `clef` ("treble" or "bass") fixes the clef of a single staff; otherwise it follows the lowest note.
     public static func write(_ score: Score, showFingering: Bool = true, singleStaff: Bool = false, showTempo: Bool = true,
-                             harmonies: [ScorePosition: HarmonyLabel] = [:]) -> String {
+                             harmonies: [ScorePosition: HarmonyLabel] = [:], clef: String? = nil) -> String {
         var x = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<score-partwise version=\"4.0\">\n"
         x += "<work><work-title>\(escape(score.title))</work-title></work>\n"
         if !score.composer.isEmpty {
@@ -85,7 +86,8 @@ public enum MusicXMLWriter {
             if previous == nil {
                 if singleStaff {
                     let low = score.notes.map { $0.midi }.min() ?? 60
-                    attributes += low < 55 ? "<clef><sign>F</sign><line>4</line></clef>" : "<clef><sign>G</sign><line>2</line></clef>"
+                    let bass = clef.map { $0 == "bass" } ?? (low < 55)
+                    attributes += bass ? "<clef><sign>F</sign><line>4</line></clef>" : "<clef><sign>G</sign><line>2</line></clef>"
                 } else {
                     attributes += "<staves>2</staves><clef number=\"1\"><sign>G</sign><line>2</line></clef><clef number=\"2\"><sign>F</sign><line>4</line></clef>"
                 }

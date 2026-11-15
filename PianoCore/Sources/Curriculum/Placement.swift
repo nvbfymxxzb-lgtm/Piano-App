@@ -73,7 +73,8 @@ public struct PlacementProfile: Codable, Hashable, Sendable {
     /// The lesson that fills the gap in each area at each score.
     public static func bridgeLesson(for area: PlacementArea, score: Int) -> String {
         switch (area, score) {
-        case (.reading, _): return PlacementProfile.readingLesson
+        case (.reading, 0): return PlacementProfile.readingLesson
+        case (.reading, _): return "b1.2"
         case (.rhythm, 0): return PlacementProfile.rhythmLesson
         case (.rhythm, _): return "m1.2"
         case (.chords, 0): return "p3.1"
@@ -82,8 +83,8 @@ public struct PlacementProfile: Codable, Hashable, Sendable {
         }
     }
 
-    public static let readingLesson = "p1.2"
-    public static let rhythmLesson = "m1.1"
+    public static let readingLesson = "b1.1"
+    public static let rhythmLesson = "b1.3"
 
     public enum Action: Hashable, Sendable { case lesson(String), song(String) }
 

@@ -216,13 +216,13 @@ final class ContentTests: XCTestCase {
 
     func testLessonsTheAppLinksToExist() {
         // The app links to these lessons by id (song pages, starting-point check). Renaming one must fail here, not in the app.
-        for id in ["m3.2", "m4.2", "m4.4", "p2.1", "p3.1", "p3.2", "p3.4", "p4.3", "p4.4", "p5.1"] { XCTAssertNotNil(pack.lesson(id), id) }
+        for id in ["m3.2", "m4.2", "m4.4", "p2.1", "p3.1", "p3.2", "p3.4", "p4.3", "p4.4", "p5.1", "b1.1", "b1.2", "b1.3", "m1.2"] { XCTAssertNotNil(pack.lesson(id), id) }
     }
 
     func testLessonsLinkToSongsAndSkills() {
         for lesson in pack.lessons {
             XCTAssertFalse(lesson.blocks.isEmpty, lesson.id)
-            XCTAssertTrue(lesson.blocks.contains { $0.type == .exercise || $0.type == .generated || $0.type == .checklist }, "\(lesson.id) has nothing to do")
+            XCTAssertTrue(lesson.blocks.contains { [.exercise, .generated, .checklist, .phrase].contains($0.type) }, "\(lesson.id) has nothing to do")
         }
         let ode = pack.songs.first { $0.id == "ode-to-joy" }!
         XCTAssertTrue(pack.lessons(for: ode).contains { $0.id == "p3.3" })

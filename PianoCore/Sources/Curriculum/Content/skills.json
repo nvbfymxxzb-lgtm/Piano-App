@@ -6,6 +6,12 @@
     "prerequisites": []
   },
   {
+    "id": "p.reading",
+    "track": "pianoTechnique",
+    "title": "Reading notes on the staff",
+    "prerequisites": []
+  },
+  {
     "id": "p.keyboard",
     "track": "pianoTechnique",
     "title": "Finding notes on the keyboard",

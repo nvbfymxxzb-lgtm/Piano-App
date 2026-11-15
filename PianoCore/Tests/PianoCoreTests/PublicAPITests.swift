@@ -187,4 +187,27 @@ final class PublicAPITests: XCTestCase {
         var progress = AppProgress(); progress.placement = p
         _ = LearningStep(id: "x", kind: .phrase, title: "", detail: "", firstMeasure: 0, lastMeasure: 1, hand: .both, mode: .wait, tempoPercent: 100)
     }
+
+    /// Review T11 bridges, as BridgeViews and the lesson views use them.
+    func testBridgesAreUsable() throws {
+        let pack = ContentPack.loadBundled()
+        let lesson = try XCTUnwrap(pack.lesson("b1.3"))
+        let block = try XCTUnwrap(lesson.blocks.first { $0.type == .phrase })
+        _ = (block.songId, block.measures, block.phraseMode, block.hand, block.tempoPercent)
+        let modes: [PhraseMode] = [.wait, .rhythm, .rhythmOnly]; _ = modes
+        let song = try XCTUnwrap(pack.songs.first)
+        let t = song.score.timeline(passage: song.score.passage(measures: 0, 1), tempoPercent: 80)
+        let taps = RhythmOnly.timeline(t, hand: .right)
+        let r = RhythmOnly.evaluate(timeline: t, hand: .right, events: [], tolerances: Tolerances())
+        for remark in RhythmOnly.remarks(report: r, timeline: taps, score: song.score) { _ = remark.text }
+        _ = (r.assisted, TaskResult(score: 1, assisted: false))
+        var excerpt = song.score
+        excerpt.measures = excerpt.measures.map { var m = $0; m.index = 0; return m }
+        excerpt.notes = excerpt.notes.map { var n = $0; n.measureIndex = 0; return n }
+        _ = MusicXMLWriter.write(excerpt, singleStaff: true, showTempo: false)
+        _ = TheoryScores.staffXML(notes: ["G4"], clef: "treble")
+        let e = ExerciseGenerator.make(GeneratorSpec(kind: .staffNote, count: 1, notes: ["G4"], clef: "treble"), seed: 1)[0]
+        _ = (e.staffNotes, e.clef, e.kind == .playNote, ExerciseChecker.note(held: [67], midi: 67))
+        _ = LessonBlock.self
+    }
 }

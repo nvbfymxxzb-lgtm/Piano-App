@@ -91,7 +91,7 @@ struct LessonView: View {
 
     private func needsPiano(_ block: LessonBlock) -> Bool {
         if let e = block.exercise { return e.usesPiano && e.kind != .playScale }
-        if let g = block.generator { return [.chordPlay, .intervalPlay, .romanPlay].contains(g.kind) }
+        if let g = block.generator { return [.chordPlay, .intervalPlay, .romanPlay, .staffNote].contains(g.kind) }
         return false
     }
 
@@ -263,6 +263,8 @@ struct BlockView: View {
                     }
                 }
             }
+        case .phrase:
+            PhraseBlockView(block: block, saved: saved) { onResult(.task($0)) }
         case .generated:
             if let generator = block.generator {
                 VStack(alignment: .leading, spacing: 6) {
@@ -373,6 +375,7 @@ struct ExerciseCard: View {
                 Image(systemName: exercise.usesPiano ? "pianokeys" : "questionmark.circle").font(.title3).foregroundStyle(.blue)
                 Text(promptText).font(.headline).fixedSize(horizontal: false, vertical: true)
             }
+            if let notes = exercise.staffNotes, !notes.isEmpty { StaffQuestionPicture(notes: notes, clef: exercise.clef) }
             content
             if solved, let explanation = exercise.explanation {
                 Label(explanation, systemImage: "checkmark.circle.fill").foregroundStyle(.green).font(.subheadline)
@@ -419,7 +422,7 @@ struct ExerciseCard: View {
                     .disabled(solved || wrongPicks.contains(i))
                 }
             }
-        case .playChord, .playInterval, .playProgression:
+        case .playChord, .playInterval, .playProgression, .playNote:
             if !solved {
                 if !app.isPianoConnected {
                     Label("Connect your piano to answer this on the keys.", systemImage: "exclamationmark.triangle").font(.subheadline).foregroundStyle(.orange)
@@ -455,6 +458,7 @@ struct ExerciseCard: View {
         hadMistake = true
         revealed = true
         if let chord = exercise.chord { app.playNotes(chord.pitches(above: 55).map { $0.midi }, together: true) }
+        if exercise.kind == .playNote, let note = exercise.rootMidi { app.playNotes([note], together: true) }
         finish()
     }
 
@@ -473,6 +477,8 @@ struct ExerciseCard: View {
             answer = ExerciseChecker.chord(held: held, spec: chord, requireInversion: exercise.requireInversion ?? false)
         case .playInterval:
             answer = ExerciseChecker.interval(held: held, rootMidi: exercise.rootMidi ?? 60, semitones: exercise.semitones ?? 0)
+        case .playNote:
+            answer = ExerciseChecker.note(held: held, midi: exercise.rootMidi ?? 60)
         case .playProgression:
             guard let chords = exercise.chords, chordIndex < chords.count else { return }
             answer = ExerciseChecker.chord(held: held, spec: chords[chordIndex], requireInversion: chords[chordIndex].inversion != 0)

@@ -135,6 +135,12 @@ public struct ContentPack: Sendable {
                     case .songLink:
                         if !songIds.contains(block.songId ?? "") { problems.append(ContentProblem(file: place, message: "unknown song \(block.songId ?? "")")) }
                     case .checklist: if (block.items ?? []).isEmpty { problems.append(ContentProblem(file: place, message: "empty checklist")) }
+                    case .phrase:
+                        guard let song = songs.first(where: { $0.id == block.songId }) else { problems.append(ContentProblem(file: place, message: "unknown song \(block.songId ?? "")")); continue }
+                        guard let m = block.measures, m.count == 2, m[0] <= m[1], song.score.measures.indices.contains(m[0]), song.score.measures.indices.contains(m[1]) else {
+                            problems.append(ContentProblem(file: place, message: "phrase needs [first, last] measures inside \(song.id)")); continue
+                        }
+                        if block.phraseMode == nil { problems.append(ContentProblem(file: place, message: "phrase needs a mode")) }
                     }
                 }
             }
@@ -158,7 +164,13 @@ public struct ContentPack: Sendable {
             if NoteName(e.scaleTonic ?? "") == nil || e.scaleType == nil { out.append("\(e.id): needs a scale") }
         case .playInterval:
             if e.rootMidi == nil || e.semitones == nil { out.append("\(e.id): needs a start note and size") }
+        case .playNote:
+            // The key to press must be exactly the note drawn.
+            guard let shown = e.staffNotes?.first.flatMap(SpelledPitch.init), shown.midi == e.rootMidi, e.staffNotes?.count == 1 else {
+                out.append("\(e.id): needs one staff note matching the key to play"); break
+            }
         }
+        if let notes = e.staffNotes, notes.contains(where: { SpelledPitch($0) == nil }) { out.append("\(e.id): bad staff note") }
         return out
     }
 }
