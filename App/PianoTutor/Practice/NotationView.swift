@@ -33,7 +33,7 @@ final class NotationController: NSObject, ObservableObject, WKNavigationDelegate
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         pageReady = true
-        if let (xml, zoom) = pendingXML { pendingXML = nil; load(xml: xml, zoom: zoom) }
+        if let (xml, zoom) = pendingXML { pendingXML = nil; startLoad(xml: xml, zoom: zoom) }
     }
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
@@ -65,6 +65,11 @@ final class NotationController: NSObject, ObservableObject, WKNavigationDelegate
         scoreLoaded = false
         queued = []
         guard pageReady else { pendingXML = (xml, zoom); return }
+        startLoad(xml: xml, zoom: zoom)
+    }
+
+    /// Draws the score; commands queued since `load` was called run once drawing finishes.
+    private func startLoad(xml: String, zoom: Double) {
         run("window.notation.load(xml, zoom);", ["xml": xml, "zoom": zoom])
     }
 

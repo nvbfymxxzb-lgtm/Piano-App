@@ -51,8 +51,11 @@ struct DirectScreen: View {
             }
         }
         .onAppear {
-            guard LaunchScreen.landscape, let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene else { return }
-            scene.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight)) { _ in }
+            guard LaunchScreen.landscape else { return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                guard let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene else { return }
+                scene.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight)) { _ in }
+            }
         }
     }
 }

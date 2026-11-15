@@ -46,7 +46,7 @@ public enum MusicXMLWriter {
         s.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;").replacingOccurrences(of: ">", with: "&gt;")
     }
 
-    public static func write(_ score: Score, showFingering: Bool = true, singleStaff: Bool = false) -> String {
+    public static func write(_ score: Score, showFingering: Bool = true, singleStaff: Bool = false, showTempo: Bool = true) -> String {
         var x = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<score-partwise version=\"4.0\">\n"
         x += "<work><work-title>\(escape(score.title))</work-title></work>\n"
         if !score.composer.isEmpty {
@@ -76,7 +76,7 @@ public enum MusicXMLWriter {
                 }
             }
             if !attributes.isEmpty { x += "<attributes>\(attributes)</attributes>\n" }
-            if let bpm = m.tempoBPM {
+            if let bpm = m.tempoBPM, showTempo {
                 x += "<direction placement=\"above\"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>\(bpm)</per-minute></metronome></direction-type><staff>1</staff><sound tempo=\"\(bpm)\"/></direction>\n"
             }
             if m.repeatStart || !m.endings.isEmpty {

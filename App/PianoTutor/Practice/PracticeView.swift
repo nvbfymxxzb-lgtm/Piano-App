@@ -73,56 +73,64 @@ struct PracticeView: View {
     }
 
     private var controls: some View {
-        HStack(spacing: 14) {
-            Button { model.isBusy ? model.stop() : model.playDemo() } label: {
-                Label(model.phase == .demo ? "Stop" : "Listen", systemImage: model.phase == .demo ? "stop.fill" : "ear")
-                    .frame(minWidth: 96, minHeight: 44)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 14) { playButtons; Divider().frame(height: 36); optionControls; Spacer(minLength: 0); loopButton }
+            VStack(spacing: 10) {
+                HStack(spacing: 14) { playButtons; Spacer(minLength: 0); loopButton }
+                HStack(spacing: 14) { optionControls; Spacer(minLength: 0) }
             }
-            .buttonStyle(.bordered)
-            .disabled(model.phase == .playing || model.phase == .countIn)
-
-            Button { (model.phase == .playing || model.phase == .countIn) ? model.stop() : model.start() } label: {
-                Label((model.phase == .playing || model.phase == .countIn) ? "Stop" : "Start",
-                      systemImage: (model.phase == .playing || model.phase == .countIn) ? "stop.fill" : "play.fill")
-                    .font(.title3.weight(.bold)).frame(minWidth: 130, minHeight: 50)
-            }
-            .buttonStyle(.borderedProminent)
-            .disabled(model.phase == .demo)
-
-            Divider().frame(height: 36)
-
-            Picker("Hand", selection: $model.hand) {
-                Text("Left").tag(HandSelection.left)
-                Text("Both").tag(HandSelection.both)
-                Text("Right").tag(HandSelection.right)
-            }
-            .pickerStyle(.segmented).frame(width: 210)
-            .onChange(of: model.hand) { _, _ in model.passageChanged() }
-
-            Picker("Mode", selection: $model.mode) {
-                Text("Wait for me").tag(PracticeMode.wait)
-                Text("In time").tag(PracticeMode.rhythm)
-            }
-            .pickerStyle(.segmented).frame(width: 220)
-            .onChange(of: model.mode) { _, _ in model.passageChanged() }
-
-            Stepper(value: $model.tempoPercent, in: 40...120, step: 5) {
-                Text("Speed \(model.tempoPercent)%").monospacedDigit()
-            }
-            .frame(width: 220)
-            .disabled(model.phase == .playing || model.phase == .countIn)
-
-            Spacer(minLength: 0)
-
-            Button { showLoop = true } label: {
-                Label("Loop", systemImage: "repeat").frame(minHeight: 44)
-            }
-            .buttonStyle(.bordered)
-            .disabled(model.isBusy)
-            .popover(isPresented: $showLoop) { loopEditor }
         }
         .padding(.horizontal, 16).padding(.vertical, 10)
         .background(Color(.secondarySystemBackground))
+    }
+
+    @ViewBuilder private var playButtons: some View {
+        Button { model.isBusy ? model.stop() : model.playDemo() } label: {
+            Label(model.phase == .demo ? "Stop" : "Listen", systemImage: model.phase == .demo ? "stop.fill" : "ear")
+                .frame(minWidth: 96, minHeight: 44)
+        }
+        .buttonStyle(.bordered)
+        .disabled(model.phase == .playing || model.phase == .countIn)
+
+        Button { (model.phase == .playing || model.phase == .countIn) ? model.stop() : model.start() } label: {
+            Label((model.phase == .playing || model.phase == .countIn) ? "Stop" : "Start",
+                  systemImage: (model.phase == .playing || model.phase == .countIn) ? "stop.fill" : "play.fill")
+                .font(.title3.weight(.bold)).frame(minWidth: 130, minHeight: 50)
+        }
+        .buttonStyle(.borderedProminent)
+        .disabled(model.phase == .demo)
+    }
+
+    @ViewBuilder private var optionControls: some View {
+        Picker("Hand", selection: $model.hand) {
+            Text("Left").tag(HandSelection.left)
+            Text("Both").tag(HandSelection.both)
+            Text("Right").tag(HandSelection.right)
+        }
+        .pickerStyle(.segmented).frame(width: 210)
+        .onChange(of: model.hand) { _, _ in model.passageChanged() }
+
+        Picker("Mode", selection: $model.mode) {
+            Text("Wait for me").tag(PracticeMode.wait)
+            Text("In time").tag(PracticeMode.rhythm)
+        }
+        .pickerStyle(.segmented).frame(width: 220)
+        .onChange(of: model.mode) { _, _ in model.passageChanged() }
+
+        Stepper(value: $model.tempoPercent, in: 40...120, step: 5) {
+            Text("Speed \(model.tempoPercent)%").monospacedDigit()
+        }
+        .frame(width: 220)
+        .disabled(model.phase == .playing || model.phase == .countIn)
+    }
+
+    private var loopButton: some View {
+        Button { showLoop = true } label: {
+            Label("Loop", systemImage: "repeat").frame(minHeight: 44)
+        }
+        .buttonStyle(.bordered)
+        .disabled(model.isBusy)
+        .popover(isPresented: $showLoop) { loopEditor }
     }
 
     private var loopEditor: some View {
@@ -160,9 +168,11 @@ struct ConnectionBadge: View {
 
     var body: some View {
         Button { showConnection = true } label: {
-            Label(app.isPianoConnected ? "Piano connected" : "No piano", systemImage: app.isPianoConnected ? "pianokeys.inverse" : "exclamationmark.triangle")
-                .labelStyle(.titleAndIcon)
-                .foregroundStyle(app.isPianoConnected ? Color.green : Color.orange)
+            HStack(spacing: 6) {
+                Image(systemName: app.isPianoConnected ? "pianokeys.inverse" : "exclamationmark.triangle")
+                Text(app.isPianoConnected ? "Piano connected" : "No piano").font(.subheadline.weight(.medium))
+            }
+            .foregroundStyle(app.isPianoConnected ? Color.green : Color.orange)
         }
         .sheet(isPresented: $showConnection) { NavigationStack { ConnectionView() } }
     }

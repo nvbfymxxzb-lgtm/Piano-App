@@ -53,7 +53,7 @@ struct LessonRow: View {
                 Text(lesson.title).font(.headline)
                 Text(lesson.summary).font(.subheadline).foregroundStyle(.secondary)
                 if !done, let first = missing.first, let skill = app.pack.skill(first) {
-                    Text("Builds on: \(skill.title)").font(.caption).foregroundStyle(.orange)
+                    Text("Builds on: \(skill.title)").font(.caption).foregroundStyle(.secondary)
                 }
             }
             Spacer()
@@ -154,7 +154,8 @@ struct BlockView: View {
             let type = block.scaleType ?? .major
             let score = TheoryScores.scale(tonic: tonic, type: type, hand: block.hand ?? .right)
             VStack(alignment: .leading, spacing: 8) {
-                NotationSnippet(xml: MusicXMLWriter.write(score), height: (block.hand ?? .right) == .both ? 260 : 250)
+                NotationSnippet(xml: MusicXMLWriter.write(score, singleStaff: (block.hand ?? .right) != .both, showTempo: false),
+                                height: (block.hand ?? .right) == .both ? 250 : 160)
                 HStack {
                     Button { playLine(score) } label: { Label("Listen", systemImage: "speaker.wave.2") }.buttonStyle(.bordered)
                     Text(block.text ?? "\(tonic) \(type.title): \(Theory.scale(tonic, type).prefix(7).map { $0.description }.joined(separator: " "))")
@@ -164,7 +165,7 @@ struct BlockView: View {
         case .chords, .listen:
             let specs = block.chords ?? []
             VStack(alignment: .leading, spacing: 8) {
-                if !specs.isEmpty { NotationSnippet(xml: MusicXMLWriter.write(TheoryScores.chords(specs)), height: 250) }
+                if !specs.isEmpty { NotationSnippet(xml: MusicXMLWriter.write(TheoryScores.chords(specs), showTempo: false), height: 230) }
                 HStack(spacing: 10) {
                     Button { playChords(specs) } label: { Label("Listen", systemImage: "speaker.wave.2") }.buttonStyle(.bordered)
                     ForEach(Array(specs.enumerated()), id: \.offset) { i, spec in
