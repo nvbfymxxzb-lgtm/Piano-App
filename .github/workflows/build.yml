@@ -31,6 +31,8 @@ jobs:
     name: iPad app build and screenshots
     runs-on: macos-15
     timeout-minutes: 40
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - name: Install XcodeGen
@@ -74,6 +76,8 @@ jobs:
           shoot 08-lesson-theory lesson:m4.2
           shoot 09-progress progress
           shoot 10-connection connection
+          shoot 11-practice-scale lesson:p2.4
+          for f in screenshots/*.png; do sips -Z 1400 -s format jpeg -s formatOptions 70 "$f" --out "${f%.png}.jpg" >/dev/null && rm "$f"; done
           xcrun simctl spawn "$DEVICE" log show --last 3m --predicate 'process == "PianoTutor"' --style compact 2>/dev/null | grep -iE "error|fault|crash" | head -40 || true
       - name: Upload screenshots
         if: always()
@@ -82,3 +86,12 @@ jobs:
           name: screenshots
           path: screenshots/
           if-no-files-found: ignore
+      - name: Publish screenshots to the ci-screenshots branch
+        if: github.event_name == 'push'
+        run: |
+          cd screenshots
+          git init -q -b ci-screenshots
+          git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
+          echo "Screenshots from build ${{ github.sha }} of ${{ github.ref_name }}. Replaced on every build." > README.md
+          git add -A && git commit -qm "Screenshots for ${{ github.sha }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-screenshots
