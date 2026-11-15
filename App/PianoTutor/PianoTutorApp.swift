@@ -79,6 +79,7 @@ struct RootView: View {
 struct WelcomeView: View {
     @EnvironmentObject private var app: AppModel
     let done: () -> Void
+    @State private var showPlacement = false
 
     init(done: @escaping () -> Void) { self.done = done }
 
@@ -91,6 +92,8 @@ struct WelcomeView: View {
                     Label("Songs are ordered from easiest to hardest. Each one is broken into small steps: one hand, then both, slowly, then up to speed.", systemImage: "music.note.list")
                     Label("Theory has two parts: piano technique and theory, and general music theory. Most questions are answered on your piano.", systemImage: "book")
                     Label("The app hears which keys you press and when. It cannot see your hands, so it never comments on your posture or fingering.", systemImage: "ear")
+                    Button { showPlacement = true } label: { Label("Find my starting point (1 minute)", systemImage: "scope") }
+                        .buttonStyle(.bordered)
                     Divider()
                     Text("Connect your piano").font(.headline)
                     ConnectionHelp()
@@ -102,6 +105,7 @@ struct WelcomeView: View {
                 .padding(28)
             }
             .navigationTitle("Welcome")
+            .sheet(isPresented: $showPlacement) { PlacementView() }
         }
         .interactiveDismissDisabled()
     }

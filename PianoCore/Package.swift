@@ -18,7 +18,7 @@ let package = Package(
         .target(name: "PianoCore", dependencies: ["MusicModel", "ScoreImport", "PracticeEngine", "Difficulty", "TheoryKit", "Curriculum"]),
         .executableTarget(name: "pianotool", dependencies: ["MusicModel", "ScoreImport", "PracticeEngine", "Difficulty", "Curriculum"]),
         .testTarget(name: "PianoCoreTests",
-                    dependencies: ["MusicModel", "ScoreImport", "PracticeEngine", "Difficulty", "TheoryKit", "Curriculum"],
+                    dependencies: ["PianoCore", "MusicModel", "ScoreImport", "PracticeEngine", "Difficulty", "TheoryKit", "Curriculum"],
                     resources: [.copy("Fixtures")]),
     ],
     swiftLanguageVersions: [.v5]

@@ -66,6 +66,7 @@ struct SettingsView: View {
     @EnvironmentObject private var app: AppModel
     @State private var confirmReset = false
     @State private var calibrating = false
+    @State private var showPlacement = false
 
     var body: some View {
         Form {
@@ -90,6 +91,9 @@ struct SettingsView: View {
             } header: { Text("Timing") } footer: {
                 Text("If the app keeps saying you are late when you feel on time, measure the delay: tap along with the clicks and the app sets the correction.")
             }
+            Section("Starting point") {
+                Button("Find my starting point again") { showPlacement = true }
+            }
             Section("Data") {
                 Button("Reset all progress", role: .destructive) { confirmReset = true }
             }
@@ -103,6 +107,7 @@ struct SettingsView: View {
             Button("Reset", role: .destructive) { app.resetProgress() }
         } message: { Text("Song steps, lesson results and technique history will be cleared. Imported songs stay.") }
         .sheet(isPresented: $calibrating) { CalibrationView() }
+        .sheet(isPresented: $showPlacement) { PlacementView() }
     }
 }
 
