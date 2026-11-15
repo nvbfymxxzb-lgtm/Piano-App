@@ -189,6 +189,109 @@
       ]
     },
     {
+      "id": "p2.4",
+      "title": "A, E and B♭ major",
+      "summary": "Three more keys, and the first flat-key fingering.",
+      "minutes": 10,
+      "skillIds": [
+        "p.scales",
+        "m.majorKeys"
+      ],
+      "reviewState": "draft",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "A major (three sharps) and E major (four sharps) use the same fingering as C major in both hands. The black keys simply fall under fingers 2, 3 and 4."
+        },
+        {
+          "type": "scale",
+          "scaleTonic": "A",
+          "scaleType": "major",
+          "hand": "right"
+        },
+        {
+          "type": "exercise",
+          "exercise": {
+            "id": "ex14",
+            "kind": "playScale",
+            "prompt": "Play A major, right hand.",
+            "scaleTonic": "A",
+            "scaleType": "major",
+            "hand": "right",
+            "octaves": 1
+          }
+        },
+        {
+          "type": "exercise",
+          "exercise": {
+            "id": "ex15",
+            "kind": "playScale",
+            "prompt": "Play A major, left hand.",
+            "scaleTonic": "A",
+            "scaleType": "major",
+            "hand": "left",
+            "octaves": 1
+          }
+        },
+        {
+          "type": "scale",
+          "scaleTonic": "E",
+          "scaleType": "major",
+          "hand": "right"
+        },
+        {
+          "type": "exercise",
+          "exercise": {
+            "id": "ex16",
+            "kind": "playScale",
+            "prompt": "Play E major, right hand.",
+            "scaleTonic": "E",
+            "scaleType": "major",
+            "hand": "right",
+            "octaves": 1
+          }
+        },
+        {
+          "type": "text",
+          "text": "B♭ major (two flats) is different. The thumb never plays a black key, so in the right hand it starts on finger 2 and the thumb goes on C and F. In the left hand finger 3 starts on B♭."
+        },
+        {
+          "type": "scale",
+          "scaleTonic": "Bb",
+          "scaleType": "major",
+          "hand": "right",
+          "text": "B♭ major, right hand: 2 1 2 3 1 2 3 4."
+        },
+        {
+          "type": "exercise",
+          "exercise": {
+            "id": "ex17",
+            "kind": "playScale",
+            "prompt": "Play B♭ major, right hand. Watch the fingering at the start.",
+            "scaleTonic": "Bb",
+            "scaleType": "major",
+            "hand": "right",
+            "octaves": 1
+          }
+        },
+        {
+          "type": "exercise",
+          "exercise": {
+            "id": "ex18",
+            "kind": "playScale",
+            "prompt": "Play B♭ major, left hand.",
+            "scaleTonic": "Bb",
+            "scaleType": "major",
+            "hand": "left",
+            "octaves": 1
+          }
+        }
+      ],
+      "sources": [
+        "Standard scale fingering as printed in common scale manuals; check against your own reference."
+      ]
+    },
+    {
       "id": "p2.3",
       "title": "A minor",
       "summary": "The minor scale that shares C major's notes, and its harmonic form.",
@@ -212,7 +315,7 @@
         {
           "type": "exercise",
           "exercise": {
-            "id": "ex14",
+            "id": "ex19",
             "kind": "playScale",
             "prompt": "Play A natural minor, right hand.",
             "scaleTonic": "A",
@@ -234,7 +337,7 @@
         {
           "type": "exercise",
           "exercise": {
-            "id": "ex15",
+            "id": "ex20",
             "kind": "playScale",
             "prompt": "Play A harmonic minor, right hand. Listen for the wide step from F to G♯.",
             "scaleTonic": "A",

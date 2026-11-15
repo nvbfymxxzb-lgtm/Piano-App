@@ -10,6 +10,10 @@ concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: true
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
   core-tests:
     name: Core tests (macOS)
@@ -17,16 +21,16 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - name: Show tools
-        run: xcodebuild -version && swift --version
       - name: Run core tests
         working-directory: PianoCore
-        run: swift test 2>&1 | tail -40
+        run: |
+          set -o pipefail
+          swift test 2>&1 | tee test.log | grep -E "error:|Executed [0-9]+ tests" | tail -20
 
   ipad-app:
-    name: iPad app build
+    name: iPad app build and screenshots
     runs-on: macos-15
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - name: Install XcodeGen
@@ -37,9 +41,44 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild -project PianoTutor.xcodeproj -scheme PianoTutor -configuration Debug \
-            -destination 'generic/platform=iOS Simulator' \
-            CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build.log | grep -E "error:|warning: .*deprecated|BUILD (SUCCEEDED|FAILED)" || true
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          echo "App source files compiled: $(grep -cE '^SwiftCompile .*App/PianoTutor/' build.log || true)"
+          echo "Warnings in app code:"; grep -E "App/PianoTutor/.*warning:" build.log | sort -u | head -40 || true
           grep -q "BUILD SUCCEEDED" build.log
       - name: Show compile errors
         if: failure()
         run: grep -E "error:" build.log | sort -u | head -80 || true
+      - name: Launch in an iPad simulator and take screenshots
+        run: |
+          set -x
+          APP=$(find build/Build/Products -name "PianoTutor.app" -maxdepth 3 | head -1)
+          DEVICE=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for r in sorted(d, reverse=True) if 'iOS' in r for x in d[r] if 'iPad Pro' in x['name'] or 'iPad Air' in x['name']))")
+          xcrun simctl boot "$DEVICE"
+          xcrun simctl bootstatus "$DEVICE" -b
+          xcrun simctl install "$DEVICE" "$APP"
+          mkdir -p screenshots
+          shoot() {
+            xcrun simctl terminate "$DEVICE" com.yourname.pianotutor || true
+            xcrun simctl launch "$DEVICE" com.yourname.pianotutor -uiScreen "$2" $3
+            sleep 9
+            xcrun simctl io "$DEVICE" screenshot "screenshots/$1.png"
+          }
+          shoot 01-welcome welcome
+          shoot 02-songs songs
+          shoot 03-song-detail song:minuet-in-g
+          shoot 04-practice practice:minuet-in-g -uiLandscape
+          shoot 05-theory theory
+          shoot 06-lesson-chords lesson:p3.2
+          shoot 07-lesson-scales lesson:p2.1
+          shoot 08-lesson-theory lesson:m4.2
+          shoot 09-progress progress
+          shoot 10-connection connection
+          xcrun simctl spawn "$DEVICE" log show --last 3m --predicate 'process == "PianoTutor"' --style compact 2>/dev/null | grep -iE "error|fault|crash" | head -40 || true
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: screenshots/
+          if-no-files-found: ignore

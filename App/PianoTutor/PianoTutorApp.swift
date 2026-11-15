@@ -10,15 +10,63 @@ struct PianoTutorApp: App {
         WindowGroup {
             RootView()
                 .environmentObject(app)
-                .sheet(isPresented: Binding(get: { !didOnboard }, set: { if !$0 { didOnboard = true } })) {
+                .sheet(isPresented: Binding(get: { !didOnboard && LaunchScreen.requested == nil }, set: { if !$0 { didOnboard = true } })) {
                     WelcomeView { didOnboard = true }.environmentObject(app)
                 }
         }
     }
 }
 
+/// Opens one screen directly when the app is launched with `-uiScreen <name>`.
+/// Used by the cloud build to take screenshots; it has no effect in normal use.
+enum LaunchScreen {
+    static var requested: String? {
+        let args = ProcessInfo.processInfo.arguments
+        guard let i = args.firstIndex(of: "-uiScreen"), i + 1 < args.count else { return nil }
+        return args[i + 1]
+    }
+    static var landscape: Bool { ProcessInfo.processInfo.arguments.contains("-uiLandscape") }
+}
+
+struct DirectScreen: View {
+    @EnvironmentObject private var app: AppModel
+    let name: String
+
+    var body: some View {
+        let parts = name.split(separator: ":", maxSplits: 1).map(String.init)
+        let id = parts.count > 1 ? parts[1] : ""
+        Group {
+            switch parts[0] {
+            case "song":
+                if let song = app.song(id) { NavigationStack { SongDetailView(song: song) } }
+            case "practice":
+                if let song = app.song(id) { NavigationStack { PracticeView(app: app, song: song, step: song.steps.dropFirst(3).first) } }
+            case "lesson":
+                if let lesson = app.pack.lesson(id) { NavigationStack { LessonView(lesson: lesson) } }
+            case "theory": TheoryView()
+            case "progress": ProgressScreen()
+            case "connection": NavigationStack { ConnectionView() }
+            case "welcome": WelcomeView {}
+            default: SongsView()
+            }
+        }
+        .onAppear {
+            guard LaunchScreen.landscape, let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene else { return }
+            scene.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight)) { _ in }
+        }
+    }
+}
+
 struct RootView: View {
     var body: some View {
+        if let screen = LaunchScreen.requested {
+            DirectScreen(name: screen)
+        } else {
+            tabs
+        }
+    }
+
+    private var tabs: some View {
         TabView {
             SongsView().tabItem { Label("Songs", systemImage: "music.note.list") }
             TheoryView().tabItem { Label("Theory", systemImage: "book") }

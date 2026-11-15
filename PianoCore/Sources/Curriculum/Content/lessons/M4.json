@@ -57,7 +57,7 @@
         {
           "type": "exercise",
           "exercise": {
-            "id": "ex37",
+            "id": "ex51",
             "kind": "choice",
             "prompt": "Which notes make a D minor chord?",
             "options": [
@@ -183,7 +183,7 @@
         {
           "type": "exercise",
           "exercise": {
-            "id": "ex38",
+            "id": "ex52",
             "kind": "choice",
             "prompt": "In any major key, which three chords are major?",
             "options": [
@@ -256,7 +256,7 @@
         {
           "type": "exercise",
           "exercise": {
-            "id": "ex39",
+            "id": "ex53",
             "kind": "playProgression",
             "prompt": "Play I–IV–V–I in C major.",
             "chords": [
@@ -297,7 +297,7 @@
         {
           "type": "exercise",
           "exercise": {
-            "id": "ex40",
+            "id": "ex54",
             "kind": "playProgression",
             "prompt": "Play I–IV–V–I in G major.",
             "chords": [
@@ -337,7 +337,7 @@
         {
           "type": "exercise",
           "exercise": {
-            "id": "ex41",
+            "id": "ex55",
             "kind": "playProgression",
             "prompt": "Play I–V–vi–IV in C major.",
             "chords": [
@@ -374,7 +374,7 @@
         {
           "type": "exercise",
           "exercise": {
-            "id": "ex42",
+            "id": "ex56",
             "kind": "choice",
             "prompt": "Which pair of chords makes the strongest ending?",
             "options": [
@@ -391,6 +391,130 @@
           "type": "songLink",
           "songId": "canon-in-d",
           "text": "The Canon in D repeats one eight-chord pattern throughout: I–V–vi–iii–IV–I–IV–V."
+        }
+      ]
+    },
+    {
+      "id": "m4.5",
+      "title": "Chords in a minor key",
+      "summary": "Why V is major in a minor key.",
+      "minutes": 8,
+      "skillIds": [
+        "m.roman",
+        "m.minorKeys"
+      ],
+      "reviewState": "draft",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Build triads on the notes of a minor key and you get i, iv and v as minor chords. But music in minor almost always raises the seventh note, which turns v into a major chord, V. That major V pulls strongly home to i, just as in a major key."
+        },
+        {
+          "type": "chords",
+          "chords": [
+            {
+              "root": "A",
+              "quality": "minor",
+              "inversion": 0
+            },
+            {
+              "root": "D",
+              "quality": "minor",
+              "inversion": 0
+            },
+            {
+              "root": "E",
+              "quality": "major",
+              "inversion": 0
+            },
+            {
+              "root": "A",
+              "quality": "minor",
+              "inversion": 0
+            }
+          ],
+          "chordLabels": [
+            "i",
+            "iv",
+            "V",
+            "i"
+          ],
+          "text": "A minor: Am – Dm – E – Am. The G♯ in the E chord is the raised seventh."
+        },
+        {
+          "type": "exercise",
+          "exercise": {
+            "id": "ex57",
+            "kind": "playProgression",
+            "prompt": "Play i–iv–V–i in A minor.",
+            "chords": [
+              {
+                "root": "A",
+                "quality": "minor",
+                "inversion": 0
+              },
+              {
+                "root": "D",
+                "quality": "minor",
+                "inversion": 0
+              },
+              {
+                "root": "E",
+                "quality": "major",
+                "inversion": 0
+              },
+              {
+                "root": "A",
+                "quality": "minor",
+                "inversion": 0
+              }
+            ],
+            "labels": [
+              "i",
+              "iv",
+              "V",
+              "i"
+            ]
+          }
+        },
+        {
+          "type": "exercise",
+          "exercise": {
+            "id": "ex58",
+            "kind": "choice",
+            "prompt": "In A minor, which note makes the V chord major?",
+            "options": [
+              "G",
+              "G♯",
+              "F♯",
+              "C♯"
+            ],
+            "answer": 1,
+            "explanation": "E major is E – G♯ – B. G♯ is the raised seventh of A minor."
+          }
+        },
+        {
+          "type": "generated",
+          "generator": {
+            "kind": "romanName",
+            "count": 6,
+            "keys": [
+              "Am",
+              "Em",
+              "Dm"
+            ],
+            "degrees": [
+              1,
+              4,
+              5,
+              6
+            ]
+          }
+        },
+        {
+          "type": "songLink",
+          "songId": "greensleeves",
+          "text": "Greensleeves moves between A minor and E major."
         }
       ]
     },
@@ -435,7 +559,7 @@
         {
           "type": "exercise",
           "exercise": {
-            "id": "ex43",
+            "id": "ex59",
             "kind": "choice",
             "prompt": "Which notes make G7?",
             "options": [
@@ -451,7 +575,7 @@
         {
           "type": "exercise",
           "exercise": {
-            "id": "ex44",
+            "id": "ex60",
             "kind": "playChord",
             "prompt": "Play G7.",
             "chord": {
@@ -465,7 +589,7 @@
         {
           "type": "exercise",
           "exercise": {
-            "id": "ex45",
+            "id": "ex61",
             "kind": "playChord",
             "prompt": "Play C major seventh (Cmaj7).",
             "chord": {
@@ -479,7 +603,7 @@
         {
           "type": "exercise",
           "exercise": {
-            "id": "ex46",
+            "id": "ex62",
             "kind": "playChord",
             "prompt": "Play D minor seventh (Dm7).",
             "chord": {

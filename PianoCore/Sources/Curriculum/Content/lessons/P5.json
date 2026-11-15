@@ -1,0 +1,410 @@
+{
+  "id": "P5",
+  "track": "pianoTechnique",
+  "order": 5,
+  "title": "Playing from chord symbols",
+  "summary": "Turn a melody and a few chord letters into a full piano part.",
+  "lessons": [
+    {
+      "id": "p5.1",
+      "title": "Reading chord symbols",
+      "summary": "What C, Am, G7 and F/C mean on a lead sheet.",
+      "minutes": 8,
+      "skillIds": [
+        "p.leadSheet",
+        "m.triads"
+      ],
+      "reviewState": "draft",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Pop songs, hymns and jazz standards are often written as a lead sheet: just the melody, with chord symbols above it. The pianist makes up the accompaniment from the symbols."
+        },
+        {
+          "type": "text",
+          "text": "A capital letter alone means a major chord (G). A small m means minor (Am). A 7 adds the dominant seventh (G7). A slash names the bass note: F/C means an F chord with C at the bottom."
+        },
+        {
+          "type": "chords",
+          "chords": [
+            {
+              "root": "C",
+              "quality": "major",
+              "inversion": 0
+            },
+            {
+              "root": "A",
+              "quality": "minor",
+              "inversion": 0
+            },
+            {
+              "root": "G",
+              "quality": "dominant7",
+              "inversion": 0
+            },
+            {
+              "root": "F",
+              "quality": "major",
+              "inversion": 2
+            }
+          ],
+          "chordLabels": [
+            "C",
+            "Am",
+            "G7",
+            "F/C"
+          ]
+        },
+        {
+          "type": "exercise",
+          "exercise": {
+            "id": "ex29",
+            "kind": "choice",
+            "prompt": "What does Dm mean?",
+            "options": [
+              "D major",
+              "D minor",
+              "D diminished",
+              "D with a seventh"
+            ],
+            "answer": 1,
+            "explanation": "A small m means minor: D minor is D – F – A."
+          }
+        },
+        {
+          "type": "exercise",
+          "exercise": {
+            "id": "ex30",
+            "kind": "choice",
+            "prompt": "What is the lowest note of G/B?",
+            "options": [
+              "G",
+              "B",
+              "D",
+              "It depends"
+            ],
+            "answer": 1,
+            "explanation": "The note after the slash is the bass: G major with B at the bottom."
+          }
+        },
+        {
+          "type": "generated",
+          "generator": {
+            "kind": "chordPlay",
+            "count": 6,
+            "keys": [
+              "C",
+              "G",
+              "F",
+              "D",
+              "A",
+              "E"
+            ],
+            "qualities": [
+              "major",
+              "minor"
+            ]
+          },
+          "text": "Play each chord from its name."
+        },
+        {
+          "type": "exercise",
+          "exercise": {
+            "id": "ex31",
+            "kind": "playChord",
+            "prompt": "Play G7.",
+            "chord": {
+              "root": "G",
+              "quality": "dominant7",
+              "inversion": 0
+            },
+            "requireInversion": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "p5.2",
+      "title": "Left-hand patterns",
+      "summary": "Four ways to turn a chord symbol into an accompaniment.",
+      "minutes": 12,
+      "skillIds": [
+        "p.leadSheet",
+        "p.brokenChords"
+      ],
+      "reviewState": "draft",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Once you know the chord, the left hand can play it in different ways. Choose the pattern to suit the song."
+        },
+        {
+          "type": "text",
+          "text": "1. Block chord: all three notes together, held for the measure. Calm and simple."
+        },
+        {
+          "type": "text",
+          "text": "2. Root and fifth: just the two outer notes, an open sound that leaves room for the melody. In C that is C and G."
+        },
+        {
+          "type": "text",
+          "text": "3. Broken chord: root, fifth, then the third an octave up, for example C – G – E, repeated. Good for flowing ballads."
+        },
+        {
+          "type": "text",
+          "text": "4. Root then chord: a low root on beat 1, then the chord on beats 2 and 3 (or 2, 3 and 4). This is the waltz or march pattern."
+        },
+        {
+          "type": "keyboard",
+          "keys": [
+            48,
+            55,
+            64
+          ],
+          "labels": [
+            "C",
+            "G",
+            "E"
+          ],
+          "text": "The broken-chord pattern in C: root, fifth, third."
+        },
+        {
+          "type": "exercise",
+          "exercise": {
+            "id": "ex32",
+            "kind": "playProgression",
+            "prompt": "With the left hand, hold each chord as a block: C, then F, then G, then C. Then try the other patterns on your own.",
+            "chords": [
+              {
+                "root": "C",
+                "quality": "major",
+                "inversion": 0
+              },
+              {
+                "root": "F",
+                "quality": "major",
+                "inversion": 0
+              },
+              {
+                "root": "G",
+                "quality": "major",
+                "inversion": 0
+              },
+              {
+                "root": "C",
+                "quality": "major",
+                "inversion": 0
+              }
+            ],
+            "labels": [
+              "C",
+              "F",
+              "G",
+              "C"
+            ],
+            "explanation": "The app checks block chords. The other three patterns use the same notes, spread out in time."
+          }
+        },
+        {
+          "type": "songLink",
+          "songId": "brahms-lullaby",
+          "text": "The Lullaby uses root-then-chord in three-time."
+        },
+        {
+          "type": "songLink",
+          "songId": "auld-lang-syne",
+          "text": "Auld Lang Syne uses the broken-chord pattern."
+        }
+      ]
+    },
+    {
+      "id": "p5.3",
+      "title": "The four-chord song in any key",
+      "summary": "I–V–vi–IV with smooth inversions, in C, G and F.",
+      "minutes": 12,
+      "skillIds": [
+        "p.leadSheet",
+        "p.inversions",
+        "m.roman"
+      ],
+      "reviewState": "draft",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Many popular songs use the same four chords: I, V, vi and IV. Learn them in a few keys with smooth inversions and you can accompany a great many tunes."
+        },
+        {
+          "type": "text",
+          "text": "In C major they are C, G, Am and F. Play C in root position, then G with B at the bottom, then A minor in root position, then F with C at the bottom. Each change moves the hand very little."
+        },
+        {
+          "type": "chords",
+          "chords": [
+            {
+              "root": "C",
+              "quality": "major",
+              "inversion": 0
+            },
+            {
+              "root": "G",
+              "quality": "major",
+              "inversion": 1
+            },
+            {
+              "root": "A",
+              "quality": "minor",
+              "inversion": 0
+            },
+            {
+              "root": "F",
+              "quality": "major",
+              "inversion": 2
+            }
+          ],
+          "chordLabels": [
+            "C",
+            "G/B",
+            "Am",
+            "F/C"
+          ]
+        },
+        {
+          "type": "exercise",
+          "exercise": {
+            "id": "ex33",
+            "kind": "playProgression",
+            "prompt": "Play I–V–vi–IV in C with these inversions.",
+            "chords": [
+              {
+                "root": "C",
+                "quality": "major",
+                "inversion": 0
+              },
+              {
+                "root": "G",
+                "quality": "major",
+                "inversion": 1
+              },
+              {
+                "root": "A",
+                "quality": "minor",
+                "inversion": 0
+              },
+              {
+                "root": "F",
+                "quality": "major",
+                "inversion": 2
+              }
+            ],
+            "labels": [
+              "C",
+              "G/B",
+              "Am",
+              "F/C"
+            ]
+          }
+        },
+        {
+          "type": "text",
+          "text": "In G major the same four chords are G, D, Em and C."
+        },
+        {
+          "type": "exercise",
+          "exercise": {
+            "id": "ex34",
+            "kind": "playProgression",
+            "prompt": "Play I–V–vi–IV in G: G, then D with F♯ at the bottom, then E minor, then C with G at the bottom.",
+            "chords": [
+              {
+                "root": "G",
+                "quality": "major",
+                "inversion": 0
+              },
+              {
+                "root": "D",
+                "quality": "major",
+                "inversion": 1
+              },
+              {
+                "root": "E",
+                "quality": "minor",
+                "inversion": 0
+              },
+              {
+                "root": "C",
+                "quality": "major",
+                "inversion": 2
+              }
+            ],
+            "labels": [
+              "G",
+              "D/F♯",
+              "Em",
+              "C/G"
+            ]
+          }
+        },
+        {
+          "type": "text",
+          "text": "In F major they are F, C, Dm and B♭."
+        },
+        {
+          "type": "exercise",
+          "exercise": {
+            "id": "ex35",
+            "kind": "playProgression",
+            "prompt": "Play I–V–vi–IV in F: F, then C with E at the bottom, then D minor, then B♭ with F at the bottom.",
+            "chords": [
+              {
+                "root": "F",
+                "quality": "major",
+                "inversion": 0
+              },
+              {
+                "root": "C",
+                "quality": "major",
+                "inversion": 1
+              },
+              {
+                "root": "D",
+                "quality": "minor",
+                "inversion": 0
+              },
+              {
+                "root": "Bb",
+                "quality": "major",
+                "inversion": 2
+              }
+            ],
+            "labels": [
+              "F",
+              "C/E",
+              "Dm",
+              "B♭/F"
+            ]
+          }
+        },
+        {
+          "type": "generated",
+          "generator": {
+            "kind": "romanPlay",
+            "count": 6,
+            "keys": [
+              "C",
+              "G",
+              "F",
+              "D"
+            ],
+            "degrees": [
+              1,
+              4,
+              5,
+              6
+            ]
+          },
+          "text": "Play the chord for each numeral. Any position is fine."
+        }
+      ]
+    }
+  ]
+}

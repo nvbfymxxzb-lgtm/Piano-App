@@ -39,7 +39,7 @@
         {
           "type": "exercise",
           "exercise": {
-            "id": "ex32",
+            "id": "ex46",
             "kind": "choice",
             "prompt": "Where are the half steps in a major scale?",
             "options": [
@@ -95,7 +95,7 @@
         {
           "type": "exercise",
           "exercise": {
-            "id": "ex33",
+            "id": "ex47",
             "kind": "choice",
             "prompt": "Which sharp is added first?",
             "options": [
@@ -111,7 +111,7 @@
         {
           "type": "exercise",
           "exercise": {
-            "id": "ex34",
+            "id": "ex48",
             "kind": "choice",
             "prompt": "D major has two sharps. Which are they?",
             "options": [
@@ -171,7 +171,7 @@
         {
           "type": "exercise",
           "exercise": {
-            "id": "ex35",
+            "id": "ex49",
             "kind": "choice",
             "prompt": "What is the relative minor of C major?",
             "options": [
@@ -187,7 +187,7 @@
         {
           "type": "exercise",
           "exercise": {
-            "id": "ex36",
+            "id": "ex50",
             "kind": "choice",
             "prompt": "What is the relative minor of G major?",
             "options": [

@@ -47,7 +47,7 @@
         {
           "type": "exercise",
           "exercise": {
-            "id": "ex16",
+            "id": "ex21",
             "kind": "playChord",
             "prompt": "Play a C major chord.",
             "chord": {
@@ -61,7 +61,7 @@
         {
           "type": "exercise",
           "exercise": {
-            "id": "ex17",
+            "id": "ex22",
             "kind": "playChord",
             "prompt": "Play an A minor chord.",
             "chord": {
@@ -141,7 +141,7 @@
         {
           "type": "exercise",
           "exercise": {
-            "id": "ex18",
+            "id": "ex23",
             "kind": "playChord",
             "prompt": "Play C major in first inversion: E at the bottom.",
             "chord": {
@@ -155,7 +155,7 @@
         {
           "type": "exercise",
           "exercise": {
-            "id": "ex19",
+            "id": "ex24",
             "kind": "playChord",
             "prompt": "Play C major in second inversion: G at the bottom.",
             "chord": {
@@ -169,7 +169,7 @@
         {
           "type": "exercise",
           "exercise": {
-            "id": "ex20",
+            "id": "ex25",
             "kind": "playChord",
             "prompt": "Play F major in second inversion: C at the bottom.",
             "chord": {
@@ -249,7 +249,7 @@
         {
           "type": "exercise",
           "exercise": {
-            "id": "ex21",
+            "id": "ex26",
             "kind": "playProgression",
             "prompt": "Play C, then F with C at the bottom, then G with B at the bottom, then C again.",
             "chords": [
@@ -296,6 +296,101 @@
           "type": "songLink",
           "songId": "ode-to-joy",
           "text": "Ode to Joy moves between C and G with B at the bottom."
+        }
+      ]
+    },
+    {
+      "id": "p3.4",
+      "title": "Broken chords and arpeggios",
+      "summary": "Play the notes of a chord one at a time, evenly.",
+      "minutes": 10,
+      "skillIds": [
+        "p.brokenChords",
+        "p.arpeggios"
+      ],
+      "reviewState": "draft",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "A broken chord plays the notes of a chord one after another instead of together. When the pattern climbs through the chord and carries on into the next octave, it is called an arpeggio."
+        },
+        {
+          "type": "text",
+          "text": "Keep the hand shape of the chord while you play the notes separately: the fingers stay over their keys, and the wrist moves smoothly sideways rather than up and down."
+        },
+        {
+          "type": "chords",
+          "chords": [
+            {
+              "root": "C",
+              "quality": "major",
+              "inversion": 0
+            },
+            {
+              "root": "F",
+              "quality": "major",
+              "inversion": 0
+            },
+            {
+              "root": "G",
+              "quality": "major",
+              "inversion": 0
+            },
+            {
+              "root": "C",
+              "quality": "major",
+              "inversion": 0
+            }
+          ],
+          "chordLabels": [
+            "C",
+            "F",
+            "G",
+            "C"
+          ],
+          "text": "Hold each chord first, then play it note by note, low to high and back down."
+        },
+        {
+          "type": "exercise",
+          "exercise": {
+            "id": "ex27",
+            "kind": "playChord",
+            "prompt": "Hold C major in root position. Then, keeping the shape, play the notes one at a time.",
+            "chord": {
+              "root": "C",
+              "quality": "major",
+              "inversion": 0
+            },
+            "requireInversion": false
+          }
+        },
+        {
+          "type": "exercise",
+          "exercise": {
+            "id": "ex28",
+            "kind": "playChord",
+            "prompt": "Now hold G major in first inversion (B at the bottom), and play it the same way.",
+            "chord": {
+              "root": "G",
+              "quality": "major",
+              "inversion": 1
+            },
+            "requireInversion": true
+          }
+        },
+        {
+          "type": "text",
+          "text": "Evenness matters more than speed. Start slowly with a steady beat. The app's timing spread figure tells you how even the notes were after a clean run."
+        },
+        {
+          "type": "songLink",
+          "songId": "prelude-in-c",
+          "text": "Bach's Prelude in C is one broken chord per measure: the best possible arpeggio study."
+        },
+        {
+          "type": "songLink",
+          "songId": "auld-lang-syne",
+          "text": "Auld Lang Syne has broken chords in the left hand under the tune."
         }
       ]
     }

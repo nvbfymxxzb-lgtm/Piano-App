@@ -80,6 +80,24 @@
     "prerequisites": []
   },
   {
+    "id": "p.leadSheet",
+    "track": "pianoTechnique",
+    "title": "Playing from chord symbols",
+    "prerequisites": [
+      "p.inversions",
+      "m.roman"
+    ]
+  },
+  {
+    "id": "p.arpeggios",
+    "track": "pianoTechnique",
+    "title": "Arpeggios",
+    "prerequisites": [
+      "p.brokenChords",
+      "p.scales"
+    ]
+  },
+  {
     "id": "m.rhythm",
     "track": "musicTheory",
     "title": "Note values and meter",

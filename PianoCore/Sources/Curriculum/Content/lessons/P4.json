@@ -26,7 +26,7 @@
         {
           "type": "exercise",
           "exercise": {
-            "id": "ex22",
+            "id": "ex36",
             "kind": "playScale",
             "prompt": "Play C major, right hand, as smoothly as you can. Then read the legato figure in the result.",
             "scaleTonic": "C",
@@ -71,7 +71,7 @@
         {
           "type": "exercise",
           "exercise": {
-            "id": "ex23",
+            "id": "ex37",
             "kind": "choice",
             "prompt": "You play a piece where the right hand has the tune. The app reports a balance of −12. What does that mean?",
             "options": [
@@ -121,7 +121,7 @@
         {
           "type": "exercise",
           "exercise": {
-            "id": "ex24",
+            "id": "ex38",
             "kind": "choice",
             "prompt": "When should the pedal come up in legato pedaling?",
             "options": [
