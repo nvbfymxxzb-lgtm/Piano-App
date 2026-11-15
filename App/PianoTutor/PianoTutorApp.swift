@@ -28,6 +28,15 @@ enum LaunchScreen {
     static var landscape: Bool { ProcessInfo.processInfo.arguments.contains("-uiLandscape") }
     static var sampleProgress: Bool { ProcessInfo.processInfo.arguments.contains("-uiSampleProgress") }
 
+    /// `-uiAutoPlay <script>` plays a scripted performance into the practice screen through the same path real MIDI uses.
+    /// Scripts: `wait-clean`, `rhythm-mistake`, `wait-disconnect`, `wait-reconnect`. Used only by the cloud build's screenshots.
+    static var autoPlay: String? {
+        let args = ProcessInfo.processInfo.arguments
+        guard let i = args.firstIndex(of: "-uiAutoPlay"), i + 1 < args.count else { return nil }
+        return args[i + 1]
+    }
+    static var simulatedPiano: Bool { autoPlay != nil }
+
     /// Made-up progress so screenshots of the Progress and Songs screens have something to show.
     static func makeSampleProgress() -> AppProgress {
         var p = AppProgress()
@@ -64,7 +73,11 @@ struct DirectScreen: View {
             case "song":
                 if let song = app.song(id) { NavigationStack { SongDetailView(song: song) } }
             case "practice":
-                if let song = app.song(id) { NavigationStack { PracticeView(app: app, song: song, step: song.steps.dropFirst(3).first) } }
+                let bits = id.split(separator: "@").map(String.init)
+                if let song = app.song(bits[0]) {
+                    let step = bits.count > 1 ? song.steps.first { $0.id == bits[1] } : song.steps.dropFirst(3).first
+                    NavigationStack { PracticeView(app: app, song: song, step: step) }
+                }
             case "lesson":
                 if let lesson = app.pack.lesson(id) { NavigationStack { LessonView(lesson: lesson) } }
             case "theory": TheoryView()

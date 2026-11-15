@@ -121,6 +121,60 @@ final class PracticeViewModel: ObservableObject {
         app.practiceConnectionHandler = { [weak self] connected in self?.connectionChanged(connected) }
         feedback = openingHint
         refreshKeyboard()
+        if let script = LaunchScreen.autoPlay { DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in self?.runAutoPlay(script) } }
+    }
+
+    // MARK: Simulated piano (cloud build screenshots only)
+
+    private func press(_ pitch: Int, at delay: Double, hold: Double = 0.15) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+            guard let self, let on = MIDIDecoder.decode(status: 0x90, data1: UInt8(pitch), data2: 80) else { return }
+            self.app.receive(on, timeUs: Clock.nowUs)
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay + hold) { [weak self] in
+            guard let self, let off = MIDIDecoder.decode(status: 0x80, data1: UInt8(pitch), data2: 0) else { return }
+            self.app.receive(off, timeUs: Clock.nowUs)
+        }
+    }
+
+    private func runAutoPlay(_ script: String) {
+        let t = makeTimeline(tempo: script.hasPrefix("rhythm") ? tempoPercent : 100)
+        let groups = Dictionary(grouping: t.attacks(for: hand), by: { $0.timeUs }).sorted { $0.key < $1.key }.map { $0.value.map { $0.midi } }
+        switch script {
+        case "wait-clean", "wait-disconnect", "wait-reconnect":
+            mode = .wait
+            start()
+            // wait-disconnect: the piano drops out half way and stays away. wait-reconnect: it comes back 1.5 s later.
+            let cutAt = script == "wait-clean" ? Int.max : groups.count / 2
+            let gap = script == "wait-reconnect" ? 2.0 : 600.0
+            for (i, pitches) in groups.enumerated() {
+                let delay = 0.3 + Double(i) * 0.22 + (i >= cutAt ? gap : 0)
+                for p in pitches { press(p, at: delay) }
+                if i == cutAt {
+                    let cutTime = 0.3 + Double(i) * 0.22 - 0.1
+                    DispatchQueue.main.asyncAfter(deadline: .now() + cutTime) { [weak self] in self?.app.connectionChanged(false) }
+                    if script == "wait-reconnect" {
+                        DispatchQueue.main.asyncAfter(deadline: .now() + cutTime + 1.5) { [weak self] in self?.app.connectionChanged(true) }
+                    }
+                }
+            }
+            if script == "wait-clean" {
+                // One wrong note early on, so the screenshot shows how a slip is handled.
+                press(61, at: 0.3 + 0.22 * 2 + 0.1)
+            }
+        case "rhythm-mistake":
+            mode = .rhythm
+            start()
+            // The run starts after the count-in; play every note on time except one wrong pitch in the second measure.
+            let lead = Double(startUs - Clock.nowUs) / 1_000_000
+            let second = t.attacks(for: hand).first { $0.measureIndex == (score.measures.count > 1 ? 1 : 0) }?.id
+            for a in t.attacks(for: hand) {
+                let pitch = a.id == second ? a.midi + 1 : a.midi
+                press(pitch, at: lead + Double(a.timeUs) / 1_000_000, hold: max(0.08, Double(a.durationUs) / 1_000_000 * 0.9))
+            }
+        default:
+            break
+        }
     }
 
     func disappear() {

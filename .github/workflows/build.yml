@@ -64,10 +64,11 @@ jobs:
           xcrun simctl install "$DEVICE" "$APP"
           mkdir -p screenshots
           shoot() {
+            name=$1; screen=$2; shift 2
             xcrun simctl terminate "$DEVICE" "$BUNDLE_ID" || true
-            xcrun simctl launch "$DEVICE" "$BUNDLE_ID" -uiScreen "$2" $3
-            sleep 9
-            xcrun simctl io "$DEVICE" screenshot "screenshots/$1.png"
+            xcrun simctl launch "$DEVICE" "$BUNDLE_ID" -uiScreen "$screen" "$@"
+            sleep "${WAIT:-9}"
+            xcrun simctl io "$DEVICE" screenshot "screenshots/$name.png"
           }
           shoot 01-welcome welcome
           shoot 02-songs songs -uiSampleProgress
@@ -80,6 +81,11 @@ jobs:
           shoot 09-progress progress -uiSampleProgress
           shoot 12-settings settings
           shoot 13-practice-chords practice:prelude-in-c
+          # Simulated piano: scripted performances through the same path real MIDI uses.
+          WAIT=12 shoot 14-play-wait-clean "practice:ode-to-joy@p0.both.wait" -uiAutoPlay wait-clean
+          WAIT=8 shoot 15-play-disconnected "practice:ode-to-joy@p0.both.wait" -uiAutoPlay wait-disconnect
+          WAIT=14 shoot 16-play-reconnected "practice:ode-to-joy@p0.both.wait" -uiAutoPlay wait-reconnect
+          WAIT=26 shoot 17-play-rhythm-mistake "practice:ode-to-joy@p0.both.80" -uiAutoPlay rhythm-mistake
           shoot 10-connection connection
           shoot 11-practice-scale lesson:p2.4
           for f in screenshots/*.png; do sips -Z 1400 -s format jpeg -s formatOptions 70 "$f" --out "${f%.png}.jpg" >/dev/null && rm "$f"; done

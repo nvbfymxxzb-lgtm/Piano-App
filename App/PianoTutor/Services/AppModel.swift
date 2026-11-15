@@ -38,21 +38,25 @@ final class AppModel: ObservableObject {
         reloadSongs()
         isPianoConnected = midi.isConnected
 
-        midi.onMessage = { [weak self] message, timeUs in
-            guard let self else { return }
-            self.active.apply(PerformanceEvent(seq: 0, type: message.type, pitch: message.pitch, velocity: message.velocity, pedalValue: message.pedalValue, timeUs: timeUs))
-            self.heldNotes = self.active.held
-            self.practiceHandler?(message, timeUs)
+        midi.onMessage = { [weak self] message, timeUs in self?.receive(message, timeUs: timeUs) }
+        midi.onConnectionChange = { [weak self] connected in self?.connectionChanged(connected) }
+        if LaunchScreen.simulatedPiano { isPianoConnected = true }
+    }
+
+    /// Every message from the piano arrives here, whether from Core MIDI or the simulated piano used by the cloud build.
+    func receive(_ message: MIDIDecoder.Message, timeUs: Int64) {
+        active.apply(PerformanceEvent(seq: 0, type: message.type, pitch: message.pitch, velocity: message.velocity, pedalValue: message.pedalValue, timeUs: timeUs))
+        heldNotes = active.held
+        practiceHandler?(message, timeUs)
+    }
+
+    func connectionChanged(_ connected: Bool) {
+        isPianoConnected = connected
+        if !connected {
+            active.apply(PerformanceEvent(seq: 0, type: .disconnect, timeUs: Clock.nowUs))
+            heldNotes = []
         }
-        midi.onConnectionChange = { [weak self] connected in
-            guard let self else { return }
-            self.isPianoConnected = connected
-            if !connected {
-                self.active.apply(PerformanceEvent(seq: 0, type: .disconnect, timeUs: Clock.nowUs))
-                self.heldNotes = []
-            }
-            self.practiceConnectionHandler?(connected)
-        }
+        practiceConnectionHandler?(connected)
     }
 
     // MARK: Songs
