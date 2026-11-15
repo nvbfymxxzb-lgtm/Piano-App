@@ -71,6 +71,15 @@ public struct AttemptReport: Codable, Hashable, Sendable {
     public var troubleMeasures: [Int]
     public var meanOnsetErrorUs: Int64?
 
+    public init(mode: PracticeMode, evaluations: [Evaluation], scoredCount: Int, matchedCount: Int, missedCount: Int, extraCount: Int,
+                wrongCount: Int, onTimeCount: Int, excludedCount: Int, assisted: Bool, result: AttemptResult, troubleMeasures: [Int],
+                meanOnsetErrorUs: Int64?) {
+        self.mode = mode; self.evaluations = evaluations; self.scoredCount = scoredCount; self.matchedCount = matchedCount
+        self.missedCount = missedCount; self.extraCount = extraCount; self.wrongCount = wrongCount; self.onTimeCount = onTimeCount
+        self.excludedCount = excludedCount; self.assisted = assisted; self.result = result; self.troubleMeasures = troubleMeasures
+        self.meanOnsetErrorUs = meanOnsetErrorUs
+    }
+
     public var accuracy: Double { scoredCount == 0 ? 0 : Double(matchedCount) / Double(scoredCount) }
     public var onTimeShare: Double { matchedCount == 0 ? 0 : Double(onTimeCount) / Double(matchedCount) }
 }

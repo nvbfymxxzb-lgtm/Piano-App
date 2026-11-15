@@ -76,6 +76,27 @@ final class PublicAPITests: XCTestCase {
         _ = ExerciseChecker.choice(e, picked: 0)
         _ = (MIDINote.name(60), SpelledPitch.from(midi: 61).name)
 
+        // Stage A additions used by the app.
+        let made = AttemptReport(mode: .rhythm, evaluations: [], scoredCount: 4, matchedCount: 4, missedCount: 0, extraCount: 0, wrongCount: 0,
+                                 onTimeCount: 4, excludedCount: 0, assisted: false, result: .pass, troubleMeasures: [], meanOnsetErrorUs: nil)
+        var sp2 = SongProgress(songId: song.id)
+        sp2.record(made, now: Date()); sp2.recordFullRun(passed: true, now: Date())
+        _ = (sp2.cleanRunRatio, sp2.errorTrend?.recent, sp2.isReviewDue(), sp2.reviewBox, sp2.nextReview, sp2.cleanRuns, sp2.gradedRuns)
+        _ = (progress.overallCleanRunRatio, progress.songsDueForReview())
+        _ = song.chordChanges.map { ($0.measureIndex, $0.onset) }
+        let changes = TechniqueMetrics.pedalChanges(timeline: timeline, report: report, events: [], changes: song.chordChanges)
+        let pedalReport = TechniqueMetrics.pedal(changes: changes, events: [])
+        _ = (pedalReport.cleanChanges, pedalReport.checkedChanges, pedalReport.details, pedalReport.problemMeasures, TechniqueMetrics.usedPedal([]))
+        _ = timeline.passage == song.score.wholePassage
+        let traceStore = TraceStore(folder: FileManager.default.temporaryDirectory.appendingPathComponent("api-traces-\(UUID().uuidString)"))
+        try traceStore.save(trace, songId: song.id, at: Date())
+        _ = traceStore.allFiles().count
+        let diag = DiagnosticsBundle.collect(from: traceStore, appVersion: "1", device: "iPad", system: "iPadOS", midiInputs: [], midiOutputs: [], settings: progress.settings)
+        _ = try diag.encoded()
+        _ = try ProgressStore.decodeBackup(try ProgressStore.encodeBackup(progress))
+        _ = (ProgressStore.ImportError.notProgressFile as ProgressStore.ImportError).description
+        _ = PerformanceEvent(seq: 1, type: .reconnect, timeUs: 0)
+
         let block = try XCTUnwrap(lesson.blocks.first)
         _ = (block.text, block.keys, block.labels, block.scaleTonic, block.scaleType, block.hand, block.chords, block.chordLabels, block.exercise, block.generator, block.songId, block.items)
         _ = (lesson.title, lesson.summary, lesson.minutes, lesson.skillIds, lesson.sources, lesson.id)
