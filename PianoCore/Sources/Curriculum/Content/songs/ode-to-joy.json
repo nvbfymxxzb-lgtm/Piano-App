@@ -10,6 +10,28 @@
   "reviewState": "draft",
   "rights": "Melody by Beethoven (died 1827), public domain. Arrangement written for this app.",
   "intent": {"melody": "right", "touch": "legato"},
+  "provenance": {
+    "melodySource": "Theme from the finale of Beethoven's Symphony No. 9 (1824). Public domain.",
+    "referenceEdition": null,
+    "measureMap": null,
+    "arrangementChanges": [
+      "Written for this app, not taken from a published arrangement.",
+      "Transposed from D major, the key of the symphony's theme, to C major.",
+      "Right hand plays the melody between G below middle C and the G above; left hand holds three-note chords: C, and G with B at the bottom."
+    ],
+    "checks": {
+      "pitches": "pending",
+      "rhythm": "pending",
+      "bass": "pending",
+      "accidentals": "pending",
+      "repeats": "pending",
+      "ties": "pending",
+      "phrases": "pending",
+      "physicalSpans": "pending"
+    },
+    "signedOffBy": null,
+    "signedOffOn": null
+  },
   "source": {
     "title": "Ode to Joy",
     "composer": "Ludwig van Beethoven, arr.",

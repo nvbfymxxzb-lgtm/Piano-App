@@ -357,3 +357,54 @@ final class T12SessionPlanTests: XCTestCase {
         XCTAssertTrue(old.sessions.isEmpty && old.gradeFeedback.isEmpty)
     }
 }
+
+/// Review T13: three pieces with a checking record, a badge only with a sign-off, and demos cancelled on leaving.
+final class T13CheckedPiecesTests: XCTestCase {
+    let pack = ContentPack.loadBundled()
+
+    func testThreeEasyPiecesCarryTheirRecordAndNoneClaimsToBeChecked() {
+        let recorded = pack.songs.filter { $0.provenance != nil }
+        XCTAssertEqual(Set(recorded.map { $0.id }), ["ode-to-joy", "when-the-saints", "amazing-grace"])
+        for song in recorded {
+            let p = song.provenance!
+            XCTAssertLessThanOrEqual(song.level, 2, song.id)
+            XCTAssertFalse(p.melodySource.isEmpty, song.id)
+            XCTAssertFalse(p.arrangementChanges.isEmpty, song.id)
+            XCTAssertFalse(song.rights.isEmpty, song.id)
+            XCTAssertEqual(Set(p.checks.keys), Set(SongProvenance.checkNames), song.id)
+            // No invented sign-off, edition or measure map: those come from the musician's check.
+            XCTAssertNil(p.signedOffBy, song.id); XCTAssertNil(p.referenceEdition, song.id); XCTAssertNil(p.measureMap, song.id)
+            XCTAssertFalse(p.isChecked, song.id)
+            XCTAssertEqual(p.pendingChecks, SongProvenance.checkNames)
+            XCTAssertEqual(song.reviewState, .draft)
+        }
+    }
+
+    func testTheBadgeNeedsASignOffAnEditionAndEveryCheck() throws {
+        var p = try XCTUnwrap(pack.songs.first { $0.id == "ode-to-joy" }?.provenance)
+        for name in SongProvenance.checkNames { p.checks[name] = .checked }
+        XCTAssertFalse(p.isChecked, "no sign-off yet")
+        p.signedOffBy = "A. Teacher"
+        XCTAssertFalse(p.isChecked, "no reference edition")
+        p.referenceEdition = "Example edition"
+        XCTAssertTrue(p.isChecked)
+        p.checks["ties"] = .needsChange
+        XCTAssertFalse(p.isChecked)
+    }
+
+    func testAReviewStateAboveDraftWithoutSignOffIsAContentError() throws {
+        var pack = self.pack
+        let i = try XCTUnwrap(pack.songs.firstIndex { $0.id == "ode-to-joy" })
+        pack.songs[i].reviewState = .crossChecked
+        XCTAssertTrue(pack.validate().contains { $0.file == "ode-to-joy" && $0.message.contains("sign-off") })
+    }
+
+    func testDemosScheduledBeforeLeavingNeverSound() {
+        var schedule = DemoSchedule()
+        let before = schedule.token
+        XCTAssertTrue(schedule.isCurrent(before))
+        schedule.cancel()
+        XCTAssertFalse(schedule.isCurrent(before), "a note queued before leaving is dropped")
+        XCTAssertTrue(schedule.isCurrent(schedule.token), "new demos after returning play")
+    }
+}

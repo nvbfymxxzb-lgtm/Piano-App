@@ -237,4 +237,16 @@ final class PublicAPITests: XCTestCase {
                                       settings: progress.settings, feedback: progress.gradeFeedback)
         let level: HelpLevel = .little; _ = level.hintAfterWrongNotes
     }
+
+    /// Review T13, as the song page and AppModel use it.
+    func testProvenanceAndDemoScheduleAreUsable() throws {
+        let pack = ContentPack.loadBundled()
+        let song = try XCTUnwrap(pack.songs.first { $0.provenance != nil })
+        let p = try XCTUnwrap(song.provenance)
+        _ = (p.isChecked, p.signedOffBy, p.signedOffOn, p.referenceEdition, p.melodySource, p.arrangementChanges, p.pendingChecks, song.rights)
+        var demos = DemoSchedule()
+        let token = demos.token
+        demos.cancel()
+        _ = demos.isCurrent(token)
+    }
 }

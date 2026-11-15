@@ -74,6 +74,31 @@ public struct Unit: Codable, Hashable, Identifiable, Sendable {
     public var lessons: [Lesson]
 }
 
+/// Where a bundled arrangement comes from and what has been checked (review T13). Only a named musician's sign-off
+/// earns a "checked" badge; automated tests show the file is consistent, not that it matches a source.
+public struct SongProvenance: Codable, Hashable, Sendable {
+    public enum CheckState: String, Codable, Hashable, Sendable { case pending, checked, needsChange }
+    /// The checks a teacher or musician makes against the reference edition.
+    public static let checkNames = ["pitches", "rhythm", "bass", "accidentals", "repeats", "ties", "phrases", "physicalSpans"]
+
+    public var melodySource: String
+    /// The edition the arrangement is checked against. Nil until one is chosen.
+    public var referenceEdition: String?
+    /// How the app's measures line up with the reference edition. Nil until checked against one.
+    public var measureMap: String?
+    public var arrangementChanges: [String]
+    public var checks: [String: CheckState]
+    public var signedOffBy: String?
+    public var signedOffOn: String?
+
+    /// True only with a sign-off and every check marked checked.
+    public var isChecked: Bool {
+        signedOffBy?.isEmpty == false && referenceEdition != nil
+            && SongProvenance.checkNames.allSatisfy { checks[$0] == .checked }
+    }
+    public var pendingChecks: [String] { SongProvenance.checkNames.filter { checks[$0] != .checked } }
+}
+
 /// A bundled song with what the app knows about it.
 public struct SongFile: Codable, Hashable, Identifiable, Sendable {
     public var id: String
@@ -94,6 +119,7 @@ public struct SongFile: Codable, Hashable, Identifiable, Sendable {
     public var pedalTasks: [String]?
     /// Melody hand, touch and dynamics as the arranger intends them. Nil fields are unknown and not graded.
     public var intent: MusicalIntent?
+    public var provenance: SongProvenance?
     public var source: SongSource
 }
 
@@ -120,6 +146,9 @@ public struct SongEntry: Identifiable, Sendable {
     public var pedalTasks: [PedalTask]
     /// The song file's stated intent, filled in from the score's own marks where the file says nothing.
     public var intent: MusicalIntent
+    /// Source and checking record for bundled arrangements that have one.
+    public var provenance: SongProvenance?
+    public var rights: String
     /// Chord names worked out from the notes, in playing order (empty when none could be named).
     public var chordNames: [(position: ScorePosition, chord: ChordSpec)]
     /// Share of measures that must be nameable before chord names are shown for a piece.
@@ -129,7 +158,8 @@ public struct SongEntry: Identifiable, Sendable {
 
     public init(id: String, origin: SongOrigin, level: Int? = nil, about: String = "", skillIds: [String] = [],
                 reviewState: ReviewState = .draft, score: Score, displayXML: String? = nil, phrases: [ClosedRange<Int>]? = nil,
-                chordChanges: [ScorePosition] = [], pedalTasks: [PedalTask] = [], intent: MusicalIntent = .unknown) {
+                chordChanges: [ScorePosition] = [], pedalTasks: [PedalTask] = [], intent: MusicalIntent = .unknown,
+                provenance: SongProvenance? = nil, rights: String = "") {
         let report = DifficultyAnalyzer.analyze(score)
         self.id = id; self.origin = origin; self.title = score.title; self.composer = score.composer
         self.level = level ?? report.estimatedLevel
@@ -142,6 +172,8 @@ public struct SongEntry: Identifiable, Sendable {
         self.chordChanges = chordChanges
         self.pedalTasks = chordChanges.indices.map { $0 < pedalTasks.count ? pedalTasks[$0] : .clearAndRepedal }
         self.intent = intent.merged(with: score.musicalIntent)
+        self.provenance = provenance
+        self.rights = rights
         var found = ChordFinder.labels(for: score)
         // A few scattered names confuse more than they help: show them only when most measures can be named.
         let namedMeasures = Set(found.keys.map { $0.measureIndex }).count

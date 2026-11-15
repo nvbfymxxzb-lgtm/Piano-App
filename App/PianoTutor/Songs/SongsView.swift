@@ -112,6 +112,11 @@ struct SongsView: View {
         return app.songs.first { !started($0.id) }
     }
 
+    static func checkTitle(_ name: String) -> String {
+        ["pitches": "pitches", "rhythm": "rhythm", "bass": "bass line", "accidentals": "accidentals", "repeats": "repeats",
+         "ties": "ties", "phrases": "phrasing", "physicalSpans": "hand stretches"][name] ?? name
+    }
+
     static func levelName(_ level: Int) -> String {
         ["Consolidate", "Broken chords and dotted rhythms", "Independent hands begin", "Even figuration, melody on top", "Leaps and faster passages", "Early intermediate"][max(0, min(level - 1, 5))]
     }
@@ -180,6 +185,21 @@ struct SongDetailView: View {
                 if song.reviewState == .draft && song.origin == .bundled {
                     Label("Written out for this app and not yet checked against a printed edition. If something sounds wrong, trust the edition.", systemImage: "info.circle")
                         .font(.footnote).foregroundStyle(.secondary)
+                }
+            }
+            // Review T13: where the arrangement comes from and what a musician has checked. A badge only with a sign-off.
+            if let p = song.provenance {
+                Section("About this arrangement") {
+                    if p.isChecked, let who = p.signedOffBy {
+                        Label("Checked against \(p.referenceEdition ?? "a printed edition") by \(who)\(p.signedOffOn.map { " on \($0)" } ?? "").", systemImage: "checkmark.seal.fill")
+                    }
+                    Text(p.melodySource)
+                    ForEach(p.arrangementChanges, id: \.self) { Text($0).font(.subheadline) }
+                    if !song.rights.isEmpty { Text(song.rights).font(.footnote).foregroundStyle(.secondary) }
+                    if !p.isChecked {
+                        Text("Not yet checked by a musician: \(p.pendingChecks.map(SongsView.checkTitle).joined(separator: ", ")).")
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
                 }
             }
             if !song.score.warnings.isEmpty {

@@ -89,6 +89,15 @@ struct DirectScreen: View {
             case "connection": NavigationStack { ConnectionView() }
             case "settings": NavigationStack { SettingsView() }
             case "welcome": WelcomeView {}
+            case "placement": PlacementView()
+            case "plan": SessionPlanView(length: .ten, goalId: id.isEmpty ? (app.songs.first?.id ?? "") : id)
+            case "rhythm":
+                // rhythm:<song>@<first>-<last>
+                let bits = id.split(separator: "@").map(String.init)
+                let range = (bits.count > 1 ? bits[1] : "0-1").split(separator: "-").compactMap { Int($0) }
+                if let song = app.song(bits[0]), range.count == 2 {
+                    NavigationStack { RhythmTapView(song: song, first: range[0], last: range[1], hand: .right, tempoPercent: 80) { _ in } }
+                }
             default: SongsView()
             }
         }

@@ -10,6 +10,28 @@
   "reviewState": "draft",
   "rights": "Traditional tune, public domain. Arrangement written for this app.",
   "intent": {"melody": "right", "touch": "legato"},
+  "provenance": {
+    "melodySource": "Traditional hymn tune, usually called \"New Britain\". Public domain.",
+    "referenceEdition": null,
+    "measureMap": null,
+    "arrangementChanges": [
+      "Written for this app, not taken from a published arrangement.",
+      "In G major, three-four time, starting with a one-note pickup.",
+      "Left hand holds open fifths, one per measure."
+    ],
+    "checks": {
+      "pitches": "pending",
+      "rhythm": "pending",
+      "bass": "pending",
+      "accidentals": "pending",
+      "repeats": "pending",
+      "ties": "pending",
+      "phrases": "pending",
+      "physicalSpans": "pending"
+    },
+    "signedOffBy": null,
+    "signedOffOn": null
+  },
   "source": {
     "title": "Amazing Grace",
     "composer": "Traditional, arr.",

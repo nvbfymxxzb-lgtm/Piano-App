@@ -124,9 +124,22 @@ final class AppModel: ObservableObject {
     func noteOff(_ note: Int) {
         if playsThroughPiano { midi.noteOff(note) } else { sound.noteOff(note) }
     }
+    /// Stops all sound and cancels any demonstration notes still scheduled, so nothing plays after leaving a screen.
     func silence() {
+        demos.cancel()
         midi.allNotesOff()
         sound.silence()
+    }
+
+    private var demos = DemoSchedule()
+
+    /// Runs `action` after `seconds`, unless `silence()` is called first.
+    func scheduleDemo(after seconds: Double, _ action: @escaping () -> Void) {
+        let token = demos.token
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { [weak self] in
+            guard let self, self.demos.isCurrent(token) else { return }
+            action()
+        }
     }
 
     /// Plays notes one after another and then together, for listening exercises.
@@ -134,13 +147,13 @@ final class AppModel: ObservableObject {
         var delay = 0.0
         if !together || notes.count > 1 {
             for note in notes where !together {
-                DispatchQueue.main.asyncAfter(deadline: .now() + delay) { self.noteOn(note) }
-                DispatchQueue.main.asyncAfter(deadline: .now() + delay + gap * 0.9) { self.noteOff(note) }
+                scheduleDemo(after: delay) { self.noteOn(note) }
+                scheduleDemo(after: delay + gap * 0.9) { self.noteOff(note) }
                 delay += gap
             }
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { for note in notes { self.noteOn(note) } }
-        DispatchQueue.main.asyncAfter(deadline: .now() + delay + 1.2) { for note in notes { self.noteOff(note) } }
+        scheduleDemo(after: delay) { for note in notes { self.noteOn(note) } }
+        scheduleDemo(after: delay + 1.2) { for note in notes { self.noteOff(note) } }
     }
 
     // MARK: Progress

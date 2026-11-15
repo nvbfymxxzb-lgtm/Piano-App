@@ -268,3 +268,13 @@ public enum MIDIRouting {
         return Choice(input: input, output: output, needsChoice: needsChoice, route: chosen?.route ?? .midi)
     }
 }
+
+/// Cancels demonstrations that are still scheduled (review T13): every scheduled note takes the current token,
+/// and leaving a screen moves the generation on, so notes queued earlier never sound afterwards.
+public struct DemoSchedule: Sendable {
+    public private(set) var generation = 0
+    public init() {}
+    public var token: Int { generation }
+    public mutating func cancel() { generation &+= 1 }
+    public func isCurrent(_ token: Int) -> Bool { token == generation }
+}

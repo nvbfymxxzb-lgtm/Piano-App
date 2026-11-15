@@ -100,6 +100,19 @@ jobs:
           play 19-play-late-disconnect p0.both.80 rhythm-late-disconnect 24
           shoot 10-connection connection
           shoot 11-practice-scale lesson:p2.4
+          # Review batch 3 screens: inspected by eye, not pass/fail evidence on their own.
+          shoot 20-placement placement
+          shoot 21-plan plan:ode-to-joy -uiSampleProgress
+          shoot 22-lesson-reading lesson:b1.1
+          shoot 23-lesson-rhythm lesson:b1.3
+          shoot 24-rhythm-tap rhythm:amazing-grace@0-2
+          shoot 25-practice-portrait practice:ode-to-joy
+          # Large text: the same screens at an accessibility text size.
+          xcrun simctl ui "$DEVICE" content_size accessibility-large || true
+          shoot 26-large-text-songs songs -uiSampleProgress
+          shoot 27-large-text-lesson lesson:b1.1
+          shoot 28-large-text-practice practice:ode-to-joy -uiLandscape
+          xcrun simctl ui "$DEVICE" content_size large || true
           for f in screenshots/*.png; do sips -Z 1400 -s format jpeg -s formatOptions 70 "$f" --out "${f%.png}.jpg" >/dev/null && rm "$f"; done
           xcrun simctl spawn "$DEVICE" log show --last 3m --predicate 'process == "PianoTutor"' --style compact 2>/dev/null | grep -iE "error|fault|crash" | head -40 || true
       - name: Check what each scripted run saved

@@ -289,8 +289,8 @@ struct BlockView: View {
         let timeline = score.timeline(passage: score.wholePassage, tempoPercent: 130)
         for a in timeline.attacks {
             let start = Double(a.timeUs) / 1_000_000
-            DispatchQueue.main.asyncAfter(deadline: .now() + start) { app.noteOn(a.midi, velocity: 70) }
-            DispatchQueue.main.asyncAfter(deadline: .now() + start + Double(a.durationUs) / 1_000_000 * 0.9) { app.noteOff(a.midi) }
+            app.scheduleDemo(after: start) { app.noteOn(a.midi, velocity: 70) }
+            app.scheduleDemo(after: start + Double(a.durationUs) / 1_000_000 * 0.9) { app.noteOff(a.midi) }
         }
     }
 
@@ -298,8 +298,8 @@ struct BlockView: View {
         for (i, spec) in specs.enumerated() {
             let notes = spec.pitches(above: 55).map { $0.midi }
             let start = Double(i) * 1.3
-            DispatchQueue.main.asyncAfter(deadline: .now() + start) { for n in notes { app.noteOn(n, velocity: 68) } }
-            DispatchQueue.main.asyncAfter(deadline: .now() + start + 1.1) { for n in notes { app.noteOff(n) } }
+            app.scheduleDemo(after: start) { for n in notes { app.noteOn(n, velocity: 68) } }
+            app.scheduleDemo(after: start + 1.1) { for n in notes { app.noteOff(n) } }
         }
     }
 }
