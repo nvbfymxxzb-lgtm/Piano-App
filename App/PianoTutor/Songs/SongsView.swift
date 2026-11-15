@@ -210,6 +210,27 @@ struct SongDetailView: View {
             Section {
                 NavigationLink { PracticeView(app: app, song: song) } label: { Label("Free practice", systemImage: "pianokeys") }
             }
+            if !song.chordNames.isEmpty {
+                let symbols = song.chordNames.reduce(into: [String]()) { list, item in if !list.contains(item.chord.symbol) { list.append(item.chord.symbol) } }
+                let hasInversions = song.chordNames.contains { $0.chord.inversion > 0 }
+                let hasSevenths = song.chordNames.contains { $0.chord.quality.isSeventh }
+                Section {
+                    Text(symbols.joined(separator: "  ·  ")).font(.title3.weight(.semibold))
+                    if hasInversions {
+                        Text("A slash means a different note is at the bottom: G/B is a G chord with B as its lowest note.")
+                            .font(.subheadline).foregroundStyle(.secondary)
+                        if let lesson = app.pack.lesson("p3.2") { NavigationLink { LessonView(lesson: lesson) } label: { Label("Lesson: \(lesson.title)", systemImage: "book") } }
+                    }
+                    if hasSevenths, let lesson = app.pack.lesson("m4.4") {
+                        NavigationLink { LessonView(lesson: lesson) } label: { Label("Lesson: \(lesson.title)", systemImage: "book") }
+                    }
+                    if let lesson = app.pack.lesson("p5.1") {
+                        NavigationLink { LessonView(lesson: lesson) } label: { Label("Lesson: \(lesson.title)", systemImage: "book") }
+                    }
+                } header: { Text("Chords in this piece") } footer: {
+                    Text("Worked out from the notes, and shown above the music while you practise. You can turn them off in Settings.")
+                }
+            }
             let lessons = app.pack.lessons(for: song)
             if !lessons.isEmpty {
                 Section("Lessons that help with this piece") {

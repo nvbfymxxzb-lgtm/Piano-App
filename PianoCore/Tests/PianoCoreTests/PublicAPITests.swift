@@ -104,6 +104,14 @@ final class PublicAPITests: XCTestCase {
         _ = TechniqueMetrics.cue(for: technique, melodyInRightHand: true)?.message
         _ = sp2.focusWindow(measureCount: song.score.measures.count)
         _ = (technique.heldFullShare, technique.shortNoteMeasures)
+        var mixPlan = MixPlan(segmentCount: 2, rounds: 2, seed: 1)
+        _ = (mixPlan.current, mixPlan.isFinished, mixPlan.remaining, mixPlan.position, mixPlan.order.count)
+        mixPlan.record(passed: true)
+        _ = mixPlan.succeeded(segmentCount: 2)
+        _ = song.steps.first { $0.kind == .mix }?.segments
+        _ = (song.displayXMLWithChords, song.chordNames.map { ($0.position, $0.chord.symbol, $0.chord.inversion, $0.chord.quality.isSeventh) })
+        progress.settings.showChordNames = false
+        _ = ChordFinder.harmonyLabels(for: song.score)
         _ = LearningStep(id: "focus", kind: .trouble, title: "t", detail: "d", firstMeasure: 0, lastMeasure: 1, hand: .both, mode: .rhythm, tempoPercent: 70)
 
         let block = try XCTUnwrap(lesson.blocks.first)

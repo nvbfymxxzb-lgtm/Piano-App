@@ -214,6 +214,11 @@ final class ContentTests: XCTestCase {
         for s in songs { XCTAssertLessThanOrEqual(abs(s.difficulty.estimatedLevel - s.level), 1, "\(s.id): estimated \(s.difficulty.estimatedLevel), assigned \(s.level)") }
     }
 
+    func testLessonsTheAppLinksToExist() {
+        // The app links to these lessons by id (song pages, starting-point check). Renaming one must fail here, not in the app.
+        for id in ["m3.2", "m4.2", "m4.4", "p2.1", "p3.1", "p3.2", "p3.4", "p4.3", "p4.4", "p5.1"] { XCTAssertNotNil(pack.lesson(id), id) }
+    }
+
     func testLessonsLinkToSongsAndSkills() {
         for lesson in pack.lessons {
             XCTAssertFalse(lesson.blocks.isEmpty, lesson.id)
@@ -258,5 +263,53 @@ final class ContentTests: XCTestCase {
         XCTAssertEqual(all.count, 1); XCTAssertEqual(all[0].id, entry.id); XCTAssertEqual(all[0].score.notes.count, 4)
         store.delete(id: entry.id)
         XCTAssertTrue(store.loadAll().isEmpty)
+    }
+}
+
+final class ChordFinderTests: XCTestCase {
+    func spell(_ names: [String]) -> (Set<Int>, [Int: NoteName]) {
+        var s: [Int: NoteName] = [:]
+        for n in names { let nn = NoteName(n)!; s[nn.pitchClass] = nn }
+        return (Set(s.keys), s)
+    }
+
+    func testIdentifiesChordsAndInversions() {
+        func name(_ notes: [String], bass: String) -> String? {
+            let (pcs, sp) = spell(notes)
+            return ChordFinder.identify(pitchClasses: pcs, bassPitchClass: NoteName(bass)!.pitchClass, spellings: sp)?.symbol
+        }
+        XCTAssertEqual(name(["C", "E", "G"], bass: "C"), "C")
+        XCTAssertEqual(name(["B", "D", "G"], bass: "B"), "G/B")
+        XCTAssertEqual(name(["C", "F", "A"], bass: "C"), "F/C")
+        XCTAssertEqual(name(["A", "C", "E"], bass: "A"), "Am")
+        XCTAssertEqual(name(["G", "B", "D", "F"], bass: "G"), "G7")
+        XCTAssertEqual(name(["D", "F", "A", "C"], bass: "C"), "Dm7/C")
+        XCTAssertEqual(name(["G", "B", "D", "F#"], bass: "G"), "Gmaj7")
+        XCTAssertEqual(name(["B", "D", "F"], bass: "B"), "Bdim")
+        XCTAssertNil(name(["C", "E"], bass: "C"), "two notes are not enough")
+        XCTAssertNil(name(["C", "D", "E"], bass: "C"), "not a chord")
+        XCTAssertEqual(name(["C", "E", "G#"], bass: "C"), "Caug", "the spelling decides the root of a symmetrical chord")
+        XCTAssertEqual(name(["C", "E", "Ab"], bass: "C"), "A♭aug/C", "the same keys spelled with A♭ are A♭ augmented")
+    }
+
+    func testBundledSongsGetSensibleChordNames() {
+        let pack = ContentPack.loadBundled()
+        func labels(_ id: String) -> [String] {
+            let song = pack.songs.first { $0.id == id }!
+            return ChordFinder.labels(for: song.score).sorted { ($0.key.measureIndex, $0.key.onset) < ($1.key.measureIndex, $1.key.onset) }.map { $0.value.symbol }
+        }
+        XCTAssertEqual(Array(labels("ode-to-joy").prefix(4)), ["C", "G/B", "C", "C"])
+        XCTAssertTrue(labels("ode-to-joy").contains("G/B"))
+        XCTAssertEqual(Array(labels("prelude-in-c").prefix(2)), ["C", "Dm7/C"])
+        XCTAssertEqual(Array(labels("gymnopedie-1").prefix(2)), ["Gmaj7", "Dmaj7"])
+        XCTAssertTrue(labels("brahms-lullaby").contains("C"))
+        XCTAssertTrue(labels("brahms-lullaby").contains("G7/B"))
+        // Labels never contradict the written notes: every chord tone sounds in its span.
+        for song in pack.songs {
+            for (pos, spec) in ChordFinder.labels(for: song.score) {
+                let present = Set(song.score.notes(inMeasure: pos.measureIndex).map { $0.pitch.pitchClass })
+                XCTAssertTrue(spec.pitchClasses.isSubset(of: present), "\(song.id) m\(pos.measureIndex) \(spec.symbol)")
+            }
+        }
     }
 }

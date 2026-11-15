@@ -16,7 +16,7 @@ let package = Package(
         .target(name: "Curriculum", dependencies: ["MusicModel", "ScoreImport", "PracticeEngine", "Difficulty", "TheoryKit"],
                 resources: [.copy("Content")]),
         .target(name: "PianoCore", dependencies: ["MusicModel", "ScoreImport", "PracticeEngine", "Difficulty", "TheoryKit", "Curriculum"]),
-        .executableTarget(name: "pianotool", dependencies: ["MusicModel", "ScoreImport", "PracticeEngine", "Difficulty", "Curriculum"]),
+        .executableTarget(name: "pianotool", dependencies: ["MusicModel", "ScoreImport", "PracticeEngine", "Difficulty", "TheoryKit", "Curriculum"]),
         .testTarget(name: "PianoCoreTests",
                     dependencies: ["PianoCore", "MusicModel", "ScoreImport", "PracticeEngine", "Difficulty", "TheoryKit", "Curriculum"],
                     resources: [.copy("Fixtures")]),

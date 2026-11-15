@@ -47,6 +47,10 @@ struct PracticeView: View {
         HStack(spacing: 12) {
             if let step = model.step {
                 Label(step.title, systemImage: "figure.walk").font(.subheadline.weight(.semibold))
+                if let mix = model.mix {
+                    Text(mix.isFinished ? "Mix complete" : "Run \(mix.position + 1) of \(mix.order.count)")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                }
             } else {
                 Label("Free practice", systemImage: "pianokeys").font(.subheadline.weight(.semibold))
             }

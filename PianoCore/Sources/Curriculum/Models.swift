@@ -102,6 +102,12 @@ public struct SongEntry: Identifiable, Sendable {
     public var steps: [LearningStep]
     /// Where the harmony changes. Empty means no pedal feedback for this piece.
     public var chordChanges: [ScorePosition]
+    /// Chord names worked out from the notes, in playing order (empty when none could be named).
+    public var chordNames: [(position: ScorePosition, chord: ChordSpec)]
+    /// Share of measures that must be nameable before chord names are shown for a piece.
+    public static let chordNameCoverage = 0.75
+    /// The notation with chord names printed above it.
+    public var displayXMLWithChords: String
 
     public init(id: String, origin: SongOrigin, level: Int? = nil, about: String = "", skillIds: [String] = [],
                 reviewState: ReviewState = .draft, score: Score, displayXML: String? = nil, phrases: [ClosedRange<Int>]? = nil,
@@ -116,6 +122,16 @@ public struct SongEntry: Identifiable, Sendable {
         self.difficulty = report
         self.steps = LearningPath.generate(score: score, phrases: phrases, troubleSpots: report.hardestWindows)
         self.chordChanges = chordChanges
+        var found = ChordFinder.labels(for: score)
+        // A few scattered names confuse more than they help: show them only when most measures can be named.
+        let namedMeasures = Set(found.keys.map { $0.measureIndex }).count
+        let countable = score.measures.filter { !$0.isPickup }.count
+        if countable == 0 || Double(namedMeasures) < SongEntry.chordNameCoverage * Double(countable) { found = [:] }
+        self.chordNames = found.sorted { ($0.key.measureIndex, $0.key.onset) < ($1.key.measureIndex, $1.key.onset) }.map { (position: $0.key, chord: $0.value) }
+        // Imported files keep their own notation; the printed names apply to the app's own engravings.
+        self.displayXMLWithChords = origin == .bundled && !found.isEmpty
+            ? MusicXMLWriter.write(score, harmonies: found.mapValues { $0.harmonyLabel })
+            : self.displayXML
     }
 }
 
@@ -187,13 +203,14 @@ public struct AppSettings: Codable, Hashable, Sendable {
     public var demoThroughPiano = true
     public var metronomeOn = true
     public var showNoteNames = false
+    public var showChordNames = true
     public var accompanyOtherHand = true
     public var keyTouchNote = ""
     public var helpLevel: HelpLevel = .some
     public init() {}
 
     enum CodingKeys: String, CodingKey {
-        case strictChords, calibrationOffsetMs, demoThroughPiano, metronomeOn, showNoteNames, accompanyOtherHand, keyTouchNote, helpLevel
+        case strictChords, calibrationOffsetMs, demoThroughPiano, metronomeOn, showNoteNames, accompanyOtherHand, keyTouchNote, helpLevel, showChordNames
     }
 
     public init(from decoder: Decoder) throws {
@@ -207,6 +224,7 @@ public struct AppSettings: Codable, Hashable, Sendable {
         accompanyOtherHand = try c.decodeIfPresent(Bool.self, forKey: .accompanyOtherHand) ?? d.accompanyOtherHand
         keyTouchNote = try c.decodeIfPresent(String.self, forKey: .keyTouchNote) ?? d.keyTouchNote
         helpLevel = (try? c.decodeIfPresent(HelpLevel.self, forKey: .helpLevel)) ?? d.helpLevel
+        showChordNames = try c.decodeIfPresent(Bool.self, forKey: .showChordNames) ?? d.showChordNames
     }
 }
 

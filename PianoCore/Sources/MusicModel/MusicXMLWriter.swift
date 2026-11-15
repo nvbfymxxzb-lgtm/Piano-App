@@ -1,5 +1,19 @@
 import Foundation
 
+/// A chord name to print above the music.
+public struct HarmonyLabel: Hashable, Sendable {
+    public var rootStep: Step
+    public var rootAlter: Int
+    public var kind: String          // MusicXML kind value, such as "major" or "minor-seventh"
+    public var text: String          // what to print after the root, such as "m7"
+    public var bassStep: Step?
+    public var bassAlter: Int
+    public init(rootStep: Step, rootAlter: Int, kind: String, text: String, bassStep: Step? = nil, bassAlter: Int = 0) {
+        self.rootStep = rootStep; self.rootAlter = rootAlter; self.kind = kind; self.text = text
+        self.bassStep = bassStep; self.bassAlter = bassAlter
+    }
+}
+
 /// Writes a score as MusicXML so the notation view can draw it.
 public enum MusicXMLWriter {
     static let divisions: Int64 = 96   // per quarter note
@@ -46,7 +60,8 @@ public enum MusicXMLWriter {
         s.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;").replacingOccurrences(of: ">", with: "&gt;")
     }
 
-    public static func write(_ score: Score, showFingering: Bool = true, singleStaff: Bool = false, showTempo: Bool = true) -> String {
+    public static func write(_ score: Score, showFingering: Bool = true, singleStaff: Bool = false, showTempo: Bool = true,
+                             harmonies: [ScorePosition: HarmonyLabel] = [:]) -> String {
         var x = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<score-partwise version=\"4.0\">\n"
         x += "<work><work-title>\(escape(score.title))</work-title></work>\n"
         if !score.composer.isEmpty {
@@ -132,6 +147,25 @@ public enum MusicXMLWriter {
                     }
                     if cursor < m.length { rest(m.length - cursor) }
                 }
+            }
+            // Chord names: step back to the start of the measure and walk forward to each label.
+            let labels = harmonies.filter { $0.key.measureIndex == m.index }.sorted { $0.key.onset < $1.key.onset }
+            if !labels.isEmpty {
+                x += "<backup><duration>\(units(m.length))</duration></backup>\n"
+                var cursor = Rational.zero
+                for (pos, h) in labels where pos.onset < m.length {
+                    if pos.onset > cursor { x += "<forward><duration>\(units(pos.onset - cursor))</duration></forward>\n"; cursor = pos.onset }
+                    x += "<harmony placement=\"above\"><root><root-step>\(h.rootStep.letter)</root-step>"
+                    if h.rootAlter != 0 { x += "<root-alter>\(h.rootAlter)</root-alter>" }
+                    x += "</root><kind text=\"\(escape(h.text))\">\(h.kind)</kind>"
+                    if let b = h.bassStep {
+                        x += "<bass><bass-step>\(b.letter)</bass-step>"
+                        if h.bassAlter != 0 { x += "<bass-alter>\(h.bassAlter)</bass-alter>" }
+                        x += "</bass>"
+                    }
+                    x += "<staff>1</staff></harmony>\n"
+                }
+                if cursor < m.length { x += "<forward><duration>\(units(m.length - cursor))</duration></forward>\n" }
             }
             if m.repeatEnd || !m.endings.isEmpty {
                 x += "<barline location=\"right\">"

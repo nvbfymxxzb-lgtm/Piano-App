@@ -309,3 +309,38 @@ final class NoteLengthTests: XCTestCase {
         XCTAssertEqual(m.heldFullShare ?? -1, 1, accuracy: 1e-9, "held by the pedal counts as held")
     }
 }
+
+final class MixTests: XCTestCase {
+    func testMixOrderCoversEveryPhraseWithoutRepeats() {
+        for seed in UInt64(0)..<200 {
+            for count in 2...5 {
+                let plan = MixPlan(segmentCount: count, rounds: 2, seed: seed)
+                XCTAssertEqual(plan.order.count, count * 2)
+                for i in 0..<count { XCTAssertEqual(plan.order.filter { $0 == i }.count, 2) }
+                for (a, b) in zip(plan.order, plan.order.dropFirst()) { XCTAssertNotEqual(a, b, "seed \(seed), \(plan.order)") }
+            }
+        }
+        XCTAssertEqual(MixPlan(segmentCount: 3, seed: 7), MixPlan(segmentCount: 3, seed: 7), "same seed, same order")
+    }
+
+    func testMixSucceedsOnlyWhenEveryPhraseIsClean() {
+        var plan = MixPlan(segmentCount: 2, rounds: 2, seed: 1)
+        let first = plan.current!
+        while let c = plan.current { plan.record(passed: c != first || plan.passes[first] == nil) }
+        XCTAssertTrue(plan.isFinished)
+        XCTAssertFalse(plan.succeeded(segmentCount: 2), "3 of 4 clean is below 80%")
+        var good = MixPlan(segmentCount: 2, rounds: 2, seed: 1)
+        while good.current != nil { good.record(passed: true) }
+        XCTAssertTrue(good.succeeded(segmentCount: 2))
+    }
+
+    func testLearningPathAddsAMixStep() throws {
+        let s = try tiny(Array(repeating: "C4:w", count: 9).joined(separator: " | "), Array(repeating: "C3:w", count: 9).joined(separator: " | "))
+        let steps = LearningPath.generate(score: s)
+        let mix = try XCTUnwrap(steps.first { $0.kind == .mix })
+        XCTAssertEqual(mix.segments, [0...3, 4...8])
+        XCTAssertLessThan(steps.firstIndex { $0.kind == .mix }!, steps.firstIndex { $0.kind == .wholeSlow }!)
+        let short = try tiny("C4:w | D4:w", "C3:w | D3:w")
+        XCTAssertNil(LearningPath.generate(score: short).first { $0.kind == .mix }, "one phrase has nothing to mix")
+    }
+}

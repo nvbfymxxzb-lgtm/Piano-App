@@ -281,3 +281,90 @@ public struct SeededGenerator: RandomNumberGenerator, Sendable {
         return a
     }
 }
+
+/// Chord names worked out from a score's notes, for showing above the music.
+public enum ChordFinder {
+    /// The chord whose tones are exactly these pitch classes, or nil. The lowest note sets the inversion.
+    /// `spellings` gives the written name for each pitch class, so the chord is spelled as in the score.
+    public static func identify(pitchClasses: Set<Int>, bassPitchClass: Int, spellings: [Int: NoteName]) -> ChordSpec? {
+        guard (3...4).contains(pitchClasses.count) else { return nil }
+        var matches: [ChordSpec] = []
+        for rootPC in pitchClasses.sorted() {
+            guard let rootName = spellings[rootPC] else { continue }
+            for quality in ChordQuality.allCases where quality.intervals.count + 1 == pitchClasses.count {
+                let tones = Set([rootPC] + quality.intervals.map { (rootPC + $0) % 12 })
+                guard tones == pitchClasses else { continue }
+                var spec = ChordSpec(root: rootName.ascii, quality: quality)
+                // The chord's own spelling must agree with the score's, or it is a different chord on paper.
+                guard spec.tones.allSatisfy({ spellings[$0.pitchClass] == $0 }) else { continue }
+                guard let inversion = spec.tones.firstIndex(where: { $0.pitchClass == bassPitchClass }) else { continue }
+                spec.inversion = inversion
+                matches.append(spec)
+            }
+        }
+        // Augmented and diminished-seventh chords are symmetrical: with several possible roots, say nothing.
+        return matches.count == 1 ? matches[0] : nil
+    }
+
+    /// One label per measure where the whole measure spells a chord, otherwise per half measure (4/4 and 2/2 only).
+    /// The left hand is tried first; if it alone is not a full chord, both hands together.
+    public static func labels(for score: Score) -> [ScorePosition: ChordSpec] {
+        var result: [ScorePosition: ChordSpec] = [:]
+        for m in score.measures {
+            let notes = score.notes(inMeasure: m.index).filter { !$0.isGrace }
+            guard !notes.isEmpty else { continue }
+            var spans: [(Rational, Rational)] = [(.zero, m.length)]
+            func label(_ from: Rational, _ to: Rational) -> (ScorePosition, ChordSpec)? {
+                // A note counts if it sounds during the span (held notes from earlier in the measure included).
+                let sounding = notes.filter { $0.onset < to && $0.onset + $0.duration > from }
+                let left = sounding.filter { $0.hand == .left }
+                for group in [left, sounding] where !group.isEmpty {
+                    var spellings: [Int: NoteName] = [:]
+                    for n in group { spellings[n.pitch.pitchClass] = NoteName(n.pitch.step, n.pitch.alter) }
+                    let pcs = Set(group.map { $0.pitch.pitchClass })
+                    guard let bass = group.min(by: { $0.midi < $1.midi }) else { continue }
+                    if let spec = identify(pitchClasses: pcs, bassPitchClass: bass.pitch.pitchClass, spellings: spellings) {
+                        let at = group.filter { $0.onset >= from }.map { $0.onset }.min() ?? from
+                        return (ScorePosition(measureIndex: m.index, onset: at), spec)
+                    }
+                }
+                return nil
+            }
+            if let (pos, spec) = label(.zero, m.length) { result[pos] = spec; continue }
+            if !m.isPickup && (m.time.beats == 4 || m.time.beats == 2) && m.length == m.time.length {
+                let half = m.length * Rational(1, 2)
+                spans = [(.zero, half), (half, m.length)]
+                for (a, b) in spans { if let (pos, spec) = label(a, b) { result[pos] = spec } }
+            }
+        }
+        return result
+    }
+}
+
+extension ChordSpec {
+    /// The chord as a label to print above the music.
+    public var harmonyLabel: HarmonyLabel {
+        let kind: String
+        switch quality {
+        case .major: kind = "major"
+        case .minor: kind = "minor"
+        case .diminished: kind = "diminished"
+        case .augmented: kind = "augmented"
+        case .dominant7: kind = "dominant"
+        case .major7: kind = "major-seventh"
+        case .minor7: kind = "minor-seventh"
+        case .halfDiminished7: kind = "half-diminished"
+        case .diminished7: kind = "diminished-seventh"
+        }
+        let bass = inversion == 0 ? nil : self.bass
+        return HarmonyLabel(rootStep: rootName.step, rootAlter: rootName.alter, kind: kind, text: quality.symbolSuffix,
+                            bassStep: bass?.step, bassAlter: bass?.alter ?? 0)
+    }
+}
+
+extension ChordFinder {
+    /// Chord labels for a score, ready for `MusicXMLWriter.write(_:harmonies:)`.
+    public static func harmonyLabels(for score: Score) -> [ScorePosition: HarmonyLabel] {
+        labels(for: score).mapValues { $0.harmonyLabel }
+    }
+}

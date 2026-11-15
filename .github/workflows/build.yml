@@ -79,6 +79,7 @@ jobs:
           shoot 08-lesson-theory lesson:m4.2
           shoot 09-progress progress -uiSampleProgress
           shoot 12-settings settings
+          shoot 13-practice-chords practice:prelude-in-c
           shoot 10-connection connection
           shoot 11-practice-scale lesson:p2.4
           for f in screenshots/*.png; do sips -Z 1400 -s format jpeg -s formatOptions 70 "$f" --out "${f%.png}.jpg" >/dev/null && rm "$f"; done

@@ -122,6 +122,7 @@ struct SettingsView: View {
                 }
                 Text(app.progress.settings.helpLevel.explanation).font(.footnote).foregroundStyle(.secondary)
                 Toggle("Always show note names on the keyboard", isOn: $app.progress.settings.showNoteNames)
+                Toggle("Show chord names above the music", isOn: $app.progress.settings.showChordNames)
                 Toggle("Play demonstrations on the piano", isOn: $app.progress.settings.demoThroughPiano)
             }
             Section {

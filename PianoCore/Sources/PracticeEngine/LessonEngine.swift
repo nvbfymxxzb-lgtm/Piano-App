@@ -3,12 +3,13 @@ import MusicModel
 
 /// One step on the way to learning a song.
 public struct LearningStep: Codable, Hashable, Identifiable, Sendable {
-    public enum Kind: String, Codable, Sendable { case listen, phrase, join, trouble, wholeSlow, wholeFull, perform }
+    public enum Kind: String, Codable, Sendable { case listen, phrase, join, mix, trouble, wholeSlow, wholeFull, perform }
 
     public init(id: String, kind: Kind, title: String, detail: String, firstMeasure: Int, lastMeasure: Int,
-                hand: HandSelection, mode: PracticeMode, tempoPercent: Int) {
+                hand: HandSelection, mode: PracticeMode, tempoPercent: Int, segments: [ClosedRange<Int>]? = nil) {
         self.id = id; self.kind = kind; self.title = title; self.detail = detail; self.firstMeasure = firstMeasure
         self.lastMeasure = lastMeasure; self.hand = hand; self.mode = mode; self.tempoPercent = tempoPercent
+        self.segments = segments
     }
     public var id: String
     public var kind: Kind
@@ -19,6 +20,8 @@ public struct LearningStep: Codable, Hashable, Identifiable, Sendable {
     public var hand: HandSelection
     public var mode: PracticeMode
     public var tempoPercent: Int
+    /// For a mix step: the phrases to rotate through.
+    public var segments: [ClosedRange<Int>]?
 }
 
 public enum LearningPath {
@@ -77,6 +80,12 @@ public enum LearningPath {
                 steps.append(LearningStep(id: "j\(pi)", kind: .join, title: "Join phrases \(pi) and \(pi + 1)", detail: "Play \(label(joined)) without stopping, at 70% speed.",
                                           firstMeasure: joined.lowerBound, lastMeasure: joined.upperBound, hand: .both, mode: .rhythm, tempoPercent: 70))
             }
+        }
+        if phrases.count >= 2 {
+            steps.append(LearningStep(id: "mix", kind: .mix, title: "Mix the phrases",
+                                      detail: "The phrases come in a changing order, each twice, at 80% speed. It feels harder than repeating one phrase, and it tends to stick better.",
+                                      firstMeasure: phrases[0].lowerBound, lastMeasure: phrases[0].upperBound, hand: .both, mode: .rhythm, tempoPercent: 80,
+                                      segments: phrases))
         }
         for (ti, r) in troubleSpots.enumerated() {
             steps.append(LearningStep(id: "t\(ti)", kind: .trouble, title: "Hardest spot \(ti + 1)", detail: "Extra work on \(label(r)), slowly.",
@@ -295,4 +304,58 @@ public struct SongProgress: Codable, Hashable, Sendable {
         steps.isEmpty ? 0 : Double(steps.filter { completedSteps.contains($0.id) }.count) / Double(steps.count)
     }
     public func nextStep(in steps: [LearningStep]) -> LearningStep? { steps.first { !completedSteps.contains($0.id) } }
+}
+
+/// The order for a mixed (interleaved) practice step: every phrase a set number of times, never the same one twice in a row.
+/// Research on practice schedules found mixed order felt no better at the time but was remembered better the next day.
+public struct MixPlan: Codable, Hashable, Sendable {
+    public let order: [Int]           // indexes into the step's segments
+    public private(set) var position = 0
+    public private(set) var passes: [Int: Int] = [:]
+    public private(set) var attempts = 0
+
+    public init(segmentCount: Int, rounds: Int = 2, seed: UInt64) {
+        var rng = MixRandom(seed: seed)
+        var order: [Int] = []
+        guard segmentCount > 0 else { self.order = []; return }
+        for _ in 0..<rounds {
+            var round = Array(0..<segmentCount)
+            for i in stride(from: round.count - 1, to: 0, by: -1) { round.swapAt(i, Int(rng.next() % UInt64(i + 1))) }
+            // Avoid repeating the phrase that ended the previous round.
+            if let last = order.last, round.first == last, round.count > 1 { round.swapAt(0, 1) }
+            order += round
+        }
+        self.order = order
+    }
+
+    public var current: Int? { position < order.count ? order[position] : nil }
+    public var isFinished: Bool { position >= order.count }
+    public var remaining: Int { max(0, order.count - position) }
+
+    /// Records the result for the current phrase and moves on.
+    public mutating func record(passed: Bool) {
+        guard let c = current else { return }
+        attempts += 1
+        if passed { passes[c, default: 0] += 1 }
+        position += 1
+    }
+
+    /// The step counts as done when at least 80% of the mixed runs were clean and every phrase passed at least once.
+    public func succeeded(segmentCount: Int) -> Bool {
+        guard isFinished, attempts > 0 else { return false }
+        let clean = passes.values.reduce(0, +)
+        return Double(clean) >= 0.8 * Double(attempts) && (0..<segmentCount).allSatisfy { (passes[$0] ?? 0) > 0 }
+    }
+}
+
+struct MixRandom {
+    var state: UInt64
+    init(seed: UInt64) { state = seed &+ 0x9E37_79B9_7F4A_7C15 }
+    mutating func next() -> UInt64 {
+        state &+= 0x9E37_79B9_7F4A_7C15
+        var z = state
+        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+        return z ^ (z >> 31)
+    }
 }

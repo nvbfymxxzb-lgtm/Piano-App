@@ -80,7 +80,7 @@ The continuation plan's Phase 3, unchanged: learn one level 1–2 piece you can'
 
 ### Stage E: features the research points to (☁️, gated by D)
 
-**Built early, November 15, 2026** (you asked to take the project as far as possible): E1 (help level you choose), E3 (one musical cue per clean run, worded as the sound to aim for) and a first version of E5 (today's focus: the two measures that caught you most often in recent runs). They are first tries to judge in Stage D, not proven improvements. Also a first part of E6: how fully long notes are held, which counts the pedal, reported as information only. E2, E4, the dynamics half of E6, and E7 are still to come.
+**Built early, November 15, 2026** (you asked to take the project as far as possible): E1 (help level you choose), E3 (one musical cue per clean run, worded as the sound to aim for) and a first version of E5 (today's focus: the two measures that caught you most often in recent runs). They are first tries to judge in Stage D, not proven improvements. Also a first part of E6: how fully long notes are held, which counts the pedal, reported as information only. Then E4 (a "Mix the phrases" step that rotates learned phrases, each twice, never the same twice in a row) and E7 (chord names worked out from the notes, shown above the music and linked to lessons, only for pieces where at least 75% of measures can be named). Still to come: E2 (session goal and reflection) and the dynamics half of E6. Both are better designed after Stage D shows how practice actually goes.
 
 Ranked by how cheap they are and how directly the research supports them. Each one is a hypothesis to try in your own practice, not a proven improvement.
 

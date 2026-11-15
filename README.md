@@ -14,6 +14,8 @@ An iPad app that teaches piano step by step on your own Roland FRP-1, over Bluet
 - **Never lose a session to Bluetooth**: if the piano disconnects in *Wait for me* mode, practice pauses and carries on when it reconnects. In *In time* mode the run stops and is not graded.
 - **Backups and diagnostics**: save your progress to Files; export your recent runs so the grading can be tuned to your piano.
 - **You choose how much help**: in *Wait for me* mode, pick lots of help (note names after one slip), some, or little (work it out; summary at the end).
+- **Mixed practice**: once a song's phrases are learned, a "Mix the phrases" step plays them in a changing order. It feels harder than repeating one phrase and tends to be remembered better.
+- **Chord names in the music**: where most measures spell a complete chord (Saints, Ode to Joy, Auld Lang Syne, Gymnopédie, Prelude in C), the names appear above the music, worked out from the notes. Each song's page lists them with links to the lessons that explain them. `pianotool chords` prints them for checking.
 - **Note lengths**: after a clean run, the app reports how many long notes you held for their full length, and where you cut one short. The pedal counts as holding a note. It is information only for now and doesn't affect the grade.
 - **One thing to listen for**: after a clean run the app suggests at most one change, described as the sound to aim for ("let the melody sing over the accompaniment"), not as instructions for your body.
 - **Today's focus**: each song's page points to the two measures that have caught you most often lately, with one tap to practise them slowly.
@@ -41,7 +43,7 @@ You need your Mac with Xcode, your iPad Pro and the piano. Clone this repository
 
 | Part | Status |
 |---|---|
-| Core logic, all bundled songs and lessons | **76 automated tests pass** on Linux and on macOS. Every bundled song passes when played perfectly and reads back from its notation file unchanged. Every lesson question has a valid answer. Scale and chord spellings in all keys match a hand-made table. |
+| Core logic, all bundled songs and lessons | **82 automated tests pass** on Linux and on macOS. Every bundled song passes when played perfectly and reads back from its notation file unchanged. Every lesson question has a valid answer. Scale and chord spellings in all keys match a hand-made table. |
 | iPad app | **Compiles** for the iPad simulator in the cloud build, and launches. Every main screen has been checked in simulator screenshots. |
 | Sheet-music drawing and note highlighting | Every note the app grades is found in the drawn score, for all 11 songs (browser test). |
 | Your Roland FRP-1 and iPad | **Not tested.** The simulator has no Bluetooth or MIDI. Bluetooth MIDI support comes from retailer listings. Things to try first: pairing, demonstrations through the piano's speakers, the pedal, and the timing correction (Settings → Timing → Measure it). |
@@ -76,7 +78,7 @@ Piano-App/
     Sources/TheoryKit           scales, chords, keys, intervals, exercise generators and checkers
     Sources/Curriculum          skills, lessons, songs, saved progress; Content/ holds the JSON
     Sources/pianotool           command-line helper: rank, check a file, grade a recording
-    Tests/                      76 tests
+    Tests/                      82 tests
   tools/build_songs.py          edit songs here, then run it to regenerate the song files
   tools/build_lessons.py        edit lessons here, then run it to regenerate the lesson files
   tools/notation-test/          browser test for the sheet-music page

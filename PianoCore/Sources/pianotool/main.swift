@@ -4,12 +4,14 @@ import ScoreImport
 import PracticeEngine
 import Difficulty
 import Curriculum
+import TheoryKit
 
 // A small command-line helper for checking content without the iPad.
 //   pianotool rank                 list bundled songs in learning order with their difficulty
 //   pianotool export-xml <folder>  write each bundled song as MusicXML
 //   pianotool check <file>         import a MusicXML/MXL file and report what the app makes of it
 //   pianotool grade <song-id> <trace.jsonl>   grade a recorded performance
+//   pianotool chords                           list the chord names worked out for each song
 //   pianotool ratings <progress.json>          compare "how did it feel" ratings with the computed levels
 //   pianotool diagnostics <file.json> [tolerance overrides]   re-grade every recording in an exported diagnostics file
 //        overrides: --on-time-ms N  --accept-ms N  --chord-ms N  --offset-ms N
@@ -32,8 +34,12 @@ case "export-xml":
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     for s in pack.songs {
         try Data(s.displayXML.utf8).write(to: folder.appendingPathComponent("\(s.id).musicxml"))
+        if s.displayXMLWithChords != s.displayXML {
+            try Data(s.displayXMLWithChords.utf8).write(to: folder.appendingPathComponent("\(s.id)-chords.musicxml"))
+        }
         let keys = s.score.timeline(passage: s.score.wholePassage).attacks.map { $0.matchKey }
         try JSONEncoder().encode(Array(Set(keys)).sorted()).write(to: folder.appendingPathComponent("\(s.id).keys.json"))
+        try JSONEncoder().encode(Array(Set(keys)).sorted()).write(to: folder.appendingPathComponent("\(s.id)-chords.keys.json"))
     }
     print("wrote \(pack.songs.count) songs to \(folder.path)")
 case "check":
@@ -64,6 +70,17 @@ case "grade":
     let technique = TechniqueMetrics.measure(timeline: timeline, report: report, events: trace.events)
     if let t = technique.timingSpreadMs { print(String(format: "timing spread %.1f ms", t)) }
     if let l = technique.legatoShare { print(String(format: "legato joins %.0f%%", l * 100)) }
+case "chords":
+    // Chord names the app worked out for each bundled song, for proofreading.
+    for song in pack.songs {
+        let names = ChordFinder.labels(for: song.score)
+        let labelled = Set(names.keys.map { $0.measureIndex }).count
+        let shown = !song.chordNames.isEmpty
+        print("\(song.title): \(labelled) of \(song.score.measures.count) measures named\(shown ? "" : " (too few: names not shown)")")
+        if shown {
+            print("  " + song.chordNames.map { "m\(song.score.measures[$0.position.measureIndex].number) \($0.chord.symbol)" }.joined(separator: "  "))
+        }
+    }
 case "ratings":
     guard args.count > 1 else { print("usage: pianotool ratings <progress.json>"); exit(2) }
     let progress = try ProgressStore.decodeBackup(Data(contentsOf: URL(fileURLWithPath: args[1])))

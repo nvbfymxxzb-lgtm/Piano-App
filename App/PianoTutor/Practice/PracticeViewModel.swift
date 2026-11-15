@@ -68,12 +68,53 @@ final class PracticeViewModel: ObservableObject {
         mode = step?.mode ?? .wait
         tempoPercent = step?.tempoPercent ?? 100
         notation.onMeasureTapped = { [weak self] measure in self?.measureTapped(measure) }
+        startMixIfNeeded()
+    }
+
+    // MARK: Mixed-order practice
+
+    /// The running order when the step mixes phrases.
+    @Published private(set) var mix: MixPlan?
+
+    private func startMixIfNeeded() {
+        guard let step, step.kind == .mix, let segments = step.segments, !segments.isEmpty else { mix = nil; return }
+        let plan = MixPlan(segmentCount: segments.count, rounds: 2, seed: UInt64(Date().timeIntervalSince1970))
+        mix = plan
+        if let first = plan.current { firstMeasure = segments[first].lowerBound; lastMeasure = segments[first].upperBound }
+    }
+
+    private func measureLabel(_ r: ClosedRange<Int>) -> String {
+        let a = score.measures.indices.contains(r.lowerBound) ? score.measures[r.lowerBound].number : "\(r.lowerBound + 1)"
+        let b = score.measures.indices.contains(r.upperBound) ? score.measures[r.upperBound].number : "\(r.upperBound + 1)"
+        return a == b ? "measure \(a)" : "measures \(a)–\(b)"
+    }
+
+    /// After a mixed run: move on to the next phrase in the order, or finish the step.
+    private func advanceMix(after result: AttemptReport) -> Suggestion? {
+        guard var plan = mix, let step, let segments = step.segments else { return nil }
+        guard result.result != .inconclusive else { return nil }   // a disconnected run is simply played again
+        plan.record(passed: result.result == .pass)
+        mix = plan
+        if let next = plan.current {
+            let r = segments[next]
+            firstMeasure = r.lowerBound; lastMeasure = r.upperBound
+            let opener = result.result == .pass ? "Clean." : "Not quite, but keep the order going."
+            return Suggestion(action: .repeatSame, message: "\(opener) Next in the mix: \(measureLabel(r)). \(plan.remaining) to go.",
+                              firstMeasure: r.lowerBound, lastMeasure: r.upperBound)
+        }
+        if plan.succeeded(segmentCount: segments.count) {
+            app.markStepDone(song: song, step: step)
+            return Suggestion(action: .nextStep, message: "Mix done: the phrases held up in any order. That is a good sign they will still be there tomorrow.")
+        }
+        startMixIfNeeded()
+        return Suggestion(action: .repeatSame, message: "Some phrases slipped when they came out of order. That is normal; it is what mixing reveals. Go round once more.",
+                          firstMeasure: firstMeasure, lastMeasure: lastMeasure)
     }
 
     // MARK: Screen life cycle
 
     func appear() {
-        notation.load(xml: song.displayXML, zoom: 1.0)
+        notation.load(xml: app.progress.settings.showChordNames ? song.displayXMLWithChords : song.displayXML, zoom: 1.0)
         notation.setRange(first: firstMeasure, last: lastMeasure)
         notation.scrollToMeasure(firstMeasure)
         app.practiceHandler = { [weak self] message, timeUs in self?.handle(message, timeUs: timeUs) }
@@ -100,6 +141,7 @@ final class PracticeViewModel: ObservableObject {
         firstMeasure = newStep.firstMeasure; lastMeasure = newStep.lastMeasure
         hand = newStep.hand; mode = newStep.mode; tempoPercent = newStep.tempoPercent
         coach.reset()
+        startMixIfNeeded()
         passageChanged()
         feedback = newStep.detail
     }
@@ -423,7 +465,9 @@ final class PracticeViewModel: ObservableObject {
                 pedalUnused = true
             }
         }
-        let advice = coach.record(result, score: score, firstMeasure: firstMeasure, lastMeasure: lastMeasure, hand: hand, tempoPercent: tempoPercent)
+        let ranFirst = firstMeasure, ranLast = lastMeasure
+        let advice = advanceMix(after: result)
+            ?? coach.record(result, score: score, firstMeasure: ranFirst, lastMeasure: ranLast, hand: hand, tempoPercent: tempoPercent)
         suggestion = advice
         feedback = advice.message
         progressFraction = 1
@@ -433,7 +477,8 @@ final class PracticeViewModel: ObservableObject {
         if let onExerciseFinished {
             onExerciseFinished(result, measured)
         } else {
-            reviewNote = app.recordAttempt(song: song, step: step, report: result, technique: measured, seconds: Date().timeIntervalSince(attemptBegan), trace: trace)
+            // A mix step is completed by its whole run of phrases, not by one clean phrase.
+            reviewNote = app.recordAttempt(song: song, step: step?.kind == .mix ? nil : step, report: result, technique: measured, seconds: Date().timeIntervalSince(attemptBegan), trace: trace)
         }
         refreshKeyboard()
         showSummary = true
@@ -467,6 +512,7 @@ final class PracticeViewModel: ObservableObject {
     }
 
     var suggestionButtonTitle: String {
+        if mix != nil && suggestion?.action == .repeatSame && !(mix?.isFinished ?? true) { return "Next phrase" }
         switch suggestion?.action {
         case .nextStep: return nextStep == nil ? "Done" : "Next step"
         case .speedUp: return "Try it faster"
