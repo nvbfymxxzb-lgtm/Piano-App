@@ -4,10 +4,11 @@ An iPad app that teaches piano step by step on your own Roland FRP-1, over Bluet
 
 - **Songs**: 11 starter pieces ranked from easiest to hardest (levels 1–5). Each piece is broken into steps: listen, each phrase hand by hand, hands together, slowly in time, joined phrases, the hardest bars, then the whole piece. You can also import your own MusicXML (`.musicxml`, `.mxl`) files.
 - **Theory**, in two tracks:
-  - *Piano technique & theory*: 4 units, 13 lessons (setup, scales and fingering, chords and inversions, touch, balance, pedal, practising).
-  - *Music theory*: 4 units, 10 lessons (rhythm and meter, intervals, keys, chords and progressions).
+  - *Piano technique & theory*: 5 units, 17 lessons (setup, scales and fingering, chords, inversions and arpeggios, touch, balance, pedal, practising, and playing from chord symbols).
+  - *Music theory*: 4 units, 12 lessons (rhythm and meter, intervals, keys, chords and progressions in major and minor).
   - Most questions are answered on the piano. Generated question sets give unlimited practice.
 - **Grading** you can trust: *Wait for me* mode stops until you play the right notes. *In time* mode grades every note against the beat. A dropped connection never counts as mistakes, and the same performance always gets the same grade.
+- **Where to start**: a one-minute self-check on the welcome screen suggests a song level and first lessons.
 - **How it sounded**: after a clean run the app reports evenness of timing and loudness, legato joins, balance between the hands, and how together the hands land. It says plainly that it hears the result, not your hands.
 
 ## Getting it onto your iPad
@@ -31,17 +32,28 @@ You need your Mac with Xcode, your iPad Pro and the piano. Clone this repository
 
 | Part | Status |
 |---|---|
-| Music model, MusicXML/MXL import, grading, technique figures, difficulty ranking, theory engine, all bundled songs and lessons | **58 automated tests pass** (Linux, Swift 6.0). Every bundled song is checked to pass when played perfectly and to read back from its notation file unchanged. Every lesson question is checked to have a valid answer, and every scale and chord spelling is checked against a hand-made table. |
-| Sheet-music drawing and note highlighting | Tested in a real browser: every note the app grades is found in the drawn score for all 11 songs. |
-| iPad app screens (SwiftUI, Core MIDI, audio, web view) | Written but **not yet compiled**: there is no Xcode in the environment where this was built. The core's public API is checked by a test that uses it exactly as the app does, and every app file passes a syntax check. Expect possibly a few small compile fixes the first time you build. |
-| Your Roland FRP-1 and iPad | **Not tested.** Bluetooth MIDI support comes from retailer listings. Things to try first: pairing, demonstrations through the piano's speakers, the pedal, and the timing correction (Settings → Timing → Measure it). |
-| Lesson content and song arrangements | Drafts. **No piano teacher has reviewed them.** Facts and answers are machine-checked; technique advice is kept to widely agreed basics. Some songs were written out from memory, which each song's page says. Compare them with a printed edition. |
+| Core logic, all bundled songs and lessons | **58 automated tests pass** on Linux and on macOS. Every bundled song passes when played perfectly and reads back from its notation file unchanged. Every lesson question has a valid answer. Scale and chord spellings in all keys match a hand-made table. |
+| iPad app | **Compiles** for the iPad simulator in the cloud build, and launches. Every main screen has been checked in simulator screenshots. |
+| Sheet-music drawing and note highlighting | Every note the app grades is found in the drawn score, for all 11 songs (browser test). |
+| Your Roland FRP-1 and iPad | **Not tested.** The simulator has no Bluetooth or MIDI. Bluetooth MIDI support comes from retailer listings. Things to try first: pairing, demonstrations through the piano's speakers, the pedal, and the timing correction (Settings → Timing → Measure it). |
+| Lesson content and song arrangements | Drafts. **No piano teacher has reviewed them.** Facts and answers are machine-checked, and technique advice is kept to widely agreed basics. Some songs were written out from memory, and each song's page says so. Compare them with a printed edition. |
+
+## Cloud build
+
+Every push to `main` or a `claude/...` branch runs `.github/workflows/build.yml` on a GitHub-hosted Mac. It:
+
+1. runs the core tests;
+2. generates the Xcode project and builds the app for the iPad simulator;
+3. launches the app on several screens and takes screenshots.
+
+The screenshots are saved to the `ci-screenshots` branch, which is replaced on every build. The build uses your GitHub Actions minutes. On a private repository, Mac minutes count ten times; one build takes about 4 minutes.
 
 ## Project layout
 
 ```
 Piano-App/
   setup.sh, project.yml         make the Xcode project (XcodeGen)
+  .github/workflows/build.yml   cloud build: tests, iPad build, screenshots
   App/PianoTutor/               the iPad app (SwiftUI)
     Services/                   MIDI, sound, shared state, connection, progress, settings
     Practice/                   practice screen, notation view, keyboard drawing
@@ -70,15 +82,14 @@ Songs and lessons are generated from the two Python scripts in `tools/`. Edit th
 
 ## Known limits and next steps
 
-1. **First build on the Mac:** fix any compile errors in the app screens. The logic underneath is tested.
-2. **Hardware check with the FRP-1:**
+1. **Hardware check with the FRP-1:**
    - pairing, and the latency figures in the plan (docs/PLAN.md §10);
    - whether the piano plays notes the app sends;
    - pedal values;
    - the timing correction.
-3. **Demonstration sound without the piano:** the iPad fallback uses the system's plain sampler tone. Bundling a properly licensed piano sample set would sound better.
-4. **Not built yet:** PDF/photo sheet-music recognition, microphone listening, MIDI-file import, and the free-tempo follower. See the plan's later phases.
-5. **Content:**
+2. **Demonstration sound without the piano:** the iPad fallback uses the system's plain sampler tone. Bundling a properly licensed piano sample set would sound better.
+3. **Not built yet:** PDF/photo sheet-music recognition, microphone listening, MIDI-file import, and the free-tempo follower. See the plan's later phases.
+4. **Content:**
    - More songs at levels 5–6.
    - The difficulty levels are fitted to only 11 pieces. Rank correlation with the assigned levels is 0.89, which is a rough calibration.
    - A one-off lesson with a teacher to check your hand position is still recommended.
