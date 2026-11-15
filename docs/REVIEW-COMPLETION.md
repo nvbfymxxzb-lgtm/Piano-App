@@ -29,7 +29,7 @@ A screenshot or a test name is never counted as evidence of behaviour on its own
 | 43746705036 | `d040511` (T9) | App build failed: ambiguous `Int.init` under the iOS SDK in `MIDIManager`. Fixed in `b3e4de9`. |
 | 43747012252 | `967a3a0` (T10) | **Green**: core tests, app build, 7 of 7 scripted outcomes. |
 | 43747956155 | `c2fef9a` (T11) | **Green.** |
-| 43748651133 | `155fc08` (T12, T13, docs) | running when this report was committed; check the Actions tab or the `ci-screenshots` branch |
+| 43748651133 | `155fc08` (T12, T13, docs) | **Green**: core tests, app build, 7 of 7 scripted outcomes. Screenshot-inspected: placement (`20`), plan (`21`), the reading lesson with staff questions in both clefs (`22`), rhythm tap with the pickup drawn (`24`). |
 
 Screenshots of the latest build are on the `ci-screenshots` branch, with `results.json` holding each scripted run's saved outcome.
 
