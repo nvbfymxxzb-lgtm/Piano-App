@@ -2,6 +2,33 @@
 
 Items the owner has asked for, with the decisions made so far. Nothing here is built unless marked done.
 
+## 0. Hand-position guide (priority)
+
+**Status:** designed, not started. Waiting on the owner's choices below.
+
+**What was asked:** the same kind of help the app gives for keys, but for hands: where to place each hand, whether to shift, and which finger to use, so the learner doesn't develop bad habits. It should be unobtrusive.
+
+**What the app can and can't do:** it can't see the hands, so it can't know which finger was used or where the hand really is. It can know the notes, their order and their pitch span, and a score can carry a suggested fingering. So the guide is advice from the score, and the app only checks that the keys were within reach, not which finger struck them.
+
+**Proposed design:**
+- **Finger numbers above the notes** (already supported by the data model and the score display). Shown only when the piece has fingering.
+- **Shift markers** on the score, only just before a note that falls outside the current five-key position: a small arrow and "move your hand". They disappear once passed.
+- **Hand-span band** on the keyboard picture: a dashed outline of the five keys the hand should cover for the next notes. The dashed shape means the cue isn't colour-only.
+- **Three levels**, tied to the existing help setting: Off, Light (finger numbers and shift markers), Full (adds the keyboard band).
+- **Wording:** descriptive, never judging the learner's body: "Suggested finger 3", not "wrong finger".
+- **After a run:** at most one informational line, such as "measure 5 needs a stretch wider than a five-key span", based on pitches only.
+
+**Needed to build it:**
+- Suggested fingerings for the 11 bundled songs, drafted and then checked by a teacher. Today only one song has any fingering data.
+- Changing the welcome screen, which says the app "never comments on your posture or fingering". This feature shows suggested fingerings and never comments on the learner's hands, so that line needs rewording.
+
+**Size:** medium. Splits into four steps: show existing fingerings and shift markers, add the level setting, add the keyboard band, add the post-run line. Fingering content is a separate, teacher-checked step.
+
+**Open questions for the owner:**
+1. Should the default level be Light or Off?
+2. Should we draft fingerings for the bundled songs now, to be checked later?
+3. OK to reword the welcome-screen promise as described?
+
 ## 1. Recognizable music across genres (rock, metal, jazz, pop)
 
 **Status:** partly decided. Public-domain route chosen. Waiting on score files.
