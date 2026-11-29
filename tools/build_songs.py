@@ -265,6 +265,17 @@ PROVENANCE = {
     }
 }
 
+# Suggested fingering for single notes, drafted by draft_fingerings.py for a teacher to check. Overrides replace the
+# draft for one note: {song id: {hand key: {note index among the single-note attacks: finger}}}. None yet.
+FINGER_OVERRIDES = {}
+
+import draft_fingerings
+for s in SONGS:
+    for key in ("rh", "rh2", "lh", "lh2"):
+        if key in s["source"]:
+            direction = 1 if key.startswith("rh") else -1
+            s["source"][key] = draft_fingerings.draft(s["source"][key], direction)
+
 os.makedirs(OUT, exist_ok=True)
 for f in os.listdir(OUT):
     if f.endswith(".json"): os.remove(os.path.join(OUT, f))

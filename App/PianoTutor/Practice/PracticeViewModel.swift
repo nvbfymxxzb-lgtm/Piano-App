@@ -43,6 +43,10 @@ final class PracticeViewModel: ObservableObject {
     @Published private(set) var reviewNote: String?
     /// One thing to listen for next time, after a clean run.
     @Published private(set) var cue: MusicalCue?
+    /// "Move your hand" for the notes about to be played, when the hand guide is on (wishlist item 0).
+    @Published private(set) var handHint: String?
+    /// The attacks, for this passage and hand, before which the hand has to move.
+    private var handShifts: Set<String> = []
 
     /// One attempt at a time, with a token; Stop, Listen, leaving and changes cancel it (review R1, R6).
     private var life = AttemptLifecycle()
@@ -147,7 +151,7 @@ final class PracticeViewModel: ObservableObject {
     // MARK: Screen life cycle
 
     func appear() {
-        notation.load(xml: app.progress.settings.showChordNames ? song.displayXMLWithChords : song.displayXML, zoom: 1.0)
+        notation.load(xml: notationXML, zoom: 1.0)
         notation.setRange(first: firstMeasure, last: lastMeasure)
         notation.scrollToMeasure(firstMeasure)
         app.practiceHandler = { [weak self] message, timeUs in self?.handle(message, timeUs: timeUs) }
@@ -263,6 +267,18 @@ final class PracticeViewModel: ObservableObject {
         }
     }
 
+    /// The notation to draw. With the hand guide off, the app's own suggested fingering is left out of bundled songs.
+    /// Imported files keep the fingering they came with.
+    private var notationXML: String {
+        let names = app.progress.settings.showChordNames
+        guard app.progress.settings.handGuide == .off, song.origin == .bundled else {
+            return names ? song.displayXMLWithChords : song.displayXML
+        }
+        let harmonies: [ScorePosition: HarmonyLabel] = names
+            ? Dictionary(uniqueKeysWithValues: song.chordNames.map { ($0.position, $0.chord.harmonyLabel) }) : [:]
+        return MusicXMLWriter.write(song.score, showFingering: false, harmonies: harmonies)
+    }
+
     func disappear() {
         stop()
         app.practiceHandler = nil
@@ -322,12 +338,25 @@ final class PracticeViewModel: ObservableObject {
     }
 
     private func makeTimeline(tempo: Int) -> PassageTimeline {
-        score.timeline(passage: score.passage(measures: firstMeasure, lastMeasure), tempoPercent: tempo)
+        let t = score.timeline(passage: score.passage(measures: firstMeasure, lastMeasure), tempoPercent: tempo)
+        handShifts = HandGuide.shiftIds(t.attacks(for: hand))
+        return t
+    }
+
+    /// Shows a hand-move cue for the notes now due, when the guide is on and one of them needs the hand to move.
+    private func showHandHint(for due: [ExpectedAttack]) {
+        guard app.progress.settings.handGuide != .off,
+              let attack = due.first(where: { handShifts.contains($0.id) }), let finger = attack.finger else {
+            handHint = nil
+            return
+        }
+        handHint = "Move your hand: finger \(finger) on \(MIDINote.name(attack.midi))."
     }
 
     // MARK: Stop
 
     func stop() {
+        handHint = nil
         // Discards the current attempt, including one in its release tail: nothing is saved and no summary appears.
         life.cancel()
         if pendingResult != nil { report = nil; pendingResult = nil }
@@ -416,6 +445,7 @@ final class PracticeViewModel: ObservableObject {
         guard let wait else { return }
         if let group = wait.currentGroup {
             notation.setCurrent(group.attacks.map { $0.matchKey })
+            showHandHint(for: group.attacks)
             expectedNow = wait.remainingPitches
             progressFraction = wait.groups.isEmpty ? 0 : Double(wait.index) / Double(wait.groups.count)
         } else {
@@ -463,6 +493,7 @@ final class PracticeViewModel: ObservableObject {
             let fraction = t.totalUs > 0 ? Double(group.key) / Double(t.totalUs) : 0
             items.append(.init(timeUs: group.key) { [weak self] in
                 self?.notation.setCurrent(keys)
+                self?.showHandHint(for: group.value)
                 self?.expectedNow = pitches
                 self?.progressFraction = fraction
                 self?.refreshKeyboard()

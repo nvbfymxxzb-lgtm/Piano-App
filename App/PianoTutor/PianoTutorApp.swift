@@ -146,7 +146,7 @@ struct WelcomeView: View {
                         .font(.title2)
                     Label("Songs are ordered from easiest to hardest. Each one is broken into small steps: one hand, then both, slowly, then up to speed.", systemImage: "music.note.list")
                     Label("Theory has two parts: piano technique and theory, and general music theory. Most questions are answered on your piano.", systemImage: "book")
-                    Label("The app hears which keys you press and when. It cannot see your hands, so it never comments on your posture or fingering.", systemImage: "ear")
+                    Label("The app hears which keys you press and when. It cannot see your hands. It can suggest fingering from the music and point out when a hand should move, but it never judges your hands or posture.", systemImage: "ear")
                     Button { showPlacement = true } label: { Label("Find my starting point (1 minute)", systemImage: "scope") }
                         .buttonStyle(.bordered)
                     Divider()

@@ -21,7 +21,7 @@
     "time": "3/8",
     "tempo": 60,
     "pickup": true,
-    "rh": "E5:s D#5 | E5:s D#5 E5 B4 D5 C5 | A4:e r:s C4:s E4 A4 | B4:e r:s E4:s G#4 B4 | C5:e r:s E4:s E5 D#5 | E5:s D#5 E5 B4 D5 C5 | A4:e r:s C4:s E4 A4 | B4:e r:s E4:s C5 B4 | A4:q",
-    "lh": "r:e | r:q. | A2:s E3 A3 r:s r:e | E2:s E3 G#3 r:s r:e | A2:s E3 A3 r:s r:e | r:q. | A2:s E3 A3 r:s r:e | E2:s E3 G#3 r:s r:e | A2:s E3 A3:e"
+    "rh": "E5:s/3 D#5/2 | E5:s/3 D#5/2 E5/3 B4/1 D5/2 C5/1 | A4:e/5 r:s C4:s/1 E4/2 A4/4 | B4:e/5 r:s E4:s/1 G#4/3 B4/4 | C5:e/5 r:s E4:s/1 E5/5 D#5/4 | E5:s/5 D#5/4 E5/5 B4/1 D5/2 C5/1 | A4:e/5 r:s C4:s/1 E4/2 A4/4 | B4:e/5 r:s E4:s/1 C5/5 B4/4 | A4:q/3",
+    "lh": "r:e | r:q. | A2:s/1 E3/4 A3/1 r:s r:e | E2:s/5 E3/1 G#3/5 r:s r:e | A2:s/1 E3/4 A3/1 r:s r:e | r:q. | A2:s/5 E3/2 A3/1 r:s r:e | E2:s/5 E3/1 G#3/5 r:s r:e | A2:s/1 E3/4 A3:e/1"
   }
 }

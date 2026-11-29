@@ -72,12 +72,20 @@ struct PracticeView: View {
     }
 
     private var feedbackLine: some View {
-        Text(model.feedback.isEmpty ? " " : model.feedback)
-            .font(.title3.weight(.medium))
-            .lineLimit(2).minimumScaleFactor(0.7)
-            .frame(maxWidth: .infinity, alignment: .center)
-            .padding(.horizontal, 16).padding(.vertical, 8)
-            .accessibilityAddTraits(.updatesFrequently)
+        VStack(spacing: 4) {
+            Text(model.feedback.isEmpty ? " " : model.feedback)
+                .font(.title3.weight(.medium))
+                .lineLimit(2).minimumScaleFactor(0.7)
+                .frame(maxWidth: .infinity, alignment: .center)
+            // The hand guide: a quiet cue, with an icon so it isn't colour-only (wishlist item 0).
+            if let hint = model.handHint {
+                Label(hint, systemImage: "arrow.up.and.down.circle")
+                    .font(.subheadline.weight(.semibold))
+                    .accessibilityLabel(hint)
+            }
+        }
+        .padding(.horizontal, 16).padding(.vertical, 8)
+        .accessibilityAddTraits(.updatesFrequently)
     }
 
     private var controls: some View {

@@ -345,6 +345,26 @@ public enum HelpLevel: String, Codable, Sendable, CaseIterable {
     public var describesEachSlip: Bool { self != .little }
 }
 
+/// How much of the hand-position guide to show (wishlist item 0). Light: suggested finger numbers and shift cues.
+/// Full (a keyboard band showing the hand's five keys) comes later.
+public enum HandGuideLevel: String, Codable, CaseIterable, Hashable, Sendable {
+    case off, light
+
+    public var title: String {
+        switch self {
+        case .off: return "Off"
+        case .light: return "Light"
+        }
+    }
+
+    public var explanation: String {
+        switch self {
+        case .off: return "No finger numbers from the app, and no hand-move cues."
+        case .light: return "Suggested finger numbers on the music, and a short note when the hand should move. It describes the music, not your hands."
+        }
+    }
+}
+
 public struct AppSettings: Codable, Hashable, Sendable {
     public var strictChords = true
     public var calibrationOffsetMs = 0
@@ -355,10 +375,11 @@ public struct AppSettings: Codable, Hashable, Sendable {
     public var accompanyOtherHand = true
     public var keyTouchNote = ""
     public var helpLevel: HelpLevel = .some
+    public var handGuide: HandGuideLevel = .light
     public init() {}
 
     enum CodingKeys: String, CodingKey {
-        case strictChords, calibrationOffsetMs, demoThroughPiano, metronomeOn, showNoteNames, accompanyOtherHand, keyTouchNote, helpLevel, showChordNames
+        case strictChords, calibrationOffsetMs, demoThroughPiano, metronomeOn, showNoteNames, accompanyOtherHand, keyTouchNote, helpLevel, showChordNames, handGuide
     }
 
     public init(from decoder: Decoder) throws {
@@ -373,6 +394,7 @@ public struct AppSettings: Codable, Hashable, Sendable {
         keyTouchNote = try c.decodeIfPresent(String.self, forKey: .keyTouchNote) ?? d.keyTouchNote
         helpLevel = (try? c.decodeIfPresent(HelpLevel.self, forKey: .helpLevel)) ?? d.helpLevel
         showChordNames = try c.decodeIfPresent(Bool.self, forKey: .showChordNames) ?? d.showChordNames
+        handGuide = (try? c.decodeIfPresent(HandGuideLevel.self, forKey: .handGuide)) ?? d.handGuide
     }
 }
 

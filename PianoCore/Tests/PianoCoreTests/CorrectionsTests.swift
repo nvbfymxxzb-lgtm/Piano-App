@@ -575,3 +575,58 @@ final class R12EarliestEndTests: XCTestCase {
         XCTAssertEqual(same.heldFullShare, 0)
     }
 }
+
+/// Wishlist item 0: the hand-position guide (Light). Advice from the score's fingering only.
+final class HandGuideTests: XCTestCase {
+    let pack = ContentPack.loadBundled()
+
+    func attacks(_ source: String) throws -> [ExpectedAttack] {
+        let s = try tiny(source)
+        return s.timeline(passage: s.wholePassage).attacks(for: .right)
+    }
+
+    func testAStepwiseScaleWithItsFingeringNeedsNoMove() throws {
+        // C major, one octave up and back: the hand stays in position while the thumb passes under once.
+        let a = try attacks("C4:q/1 D4/2 E4/3 F4/1 | G4/2 A4/3 B4/4 C5/5")
+        XCTAssertEqual(HandGuide.shiftIds(a), [], "the thumb passing under after the third finger is one hand position")
+    }
+
+    func testAJumpToAnotherPositionIsAShift() throws {
+        // Finger 1 on C4, then finger 1 on G4: the thumb has moved a fifth, so the hand must move.
+        let a = try attacks("C4:q/1 G4/1 r:h")
+        let shifts = HandGuide.shiftIds(a)
+        XCTAssertEqual(shifts, [a[1].id])
+    }
+
+    func testNoFingeringMeansNoCues() throws {
+        let a = try attacks("C4:q D4 G4 C5")
+        XCTAssertEqual(HandGuide.shiftIds(a), [])
+    }
+
+    func testChordNotesAreNotCuedSeparately() throws {
+        let s = try tiny("C4:q/1 D4/2 r:h", "[C3 G3]:h [C3 G3]:h")
+        let left = s.timeline(passage: s.wholePassage).attacks(for: .left)
+        XCTAssertEqual(HandGuide.shiftIds(left), [], "chords have no fingering in the notation")
+    }
+
+    func testEveryBundledSongLoadsAndHasSuggestedFingers() {
+        XCTAssertTrue(pack.problems.isEmpty, "\(pack.problems)")
+        for song in pack.songs where song.origin == .bundled {
+            let timeline = song.score.timeline(passage: song.score.wholePassage)
+            let singles = timeline.attacks.filter { $0.finger != nil }
+            XCTAssertTrue(singles.allSatisfy { (1...5).contains($0.finger!) }, song.id)
+            // Melodic songs have suggested fingers on their single notes.
+            if song.id != "prelude-in-c" { XCTAssertFalse(singles.isEmpty, song.id) }
+        }
+    }
+
+    func testTheSettingDefaultsToLightAndOldFilesKeepIt() throws {
+        XCTAssertEqual(AppSettings().handGuide, .light)
+        let old = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"strictChords":true}"#.utf8))
+        XCTAssertEqual(old.handGuide, .light)
+        let off = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"handGuide":"off"}"#.utf8))
+        XCTAssertEqual(off.handGuide, .off)
+        let unknown = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"handGuide":"full"}"#.utf8))
+        XCTAssertEqual(unknown.handGuide, .light, "an unknown value falls back rather than failing")
+    }
+}

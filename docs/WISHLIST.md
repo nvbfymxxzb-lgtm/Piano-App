@@ -4,7 +4,14 @@ Items the owner has asked for, with the decisions made so far. Nothing here is b
 
 ## 0. Hand-position guide (priority)
 
-**Status:** designed, not started. Waiting on the owner's choices below.
+**Status:** Light level built, awaiting cloud build and a teacher check of the drafted fingerings. Full level (keyboard band) not started.
+
+**Built so far:**
+- Setting: Hand guide, Off or Light, default Light (Settings → Practice).
+- Light: suggested finger numbers on the music, and a "Move your hand" line before a note that needs the hand to move. A thumb passing under for a neighbouring key doesn't count as a move.
+- Off: the app's own fingering is hidden for bundled songs. Imported files keep the fingering they came with.
+- Fingerings for the 11 bundled songs are drafted automatically by `tools/draft_fingerings.py` (single notes only; chords have none). They are suggestions, not teacher-checked.
+- Welcome screen wording changed: the app now says it can suggest fingering and point out hand moves, but never judges the hands.
 
 **What was asked:** the same kind of help the app gives for keys, but for hands: where to place each hand, whether to shift, and which finger to use, so the learner doesn't develop bad habits. It should be unobtrusive.
 
@@ -24,10 +31,7 @@ Items the owner has asked for, with the decisions made so far. Nothing here is b
 
 **Size:** medium. Splits into four steps: show existing fingerings and shift markers, add the level setting, add the keyboard band, add the post-run line. Fingering content is a separate, teacher-checked step.
 
-**Open questions for the owner:**
-1. Should the default level be Light or Off?
-2. Should we draft fingerings for the bundled songs now, to be checked later?
-3. OK to reword the welcome-screen promise as described?
+**Decided:** default Light; draft fingerings now, teacher check later; welcome wording reworded.
 
 ## 1. Recognizable music across genres (rock, metal, jazz, pop)
 

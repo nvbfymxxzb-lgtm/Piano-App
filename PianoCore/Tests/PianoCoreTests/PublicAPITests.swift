@@ -289,4 +289,16 @@ final class PublicAPITests: XCTestCase {
         _ = progress.skills.values.first?.isDue()
         _ = ScoreImportError.invalidValue("x").description
     }
+
+    /// Wishlist item 0, as the practice screen and Settings use it.
+    func testHandGuideIsUsable() throws {
+        let pack = ContentPack.loadBundled()
+        let song = try XCTUnwrap(pack.songs.first { $0.origin == .bundled })
+        let attacks = song.score.timeline(passage: song.score.wholePassage).attacks(for: .right)
+        let shifts = HandGuide.shiftIds(attacks)
+        _ = shifts.contains(attacks.first?.id ?? "")
+        let level: HandGuideLevel = .light
+        _ = (level.title, level.explanation, HandGuideLevel.allCases, AppSettings().handGuide)
+        _ = MusicXMLWriter.write(song.score, showFingering: false, harmonies: [:])
+    }
 }
