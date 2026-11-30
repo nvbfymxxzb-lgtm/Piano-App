@@ -40,6 +40,10 @@
           "text": "If the result shows gaps, try this: hold each note until you feel the next key reach the bottom, and only then let go. If it shows long overlaps, lift each finger a little sooner."
         },
         {
+          "type": "text",
+          "text": "Staccato is the opposite of legato: a small gap between the notes, so each one sounds short and detached. Release the key sooner. Do not hit harder. A piece can mix the two. In the Minuet in G the quarter notes are lightly detached and the eighth notes stay smooth."
+        },
+        {
           "type": "songLink",
           "songId": "amazing-grace",
           "text": "Amazing Grace is a good piece for a singing, joined-up melody."

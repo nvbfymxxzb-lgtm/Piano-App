@@ -44,7 +44,7 @@
     "time": "4/4",
     "tempo": 84,
     "pickup": false,
-    "rh": "D4:e/2 D4/1 D4/2 D4/1 D4:h/2 | D4:e/1 G4/4 F4/3 E4/2 D4:h/1 | E4:e/2 F4/3 E4/2 D4/1 D4:h/2 | D4:w/1 | D4:e/2 D4/1 D4/2 D4/1 D4:h/2 | D4:e/1 G4/4 F4/3 E4/2 D4:h/1 | E4:e/2 F4/3 E4/2 D4/1 D4:h/2 | D4:w/1",
+    "rh": "D4:e/1 D4/1 D4/1 D4/1 D4:h/1 | D4:e/1 G4/4 F4/3 E4/2 D4:h/1 | E4:e/2 F4/3 E4/2 D4/1 D4:h/1 | D4:w/1 | D4:e/1 D4/1 D4/1 D4/1 D4:h/1 | D4:e/1 G4/4 F4/3 E4/2 D4:h/1 | E4:e/2 F4/3 E4/2 D4/1 D4:h/1 | D4:w/1",
     "lh": "[D3 F3 A3]:w | [G2 Bb2 D3]:w | [A2 C3 E3]:h [D3 F3 A3]:h | [D3 F3 A3]:w | [D3 F3 A3]:w | [G2 Bb2 D3]:w | [A2 C3 E3]:h [D3 F3 A3]:h | [D3 F3 A3]:w"
   }
 }

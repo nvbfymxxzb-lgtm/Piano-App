@@ -17,7 +17,7 @@
       "blocks": [
         {
           "type": "text",
-          "text": "A scale has eight notes but you have five fingers, so the hand has to shift. Going up in the right hand, the thumb passes under after finger 3. The fingering is 1 2 3, then 1 2 3 4 5."
+          "text": "A scale has eight notes but you have five fingers, so the thumb has to pass under. Going up in the right hand, the thumb passes under after finger 3. The fingering is 1 2 3, then 1 2 3 4 5. That pass keeps the hand moving along the keys. It is not the same as picking the hand up and putting it down in a new place. The practice screen says \"Move your hand\" only for that second kind."
         },
         {
           "type": "scale",
@@ -151,7 +151,7 @@
         },
         {
           "type": "text",
-          "text": "F major has one flat, B♭. In the right hand the thumb cannot land on the black key, so the fingering changes: 1 2 3 4, then 1 2 3 4. The left hand keeps the usual fingering."
+          "text": "F major has one flat, B♭. In the right hand the thumb stays off that black key, so the fingering changes: 1 2 3 4, then 1 2 3 4. The left hand keeps the usual fingering."
         },
         {
           "type": "scale",
@@ -253,7 +253,7 @@
         },
         {
           "type": "text",
-          "text": "B♭ major (two flats) is different. The thumb never plays a black key, so in the right hand it starts on finger 2 and the thumb goes on C and F. In the left hand finger 3 starts on B♭."
+          "text": "B♭ major (two flats) is different. The thumb stays on white keys, so in the right hand it starts on finger 2 and the thumb goes on C and F. In the left hand finger 3 starts on B♭, and the octave B♭ is finger 2."
         },
         {
           "type": "scale",

@@ -449,12 +449,17 @@ final class PracticeViewModel: ObservableObject {
         handSpans = HandGuide.spans(in: attacks, atUs: moment)
     }
 
-    /// Shows a hand-move cue for the notes now due, when the guide is on and one of them needs the hand to move.
-    /// Full also moves the dashed outline to the five keys those notes use.
+    /// Shows a hand-move cue early enough to use: on the note before a shift, and again as the shift note arrives.
+    /// Full also moves the dashed outline to the five keys the notes now due use.
     private func showHandHint(for due: [ExpectedAttack]) {
         refreshHandPosition(atUs: due.map(\.timeUs).min())
-        guard app.progress.settings.handGuide != .off,
-              let attack = due.first(where: { handShifts.contains($0.id) }), let finger = attack.finger else {
+        guard app.progress.settings.handGuide != .off else {
+            handHint = nil
+            return
+        }
+        let passage = timeline ?? score.timeline(passage: score.passage(measures: firstMeasure, lastMeasure), tempoPercent: tempoPercent)
+        guard let attack = HandGuide.announcedShift(among: due, in: passage.attacks(for: hand), shifts: handShifts),
+              let finger = attack.finger else {
             handHint = nil
             return
         }

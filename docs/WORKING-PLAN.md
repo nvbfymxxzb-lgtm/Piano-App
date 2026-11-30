@@ -20,7 +20,7 @@ A running list for the owner. Nothing here has been checked by a piano teacher, 
 - Each of those seven Mutopia editions is Public Domain. Creative Commons Share-Alike editions are skipped (Mozart's K. 545 was not used). In the Hall of the Mountain King is parked: Mutopia's MIDI for it does not match the printed rhythm.
 - Hand guide, Light: suggested finger numbers, and a "Move your hand" line before a shift. Default is Light.
 - Hand guide, Full: a dashed outline on the keyboard of the five keys each hand covers. It is advice from the fingering, not a check of the learner's hands. The practice screen says so.
-- Draft fingerings for the hand-written songs and for the seven converted scores. Single notes only. Chords have none. All of them are unchecked drafts, and the converted ones are not the printed edition's fingering.
+- Draft fingerings for every bundled song, including the Jewish songs and the original rock pieces. Single notes only. Chords have none. `docs/TEACHER-AUDIT.md` is an automated teacher-style review of those fingerings and of the lesson advice. It is not a sign-off from a person, and nothing is marked checked. The converted fingerings are still not the printed edition's fingering.
 - Go back in the music. While a run is going, tap a measure you have already reached and play continues from the start of that bar. In time, you get a count-in first. Wait for me moves the blue notes back and waits. Tapping further ahead does nothing, so a slip of the finger can't skip ahead. A tap outside the highlighted step does nothing. A bar played twice goes back to the last time it started, not the first. A run you jumped back in is practice only: it is not graded, it does not complete the step, and it does not count as a clean play-through. Play it straight through when you want it to count. Before Start, a tap still sets a loop. Not tried on the iPad or the piano yet.
 
 ## In progress
@@ -37,7 +37,7 @@ A running list for the owner. Nothing here has been checked by a piano teacher, 
    - Debussy's Arabesques
 2. **In the Hall of the Mountain King** is parked. It needs the notes read from the LilyPond source, not from Mutopia's articulated MIDI. See `docs/WISHLIST.md`.
 3. **Original riff-style pieces** are in the app. See the table above. A musician's check is still to do.
-4. **A musician's check** of the fingerings, the song intentions, and the arrangements. Until then, nothing is marked checked.
+4. **A musician's check** of the fingerings, the song intentions, and the arrangements. An automated review is written up in `docs/TEACHER-AUDIT.md`. It is not a teacher's sign-off. Until a person signs off, nothing is marked checked.
 5. **On the real iPad and piano:** pull this branch, run from Xcode, and say if a long score (The Entertainer, Clair de Lune, the Turkish March) is slow to draw. Then work through `docs/PIANO-SESSION.md` with the FRP-1.
 
 ## Jewish songs

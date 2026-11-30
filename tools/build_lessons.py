@@ -369,7 +369,7 @@ unit("P1", "pianoTechnique", 1, "Setting up", "How to sit, how to hold your hand
 
 unit("P2", "pianoTechnique", 2, "Scales and fingering", "Even scales with the standard fingerings, starting with the thumb crossing.", [
     lesson("p2.1", "C major and the thumb crossing", "Eight notes with five fingers: where the thumb passes under.", 10, ["p.scales"], [
-        text("A scale has eight notes but you have five fingers, so the hand has to shift. Going up in the right hand, the thumb passes under after finger 3. The fingering is 1 2 3, then 1 2 3 4 5."),
+        text("A scale has eight notes but you have five fingers, so the thumb has to pass under. Going up in the right hand, the thumb passes under after finger 3. The fingering is 1 2 3, then 1 2 3 4 5. That pass keeps the hand moving along the keys. It is not the same as picking the hand up and putting it down in a new place. The practice screen says \"Move your hand\" only for that second kind."),
         scale("C", "major", "right", "C major, right hand, with fingering."),
         text("Keep the hand level as the thumb passes under. Move the thumb early, while finger 2 and 3 are playing, so it is already waiting over its key. Do not twist the wrist or lift the elbow to make room."),
         text("Coming down, finger 3 crosses over the thumb. The left hand mirrors this: going up it plays 5 4 3 2 1, then finger 3 crosses over, 3 2 1."),
@@ -386,7 +386,7 @@ unit("P2", "pianoTechnique", 2, "Scales and fingering", "Even scales with the st
         play_scale("Play G major, left hand.", "G", "major", "left"),
         scale("D", "major", "right"),
         play_scale("Play D major, right hand.", "D", "major", "right"),
-        text("F major has one flat, B♭. In the right hand the thumb cannot land on the black key, so the fingering changes: 1 2 3 4, then 1 2 3 4. The left hand keeps the usual fingering."),
+        text("F major has one flat, B♭. In the right hand the thumb stays off that black key, so the fingering changes: 1 2 3 4, then 1 2 3 4. The left hand keeps the usual fingering."),
         scale("F", "major", "right"),
         play_scale("Play F major, right hand. The thumb passes under after finger 4.", "F", "major", "right"),
         play_scale("Play F major, left hand.", "F", "major", "left"),
@@ -398,7 +398,7 @@ unit("P2", "pianoTechnique", 2, "Scales and fingering", "Even scales with the st
         play_scale("Play A major, left hand.", "A", "major", "left"),
         scale("E", "major", "right"),
         play_scale("Play E major, right hand.", "E", "major", "right"),
-        text("B♭ major (two flats) is different. The thumb never plays a black key, so in the right hand it starts on finger 2 and the thumb goes on C and F. In the left hand finger 3 starts on B♭."),
+        text("B♭ major (two flats) is different. The thumb stays on white keys, so in the right hand it starts on finger 2 and the thumb goes on C and F. In the left hand finger 3 starts on B♭, and the octave B♭ is finger 2."),
         scale("Bb", "major", "right", "B♭ major, right hand: 2 1 2 3 1 2 3 4."),
         play_scale("Play B♭ major, right hand. Watch the fingering at the start.", "Bb", "major", "right"),
         play_scale("Play B♭ major, left hand.", "Bb", "major", "left"),
@@ -502,6 +502,7 @@ unit("P4", "pianoTechnique", 4, "Touch, balance and pedal", "Joining notes, keep
         text("The app measures this directly: for each pair of notes it compares when you released the first with when you pressed the second. A small overlap is legato. A gap means the notes were detached. A long overlap means two notes were sounding at once."),
         play_scale("Play C major, right hand, as smoothly as you can. Then read the legato figure in the result.", "C", "major", "right"),
         text("If the result shows gaps, try this: hold each note until you feel the next key reach the bottom, and only then let go. If it shows long overlaps, lift each finger a little sooner."),
+        text("Staccato is the opposite of legato: a small gap between the notes, so each one sounds short and detached. Release the key sooner. Do not hit harder. A piece can mix the two. In the Minuet in G the quarter notes are lightly detached and the eighth notes stay smooth."),
         song("amazing-grace", "Amazing Grace is a good piece for a singing, joined-up melody."),
     ]),
     lesson("p4.2", "Melody over accompaniment", "Make one hand louder than the other on purpose.", 8, ["p.dynamics"], [

@@ -671,6 +671,31 @@ final class HandGuideTests: XCTestCase {
         XCTAssertEqual(HandGuide.spans(in: jump, atUs: jump[1].timeUs), [HandSpan(hand: .left, lowMidi: 55, highMidi: 62)])
     }
 
+    func testABrokenChordIsNotAnnouncedAsAMove() throws {
+        // G C E with fingers 1 3 5 is one hand. The white-key count is one key off a perfect grid, and that is a reach, not a move.
+        let s = try tiny("G4:q/1 C5/3 E5/5 G4/1 | C5/3 E5/5 r:h")
+        let a = s.timeline(passage: s.wholePassage).attacks(for: .right)
+        XCTAssertEqual(HandGuide.shiftIds(a), [])
+        XCTAssertEqual(HandGuide.spans(in: a, atUs: a[2].timeUs), [HandGuide.span(midi: a[2].midi, finger: 5, hand: .right)])
+    }
+
+    func testAShiftIsAnnouncedOnTheNoteBeforeIt() throws {
+        // C D E F stay in one place. C5 with the thumb is a new place, not a thumb-under (that would be a step).
+        // The cue belongs on F, before C5, and it is still there when C5 itself is the note to play.
+        let s = try tiny("C4:q/1 D4/2 E4/3 F4/4 | C5:q/1 r:h r:q")
+        let a = s.timeline(passage: s.wholePassage).attacks(for: .right)
+        let shifts = HandGuide.shiftIds(a)
+        XCTAssertEqual(shifts, [a[4].id])
+        XCTAssertNil(HandGuide.announcedShift(among: [a[1]], in: a, shifts: shifts), "D is not the note before the shift")
+        XCTAssertEqual(HandGuide.announcedShift(among: [a[3]], in: a, shifts: shifts)?.id, a[4].id, "F warns that the high C needs a move")
+        XCTAssertEqual(HandGuide.announcedShift(among: [a[4]], in: a, shifts: shifts)?.midi, a[4].midi)
+        // A rest between the notes: the cue is already showing on C, so the hand can move during the rest.
+        let opening = try tiny("C4:q/1 r:h r:q | G4:q/1 r:h r:q")
+        let open = opening.timeline(passage: opening.wholePassage).attacks(for: .right)
+        XCTAssertEqual(HandGuide.shiftIds(open), [open[1].id])
+        XCTAssertEqual(HandGuide.announcedShift(among: [open[0]], in: open, shifts: HandGuide.shiftIds(open))?.id, open[1].id)
+    }
+
     func testAChordDoesNotSetAHandSpan() throws {
         let s = try tiny("C4:q/1 D4/2 r:h", "[C3 E3 G3]:w")
         let both = s.timeline(passage: s.wholePassage).attacks

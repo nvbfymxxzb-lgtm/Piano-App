@@ -401,9 +401,48 @@ for spec in CONVERTED:
                       scoreFile=spec["id"] + ".musicxml"))
 
 # Suggested fingering for single notes, drafted by draft_fingerings.py for a musician to check. Overrides replace the
-# draft for one note: {song id: {hand key: {note index among the single-note attacks: finger}}}. None yet.
+# draft for one note: {song id: {hand key: {note index among the single-note attacks: finger}}}.
+# These are the places a teacher would change the draft. See docs/TEACHER-AUDIT.md.
 # Converted scores are fingered in the loop above, on the MusicXML itself.
-FINGER_OVERRIDES = {}
+FINGER_OVERRIDES = {
+    "ode-to-joy": {"rh": {
+        # The middle strain had drifted out of the five-finger position (thumb on C).
+        38: 1, 39: 2, 40: 3, 41: 4, 42: 3, 43: 2, 44: 1, 45: 2, 46: 1, 47: 3,
+    }},
+    "amazing-grace": {"rh": {
+        # The second time the phrase returns, A keeps finger 4, the same as the first time.
+        14: 4,
+    }},
+    "maoz-tzur": {"rh": {
+        # Five-finger position, thumb on C, with the upper notes on 5. The second strain sits with the thumb on G.
+        0: 1, 1: 5, 2: 5, 3: 4, 4: 3, 5: 2, 6: 1,
+        7: 5, 8: 5, 9: 5, 10: 2, 11: 3, 12: 4, 13: 3, 14: 2, 15: 1,
+        16: 1, 17: 5, 18: 5, 19: 4, 20: 3, 21: 2, 22: 1,
+        23: 5, 24: 5, 25: 5, 26: 2, 27: 3, 28: 4, 29: 3, 30: 2, 31: 1,
+        32: 1, 33: 1, 34: 2, 35: 3, 36: 4, 37: 1,
+        38: 5, 39: 4, 40: 3, 41: 1, 42: 4, 43: 3, 44: 2, 45: 3, 46: 1,
+        47: 2, 48: 3, 49: 4, 50: 2, 51: 1, 52: 2, 53: 3,
+        54: 4, 55: 3, 56: 2, 57: 1, 58: 4, 59: 3, 60: 2, 61: 1,
+    }},
+    "fur-elise": {
+        "rh": {
+            # The usual teaching fingering for the theme: 2–1 on the alternating notes, 1–3–5 on the broken chord.
+            # The draft had put finger 5 on a note below the thumb.
+            0: 2, 1: 1, 2: 2, 3: 1, 4: 2, 5: 1, 6: 2, 7: 1,
+            8: 1, 9: 1, 10: 3, 11: 5,
+            12: 5, 13: 1, 14: 3, 15: 5,
+            16: 5, 17: 1, 18: 5, 19: 4,
+            20: 5, 21: 4, 22: 5, 23: 1, 24: 2, 25: 1,
+            26: 1, 27: 1, 28: 3, 29: 5,
+            30: 5, 31: 1, 32: 5, 33: 4, 34: 3,
+        },
+        "lh": {
+            # Bass broken chords: 5 on the bottom, not the thumb. Finger 2 takes G#, so the thumb stays off the black key.
+            0: 5, 1: 3, 2: 1, 3: 5, 4: 3, 5: 2, 6: 5, 7: 3, 8: 1,
+            9: 5, 10: 3, 11: 1, 12: 5, 13: 3, 14: 2, 15: 5, 16: 3, 17: 1,
+        },
+    },
+}
 
 # Original pieces live in their own modules. Each module is one line, so a parallel batch
 # (for example more originals in another file) can register beside this one.
@@ -417,6 +456,9 @@ for s in SONGS:
         if "source" in s and key in s["source"]:
             direction = 1 if key.startswith("rh") else -1
             s["source"][key] = draft_fingerings.draft(s["source"][key], direction)
+            overrides = FINGER_OVERRIDES.get(s["id"], {}).get(key)
+            if overrides:
+                s["source"][key] = draft_fingerings.replace_fingers(s["source"][key], overrides)
 
 os.makedirs(OUT, exist_ok=True)
 for f in os.listdir(OUT):

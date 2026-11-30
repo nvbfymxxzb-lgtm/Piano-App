@@ -5,11 +5,15 @@ Output is a suggestion for a musician to check, not a verified fingering. Chords
 "/n" with n = 1...5. For a MusicXML file from the converter, the same choice is written as a fingering mark.
 
 Cost model (lower is better), per step from one note to the next:
-- Same pitch: repeating the same finger costs little, a different finger costs nothing.
-- Different pitch: the finger should move in the same direction as the pitch (thumb-under and crossing are allowed
-  at a small extra cost).
+- Same pitch: keep the same finger. A substitution (a different finger on the repeated note) costs extra,
+  so it is used only when a later note makes it worth it.
+- Different pitch: the finger should move in the same direction as the pitch. A thumb passing under, or a
+  finger crossing over the thumb, is allowed. Crossing on a step that is not a thumb turn costs more.
+- The hand prefers to stay in one five-key place. Moving that place for a step or a third costs extra.
+  A real leap (more than a fifth) may change place, and a thumb turn onto a neighbouring key may too.
 - Stretch: the wider the interval for the finger distance, the more it costs. A comfortable interval is about
   2 semitones per finger step plus one (for example, 3 semitones for fingers 1 and 2, 5 for 1 and 3).
+  A step uses a neighbouring finger.
 - Thumb on a black key costs a little, because it is harder to play.
 """
 import re
@@ -33,30 +37,63 @@ def is_black(midi):
     return midi % 12 in (1, 3, 6, 8, 10)
 
 
+WHITE_IN_OCTAVE = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6]
+
+
+def _white_index(midi):
+    return (midi // 12) * 7 + WHITE_IN_OCTAVE[midi % 12]
+
+
+def _frame(midi, finger, hand_dir):
+    """Lowest white key of the five-key place this finger implies. Right hand: thumb is the bottom."""
+    white = _white_index(midi)
+    if hand_dir == 1:
+        return white - (finger - 1)
+    return white - (5 - finger)
+
+
 def transition(prev, cur, hand_dir):
     (f, x), (g, y) = prev, cur
     iv = y - x
     k = (g - f) * hand_dir          # finger movement in the direction of the hand
-    if iv == 0:
-        return 0.3 if g == f else 0.0      # a repeated note is played with a different finger
-    cost = 0.0
-    if k == 0:
-        cost += 2.0                 # same finger for a different pitch
-    elif (iv > 0) != (k > 0):
-        if g == 1 and f >= 4:
-            cost += 2.0             # thumb under after the fourth or fifth finger: the least usual choice
-        elif f == 1 or g == 1:
-            cost += 1.5             # thumb under after the third finger, or the thumb crossing: standard
-        else:
-            cost += 3.0
-    ideal = 2 * abs(g - f) + 1 if g != f else 1
     span = abs(iv)
-    if span > ideal:
-        cost += (span - ideal) * 1.0
-    elif g != f and span < ideal - 5:
-        cost += 0.3 * (ideal - 5 - span)
-    if g != f and span <= 2 and abs(g - f) >= 2:
-        cost += 0.7                 # a step between neighbouring keys uses neighbouring fingers
+    if iv == 0:
+        cost = 0.0 if g == f else 1.2      # keep the same finger on a repeated note
+    else:
+        cost = 0.0
+        if k == 0:
+            cost += 2.0             # same finger for a different pitch
+        elif (iv > 0) != (k > 0):
+            # A thumb turn on a step: the thumb passes under (new finger 1), or finger 2, 3 or 4 crosses over it.
+            thumb_turn = span <= 2 and ((g == 1 and 2 <= f <= 4) or (f == 1 and 2 <= g <= 4))
+            if thumb_turn and (f >= 4 or g >= 4):
+                cost += 2.0         # turning with the fourth finger: less usual than with the third
+            elif thumb_turn:
+                cost += 1.2         # the ordinary thumb-under or crossing
+            elif g == 1 and f >= 4:
+                cost += 2.0         # thumb under after a wider interval
+            elif f == 1 or g == 1:
+                cost += 1.5
+            else:
+                cost += 3.0         # two fingers crossing, neither of them the thumb
+        ideal = 2 * abs(g - f) + 1 if g != f else 1
+        if span > ideal:
+            cost += (span - ideal) * 1.0
+        elif g != f and span < ideal - 5:
+            cost += 0.3 * (ideal - 5 - span)
+        if g != f and span <= 2 and abs(g - f) >= 2:
+            # A step between neighbouring keys uses neighbouring fingers. Skipping two is a twist.
+            cost += 2.5 * (abs(g - f) - 1)
+    frame_gap = abs(_frame(x, f, hand_dir) - _frame(y, g, hand_dir))
+    if frame_gap:
+        thumb_pass = (f == 1 or g == 1) and span <= 3
+        leap = span >= 8            # more than a fifth: the hand may honestly change place
+        if iv == 0:
+            cost += 1.5             # do not change place on a repeated note
+        elif frame_gap == 1 and span <= 7:
+            cost += 0.35            # one white key of reach, still one hand
+        elif not thumb_pass and not leap:
+            cost += 2.2
     return cost
 
 
@@ -84,7 +121,63 @@ def draft_sequence(notes, hand_dir):
     path = [last]
     for back in reversed(history):
         path.append(back[path[-1]])
-    return list(reversed(path))
+    return _reuse_repeated_groups(list(reversed(path)), notes)
+
+
+def _reuse_repeated_groups(fingers, notes):
+    """A broken-chord cell that repeats keeps the fingers of its first statement.
+
+    The same three notes, four times in a row, should not change fingering on each repeat.
+    """
+    out = list(fingers)
+    n = len(notes)
+    for period in (2, 3, 4):
+        i = 0
+        while i + 2 * period <= n:
+            group = notes[i:i + period]
+            if notes[i + period:i + 2 * period] != group:
+                i += 1
+                continue
+            j = i + period
+            while j + period <= n and notes[j:j + period] == group:
+                for k in range(period):
+                    out[j + k] = out[i + k]
+                j += period
+            i = j
+    return out
+
+
+def replace_fingers(source, by_index):
+    """Replaces the drafted finger at some single-note attack indexes. `by_index` maps an index to 1...5."""
+    if not by_index:
+        return source
+    tokens = TOKEN.findall(source)
+    attacks = []
+    prev = None
+    fingered = re.compile(r"^([A-G][#b]?\d)(:[^~/]+)?(~)?(?:/[1-5])?$")
+    for i, tok in enumerate(tokens):
+        if "|" in tok or tok.startswith("["):
+            prev = None
+            continue
+        m = fingered.match(tok)
+        if not m:
+            prev = None
+            continue
+        midi = midi_of(m.group(1))
+        continuation = prev is not None and prev[0] == midi and prev[1]
+        if not continuation:
+            attacks.append(i)
+        prev = (midi, bool(m.group(3)))
+    missing = [n for n in by_index if n < 0 or n >= len(attacks)]
+    if missing:
+        raise SystemExit(f"finger override has no such note: {sorted(missing)} (this hand has {len(attacks)} single notes)")
+    out = list(tokens)
+    for n, i in enumerate(attacks):
+        if n not in by_index:
+            continue
+        base = re.sub(r"/[1-5]$", "", tokens[i])
+        out[i] = f"{base}/{int(by_index[n])}"
+    return " ".join(out)
 
 
 def draft(source, hand_dir):
