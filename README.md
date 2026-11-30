@@ -9,6 +9,7 @@ An iPad app that teaches piano step by step on your own Roland FRP-1, over Bluet
   - *Music theory*: 4 units, 12 lessons (rhythm and meter, intervals, keys, chords and progressions in major and minor).
   - Most questions are answered on the piano. Generated question sets give unlimited practice.
 - **Grading** you can trust: *Wait for me* mode stops until you play the right notes. *In time* mode grades every note against the beat. A dropped connection never counts as mistakes, and the same performance always gets the same grade.
+- **Go back in the music**: while a run is going, tap a measure you have already reached. Play continues from the start of that measure. *In time* gives you a count-in first. *Wait for me* moves the blue notes back and waits. Tapping further ahead does nothing, so a slip of the finger can't skip the music, and a tap outside the highlighted step does nothing. A bar that is played twice goes back to the most recent time it started. A run you went back in is practice only: it is not graded, it does not complete the step, and it does not count as a clean play-through or move the later-check schedule. The notes after the jump are still coloured so you can see them. Play the passage straight through when you want it to count. Before you press Start, tapping the music still chooses a loop.
 - **Comes back to pieces**: once you play a whole piece cleanly at full speed, it returns for a check the next day, then after 3, 7, 14 and 30 days.
 - **What stayed, not one big percentage**: the Progress screen leads with *later checks* (runs without help on a later day than the last time you played that passage the same way). Practice runs are counted separately, and trends only compare runs of the same passage, hand and mode.
 - **Pedal checks**: in Gymnopédie, the Lullaby and the Prelude in C, the app checks each change: lifted with the new chord and pressed again soon after. It names a late or missing re-press and a re-press that catches the old chord. Moments marked release-only or hold-through are checked as such; unknown ones are not checked.
@@ -48,7 +49,7 @@ You need your Mac with Xcode, your iPad Pro and the piano. Clone this repository
 
 | Part | Status |
 |---|---|
-| Core logic, all bundled songs and lessons | **243 automated tests pass** on Linux (Swift 6.0); the cloud build runs them again on macOS. Every bundled song passes when played perfectly and reads back from its notation file unchanged. Every lesson question has a valid answer. Scale, chord and interval spellings in all keys match hand-made tables. Tests that pin the review fixes are in `Tests/PianoCoreTests/ReviewBatch*.swift`. |
+| Core logic, all bundled songs and lessons | **258 automated tests pass** on Linux (Swift 6.0); the cloud build runs them again on macOS. Every bundled song passes when played perfectly and reads back from its notation file unchanged. Every lesson question has a valid answer. Scale, chord and interval spellings in all keys match hand-made tables. Tests that pin the review fixes are in `Tests/PianoCoreTests/ReviewBatch*.swift`. |
 | iPad app | **Compiles** for the iPad simulator in the cloud build, and launches. A simulated piano plays seven scripted runs through the same path real MIDI uses. After each run, the build checks what the app saved: result, error-free or not, counts, review box and recordings. It also takes screenshots of every main screen, including large text and portrait/landscape, for inspection by eye. |
 | Sheet-music drawing and note highlighting | Every note the app grades is found in the drawn score, for all 18 songs (browser test, including the long converted scores). |
 | Your Roland FRP-1 and iPad | **Not tested.** The simulator has no Bluetooth or MIDI. Nothing about pairing, latency, the pedal, MIDI echo, choosing between several inputs, or the timing correction has been tried on the real piano. Follow `docs/PIANO-SESSION.md`. |
@@ -73,6 +74,7 @@ The seven pieces listed above are not written out by hand like the starter songs
 - **Later check (retention)**: a run with no hint triggered and no note names on screen, of the same passage, hand and mode as an earlier run, on a later calendar day, at that run's speed or faster. A slower or helped run is practice (acquisition).
 - **Task credit**: a step or lesson task is completed only by the passage, hand and mode it asks for (in-time tasks at their speed or faster). Changing the controls makes the run free practice. Saved lesson answers never count again: a review needs fresh answers.
 - **Unknown stays ungraded**: if the app cannot tell what the music intends (melody hand, touch, dynamics, pedal task), it says nothing about it.
+- **Went back**: a run where you tapped the music to jump to an earlier measure. It is not graded, the same as a run the app cannot check. Stopping with the Stop button still saves nothing at all.
 
 ## Cloud build
 

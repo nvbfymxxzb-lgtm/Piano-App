@@ -103,6 +103,10 @@ struct PracticeView: View {
                     .font(.subheadline.weight(.semibold))
                     .accessibilityLabel(hint)
             }
+            if model.phase == .playing || model.phase == .countIn {
+                Text("Tap an earlier measure to go back to its start.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
         }
         .padding(.horizontal, 16).padding(.vertical, 8)
         .accessibilityAddTraits(.updatesFrequently)
@@ -240,7 +244,7 @@ struct PracticeView: View {
             Stepper("To measure \(model.score.measures.indices.contains(model.lastMeasure) ? model.score.measures[model.lastMeasure].number : "1")",
                     value: $model.lastMeasure, in: 0...last)
             Button("Whole piece") { model.selectWholePiece() }
-            Text("You can also tap a measure in the music to start there, then tap a later measure to end the loop.")
+            Text("Before you press Start, tap a measure to loop just that measure, then tap a later measure to end the loop. While you are playing, tap a measure you have already reached to go back to its start. Tapping further ahead does nothing.")
                 .font(.footnote).foregroundStyle(.secondary)
         }
         .padding(20)
@@ -312,9 +316,7 @@ struct SummaryView: View {
                     }
                     if !report.result.isGraded {
                         Section {
-                            Text(report.result == .interrupted
-                                 ? "This run was not graded and does not count in your progress. The notes you played before the drop are kept in the recording."
-                                 : "This passage has notation the app does not check, so the run does not count either way.")
+                            Text(ungradedNote(report))
                                 .font(.subheadline).foregroundStyle(.secondary)
                         }
                     }
@@ -327,7 +329,10 @@ struct SummaryView: View {
                         if report.missedCount > 0 { row("Missed", "\(report.missedCount)") }
                         if report.wrongCount > 0 { row("Wrong notes tried", "\(report.wrongCount)") }
                         if report.extraCount > 0 { row("Extra notes", "\(report.extraCount)") }
-                        if report.excludedCount > 0 { row("Not graded", "\(report.excludedCount)") }
+                        if report.excludedCount > 0 {
+                            row("Not graded", "\(report.excludedCount)",
+                                hint: report.rewound ? "These are the notes from before you went back. They are not counted." : nil)
+                        }
                         if report.assisted { row("Hints", "Used") }
                         if !report.troubleMeasures.isEmpty {
                             let numbers = report.troubleMeasures.prefix(3).map { model.score.measures.indices.contains($0) ? model.score.measures[$0].number : "\($0 + 1)" }
@@ -432,7 +437,18 @@ struct SummaryView: View {
         return "Measure \(number): " + TechniqueMetrics.pedalAdvice(String(parts[0]))
     }
 
+    private func ungradedNote(_ report: AttemptReport) -> String {
+        if report.result == .interrupted {
+            return "This run was not graded and does not count in your progress. The notes you played before the drop are kept in the recording."
+        }
+        if report.rewound {
+            return "You went back in the music, so this run is practice only. It does not count toward the step, a clean play-through, or the later check. Play the passage straight through when you want it to count."
+        }
+        return "This passage has notation the app does not check, so the run does not count either way."
+    }
+
     private func icon(_ r: AttemptReport) -> String {
+        if r.rewound { return "arrow.uturn.backward.circle.fill" }
         switch r.result {
         case .pass: return r.isErrorFree ? "checkmark.circle.fill" : "checkmark.circle"
         case .fail: return "arrow.counterclockwise.circle.fill"

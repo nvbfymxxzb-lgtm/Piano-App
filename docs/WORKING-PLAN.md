@@ -9,6 +9,7 @@ A running list for the owner. Nothing here has been checked by a piano teacher, 
 - Hand guide, Light: suggested finger numbers, and a "Move your hand" line before a shift. Default is Light.
 - Hand guide, Full: a dashed outline on the keyboard of the five keys each hand covers. It is advice from the fingering, not a check of the learner's hands. The practice screen says so.
 - Draft fingerings for the hand-written songs and for the seven converted scores. Single notes only. Chords have none. All of them are unchecked drafts, and the converted ones are not the printed edition's fingering.
+- Go back in the music. While a run is going, tap a measure you have already reached and play continues from the start of that bar. In time, you get a count-in first. Wait for me moves the blue notes back and waits. Tapping further ahead does nothing, so a slip of the finger can't skip ahead. A tap outside the highlighted step does nothing. A bar played twice goes back to the last time it started, not the first. A run you jumped back in is practice only: it is not graded, it does not complete the step, and it does not count as a clean play-through. Play it straight through when you want it to count. Before Start, a tap still sets a loop. Not tried on the iPad or the piano yet.
 
 ## In progress
 

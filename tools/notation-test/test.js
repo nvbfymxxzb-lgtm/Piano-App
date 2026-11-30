@@ -14,6 +14,30 @@ const path = require('path');
   p.on('pageerror', e => errors.push(String(e)));
   await p.goto('file://' + page);
   let failed = 0;
+  // A tap a little outside a bar still hits it. A tap in empty space does not. Scrolling is not a tap; that is checked by the gesture, not here.
+  const hit = await p.evaluate(() => {
+    const boxes = [
+      [{ x: 0, y: 0, w: 100, h: 40 }],
+      [{ x: 110, y: 0, w: 100, h: 40 }],
+      [{ x: 0, y: 90, w: 210, h: 40 }]
+    ];
+    const at = (x, y) => window.notation.measureAt(x, y, boxes, 28);
+    return {
+      inside: at(50, 20), above: at(50, -20), nearerFirst: at(104, 20), nearerSecond: at(106, 20),
+      second: at(160, 20), between: at(50, 70), far: at(50, 400), lower: at(40, 100)
+    };
+  });
+  const expectHit = { inside: 0, above: 0, nearerFirst: 0, nearerSecond: 1, second: 1, between: 2, far: null, lower: 2 };
+  for (const [name, wanted] of Object.entries(expectHit)) {
+    const ok = hit[name] === wanted;
+    if (!ok) failed++;
+    console.log(`${ok ? 'ok  ' : 'FAIL'} tap ${name}: got ${hit[name]} wanted ${wanted}`);
+  }
+  if (!xmlDir) {
+    if (errors.length) { console.log('page errors:', errors.slice(0, 3)); failed++; }
+    await browser.close();
+    process.exit(failed ? 1 : 0);
+  }
   for (const f of fs.readdirSync(xmlDir).filter(f => f.endsWith('.musicxml')).sort()) {
     const id = f.replace('.musicxml', '');
     const xml = fs.readFileSync(path.join(xmlDir, f), 'utf8');

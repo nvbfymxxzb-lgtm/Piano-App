@@ -27,6 +27,8 @@ public enum Classification: String, Codable, Sendable {
 
 public enum ExclusionReason: String, Codable, Sendable {
     case unsupportedSpan, inputDisconnected, otherHand
+    /// The learner tapped the music and went back past this note, so it is not scored.
+    case rewound
 }
 
 public struct Evaluation: Codable, Hashable, Sendable {
@@ -73,7 +75,7 @@ public struct RunLabel: Equatable, Sendable {
     public init(_ r: AttemptReport) {
         switch r.result {
         case .interrupted: title = "Stopped: the piano disconnected"
-        case .inconclusive: title = "Could not grade this run"
+        case .inconclusive: title = r.rewound ? "Practice only: you went back" : "Could not grade this run"
         case .fail: title = "Not yet"
         case .pass:
             if r.isErrorFree { title = "No mistakes" }
@@ -107,14 +109,58 @@ public struct AttemptReport: Codable, Hashable, Sendable {
     /// Measures with the most mistakes, worst first.
     public var troubleMeasures: [Int]
     public var meanOnsetErrorUs: Int64?
+    /// The learner tapped the music and resumed earlier. The run is practice only: not graded, not a clean play-through.
+    /// Omitted from saved JSON when false, so recordings made before this existed still match.
+    public var rewound: Bool
 
     public init(mode: PracticeMode, evaluations: [Evaluation], scoredCount: Int, matchedCount: Int, missedCount: Int, extraCount: Int,
                 wrongCount: Int, onTimeCount: Int, excludedCount: Int, assisted: Bool, result: AttemptResult, troubleMeasures: [Int],
-                meanOnsetErrorUs: Int64?) {
+                meanOnsetErrorUs: Int64?, rewound: Bool = false) {
         self.mode = mode; self.evaluations = evaluations; self.scoredCount = scoredCount; self.matchedCount = matchedCount
         self.missedCount = missedCount; self.extraCount = extraCount; self.wrongCount = wrongCount; self.onTimeCount = onTimeCount
         self.excludedCount = excludedCount; self.assisted = assisted; self.result = result; self.troubleMeasures = troubleMeasures
-        self.meanOnsetErrorUs = meanOnsetErrorUs
+        self.meanOnsetErrorUs = meanOnsetErrorUs; self.rewound = rewound
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case mode, evaluations, scoredCount, matchedCount, missedCount, extraCount, wrongCount, onTimeCount
+        case excludedCount, assisted, result, troubleMeasures, meanOnsetErrorUs, rewound
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        mode = try c.decode(PracticeMode.self, forKey: .mode)
+        evaluations = try c.decode([Evaluation].self, forKey: .evaluations)
+        scoredCount = try c.decode(Int.self, forKey: .scoredCount)
+        matchedCount = try c.decode(Int.self, forKey: .matchedCount)
+        missedCount = try c.decode(Int.self, forKey: .missedCount)
+        extraCount = try c.decode(Int.self, forKey: .extraCount)
+        wrongCount = try c.decode(Int.self, forKey: .wrongCount)
+        onTimeCount = try c.decode(Int.self, forKey: .onTimeCount)
+        excludedCount = try c.decode(Int.self, forKey: .excludedCount)
+        assisted = try c.decode(Bool.self, forKey: .assisted)
+        result = try c.decode(AttemptResult.self, forKey: .result)
+        troubleMeasures = try c.decode([Int].self, forKey: .troubleMeasures)
+        meanOnsetErrorUs = try c.decodeIfPresent(Int64.self, forKey: .meanOnsetErrorUs)
+        rewound = try c.decodeIfPresent(Bool.self, forKey: .rewound) ?? false
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(mode, forKey: .mode)
+        try c.encode(evaluations, forKey: .evaluations)
+        try c.encode(scoredCount, forKey: .scoredCount)
+        try c.encode(matchedCount, forKey: .matchedCount)
+        try c.encode(missedCount, forKey: .missedCount)
+        try c.encode(extraCount, forKey: .extraCount)
+        try c.encode(wrongCount, forKey: .wrongCount)
+        try c.encode(onTimeCount, forKey: .onTimeCount)
+        try c.encode(excludedCount, forKey: .excludedCount)
+        try c.encode(assisted, forKey: .assisted)
+        try c.encode(result, forKey: .result)
+        try c.encode(troubleMeasures, forKey: .troubleMeasures)
+        try c.encodeIfPresent(meanOnsetErrorUs, forKey: .meanOnsetErrorUs)
+        if rewound { try c.encode(true, forKey: .rewound) }
     }
 
     public var accuracy: Double { scoredCount == 0 ? 0 : Double(matchedCount) / Double(scoredCount) }
@@ -132,7 +178,9 @@ public enum Evaluator {
     public static let version = "eval-1"
 
     /// Applies the pass rule to a set of evaluations.
-    static func report(mode: PracticeMode, evaluations: [Evaluation], assisted: Bool, interrupted: Bool = false) -> AttemptReport {
+    /// `rewound`: the learner tapped the music and resumed earlier. The notes after the jump are still listed,
+    /// but the run is not graded. A straight play-through is the only run that can pass.
+    static func report(mode: PracticeMode, evaluations: [Evaluation], assisted: Bool, interrupted: Bool = false, rewound: Bool = false) -> AttemptReport {
         let expected = evaluations.filter { $0.expectedId != nil }
         let excluded = expected.filter { $0.classification == .excluded }.count
         let scored = expected.count - excluded
@@ -149,6 +197,10 @@ public enum Evaluator {
         var result: AttemptResult
         if interrupted {
             result = .interrupted
+        } else if rewound {
+            // Even a short jump leaves most of a long piece inside the graded window, so the usual
+            // "too much excluded" rule would still let it pass. Any jump means it is not a full run.
+            result = .inconclusive
         } else if expected.isEmpty || Double(excluded) > 0.10 * Double(expected.count) {
             result = .inconclusive
         } else {
@@ -168,7 +220,7 @@ public enum Evaluator {
 
         return AttemptReport(mode: mode, evaluations: evaluations, scoredCount: scored, matchedCount: matched, missedCount: missed,
                              extraCount: extra, wrongCount: wrong, onTimeCount: onTime, excludedCount: excluded,
-                             assisted: assisted, result: result, troubleMeasures: trouble, meanOnsetErrorUs: mean)
+                             assisted: assisted, result: result, troubleMeasures: trouble, meanOnsetErrorUs: mean, rewound: rewound)
     }
 }
 
@@ -204,6 +256,8 @@ public struct WaitModeSession: Sendable {
     public private(set) var assisted = false
     public private(set) var paused = false
     public private(set) var evaluations: [Evaluation] = []
+    /// Passage time the learner jumped back to. Nil when the run has not gone back.
+    public private(set) var resumeAtUs: Int64?
     var firstSatisfiedUs: Int64?
     var satisfiedSeqs: [Int: Int64] = [:]
 
@@ -232,9 +286,30 @@ public struct WaitModeSession: Sendable {
 
     public mutating func resume() { paused = false }
 
+    /// Move back to the first note at or after `time` (the start of a measure). Notes already passed are dropped
+    /// from this take: the report marks the run as gone-back, so it cannot count as a straight play-through.
+    /// Returns false when the cursor is already there.
+    @discardableResult
+    public mutating func rewind(toTimeUs time: Int64) -> Bool {
+        guard let newIndex = groups.firstIndex(where: { $0.timeUs >= time }) else { return false }
+        let moved = newIndex < index || (newIndex == index && !satisfied.isEmpty)
+        guard moved else { return false }
+        index = newIndex
+        satisfied = []
+        satisfiedSeqs = [:]
+        firstSatisfiedUs = nil
+        wrongOnCurrent = 0
+        // Hints from the abandoned take are dropped with it. A hint after the jump is recorded again.
+        assisted = false
+        resumeAtUs = time
+        evaluations.removeAll { $0.excludedReason != .unsupportedSpan }
+        return true
+    }
+
     public mutating func handle(_ e: PerformanceEvent) -> WaitFeedback {
         if e.type == .disconnect { paused = true; satisfied = []; firstSatisfiedUs = nil; satisfiedSeqs = [:]; return .paused }
         if e.type == .reconnect { paused = false; return .ignored }
+        if e.type == .seek { _ = rewind(toTimeUs: e.timeUs); return .ignored }
         guard e.type == .noteOn, let midi = e.pitch else { return .ignored }
         guard !paused else { return .paused }
         guard let group = currentGroup else { return .finished }
@@ -276,9 +351,21 @@ public struct WaitModeSession: Sendable {
         return .wrong(midi: midi, octaveError: octave)
     }
 
-    /// The grade so far. Notes not yet reached count as missed.
+    /// The grade so far. Notes not yet reached count as missed. Notes before a jump back are set aside.
     public func report() -> AttemptReport {
         var all = evaluations
+        if let resume = resumeAtUs {
+            all.removeAll { ev in
+                guard let id = ev.expectedId else { return false }
+                return groups.contains { g in g.timeUs < resume && g.attacks.contains { $0.id == id } }
+            }
+            for g in groups where g.timeUs < resume {
+                for a in g.attacks {
+                    all.append(Evaluation(expectedId: a.id, classification: .excluded, expectedMidi: a.midi,
+                                          measureIndex: a.measureIndex, matchKey: a.matchKey, excludedReason: .rewound))
+                }
+            }
+        }
         if !isFinished {
             for g in groups[index...] {
                 for a in g.attacks {
@@ -288,7 +375,7 @@ public struct WaitModeSession: Sendable {
                 }
             }
         }
-        return Evaluator.report(mode: .wait, evaluations: all, assisted: assisted, interrupted: paused)
+        return Evaluator.report(mode: .wait, evaluations: all, assisted: assisted, interrupted: paused, rewound: resumeAtUs != nil && !paused)
     }
 }
 
@@ -331,16 +418,31 @@ public enum RhythmEvaluator {
         let mine = timeline.attacks(for: hand)
         var evaluations: [Evaluation] = []
 
+        // The last tap on the music wins. Its time is the measure start the run resumed from.
+        // Sequence order matters: a later jump has a higher seq even though its time is earlier.
+        let seek = events.filter { $0.type == .seek }.max(by: { $0.seq < $1.seq })
+        let resumeAt = seek?.timeUs
+        let seekSeq = seek?.seq
+
         // After a disconnect nothing is graded: a dropped connection must never add mistakes.
         var cutoff = Int64.max
         if let drop = events.first(where: { $0.type == .disconnect }) {
-            cutoff = events.last(where: { $0.seq < drop.seq && $0.type != .disconnect })?.timeUs ?? drop.timeUs
+            cutoff = events.last(where: { $0.seq < drop.seq && $0.type != .disconnect && $0.type != .seek })?.timeUs ?? drop.timeUs
             cutoff = min(cutoff, drop.timeUs) - tolerances.calibrationOffsetUs
         }
 
-        var observed: [Observed] = events.filter { $0.type == .noteOn && $0.pitch != nil }
+        var observed: [Observed] = events.filter { event in
+            guard event.type == .noteOn, event.pitch != nil else { return false }
+            if let seekSeq, event.seq <= seekSeq { return false }
+            return true
+        }
             .map { Observed(seq: $0.seq, midi: $0.pitch!, timeUs: $0.timeUs - tolerances.calibrationOffsetUs) }
-            .filter { $0.timeUs <= cutoff }
+            .filter { note in
+                guard note.timeUs <= cutoff else { return false }
+                // `note.timeUs` is already shifted by the calibration. Keep a note a little early on the resumed downbeat.
+                if let resumeAt, note.timeUs < resumeAt - tolerances.acceptUs { return false }
+                return true
+            }
             .sorted { ($0.timeUs, $0.seq) < ($1.timeUs, $1.seq) }
 
         var open: [ExpectedAttack] = []
@@ -351,6 +453,9 @@ public enum RhythmEvaluator {
             } else if a.timeUs > cutoff {
                 evaluations.append(Evaluation(expectedId: a.id, classification: .excluded, expectedMidi: a.midi,
                                               measureIndex: a.measureIndex, matchKey: a.matchKey, excludedReason: .inputDisconnected))
+            } else if let resumeAt, a.timeUs < resumeAt {
+                evaluations.append(Evaluation(expectedId: a.id, classification: .excluded, expectedMidi: a.midi,
+                                              measureIndex: a.measureIndex, matchKey: a.matchKey, excludedReason: .rewound))
             } else { open.append(a) }
         }
 
@@ -420,7 +525,8 @@ public enum RhythmEvaluator {
             let kb = (b.expectedId == nil ? 1 : 0, b.expectedId ?? "", b.observedSeqs.first ?? -1)
             return ka < kb
         }
+        let interrupted = events.contains { $0.type == .disconnect }
         return Evaluator.report(mode: .rhythm, evaluations: evaluations, assisted: false,
-                                interrupted: events.contains { $0.type == .disconnect })
+                                interrupted: interrupted, rewound: seek != nil && !interrupted)
     }
 }

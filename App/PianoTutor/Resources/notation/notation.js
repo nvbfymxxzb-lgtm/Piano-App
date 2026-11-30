@@ -245,18 +245,67 @@
       var boxes = measureBoxes[m];
       if (boxes && boxes.length) { window.scrollTo({ top: Math.max(0, boxes[0].y - 40), behavior: "auto" }); }
     },
-    keys: function () { return Object.keys(noteMap); }
+    keys: function () { return Object.keys(noteMap); },
+    // Which measure a point lands on. `slop` (default 28px, about a fingertip) still counts just outside the bar,
+    // so a tap on a note sitting above the staff hits. A point inside a bar wins over a neighbour's slop.
+    // Returns null when nothing is close, so a tap in empty space does not jump.
+    measureAt: function (x, y, boxes, slop) { return measureAt(x, y, boxes || measureBoxes, slop); }
   };
 
-  window.notation = api;
-  document.addEventListener("click", function (event) {
-    var y = event.pageY - 4, x = event.pageX - 8;
-    for (var m = 0; m < measureBoxes.length; m++) {
-      for (var b = 0; b < measureBoxes[m].length; b++) {
-        var box = measureBoxes[m][b];
-        if (x >= box.x && x <= box.x + box.w && y >= box.y - 14 && y <= box.y + box.h + 14) { post({ type: "measureTapped", measure: m }); return; }
+  function boxDistance(x, y, box) {
+    var dx = x < box.x ? box.x - x : (x > box.x + box.w ? x - (box.x + box.w) : 0);
+    var dy = y < box.y ? box.y - y : (y > box.y + box.h ? y - (box.y + box.h) : 0);
+    return Math.sqrt(dx * dx + dy * dy);
+  }
+
+  function measureAt(x, y, boxes, slop) {
+    if (slop === undefined || slop === null) { slop = 28; }
+    var inside = null, insideScore = Infinity, near = null, nearDist = Infinity;
+    for (var m = 0; m < boxes.length; m++) {
+      var row = boxes[m] || [];
+      for (var b = 0; b < row.length; b++) {
+        var box = row[b];
+        var dist = boxDistance(x, y, box);
+        if (dist === 0) {
+          var cx = box.x + box.w / 2, cy = box.y + box.h / 2;
+          var score = (x - cx) * (x - cx) + (y - cy) * (y - cy);
+          if (score < insideScore) { inside = m; insideScore = score; }
+        } else if (dist <= slop && dist < nearDist) {
+          near = m; nearDist = dist;
+        }
       }
     }
-  });
+    return inside !== null ? inside : near;
+  }
+
+  window.notation = api;
+  // A tap, not a scroll. Movement past a fingertip, a long press, or a second finger does not move the play position.
+  var gesture = null;
+  var lastPosted = { measure: -1, at: 0 };
+  document.addEventListener("pointerdown", function (event) {
+    if (event.pointerType === "mouse" && event.button !== 0) { return; }
+    if (gesture && gesture.id !== event.pointerId) { gesture = null; return; }
+    gesture = { id: event.pointerId, x: event.pageX, y: event.pageY, t: Date.now(), moved: false };
+  }, true);
+  document.addEventListener("pointermove", function (event) {
+    if (!gesture || event.pointerId !== gesture.id) { return; }
+    var dx = event.pageX - gesture.x, dy = event.pageY - gesture.y;
+    if (dx * dx + dy * dy > 18 * 18) { gesture.moved = true; }
+  }, true);
+  document.addEventListener("pointerup", function (event) {
+    if (!gesture || event.pointerId !== gesture.id) { return; }
+    var g = gesture;
+    gesture = null;
+    if (g.moved || Date.now() - g.t > 600) { return; }
+    var m = measureAt(event.pageX - 8, event.pageY - 4, measureBoxes, 28);
+    if (m === null || m === undefined) { return; }
+    var now = Date.now();
+    if (m === lastPosted.measure && now - lastPosted.at < 400) { return; }
+    lastPosted = { measure: m, at: now };
+    post({ type: "measureTapped", measure: m });
+  }, true);
+  document.addEventListener("pointercancel", function (event) {
+    if (gesture && event.pointerId === gesture.id) { gesture = null; }
+  }, true);
   post({ type: "ready" });
 })();

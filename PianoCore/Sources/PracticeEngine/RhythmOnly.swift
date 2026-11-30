@@ -24,7 +24,7 @@ public enum RhythmOnly {
                 lastTap = e.timeUs
                 var tap = e; tap.pitch = tapPitch
                 out.append(tap)
-            case .disconnect, .reconnect, .allNotesOff:
+            case .disconnect, .reconnect, .allNotesOff, .seek:
                 out.append(e)
             default:
                 continue
@@ -43,7 +43,7 @@ public enum RhythmOnly {
     public static func headline(_ r: AttemptReport) -> String {
         switch r.result {
         case .interrupted: return "Stopped: the piano disconnected."
-        case .inconclusive: return "This passage could not be checked."
+        case .inconclusive: return r.rewound ? "You went back, so this run was not counted." : "This passage could not be checked."
         case .fail: return "Not yet: try it again."
         case .pass: return r.isErrorFree && r.allOnTime ? "Every tap in time." : "Passed, with some taps early, late or missing."
         }

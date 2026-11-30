@@ -99,6 +99,10 @@ final class PublicAPITests: XCTestCase {
         _ = try ProgressStore.decodeBackup(try ProgressStore.encodeBackup(progress))
         _ = (ProgressStore.ImportError.notProgressFile as ProgressStore.ImportError).description
         _ = PerformanceEvent(seq: 1, type: .reconnect, timeUs: 0)
+        _ = PerformanceEvent(seq: 2, type: .seek, timeUs: 0)
+        let idleTap = ScoreSeek.decide(tappedMeasure: 0, playing: false, passageFirst: step.firstMeasure, passageLast: step.lastMeasure,
+                                      playheadUs: 0, timeline: timeline, hand: .both)
+        _ = (idleTap, ScoreSeek.countInBeats(for: song.score.measures[0]), ScoreSeek.sameMeasureSlackUs)
 
         // Stage E additions used by the app.
         _ = HelpLevel.allCases.map { ($0.title, $0.explanation, $0.hintAfterWrongNotes, $0.describesEachSlip) }
