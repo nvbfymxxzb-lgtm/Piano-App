@@ -1,0 +1,51 @@
+{
+  "id": "gravel-road",
+  "level": 2,
+  "about": "An original piece in the style of driving rock. The left hand plays power-chord fifths and the right hand plays a short melody. It does not copy an existing song.",
+  "skillIds": [
+    "p.blockChords",
+    "m.majorKeys",
+    "m.rhythm"
+  ],
+  "reviewState": "draft",
+  "rights": "Original composition written for this app. In the style of a genre only: no existing song, riff or title is copied.",
+  "intent": {
+    "melody": "right",
+    "touch": "mixed",
+    "dynamics": "even"
+  },
+  "provenance": {
+    "melodySource": "Original composition written for this app, in the style of driving rock. It does not quote or paraphrase any existing song, riff or title.",
+    "referenceEdition": null,
+    "measureMap": null,
+    "arrangementChanges": [
+      "Left hand holds power-chord fifths, two to a bar, in D major.",
+      "Right hand plays the melody, in quarters with one phrase of eighths.",
+      "Harmony is D, G and A, one chord to a bar.",
+      "Suggested finger numbers are an unchecked draft. Chords have none."
+    ],
+    "checks": {
+      "pitches": "pending",
+      "rhythm": "pending",
+      "bass": "pending",
+      "accidentals": "pending",
+      "repeats": "pending",
+      "ties": "pending",
+      "phrases": "pending",
+      "physicalSpans": "pending"
+    },
+    "signedOffBy": null,
+    "signedOffOn": null
+  },
+  "source": {
+    "title": "Gravel Road",
+    "composer": "Original",
+    "keyFifths": 2,
+    "minor": false,
+    "time": "4/4",
+    "tempo": 84,
+    "pickup": false,
+    "rh": "F#4:q/2 A4/4 F#4/3 D4/1 | A4/4 F#4/2 A4/3 D5/5 | B4/3 G4/1 B4/3 D5/5 | A4/3 F#4/2 D4/1 F#4/2 | C#5:q/5 A4/1 C#5/3 E5/5 | B4/3 G4/1 D5/5 B4/4 | A4/3 F#4/2 A4/3 D5/5 | C#5/4 A4/1 E5/5 C#5/4 | B4:e/3 G4/1 B4/3 D5/4 B4/3 G4/1 B4/3 D5/4 | C#5:e/3 A4/1 C#5/3 E5/4 C#5/3 A4/1 C#5/3 E5/5 | A4:e/2 F#4/1 A4/2 D5/5 A4/3 F#4/2 A4/3 F#4/1 | G4:e/2 B4/4 D5/5 B4/3 G4/1 B4/3 D5/5 B4/4 | A4:q/3 F#4/2 A4/3 D5/5 | C#5/4 A4/1 C#5/3 E5/5 | B4/3 G4/1 B4/3 D5/5 | A4/3 F#4/2 D4:h/1",
+    "lh": "[D3 A3]:h [D3 A3] | [D3 A3]:h [D3 A3] | [G3 D4]:h [G3 D4] | [D3 A3]:h [D3 A3] | [A3 E4]:h [A3 E4] | [G3 D4]:h [G3 D4] | [D3 A3]:h [D3 A3] | [A3 E4]:h [A3 E4] | [G3 D4]:h [G3 D4] | [A3 E4]:h [A3 E4] | [D3 A3]:h [D3 A3] | [G3 D4]:h [G3 D4] | [D3 A3]:h [D3 A3] | [A3 E4]:h [A3 E4] | [G3 D4]:h [G3 D4] | [D3 A3]:w"
+  }
+}

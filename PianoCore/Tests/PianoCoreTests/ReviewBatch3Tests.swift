@@ -367,8 +367,8 @@ final class T13CheckedPiecesTests: XCTestCase {
         let original: Set<String> = ["ode-to-joy", "when-the-saints", "amazing-grace"]
         let converted: Set<String> = ["the-entertainer", "clair-de-lune", "rondo-alla-turca", "traumerei", "march-of-the-wooden-soldiers",
                                       "old-french-song", "morning-prayer"]
-        // Hand-written songs may add their own sourcing record (see tools/songs_jewish.py). The three
-        // originals and the seven Mutopia scores stay in the set. An exact list would fight a parallel edit.
+        // Later hand-written songs (the Jewish songs, the rock pieces, and any batch beside them)
+        // carry a record too. This test keeps the starter three and the seven Mutopia scores in the set.
         let recordedIds = Set(recorded.map { $0.id })
         XCTAssertTrue(original.isSubset(of: recordedIds))
         XCTAssertTrue(converted.isSubset(of: recordedIds))
@@ -383,14 +383,17 @@ final class T13CheckedPiecesTests: XCTestCase {
             XCTAssertFalse(p.isChecked, song.id)
             XCTAssertEqual(p.pendingChecks, SongProvenance.checkNames, song.id)
             XCTAssertEqual(song.reviewState, .draft)
-            if converted.contains(song.id) {
+            if original.contains(song.id) {
+                // Written for this app: no edition, and an easy level.
+                XCTAssertLessThanOrEqual(song.level, 2, song.id)
+                XCTAssertNil(p.referenceEdition, song.id); XCTAssertNil(p.measureMap, song.id)
+            } else if converted.contains(song.id) {
                 // Converted from a published score: the edition and the measure numbering are on record.
                 XCTAssertNotNil(p.referenceEdition, song.id); XCTAssertNotNil(p.measureMap, song.id)
                 XCTAssertTrue(p.referenceEdition?.contains("Mutopia") == true, song.id)
             } else {
-                // Written for this app: no edition. The original three stay easy.
+                // Another piece written for this app (Jewish songs, rock pieces), not a published edition.
                 XCTAssertNil(p.referenceEdition, song.id); XCTAssertNil(p.measureMap, song.id)
-                if original.contains(song.id) { XCTAssertLessThanOrEqual(song.level, 2, song.id) }
             }
         }
     }

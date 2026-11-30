@@ -150,8 +150,8 @@ final class ContentTests: XCTestCase {
 
     func testPackLoadsWithoutProblems() {
         XCTAssertTrue(pack.problems.isEmpty, pack.problems.map { $0.description }.joined(separator: "\n"))
-        // 18 is the hand-guide library. Jewish songs are added in tools/songs_jewish.py.
-        XCTAssertEqual(pack.songs.count, 18 + 8)
+        // 18 library pieces, plus 8 Jewish songs, plus 7 original rock pieces.
+        XCTAssertEqual(pack.songs.count, 18 + 8 + 7)
         XCTAssertGreaterThanOrEqual(pack.lessons.count, 18)
         XCTAssertFalse(pack.units(in: .pianoTechnique).isEmpty)
         XCTAssertFalse(pack.units(in: .musicTheory).isEmpty)

@@ -1,0 +1,51 @@
+{
+  "id": "dust-and-diesel",
+  "level": 4,
+  "about": "An original piece in the style of blues-rock. A shuffle: the left hand rocks between a chord and its top notes, and the right hand plays a blues melody with flat sevenths. It does not copy an existing song.",
+  "skillIds": [
+    "m.compoundMeter",
+    "m.rhythm",
+    "m.seventhChords"
+  ],
+  "reviewState": "draft",
+  "rights": "Original composition written for this app. In the style of a genre only: no existing song, riff or title is copied.",
+  "intent": {
+    "melody": "right",
+    "touch": "mixed",
+    "dynamics": "shaped"
+  },
+  "provenance": {
+    "melodySource": "Original composition written for this app, in the style of blues-rock. It does not quote or paraphrase any existing song, riff or title.",
+    "referenceEdition": null,
+    "measureMap": null,
+    "arrangementChanges": [
+      "Twelve-bar blues in C, in a 12/8 shuffle.",
+      "Left hand stays in close position: C, F with C at the bottom, and G with B at the bottom.",
+      "Right hand adds the flat seventh in the melody. The names above the music are the triads in the left hand.",
+      "Suggested finger numbers are an unchecked draft. Chords have none."
+    ],
+    "checks": {
+      "pitches": "pending",
+      "rhythm": "pending",
+      "bass": "pending",
+      "accidentals": "pending",
+      "repeats": "pending",
+      "ties": "pending",
+      "phrases": "pending",
+      "physicalSpans": "pending"
+    },
+    "signedOffBy": null,
+    "signedOffOn": null
+  },
+  "source": {
+    "title": "Dust and Diesel",
+    "composer": "Original",
+    "keyFifths": 0,
+    "minor": false,
+    "time": "12/8",
+    "tempo": 92,
+    "pickup": false,
+    "rh": "E4:q./1 G4:q/2 Bb4:e/5 G4:q./4 E4:q/3 C4:e/1 | E4:q./2 Bb4:q/5 G4:e/4 E4:q./3 C4:q/1 G4:e/4 | Bb4:q./5 G4:q/2 E4:e/1 G4:q./2 Bb4:q/3 G4:e/2 | E4:q./1 G4:q/2 Bb4:e/5 G4:q./4 E4:q/3 C4:e/1 | Eb4:q./2 F4:q/3 A4:e/5 F4:q./3 Eb4:q/2 C4:e/1 | Eb4:q./2 F4:q/3 A4:e/4 C5:q./5 A4:q/4 F4:e/2 | E4:q./1 G4:q/2 Bb4:e/5 G4:q./4 E4:q/3 C4:e/1 | E4:q./3 G4:q/4 Bb4:e/5 G4:q./2 E4:q/1 G4:e/2 | F4:q./1 G4:q/2 B4:e/4 D5:q./5 B4:q/4 G4:e/2 | F4:q./1 A4:q/3 C5:e/5 A4:q./4 F4:q/2 Eb4:e/1 | E4:q./2 G4:q/3 Bb4:e/5 E4:q./2 C4:q/1 G4:e/4 | B4:q./5 G4:q/3 F4:e/2 D4:q./1 F4:q/2 G4:e/3",
+    "lh": "[C3 E3 G3]:q [E3 G3]:e [C3 E3 G3]:q [E3 G3]:e [C3 E3 G3]:q [E3 G3]:e [C3 E3 G3]:q [E3 G3]:e | [C3 E3 G3]:q [E3 G3]:e [C3 E3 G3]:q [E3 G3]:e [C3 E3 G3]:q [E3 G3]:e [C3 E3 G3]:q [E3 G3]:e | [C3 E3 G3]:q [E3 G3]:e [C3 E3 G3]:q [E3 G3]:e [C3 E3 G3]:q [E3 G3]:e [C3 E3 G3]:q [E3 G3]:e | [C3 E3 G3]:q [E3 G3]:e [C3 E3 G3]:q [E3 G3]:e [C3 E3 G3]:q [E3 G3]:e [C3 E3 G3]:q [E3 G3]:e | [C3 F3 A3]:q [F3 A3]:e [C3 F3 A3]:q [F3 A3]:e [C3 F3 A3]:q [F3 A3]:e [C3 F3 A3]:q [F3 A3]:e | [C3 F3 A3]:q [F3 A3]:e [C3 F3 A3]:q [F3 A3]:e [C3 F3 A3]:q [F3 A3]:e [C3 F3 A3]:q [F3 A3]:e | [C3 E3 G3]:q [E3 G3]:e [C3 E3 G3]:q [E3 G3]:e [C3 E3 G3]:q [E3 G3]:e [C3 E3 G3]:q [E3 G3]:e | [C3 E3 G3]:q [E3 G3]:e [C3 E3 G3]:q [E3 G3]:e [C3 E3 G3]:q [E3 G3]:e [C3 E3 G3]:q [E3 G3]:e | [B2 D3 G3]:q [D3 G3]:e [B2 D3 G3]:q [D3 G3]:e [B2 D3 G3]:q [D3 G3]:e [B2 D3 G3]:q [D3 G3]:e | [C3 F3 A3]:q [F3 A3]:e [C3 F3 A3]:q [F3 A3]:e [C3 F3 A3]:q [F3 A3]:e [C3 F3 A3]:q [F3 A3]:e | [C3 E3 G3]:q [E3 G3]:e [C3 E3 G3]:q [E3 G3]:e [C3 E3 G3]:q [E3 G3]:e [C3 E3 G3]:q [E3 G3]:e | [B2 D3 G3]:q [D3 G3]:e [B2 D3 G3]:q [D3 G3]:e [B2 D3 G3]:q [D3 G3]:e [B2 D3 G3]:q [D3 G3]:e"
+  }
+}
