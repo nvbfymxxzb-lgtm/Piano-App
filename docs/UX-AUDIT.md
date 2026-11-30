@@ -103,41 +103,36 @@ Each item was getting in the way, and the change is small enough that it does no
 - **Why it matters:** Large text is an accessibility setting, and the level mark is how you scan the list. Split view is on because the app allows it.
 - **What changed:** The level mark grows with the text and lines up with the title. The speed label stays one line. Pair, checklist rows, and **Show me the answer** meet the 44-point target. A ticked row is selected for VoiceOver. Rhythm-only uses the same readable width as a lesson. If the practice window is too narrow for one row, the controls stack, and each one stays a full-size control. On the full iPad the single row you already have is unchanged.
 
-The sheet music on the practice screen now has a VoiceOver label (the song and the measures). The web page that draws the notes is unchanged.
+The sheet music on the practice screen has a VoiceOver label (the song and the measures).
 
-## For you to choose
+## Done after you asked for the rest
 
-These are real, and they were left alone. Say which ones you want next. Practice-screen layout and the sheet-music tap are called out so they are not rebuilt while another change is adding tap-to-rewind.
+These were the open recommendations. They are in the app now. Compare the before pictures in this folder with the same file names in this pull request's `screenshots` artifact. `40-split-playing.jpg` is new.
 
-1. **A bigger staff from the bench.** Finger numbers and noteheads are drawn by the sheet-music page, and there is no size control in Settings. From a music stand, the music in `04-practice.jpg` is the right idea and still smaller than a paper score. A size control was in the original plan. It belongs with the notation page, which is also where tap-to-rewind is being added, so it is not in this change.
-2. **Less on screen while you are playing.** Landscape practice is already one row of Listen, Start, hands, Wait for me / In time, speed, help, and loop (`04-practice.jpg`). That is a lot to look at once you have started. A later change could tuck hand, mode, speed, help, and loop away until you pause. Doing that now would collide with the tap-to-rewind work.
-3. **Green notes on the staff are colour only.** After a run the played notes turn green (`14-play-wait-one-slip.jpg`). The result card has words and a symbol. The notes on the staff do not. A tick or a ring on the notehead would match the keyboard. That is a change to the drawing page, so it waits.
-4. **The Full hand-guide labels are tiny.** RH and LH on the dashed box are about 9 points. The sentence under the keyboard is the readable explanation, and this change makes that sentence one step larger. The letters on the box itself are still small from the bench.
-5. **The C3 / C4 letters on the keyboard** are about 9 points (`04-practice.jpg`). Fine up close. Hard from the bench. Note names, when you turn them on, are larger.
-6. **Arrangement warnings are long, on purpose.** Every song says it has not been checked by a musician, and The Entertainer repeats that in the arrangement section (`34-song-entertainer.jpg`). The honesty is right. If you want less of it on the way to the first step, the long version can live only under "About this arrangement". The new Start / Continue row already sits above it.
-7. **Progress is a long list of "Not started".** The top of Progress is clear (`09-progress.jpg`: "17 practice runs"). Under that, every skill says Not started until you have done the lesson. Collapsing the ones you have not started would shorten the page. The list is also the map of what the app teaches, so it is your choice.
-8. **"Later checks" is accurate and dense.** When a passage comes back on a later day, Progress leads with that count, then a definition. That wording was chosen so the app would not pretend unlike tasks are one percentage. A plain first sentence ("You came back to 2 passages. 2 of them held up.") could sit above the definition if you want it softer. The definition should stay.
-9. **"This grade seems wrong"** is at the bottom of a long result. It is the right feature. It is easy to miss. It could sit directly under the headline.
-10. **Import does not show the file before it joins the library.** A bad file shows an error. A good file appears at its level, and this change tells you the name. There is still no page that lists "these measures cannot be graded" before you accept the file. Worth it if you import often.
-11. **The two theory names may clip at the largest text size.** "Piano technique & theory" and "Music theory" fit at normal size (`05-theory.jpg`). At the largest size the segmented control may cut them off. Shorter names ("At the piano" / "Music theory") would fit, and would be less clear at normal size.
-12. **Split view was not photographed.** The app allows Split View and Slide Over. The new stacked practice controls are there for a narrow window. A look on the iPad, in a half-width window, is the real check.
-13. **The sheet music does not follow the iPad's text-size setting.** Lesson text does (`27-large-text-lesson.jpg`). The staff stays the same size. Same area as item 1.
-14. **Reduced motion is not consulted.** Little on these screens animates. If a later change adds motion to the cursor or the hand guide, it should honour the system switch.
-15. **VoiceOver reads the keyboard as one object**, not key by key. That matches "you play the piano, the picture is a map". Per-key labels would be a different design.
-16. **The same song can appear three times** on Songs: Review today, Continue, and its level (`02-songs.jpg`). Each section is doing a job. It does make the list longer.
-17. **Play demonstrations on the piano** is in both Settings and the connection screen. Useful in both places. One of them could be a link to the other if Settings feels long.
-18. **Measure numbers in a result** can read as a bare "1" ("Measures to work on"). "Measure 1" would be kinder. Small.
+1. **Bigger staff from the bench.** Settings → Practice → Music size. The usual size is **Music stand** (larger than the old drawing). **Closer** fits more of the page. **Larger** is the biggest and scrolls more. The before picture is `04-practice.jpg`.
+2. **Hand, mode, and speed hide after Start.** While a run is going you see one line, such as "Both hands · Wait for me · Speed 80%". Listen, Stop, help, and loop stay. The pickers come back when you stop. `40-split-playing.jpg` is taken during a waiting run.
+3. **Staff marks are not colour alone.** A played note still turns green, and it also gets a ✓. A wrong note gets ×, a miss gets –, early and late get ‹ and ›, and the notes to play get •. The tick sits beside the note and does not take taps. The tap code on the music is unchanged, so the other rewind change can merge.
+4. **"Not checked by a musician"** lives only under **About this arrangement**, including the note about draft fingerings. It is no longer repeated at the top of the song page. See `03-song-detail.jpg` and `34-song-entertainer.jpg` after the build.
+5. **Not started skills are folded.** Progress shows the skills you have begun. The rest sit under "Not started (count)", closed until you open it (`09-progress.jpg`).
+6. **Later checks start with a plain sentence.** "You came back to 2 passages. 2 of them held up." The definition of a later check is still underneath.
+7. **"This grade seems wrong"** sits under the result headline, above the note counts (`14-play-wait-one-slip.jpg`).
+8. **Import shows the file before it is added.** You see the title, the estimated level, the measure count, and any import notes, then **Add to my songs** or Cancel. A bad file still explains why it was refused. Nothing is saved until you add it.
+9. **Theory tracks use short names.** The switch says **At the piano** and **Music theory**, so the largest text size can fit. The line under it still says "Piano technique and theory" in full (`05-theory.jpg`).
+10. **Narrow width, the Split View layout.** The simulator cannot open real Split View. The build draws the practice screen at 400 points wide, about a third of the iPad, while a run is waiting (`40-split-playing.jpg`). Hand, mode, and speed are hidden, and the other controls stack. A real Slide Over or half-screen check on the iPad is still worth a look.
+11. **RH and LH on the hand guide** are 14 points, bold, instead of 9 (`37-hand-guide-full.jpg`, `38-hand-guide-both.jpg`).
+12. **C3 and C4 on the keyboard** are larger, and they shrink only if the key is too narrow (`04-practice.jpg`).
+13. **The staff follows the iPad's text size.** Music stand size is multiplied by the text-size setting, and lesson snippets grow with it. There is a ceiling so a system of music still fits (`28-large-text-practice.jpg`, `27-large-text-lesson.jpg`).
+14. **A song is listed once.** If it is under Review today, it is not repeated under Continue or in its level. The Continue song is not repeated in its level. A skill filter still lists every match, because that list is the answer to the filter (`02-songs.jpg`).
+15. **Scrolling the music honours Reduce Motion.** The page already knew how. The app now tells it when the iPad setting is on. Taps on the music are unchanged.
+16. **A trouble spot names the measure.** The result says "Measure to work on" and the measure number, instead of a bare "1".
 
-## Practice screen, left for the tap-to-rewind work
+## Still not done here
 
-Not rebuilt here:
-
-- The control row, the keyboard, and the way a run starts.
-- Anything that handles a tap on the sheet music (the loop editor already says you can tap a measure).
-- The dashed hand-guide box, apart from a slightly larger caption under it.
-- Song notes, fingerings, and lesson text.
-
-From the pictures, the practice screen is the strongest screen in the app. The gaps are size of the music from the bench (item 1), colour-only green on the staff (item 3), and how much chrome stays up after you press Start (item 2).
+- **Real Split View on the iPad.** The cloud picture is the same width, not the system gesture.
+- **Taps on the sheet music.** Another change is adding rewind there. This branch does not edit that click.
+- **VoiceOver on each piano key.** The keyboard stays one object ("the highlighted keys are C, E, G"), which matches playing a real piano while the picture is a map. Per-key reading would be a different design.
+- **The demonstrations switch** is still in both Settings and the connection screen. Each place is where you are when you need it.
+- **Nothing on the Roland or a real iPad.** The simulator has no Bluetooth.
 
 ## Screenshot index
 
@@ -156,7 +151,7 @@ Before copies in this folder, from the cloud build of `fef5048`:
 | `ux-audit/before/26-large-text-songs.jpg` | Songs at large text |
 | `ux-audit/before/34-song-entertainer.jpg` | The Entertainer |
 
-The same cloud build also has, under the artifact name `screenshots` on later runs: theory, scales lesson, a theory lesson, Progress, the connection page, a scale inside a lesson, chord symbols on the staff, disconnect and reconnect, pedal, portrait practice, large-text lesson and practice, the practice plan, rhythm-only, and the long scores (The Entertainer and Clair de Lune). This pull request's Build artifact is the after set, including the Full hand-guide shots `37`, `38`, and `39`.
+The same cloud build also has, under the artifact name `screenshots` on later runs: theory, scales lesson, a theory lesson, Progress, the connection page, a scale inside a lesson, chord symbols on the staff, disconnect and reconnect, pedal, portrait practice, large-text lesson and practice, the practice plan, rhythm-only, and the long scores (The Entertainer and Clair de Lune). This pull request's Build artifact is the after set, including the Full hand-guide shots `37`, `38`, and `39`, and `40-split-playing.jpg` (practice at a one-third width, during a run).
 
 ![Welcome before: text in a left-hand column](ux-audit/before/01-welcome.jpg)
 

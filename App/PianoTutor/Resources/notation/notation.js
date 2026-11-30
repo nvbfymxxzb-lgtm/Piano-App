@@ -109,10 +109,58 @@
     return COLORS[marked[key]] || COLORS.plain;
   }
 
+  function shownState(key) {
+    if (current.indexOf(key) >= 0) { return "current"; }
+    return marked[key] || "plain";
+  }
+
+  // A shape next to the notehead, so a mark is not colour alone. Left out of the tap target.
+  function glyph(state) {
+    if (state === "correct") { return "✓"; }
+    if (state === "wrong") { return "×"; }
+    if (state === "missed") { return "–"; }
+    if (state === "late") { return "›"; }
+    if (state === "early") { return "‹"; }
+    if (state === "current") { return "•"; }
+    return "";
+  }
+
+  function clearBadge(el) {
+    if (el._ptMark && el._ptMark.parentNode) { el._ptMark.parentNode.removeChild(el._ptMark); }
+    el._ptMark = null;
+  }
+
+  function placeBadge(el, state) {
+    clearBadge(el);
+    var mark = glyph(state);
+    if (!mark || !el.getBoundingClientRect) { return; }
+    var rect = el.getBoundingClientRect();
+    if (rect.width < 1 || rect.height < 1) {
+      if (!el._ptRetry) {
+        el._ptRetry = true;
+        requestAnimationFrame(function () { el._ptRetry = false; if (el.isConnected) { placeBadge(el, state); } });
+      }
+      return;
+    }
+    var score = document.getElementById("score");
+    var origin = score.getBoundingClientRect();
+    var badge = document.createElement("div");
+    badge.className = "pt-mark";
+    badge.textContent = mark;
+    badge.style.left = Math.max(0, rect.left - origin.left + rect.width - 8) + "px";
+    badge.style.top = Math.max(0, rect.top - origin.top - 10) + "px";
+    score.appendChild(badge);
+    el._ptMark = badge;
+  }
+
   function repaint(key) {
     var els = noteMap[key];
     if (!els) { return; }
-    for (var i = 0; i < els.length; i++) { paint(els[i], colorOf(key)); }
+    var state = shownState(key);
+    for (var i = 0; i < els.length; i++) {
+      paint(els[i], colorOf(key));
+      placeBadge(els[i], state);
+    }
   }
 
   function scrollTo(key) {

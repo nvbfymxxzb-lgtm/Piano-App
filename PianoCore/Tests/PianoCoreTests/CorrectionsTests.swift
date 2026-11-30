@@ -630,6 +630,13 @@ final class HandGuideTests: XCTestCase {
         XCTAssertEqual(full.handGuide.title, "Full")
         let unknown = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"handGuide":"nope"}"#.utf8))
         XCTAssertEqual(unknown.handGuide, .light, "an unknown value falls back rather than failing")
+        XCTAssertEqual(AppSettings().musicSize, .stand)
+        XCTAssertEqual(old.musicSize, .stand, "a saved file from before music size keeps the stand size")
+        let closer = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"musicSize":"smaller"}"#.utf8))
+        XCTAssertEqual(closer.musicSize, .smaller)
+        XCTAssertEqual(closer.musicSize.zoom, 1.05)
+        let badSize = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"musicSize":"huge"}"#.utf8))
+        XCTAssertEqual(badSize.musicSize, .stand)
     }
 
     func testFiveKeySpanFollowsTheFingering() throws {

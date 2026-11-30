@@ -87,7 +87,10 @@ struct KeyboardView: View {
                     Text(label).font(.system(size: min(max(width * 0.42, 9), 14), weight: .semibold)).foregroundColor(black ? .white : .black)
                         .minimumScaleFactor(0.6).lineLimit(1)
                 } else if !black && note % 12 == 0 {
-                    Text("C\(note / 12 - 1)").font(.system(size: 9)).foregroundColor(.secondary)
+                    Text("C\(note / 12 - 1)")
+                        .font(.system(size: min(max(width * 0.42, 13), 18), weight: .semibold))
+                        .minimumScaleFactor(0.7)
+                        .foregroundColor(.secondary)
                 }
             }
             .padding(.bottom, 5)
@@ -107,7 +110,7 @@ struct KeyboardView: View {
             RoundedRectangle(cornerRadius: 5)
                 .stroke(Color.black.opacity(0.38), style: StrokeStyle(lineWidth: 1.15, dash: dash))
             Text(span.hand == .right ? "RH" : "LH")
-                .font(.system(size: 9, weight: .semibold))
+                .font(.system(size: 14, weight: .bold))
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 3)
                 .padding(.vertical, 1)

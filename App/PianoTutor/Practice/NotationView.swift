@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import WebKit
 
 /// Controls the sheet-music display. The score is drawn by a web page bundled inside the app (no network is used).
@@ -8,6 +9,7 @@ final class NotationController: NSObject, ObservableObject, WKNavigationDelegate
     var onMeasureTapped: ((Int) -> Void)?
 
     private var pageReady = false
+    private var motionObserver: NSObjectProtocol?
     private var scoreLoaded = false
     private var pendingXML: (String, Double)?
     private var queued: [(String, [String: Any])] = []
@@ -18,6 +20,10 @@ final class NotationController: NSObject, ObservableObject, WKNavigationDelegate
         configuration.userContentController = controller
         webView = WKWebView(frame: .zero, configuration: configuration)
         super.init()
+        motionObserver = NotificationCenter.default.addObserver(
+            forName: UIAccessibility.reduceMotionStatusDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.applyReducedMotion()
+        }
         controller.add(WeakMessageHandler(self), name: "notation")
         webView.navigationDelegate = self
         webView.isOpaque = false
@@ -33,7 +39,18 @@ final class NotationController: NSObject, ObservableObject, WKNavigationDelegate
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         pageReady = true
+        applyReducedMotion()
         if let (xml, zoom) = pendingXML { pendingXML = nil; startLoad(xml: xml, zoom: zoom) }
+    }
+
+    /// The page already scrolls without animation when this is set. It does not change taps on the music.
+    private func applyReducedMotion() {
+        let flag = UIAccessibility.isReduceMotionEnabled ? "true" : "false"
+        webView.evaluateJavaScript("window.notationReducedMotion = \(flag);")
+    }
+
+    deinit {
+        if let motionObserver { NotificationCenter.default.removeObserver(motionObserver) }
     }
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
@@ -101,15 +118,61 @@ struct NotationSnippet: View {
     let xml: String
     var height: CGFloat = 190
     @StateObject private var controller = NotationController()
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     init(xml: String, height: CGFloat = 190) { self.xml = xml; self.height = height }
 
+    /// Lesson snippets follow the iPad's text size. The practice screen uses the Music size setting as well.
+    private var zoom: Double { min(0.9 * NotationScale.factor(for: dynamicTypeSize), 1.7) }
+
     var body: some View {
         NotationView(controller: controller)
-            .frame(height: height)
+            .frame(height: height * NotationScale.factor(for: dynamicTypeSize))
             .clipShape(RoundedRectangle(cornerRadius: 10))
             .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.secondary.opacity(0.25)))
-            .onAppear { controller.load(xml: xml, zoom: 0.9) }
+            .onAppear { controller.load(xml: xml, zoom: zoom) }
+            .onChange(of: dynamicTypeSize) { _, size in controller.load(xml: xml, zoom: min(0.9 * NotationScale.factor(for: size), 1.7)) }
             .accessibilityLabel("Music notation example")
+    }
+}
+
+/// Sheet-music zoom. Music stand is the usual size; the iPad's text-size setting scales it.
+enum NotationScale {
+    static func zoom(for size: MusicSize) -> Double {
+        min(max(size.zoom * textFactor, 0.85), 2.35)
+    }
+
+    static var textFactor: Double {
+        switch UIApplication.shared.preferredContentSizeCategory {
+        case .extraSmall: return 0.92
+        case .small: return 0.96
+        case .medium, .large: return 1
+        case .extraLarge: return 1.06
+        case .extraExtraLarge: return 1.12
+        case .extraExtraExtraLarge: return 1.18
+        case .accessibilityMedium: return 1.24
+        case .accessibilityLarge: return 1.3
+        case .accessibilityExtraLarge: return 1.36
+        case .accessibilityExtraExtraLarge: return 1.42
+        case .accessibilityExtraExtraExtraLarge: return 1.48
+        default: return 1
+        }
+    }
+
+    static func factor(for type: DynamicTypeSize) -> Double {
+        switch type {
+        case .xSmall: return 0.92
+        case .small: return 0.96
+        case .medium, .large: return 1
+        case .xLarge: return 1.06
+        case .xxLarge: return 1.12
+        case .xxxLarge: return 1.18
+        case .accessibility1: return 1.24
+        case .accessibility2: return 1.3
+        case .accessibility3: return 1.36
+        case .accessibility4: return 1.42
+        case .accessibility5: return 1.48
+        default: return 1
+        }
     }
 }

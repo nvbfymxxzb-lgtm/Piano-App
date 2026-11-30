@@ -5,6 +5,7 @@ struct PracticeView: View {
     @EnvironmentObject private var app: AppModel
     @StateObject private var model: PracticeViewModel
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var showLoop = false
     private let showsSteps: Bool
 
@@ -61,6 +62,8 @@ struct PracticeView: View {
         .onAppear { model.appear() }
         .onDisappear { model.disappear() }
         .onChange(of: app.progress.settings.handGuide) { _, _ in model.handGuideChanged() }
+        .onChange(of: app.progress.settings.musicSize) { _, _ in model.reloadNotation() }
+        .onChange(of: dynamicTypeSize) { _, _ in model.reloadNotation() }
         .sheet(isPresented: $model.showSummary) { SummaryView(model: model, showsSteps: showsSteps, close: { dismiss() }) }
     }
 
@@ -115,10 +118,7 @@ struct PracticeView: View {
             // Split view and other narrow widths: one control per row, still large enough to tap.
             VStack(alignment: .leading, spacing: 10) {
                 playButtons
-                handPicker
-                modePicker
-                tempoStepper
-                if model.isFreePractice { freePracticeNote }
+                optionControls
                 loopButton
             }
         }
@@ -145,10 +145,23 @@ struct PracticeView: View {
     }
 
     @ViewBuilder private var optionControls: some View {
-        handPicker
-        modePicker
-        tempoStepper
-        if model.isFreePractice { freePracticeNote }
+        if model.isRunning {
+            playingSummary
+        } else {
+            handPicker
+            modePicker
+            tempoStepper
+            if model.isFreePractice { freePracticeNote }
+        }
+    }
+
+    private var playingSummary: some View {
+        let hand = model.hand == .both ? "Both hands" : (model.hand == .right ? "Right hand" : "Left hand")
+        let mode = model.mode == .wait ? "Wait for me" : "In time"
+        return Text("\(hand) · \(mode) · Speed \(model.tempoPercent)%")
+            .font(.subheadline.weight(.semibold))
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .accessibilityLabel("While you play: \(hand), \(mode), speed \(model.tempoPercent) percent. Hand, mode and speed come back when you stop.")
     }
 
     private var handPicker: some View {
@@ -293,6 +306,9 @@ struct SummaryView: View {
                             }
                         }
                         .padding(.vertical, 6)
+                        if report.result.isGraded, let last = app.lastRecording, last.songId == model.song.id {
+                            gradeFlag(last)
+                        }
                     }
                     if !report.result.isGraded {
                         Section {
@@ -314,7 +330,8 @@ struct SummaryView: View {
                         if report.excludedCount > 0 { row("Not graded", "\(report.excludedCount)") }
                         if report.assisted { row("Hints", "Used") }
                         if !report.troubleMeasures.isEmpty {
-                            row("Measures to work on", report.troubleMeasures.prefix(3).map { model.score.measures.indices.contains($0) ? model.score.measures[$0].number : "\($0 + 1)" }.joined(separator: ", "))
+                            let numbers = report.troubleMeasures.prefix(3).map { model.score.measures.indices.contains($0) ? model.score.measures[$0].number : "\($0 + 1)" }
+                            row(numbers.count == 1 ? "Measure to work on" : "Measures to work on", numbers.joined(separator: ", "))
                         }
                     }
                     if let note = model.reviewNote {
@@ -367,17 +384,6 @@ struct SummaryView: View {
                             Text("These figures come from the keys you pressed. They describe the sound, not your hand position, and they depend on your piano's Key Touch setting.")
                         }
                     }
-                    // Review T12: a grade that seems wrong is tied to this exact recording, kept on this iPad.
-                    if report.result.isGraded, let last = app.lastRecording, last.songId == model.song.id {
-                        Section {
-                            if app.isFlagged(last.file) {
-                                Label("Noted, with this run's recording. It stays on this iPad; it is only shared if you export diagnostics in Settings.", systemImage: "flag.fill")
-                                    .font(.subheadline)
-                            } else {
-                                Button { flagNote = ""; flagging = true } label: { Label("This grade seems wrong", systemImage: "flag") }
-                            }
-                        }
-                    }
                 }
             }
             .navigationTitle("Result")
@@ -401,6 +407,16 @@ struct SummaryView: View {
             }
         }
         .presentationDetents([.medium, .large])
+    }
+
+    @ViewBuilder private func gradeFlag(_ last: AppModel.LastRecording) -> some View {
+        if app.isFlagged(last.file) {
+            Label("Noted, with this run's recording. It stays on this iPad; it is only shared if you export diagnostics in Settings.", systemImage: "flag.fill")
+                .font(.subheadline)
+        } else {
+            Button { flagNote = ""; flagging = true } label: { Label("This grade seems wrong", systemImage: "flag") }
+                .frame(minHeight: 44)
+        }
     }
 
     private func row(_ label: String, _ value: String, hint: String? = nil) -> some View {

@@ -153,8 +153,7 @@ final class PracticeViewModel: ObservableObject {
     // MARK: Screen life cycle
 
     func appear() {
-        notation.load(xml: notationXML, zoom: 1.0)
-        notation.setRange(first: firstMeasure, last: lastMeasure)
+        reloadNotation()
         notation.scrollToMeasure(firstMeasure)
         app.practiceHandler = { [weak self] message, timeUs in self?.handle(message, timeUs: timeUs) }
         app.practiceConnectionHandler = { [weak self] connected in self?.connectionChanged(connected) }
@@ -162,13 +161,21 @@ final class PracticeViewModel: ObservableObject {
         refreshHandPosition(atUs: nil)
         refreshKeyboard()
         if let script = LaunchScreen.autoPlay { DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in self?.runAutoPlay(script) } }
+        else if LaunchScreen.holdPlaying {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { [weak self] in self?.start() }
+        }
+    }
+
+    /// Redraws the staff at the current music size, including the iPad's text size.
+    func reloadNotation() {
+        notation.load(xml: notationXML, zoom: NotationScale.zoom(for: app.progress.settings.musicSize))
+        notation.setRange(first: firstMeasure, last: lastMeasure)
     }
 
     /// Settings changed the hand guide while this screen is open: redraw the fingers and the outline.
     func handGuideChanged() {
         refreshHandPosition(atUs: nil)
-        notation.load(xml: notationXML, zoom: 1.0)
-        notation.setRange(first: firstMeasure, last: lastMeasure)
+        reloadNotation()
     }
 
     // MARK: Simulated piano (cloud build screenshots only)

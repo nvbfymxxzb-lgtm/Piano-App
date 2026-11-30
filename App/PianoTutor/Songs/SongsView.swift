@@ -10,6 +10,7 @@ struct SongsView: View {
     @State private var planLength: SessionPlan.Length?
     @State private var pendingDelete: SongEntry?
     @State private var confirmDelete = false
+    @State private var importPreview: PendingImport?
 
     private var importTypes: [UTType] {
         var types: [UTType] = [.xml]
@@ -50,9 +51,12 @@ struct SongsView: View {
                         Text("Play these through once at full speed. Coming back after a break is what makes a piece stick.")
                     }
                 }
+                let featured = featuredSongIds(due: due)
                 if let next = suggested {
-                    Section(startingLesson == nil ? "Continue" : "A piece at your level") {
-                        NavigationLink(value: next.id) { SongRow(song: next, highlight: true) }
+                    if !due.contains(where: { $0.id == next.id }) {
+                        Section(startingLesson == nil ? "Continue" : "A piece at your level") {
+                            NavigationLink(value: next.id) { SongRow(song: next, highlight: true) }
+                        }
                     }
                     // Review T12: an optional short plan, usable with no setup.
                     Section {
@@ -75,7 +79,7 @@ struct SongsView: View {
                     }
                 }
                 ForEach(1...6, id: \.self) { level in
-                    let songs = visibleSongs.filter { $0.level == level }
+                    let songs = visibleSongs.filter { $0.level == level && !featured.contains($0.id) }
                     if !songs.isEmpty {
                         Section {
                             ForEach(songs) { song in
@@ -127,7 +131,11 @@ struct SongsView: View {
             .fileImporter(isPresented: $showImporter, allowedContentTypes: importTypes, allowsMultipleSelection: false) { result in
                 switch result {
                 case .success(let urls):
-                    if let url = urls.first { app.importSong(from: url) }
+                    if let url = urls.first {
+                        do { importPreview = try app.makeImportPreview(from: url) }
+                        catch let error as ScoreImportError { app.importError = error.description }
+                        catch { app.importError = "The file could not be read." }
+                    }
                     else { app.importError = "No file was selected." }
                 case .failure(let error):
                     if !SongsView.isCancellation(error) { app.importError = "The file could not be opened." }
@@ -136,6 +144,20 @@ struct SongsView: View {
             .alert("Could not import", isPresented: Binding(get: { app.importError != nil }, set: { if !$0 { app.importError = nil } })) {
                 Button("OK", role: .cancel) {}
             } message: { Text(app.importError ?? "") }
+            .sheet(item: $importPreview) { preview in
+                ImportPreviewSheet(preview: preview) {
+                    do {
+                        try app.commitImport(preview)
+                        importPreview = nil
+                    } catch let error as ScoreImportError {
+                        app.importError = error.description
+                        importPreview = nil
+                    } catch {
+                        app.importError = "The file could not be read."
+                        importPreview = nil
+                    }
+                } onCancel: { importPreview = nil }
+            }
             .alert("Song added", isPresented: Binding(get: { app.notice != nil }, set: { if !$0 { app.notice = nil } })) {
                 Button("OK", role: .cancel) {}
             } message: { Text(app.notice ?? "") }
@@ -165,6 +187,15 @@ struct SongsView: View {
                                                       started: { !app.songProgress($0).completedSteps.isEmpty })
         guard case .lesson(let id) = recommendation.action, let lesson = app.pack.lesson(id) else { return nil }
         return (lesson, recommendation.reason)
+    }
+
+    /// Songs already shown under Review today or Continue, so the level list does not repeat them.
+    /// A skill filter keeps every match in the level list, because that list is the answer to the filter.
+    private func featuredSongIds(due: [SongEntry]) -> Set<String> {
+        guard skillFilter == nil else { return [] }
+        var ids = Set(due.map(\.id))
+        if let next = suggested, !ids.contains(next.id) { ids.insert(next.id) }
+        return ids
     }
 
     static func isCancellation(_ error: Error) -> Bool {
@@ -245,6 +276,12 @@ struct SongDetailView: View {
 
     init(song: SongEntry) { self.song = song }
 
+    static func draftNote(_ song: SongEntry) -> String {
+        song.provenance?.referenceEdition != nil
+            ? "Converted from a published public-domain edition and not yet checked by a musician. Suggested finger numbers are an unchecked draft, not the edition's. If something sounds wrong, trust the printed edition."
+            : "Written out for this app and not yet checked against a printed edition. Suggested finger numbers are an unchecked draft. If something sounds wrong, trust the edition."
+    }
+
     var body: some View {
         let progress = app.songProgress(song.id)
         List {
@@ -270,12 +307,6 @@ struct SongDetailView: View {
                     }
                     .padding(.vertical, 2)
                 }
-                if song.reviewState == .draft && song.origin == .bundled {
-                    Label(song.provenance?.referenceEdition != nil
-                          ? "Converted from a published public-domain edition and not yet checked by a musician. Suggested finger numbers are an unchecked draft, not the edition's. If something sounds wrong, trust the printed edition."
-                          : "Written out for this app and not yet checked against a printed edition. Suggested finger numbers are an unchecked draft. If something sounds wrong, trust the edition.", systemImage: "info.circle")
-                        .font(.footnote).foregroundStyle(.secondary)
-                }
             }
             // Review T13: where the arrangement comes from and what a musician has checked. A badge only with a sign-off.
             if let p = song.provenance {
@@ -290,6 +321,13 @@ struct SongDetailView: View {
                         Text("Not yet checked by a musician: \(p.pendingChecks.map(SongsView.checkTitle).joined(separator: ", ")).")
                             .font(.footnote).foregroundStyle(.secondary)
                     }
+                    if song.reviewState == .draft && song.origin == .bundled {
+                        Text(SongDetailView.draftNote(song)).font(.footnote).foregroundStyle(.secondary)
+                    }
+                }
+            } else if song.reviewState == .draft && song.origin == .bundled {
+                Section("About this arrangement") {
+                    Text(SongDetailView.draftNote(song)).font(.footnote).foregroundStyle(.secondary)
                 }
             }
             if !song.score.warnings.isEmpty {
@@ -385,5 +423,49 @@ struct SongDetailView: View {
         }
         .navigationTitle(song.title)
         .toolbar { ToolbarItem(placement: .topBarTrailing) { ConnectionBadge() } }
+    }
+}
+
+/// What an imported file contains, before it is added to the library.
+struct ImportPreviewSheet: View {
+    let preview: PendingImport
+    let onAdd: () -> Void
+    let onCancel: () -> Void
+
+    var body: some View {
+        let song = preview.song
+        NavigationStack {
+            List {
+                Section {
+                    Text(song.title).font(.title2.weight(.semibold))
+                    if !song.composer.isEmpty { Text(song.composer).foregroundStyle(.secondary) }
+                    LabeledContent("File", value: preview.filename)
+                    LabeledContent("Level", value: "\(song.level) (estimated from the notes)")
+                    LabeledContent("Measures", value: "\(song.score.measures.count)")
+                    if !song.difficulty.topReasons.isEmpty {
+                        Text("What makes it hard: " + song.difficulty.topReasons.joined(separator: "; "))
+                    }
+                }
+                Section {
+                    if song.score.warnings.isEmpty {
+                        Label("No import notes. The app can practise this score.", systemImage: "checkmark.circle")
+                    } else {
+                        ForEach(Array(song.score.warnings.enumerated()), id: \.offset) { _, warning in
+                            Label(warning.message, systemImage: "exclamationmark.triangle")
+                        }
+                        Text("You can still add it. Measures the app cannot check are left out of the grade.")
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
+                } header: { Text("Before you add it") }
+            }
+            .navigationTitle("Import")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel", action: onCancel) }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Add to my songs", action: onAdd).font(.headline)
+                }
+            }
+        }
     }
 }

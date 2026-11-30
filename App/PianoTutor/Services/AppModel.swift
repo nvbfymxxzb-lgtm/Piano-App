@@ -3,6 +3,14 @@ import SwiftUI
 import UIKit
 import PianoCore
 
+/// A MusicXML file that has been read but not saved yet.
+struct PendingImport: Identifiable {
+    let id = UUID()
+    var filename: String
+    var data: Data
+    var song: SongEntry
+}
+
 /// Everything the screens share: the song and lesson library, saved progress, the piano connection and sound.
 final class AppModel: ObservableObject {
     let midi = MIDIManager()
@@ -95,6 +103,23 @@ final class AppModel: ObservableObject {
 
     func songs(level: Int) -> [SongEntry] { songs.filter { $0.level == level } }
     func song(_ id: String) -> SongEntry? { songs.first { $0.id == id } }
+
+    /// Reads a file and builds the song the import screen shows. Nothing is saved until `commitImport`.
+    func makeImportPreview(from url: URL) throws -> PendingImport {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        let data = try Data(contentsOf: url)
+        let filename = url.lastPathComponent
+        let result = try ScoreImporter.importFile(data: data, filename: filename)
+        let song = SongEntry(id: "preview", origin: .imported, about: "Imported from \(filename).", score: result.score, displayXML: result.displayXML)
+        return PendingImport(filename: filename, data: data, song: song)
+    }
+
+    func commitImport(_ preview: PendingImport) throws {
+        let song = try importStore.add(data: preview.data, filename: preview.filename)
+        reloadSongs()
+        notice = "Added \(song.title). It is in the song list at its level."
+    }
 
     func importSong(from url: URL) {
         let scoped = url.startAccessingSecurityScopedResource()

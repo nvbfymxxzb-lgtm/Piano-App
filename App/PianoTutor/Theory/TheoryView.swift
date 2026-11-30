@@ -11,12 +11,14 @@ struct TheoryView: View {
             List {
                 Section {
                     Picker("Track", selection: $track) {
-                        ForEach(Track.allCases, id: \.self) { Text($0.title).tag($0) }
+                        Text("At the piano").tag(Track.pianoTechnique)
+                        Text("Music theory").tag(Track.musicTheory)
                     }
                     .pickerStyle(.segmented)
+                    .accessibilityLabel("Theory track")
                     Text(track == .pianoTechnique
-                         ? "Skills at the keyboard: scales and fingering, chords under the hand, touch, balance and pedal."
-                         : "How music is put together: rhythm, intervals, keys and chords.")
+                         ? "Piano technique and theory. Skills at the keyboard: scales and fingering, chords under the hand, touch, balance and pedal."
+                         : "Music theory. How music is put together: rhythm, intervals, keys and chords.")
                         .font(.subheadline).foregroundStyle(.secondary)
                 }
                 ForEach(app.pack.units(in: track)) { unit in

@@ -382,10 +382,12 @@ public struct AppSettings: Codable, Hashable, Sendable {
     public var keyTouchNote = ""
     public var helpLevel: HelpLevel = .some
     public var handGuide: HandGuideLevel = .light
+    /// How large the sheet music is drawn. Stand is the size meant for reading from the bench.
+    public var musicSize: MusicSize = .stand
     public init() {}
 
     enum CodingKeys: String, CodingKey {
-        case strictChords, calibrationOffsetMs, demoThroughPiano, metronomeOn, showNoteNames, accompanyOtherHand, keyTouchNote, helpLevel, showChordNames, handGuide
+        case strictChords, calibrationOffsetMs, demoThroughPiano, metronomeOn, showNoteNames, accompanyOtherHand, keyTouchNote, helpLevel, showChordNames, handGuide, musicSize
     }
 
     public init(from decoder: Decoder) throws {
@@ -401,6 +403,37 @@ public struct AppSettings: Codable, Hashable, Sendable {
         helpLevel = (try? c.decodeIfPresent(HelpLevel.self, forKey: .helpLevel)) ?? d.helpLevel
         showChordNames = try c.decodeIfPresent(Bool.self, forKey: .showChordNames) ?? d.showChordNames
         handGuide = (try? c.decodeIfPresent(HandGuideLevel.self, forKey: .handGuide)) ?? d.handGuide
+        musicSize = (try? c.decodeIfPresent(MusicSize.self, forKey: .musicSize)) ?? d.musicSize
+    }
+}
+
+/// How large the sheet music is drawn. The iPad's text size scales this further.
+public enum MusicSize: String, Codable, CaseIterable, Hashable, Sendable {
+    case smaller, stand, larger
+
+    public var title: String {
+        switch self {
+        case .smaller: return "Closer"
+        case .stand: return "Music stand"
+        case .larger: return "Larger"
+        }
+    }
+
+    /// OpenSheetMusicDisplay zoom. 1 is the old default; stand is large enough to read from the bench.
+    public var zoom: Double {
+        switch self {
+        case .smaller: return 1.05
+        case .stand: return 1.5
+        case .larger: return 1.9
+        }
+    }
+
+    public var explanation: String {
+        switch self {
+        case .smaller: return "More of the page at once. Comfortable when the iPad is in your lap."
+        case .stand: return "Larger notes, for reading from the piano bench. This is the usual size."
+        case .larger: return "The largest notes. You will scroll more."
+        }
     }
 }
 

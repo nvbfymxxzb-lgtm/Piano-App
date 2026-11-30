@@ -32,6 +32,10 @@ enum LaunchScreen {
         return args[i + 1]
     }
     static var landscape: Bool { ProcessInfo.processInfo.arguments.contains("-uiLandscape") }
+    /// Draws the screen in a one-third iPad width, the layout Split View uses. The simulator cannot open Split View itself.
+    static var narrow: Bool { ProcessInfo.processInfo.arguments.contains("-uiNarrow") }
+    /// Starts a run and leaves it waiting, so a screenshot can show the screen while playing.
+    static var holdPlaying: Bool { ProcessInfo.processInfo.arguments.contains("-uiHoldPlaying") }
     static var sampleProgress: Bool { ProcessInfo.processInfo.arguments.contains("-uiSampleProgress") }
 
     /// `-uiAutoPlay <script>` plays a scripted performance into the practice screen through the same path real MIDI uses.
@@ -125,9 +129,20 @@ struct DirectScreen: View {
 struct RootView: View {
     var body: some View {
         if let screen = LaunchScreen.requested {
-            DirectScreen(name: screen)
+            narrowChrome { DirectScreen(name: screen) }
         } else {
-            tabs
+            narrowChrome { tabs }
+        }
+    }
+
+    @ViewBuilder private func narrowChrome<V: View>(@ViewBuilder _ view: () -> V) -> some View {
+        if LaunchScreen.narrow {
+            view()
+                .frame(width: 400)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Color(white: 0.92))
+        } else {
+            view()
         }
     }
 

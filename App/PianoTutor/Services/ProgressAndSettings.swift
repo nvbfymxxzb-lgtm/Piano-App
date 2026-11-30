@@ -15,7 +15,9 @@ struct ProgressScreen: View {
                         // shown apart from practice runs (building it up); per-song trends compare like with like below.
                         VStack(alignment: .leading, spacing: 4) {
                             if p.totalRetentionChecks > 0 {
-                                Text("Later checks: \(p.totalRetentionPasses) of \(p.totalRetentionChecks) passed").font(.title.weight(.bold))
+                                Text(ProgressScreen.laterCheckLead(passes: p.totalRetentionPasses, checks: p.totalRetentionChecks))
+                                    .font(.title2.weight(.bold))
+                                Text("Later checks: \(p.totalRetentionPasses) of \(p.totalRetentionChecks) passed").font(.headline)
                                 Text("A check is a run without help, on a later day than the last time you played that passage the same way.")
                                     .foregroundStyle(.secondary)
                             } else {
@@ -69,13 +71,26 @@ struct ProgressScreen: View {
                     }
                 }
                 ForEach(Track.allCases, id: \.self) { track in
+                    let skills = app.pack.skills.filter { $0.track == track }
+                    let started = skills.filter { app.progress.skills[$0.id] != nil }
+                    let waiting = skills.filter { app.progress.skills[$0.id] == nil }
                     Section(track.title) {
-                        ForEach(app.pack.skills.filter { $0.track == track }) { skill in
-                            let p = app.progress.skills[skill.id]
+                        ForEach(started) { skill in
                             HStack {
                                 Text(skill.title)
                                 Spacer()
-                                skillState(p)
+                                skillState(app.progress.skills[skill.id])
+                            }
+                        }
+                        if !waiting.isEmpty {
+                            DisclosureGroup("Not started (\(waiting.count))") {
+                                ForEach(waiting) { skill in
+                                    HStack {
+                                        Text(skill.title)
+                                        Spacer()
+                                        skillState(nil)
+                                    }
+                                }
                             }
                         }
                     }
@@ -111,6 +126,13 @@ struct ProgressScreen: View {
         }
         .foregroundStyle(p == nil ? Color.secondary : Color.primary)
         .accessibilityLabel(title)
+    }
+
+    static func laterCheckLead(passes: Int, checks: Int) -> String {
+        let passages = checks == 1 ? "1 passage" : "\(checks) passages"
+        if passes == checks { return checks == 1 ? "You came back to 1 passage. It held up." : "You came back to \(passages). All of them held up." }
+        if passes == 0 { return "You came back to \(passages). None of them held up this time." }
+        return "You came back to \(passages). \(passes) of them held up."
     }
 
     static func trendText(_ trend: (earlier: Double, recent: Double), context: String) -> String {
@@ -167,6 +189,11 @@ struct SettingsView: View {
                 }
                 Text(app.progress.settings.helpLevel.explanation).font(.footnote).foregroundStyle(.secondary)
                 Text("Used in Wait for me. In time does not show note names while you play.").font(.footnote).foregroundStyle(.secondary)
+                Picker("Music size", selection: $app.progress.settings.musicSize) {
+                    ForEach(MusicSize.allCases, id: \.self) { Text($0.title).tag($0) }
+                }
+                Text(app.progress.settings.musicSize.explanation).font(.footnote).foregroundStyle(.secondary)
+                Text("The iPad's text size also scales the music.").font(.footnote).foregroundStyle(.secondary)
                 Picker("Hand guide", selection: $app.progress.settings.handGuide) {
                     ForEach(HandGuideLevel.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
