@@ -183,7 +183,9 @@ struct SongDetailView: View {
                     LabeledContent("What makes it hard", value: song.difficulty.topReasons.joined(separator: "; "))
                 }
                 if song.reviewState == .draft && song.origin == .bundled {
-                    Label("Written out for this app and not yet checked against a printed edition. If something sounds wrong, trust the edition.", systemImage: "info.circle")
+                    Label(song.provenance?.referenceEdition != nil
+                          ? "Converted from a published public-domain edition and not yet checked by a musician. If something sounds wrong, trust the printed edition."
+                          : "Written out for this app and not yet checked against a printed edition. If something sounds wrong, trust the edition.", systemImage: "info.circle")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
             }
