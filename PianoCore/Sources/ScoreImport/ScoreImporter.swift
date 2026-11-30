@@ -421,7 +421,24 @@ final class MusicXMLParserDelegate: NSObject, XMLParserDelegate {
         if endingsStopAfterMeasure { activeEndings = []; endingsStopAfterMeasure = false }
     }
 
+    /// A hand cannot play a chord wider than a tenth (16 semitones) at once, so a measure that asks for one could never
+    /// be played as written (it is usually rolled). Such measures are shown but not graded, like ornaments.
+    static let widestPlayableChord = 16
+
+    func flagUnplayableChords() {
+        var wide = Set<Int>()
+        for (_, group) in Dictionary(grouping: notes.filter { !$0.isGrace }, by: { "\($0.measureIndex)|\($0.staff)|\($0.onset.n)/\($0.onset.d)" }) {
+            guard let low = group.map({ $0.midi }).min(), let high = group.map({ $0.midi }).max() else { continue }
+            if high - low > MusicXMLParserDelegate.widestPlayableChord { wide.insert(group[0].measureIndex) }
+        }
+        guard !wide.isEmpty else { return }
+        unscored.formUnion(wide)
+        warn("wideChord", "Some chords are wider than a hand can stretch (more than a tenth). Those measures are shown but not graded: they are usually rolled.",
+             measure: wide.min())
+    }
+
     func finish(fallbackTitle: String) -> Score {
+        flagUnplayableChords()
         if partCount > 1 { warn("multiplePart", "The file has more than one part. Only the first part was imported.") }
         if !measures.contains(where: { $0.tempoBPM != nil }) {
             warn("noTempo", "The score gives no tempo. The app uses \(Score.defaultTempoBPM) beats per minute.")

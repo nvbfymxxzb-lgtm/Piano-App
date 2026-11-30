@@ -271,7 +271,8 @@ final class PracticeViewModel: ObservableObject {
     /// Imported files keep the fingering they came with.
     private var notationXML: String {
         let names = app.progress.settings.showChordNames
-        guard app.progress.settings.handGuide == .off, song.origin == .bundled else {
+        // Only songs whose own fingering the app drew need rewriting; a converted score carries no fingering and keeps its file.
+        guard app.progress.settings.handGuide == .off, song.origin == .bundled, song.score.notes.contains(where: { $0.finger != nil }) else {
             return names ? song.displayXMLWithChords : song.displayXML
         }
         let harmonies: [ScorePosition: HarmonyLabel] = names

@@ -80,7 +80,7 @@ final class MusicModelTests: XCTestCase {
 
     func testWriterImporterRoundTrip() throws {
         let s = try tiny("G4:q | C5:et D5 E5 F#5:q. G5:e A5:q~ | A5:h [C5 E5]:q r:q | C5:h.",
-                         "r:q | [C3 E3 G3]:h Bb2:q. C3:e | F2:w | C3:h.", pickup: true, key: 1, rh2: "- | E4:w | C4:h r:h | E4:h.")
+                         "r:q | [C3 E3 G3]:h Bb2:q. C3:e | F2:w | C3:h.", pickup: true, key: 1, rh2: "- | E4:w | C5:h r:h | E4:h.")
         let xml = MusicXMLWriter.write(s)
         let back = try ScoreImporter.importXML(Data(xml.utf8)).score
         func shape(_ score: Score) -> [String] {

@@ -362,21 +362,31 @@ final class T12SessionPlanTests: XCTestCase {
 final class T13CheckedPiecesTests: XCTestCase {
     let pack = ContentPack.loadBundled()
 
-    func testThreeEasyPiecesCarryTheirRecordAndNoneClaimsToBeChecked() {
+    func testRecordedPiecesCarryTheirRecordAndNoneClaimsToBeChecked() {
         let recorded = pack.songs.filter { $0.provenance != nil }
-        XCTAssertEqual(Set(recorded.map { $0.id }), ["ode-to-joy", "when-the-saints", "amazing-grace"])
+        let original: Set<String> = ["ode-to-joy", "when-the-saints", "amazing-grace"]
+        let converted: Set<String> = ["the-entertainer", "clair-de-lune"]
+        XCTAssertEqual(Set(recorded.map { $0.id }), original.union(converted))
         for song in recorded {
             let p = song.provenance!
-            XCTAssertLessThanOrEqual(song.level, 2, song.id)
             XCTAssertFalse(p.melodySource.isEmpty, song.id)
             XCTAssertFalse(p.arrangementChanges.isEmpty, song.id)
             XCTAssertFalse(song.rights.isEmpty, song.id)
             XCTAssertEqual(Set(p.checks.keys), Set(SongProvenance.checkNames), song.id)
-            // No invented sign-off, edition or measure map: those come from the musician's check.
-            XCTAssertNil(p.signedOffBy, song.id); XCTAssertNil(p.referenceEdition, song.id); XCTAssertNil(p.measureMap, song.id)
+            // Nobody has signed any of these off, whatever the source.
+            XCTAssertNil(p.signedOffBy, song.id)
             XCTAssertFalse(p.isChecked, song.id)
-            XCTAssertEqual(p.pendingChecks, SongProvenance.checkNames)
+            XCTAssertEqual(p.pendingChecks, SongProvenance.checkNames, song.id)
             XCTAssertEqual(song.reviewState, .draft)
+            if original.contains(song.id) {
+                // Written for this app: no edition, and an easy level.
+                XCTAssertLessThanOrEqual(song.level, 2, song.id)
+                XCTAssertNil(p.referenceEdition, song.id); XCTAssertNil(p.measureMap, song.id)
+            } else {
+                // Converted from a published score: the edition and the measure numbering are on record.
+                XCTAssertNotNil(p.referenceEdition, song.id); XCTAssertNotNil(p.measureMap, song.id)
+                XCTAssertTrue(p.referenceEdition?.contains("Mutopia") == true, song.id)
+            }
         }
     }
 

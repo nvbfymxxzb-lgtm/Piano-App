@@ -120,7 +120,10 @@ public struct SongFile: Codable, Hashable, Identifiable, Sendable {
     /// Melody hand, touch and dynamics as the arranger intends them. Nil fields are unknown and not graded.
     public var intent: MusicalIntent?
     public var provenance: SongProvenance?
-    public var source: SongSource
+    /// The song as compact notation. Nil when the song comes from a MusicXML file (`scoreFile`).
+    public var source: SongSource?
+    /// A MusicXML file in the bundled `scores` folder. Used for pieces converted from a published score.
+    public var scoreFile: String?
 }
 
 public enum SongOrigin: String, Codable, Sendable { case bundled, imported }
@@ -181,7 +184,7 @@ public struct SongEntry: Identifiable, Sendable {
         if countable == 0 || Double(namedMeasures) < SongEntry.chordNameCoverage * Double(countable) { found = [:] }
         self.chordNames = found.sorted { ($0.key.measureIndex, $0.key.onset) < ($1.key.measureIndex, $1.key.onset) }.map { (position: $0.key, chord: $0.value) }
         // Imported files keep their own notation; the printed names apply to the app's own engravings.
-        self.displayXMLWithChords = origin == .bundled && !found.isEmpty
+        self.displayXMLWithChords = origin == .bundled && displayXML == nil && !found.isEmpty
             ? MusicXMLWriter.write(score, harmonies: found.mapValues { $0.harmonyLabel })
             : self.displayXML
     }

@@ -12,6 +12,15 @@ public struct ContentProblem: Hashable, Sendable, CustomStringConvertible {
 }
 
 /// The songs and lessons shipped with the app.
+enum ContentError: Error, CustomStringConvertible {
+    case songHasNoNotes(String)
+    var description: String {
+        switch self {
+        case .songHasNoNotes(let id): return "song \(id) has neither notation nor a score file"
+        }
+    }
+}
+
 public struct ContentPack: Sendable {
     public var skills: [Skill]
     public var units: [Unit]
@@ -47,7 +56,19 @@ public struct ContentPack: Sendable {
         for url in jsonFiles("songs") {
             do {
                 let file = try decoder.decode(SongFile.self, from: Data(contentsOf: url))
-                let score = try TinyNotation.parse(file.source)
+                let score: Score
+                var drawnFromFile: String?
+                if let name = file.scoreFile {
+                    // A converted published score: read through the same importer as a learner's own files.
+                    let data = try Data(contentsOf: root.appendingPathComponent("scores").appendingPathComponent(name))
+                    let imported = try ScoreImporter.importXML(data, fallbackTitle: file.id)
+                    score = imported.score
+                    drawnFromFile = imported.displayXML
+                } else if let source = file.source {
+                    score = try TinyNotation.parse(source)
+                } else {
+                    throw ContentError.songHasNoNotes(file.id)
+                }
                 let phrases = file.phrases?.compactMap { $0.count == 2 && $0[0] <= $0[1] ? $0[0]...$0[1] : nil }
                 var changes: [ScorePosition] = []
                 var tasks: [PedalTask] = []
@@ -68,7 +89,7 @@ public struct ContentPack: Sendable {
                     tasks.append(task)
                 }
                 pack.songs.append(SongEntry(id: file.id, origin: .bundled, level: file.level, about: file.about, skillIds: file.skillIds,
-                                            reviewState: file.reviewState, score: score, phrases: phrases, chordChanges: changes,
+                                            reviewState: file.reviewState, score: score, displayXML: drawnFromFile, phrases: phrases, chordChanges: changes,
                                             pedalTasks: tasks, intent: file.intent ?? .unknown,
                                             provenance: file.provenance, rights: file.rights))
             } catch { pack.problems.append(ContentProblem(file: url.lastPathComponent, message: "\(error)")) }

@@ -1,0 +1,393 @@
+#!/usr/bin/env python3
+"""Converts a two-staff piano MIDI file (one track per staff) into MusicXML for the app's importer.
+
+Built for the Mutopia Project's public-domain piano scores, whose MIDI files are rendered from the engraved score:
+every note's pitch and timing is the printed one. What a MIDI file does not carry, and so what this converter decides:
+- Note spelling (C-sharp or D-flat): chosen from the key signature (sharps for sharp keys and C, flats for flat keys).
+- Voices: overlapping notes in one staff are split into voices, and chords are notes that start and end together.
+- Rests, barlines and ties are rebuilt from the time signature and the note timings.
+- Repeats are written out in full (the MIDI file plays them out), and phrasing, dynamics and articulation are not kept.
+
+The converter checks itself: it reads its own MusicXML back and compares every note (start, length, pitch) with the
+MIDI notes, and stops with an error if anything differs.
+
+Usage: midi_to_musicxml.py in.mid out.musicxml "Title" "Composer" [--upper TRACK --lower TRACK]
+"""
+import struct
+import sys
+import xml.sax.saxutils as sx
+
+UNITS_PER_QUARTER = 24          # a quarter note is 24 units, so 16th = 6, 32nd = 3, triplet 8th = 8, triplet 16th = 4
+
+# ---------------------------------------------------------------- MIDI reading
+
+
+def _vlq(data, i):
+    v = 0
+    while True:
+        b = data[i]
+        i += 1
+        v = (v << 7) | (b & 0x7F)
+        if not b & 0x80:
+            return v, i
+
+
+def read_midi(path):
+    """Returns (ticks per quarter, tracks); a track is a list of (tick, kind, a, b, c) events."""
+    d = open(path, "rb").read()
+    if d[:4] != b"MThd":
+        raise ValueError("not a MIDI file")
+    _, ntracks, ppq = struct.unpack(">HHH", d[8:14])
+    pos = 14
+    tracks = []
+    for _ in range(ntracks):
+        if d[pos:pos + 4] != b"MTrk":
+            raise ValueError("bad track header")
+        length = struct.unpack(">I", d[pos + 4:pos + 8])[0]
+        j, end = pos + 8, pos + 8 + length
+        tick, running, events = 0, None, []
+        while j < end:
+            delta, j = _vlq(d, j)
+            tick += delta
+            status = d[j]
+            if status == 0xFF:
+                typ = d[j + 1]
+                n, k = _vlq(d, j + 2)
+                events.append((tick, "meta", typ, d[k:k + n], None))
+                j = k + n
+                continue
+            if status in (0xF0, 0xF7):
+                n, k = _vlq(d, j + 1)
+                j = k + n
+                continue
+            if status & 0x80:
+                running = status
+                j += 1
+            kind = running & 0xF0
+            if kind in (0xC0, 0xD0):
+                events.append((tick, "ch", running, d[j], None))
+                j += 1
+            else:
+                events.append((tick, "ch", running, d[j], d[j + 1]))
+                j += 2
+        tracks.append(events)
+        pos = end
+    return ppq, tracks
+
+
+def track_notes(events):
+    """(start tick, end tick, pitch) for every note in a track."""
+    pending, out = {}, []
+    for tick, kind, status, a, b in events:
+        if kind != "ch":
+            continue
+        k = status & 0xF0
+        if k == 0x90 and b and b > 0:
+            pending.setdefault((status & 15, a), []).append(tick)
+        elif k == 0x80 or (k == 0x90 and not b):
+            starts = pending.get((status & 15, a))
+            if starts:
+                out.append((starts.pop(0), tick, a))
+    return sorted(out)
+
+
+# ---------------------------------------------------------------- rhythm
+
+PLAIN = [(96, "whole", 0), (72, "half", 1), (48, "half", 0), (36, "quarter", 1), (24, "quarter", 0), (18, "eighth", 1),
+         (12, "eighth", 0), (9, "16th", 1), (6, "16th", 0), (3, "32nd", 0)]
+TRIPLET = [(32, "half"), (16, "quarter"), (8, "eighth"), (4, "16th"), (2, "32nd")]
+
+
+def split_duration(start, units):
+    """Splits a length into notes the notation can show: [(units, type, dots, triplet)]. Triplets only when the timing needs them."""
+    out = []
+    plain = start % 3 == 0 and units % 3 == 0
+    remaining = units
+    while remaining > 0:
+        if plain:
+            piece = next(((u, t, d) for u, t, d in PLAIN if u <= remaining), None)
+            if piece is None:
+                raise ValueError(f"cannot write a length of {remaining} units")
+            out.append((piece[0], piece[1], piece[2], False))
+            remaining -= piece[0]
+        else:
+            piece = next(((u, t) for u, t in TRIPLET if u <= remaining and (start + units - remaining) % 2 == 0), None)
+            if piece is None:
+                raise ValueError(f"cannot write a length of {remaining} units at {start}")
+            out.append((piece[0], piece[1], 0, True))
+            remaining -= piece[0]
+    return out
+
+
+# ---------------------------------------------------------------- spelling
+
+SHARP_NAMES = [("C", 0), ("C", 1), ("D", 0), ("D", 1), ("E", 0), ("F", 0), ("F", 1), ("G", 0), ("G", 1), ("A", 0), ("A", 1), ("B", 0)]
+FLAT_NAMES = [("C", 0), ("D", -1), ("D", 0), ("E", -1), ("E", 0), ("F", 0), ("G", -1), ("G", 0), ("A", -1), ("A", 0), ("B", -1), ("B", 0)]
+
+
+def spell(midi, fifths):
+    step, alter = (FLAT_NAMES if fifths < 0 else SHARP_NAMES)[midi % 12]
+    return step, alter, midi // 12 - 1
+
+
+# ---------------------------------------------------------------- building
+
+
+class Piece:
+    """One sounding piece of a note inside one measure."""
+    __slots__ = ("on", "off", "pitch", "tie_in", "tie_out")
+
+    def __init__(self, on, off, pitch, tie_in, tie_out):
+        self.on, self.off, self.pitch, self.tie_in, self.tie_out = on, off, pitch, tie_in, tie_out
+
+
+def convert(midi_path, title, composer, upper=1, lower=2):
+    ppq, tracks = read_midi(midi_path)
+    grid = ppq // UNITS_PER_QUARTER
+    if ppq % UNITS_PER_QUARTER:
+        raise ValueError("unexpected ticks per quarter")
+
+    def q(tick):
+        return (tick + grid // 2) // grid
+
+    # time signatures, tempo, key
+    timesigs = sorted((q(t), d[0], 2 ** d[1]) for t, k, typ, d, _ in tracks[0] if k == "meta" and typ == 0x58)
+    tempos = sorted((q(t), round(60e6 / int.from_bytes(d, "big"))) for t, k, typ, d, _ in tracks[0] if k == "meta" and typ == 0x51)
+    keys = sorted((q(t), struct.unpack("b", d[:1])[0], d[1]) for t, k, typ, d, _ in tracks[upper] if k == "meta" and typ == 0x59)
+    if not timesigs:
+        timesigs = [(0, 4, 4)]
+
+    def measure_units(num, den):
+        return num * UNITS_PER_QUARTER * 4 // den
+
+    staves = {1: [(q(s), max(q(e), q(s) + 1), p) for s, e, p in track_notes(tracks[upper])],
+              2: [(q(s), max(q(e), q(s) + 1), p) for s, e, p in track_notes(tracks[lower])]}
+    total = max(e for notes in staves.values() for _, e, _ in notes)
+
+    # measure table: (start unit, length, num, den)
+    measures = []
+    pos = 0
+    ts_index = 0
+    num, den = timesigs[0][1], timesigs[0][2]
+    while pos < total:
+        while ts_index + 1 < len(timesigs) and timesigs[ts_index + 1][0] <= pos:
+            ts_index += 1
+            num, den = timesigs[ts_index][1], timesigs[ts_index][2]
+        length = measure_units(num, den)
+        measures.append((pos, length, num, den))
+        pos += length
+
+    def at(table, unit, default):
+        best = default
+        for entry in table:
+            if entry[0] <= unit:
+                best = entry
+        return best
+
+    # cut the notes at barlines
+    pieces = {1: [[] for _ in measures], 2: [[] for _ in measures]}
+    for staff, notes in staves.items():
+        for on, off, pitch in notes:
+            for i, (start, length, _, _) in enumerate(measures):
+                lo, hi = max(on, start), min(off, start + length)
+                if lo < hi:
+                    pieces[staff][i].append(Piece(lo - start, hi - start, pitch, on < start, off > start + length))
+
+    # build the XML
+    out = ['<?xml version="1.0" encoding="UTF-8"?>', '<score-partwise version="4.0">',
+           f"<work><work-title>{sx.escape(title)}</work-title></work>",
+           f'<identification><creator type="composer">{sx.escape(composer)}</creator></identification>',
+           '<part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list>', '<part id="P1">']
+    written = []   # (staff, absolute start, absolute end, pitch) for the check, ties merged later
+    last_key = None
+    last_ts = None
+    last_tempo = None
+    for mi, (start, length, num, den) in enumerate(measures):
+        out.append(f'<measure number="{mi + 1}">')
+        attrs = []
+        if mi == 0:
+            attrs.append(f"<divisions>{UNITS_PER_QUARTER}</divisions>")
+        key = at([(k[0], k[1], k[2]) for k in keys], start, (0, 0, 0))
+        if (key[1], key[2]) != last_key:
+            attrs.append(f"<key><fifths>{key[1]}</fifths><mode>{'minor' if key[2] else 'major'}</mode></key>")
+            last_key = (key[1], key[2])
+        if (num, den) != last_ts:
+            attrs.append(f"<time><beats>{num}</beats><beat-type>{den}</beat-type></time>")
+            last_ts = (num, den)
+        if mi == 0:
+            attrs.append('<staves>2</staves><clef number="1"><sign>G</sign><line>2</line></clef>'
+                         '<clef number="2"><sign>F</sign><line>4</line></clef>')
+        if attrs:
+            out.append("<attributes>" + "".join(attrs) + "</attributes>")
+        tempo = [t for t in tempos if start <= t[0] < start + length]
+        if mi == 0 and not tempo and tempos:
+            tempo = [tempos[0]]
+        for _, bpm in tempo[:1]:
+            if bpm != last_tempo:
+                out.append(f'<direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit>'
+                           f'<per-minute>{bpm}</per-minute></metronome></direction-type><sound tempo="{bpm}"/></direction>')
+                last_tempo = bpm
+        fifths = key[1]
+        voices_xml = []
+        for staff in (1, 2):
+            events = {}
+            for p in pieces[staff][mi]:
+                events.setdefault((p.on, p.off), []).append(p)
+            ordered = sorted(events.items(), key=lambda kv: (kv[0][0], -max(p.pitch for p in kv[1]), -kv[0][1]))
+            voices = []   # each: {"end": unit, "events": [(on, off, [pieces])]}
+            for (on, off), ps in ordered:
+                target = next((v for v in voices if v["end"] <= on), None)
+                if target is None:
+                    target = {"end": 0, "events": []}
+                    voices.append(target)
+                target["events"].append((on, off, ps))
+                target["end"] = off
+            if len(voices) > 4:
+                raise ValueError(f"measure {mi + 1}, staff {staff}: {len(voices)} voices")
+            if not voices:
+                voices = [{"end": 0, "events": []}]
+            for vi, voice in enumerate(voices):
+                voice_number = (staff - 1) * 4 + vi + 1
+                body = []
+                cursor = 0
+
+                def gap(upto, vn=voice_number, first=(vi == 0), st=staff):
+                    nonlocal cursor
+                    if upto <= cursor:
+                        return
+                    if first:
+                        if cursor == 0 and upto == length:
+                            body.append(f'<note><rest measure="yes"/><duration>{length}</duration><voice>{vn}</voice><staff>{st}</staff></note>')
+                        else:
+                            for u, t, dots, trip in split_duration(cursor, upto - cursor):
+                                body.append(note_xml(None, u, t, dots, trip, vn, st, False, False, False))
+                    else:
+                        body.append(f"<forward><duration>{upto - cursor}</duration><staff>{st}</staff></forward>")
+                    cursor = upto
+
+                for on, off, ps in voice["events"]:
+                    gap(on)
+                    parts = split_duration(on, off - on)
+                    here = on
+                    for pi, (u, t, dots, trip) in enumerate(parts):
+                        for ci, p in enumerate(sorted(ps, key=lambda x: x.pitch)):
+                            tie_in = p.tie_in if pi == 0 else True
+                            tie_out = p.tie_out if pi == len(parts) - 1 else True
+                            body.append(note_xml((p.pitch, fifths), u, t, dots, trip, voice_number, staff, ci > 0, tie_in, tie_out))
+                        here += u
+                    for p in ps:
+                        written.append((staff, start + on, start + off, p.pitch, p.tie_in, p.tie_out))
+                    cursor = off
+                gap(length)
+                voices_xml.append((cursor, body))
+        for i, (cursor, body) in enumerate(voices_xml):
+            out.extend(body)
+            if i < len(voices_xml) - 1:
+                out.append(f"<backup><duration>{cursor}</duration></backup>")
+        out.append("</measure>")
+    out.append("</part>")
+    out.append("</score-partwise>")
+    return "\n".join(out), staves, measures
+
+
+def note_xml(pitch_fifths, units, ntype, dots, triplet, voice, staff, chord, tie_in, tie_out):
+    parts = ["<note>"]
+    if chord:
+        parts.append("<chord/>")
+    if pitch_fifths is None:
+        parts.append("<rest/>")
+    else:
+        step, alter, octave = spell(*pitch_fifths)
+        parts.append(f"<pitch><step>{step}</step>{f'<alter>{alter}</alter>' if alter else ''}<octave>{octave}</octave></pitch>")
+    parts.append(f"<duration>{units}</duration>")
+    if pitch_fifths is not None:
+        if tie_in:
+            parts.append('<tie type="stop"/>')
+        if tie_out:
+            parts.append('<tie type="start"/>')
+    parts.append(f"<voice>{voice}</voice><type>{ntype}</type>" + "<dot/>" * dots)
+    if triplet:
+        parts.append("<time-modification><actual-notes>3</actual-notes><normal-notes>2</normal-notes></time-modification>")
+    parts.append(f"<staff>{staff}</staff>")
+    if pitch_fifths is not None and (tie_in or tie_out):
+        parts.append("<notations>" + ('<tied type="stop"/>' if tie_in else "") + ('<tied type="start"/>' if tie_out else "") + "</notations>")
+    parts.append("</note>")
+    return "".join(parts)
+
+
+# ---------------------------------------------------------------- self-check
+
+
+def read_back(xml_text):
+    """Reads the MusicXML this module writes and returns {(staff, start, end, pitch)} with ties merged."""
+    import re
+    import xml.etree.ElementTree as ET
+    root = ET.fromstring(xml_text)
+    result = []
+    base = 0
+    steps = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
+    open_ties = {}
+    for measure in root.iter("measure"):
+        cursor, maxc, last_on = 0, 0, 0
+        for el in measure:
+            if el.tag == "backup":
+                cursor -= int(el.find("duration").text)
+            elif el.tag == "forward":
+                cursor += int(el.find("duration").text)
+            elif el.tag == "note":
+                dur = int(el.find("duration").text)
+                is_chord = el.find("chord") is not None
+                on = last_on if is_chord else cursor
+                if not is_chord:
+                    last_on = cursor
+                    cursor += dur
+                if el.find("rest") is None:
+                    p = el.find("pitch")
+                    midi = (int(p.find("octave").text) + 1) * 12 + steps[p.find("step").text] + int(p.find("alter").text if p.find("alter") is not None else 0)
+                    staff = int(el.find("staff").text)
+                    key = (staff, midi)
+                    tie_stop = any(t.get("type") == "stop" for t in el.findall("tie"))
+                    tie_start = any(t.get("type") == "start" for t in el.findall("tie"))
+                    start = base + on
+                    if tie_stop and key in open_ties:
+                        s0 = open_ties.pop(key)
+                    else:
+                        s0 = start
+                    if tie_start:
+                        open_ties[key] = s0
+                    else:
+                        result.append((staff, s0, base + on + dur, midi))
+            maxc = max(maxc, cursor)
+        base += maxc if maxc else 0
+    if open_ties:
+        raise ValueError(f"unfinished ties: {open_ties}")
+    return sorted(result)
+
+
+def check(xml_text, staves):
+    expected = sorted((staff, on, off, p) for staff, notes in staves.items() for on, off, p in notes)
+    found = read_back(xml_text)
+    if expected != found:
+        only_a = [x for x in expected if x not in set(found)][:5]
+        only_b = [x for x in found if x not in set(expected)][:5]
+        raise SystemExit(f"CHECK FAILED: {len(expected)} MIDI notes, {len(found)} in the MusicXML.\n"
+                         f"  only in the MIDI: {only_a}\n  only in the MusicXML: {only_b}")
+    return len(expected)
+
+
+if __name__ == "__main__":
+    args = sys.argv[1:]
+    upper = lower = None
+    if "--upper" in args:
+        i = args.index("--upper")
+        upper = int(args[i + 1])
+        del args[i:i + 2]
+    if "--lower" in args:
+        i = args.index("--lower")
+        lower = int(args[i + 1])
+        del args[i:i + 2]
+    midi_path, out_path, title, composer = args[:4]
+    text, staves, measures = convert(midi_path, title, composer, upper or 1, lower or 2)
+    n = check(text, staves)
+    open(out_path, "w", encoding="utf-8").write(text)
+    print(f"wrote {out_path}: {len(measures)} measures, {n} notes, all of them matching the MIDI file")

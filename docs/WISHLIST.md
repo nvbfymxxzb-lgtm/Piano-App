@@ -35,7 +35,7 @@ Items the owner has asked for, with the decisions made so far. Nothing here is b
 
 ## 1. Recognizable music across genres (rock, metal, jazz, pop)
 
-**Status:** partly decided. Public-domain route chosen. Waiting on score files.
+**Status:** two pieces added (The Entertainer, Clair de Lune). In the Hall of the Mountain King is blocked. Turkish March and the other Joplin rags are not started.
 
 **What was asked:** songs people know, such as classic rock, metal, jazz and popular music, that attract people who like those styles.
 
@@ -48,9 +48,11 @@ Items the owner has asked for, with the decisions made so far. Nothing here is b
 - Edvard Grieg, "In the Hall of the Mountain King" (1875), level 3–4, popular with metal fans
 - Claude Debussy, "Clair de Lune" (1905), level 4–5
 
-**Blocked:** the sandbox cannot reach imslp.org or mutopiaproject.org, so these pieces can't yet be checked against a published score. Options:
-1. The owner downloads public-domain MusicXML or PDF scores on the Mac and attaches them.
-2. The owner approves allowing those two hosts in the environment settings.
+**Done:** the owner allowed imslp.org and mutopiaproject.org. Scores are converted from Mutopia's published MIDI by `tools/midi_to_musicxml.py`, with every note checked against the MIDI, and drawn and played by the app. See `tools/sources/mutopia/SOURCES.md` and the README.
+
+**Blocked:** In the Hall of the Mountain King. Mutopia's MIDI file for it is rendered with LilyPond's `articulate` step, which shortens staccato notes and moves grace notes, so it doesn't match the printed rhythm. The notes have to come from the LilyPond source, which means either compiling it (the assistant's attempt to run LilyPond was blocked by the permission system, as the file is untrusted code) or writing a reader for it.
+
+**Next candidates on Mutopia (public domain):** Joplin's Pineapple Rag, Elite Syncopations, Something Doing, Wall Street Rag, Magnetic Rag, Eugenia, A Breeze from Alabama and The Strenuous Life; Grieg's Troldtog; Debussy's Arabesques. Turkish March is not on Mutopia and needs an IMSLP score.
 
 **Before any piece ships:** confirm public-domain status in the owner's country, record the edition in the song's provenance, and get a teacher or printed-edition check.
 

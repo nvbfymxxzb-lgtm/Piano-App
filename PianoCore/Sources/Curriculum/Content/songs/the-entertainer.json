@@ -1,0 +1,39 @@
+{
+  "id": "the-entertainer",
+  "level": 5,
+  "about": "Joplin's best-known rag: a steady left hand of bass notes and chords under a syncopated right hand that lands between the beats. Take it slowly, with the left hand steady, and let the right hand's off-beat notes ride above it.",
+  "skillIds": [
+    "p.handIndependence",
+    "m.rhythm",
+    "p.legato"
+  ],
+  "reviewState": "draft",
+  "rights": "Composition by Scott Joplin (c. 1902), public domain. Notes taken from the Mutopia Project's typeset edition (Chris Sawer, public domain), which reproduces the original 1902 edition.",
+  "intent": {
+    "melody": "right",
+    "touch": "mixed"
+  },
+  "provenance": {
+    "melodySource": "Scott Joplin, The Entertainer, original edition (1902), as typeset by the Mutopia Project (Chris Sawer, public domain).",
+    "referenceEdition": "Mutopia Project typeset edition (Chris Sawer), a reproduction of the original 1902 edition",
+    "measureMap": "Repeats are played out in full, so the measures run on (152 in all) and do not match the printed edition's numbers.",
+    "arrangementChanges": [
+      "Notes, timing, key, time signature and tempo are read from the Mutopia edition's MIDI file; the converter checks every note against it.",
+      "Accidentals are spelled by the key signature, so a few may be spelled differently from the printed edition (C sharp for D flat, for example).",
+      "Repeat signs are written out in full. Phrasing, dynamics, articulation, ornaments and pedal marks are not included."
+    ],
+    "checks": {
+      "pitches": "pending",
+      "rhythm": "pending",
+      "bass": "pending",
+      "accidentals": "pending",
+      "repeats": "pending",
+      "ties": "pending",
+      "phrases": "pending",
+      "physicalSpans": "pending"
+    },
+    "signedOffBy": null,
+    "signedOffOn": null
+  },
+  "scoreFile": "the-entertainer.musicxml"
+}

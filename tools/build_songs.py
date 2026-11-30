@@ -265,6 +265,57 @@ PROVENANCE = {
     }
 }
 
+# Songs converted from a published public-domain score's MIDI file (see tools/sources/mutopia/SOURCES.md). The MusicXML
+# is written to Content/scores and the song's own JSON points at it. Unlike the songs above, there is no compact notation.
+import midi_to_musicxml
+
+SCORES_OUT = os.path.join(OUT, "..", "scores")
+CONVERTED = [
+    dict(id="the-entertainer", midi="the-entertainer.mid", title="The Entertainer", composer="Scott Joplin", level=5,
+         about="Joplin's best-known rag: a steady left hand of bass notes and chords under a syncopated right hand that "
+               "lands between the beats. Take it slowly, with the left hand steady, and let the right hand's off-beat "
+               "notes ride above it.",
+         skills=["p.handIndependence", "m.rhythm", "p.legato"],
+         intent=dict(melody="right", touch="mixed"),
+         rights="Composition by Scott Joplin (c. 1902), public domain. Notes taken from the Mutopia Project's typeset edition "
+                "(Chris Sawer, public domain), which reproduces the original 1902 edition.",
+         source="Scott Joplin, The Entertainer, original edition (1902), as typeset by the Mutopia Project (Chris Sawer, public domain).",
+         edition="Mutopia Project typeset edition (Chris Sawer), a reproduction of the original 1902 edition",
+         measure_map="Repeats are played out in full, so the measures run on (152 in all) and do not match the printed edition's numbers.",
+         changes=["Notes, timing, key, time signature and tempo are read from the Mutopia edition's MIDI file; the converter checks every note against it.",
+                  "Accidentals are spelled by the key signature, so a few may be spelled differently from the printed edition (C sharp for D flat, for example).",
+                  "Repeat signs are written out in full. Phrasing, dynamics, articulation, ornaments and pedal marks are not included."]),
+    dict(id="clair-de-lune", midi="clair-de-lune.mid", title="Clair de Lune", composer="Claude Debussy", level=6,
+         about="The third movement of Debussy's Suite bergamasque: a slow, quiet piece in nine-eight time, with a melody "
+               "floating over broken chords. The hardest parts are the changing rhythms between the hands and keeping the "
+               "sound soft and even.",
+         skills=["p.handIndependence", "p.pedal", "p.dynamics", "m.compoundMeter"],
+         intent=dict(melody="right", touch="legato", dynamics="shaped"),
+         rights="Composition by Claude Debussy (1905, he died in 1918), public domain. Notes taken from the Mutopia Project's "
+                "typeset edition (Keith OHara, public domain), which reproduces E. Fromont (1905).",
+         source="Claude Debussy, Suite bergamasque, Clair de Lune (L. 75), E. Fromont (1905), as typeset by the Mutopia Project (Keith OHara, public domain).",
+         edition="Mutopia Project typeset edition (Keith OHara) of E. Fromont (1905), plate E. 1404 F.",
+         measure_map="The measures follow the printed edition's order, with no repeats.",
+         changes=["Notes, timing, key, time signature and tempo are read from the Mutopia edition's MIDI file; the converter checks every note against it.",
+                  "Accidentals are spelled by the key signature, so a few may be spelled differently from the printed edition.",
+                  "Phrasing, dynamics, articulation and pedal marks are not included. The piece is meant to be played with the pedal and shaped dynamics: these are for a teacher to add."]),
+]
+os.makedirs(SCORES_OUT, exist_ok=True)
+for f in os.listdir(SCORES_OUT):
+    if f.endswith(".musicxml"): os.remove(os.path.join(SCORES_OUT, f))
+for spec in CONVERTED:
+    xml_path = os.path.join(SCORES_OUT, spec["id"] + ".musicxml")
+    text, staves, measures = midi_to_musicxml.convert(
+        os.path.join(os.path.dirname(__file__), "sources", "mutopia", spec["midi"]), spec["title"], spec["composer"])
+    midi_to_musicxml.check(text, staves)
+    with open(xml_path, "w", encoding="utf-8") as f: f.write(text)
+    checks = {k: "pending" for k in ["pitches", "rhythm", "bass", "accidentals", "repeats", "ties", "phrases", "physicalSpans"]}
+    SONGS.append(dict(id=spec["id"], level=spec["level"], about=spec["about"], skillIds=spec["skills"], reviewState="draft",
+                      rights=spec["rights"], intent=spec["intent"],
+                      provenance=dict(melodySource=spec["source"], referenceEdition=spec["edition"], measureMap=spec["measure_map"],
+                                      arrangementChanges=spec["changes"], checks=checks, signedOffBy=None, signedOffOn=None),
+                      scoreFile=spec["id"] + ".musicxml"))
+
 # Suggested fingering for single notes, drafted by draft_fingerings.py for a teacher to check. Overrides replace the
 # draft for one note: {song id: {hand key: {note index among the single-note attacks: finger}}}. None yet.
 FINGER_OVERRIDES = {}
@@ -272,7 +323,7 @@ FINGER_OVERRIDES = {}
 import draft_fingerings
 for s in SONGS:
     for key in ("rh", "rh2", "lh", "lh2"):
-        if key in s["source"]:
+        if "source" in s and key in s["source"]:
             direction = 1 if key.startswith("rh") else -1
             s["source"][key] = draft_fingerings.draft(s["source"][key], direction)
 
@@ -281,10 +332,10 @@ for f in os.listdir(OUT):
     if f.endswith(".json"): os.remove(os.path.join(OUT, f))
 for s in SONGS:
     # Keep "source" last, after the review fields.
-    source = s.pop("source")
+    source = s.pop("source", None)
     if s["id"] in INTENT: s["intent"] = INTENT[s["id"]]
     if s["id"] in PROVENANCE: s["provenance"] = PROVENANCE[s["id"]]
-    s["source"] = source
+    if source is not None: s["source"] = source
     with open(os.path.join(OUT, s["id"] + ".json"), "w") as f:
         json.dump(s, f, indent=2, ensure_ascii=False); f.write("\n")
 print(len(SONGS), "songs written")

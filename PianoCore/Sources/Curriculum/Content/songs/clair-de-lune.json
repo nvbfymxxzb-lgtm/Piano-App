@@ -1,0 +1,41 @@
+{
+  "id": "clair-de-lune",
+  "level": 6,
+  "about": "The third movement of Debussy's Suite bergamasque: a slow, quiet piece in nine-eight time, with a melody floating over broken chords. The hardest parts are the changing rhythms between the hands and keeping the sound soft and even.",
+  "skillIds": [
+    "p.handIndependence",
+    "p.pedal",
+    "p.dynamics",
+    "m.compoundMeter"
+  ],
+  "reviewState": "draft",
+  "rights": "Composition by Claude Debussy (1905, he died in 1918), public domain. Notes taken from the Mutopia Project's typeset edition (Keith OHara, public domain), which reproduces E. Fromont (1905).",
+  "intent": {
+    "melody": "right",
+    "touch": "legato",
+    "dynamics": "shaped"
+  },
+  "provenance": {
+    "melodySource": "Claude Debussy, Suite bergamasque, Clair de Lune (L. 75), E. Fromont (1905), as typeset by the Mutopia Project (Keith OHara, public domain).",
+    "referenceEdition": "Mutopia Project typeset edition (Keith OHara) of E. Fromont (1905), plate E. 1404 F.",
+    "measureMap": "The measures follow the printed edition's order, with no repeats.",
+    "arrangementChanges": [
+      "Notes, timing, key, time signature and tempo are read from the Mutopia edition's MIDI file; the converter checks every note against it.",
+      "Accidentals are spelled by the key signature, so a few may be spelled differently from the printed edition.",
+      "Phrasing, dynamics, articulation and pedal marks are not included. The piece is meant to be played with the pedal and shaped dynamics: these are for a teacher to add."
+    ],
+    "checks": {
+      "pitches": "pending",
+      "rhythm": "pending",
+      "bass": "pending",
+      "accidentals": "pending",
+      "repeats": "pending",
+      "ties": "pending",
+      "phrases": "pending",
+      "physicalSpans": "pending"
+    },
+    "signedOffBy": null,
+    "signedOffOn": null
+  },
+  "scoreFile": "clair-de-lune.musicxml"
+}

@@ -615,8 +615,9 @@ final class HandGuideTests: XCTestCase {
             let timeline = song.score.timeline(passage: song.score.wholePassage)
             let singles = timeline.attacks.filter { $0.finger != nil }
             XCTAssertTrue(singles.allSatisfy { (1...5).contains($0.finger!) }, song.id)
-            // Melodic songs have suggested fingers on their single notes.
-            if song.id != "prelude-in-c" { XCTAssertFalse(singles.isEmpty, song.id) }
+            // Melodic songs written in compact notation have suggested fingers on their single notes. Pieces converted from a
+            // published score carry no fingering yet.
+            if song.id != "prelude-in-c" && song.provenance?.referenceEdition == nil { XCTAssertFalse(singles.isEmpty, song.id) }
         }
     }
 
@@ -628,5 +629,89 @@ final class HandGuideTests: XCTestCase {
         XCTAssertEqual(off.handGuide, .off)
         let unknown = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"handGuide":"full"}"#.utf8))
         XCTAssertEqual(unknown.handGuide, .light, "an unknown value falls back rather than failing")
+    }
+}
+
+/// Songs converted from a published public-domain score (tools/midi_to_musicxml.py). The reference values are computed
+/// from the published MIDI file itself, independently of the converter's own check.
+final class ConvertedScoreSongsTests: XCTestCase {
+    let pack = ContentPack.loadBundled()
+
+    /// (notes, sum of MIDI pitches, sum of start times in 96ths of a whole note), from the Mutopia MIDI files.
+    let reference: [String: (count: Int, pitchSum: Int, startSum: Int, measures: Int)] = [
+        "the-entertainer": (2621, 170_134, 9_198_540, 152),
+        "clair-de-lune": (1468, 97_228, 5_520_122, 72),
+    ]
+
+    func testTheAppPlaysTheSameNotesAsThePublishedMIDI() throws {
+        for (id, want) in reference {
+            let song = try XCTUnwrap(pack.songs.first { $0.id == id }, id)
+            XCTAssertEqual(song.score.measures.count, want.measures, id)
+            let attacks = song.score.timeline(passage: song.score.wholePassage).attacks
+            XCTAssertEqual(attacks.count, want.count, "\(id): notes the learner has to play")
+            XCTAssertEqual(attacks.reduce(0) { $0 + $1.midi }, want.pitchSum, "\(id): pitches")
+            let starts = attacks.reduce(0) { $0 + Int(($1.position * Rational(96)).rounded) }
+            XCTAssertEqual(starts, want.startSum, "\(id): when each note starts")
+            // Only a chord wider than a tenth is left ungraded.
+            XCTAssertLessThanOrEqual(song.score.unscoredMeasures.count, id == "clair-de-lune" ? 1 : 0, "\(id): measures not graded")
+        }
+    }
+
+    func testTheSongsKeepTheirRecordAndDisplayTheFile() throws {
+        for id in reference.keys {
+            let song = try XCTUnwrap(pack.songs.first { $0.id == id }, id)
+            XCTAssertEqual(song.origin, .bundled)
+            XCTAssertTrue(song.displayXML.contains("<work-title>"), "the notation shown is the converted file")
+            XCTAssertEqual(song.displayXMLWithChords, song.displayXML, "a converted file is never rewritten for chord names")
+            XCTAssertEqual(song.reviewState, .draft)
+        }
+    }
+
+    func testASongWithNeitherNotationNorFileIsAContentProblem() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("pack-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        try FileManager.default.createDirectory(at: root.appendingPathComponent("songs"), withIntermediateDirectories: true)
+        let json = #"{"id":"x","level":1,"about":"","skillIds":[],"reviewState":"draft","rights":""}"#
+        try json.write(to: root.appendingPathComponent("songs/x.json"), atomically: true, encoding: .utf8)
+        let loaded = ContentPack.load(from: root)
+        XCTAssertTrue(loaded.songs.isEmpty)
+        XCTAssertTrue(loaded.problems.contains { $0.message.contains("neither notation nor a score file") }, "\(loaded.problems)")
+    }
+}
+
+/// A chord no hand can play at once is shown but not graded, instead of making the measure impossible.
+final class WideChordTests: XCTestCase {
+    /// One part with two staves. `right` and `left` are (step, octave) pairs sounding together in measure 1.
+    func import_(right: [(String, Int)], left: [(String, Int)]) throws -> Score {
+        func note(_ p: (String, Int), staff: Int, chord: Bool) -> String {
+            "<note>\(chord ? "<chord/>" : "")<pitch><step>\(p.0)</step><octave>\(p.1)</octave></pitch><duration>4</duration><voice>\(staff == 1 ? 1 : 5)</voice><type>whole</type><staff>\(staff)</staff></note>"
+        }
+        let top = right.enumerated().map { note($1, staff: 1, chord: $0 > 0) }.joined()
+        let bottom = left.enumerated().map { note($1, staff: 2, chord: $0 > 0) }.joined()
+        let xml = """
+        <score-partwise><part-list><score-part id="P1"><part-name>P</part-name></score-part></part-list><part id="P1">
+        <measure number="1"><attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time><staves>2</staves></attributes>
+        \(top)<backup><duration>4</duration></backup>\(bottom)</measure></part></score-partwise>
+        """
+        return try ScoreImporter.importXML(Data(xml.utf8)).score
+    }
+
+    func testAChordWiderThanATenthIsNotGraded() throws {
+        // C3 to F4 is 17 semitones in one hand: wider than a tenth.
+        let wide = try import_(right: [("C", 5)], left: [("C", 3), ("F", 4)])
+        XCTAssertEqual(wide.unscoredMeasures, [0])
+        XCTAssertTrue(wide.warnings.contains { $0.code == "wideChord" })
+    }
+
+    func testATenthIsStillGraded() throws {
+        // C3 to E4 is 16 semitones: a tenth, within reach of a large hand.
+        let tenth = try import_(right: [("C", 5)], left: [("C", 3), ("E", 4)])
+        XCTAssertTrue(tenth.unscoredMeasures.isEmpty)
+        XCTAssertFalse(tenth.warnings.contains { $0.code == "wideChord" })
+    }
+
+    func testNotesInDifferentHandsMayBeFarApart() throws {
+        let hands = try import_(right: [("C", 6)], left: [("C", 2)])
+        XCTAssertTrue(hands.unscoredMeasures.isEmpty)
     }
 }
