@@ -1,6 +1,7 @@
 import SwiftUI
 import UIKit
 import WebKit
+import PianoCore
 
 /// Controls the sheet-music display. The score is drawn by a web page bundled inside the app (no network is used).
 final class NotationController: NSObject, ObservableObject, WKNavigationDelegate, WKScriptMessageHandler {
