@@ -2,7 +2,7 @@
 
 An iPad app that teaches piano step by step on your own Roland FRP-1, over Bluetooth MIDI or a USB cable.
 
-- **Songs**: 13 pieces ranked from easiest to hardest (levels 1–6): 11 starter arrangements written for this app, and two famous public-domain pieces converted from a published score, Joplin's *The Entertainer* and Debussy's *Clair de Lune*. Each piece is broken into steps: listen, each phrase hand by hand, hands together, slowly in time, joined phrases, the hardest bars, then the whole piece. You can also import your own MusicXML (`.musicxml`, `.mxl`) files.
+- **Songs**: 18 pieces ranked from easiest to hardest (levels 1–6): 11 starter arrangements written for this app, and seven well-known public-domain pieces converted from published scores: Tchaikovsky's *Morning Prayer*, *Old French Song* and *March of the Wooden Soldiers*, Schumann's *Träumerei*, Joplin's *The Entertainer*, Mozart's *Rondo alla Turca* (Turkish March) and Debussy's *Clair de Lune*. Each piece is broken into steps: listen, each phrase hand by hand, hands together, slowly in time, joined phrases, the hardest bars, then the whole piece. You can also import your own MusicXML (`.musicxml`, `.mxl`) files.
 - **Theory**, in two tracks:
   - *Piano technique & theory*: 6 units, 20 lessons: reading and rhythm basics (landmark notes, steps and skips, the two staves, rhythm on its own), setup, scales and fingering, chords, inversions and arpeggios, touch, balance, pedal, practising, and playing from chord symbols.
   - *Music theory*: 4 units, 12 lessons (rhythm and meter, intervals, keys, chords and progressions in major and minor).
@@ -49,19 +49,20 @@ You need your Mac with Xcode, your iPad Pro and the piano. Clone this repository
 |---|---|
 | Core logic, all bundled songs and lessons | **239 automated tests pass** on Linux (Swift 6.0); the cloud build runs them again on macOS. Every bundled song passes when played perfectly and reads back from its notation file unchanged. Every lesson question has a valid answer. Scale, chord and interval spellings in all keys match hand-made tables. Tests that pin the review fixes are in `Tests/PianoCoreTests/ReviewBatch*.swift`. |
 | iPad app | **Compiles** for the iPad simulator in the cloud build, and launches. A simulated piano plays seven scripted runs through the same path real MIDI uses. After each run, the build checks what the app saved: result, error-free or not, counts, review box and recordings. It also takes screenshots of every main screen, including large text and portrait/landscape, for inspection by eye. |
-| Sheet-music drawing and note highlighting | Every note the app grades is found in the drawn score, for all 13 songs (browser test, including the two long converted scores). |
+| Sheet-music drawing and note highlighting | Every note the app grades is found in the drawn score, for all 18 songs (browser test, including the long converted scores). |
 | Your Roland FRP-1 and iPad | **Not tested.** The simulator has no Bluetooth or MIDI. Nothing about pairing, latency, the pedal, MIDI echo, choosing between several inputs, or the timing correction has been tried on the real piano. Follow `docs/PIANO-SESSION.md`. |
 | Lesson content, song arrangements and musical intent | Drafts. **No piano teacher has reviewed them.** Three level-1 pieces carry a checking record, with every check still pending. No song shows a "checked" badge, because none has a musician's sign-off. Melody hand, touch and pedal tasks are the author's draft judgements. Technique advice is informational until checked on the piano and by a teacher. |
 
 ## Converted published scores
 
-*The Entertainer* and *Clair de Lune* are not written out by hand like the starter songs. They are converted from the Mutopia Project's public-domain editions (see `tools/sources/mutopia/SOURCES.md`) by `tools/midi_to_musicxml.py`, which checks every note against the published MIDI file. The converted files are in `PianoCore/Sources/Curriculum/Content/scores/`.
+The seven pieces listed above are not written out by hand like the starter songs. They are converted from the Mutopia Project's public-domain editions (see `tools/sources/mutopia/SOURCES.md`) by `tools/midi_to_musicxml.py`, which checks every note against the published MIDI file. The converted files are in `PianoCore/Sources/Curriculum/Content/scores/`.
 
 - **Kept:** every note's pitch, start and length, plus the key, time signature and tempo.
 - **Rebuilt:** barlines, rests, ties, voices and note spelling (from the key signature, so a few accidentals may be spelled differently from the printed edition).
 - **Not kept:** phrasing, dynamics, articulation, ornaments and pedal marks. *The Entertainer* has its repeats written out in full, so its measure numbers don't match the printed edition.
+- **Grace notes are left out** (the Turkish March has many), because the app does not grade ornamented measures.
 - **Chords wider than a tenth** (one measure of *Clair de Lune*) are shown but not graded, since no hand can play them at once.
-- **No suggested fingering yet** for these two, so the hand guide shows no finger numbers on them.
+- **No suggested fingering yet** for these pieces, so the hand guide shows no finger numbers on them.
 - **Not teacher-checked.** Their records list every check as pending.
 
 ## Definitions used in grading and progress

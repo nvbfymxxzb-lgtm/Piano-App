@@ -1,0 +1,40 @@
+{
+  "id": "rondo-alla-turca",
+  "level": 6,
+  "about": "Mozart's Turkish March, the last movement of his Piano Sonata No. 11 (K. 331): a lively march in A minor and A major with running sixteenth notes. Learn it in small pieces, slowly, and let the left hand's marching chords stay steady.",
+  "skillIds": [
+    "p.handIndependence",
+    "m.rhythm",
+    "m.minorKeys"
+  ],
+  "reviewState": "draft",
+  "rights": "Composition by Wolfgang Amadeus Mozart (1783, he died in 1791), public domain. Notes taken from the Mutopia Project's typeset edition (Rune Zedeler and Chris Sawer, public domain), which comes from an IMSLP source.",
+  "intent": {
+    "melody": "right",
+    "touch": "mixed"
+  },
+  "provenance": {
+    "melodySource": "Mozart, Piano Sonata No. 11 in A (K. 331), third movement, Rondo alla Turca, from an IMSLP source, as typeset by the Mutopia Project (Rune Zedeler and Chris Sawer, public domain).",
+    "referenceEdition": "Mutopia Project typeset edition (Rune Zedeler and Chris Sawer), from an IMSLP source",
+    "measureMap": "Repeats are played out in full, so the measures run on (128 in all) and may not match the printed edition's numbers.",
+    "arrangementChanges": [
+      "Notes, timing, key and time signature are read from the Mutopia edition's MIDI file; the converter checks every note against it.",
+      "The grace notes (the small ornamental notes before many main notes) are left out. The app does not grade measures with grace notes, and the main notes keep their printed lengths.",
+      "The MIDI file carries only a default tempo, so the tempo is set to 100 beats a minute, a moderate Allegretto for learning.",
+      "Accidentals are spelled by the key signature. Phrasing, dynamics, articulation and pedal marks are not included."
+    ],
+    "checks": {
+      "pitches": "pending",
+      "rhythm": "pending",
+      "bass": "pending",
+      "accidentals": "pending",
+      "repeats": "pending",
+      "ties": "pending",
+      "phrases": "pending",
+      "physicalSpans": "pending"
+    },
+    "signedOffBy": null,
+    "signedOffOn": null
+  },
+  "scoreFile": "rondo-alla-turca.musicxml"
+}

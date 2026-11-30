@@ -1,0 +1,40 @@
+{
+  "id": "morning-prayer",
+  "level": 3,
+  "about": "The first piece of Tchaikovsky's Album for the Young (Op. 39): a quiet, slow hymn-like piece in three-four time. Chords move in both hands, so listen for the tune on top and keep the lower notes softer.",
+  "skillIds": [
+    "p.legato",
+    "p.dynamics",
+    "p.blockChords"
+  ],
+  "reviewState": "draft",
+  "rights": "Composition by Pyotr Ilyich Tchaikovsky (1878, he died in 1893), public domain. Notes taken from the Mutopia Project's typeset edition (Rem Zolotykh, public domain), which reproduces Schirmer (1904).",
+  "intent": {
+    "melody": "right",
+    "touch": "legato",
+    "dynamics": "shaped"
+  },
+  "provenance": {
+    "melodySource": "Tchaikovsky, Morning Prayer, Album for the Young Op. 39 No. 1, Schirmer (1904), as typeset by the Mutopia Project (Rem Zolotykh, public domain).",
+    "referenceEdition": "Mutopia Project typeset edition (Rem Zolotykh) of Schirmer (1904)",
+    "measureMap": "The measures follow the converted file. Repeats, if any, are played out in full.",
+    "arrangementChanges": [
+      "Notes, timing, key, time signature and tempo are read from the Mutopia edition's MIDI file; the converter checks every note against it.",
+      "Accidentals are spelled by the key signature, so a few may be spelled differently from the printed edition.",
+      "Phrasing, dynamics, articulation and pedal marks are not included."
+    ],
+    "checks": {
+      "pitches": "pending",
+      "rhythm": "pending",
+      "bass": "pending",
+      "accidentals": "pending",
+      "repeats": "pending",
+      "ties": "pending",
+      "phrases": "pending",
+      "physicalSpans": "pending"
+    },
+    "signedOffBy": null,
+    "signedOffOn": null
+  },
+  "scoreFile": "morning-prayer.musicxml"
+}

@@ -11,6 +11,12 @@ every note's pitch and timing is the printed one. What a MIDI file does not carr
 The converter checks itself: it reads its own MusicXML back and compares every note (start, length, pitch) with the
 MIDI notes, and stops with an error if anything differs.
 
+Two more things the MIDI file does differently from the printed score, handled here:
+- Grace notes are played as very short notes that take their time from the note before them. They are left out, and the
+  note before gets its printed length back. (The importer leaves measures with grace notes ungraded, so they are not kept.)
+- Some files carry a tempo change every few beats to imitate expression (a slowing at the end, for example). A file with
+  more than a few tempo events gets one tempo: the one that lasts longest.
+
 Usage: midi_to_musicxml.py in.mid out.musicxml "Title" "Composer" [--upper TRACK --lower TRACK]
 """
 import struct
@@ -91,6 +97,39 @@ def track_notes(events):
     return sorted(out)
 
 
+GRACE_MAX_TICKS = 40   # a note shorter than this is a grace note
+
+
+def drop_graces(notes, grid):
+    """Removes grace notes from one track's notes and restores the length of the notes they took time from.
+
+    notes: [(start tick, end tick, pitch)]. Returns (notes without graces, number of grace notes removed)."""
+    notes = sorted(notes)
+    short = [i for i, (s, e, _) in enumerate(notes) if e - s < GRACE_MAX_TICKS]
+    if not short:
+        return notes, 0
+    clusters, current = [], [short[0]]
+    for i in short[1:]:
+        if notes[i][0] - notes[current[-1]][1] <= 3:
+            current.append(i)
+        else:
+            clusters.append(current)
+            current = [i]
+    clusters.append(current)
+    keep = [True] * len(notes)
+    fixed = list(notes)
+    for cluster in clusters:
+        t0 = min(notes[i][0] for i in cluster)
+        t1 = max(notes[i][1] for i in cluster)
+        snap = ((t1 + grid // 2) // grid) * grid      # the beat the grace notes lead to
+        for i in cluster:
+            keep[i] = False
+        for j, (s, e, p) in enumerate(notes):
+            if keep[j] and abs(e - t0) <= 2 and s < t0:
+                fixed[j] = (s, snap, p)
+    return [n for n, k in zip(fixed, keep) if k], sum(1 for k in keep if not k)
+
+
 # ---------------------------------------------------------------- rhythm
 
 PLAIN = [(96, "whole", 0), (72, "half", 1), (48, "half", 0), (36, "quarter", 1), (24, "quarter", 0), (18, "eighth", 1),
@@ -141,7 +180,9 @@ class Piece:
         self.on, self.off, self.pitch, self.tie_in, self.tie_out = on, off, pitch, tie_in, tie_out
 
 
-def convert(midi_path, title, composer, upper=1, lower=2):
+def convert(midi_path, title, composer, upper=1, lower=2, pickup=None, tempo=None):
+    """pickup: length in units of a short first measure (a quarter note is 24), when the piece starts with a pickup.
+    tempo: quarter notes per minute, for a piece whose MIDI file only carries a default tempo."""
     ppq, tracks = read_midi(midi_path)
     grid = ppq // UNITS_PER_QUARTER
     if ppq % UNITS_PER_QUARTER:
@@ -151,8 +192,17 @@ def convert(midi_path, title, composer, upper=1, lower=2):
         return (tick + grid // 2) // grid
 
     # time signatures, tempo, key
-    timesigs = sorted((q(t), d[0], 2 ** d[1]) for t, k, typ, d, _ in tracks[0] if k == "meta" and typ == 0x58)
-    tempos = sorted((q(t), round(60e6 / int.from_bytes(d, "big"))) for t, k, typ, d, _ in tracks[0] if k == "meta" and typ == 0x51)
+    metas = [e for track in tracks for e in track if e[1] == "meta"]
+    timesigs = sorted({(q(t), d[0], 2 ** d[1]) for t, k, typ, d, _ in metas if typ == 0x58})
+    tempo_events = sorted({(t, int.from_bytes(d, "big")) for t, k, typ, d, _ in metas if typ == 0x51})
+    tempos = [(q(t), round(60e6 / us)) for t, us in tempo_events]
+    if len(tempos) > 3:
+        # One tempo for a file that imitates expression with many small changes: the one that lasts longest.
+        end_tick = max(e[0] for track in tracks for e in track)
+        spans = {}
+        for (t, us), nxt in zip(tempo_events, tempo_events[1:] + [(end_tick, 0)]):
+            spans[round(60e6 / us)] = spans.get(round(60e6 / us), 0) + (nxt[0] - t)
+        tempos = [(0, max(spans, key=spans.get))]
     keys = sorted((q(t), struct.unpack("b", d[:1])[0], d[1]) for t, k, typ, d, _ in tracks[upper] if k == "meta" and typ == 0x59)
     if not timesigs:
         timesigs = [(0, 4, 4)]
@@ -160,15 +210,25 @@ def convert(midi_path, title, composer, upper=1, lower=2):
     def measure_units(num, den):
         return num * UNITS_PER_QUARTER * 4 // den
 
-    staves = {1: [(q(s), max(q(e), q(s) + 1), p) for s, e, p in track_notes(tracks[upper])],
-              2: [(q(s), max(q(e), q(s) + 1), p) for s, e, p in track_notes(tracks[lower])]}
+    cleaned = {}
+    graces = 0
+    for staff, index in ((1, upper), (2, lower)):
+        cleaned[staff], count = drop_graces(track_notes(tracks[index]), grid)
+        graces += count
+    staves = {staff: [(q(s), max(q(e), q(s) + 1), p) for s, e, p in notes] for staff, notes in cleaned.items()}
+    convert.graces_dropped = graces
     total = max(e for notes in staves.values() for _, e, _ in notes)
 
     # measure table: (start unit, length, num, den)
+    if tempo:
+        tempos = [(0, tempo)]
     measures = []
     pos = 0
     ts_index = 0
     num, den = timesigs[0][1], timesigs[0][2]
+    if pickup:
+        measures.append((0, pickup, num, den))
+        pos = pickup
     while pos < total:
         while ts_index + 1 < len(timesigs) and timesigs[ts_index + 1][0] <= pos:
             ts_index += 1
@@ -203,7 +263,8 @@ def convert(midi_path, title, composer, upper=1, lower=2):
     last_ts = None
     last_tempo = None
     for mi, (start, length, num, den) in enumerate(measures):
-        out.append(f'<measure number="{mi + 1}">')
+        label = mi if pickup else mi + 1
+        out.append(f'<measure number="{label}"{" implicit=\"yes\"" if pickup and mi == 0 else ""}>')
         attrs = []
         if mi == 0:
             attrs.append(f"<divisions>{UNITS_PER_QUARTER}</divisions>")
@@ -319,14 +380,15 @@ def note_xml(pitch_fifths, units, ntype, dots, triplet, voice, staff, chord, tie
 
 
 def read_back(xml_text):
-    """Reads the MusicXML this module writes and returns {(staff, start, end, pitch)} with ties merged."""
-    import re
+    """Reads the MusicXML this module writes and returns [(staff, start, end, pitch)] with ties joined.
+
+    Ties are joined by time, as the app's importer does: a piece that is tied from the one before starts exactly where that
+    one ends, for the same pitch in the same staff (file order does not matter, since voices are written one after another)."""
     import xml.etree.ElementTree as ET
     root = ET.fromstring(xml_text)
-    result = []
+    pieces = []
     base = 0
     steps = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
-    open_ties = {}
     for measure in root.iter("measure"):
         cursor, maxc, last_on = 0, 0, 0
         for el in measure:
@@ -343,24 +405,28 @@ def read_back(xml_text):
                     cursor += dur
                 if el.find("rest") is None:
                     p = el.find("pitch")
-                    midi = (int(p.find("octave").text) + 1) * 12 + steps[p.find("step").text] + int(p.find("alter").text if p.find("alter") is not None else 0)
-                    staff = int(el.find("staff").text)
-                    key = (staff, midi)
-                    tie_stop = any(t.get("type") == "stop" for t in el.findall("tie"))
-                    tie_start = any(t.get("type") == "start" for t in el.findall("tie"))
-                    start = base + on
-                    if tie_stop and key in open_ties:
-                        s0 = open_ties.pop(key)
-                    else:
-                        s0 = start
-                    if tie_start:
-                        open_ties[key] = s0
-                    else:
-                        result.append((staff, s0, base + on + dur, midi))
+                    alter = int(p.find("alter").text) if p.find("alter") is not None else 0
+                    midi = (int(p.find("octave").text) + 1) * 12 + steps[p.find("step").text] + alter
+                    tie_in = any(t.get("type") == "stop" for t in el.findall("tie"))
+                    tie_out = any(t.get("type") == "start" for t in el.findall("tie"))
+                    pieces.append((int(el.find("staff").text), midi, base + on, base + on + dur, tie_in, tie_out))
             maxc = max(maxc, cursor)
-        base += maxc if maxc else 0
-    if open_ties:
-        raise ValueError(f"unfinished ties: {open_ties}")
+        base += maxc
+    result, open_chains = [], {}
+    for staff, midi, start, end, tie_in, tie_out in sorted(pieces):
+        key = (staff, midi)
+        chain = open_chains.pop(key, None) if tie_in else None
+        if tie_in and (chain is None or chain[1] != start):
+            raise ValueError(f"a tie into {key} at {start} has nothing before it")
+        s0 = chain[0] if chain else start
+        if tie_out:
+            if key in open_chains:
+                raise ValueError(f"two ties open on {key} at {start}")
+            open_chains[key] = (s0, end)
+        else:
+            result.append((staff, s0, end, midi))
+    if open_chains:
+        raise ValueError(f"unfinished ties: {open_chains}")
     return sorted(result)
 
 

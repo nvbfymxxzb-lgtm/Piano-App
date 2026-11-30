@@ -35,7 +35,7 @@ Items the owner has asked for, with the decisions made so far. Nothing here is b
 
 ## 1. Recognizable music across genres (rock, metal, jazz, pop)
 
-**Status:** two pieces added (The Entertainer, Clair de Lune). In the Hall of the Mountain King is blocked. Turkish March and the other Joplin rags are not started.
+**Status:** seven pieces added (Tchaikovsky's Morning Prayer, Old French Song and March of the Wooden Soldiers; Schumann's Träumerei; Joplin's The Entertainer; Mozart's Rondo alla Turca; Debussy's Clair de Lune). In the Hall of the Mountain King is blocked.
 
 **What was asked:** songs people know, such as classic rock, metal, jazz and popular music, that attract people who like those styles.
 
@@ -52,7 +52,7 @@ Items the owner has asked for, with the decisions made so far. Nothing here is b
 
 **Blocked:** In the Hall of the Mountain King. Mutopia's MIDI file for it is rendered with LilyPond's `articulate` step, which shortens staccato notes and moves grace notes, so it doesn't match the printed rhythm. The notes have to come from the LilyPond source, which means either compiling it (the assistant's attempt to run LilyPond was blocked by the permission system, as the file is untrusted code) or writing a reader for it.
 
-**Next candidates on Mutopia (public domain):** Joplin's Pineapple Rag, Elite Syncopations, Something Doing, Wall Street Rag, Magnetic Rag, Eugenia, A Breeze from Alabama and The Strenuous Life; Grieg's Troldtog; Debussy's Arabesques. Turkish March is not on Mutopia and needs an IMSLP score.
+**Next candidates on Mutopia (public domain):** Joplin's Pineapple Rag, Elite Syncopations, Something Doing, Wall Street Rag, Magnetic Rag, Eugenia, A Breeze from Alabama and The Strenuous Life; Grieg's Troldtog; Debussy's Arabesques; Schumann's other Kinderszenen (Op. 15) and Tchaikovsky's other Album for the Young pieces. Skip Mozart's K. 545 (the Mutopia edition is Creative Commons Share-Alike, not public domain).
 
 **Before any piece ships:** confirm public-domain status in the owner's country, record the edition in the song's provenance, and get a teacher or printed-edition check.
 

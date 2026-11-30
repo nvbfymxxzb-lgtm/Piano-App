@@ -1,0 +1,39 @@
+{
+  "id": "march-of-the-wooden-soldiers",
+  "level": 4,
+  "about": "A brisk toy-soldier march in D major from Tchaikovsky's Album for the Young (Op. 39). Keep the beat steady and the short notes crisp; the left hand marches underneath while the right hand plays the tune.",
+  "skillIds": [
+    "p.handIndependence",
+    "m.rhythm",
+    "p.dynamics"
+  ],
+  "reviewState": "draft",
+  "rights": "Composition by Pyotr Ilyich Tchaikovsky (1878, he died in 1893), public domain. Notes taken from the Mutopia Project's typeset edition (maintainer listed as Anonymous, public domain), which reproduces Schirmer (1904).",
+  "intent": {
+    "melody": "right",
+    "touch": "mixed"
+  },
+  "provenance": {
+    "melodySource": "Tchaikovsky, March of the Wooden Soldiers, Album for the Young Op. 39 No. 5, Schirmer (1904), as typeset by the Mutopia Project (public domain).",
+    "referenceEdition": "Mutopia Project typeset edition of Schirmer (1904)",
+    "measureMap": "The measures follow the converted file. Repeats, if any, are played out in full.",
+    "arrangementChanges": [
+      "Notes, timing, key, time signature and tempo are read from the Mutopia edition's MIDI file; the converter checks every note against it.",
+      "Accidentals are spelled by the key signature, so a few may be spelled differently from the printed edition.",
+      "Phrasing, dynamics, articulation (including the short, detached notes of a march) and pedal marks are not included."
+    ],
+    "checks": {
+      "pitches": "pending",
+      "rhythm": "pending",
+      "bass": "pending",
+      "accidentals": "pending",
+      "repeats": "pending",
+      "ties": "pending",
+      "phrases": "pending",
+      "physicalSpans": "pending"
+    },
+    "signedOffBy": null,
+    "signedOffOn": null
+  },
+  "scoreFile": "march-of-the-wooden-soldiers.musicxml"
+}

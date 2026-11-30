@@ -271,7 +271,7 @@ import midi_to_musicxml
 
 SCORES_OUT = os.path.join(OUT, "..", "scores")
 CONVERTED = [
-    dict(id="the-entertainer", midi="the-entertainer.mid", title="The Entertainer", composer="Scott Joplin", level=5,
+    dict(id="the-entertainer", midi="the-entertainer.mid", title="The Entertainer", composer="Scott Joplin", level=6,
          about="Joplin's best-known rag: a steady left hand of bass notes and chords under a syncopated right hand that "
                "lands between the beats. Take it slowly, with the left hand steady, and let the right hand's off-beat "
                "notes ride above it.",
@@ -299,6 +299,75 @@ CONVERTED = [
          changes=["Notes, timing, key, time signature and tempo are read from the Mutopia edition's MIDI file; the converter checks every note against it.",
                   "Accidentals are spelled by the key signature, so a few may be spelled differently from the printed edition.",
                   "Phrasing, dynamics, articulation and pedal marks are not included. The piece is meant to be played with the pedal and shaped dynamics: these are for a teacher to add."]),
+    dict(id="morning-prayer", midi="morning-prayer.mid", title="Morning Prayer", composer="Pyotr Ilyich Tchaikovsky", level=3,
+         about="The first piece of Tchaikovsky's Album for the Young (Op. 39): a quiet, slow hymn-like piece in three-four time. "
+               "Chords move in both hands, so listen for the tune on top and keep the lower notes softer.",
+         skills=["p.legato", "p.dynamics", "p.blockChords"],
+         intent=dict(melody="right", touch="legato", dynamics="shaped"),
+         rights="Composition by Pyotr Ilyich Tchaikovsky (1878, he died in 1893), public domain. Notes taken from the Mutopia Project's "
+                "typeset edition (Rem Zolotykh, public domain), which reproduces Schirmer (1904).",
+         source="Tchaikovsky, Morning Prayer, Album for the Young Op. 39 No. 1, Schirmer (1904), as typeset by the Mutopia Project (Rem Zolotykh, public domain).",
+         edition="Mutopia Project typeset edition (Rem Zolotykh) of Schirmer (1904)",
+         measure_map="The measures follow the converted file. Repeats, if any, are played out in full.",
+         changes=["Notes, timing, key, time signature and tempo are read from the Mutopia edition's MIDI file; the converter checks every note against it.",
+                  "Accidentals are spelled by the key signature, so a few may be spelled differently from the printed edition.",
+                  "Phrasing, dynamics, articulation and pedal marks are not included."]),
+    dict(id="old-french-song", midi="old-french-song.mid", title="Old French Song", composer="Pyotr Ilyich Tchaikovsky", level=4, pickup=12,
+         about="A gentle tune in G minor from Tchaikovsky's Album for the Young (Op. 39), over a steady left hand. It starts with a "
+               "short pickup note before the first full measure. Let each phrase sing and breathe.",
+         skills=["p.legato", "m.minorKeys", "p.dynamics"],
+         intent=dict(melody="right", touch="legato", dynamics="shaped"),
+         rights="Composition by Pyotr Ilyich Tchaikovsky (1878, he died in 1893), public domain. Notes taken from the Mutopia Project's "
+                "typeset edition (David McNamara, public domain), which reproduces Schirmer (1904).",
+         source="Tchaikovsky, Old French Song, Album for the Young Op. 39 No. 16, Schirmer (1904), as typeset by the Mutopia Project (David McNamara, public domain).",
+         edition="Mutopia Project typeset edition (David McNamara) of Schirmer (1904)",
+         measure_map="The first measure is the one-note pickup (numbered 0); the rest follow the converted file.",
+         changes=["Notes, timing, key, time signature and tempo are read from the Mutopia edition's MIDI file; the converter checks every note against it.",
+                  "Accidentals are spelled by the key signature, so a few may be spelled differently from the printed edition.",
+                  "Phrasing, dynamics, articulation and pedal marks are not included."]),
+    dict(id="march-of-the-wooden-soldiers", midi="march-of-the-wooden-soldiers.mid", title="March of the Wooden Soldiers",
+         composer="Pyotr Ilyich Tchaikovsky", level=4,
+         about="A brisk toy-soldier march in D major from Tchaikovsky's Album for the Young (Op. 39). Keep the beat steady and the "
+               "short notes crisp; the left hand marches underneath while the right hand plays the tune.",
+         skills=["p.handIndependence", "m.rhythm", "p.dynamics"],
+         intent=dict(melody="right", touch="mixed"),
+         rights="Composition by Pyotr Ilyich Tchaikovsky (1878, he died in 1893), public domain. Notes taken from the Mutopia Project's "
+                "typeset edition (maintainer listed as Anonymous, public domain), which reproduces Schirmer (1904).",
+         source="Tchaikovsky, March of the Wooden Soldiers, Album for the Young Op. 39 No. 5, Schirmer (1904), as typeset by the Mutopia Project (public domain).",
+         edition="Mutopia Project typeset edition of Schirmer (1904)",
+         measure_map="The measures follow the converted file. Repeats, if any, are played out in full.",
+         changes=["Notes, timing, key, time signature and tempo are read from the Mutopia edition's MIDI file; the converter checks every note against it.",
+                  "Accidentals are spelled by the key signature, so a few may be spelled differently from the printed edition.",
+                  "Phrasing, dynamics, articulation (including the short, detached notes of a march) and pedal marks are not included."]),
+    dict(id="traumerei", midi="traumerei.mid", title="Träumerei", composer="Robert Schumann", level=5, pickup=24,
+         about="\"Dreaming\", from Schumann's Scenes from Childhood (Kinderszenen, Op. 15 No. 7): a slow, flowing melody in F major over "
+               "moving inner voices. It starts with a one-beat pickup. Shape each phrase with a gentle rise and fall.",
+         skills=["p.legato", "p.dynamics", "p.handIndependence"],
+         intent=dict(melody="right", touch="legato", dynamics="shaped"),
+         rights="Composition by Robert Schumann (1838, he died in 1856), public domain. Notes taken from the Mutopia Project's "
+                "typeset edition (Ying-Chun Liu, public domain), from the edition \"Leichte Stucke\" (1900).",
+         source="Schumann, Träumerei, Kinderszenen Op. 15 No. 7, from \"Leichte Stucke\" (1900), as typeset by the Mutopia Project (Ying-Chun Liu, public domain).",
+         edition="Mutopia Project typeset edition (Ying-Chun Liu) of \"Leichte Stucke\" (1900)",
+         measure_map="The first measure is the one-beat pickup (numbered 0); the rest follow the printed edition's order.",
+         changes=["Notes, timing, key and time signature are read from the Mutopia edition's MIDI file; the converter checks every note against it.",
+                  "The MIDI file imitates a free, expressive tempo with many small changes. The app uses one tempo, the one that lasts longest (56 beats a minute).",
+                  "Accidentals are spelled by the key signature, so a few may be spelled differently from the printed edition.",
+                  "Phrasing, dynamics, the fermatas and pedal marks are not included."]),
+    dict(id="rondo-alla-turca", midi="rondo-alla-turca.mid", title="Rondo alla Turca (Turkish March)", composer="Wolfgang Amadeus Mozart",
+         level=6, tempo=100,
+         about="Mozart's Turkish March, the last movement of his Piano Sonata No. 11 (K. 331): a lively march in A minor and A major "
+               "with running sixteenth notes. Learn it in small pieces, slowly, and let the left hand's marching chords stay steady.",
+         skills=["p.handIndependence", "m.rhythm", "m.minorKeys"],
+         intent=dict(melody="right", touch="mixed"),
+         rights="Composition by Wolfgang Amadeus Mozart (1783, he died in 1791), public domain. Notes taken from the Mutopia Project's "
+                "typeset edition (Rune Zedeler and Chris Sawer, public domain), which comes from an IMSLP source.",
+         source="Mozart, Piano Sonata No. 11 in A (K. 331), third movement, Rondo alla Turca, from an IMSLP source, as typeset by the Mutopia Project (Rune Zedeler and Chris Sawer, public domain).",
+         edition="Mutopia Project typeset edition (Rune Zedeler and Chris Sawer), from an IMSLP source",
+         measure_map="Repeats are played out in full, so the measures run on (128 in all) and may not match the printed edition's numbers.",
+         changes=["Notes, timing, key and time signature are read from the Mutopia edition's MIDI file; the converter checks every note against it.",
+                  "The grace notes (the small ornamental notes before many main notes) are left out. The app does not grade measures with grace notes, and the main notes keep their printed lengths.",
+                  "The MIDI file carries only a default tempo, so the tempo is set to 100 beats a minute, a moderate Allegretto for learning.",
+                  "Accidentals are spelled by the key signature. Phrasing, dynamics, articulation and pedal marks are not included."]),
 ]
 os.makedirs(SCORES_OUT, exist_ok=True)
 for f in os.listdir(SCORES_OUT):
@@ -306,7 +375,8 @@ for f in os.listdir(SCORES_OUT):
 for spec in CONVERTED:
     xml_path = os.path.join(SCORES_OUT, spec["id"] + ".musicxml")
     text, staves, measures = midi_to_musicxml.convert(
-        os.path.join(os.path.dirname(__file__), "sources", "mutopia", spec["midi"]), spec["title"], spec["composer"])
+        os.path.join(os.path.dirname(__file__), "sources", "mutopia", spec["midi"]), spec["title"], spec["composer"],
+        pickup=spec.get("pickup"), tempo=spec.get("tempo"))
     midi_to_musicxml.check(text, staves)
     with open(xml_path, "w", encoding="utf-8") as f: f.write(text)
     checks = {k: "pending" for k in ["pitches", "rhythm", "bass", "accidentals", "repeats", "ties", "phrases", "physicalSpans"]}

@@ -365,7 +365,8 @@ final class T13CheckedPiecesTests: XCTestCase {
     func testRecordedPiecesCarryTheirRecordAndNoneClaimsToBeChecked() {
         let recorded = pack.songs.filter { $0.provenance != nil }
         let original: Set<String> = ["ode-to-joy", "when-the-saints", "amazing-grace"]
-        let converted: Set<String> = ["the-entertainer", "clair-de-lune"]
+        let converted: Set<String> = ["the-entertainer", "clair-de-lune", "rondo-alla-turca", "traumerei", "march-of-the-wooden-soldiers",
+                                      "old-french-song", "morning-prayer"]
         XCTAssertEqual(Set(recorded.map { $0.id }), original.union(converted))
         for song in recorded {
             let p = song.provenance!
