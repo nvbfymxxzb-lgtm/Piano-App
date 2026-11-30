@@ -48,20 +48,64 @@ public struct SessionPlan: Hashable, Sendable {
         }
         if let goal {
             let p = progress.songs[goal.id] ?? SongProgress(songId: goal.id)
-            let focus = focusStep(goal, progress: p)
+            let resume = continuation(songs: [goal], progress: progress)
+            var focus = resume?.step ?? focusStep(goal, progress: p)
+            if resume?.kind == .check {
+                focus.title = "Warm up the passage"
+                focus.detail = "Play the passage once before the check."
+            }
             items.append(Item(kind: .focus, songId: goal.id, step: focus, minutes: share.focus + (items.isEmpty ? share.review : 0),
                               title: "Focus: \(goal.title)", detail: focus.detail, unassisted: false))
-            // The check plays the same passage once more without help, in time when the step allows.
-            var check = focus
-            check.id = focus.id + "#check"
-            check.title = "Check without help"
-            check.detail = "One run of the same passage, with no note names or hints. It does not need to be perfect."
+            let check = checkStep(focus)
             items.append(Item(kind: .check, songId: goal.id, step: check, minutes: share.check,
                               title: "Check: \(goal.title)", detail: check.detail, unassisted: true))
         }
         items.append(Item(kind: .reflect, songId: nil, step: nil, minutes: 0, title: "How did it go?",
                           detail: "One tap. It shapes the next suggestion; nothing else.", unassisted: false))
         return SessionPlan(length: length, goalSongId: goal?.id, items: items)
+    }
+
+    public static func continuation(songs: [SongEntry], progress: AppProgress) -> Item? {
+        for record in progress.sessions.reversed() {
+            guard let song = songs.first(where: { $0.id == record.goalSongId }),
+                  let passage = record.lastPassage,
+                  song.score.measures.indices.contains(passage.firstMeasure),
+                  song.score.measures.indices.contains(passage.lastMeasure),
+                  passage.firstMeasure <= passage.lastMeasure,
+                  (40...120).contains(passage.tempoPercent) else { continue }
+            let kind: Kind
+            let step: LearningStep
+            if record.shouldRetry {
+                kind = .focus
+                var repeatStep = passage
+                repeatStep.title = "Try the passage again"
+                if repeatStep.mode == .rhythm {
+                    repeatStep.tempoPercent = max(40, passage.tempoPercent - 10)
+                    repeatStep.detail = "Play the same passage at \(repeatStep.tempoPercent)% speed."
+                } else {
+                    repeatStep.detail = "Take as much time as you need for the same notes."
+                }
+                step = repeatStep
+            } else if record.checkPassed == true {
+                let completed = progress.songs[song.id]?.completedSteps ?? []
+                guard let next = song.steps.first(where: { $0.kind != .listen && !completed.contains($0.id) }) else { return nil }
+                kind = .focus
+                step = next
+            } else {
+                kind = .check
+                step = checkStep(passage)
+            }
+            return Item(kind: kind, songId: song.id, step: step, minutes: 0, title: song.title,
+                        detail: step.detail, unassisted: kind == .check)
+        }
+        return nil
+    }
+
+    private static func checkStep(_ focus: LearningStep) -> LearningStep {
+        LearningStep(id: "plan-check", kind: .trouble, title: "Check without help",
+                     detail: "Play the same passage with the Hand guide and note names hidden.",
+                     firstMeasure: focus.firstMeasure, lastMeasure: focus.lastMeasure, hand: focus.hand,
+                     mode: focus.mode, tempoPercent: focus.tempoPercent)
     }
 
     /// The focus loop: the trouble spot if one has shown up in two or more runs, else the next step not yet done.
@@ -122,14 +166,34 @@ public struct SessionRecord: Codable, Hashable, Sendable {
     public var done: [SessionPlan.Kind]
     public var reflection: SessionReflection?
     public var checkPassed: Bool?
+    public var lastPassage: LearningStep?
+    public var focusPassed: Bool?
 
-    public init(date: Date, minutes: Int, goalSongId: String?, done: [SessionPlan.Kind], reflection: SessionReflection?, checkPassed: Bool?) {
+    public init(date: Date, minutes: Int, goalSongId: String?, done: [SessionPlan.Kind], reflection: SessionReflection?, checkPassed: Bool?,
+                lastPassage: LearningStep? = nil, focusPassed: Bool? = nil) {
         self.date = date; self.minutes = minutes; self.goalSongId = goalSongId; self.done = done
         self.reflection = reflection; self.checkPassed = checkPassed
+        self.lastPassage = lastPassage; self.focusPassed = focusPassed
+    }
+
+    /// Freeze the passage that was actually played, including a faster speed the learner chose.
+    public static func passage(played spec: AttemptSpec) -> LearningStep {
+        LearningStep(id: "plan-passage", kind: .trouble, title: "Practice passage", detail: "Play this passage again.",
+                     firstMeasure: spec.firstMeasure, lastMeasure: spec.lastMeasure, hand: spec.hand,
+                     mode: spec.mode, tempoPercent: spec.tempoPercent)
     }
 
     /// One next action for the end of a session.
     public var nextAction: String {
+        if let lastPassage {
+            if shouldRetry {
+                if lastPassage.mode == .wait { return "Next time, try the same passage at your own pace." }
+                if lastPassage.tempoPercent > 40 { return "Next time, try the same passage at a slower speed." }
+                return "Next time, try the same passage again."
+            }
+            if checkPassed == true { return "Next time, try the next practice step." }
+            return "Next time, try the same passage with the Hand guide hidden."
+        }
         switch (reflection, checkPassed) {
         case (.hard, _), (_, .some(false)):
             return "Next time: the same focus again, a little slower. That is normal: most passages take several sessions."
@@ -140,6 +204,10 @@ public struct SessionRecord: Codable, Hashable, Sendable {
         default:
             return "Next time: pick up where you left off."
         }
+    }
+
+    fileprivate var shouldRetry: Bool {
+        reflection == .hard || (checkPassed ?? focusPassed) == false
     }
 }
 

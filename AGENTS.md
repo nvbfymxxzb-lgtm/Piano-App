@@ -7,11 +7,17 @@ Read this file and `docs/STATUS.md` first. Together they are enough to start; op
 1. **Pushing is allowed without asking** (the repository is public, so cloud builds cost nothing). `main` is the one complete version. Do larger work on a branch, run the core tests, and merge into `main` once the cloud build passes. Don't leave branches or pull requests lying around after they are merged.
 2. **Update `docs/STATUS.md` in place** when the state changes (replace the text, don't append a log). It is the one shared hand-off between agents.
 3. **Public domain or original music only.** Never write out a copyrighted song from memory. Record where each song comes from in its provenance.
-4. **No false claims.** Nothing has been tried on the real piano, and no teacher has checked anything. Say "automated", "draft" or "simulator" where that is the truth.
+4. **No false claims.** Record exactly what the owner tried on the real piano. Say "automated", "draft" or "simulator" for those checks. The arrangements and fingerings are still teacher-unchecked drafts.
 5. **Privacy.** Keep the owner's name and email out of commits, docs and web requests.
 6. **Don't rewrite history or change GitHub settings** without the owner asking.
 7. **Out of scope on purpose:** microphone listening, photo/PDF recognition, free-tempo following, cloud sync, payments.
 8. The owner is not a programmer. Instructions for them are short numbered steps in plain words.
+
+## When several agents are working
+
+1. Start from current `main` and use one branch and checkout per task. Record the branch and the files it owns under **Who owns what** in `docs/STATUS.md`. Coordinate with the current owner before editing the same files.
+2. Reuse the existing commands below. Keep generated song files with their source changes, and count only the tests that actually ran.
+3. Open one pull request for the task so the iPad build runs. After it passes, merge and delete the task branch. Verify old branches are contained in `main` before deleting them. Keep `ci-screenshots`.
 
 ## Map
 
@@ -20,7 +26,7 @@ Read this file and `docs/STATUS.md` first. Together they are enough to start; op
 | `PianoCore/` | Swift package with all logic, testable on Linux. Modules: `MusicModel` (notes, timing, MusicXML writer), `ScoreImport` (MusicXML/MXL import with safety limits), `PracticeEngine` (grading, hand guide, seek, lesson steps), `Difficulty`, `TheoryKit`, `Curriculum` (songs, lessons, progress), `pianotool` (CLI). |
 | `PianoCore/Sources/Curriculum/Content/` | Generated JSON songs and lessons, and `scores/*.musicxml` (converted pieces). **Generated: edit the Python in `tools/`, not these files.** |
 | `App/PianoTutor/` | SwiftUI iPad app. `Practice/PracticeViewModel.swift` runs a practice screen; `Services/` has MIDI, shared state, settings; `Resources/notation/` draws music (OpenSheetMusicDisplay in a web view). |
-| `tools/build_songs.py`, `songs_jewish.py`, `original_rock.py` | Song sources. Run `python3 tools/build_songs.py` after editing. |
+| `tools/build_songs.py`, `songs_jewish.py`, `beginner_classics.py`, `original_rock.py` | Song sources. Run `python3 -B tools/build_songs.py` after editing. |
 | `tools/build_lessons.py` | Lesson sources. |
 | `tools/midi_to_musicxml.py` | Converts Mutopia public-domain MIDI to MusicXML, checking every note. Sources listed in `tools/sources/mutopia/SOURCES.md`. |
 | `tools/draft_fingerings.py` | Drafts finger numbers (single notes only). |
@@ -28,7 +34,7 @@ Read this file and `docs/STATUS.md` first. Together they are enough to start; op
 
 ## Commands
 
-- Core tests: `cd PianoCore && swift test` (277 tests; works on Linux with Swift 6.0).
+- Core tests: `cd PianoCore && swift test` (works on Linux with Swift 6.0).
 - Import crash probes: `cd PianoCore && swift build --product pianotool && ../tools/crash-probes/run.sh .build/debug/pianotool`
 - Check a score: `swift run pianotool check file.musicxml`
 - App files cannot be compiled on Linux; at least run `swiftc -parse` on edited app files. The cloud build compiles the iPad app.

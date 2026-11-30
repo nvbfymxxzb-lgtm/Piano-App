@@ -21,6 +21,11 @@ The lesson on scales no longer calls a thumb-under "moving your hand". The pract
 
 Left-hand B♭, E♭ and A♭ major scales used to end the octave on finger 3. The usual manual ends those on finger 2, so the same finger is not asked to start the scale and finish it. That is corrected. C, G, D, A, E, B and F were already the usual fingerings, in both hands.
 
+## New beginner arrangements
+
+- **Of Foreign Lands and Peoples:** Check whether the right-hand fingering makes the jump from B to G comfortable and sets up the dotted descent.
+- **In the Hall of the Mountain King:** Check the right-hand fingering through the chromatic notes and the move up to B and A. Check whether the bass works as single notes. The guide has no fingering for block chords in the older arrangements, so start any chord review with the left hand of *Ode to Joy*.
+
 ## Each song
 
 ### Ode to Joy

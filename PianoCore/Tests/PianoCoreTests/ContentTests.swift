@@ -150,8 +150,8 @@ final class ContentTests: XCTestCase {
 
     func testPackLoadsWithoutProblems() {
         XCTAssertTrue(pack.problems.isEmpty, pack.problems.map { $0.description }.joined(separator: "\n"))
-        // 18 library pieces, plus 8 Jewish songs, plus 7 original rock pieces.
-        XCTAssertEqual(pack.songs.count, 18 + 8 + 7)
+        // 18 library pieces, 8 Jewish songs, 7 original rock pieces and 2 beginner classics.
+        XCTAssertEqual(pack.songs.count, 18 + 8 + 7 + 2)
         XCTAssertGreaterThanOrEqual(pack.lessons.count, 18)
         XCTAssertFalse(pack.units(in: .pianoTechnique).isEmpty)
         XCTAssertFalse(pack.units(in: .musicTheory).isEmpty)

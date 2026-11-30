@@ -2,12 +2,13 @@
 
 An iPad app that teaches piano step by step on your own Roland FRP-1, connected over Bluetooth MIDI or a USB cable.
 
-- **Songs**: 33 pieces from easiest to hardest (levels 1–6). Each one is broken into steps, from listening and one hand at a time up to the whole piece at full speed. The full list is in `docs/SONGS.md`. You can also import your own MusicXML files (`.musicxml`, `.mxl`).
+- **Songs**: 35 pieces from easiest to hardest (levels 1–6). Each one is broken into steps, from listening and one hand at a time up to the whole piece at full speed. The full list is in `docs/SONGS.md`. You can also import your own MusicXML files (`.musicxml`, `.mxl`).
 - **Theory**: piano technique and music theory lessons, answered mostly on the piano.
 - **Hand guide** (Settings → Practice): suggested finger numbers, a "Move your hand" note before a shift, and on Full a dashed box showing where each hand sits. These are suggestions from the music; the app can't see your hands.
 - **Fair grading**: *Wait for me* waits for the right notes; *In time* checks each note against the beat. A Bluetooth drop never counts as mistakes. Exact rules: `docs/GRADING.md`.
 - **Comes back to pieces** the next day, then after 3, 7, 14 and 30 days, so they stick.
-- Also: pedal checks, a practice plan, a one-minute "where to start" check, tap the music to go back, backups to Files.
+- **Continue practice** reopens the passage from your practice plan, with a slower retry or a check with the Hand guide hidden.
+- Also: pedal checks, a one-minute "where to start" check, tap the music to go back, backups to Files.
 
 ## Getting it onto your iPad
 
@@ -24,7 +25,7 @@ You need your Mac with Xcode, the iPad and the piano.
 |---|---|
 | App logic, songs and lessons | Automated tests pass (Linux and macOS). Every song passes when played perfectly. |
 | iPad app | Builds and runs in the iPad simulator in the cloud, with scripted practice runs and screenshots. |
-| Your Roland FRP-1 | **Not tested yet.** Use `docs/PIANO-SESSION.md`. |
+| Roland FRP-1 | The owner reports smooth iPad playback and scrolling over Bluetooth MIDI on the version before Continue practice. The rest of the checklist is in `docs/PIANO-SESSION.md`. |
 | Arrangements, fingerings, levels | **Drafts.** No piano teacher has checked them. Open questions: `docs/TEACHER-AUDIT.md`. |
 
 ## Where to look

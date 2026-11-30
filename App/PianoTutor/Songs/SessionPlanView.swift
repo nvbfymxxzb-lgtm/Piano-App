@@ -14,6 +14,8 @@ struct SessionPlanView: View {
     /// What each item's own runs produced (review R7): never read from the song's last run.
     @State private var outcomes: [String: SessionPlan.Item.Outcome] = [:]
     @State private var checkPassed: Bool?
+    @State private var focusPassed: Bool?
+    @State private var lastPassage: LearningStep?
     @State private var finished: SessionRecord?
 
     init(length: SessionPlan.Length, goalId: String) {
@@ -46,13 +48,17 @@ struct SessionPlanView: View {
                 ToolbarItem(placement: .cancellationAction) { Button(finished == nil ? "Leave" : "Done") { leave() } }
             }
             .onAppear { if plan == nil { rebuild() } }
-            .onChange(of: goalId) { _, _ in done = []; checkPassed = nil; rebuild() }
+            .onChange(of: goalId) { _, _ in
+                done = []; outcomes = [:]; checkPassed = nil; focusPassed = nil; lastPassage = nil
+                rebuild()
+            }
             .sheet(item: $playing) { item in
                 if let id = item.songId, let song = app.song(id) {
                     NavigationStack {
-                        PracticeView(app: app, song: song, step: item.step, unassisted: item.unassisted) { report, spec in
-                            record(item, item.outcome(of: report, playing: spec))
-                        }
+                        PracticeView(app: app, song: song, step: item.step, unassisted: item.unassisted,
+                                     hideHandGuide: item.kind == .check, onAttemptCompleted: { report, spec in
+                            record(item, report: report, spec: spec)
+                        })
                             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Back to the plan") { playing = nil } } }
                     }
                 }
@@ -125,12 +131,19 @@ struct SessionPlanView: View {
     }
 
     /// Records one run of an item. Interrupted, ungraded and changed-task runs do not mark it done or set the check.
-    private func record(_ item: SessionPlan.Item, _ outcome: SessionPlan.Item.Outcome) {
+    private func record(_ item: SessionPlan.Item, report: AttemptReport, spec: AttemptSpec) {
+        let outcome = item.outcome(of: report, playing: spec)
         // A graded result is kept over a later ungraded or changed one, so the item shows what was achieved.
         if outcome == .passed || outcome == .notYet || outcomes[item.id] == nil { outcomes[item.id] = outcome }
         guard outcome == .passed || outcome == .notYet else { return }
         done.insert(item.id)
-        if item.kind == .check { checkPassed = outcome == .passed }
+        if item.kind == .focus {
+            focusPassed = outcome == .passed
+            if checkPassed == nil { lastPassage = SessionRecord.passage(played: spec) }
+        } else if item.kind == .check {
+            checkPassed = outcome == .passed
+            lastPassage = SessionRecord.passage(played: spec)
+        }
     }
 
     static func outcomeText(_ outcome: SessionPlan.Item.Outcome, check: Bool) -> String {
@@ -145,7 +158,7 @@ struct SessionPlanView: View {
     private func reflect(_ r: SessionReflection) {
         let record = SessionRecord(date: Date(), minutes: length.rawValue, goalSongId: goalId,
                                    done: plan?.items.filter { done.contains($0.id) }.map { $0.kind } ?? [],
-                                   reflection: r, checkPassed: checkPassed)
+                                   reflection: r, checkPassed: checkPassed, lastPassage: lastPassage, focusPassed: focusPassed)
         app.progress.recordSession(record)
         finished = record
     }
@@ -154,7 +167,7 @@ struct SessionPlanView: View {
         if finished == nil, !done.isEmpty {
             let record = SessionRecord(date: Date(), minutes: length.rawValue, goalSongId: goalId,
                                        done: plan?.items.filter { done.contains($0.id) }.map { $0.kind } ?? [],
-                                       reflection: nil, checkPassed: checkPassed)
+                                       reflection: nil, checkPassed: checkPassed, lastPassage: lastPassage, focusPassed: focusPassed)
             app.progress.recordSession(record)
         }
         dismiss()

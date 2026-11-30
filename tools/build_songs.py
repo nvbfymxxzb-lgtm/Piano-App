@@ -274,6 +274,11 @@ songs_jewish.register(song)
 INTENT.update(songs_jewish.INTENT)
 PROVENANCE.update(songs_jewish.PROVENANCE)
 
+import beginner_classics
+beginner_classics.register(song)
+INTENT.update(beginner_classics.INTENT)
+PROVENANCE.update(beginner_classics.PROVENANCE)
+
 # Songs converted from a published public-domain score's MIDI file (see tools/sources/mutopia/SOURCES.md). The MusicXML
 # is written to Content/scores and the song's own JSON points at it. Unlike the songs above, there is no compact notation.
 import midi_to_musicxml

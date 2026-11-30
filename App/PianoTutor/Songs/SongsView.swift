@@ -8,6 +8,7 @@ struct SongsView: View {
     @State private var showImporter = false
     @State private var skillFilter: String?
     @State private var planLength: SessionPlan.Length?
+    @State private var activeContinuation: SessionPlan.Item?
     @State private var pendingDelete: SongEntry?
     @State private var confirmDelete = false
     @State private var importPreview: PendingImport?
@@ -27,6 +28,18 @@ struct SongsView: View {
     var body: some View {
         NavigationStack {
             List {
+                let resume = SessionPlan.continuation(songs: app.songs, progress: app.progress)
+                if let resume {
+                    Section {
+                        Button { activeContinuation = resume } label: {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Label("Continue practice", systemImage: "play.circle").font(.headline)
+                                Text(resume.title).font(.subheadline)
+                                Text(resume.detail).font(.subheadline).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                }
                 if let start = startingLesson {
                     Section {
                         NavigationLink { LessonView(lesson: start.lesson) } label: {
@@ -54,10 +67,12 @@ struct SongsView: View {
                 let featured = featuredSongIds(due: due)
                 if let next = suggested {
                     if !due.contains(where: { $0.id == next.id }) {
-                        Section(startingLesson == nil ? "Continue" : "A piece at your level") {
+                        Section(startingLesson == nil && resume == nil ? "Continue" : "A piece at your level") {
                             NavigationLink(value: next.id) { SongRow(song: next, highlight: true) }
                         }
                     }
+                }
+                if let goalId = resume?.songId ?? suggested?.id {
                     // Review T12: an optional short plan, usable with no setup.
                     Section {
                         HStack(spacing: 10) {
@@ -70,7 +85,7 @@ struct SongsView: View {
                     } header: { Text("Practice plan") } footer: {
                         Text("Optional: a review if one is due, a focus loop on your goal, a short check without help, and one tap on how it went.")
                     }
-                    .sheet(item: $planLength) { length in SessionPlanView(length: length, goalId: next.id) }
+                    .sheet(item: $planLength) { length in SessionPlanView(length: length, goalId: goalId) }
                 }
                 if visibleSongs.isEmpty, let name = skillFilter.flatMap({ app.pack.skill($0)?.title }) {
                     Section {
@@ -101,6 +116,14 @@ struct SongsView: View {
             .navigationTitle("Songs")
             .navigationDestination(for: String.self) { id in
                 if let song = app.song(id) { SongDetailView(song: song) } else { Text("This song is no longer in the library.") }
+            }
+            .navigationDestination(item: $activeContinuation) { item in
+                if let song = item.songId.flatMap(app.song) {
+                    PracticeView(app: app, song: song, step: item.step, unassisted: item.unassisted, hideHandGuide: item.kind == .check,
+                                 onAttemptCompleted: { report, spec in
+                        recordContinuation(item, report: report, spec: spec)
+                    })
+                }
             }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { ConnectionBadge() }
@@ -171,6 +194,15 @@ struct SongsView: View {
                 Text("\(pendingDelete?.title ?? "This song") and its practice record on this iPad will be removed. The original file you imported is left where it is.")
             }
         }
+    }
+
+    private func recordContinuation(_ item: SessionPlan.Item, report: AttemptReport, spec: AttemptSpec) {
+        let outcome = item.outcome(of: report, playing: spec)
+        guard outcome == .passed || outcome == .notYet else { return }
+        let passed = outcome == .passed
+        app.progress.recordSession(SessionRecord(date: Date(), minutes: 0, goalSongId: item.songId,
+            done: [item.kind], reflection: nil, checkPassed: item.kind == .check ? passed : nil,
+            lastPassage: SessionRecord.passage(played: spec), focusPassed: item.kind == .focus ? passed : nil))
     }
 
     /// The lesson the saved starting point recommends, when no piece is already underway.

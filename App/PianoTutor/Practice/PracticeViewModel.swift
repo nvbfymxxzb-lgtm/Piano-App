@@ -17,6 +17,8 @@ final class PracticeViewModel: ObservableObject {
     var onAttemptCompleted: ((AttemptReport, AttemptSpec) -> Void)?
     /// A plan's check (review T12): the least help whatever the setting, so the run counts as unassisted.
     var unassisted = false
+    var hideHandGuide = false
+    private var handGuideLevel: HandGuideLevel { hideHandGuide ? .off : app.progress.settings.handGuide }
     private var helpLevel: HelpLevel { unassisted ? .little : app.progress.settings.helpLevel }
 
     @Published var step: LearningStep?
@@ -296,7 +298,7 @@ final class PracticeViewModel: ObservableObject {
     private var notationXML: String {
         let names = app.progress.settings.showChordNames
         // Bundled songs, including converted scores, carry the app's draft fingering. Off hides it.
-        guard app.progress.settings.handGuide == .off, song.origin == .bundled, song.score.notes.contains(where: { $0.finger != nil }) else {
+        guard handGuideLevel == .off, hideHandGuide || song.origin == .bundled, song.score.notes.contains(where: { $0.finger != nil }) else {
             return names ? song.displayXMLWithChords : song.displayXML
         }
         let harmonies: [ScorePosition: HarmonyLabel] = names
@@ -457,7 +459,7 @@ final class PracticeViewModel: ObservableObject {
     private func refreshHandPosition(atUs time: Int64?) {
         let prepared = guidePrepared()
         handShifts = prepared.shifts
-        guard app.progress.settings.handGuide == .full else {
+        guard handGuideLevel == .full else {
             handSpans = []
             return
         }
@@ -468,7 +470,7 @@ final class PracticeViewModel: ObservableObject {
     /// Full also moves the dashed outline to the five keys the notes now due use.
     private func showHandHint(for due: [ExpectedAttack]) {
         refreshHandPosition(atUs: due.map(\.timeUs).min())
-        guard app.progress.settings.handGuide != .off else {
+        guard handGuideLevel != .off else {
             handHint = nil
             return
         }
@@ -881,7 +883,8 @@ final class PracticeViewModel: ObservableObject {
         } else {
             // A mix step is completed by its whole run of phrases, not by one clean phrase. Free practice earns no step.
             defer { onAttemptCompleted?(result, spec) }
-            reviewNote = app.recordAttempt(song: song, step: credited && step?.kind != .mix ? step : nil, report: result, context: context,
+            let curriculumStep = credited && step?.kind != .mix ? song.steps.first { $0.id == step?.id } : nil
+            reviewNote = app.recordAttempt(song: song, step: curriculumStep, report: result, context: context,
                                            technique: measured, seconds: Date().timeIntervalSince(attemptBegan), trace: trace)
             if let script = LaunchScreen.autoPlay {
                 let saved = app.songProgress(song.id)

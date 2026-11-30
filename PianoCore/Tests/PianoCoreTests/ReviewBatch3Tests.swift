@@ -333,6 +333,61 @@ final class T12SessionPlanTests: XCTestCase {
         for r in [hard, easy, failed, left] { XCTAssertEqual(r.nextAction.components(separatedBy: "Next time").count, 2, "exactly one action") }
     }
 
+    func testContinuationReopensThePlayedPassageSlowerAndSurvivesSaving() throws {
+        let song = try XCTUnwrap(pack.songs.first { $0.score.measures.count > 4 })
+        let played = AttemptSpec(songId: song.id, firstMeasure: 2, lastMeasure: 4, hand: .left,
+                                 mode: .rhythm, tempoPercent: 85, helpLevel: "little")
+        var progress = AppProgress()
+        progress.recordSession(SessionRecord(date: start, minutes: 5, goalSongId: song.id, done: [.focus],
+            reflection: .hard, checkPassed: nil, lastPassage: SessionRecord.passage(played: played), focusPassed: true))
+        let restored = try JSONDecoder().decode(AppProgress.self, from: JSONEncoder().encode(progress))
+        let resume = try XCTUnwrap(SessionPlan.continuation(songs: pack.songs, progress: restored))
+        let step = try XCTUnwrap(resume.step)
+        XCTAssertEqual(step.firstMeasure...step.lastMeasure, 2...4)
+        XCTAssertEqual(step.hand, .left)
+        XCTAssertEqual(step.mode, .rhythm)
+        XCTAssertEqual(step.tempoPercent, 75)
+        XCTAssertFalse(resume.unassisted)
+        XCTAssertEqual(SessionPlan.make(length: .five, goal: song, songs: pack.songs, progress: restored)
+            .items.first { $0.kind == .focus }?.step, step)
+    }
+
+    func testContinuationOffersACheckAfterSuccessfulFocusAndAdvancesAfterTheCheck() throws {
+        let song = try XCTUnwrap(pack.songs.first)
+        let first = try XCTUnwrap(song.steps.first { $0.kind == .phrase })
+        let played = AttemptSpec(songId: song.id, firstMeasure: first.firstMeasure, lastMeasure: first.lastMeasure,
+                                 hand: first.hand, mode: first.mode, tempoPercent: first.tempoPercent, helpLevel: "little")
+        let passage = SessionRecord.passage(played: played)
+        var progress = AppProgress()
+        progress.recordSession(SessionRecord(date: start, minutes: 5, goalSongId: song.id, done: [.focus],
+            reflection: .easy, checkPassed: nil, lastPassage: passage, focusPassed: true))
+        let check = try XCTUnwrap(SessionPlan.continuation(songs: pack.songs, progress: progress))
+        XCTAssertEqual(check.kind, .check)
+        XCTAssertTrue(check.unassisted)
+        XCTAssertEqual(check.step?.tempoPercent, played.tempoPercent)
+        XCTAssertEqual(check.step?.hand, first.hand)
+        XCTAssertNil(SessionPlan.continuation(songs: pack.songs.filter { $0.id != song.id }, progress: progress))
+
+        var songProgress = SongProgress(songId: song.id)
+        songProgress.completedSteps.insert(first.id)
+        progress.songs[song.id] = songProgress
+        progress.recordSession(SessionRecord(date: start, minutes: 0, goalSongId: song.id, done: [.check],
+            reflection: nil, checkPassed: true, lastPassage: passage))
+        let next = try XCTUnwrap(SessionPlan.continuation(songs: pack.songs, progress: progress))
+        XCTAssertEqual(next.kind, .focus)
+        XCTAssertEqual(next.step, song.steps.first { $0.kind != .listen && $0.id != first.id })
+    }
+
+    func testLegacySessionWithoutAPassageStillDecodes() throws {
+        let data = Data("""
+            {"date":0,"minutes":5,"goalSongId":"old-song","done":["focus"],"reflection":"hard"}
+            """.utf8)
+        let record = try JSONDecoder().decode(SessionRecord.self, from: data)
+        XCTAssertEqual(record.reflection, .hard)
+        XCTAssertNil(record.lastPassage)
+        XCTAssertNil(record.focusPassed)
+    }
+
     func testUnfairGradeFeedbackPointsAtTheExactRecordingAndKeepsIt() throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("t12-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: folder) }
@@ -367,11 +422,11 @@ final class T13CheckedPiecesTests: XCTestCase {
         let original: Set<String> = ["ode-to-joy", "when-the-saints", "amazing-grace"]
         let converted: Set<String> = ["the-entertainer", "clair-de-lune", "rondo-alla-turca", "traumerei", "march-of-the-wooden-soldiers",
                                       "old-french-song", "morning-prayer"]
-        // Later hand-written songs (the Jewish songs, the rock pieces, and any batch beside them)
-        // carry a record too. This test keeps the starter three and the seven Mutopia scores in the set.
+        let beginnerClassics: Set<String> = ["schumann-foreign-lands", "grieg-mountain-king"]
         let recordedIds = Set(recorded.map { $0.id })
         XCTAssertTrue(original.isSubset(of: recordedIds))
         XCTAssertTrue(converted.isSubset(of: recordedIds))
+        XCTAssertTrue(beginnerClassics.isSubset(of: recordedIds))
         for song in recorded {
             let p = song.provenance!
             XCTAssertFalse(p.melodySource.isEmpty, song.id)
@@ -387,8 +442,8 @@ final class T13CheckedPiecesTests: XCTestCase {
                 // Written for this app: no edition, and an easy level.
                 XCTAssertLessThanOrEqual(song.level, 2, song.id)
                 XCTAssertNil(p.referenceEdition, song.id); XCTAssertNil(p.measureMap, song.id)
-            } else if converted.contains(song.id) {
-                // Converted from a published score: the edition and the measure numbering are on record.
+            } else if converted.contains(song.id) || beginnerClassics.contains(song.id) {
+                // Pieces based on a published score carry its edition and measure numbering.
                 XCTAssertNotNil(p.referenceEdition, song.id); XCTAssertNotNil(p.measureMap, song.id)
                 XCTAssertTrue(p.referenceEdition?.contains("Mutopia") == true, song.id)
             } else {

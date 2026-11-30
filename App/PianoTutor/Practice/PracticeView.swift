@@ -9,11 +9,12 @@ struct PracticeView: View {
     @State private var showLoop = false
     private let showsSteps: Bool
 
-    init(app: AppModel, song: SongEntry, step: LearningStep? = nil, unassisted: Bool = false,
+    init(app: AppModel, song: SongEntry, step: LearningStep? = nil, unassisted: Bool = false, hideHandGuide: Bool = false,
          onAttemptCompleted: ((AttemptReport, AttemptSpec) -> Void)? = nil,
          onExerciseFinished: ((AttemptReport, TechniqueReport?, AttemptSpec) -> Void)? = nil) {
         let viewModel = PracticeViewModel(app: app, song: song, step: step)
         viewModel.unassisted = unassisted
+        viewModel.hideHandGuide = hideHandGuide
         viewModel.onAttemptCompleted = onAttemptCompleted
         viewModel.onExerciseFinished = onExerciseFinished
         _model = StateObject(wrappedValue: viewModel)

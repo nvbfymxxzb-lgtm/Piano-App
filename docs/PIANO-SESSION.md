@@ -107,7 +107,7 @@ If any run in this session got a grade that seemed wrong, tap **This grade seems
 ## 8. Send the results back
 
 1. **Settings → Export diagnostics**, then save the file to Files (or AirDrop it to the Mac).
-2. Upload it to the Piano-App repository on GitHub, in a folder called `diagnostics/`, or attach it in the chat.
+2. Attach the file in the chat if you want it reviewed. The GitHub repository is public.
 3. Include this sheet's answers. A photo of the filled-in page is fine.
 
 From those, the next build uses timing windows fitted to your piano, and the README records the measured figures.

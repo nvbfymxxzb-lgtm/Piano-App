@@ -1,8 +1,8 @@
 # Songs
 
-33 songs, levels 1–6. Levels follow the app's difficulty score (kept within one step of it), not a syllabus grade. Every piece is a draft: no teacher has checked the notes, fingerings or levels.
+35 songs, levels 1–6. Levels follow the app's difficulty score (kept within one step of it), not a syllabus grade. Every piece is a draft: no teacher has checked the notes, fingerings or levels.
 
-Where they are made: starter arrangements in `tools/build_songs.py`, Jewish songs in `tools/songs_jewish.py`, originals in `tools/original_rock.py`, converted pieces by `tools/midi_to_musicxml.py` from the files in `tools/sources/mutopia/` (sources in its `SOURCES.md`). Each song's JSON carries its full provenance and rights note.
+Where they are made: starter arrangements in `tools/build_songs.py`, Jewish songs in `tools/songs_jewish.py`, beginner classics in `tools/beginner_classics.py`, originals in `tools/original_rock.py`, converted pieces by `tools/midi_to_musicxml.py` from the files in `tools/sources/mutopia/` (sources in its `SOURCES.md`). Each song's JSON carries its full provenance and rights note.
 
 | Level | Song | Composer or source | Kind |
 |---|---|---|---|
@@ -17,11 +17,13 @@ Where they are made: starter arrangements in `tools/build_songs.py`, Jewish song
 | 2 | Ember Hymn | Original (rock power ballad) | Original |
 | 2 | Gravel Road | Original (driving rock) | Original |
 | 2 | Ma'oz Tzur | Traditional | Jewish song |
+| 2 | Of Foreign Lands and Peoples (theme) | Schumann | Beginner classic |
 | 2 | Piston Row | Original (palm-muted rock) | Original |
 | 3 | Adon Olam | Traditional (Gerovitsch, 1897) | Jewish song |
 | 3 | Foundation Fire | Original (heavy rock) | Original |
 | 3 | Greensleeves | Traditional | Starter arrangement |
 | 3 | Hatikvah | Traditional melody (1888) | Jewish song |
+| 3 | In the Hall of the Mountain King (theme) | Grieg | Beginner classic |
 | 3 | Lullaby (Wiegenlied) | Brahms | Starter arrangement |
 | 3 | Minuet in G (first half) | Petzold | Starter arrangement |
 | 3 | Morning Prayer | Tchaikovsky | Converted |
@@ -44,7 +46,12 @@ Where they are made: starter arrangements in `tools/build_songs.py`, Jewish song
 
 From the Mutopia Project's public-domain editions. Every note's pitch, start and length is checked against the published MIDI. Barlines, rests, ties, voices and spelling are rebuilt. Phrasing, dynamics, ornaments and pedal marks are not kept, and grace notes are left out. *The Entertainer* has its repeats written out, so its measure numbers differ from the printed edition. Chords wider than a tenth are shown but not graded. Finger numbers are the app's draft, not the edition's.
 
-Skipped: Mozart K. 545 (the Mutopia edition is Creative Commons Share-Alike). Parked: *In the Hall of the Mountain King* (Mutopia's MIDI doesn't match the printed rhythm).
+Skipped: Mozart K. 545 (the Mutopia edition is Creative Commons Share-Alike). The full *In the Hall of the Mountain King* score remains unconverted because the Mutopia MIDI changes the written rhythms.
+
+## Beginner classics
+
+- **Of Foreign Lands and Peoples** uses the opening eight measures of Schumann's *Kinderszenen*, Op. 15 No. 1. Its dotted melody sits over a simplified bass. [Mutopia public-domain edition from the 1900 collection](https://www.mutopiaproject.org/ftp/SchumannR/O15/SchumannOp15No01/)
+- **In the Hall of the Mountain King** uses the first two statements of Grieg's *Peer Gynt* theme, moved into the right hand. The written rhythm comes from the score. The app adds a simple bass and a short ending. [Mutopia public-domain edition from the 1918 score](https://www.mutopiaproject.org/ftp/GriegE/O46/Dans_l_antre_du_roi_de_la_montagne/)
 
 ## Jewish songs
 

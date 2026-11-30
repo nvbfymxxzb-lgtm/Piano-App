@@ -1,0 +1,58 @@
+{
+  "id": "schumann-foreign-lands",
+  "level": 2,
+  "about": "The opening of Scenes from Childhood. Learn the right-hand melody first, then add the slow bass notes. Count the short sixteenth note as part of the dotted rhythm.",
+  "skillIds": [
+    "m.rhythm",
+    "p.legato",
+    "p.handIndependence"
+  ],
+  "reviewState": "draft",
+  "rights": "Robert Schumann, Kinderszenen Op. 15 No. 1 (1838), public domain. Simplified for this app.",
+  "phrases": [
+    [
+      0,
+      3
+    ],
+    [
+      4,
+      7
+    ]
+  ],
+  "intent": {
+    "melody": "right"
+  },
+  "provenance": {
+    "melodySource": "Schumann, Kinderszenen Op. 15 No. 1, Von fremden Ländern und Menschen.",
+    "referenceEdition": "Leichte Stucke (1900), Mutopia public-domain edition by Ying-Chun Liu. https://www.mutopiaproject.org/ftp/SchumannR/O15/SchumannOp15No01/",
+    "measureMap": "App measures 1–8 follow edition measures 1–8.",
+    "arrangementChanges": [
+      "The right hand keeps the written opening melody and its dotted rhythms.",
+      "The accompaniment is reduced to slow single bass notes. The last bass arrives on G to close the excerpt.",
+      "The app uses a steady practice tempo and draft fingering."
+    ],
+    "checks": {
+      "pitches": "pending",
+      "rhythm": "pending",
+      "bass": "pending",
+      "accidentals": "pending",
+      "repeats": "pending",
+      "ties": "pending",
+      "phrases": "pending",
+      "physicalSpans": "pending"
+    },
+    "signedOffBy": null,
+    "signedOffOn": null
+  },
+  "source": {
+    "title": "Of Foreign Lands and Peoples (theme)",
+    "composer": "Robert Schumann, arr.",
+    "keyFifths": 1,
+    "minor": false,
+    "time": "2/4",
+    "tempo": 72,
+    "pickup": false,
+    "rh": "B4:q/1 G5/5 | F#5:e./4 E5:s/3 D5:q/2 | B4:q/1 G5/5 | F#5:e./4 E5:s/3 D5:q/2 | B4:q/1 G5/5 | E5:e./4 D5:s/3 C5:q/2 | A4:q/1 D5/4 | B4:h/2",
+    "lh": "G3:h/1 | C#3:h/5 | D3:h/4 | F#3:h/2 | G3:h/1 | B2:h/5 | C3:q/4 E3/2 | G3:h/1"
+  }
+}

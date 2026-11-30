@@ -10,4 +10,5 @@
 - **Disconnects**: in Wait for me, practice pauses and carries on after reconnecting. In time, the run stops and is not graded. A dropped connection never adds mistakes.
 - **Unknown stays ungraded**: where the music's intent is unknown (melody hand, touch, dynamics, pedal task), the app says nothing about it.
 - **Hand guide**: Off, Light (finger numbers and "Move your hand" before a shift), Full (adds a dashed five-key box per hand on the keyboard). Advice from the score; the app cannot see the hands and never checks which finger was used.
+- **Continue practice**: resumes from the graded passage saved by the practice plan, with the hand, mode and speed that were played. A hard session or failed check suggests a slower timed retry. A successful focus run suggests a check with note names and the Hand guide hidden for that screen.
 - **Same performance, same grade**: each run's recording freezes everything needed to grade it again identically (`pianotool diagnostics` re-grades exported recordings).
