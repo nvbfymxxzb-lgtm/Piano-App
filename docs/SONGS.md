@@ -1,0 +1,55 @@
+# Songs
+
+33 songs, levels 1–6. Levels follow the app's difficulty score (kept within one step of it), not a syllabus grade. Every piece is a draft: no teacher has checked the notes, fingerings or levels.
+
+Where they are made: starter arrangements in `tools/build_songs.py`, Jewish songs in `tools/songs_jewish.py`, originals in `tools/original_rock.py`, converted pieces by `tools/midi_to_musicxml.py` from the files in `tools/sources/mutopia/` (sources in its `SOURCES.md`). Each song's JSON carries its full provenance and rights note.
+
+| Level | Song | Composer or source | Kind |
+|---|---|---|---|
+| 1 | Amazing Grace | Traditional | Starter arrangement |
+| 1 | Hevenu Shalom Aleichem | Traditional | Jewish song |
+| 1 | Hineh Ma Tov | Traditional | Jewish song |
+| 1 | Ode to Joy | Beethoven | Starter arrangement |
+| 1 | When the Saints Go Marching In | Traditional | Starter arrangement |
+| 2 | Auld Lang Syne | Traditional | Starter arrangement |
+| 2 | Canon in D (theme) | Pachelbel | Starter arrangement |
+| 2 | Eliyahu HaNavi | Traditional | Jewish song |
+| 2 | Ember Hymn | Original (rock power ballad) | Original |
+| 2 | Gravel Road | Original (driving rock) | Original |
+| 2 | Ma'oz Tzur | Traditional | Jewish song |
+| 2 | Piston Row | Original (palm-muted rock) | Original |
+| 3 | Adon Olam | Traditional (Gerovitsch, 1897) | Jewish song |
+| 3 | Foundation Fire | Original (heavy rock) | Original |
+| 3 | Greensleeves | Traditional | Starter arrangement |
+| 3 | Hatikvah | Traditional melody (1888) | Jewish song |
+| 3 | Lullaby (Wiegenlied) | Brahms | Starter arrangement |
+| 3 | Minuet in G (first half) | Petzold | Starter arrangement |
+| 3 | Morning Prayer | Tchaikovsky | Converted |
+| 3 | Shalom Aleichem | Israel Goldfarb (1918) | Jewish song |
+| 4 | Dust and Diesel | Original (blues-rock, 12/8) | Original |
+| 4 | Gymnopédie No. 1 (opening) | Satie | Starter arrangement |
+| 4 | Hava Nagila | Hasidic niggun (printed by 1922) | Jewish song |
+| 4 | March of the Wooden Soldiers | Tchaikovsky | Converted |
+| 4 | Old French Song | Tchaikovsky | Converted |
+| 4 | Prelude in C (opening) | Bach | Starter arrangement |
+| 5 | Für Elise (theme) | Beethoven | Starter arrangement |
+| 5 | Iron Hooves | Original (metal gallop) | Original |
+| 5 | Träumerei | Schumann | Converted |
+| 6 | Clair de Lune | Debussy | Converted |
+| 6 | Rondo alla Turca (Turkish March) | Mozart | Converted |
+| 6 | The Entertainer | Joplin | Converted |
+| 6 | Uneven Ground | Original (progressive rock, 7/8) | Original |
+
+## Converted pieces
+
+From the Mutopia Project's public-domain editions. Every note's pitch, start and length is checked against the published MIDI. Barlines, rests, ties, voices and spelling are rebuilt. Phrasing, dynamics, ornaments and pedal marks are not kept, and grace notes are left out. *The Entertainer* has its repeats written out, so its measure numbers differ from the printed edition. Chords wider than a tenth are shown but not graded. Finger numbers are the app's draft, not the edition's.
+
+Skipped: Mozart K. 545 (the Mutopia edition is Creative Commons Share-Alike). Parked: *In the Hall of the Mountain King* (Mutopia's MIDI doesn't match the printed rhythm).
+
+## Jewish songs
+
+Tunes are traditional or published before 1931; the piano parts were written for this app. Shalom Aleichem is public domain in the US; a life-plus-70 country may still protect it (Samuel E. Goldfarb died in 1978). Left out because they may be under copyright: Dayenu (tune of unknown, probably American, origin), Oseh Shalom (Nurit Hirsch, 1969), Erev Shel Shoshanim, Jerusalem of Gold.
+
+## Original pieces
+
+Written for this app in the style of a genre, not of a named band. None quotes an existing song, riff or title.

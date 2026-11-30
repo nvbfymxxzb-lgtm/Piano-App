@@ -1,0 +1,6 @@
+# Large or historical files Cursor need not index. They can still be opened when a task needs them.
+docs/archive/
+docs/research/
+PianoCore/Sources/Curriculum/Content/scores/
+tools/sources/
+App/PianoTutor/Resources/notation/opensheetmusicdisplay*

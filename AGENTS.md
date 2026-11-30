@@ -1,0 +1,48 @@
+# Guide for coding agents (Claude, Cursor, Grok and others)
+
+Read this file and `docs/STATUS.md` first. Together they are enough to start; open other files only when the task needs them.
+
+## Rules from the owner
+
+1. **Do not push, merge or open a pull request unless the owner says "push".** Work on a local branch and commit; report what is waiting.
+2. **Update `docs/STATUS.md` in place** when the state changes (replace the text, don't append a log). It is the one shared hand-off between agents.
+3. **Public domain or original music only.** Never write out a copyrighted song from memory. Record where each song comes from in its provenance.
+4. **No false claims.** Nothing has been tried on the real piano, and no teacher has checked anything. Say "automated", "draft" or "simulator" where that is the truth.
+5. **Privacy.** Keep the owner's name and email out of commits, docs and web requests.
+6. **Don't rewrite history or change GitHub settings** without the owner asking.
+7. **Out of scope on purpose:** microphone listening, photo/PDF recognition, free-tempo following, cloud sync, payments.
+8. The owner is not a programmer. Instructions for them are short numbered steps in plain words.
+
+## Map
+
+| Path | What it is |
+|---|---|
+| `PianoCore/` | Swift package with all logic, testable on Linux. Modules: `MusicModel` (notes, timing, MusicXML writer), `ScoreImport` (MusicXML/MXL import with safety limits), `PracticeEngine` (grading, hand guide, seek, lesson steps), `Difficulty`, `TheoryKit`, `Curriculum` (songs, lessons, progress), `pianotool` (CLI). |
+| `PianoCore/Sources/Curriculum/Content/` | Generated JSON songs and lessons, and `scores/*.musicxml` (converted pieces). **Generated: edit the Python in `tools/`, not these files.** |
+| `App/PianoTutor/` | SwiftUI iPad app. `Practice/PracticeViewModel.swift` runs a practice screen; `Services/` has MIDI, shared state, settings; `Resources/notation/` draws music (OpenSheetMusicDisplay in a web view). |
+| `tools/build_songs.py`, `songs_jewish.py`, `original_rock.py` | Song sources. Run `python3 tools/build_songs.py` after editing. |
+| `tools/build_lessons.py` | Lesson sources. |
+| `tools/midi_to_musicxml.py` | Converts Mutopia public-domain MIDI to MusicXML, checking every note. Sources listed in `tools/sources/mutopia/SOURCES.md`. |
+| `tools/draft_fingerings.py` | Drafts finger numbers (single notes only). |
+| `.github/workflows/build.yml` | Cloud build on macOS: core tests, crash probes, iPad simulator build, scripted runs, screenshots (to branch `ci-screenshots`). |
+
+## Commands
+
+- Core tests: `cd PianoCore && swift test` (277 tests; works on Linux with Swift 6.0).
+- Import crash probes: `cd PianoCore && swift build --product pianotool && ../tools/crash-probes/run.sh .build/debug/pianotool`
+- Check a score: `swift run pianotool check file.musicxml`
+- App files cannot be compiled on Linux; at least run `swiftc -parse` on edited app files. The cloud build compiles the iPad app.
+
+## Docs, and what not to read
+
+| File | Use |
+|---|---|
+| `docs/STATUS.md` | Current state, next action, open questions, wishlist. **Always read.** |
+| `docs/SONGS.md` | The song list with levels and where each comes from. |
+| `docs/GRADING.md` | Exact meanings of pass, error-free, later check, task credit, went back. |
+| `docs/TEACHER-AUDIT.md` | Automated fingering review and the open fingering questions. |
+| `docs/PIANO-SESSION.md` | The owner's checklist for the real piano. |
+| `docs/archive/` | Old plans, reviews and reports. History only: **skip unless asked.** |
+| `docs/research/` | The owner's research uploads (large PDFs). **Skip unless asked.** |
+
+Also skip unless needed: `Content/scores/*.musicxml` (thousands of lines each), `tools/sources/`, `.build/`.

@@ -1,40 +1,49 @@
 # Status
 
-Replace the words in each section when they change. Do not add a new log underneath.
+Replace the text in each section when it changes. Don't add a log underneath. Last updated 30 November 2026.
 
-## Current goal
+## Where the code is
 
-The owner tests The Entertainer, In time, with the Full guide, on the iPad. Do not merge before that.
-
-## Last completed steps
-
-- Claude owns problems 1–4, on claude/audit-fixes at 844c309.
-- Cursor owns problem 5: the hand guide is prepared once per passage and looked up by time. Same answers as before, including The Entertainer. The timing check was not an iPad measurement.
-- Cursor owns problem 6: an unreadable progress file is kept under a new time-stamped name and the learner is told. An earlier copy is never overwritten.
-
-## Open blockers and questions
-
-These teacher-audit questions are still open:
-
-- Converted pieces (Clair de Lune, Träumerei, the Turkish March, The Entertainer, Album for the Young): keep the simpler draft fingers, or use a printed edition?
-- Repeated notes: one finger, or a planned substitution?
-- Amazing Grace: hop the pinky from A to the high D, or stretch fingers 4 and 5?
-- Eliyahu HaNavi: one five-finger shape for both times through the refrain?
-- Adon Olam and Hevenu Shalom: too many small moves for the level, or honest to the leaps?
-- Shalom Aleichem and Dust and Diesel: thumb on a black key, or retake onto a white key?
-- Minuet: mark the detached quarters in the score, or leave that as words only?
-- Canon in D: thumb on both B and A, or the small cross that is there now?
-- Ember Hymn and Iron Hooves: the mild fourths between neighbouring fingers.
-- Chords have no finger numbers. A left hand that is only chords never shows a left-hand box.
-
-## Key decisions
-
-No microphone. Public domain only. Cursor does not merge until the owner says so. Never change Claude's branches.
-
-## Who owns what
-
-Claude owns audit problems 1–4. Cursor owns audit problems 5–6.
+- This branch combines everything built so far: all five Cursor feature branches, Claude's converted pieces, and the audit fixes 1–6. It replaces the branches `claude/piano-tutor`, `claude/audit-fixes` and every `cursor/...` branch, and pull requests #1–#7.
+- Waiting on the owner: say "push" to put it on `main`, then the old branches and pull requests can be closed.
+- Core tests: 277 pass on Linux; 14 damaged-file probes, 0 crashes. The iPad build runs in the cloud on push.
 
 ## Exact next action
 
-The owner tests The Entertainer, In time, with the Full guide on the iPad.
+1. The owner installs the app from this branch on the iPad (Xcode, ⌘R).
+2. Plays The Entertainer, In time, with Hand guide set to Full, and says whether the music draws and scrolls smoothly.
+3. Works through `docs/PIANO-SESSION.md` with the Roland FRP-1.
+
+## Open questions for a teacher (details in `docs/TEACHER-AUDIT.md`)
+
+- Converted pieces: keep the draft fingers, or use a printed edition's?
+- Repeated notes: one finger, or a planned change of finger?
+- Amazing Grace: hop the pinky to the high D, or stretch?
+- Eliyahu HaNavi: one hand shape both times through?
+- Adon Olam and Hevenu Shalom: fewer moves, or keep the leaps?
+- Shalom Aleichem and Dust and Diesel: thumb on a black key, or retake?
+- Minuet: mark the short quarters in the score, or leave it as words?
+- Canon in D: thumb on both notes, or the small cross?
+- Ember Hymn and Iron Hooves: the mild fourths between neighbouring fingers.
+
+## Known issues
+
+- Cloud build: the scripted run `rhythm-pedal-held` once saved no result (build of `0bc3ad0`, a docs-only change; the same code passed before and after). Probably a timing flake in the simulator. Watch for it; if it repeats, look at that script's wait time.
+- Chords have no finger numbers, so a left hand of only chords shows no dashed hand box.
+- Nothing has been tried on the real piano or checked by a teacher.
+
+## Wishlist (owner's order)
+
+0. **Hand guide.** Off / Light / Full built. Fingerings are unchecked drafts. Next: a teacher's answers to the questions above.
+1. **Recognisable music.** 33 songs (see `docs/SONGS.md`). Next candidates from Mutopia, public domain only: more Tchaikovsky *Album for the Young*, more Schumann *Kinderszenen*, Joplin rags, Grieg, Debussy *Arabesques*. *In the Hall of the Mountain King* is parked: Mutopia's MIDI doesn't match the printed rhythm.
+2. **Original rock and metal pieces.** Seven built. A musician's check is still to do.
+
+## Key decisions
+
+- No microphone: the app listens to the piano's keys over MIDI.
+- Public domain or original music only.
+- Agents work on their own branch and never push or merge until the owner says "push".
+
+## Who owns what
+
+Claude leads from 30 November (the owner's other assistant is out of usage until next week). Any other agent: claim a task here before starting it, so two agents don't edit the same file.
