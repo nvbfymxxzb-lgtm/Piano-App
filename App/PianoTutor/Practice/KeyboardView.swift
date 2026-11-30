@@ -15,6 +15,8 @@ struct KeyboardView: View {
     var highest: Int = 84
     var marks: [Int: KeyMark] = [:]
     var labels: [Int: String] = [:]
+    /// Dashed five-key spans from the hand guide (Full). Advice from the score, not a reading of the learner's hands.
+    var spans: [HandSpan] = []
     var onTap: ((Int) -> Void)? = nil
 
     private static let blackClasses: Set<Int> = [1, 3, 6, 8, 10]
@@ -51,6 +53,11 @@ struct KeyboardView: View {
                     if isBlack(note + 1) && note + 1 <= range.upperBound {
                         keyShape(note: note + 1, black: true, width: whiteWidth * 0.62, height: height * 0.62)
                             .offset(x: CGFloat(index + 1) * whiteWidth - whiteWidth * 0.31)
+                    }
+                }
+                ForEach(Array(spans.enumerated()), id: \.offset) { _, span in
+                    if let frame = spanFrame(span, whites: whites, whiteWidth: whiteWidth, height: height) {
+                        spanOutline(span, frame: frame)
                     }
                 }
             }
@@ -90,12 +97,53 @@ struct KeyboardView: View {
         .onTapGesture { onTap?(note) }
     }
 
+    /// A quiet dashed box around the five white keys. A light stroke under a dark one keeps it visible on white and black keys.
+    @ViewBuilder
+    private func spanOutline(_ span: HandSpan, frame: CGRect) -> some View {
+        let dash: [CGFloat] = span.hand == .right ? [7, 5] : [2, 4]
+        ZStack(alignment: .topLeading) {
+            RoundedRectangle(cornerRadius: 5)
+                .stroke(Color.white.opacity(0.92), style: StrokeStyle(lineWidth: 3, dash: dash))
+            RoundedRectangle(cornerRadius: 5)
+                .stroke(Color.black.opacity(0.38), style: StrokeStyle(lineWidth: 1.15, dash: dash))
+            Text(span.hand == .right ? "RH" : "LH")
+                .font(.system(size: 9, weight: .semibold))
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 3)
+                .padding(.vertical, 1)
+                .background(Color.white.opacity(0.72), in: Capsule())
+                .padding(3)
+        }
+        .frame(width: frame.width, height: frame.height)
+        .offset(x: frame.minX, y: frame.minY)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private func spanFrame(_ span: HandSpan, whites: [Int], whiteWidth: CGFloat, height: CGFloat) -> CGRect? {
+        guard let low = whites.firstIndex(where: { $0 >= span.lowMidi }),
+              let high = whites.lastIndex(where: { $0 <= span.highMidi }),
+              low <= high else { return nil }
+        // The left-hand box sits a few points inside the right-hand one, so both stay visible where they overlap.
+        let pad: CGFloat = span.hand == .left ? 5 : 2
+        let x = CGFloat(low) * whiteWidth + pad
+        let width = CGFloat(high - low + 1) * whiteWidth - pad * 2
+        let y = pad
+        let boxHeight = height - pad * 2
+        guard width > 8, boxHeight > 8 else { return nil }
+        return CGRect(x: x, y: y, width: width, height: boxHeight)
+    }
+
     private var accessibilityText: String {
         let expected = marks.filter { $0.value == .expected || $0.value == .shown }.keys.sorted().map { MIDINote.name($0) }
         let wrong = marks.filter { $0.value == .wrong }.keys.sorted().map { MIDINote.name($0) }
         var parts: [String] = ["Piano keyboard."]
         if !expected.isEmpty { parts.append("Highlighted: \(expected.joined(separator: ", ")).") }
         if !wrong.isEmpty { parts.append("Wrong keys held: \(wrong.joined(separator: ", ")).") }
+        for span in spans {
+            let which = span.hand == .right ? "right" : "left"
+            parts.append("Suggested \(which)-hand position, \(MIDINote.name(span.lowMidi)) to \(MIDINote.name(span.highMidi)). Advice from the music, not a check of your hands.")
+        }
         return parts.joined(separator: " ")
     }
 }

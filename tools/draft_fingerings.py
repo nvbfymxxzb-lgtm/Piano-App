@@ -1,7 +1,8 @@
-"""Drafts a suggested fingering for the single notes of a hand, for the bundled songs.
+"""Drafts a suggested fingering for the single notes of a hand.
 
-Output is a suggestion for a teacher to check, not a verified fingering. Chords and rests are left as written
-(the notation has no fingering for chords). Each single-note attack gets a suffix "/n" with n = 1...5.
+Output is a suggestion for a musician to check, not a verified fingering. Chords and rests are left as written
+(the notation has no fingering for chords). For the hand-written songs, each single-note attack gets a suffix
+"/n" with n = 1...5. For a MusicXML file from the converter, the same choice is written as a fingering mark.
 
 Cost model (lower is better), per step from one note to the next:
 - Same pitch: repeating the same finger costs little, a different finger costs nothing.
@@ -109,3 +110,98 @@ def draft(source, hand_dir):
     for (i, _), f in zip(attacks, fingers):
         out[i] = f"{tokens[i]}/{f}"
     return " ".join(out)
+
+
+def _int_tag(fragment, name):
+    found = re.search(rf"<{name}>(-?\d+)</{name}>", fragment)
+    return int(found.group(1)) if found else None
+
+
+def _text_tag(fragment, name):
+    found = re.search(rf"<{name}>([^<]*)</{name}>", fragment)
+    return found.group(1) if found else None
+
+
+def _insert_finger(line, finger):
+    """Puts a fingering mark on one note line, keeping a tie's notations if it has them."""
+    if "<fingering>" in line:
+        return line
+    tag = f"<technical><fingering>{finger}</fingering></technical>"
+    if "<notations>" in line:
+        return line.replace("<notations>", "<notations>" + tag, 1)
+    return line.replace("</note>", f"<notations>{tag}</notations></note>", 1)
+
+
+def annotate_musicxml(xml_text):
+    """Returns the MusicXML with a draft finger on every single-note attack.
+
+    One sequence per staff and voice, so a held note in a second voice is fingered on its own.
+    A chord (two notes struck together in one voice) is left without fingers. A tie's later notes
+    keep no new finger. The pitches and timing are not changed.
+    """
+    lines = xml_text.split("\n")
+    notes = []
+    measure_start = 0
+    measure_len = 0
+    cursor = 0
+    last_on = 0
+    for idx, line in enumerate(lines):
+        if line.startswith("<measure"):
+            measure_start += measure_len
+            cursor = 0
+            last_on = 0
+            measure_len = 0
+            continue
+        if "<backup>" in line:
+            cursor -= _int_tag(line, "duration") or 0
+            continue
+        if "<forward>" in line:
+            cursor += _int_tag(line, "duration") or 0
+            measure_len = max(measure_len, cursor)
+            continue
+        if "<note>" not in line:
+            continue
+        dur = _int_tag(line, "duration") or 0
+        is_chord = "<chord/>" in line
+        on = last_on if is_chord else cursor
+        if not is_chord:
+            last_on = on
+            cursor += dur
+            measure_len = max(measure_len, cursor)
+        if "<rest" in line:
+            continue
+        step = _text_tag(line, "step")
+        octave = _int_tag(line, "octave")
+        if step is None or octave is None:
+            continue
+        alter = _int_tag(line, "alter") or 0
+        midi = (octave + 1) * 12 + LETTER[step] + alter
+        notes.append({
+            "idx": idx,
+            "staff": _int_tag(line, "staff") or 1,
+            "voice": _text_tag(line, "voice") or "1",
+            "on": measure_start + on,
+            "midi": midi,
+            "attack": 'tie type="stop"' not in line,
+        })
+
+    groups = {}
+    for note in notes:
+        groups.setdefault((note["staff"], note["voice"], note["on"]), []).append(note)
+    by_voice = {}
+    for members in groups.values():
+        # Two pitches at once are a chord, even when one of them is held over with a tie. Chords get no finger.
+        if len(members) != 1 or not members[0]["attack"]:
+            continue
+        note = members[0]
+        by_voice.setdefault((note["staff"], note["voice"]), []).append(note)
+
+    fingers_for_line = {}
+    for (staff, _), seq in by_voice.items():
+        seq.sort(key=lambda n: (n["on"], n["midi"]))
+        direction = 1 if staff == 1 else -1
+        for note, finger in zip(seq, draft_sequence([n["midi"] for n in seq], direction)):
+            fingers_for_line[note["idx"]] = finger
+
+    return "\n".join(_insert_finger(line, fingers_for_line[i]) if i in fingers_for_line else line
+                     for i, line in enumerate(lines))

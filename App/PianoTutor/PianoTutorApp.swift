@@ -41,6 +41,13 @@ enum LaunchScreen {
     }
     static var simulatedPiano: Bool { autoPlay != nil }
 
+    /// `-uiHandGuide full` (or `light` or `off`) sets the hand guide before the first screen, so a screenshot can show it.
+    static var handGuide: HandGuideLevel? {
+        let args = ProcessInfo.processInfo.arguments
+        guard let i = args.firstIndex(of: "-uiHandGuide"), i + 1 < args.count else { return nil }
+        return HandGuideLevel(rawValue: args[i + 1])
+    }
+
     /// Made-up progress so screenshots of the Progress and Songs screens have something to show.
     static func makeSampleProgress() -> AppProgress {
         var p = AppProgress()
@@ -146,7 +153,7 @@ struct WelcomeView: View {
                         .font(.title2)
                     Label("Songs are ordered from easiest to hardest. Each one is broken into small steps: one hand, then both, slowly, then up to speed.", systemImage: "music.note.list")
                     Label("Theory has two parts: piano technique and theory, and general music theory. Most questions are answered on your piano.", systemImage: "book")
-                    Label("The app hears which keys you press and when. It cannot see your hands. It can suggest fingering from the music and point out when a hand should move, but it never judges your hands or posture.", systemImage: "ear")
+                    Label("The app hears which keys you press and when. It cannot see your hands. It can suggest fingering from the music, point out when a hand should move, and draw a dashed outline of the five keys a hand covers. It never judges your hands or posture.", systemImage: "ear")
                     Button { showPlacement = true } label: { Label("Find my starting point (1 minute)", systemImage: "scope") }
                         .buttonStyle(.bordered)
                     Divider()

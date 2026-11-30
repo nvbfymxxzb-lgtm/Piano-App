@@ -32,9 +32,17 @@ struct PracticeView: View {
             }
             ProgressView(value: model.progressFraction).tint(.blue).accessibilityLabel("Progress through the passage")
             feedbackLine
-            KeyboardView(lowest: model.keyboardRange.lowerBound, highest: model.keyboardRange.upperBound, marks: model.keyMarks, labels: model.keyLabels)
+            KeyboardView(lowest: model.keyboardRange.lowerBound, highest: model.keyboardRange.upperBound,
+                         marks: model.keyMarks, labels: model.keyLabels, spans: model.handSpans)
                 .frame(height: 128)
                 .padding(.horizontal, 6)
+            if app.progress.settings.handGuide == .full, !model.handSpans.isEmpty {
+                Text("Dashed outline: suggested hand position from the music. The app cannot see your hands.")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .padding(.bottom, 2)
+            }
             controls
         }
         .navigationTitle(model.song.title)
@@ -44,6 +52,7 @@ struct PracticeView: View {
         }
         .onAppear { model.appear() }
         .onDisappear { model.disappear() }
+        .onChange(of: app.progress.settings.handGuide) { _, _ in model.handGuideChanged() }
         .sheet(isPresented: $model.showSummary) { SummaryView(model: model, showsSteps: showsSteps, close: { dismiss() }) }
     }
 

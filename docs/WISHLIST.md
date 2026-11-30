@@ -4,18 +4,19 @@ Items the owner has asked for, with the decisions made so far. Nothing here is b
 
 ## 0. Hand-position guide (priority)
 
-**Status:** Light level built, awaiting cloud build and a teacher check of the drafted fingerings. Full level (keyboard band) not started.
+**Status:** Light and Full are built. Fingerings, including those for the converted pieces, are unchecked drafts. A musician has not reviewed them. Not tried on the Roland.
 
 **Built so far:**
-- Setting: Hand guide, Off or Light, default Light (Settings → Practice).
+- Setting: Hand guide, Off, Light or Full, default Light (Settings → Practice).
 - Light: suggested finger numbers on the music, and a "Move your hand" line before a note that needs the hand to move. A thumb passing under for a neighbouring key doesn't count as a move.
+- Full: a dashed outline on the keyboard picture of the five keys each hand covers. It follows the suggested fingering, including when the thumb passes under, and it is labelled RH or LH. A line under the keyboard says it is a suggestion from the music, not a check of your hands.
 - Off: the app's own fingering is hidden for bundled songs. Imported files keep the fingering they came with.
-- Fingerings for the 11 bundled songs are drafted automatically by `tools/draft_fingerings.py` (single notes only; chords have none). They are suggestions, not teacher-checked.
-- Welcome screen wording changed: the app now says it can suggest fingering and point out hand moves, but never judges the hands.
+- Fingerings for the 11 hand-written songs and the seven converted scores are drafted by `tools/draft_fingerings.py` (single notes only; chords have none). They are suggestions, not musician-checked. The converted ones are not taken from the printed edition.
+- Welcome screen wording says the app can suggest fingering, point out hand moves and draw the five-key outline, but never judges the hands.
 
 **What was asked:** the same kind of help the app gives for keys, but for hands: where to place each hand, whether to shift, and which finger to use, so the learner doesn't develop bad habits. It should be unobtrusive.
 
-**What the app can and can't do:** it can't see the hands, so it can't know which finger was used or where the hand really is. It can know the notes, their order and their pitch span, and a score can carry a suggested fingering. So the guide is advice from the score, and the app only checks that the keys were within reach, not which finger struck them.
+**What the app can and can't do:** it can't see the hands, so it can't know which finger was used or where the hand really is. It can know the notes, their order and their pitch span, and a score can carry a suggested fingering. So the guide is advice from the score. It checks which keys were played. It never checks which finger played them.
 
 **Proposed design:**
 - **Finger numbers above the notes** (already supported by the data model and the score display). Shown only when the piece has fingering.
@@ -25,17 +26,17 @@ Items the owner has asked for, with the decisions made so far. Nothing here is b
 - **Wording:** descriptive, never judging the learner's body: "Suggested finger 3", not "wrong finger".
 - **After a run:** at most one informational line, such as "measure 5 needs a stretch wider than a five-key span", based on pitches only.
 
-**Needed to build it:**
-- Suggested fingerings for the 11 bundled songs, drafted and then checked by a teacher. Today only one song has any fingering data.
-- Changing the welcome screen, which says the app "never comments on your posture or fingering". This feature shows suggested fingerings and never comments on the learner's hands, so that line needs rewording.
+**Still open:**
+- A musician's check of the drafted fingerings. Until then they stay drafts.
+- The post-run line ("measure 5 needs a stretch wider than a five-key span") is not built.
 
-**Size:** medium. Splits into four steps: show existing fingerings and shift markers, add the level setting, add the keyboard band, add the post-run line. Fingering content is a separate, teacher-checked step.
+**Size:** the first three steps are built (finger numbers and shift cues, the level setting, the keyboard outline). Fingering content still needs a musician's check. The post-run line is not built.
 
 **Decided:** default Light; draft fingerings now, teacher check later; welcome wording reworded.
 
 ## 1. Recognizable music across genres (rock, metal, jazz, pop)
 
-**Status:** seven pieces added (Tchaikovsky's Morning Prayer, Old French Song and March of the Wooden Soldiers; Schumann's Träumerei; Joplin's The Entertainer; Mozart's Rondo alla Turca; Debussy's Clair de Lune). In the Hall of the Mountain King is blocked.
+**Status:** seven pieces added (Tchaikovsky's Morning Prayer, Old French Song and March of the Wooden Soldiers; Schumann's Träumerei; Joplin's The Entertainer; Mozart's Rondo alla Turca; Debussy's Clair de Lune). Each Mutopia edition used is Public Domain; the MIDI files match the live Mutopia downloads. In the Hall of the Mountain King is blocked. Original riff-style pieces are not started.
 
 **What was asked:** songs people know, such as classic rock, metal, jazz and popular music, that attract people who like those styles.
 

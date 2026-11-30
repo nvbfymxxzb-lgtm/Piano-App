@@ -50,6 +50,9 @@ final class AppModel: ObservableObject {
             try? FileManager.default.removeItem(at: root.appendingPathComponent("recordings", isDirectory: true))
             try? FileManager.default.removeItem(at: AppModel.autoPlayResultURL)
         }
+        if let guide = LaunchScreen.handGuide {
+            progress.settings.handGuide = guide
+        }
     }
 
     /// Where a scripted run writes what it saved, for the cloud build to check.

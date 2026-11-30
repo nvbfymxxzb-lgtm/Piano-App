@@ -20,7 +20,8 @@
     "arrangementChanges": [
       "Notes, timing, key, time signature and tempo are read from the Mutopia edition's MIDI file; the converter checks every note against it.",
       "Accidentals are spelled by the key signature, so a few may be spelled differently from the printed edition (C sharp for D flat, for example).",
-      "Repeat signs are written out in full. Phrasing, dynamics, articulation, ornaments and pedal marks are not included."
+      "Repeat signs are written out in full. Phrasing, dynamics, articulation, ornaments and pedal marks are not included.",
+      "Suggested finger numbers are an unchecked draft made by a program. They are not the printed edition's fingering, and no musician has checked them."
     ],
     "checks": {
       "pitches": "pending",

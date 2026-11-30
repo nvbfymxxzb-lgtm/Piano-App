@@ -615,9 +615,7 @@ final class HandGuideTests: XCTestCase {
             let timeline = song.score.timeline(passage: song.score.wholePassage)
             let singles = timeline.attacks.filter { $0.finger != nil }
             XCTAssertTrue(singles.allSatisfy { (1...5).contains($0.finger!) }, song.id)
-            // Melodic songs written in compact notation have suggested fingers on their single notes. Pieces converted from a
-            // published score carry no fingering yet.
-            if song.id != "prelude-in-c" && song.provenance?.referenceEdition == nil { XCTAssertFalse(singles.isEmpty, song.id) }
+            XCTAssertFalse(singles.isEmpty, "\(song.id) has no suggested fingers")
         }
     }
 
@@ -627,8 +625,49 @@ final class HandGuideTests: XCTestCase {
         XCTAssertEqual(old.handGuide, .light)
         let off = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"handGuide":"off"}"#.utf8))
         XCTAssertEqual(off.handGuide, .off)
-        let unknown = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"handGuide":"full"}"#.utf8))
+        let full = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"handGuide":"full"}"#.utf8))
+        XCTAssertEqual(full.handGuide, .full)
+        XCTAssertEqual(full.handGuide.title, "Full")
+        let unknown = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"handGuide":"nope"}"#.utf8))
         XCTAssertEqual(unknown.handGuide, .light, "an unknown value falls back rather than failing")
+    }
+
+    func testFiveKeySpanFollowsTheFingering() throws {
+        // Right hand: finger 1 on C, then the thumb passes under onto F. The span moves; the move is not announced.
+        let right = try attacks("C4:q/1 D4/2 E4/3 F4/1 | r:w")
+        XCTAssertEqual(HandGuide.shiftIds(right), [])
+        let opening = HandGuide.spans(in: right, atUs: right[0].timeUs)
+        XCTAssertEqual(opening, [HandSpan(hand: .right, lowMidi: 60, highMidi: 67)])
+        let afterThumb = HandGuide.spans(in: right, atUs: right[3].timeUs)
+        XCTAssertEqual(afterThumb, [HandSpan(hand: .right, lowMidi: 65, highMidi: 72)])
+        // Before any note, the outline already shows where the hand will start.
+        XCTAssertEqual(HandGuide.spans(in: right, atUs: -1), opening)
+
+        // A jump of the same finger is a shift, and the outline moves with it.
+        let jump = try attacks("C4:q/1 G4/1 r:h")
+        XCTAssertEqual(HandGuide.shiftIds(jump), [jump[1].id])
+        XCTAssertEqual(HandGuide.spans(in: jump, atUs: jump[1].timeUs).first?.lowMidi, 67)
+    }
+
+    func testLeftHandSpanUsesTheThumbAsTheTopKey() throws {
+        // C major, left hand, one octave up. The thumb passes onto A; that is not announced as a move.
+        let s = try tiny("r:w | r:w", "C3:q/5 D3/4 E3/3 F3/2 | G3/1 A3/3 B3/2 C4/1")
+        let left = s.timeline(passage: s.wholePassage).attacks(for: .left)
+        XCTAssertEqual(HandGuide.shiftIds(left), [])
+        XCTAssertEqual(HandGuide.spans(in: left, atUs: left[0].timeUs), [HandSpan(hand: .left, lowMidi: 48, highMidi: 55)])
+        XCTAssertEqual(HandGuide.spans(in: left, atUs: left[5].timeUs), [HandSpan(hand: .left, lowMidi: 53, highMidi: 60)])
+
+        // Finger 5 moving from C to G is a real change of position.
+        let moved = try tiny("r:w", "C3:h/5 G3:h/5")
+        let jump = moved.timeline(passage: moved.wholePassage).attacks(for: .left)
+        XCTAssertEqual(HandGuide.shiftIds(jump), [jump[1].id])
+        XCTAssertEqual(HandGuide.spans(in: jump, atUs: jump[1].timeUs), [HandSpan(hand: .left, lowMidi: 55, highMidi: 62)])
+    }
+
+    func testAChordDoesNotSetAHandSpan() throws {
+        let s = try tiny("C4:q/1 D4/2 r:h", "[C3 E3 G3]:w")
+        let both = s.timeline(passage: s.wholePassage).attacks
+        XCTAssertEqual(HandGuide.spans(in: both, atUs: 0).map(\.hand), [.right])
     }
 }
 
@@ -670,6 +709,25 @@ final class ConvertedScoreSongsTests: XCTestCase {
             XCTAssertTrue(song.displayXML.contains("<work-title>"), "the notation shown is the converted file")
             XCTAssertEqual(song.displayXMLWithChords, song.displayXML, "a converted file is never rewritten for chord names")
             XCTAssertEqual(song.reviewState, .draft)
+        }
+    }
+
+    func testConvertedPiecesCarryUncheckedDraftFingerings() throws {
+        for id in reference.keys {
+            let song = try XCTUnwrap(pack.songs.first { $0.id == id }, id)
+            XCTAssertTrue(song.displayXML.contains("<fingering>"), "\(id): the file shows finger numbers")
+            let draft = song.provenance?.arrangementChanges.contains { $0.contains("unchecked draft") } ?? false
+            XCTAssertTrue(draft, "\(id): the record says the fingering is an unchecked draft")
+            let attacks = song.score.timeline(passage: song.score.wholePassage).attacks
+            let fingered = attacks.filter { $0.finger != nil }
+            XCTAssertTrue(fingered.allSatisfy { (1...5).contains($0.finger!) }, id)
+            XCTAssertTrue(fingered.contains { $0.hand == .right }, "\(id): right hand")
+            XCTAssertTrue(fingered.contains { $0.hand == .left }, "\(id): left hand")
+            XCTAssertGreaterThan(fingered.count, attacks.count / 5, "\(id): too few draft fingers for the single notes")
+            // A written chord is left without a finger, as in the hand-written songs.
+            for note in song.displayXML.components(separatedBy: "<note>") where note.contains("<chord/>") {
+                XCTAssertFalse(note.contains("<fingering>"), "\(id): a chord note was given a finger")
+            }
         }
     }
 

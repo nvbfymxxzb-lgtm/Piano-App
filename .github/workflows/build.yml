@@ -129,6 +129,10 @@ jobs:
           shoot 34-song-entertainer song:the-entertainer -uiSampleProgress
           shoot 35-practice-entertainer practice:the-entertainer -uiLandscape
           shoot 36-practice-clair practice:clair-de-lune -uiLandscape
+          # Full hand guide: a dashed outline of the five keys. Ode to Joy is one hand of melody; the minuet uses both.
+          shoot 37-hand-guide-full practice:ode-to-joy -uiLandscape -uiHandGuide full
+          shoot 38-hand-guide-both practice:minuet-in-g -uiLandscape -uiHandGuide full
+          shoot 39-settings-hand-full settings -uiHandGuide full
           # Large text: the same screens at an accessibility text size.
           xcrun simctl ui "$DEVICE" content_size accessibility-large || true
           shoot 26-large-text-songs songs -uiSampleProgress

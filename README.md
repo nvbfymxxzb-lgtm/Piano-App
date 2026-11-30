@@ -3,6 +3,7 @@
 An iPad app that teaches piano step by step on your own Roland FRP-1, over Bluetooth MIDI or a USB cable.
 
 - **Songs**: 18 pieces ranked from easiest to hardest (levels 1–6): 11 starter arrangements written for this app, and seven well-known public-domain pieces converted from published scores: Tchaikovsky's *Morning Prayer*, *Old French Song* and *March of the Wooden Soldiers*, Schumann's *Träumerei*, Joplin's *The Entertainer*, Mozart's *Rondo alla Turca* (Turkish March) and Debussy's *Clair de Lune*. Each piece is broken into steps: listen, each phrase hand by hand, hands together, slowly in time, joined phrases, the hardest bars, then the whole piece. You can also import your own MusicXML (`.musicxml`, `.mxl`) files.
+- **Hand guide** (Settings → Practice, default Light): Off, Light, or Full. Light shows suggested finger numbers on the music and a short "Move your hand" line before a shift. Full adds a dashed outline on the keyboard picture of the five keys that hand covers, and moves it when the fingering changes place. It is advice from the score. The app cannot see your hands, and it never checks which finger you used.
 - **Theory**, in two tracks:
   - *Piano technique & theory*: 6 units, 20 lessons: reading and rhythm basics (landmark notes, steps and skips, the two staves, rhythm on its own), setup, scales and fingering, chords, inversions and arpeggios, touch, balance, pedal, practising, and playing from chord symbols.
   - *Music theory*: 4 units, 12 lessons (rhythm and meter, intervals, keys, chords and progressions in major and minor).
@@ -47,7 +48,7 @@ You need your Mac with Xcode, your iPad Pro and the piano. Clone this repository
 
 | Part | Status |
 |---|---|
-| Core logic, all bundled songs and lessons | **239 automated tests pass** on Linux (Swift 6.0); the cloud build runs them again on macOS. Every bundled song passes when played perfectly and reads back from its notation file unchanged. Every lesson question has a valid answer. Scale, chord and interval spellings in all keys match hand-made tables. Tests that pin the review fixes are in `Tests/PianoCoreTests/ReviewBatch*.swift`. |
+| Core logic, all bundled songs and lessons | **243 automated tests pass** on Linux (Swift 6.0); the cloud build runs them again on macOS. Every bundled song passes when played perfectly and reads back from its notation file unchanged. Every lesson question has a valid answer. Scale, chord and interval spellings in all keys match hand-made tables. Tests that pin the review fixes are in `Tests/PianoCoreTests/ReviewBatch*.swift`. |
 | iPad app | **Compiles** for the iPad simulator in the cloud build, and launches. A simulated piano plays seven scripted runs through the same path real MIDI uses. After each run, the build checks what the app saved: result, error-free or not, counts, review box and recordings. It also takes screenshots of every main screen, including large text and portrait/landscape, for inspection by eye. |
 | Sheet-music drawing and note highlighting | Every note the app grades is found in the drawn score, for all 18 songs (browser test, including the long converted scores). |
 | Your Roland FRP-1 and iPad | **Not tested.** The simulator has no Bluetooth or MIDI. Nothing about pairing, latency, the pedal, MIDI echo, choosing between several inputs, or the timing correction has been tried on the real piano. Follow `docs/PIANO-SESSION.md`. |
@@ -62,7 +63,7 @@ The seven pieces listed above are not written out by hand like the starter songs
 - **Not kept:** phrasing, dynamics, articulation, ornaments and pedal marks. *The Entertainer* has its repeats written out in full, so its measure numbers don't match the printed edition.
 - **Grace notes are left out** (the Turkish March has many), because the app does not grade ornamented measures.
 - **Chords wider than a tenth** (one measure of *Clair de Lune*) are shown but not graded, since no hand can play them at once.
-- **No suggested fingering yet** for these pieces, so the hand guide shows no finger numbers on them.
+- **Suggested finger numbers** are an unchecked draft from the same drafter used for the starter songs (`tools/draft_fingerings.py`). Single notes only; chords have none. They are not the printed edition's fingering, and no musician has checked them. The song page says so.
 - **Not teacher-checked.** Their records list every check as pending.
 
 ## Definitions used in grading and progress
@@ -102,7 +103,7 @@ Piano-App/
     Sources/TheoryKit           scales, chords, keys, intervals, exercise generators and checkers
     Sources/Curriculum          skills, lessons, songs, saved progress; Content/ holds the JSON
     Sources/pianotool           command-line helper: rank, check a file, grade a recording
-    Tests/                      85 tests
+    Tests/                      core tests (`swift test`)
   tools/build_songs.py          edit songs here, then run it to regenerate the song files
   tools/build_lessons.py        edit lessons here, then run it to regenerate the lesson files
   tools/notation-test/          browser test for the sheet-music page

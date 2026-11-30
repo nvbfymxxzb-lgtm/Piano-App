@@ -297,8 +297,9 @@ final class PublicAPITests: XCTestCase {
         let attacks = song.score.timeline(passage: song.score.wholePassage).attacks(for: .right)
         let shifts = HandGuide.shiftIds(attacks)
         _ = shifts.contains(attacks.first?.id ?? "")
-        let level: HandGuideLevel = .light
+        let level: HandGuideLevel = .full
         _ = (level.title, level.explanation, HandGuideLevel.allCases, AppSettings().handGuide)
+        _ = HandGuide.spans(in: attacks, atUs: 0)
         _ = MusicXMLWriter.write(song.score, showFingering: false, harmonies: [:])
     }
 }

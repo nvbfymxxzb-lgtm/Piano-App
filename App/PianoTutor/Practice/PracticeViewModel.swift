@@ -45,6 +45,8 @@ final class PracticeViewModel: ObservableObject {
     @Published private(set) var cue: MusicalCue?
     /// "Move your hand" for the notes about to be played, when the hand guide is on (wishlist item 0).
     @Published private(set) var handHint: String?
+    /// The five keys each hand covers, when the hand guide is Full. Empty otherwise.
+    @Published private(set) var handSpans: [HandSpan] = []
     /// The attacks, for this passage and hand, before which the hand has to move.
     private var handShifts: Set<String> = []
 
@@ -157,8 +159,16 @@ final class PracticeViewModel: ObservableObject {
         app.practiceHandler = { [weak self] message, timeUs in self?.handle(message, timeUs: timeUs) }
         app.practiceConnectionHandler = { [weak self] connected in self?.connectionChanged(connected) }
         feedback = openingHint
+        refreshHandPosition(atUs: nil)
         refreshKeyboard()
         if let script = LaunchScreen.autoPlay { DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in self?.runAutoPlay(script) } }
+    }
+
+    /// Settings changed the hand guide while this screen is open: redraw the fingers and the outline.
+    func handGuideChanged() {
+        refreshHandPosition(atUs: nil)
+        notation.load(xml: notationXML, zoom: 1.0)
+        notation.setRange(first: firstMeasure, last: lastMeasure)
     }
 
     // MARK: Simulated piano (cloud build screenshots only)
@@ -271,7 +281,7 @@ final class PracticeViewModel: ObservableObject {
     /// Imported files keep the fingering they came with.
     private var notationXML: String {
         let names = app.progress.settings.showChordNames
-        // Only songs whose own fingering the app drew need rewriting; a converted score carries no fingering and keeps its file.
+        // Bundled songs, including converted scores, carry the app's draft fingering. Off hides it.
         guard app.progress.settings.handGuide == .off, song.origin == .bundled, song.score.notes.contains(where: { $0.finger != nil }) else {
             return names ? song.displayXMLWithChords : song.displayXML
         }
@@ -313,6 +323,8 @@ final class PracticeViewModel: ObservableObject {
         notation.scrollToMeasure(firstMeasure)
         report = nil; suggestion = nil; technique = nil
         phase = .idle
+        timeline = nil
+        refreshHandPosition(atUs: nil)
         refreshKeyboard()
     }
 
@@ -340,12 +352,29 @@ final class PracticeViewModel: ObservableObject {
 
     private func makeTimeline(tempo: Int) -> PassageTimeline {
         let t = score.timeline(passage: score.passage(measures: firstMeasure, lastMeasure), tempoPercent: tempo)
-        handShifts = HandGuide.shiftIds(t.attacks(for: hand))
+        timeline = t
+        refreshHandPosition(atUs: nil)
         return t
     }
 
+    /// The five-key outline for Full, and the shift list the "Move your hand" line uses.
+    /// At the start of a passage (`time` nil) the outline shows the position of the first fingered notes.
+    private func refreshHandPosition(atUs time: Int64?) {
+        let t = timeline ?? score.timeline(passage: score.passage(measures: firstMeasure, lastMeasure), tempoPercent: tempoPercent)
+        let attacks = t.attacks(for: hand)
+        handShifts = HandGuide.shiftIds(attacks)
+        guard app.progress.settings.handGuide == .full else {
+            handSpans = []
+            return
+        }
+        let moment = time ?? attacks.map(\.timeUs).min() ?? 0
+        handSpans = HandGuide.spans(in: attacks, atUs: moment)
+    }
+
     /// Shows a hand-move cue for the notes now due, when the guide is on and one of them needs the hand to move.
+    /// Full also moves the dashed outline to the five keys those notes use.
     private func showHandHint(for due: [ExpectedAttack]) {
+        refreshHandPosition(atUs: due.map(\.timeUs).min())
         guard app.progress.settings.handGuide != .off,
               let attack = due.first(where: { handShifts.contains($0.id) }), let finger = attack.finger else {
             handHint = nil
@@ -369,6 +398,7 @@ final class PracticeViewModel: ObservableObject {
         if phase != .finished || pendingResult != nil { phase = .idle }
         notation.setCurrent([], scroll: false)
         expectedNow = []
+        refreshHandPosition(atUs: nil)
         refreshKeyboard()
     }
 
@@ -383,7 +413,11 @@ final class PracticeViewModel: ObservableObject {
         let attacks = t.attacks(for: hand)
         for group in Dictionary(grouping: attacks, by: { $0.timeUs }).sorted(by: { $0.key < $1.key }) {
             let keys = group.value.map { $0.matchKey }
-            items.append(.init(timeUs: group.key) { [weak self] in self?.notation.setCurrent(keys) })
+            let due = group.value
+            items.append(.init(timeUs: group.key) { [weak self] in
+                self?.notation.setCurrent(keys)
+                self?.showHandHint(for: due)
+            })
         }
         for a in attacks {
             let velocity = a.hand == .right ? 78 : 62

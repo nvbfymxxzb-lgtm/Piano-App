@@ -2,8 +2,10 @@
 
 These MIDI files come from the Mutopia Project (https://www.mutopiaproject.org), which publishes typeset public-domain
 sheet music. Each MIDI file is rendered from the engraved score, so its notes and timing are the printed ones.
-They were fetched on November 30, 2026. `tools/midi_to_musicxml.py` turns them into the MusicXML the app plays;
-`tools/build_songs.py` runs it.
+They were fetched on November 30, 2026. The same day, the files in this folder were compared with the live Mutopia
+downloads and matched byte for byte. Each LilyPond header says `Public Domain` (for the Turkish March, the header is
+inside the source zip, and the listing page `piece-info.cgi?id=108` says Public Domain). `tools/midi_to_musicxml.py`
+turns them into the MusicXML the app plays; `tools/build_songs.py` runs it and then adds an unchecked draft fingering.
 
 | File | Piece | Edition it reproduces | Mutopia typesetter | License field in the source |
 |---|---|---|---|---|

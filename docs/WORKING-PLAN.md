@@ -1,44 +1,42 @@
-# Working plan (running list between the owner and Claude)
+# Working plan
 
-**Rule for now:** nothing is pushed to GitHub until the owner says so. Work and commits stay on this machine. When there
-is something worth pushing, the owner says "push", and everything waiting goes up in one push (one cloud build).
-Last pushed commit: `c48b1d5`. Everything after it is local.
+A running list for the owner. Nothing here has been checked by a piano teacher, and nothing has been tried on the Roland FRP-1.
 
-## Done since the last push (local only)
+## Done
 
-- Five more public-domain pieces converted from Mutopia scores and added: Morning Prayer, Old French Song, March of the
-  Wooden Soldiers, Träumerei, Rondo alla Turca (Turkish March). The library now has 18 songs.
-- Converter improvements: grace notes dropped with the previous note's length restored, one tempo for files with many tempo
-  changes, tempo and pickup options, and a tie check that matches ties by time.
-- Levels: The Entertainer moved to level 6 and Old French Song set to level 4, by comparing difficulty scores with the
-  existing songs.
-- Tests: 239 core tests pass. The browser test finds every graded note of all 18 songs. Not yet run on the cloud build.
+- The app teaches from 18 public-domain pieces: 11 starter arrangements written for this app, and seven converted from Mutopia Project scores (The Entertainer, Clair de Lune, Rondo alla Turca, Träumerei, Morning Prayer, Old French Song, March of the Wooden Soldiers). The converter checks every note against the published MIDI. Grace notes are left out. The Turkish March's tempo is set to 100 because the MIDI file only has a default. Träumerei uses the one tempo that lasts longest.
+- Each of those seven Mutopia editions is Public Domain. Creative Commons Share-Alike editions are skipped (Mozart's K. 545 was not used). In the Hall of the Mountain King is parked: Mutopia's MIDI for it does not match the printed rhythm.
+- Hand guide, Light: suggested finger numbers, and a "Move your hand" line before a shift. Default is Light.
+- Hand guide, Full: a dashed outline on the keyboard of the five keys each hand covers. It is advice from the fingering, not a check of the learner's hands. The practice screen says so.
+- Draft fingerings for the hand-written songs and for the seven converted scores. Single notes only. Chords have none. All of them are unchecked drafts, and the converted ones are not the printed edition's fingering.
 
-## Next up
+## In progress
 
-1. **More songs to learn** (owner's request). Candidates: Schumann's other Kinderszenen, Tchaikovsky's other Album for the
-   Young pieces, Joplin's other rags, Grieg's Troldtog, Debussy's Arabesques.
-2. **Hand guide, Full level:** the keyboard band showing the hand's five keys. Also suggested fingerings for the converted
-   pieces (the drafter works on the compact notation only, so it needs a version that reads the converted scores).
-3. **Riff-style original pieces** (rock and metal feel), written from scratch.
-4. **Teacher check** of the drafted fingerings, the song intents and the arrangements.
+- Nothing in code. The cloud build on this branch is the next check: core tests, the iPad simulator build, and screenshots of the Full outline.
 
-## Needs a decision from the owner
+## Still to do
 
-- **In the Hall of the Mountain King** (the owner said not to worry about it). Parked. It needs the LilyPond source read
-  or compiled; see `docs/WISHLIST.md`.
-- **Cheaper cloud builds** (see the budget notes below): move the core tests to a cheaper Linux runner, and run the
-  iPad build only when asked or when app files change. Proposed, not made.
+1. **More easy-to-medium public-domain pieces**, the same way as the seven already converted (Mutopia MIDI, note-for-note check, Public Domain only):
+   - more of Tchaikovsky's Album for the Young
+   - more of Schumann's Kinderszenen
+   - more Joplin rags
+   - Grieg (Troldtog and others whose MIDI matches the printed rhythm)
+   - Debussy's Arabesques
+2. **In the Hall of the Mountain King** is parked. It needs the notes read from the LilyPond source, not from Mutopia's articulated MIDI. See `docs/WISHLIST.md`.
+3. **Original riff-style pieces** (rock and metal feel), written from scratch so they copy no existing song. Not started.
+4. **A musician's check** of the fingerings, the song intentions, and the arrangements. Until then, nothing is marked checked.
+5. **On the real iPad and piano:** pull this branch, run from Xcode, and say if a long score (The Entertainer, Clair de Lune, the Turkish March) is slow to draw. Then work through `docs/PIANO-SESSION.md` with the FRP-1.
 
-## On the real iPad and piano (owner)
+## Levels of the converted pieces
 
-- Pull the latest code and run from Xcode to see the new songs. Report if a long score is slow to draw.
-- Work through `docs/PIANO-SESSION.md` with the Roland FRP-1.
-- The free Apple ID install lasts 7 days, then it needs a fresh Run from Xcode.
+Set by comparing the app's difficulty score with the songs already in the library. Not a syllabus grade.
 
-## GitHub budget notes
-
-- The repository is private, so each push that touches code starts a cloud build on macOS machines. A build takes about
-  10 to 12 minutes in total, and GitHub counts macOS minutes at ten times their length.
-- Pushes that change only documents, pictures or PDFs do not start a build.
-- Reading from GitHub (checking a build, downloading screenshots) does not use the allowance.
+| Piece | Level |
+|---|---|
+| Morning Prayer | 3 |
+| Old French Song | 4 |
+| March of the Wooden Soldiers | 4 |
+| Träumerei | 5 |
+| Clair de Lune | 6 |
+| The Entertainer | 6 |
+| Rondo alla Turca | 6 |

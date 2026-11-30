@@ -22,7 +22,8 @@
       "Notes, timing, key and time signature are read from the Mutopia edition's MIDI file; the converter checks every note against it.",
       "The MIDI file imitates a free, expressive tempo with many small changes. The app uses one tempo, the one that lasts longest (56 beats a minute).",
       "Accidentals are spelled by the key signature, so a few may be spelled differently from the printed edition.",
-      "Phrasing, dynamics, the fermatas and pedal marks are not included."
+      "Phrasing, dynamics, the fermatas and pedal marks are not included.",
+      "Suggested finger numbers are an unchecked draft made by a program. They are not the printed edition's fingering, and no musician has checked them."
     ],
     "checks": {
       "pitches": "pending",

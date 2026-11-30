@@ -372,25 +372,30 @@ CONVERTED = [
 os.makedirs(SCORES_OUT, exist_ok=True)
 for f in os.listdir(SCORES_OUT):
     if f.endswith(".musicxml"): os.remove(os.path.join(SCORES_OUT, f))
+import draft_fingerings
 for spec in CONVERTED:
     xml_path = os.path.join(SCORES_OUT, spec["id"] + ".musicxml")
     text, staves, measures = midi_to_musicxml.convert(
         os.path.join(os.path.dirname(__file__), "sources", "mutopia", spec["midi"]), spec["title"], spec["composer"],
         pickup=spec.get("pickup"), tempo=spec.get("tempo"))
+    text = draft_fingerings.annotate_musicxml(text)
     midi_to_musicxml.check(text, staves)
     with open(xml_path, "w", encoding="utf-8") as f: f.write(text)
     checks = {k: "pending" for k in ["pitches", "rhythm", "bass", "accidentals", "repeats", "ties", "phrases", "physicalSpans"]}
+    changes = spec["changes"] + [
+        "Suggested finger numbers are an unchecked draft made by a program. They are not the printed edition's fingering, and no musician has checked them."
+    ]
     SONGS.append(dict(id=spec["id"], level=spec["level"], about=spec["about"], skillIds=spec["skills"], reviewState="draft",
                       rights=spec["rights"], intent=spec["intent"],
                       provenance=dict(melodySource=spec["source"], referenceEdition=spec["edition"], measureMap=spec["measure_map"],
-                                      arrangementChanges=spec["changes"], checks=checks, signedOffBy=None, signedOffOn=None),
+                                      arrangementChanges=changes, checks=checks, signedOffBy=None, signedOffOn=None),
                       scoreFile=spec["id"] + ".musicxml"))
 
-# Suggested fingering for single notes, drafted by draft_fingerings.py for a teacher to check. Overrides replace the
+# Suggested fingering for single notes, drafted by draft_fingerings.py for a musician to check. Overrides replace the
 # draft for one note: {song id: {hand key: {note index among the single-note attacks: finger}}}. None yet.
+# Converted scores are fingered in the loop above, on the MusicXML itself.
 FINGER_OVERRIDES = {}
 
-import draft_fingerings
 for s in SONGS:
     for key in ("rh", "rh2", "lh", "lh2"):
         if "source" in s and key in s["source"]:
