@@ -68,6 +68,10 @@ final class PracticeViewModel: ObservableObject {
     private var expectedNow: Set<Int> = []
     private var litAttacks: Set<String> = []
     private var soundingDemo: Set<Int> = []
+    /// Where an in-time count-in is heading. Nil means the count-in is the one at the start of the run.
+    private var resumeAtUs: Int64?
+    private var lastSeekMeasure: Int?
+    private var lastSeekAt: TimeInterval = 0
 
     var score: Score { song.score }
     var isBusy: Bool { phase == .demo || phase == .countIn || phase == .playing || phase == .paused || phase == .observing }
@@ -329,12 +333,79 @@ final class PracticeViewModel: ObservableObject {
     }
 
     private func measureTapped(_ measure: Int) {
-        guard !isBusy, score.measures.indices.contains(measure) else { return }
-        // A tap starts a one-measure loop there. A second tap on a later measure extends the loop to it.
+        guard score.measures.indices.contains(measure) else { return }
+        if phase == .playing || phase == .countIn {
+            seekWhilePlaying(to: measure)
+            return
+        }
+        // Before a run, a tap still chooses a loop. During a demonstration or a disconnect it does not.
+        guard !isBusy else { return }
         if firstMeasure == lastMeasure && measure > firstMeasure { lastMeasure = measure }
         else { firstMeasure = measure; lastMeasure = measure }
         step = nil
         passageChanged()
+    }
+
+    /// Passage time the run has reached. During a count-in this is where the notes will come back in.
+    private func musicalPlayheadUs() -> Int64 {
+        if phase == .countIn { return resumeAtUs ?? 0 }
+        if mode == .wait { return wait?.currentGroup?.timeUs ?? timeline?.totalUs ?? 0 }
+        return max(0, Clock.nowUs - startUs)
+    }
+
+    private func seekWhilePlaying(to measure: Int) {
+        guard let t = timeline else { return }
+        let decision = ScoreSeek.decide(tappedMeasure: measure, playing: true, passageFirst: firstMeasure, passageLast: lastMeasure,
+                                        playheadUs: musicalPlayheadUs(), timeline: t, hand: hand,
+                                        waitingAtUs: mode == .wait ? wait?.currentGroup?.timeUs : nil)
+        switch decision {
+        case .ignore(let reason):
+            switch reason {
+            case .outsideStep:
+                feedback = "That measure is outside this step. Tap inside the highlighted part to go back."
+            case .ahead:
+                feedback = "Tap an earlier measure to go back. Tapping ahead won't skip the music."
+            case .notPlaying, .alreadyThere, .noSuchMeasure:
+                break
+            }
+        case .jump(let jump):
+            let now = ProcessInfo.processInfo.systemUptime
+            if lastSeekMeasure == jump.measureIndex, now - lastSeekAt < 0.45 { return }
+            lastSeekMeasure = jump.measureIndex
+            lastSeekAt = now
+            jumpBack(to: jump)
+        }
+    }
+
+    /// Snap to the start of `jump` and carry on. The attempt stays the same one: going back does not start a new grade.
+    private func jumpBack(to jump: ScoreSeek.Jump) {
+        if mode == .wait {
+            guard var session = wait, session.rewind(toTimeUs: jump.timeUs) else { return }
+            wait = session
+        }
+        seq += 1
+        events.append(PerformanceEvent(seq: seq, type: .seek, timeUs: jump.timeUs))
+        notation.clearMarks()
+        litAttacks = []
+        wrongHeld = []
+        correctHeld = []
+        expectedNow = []
+        handHint = nil
+        for note in soundingDemo { app.noteOff(note) }
+        soundingDemo = []
+        if let t = timeline, t.totalUs > 0 { progressFraction = min(1, Double(jump.timeUs) / Double(t.totalUs)) }
+        let number = score.measures[jump.measureIndex].number
+        if mode == .wait {
+            feedback = "Back to measure \(number). Play the blue notes."
+            updateWaitCursor()
+            refreshKeyboard()
+        } else {
+            sequencer.stop()
+            resumeAtUs = jump.timeUs
+            feedback = "Back to measure \(number)."
+            refreshKeyboard()
+            beginRhythm(fromUs: jump.timeUs, countMeasure: jump.measureIndex)
+        }
     }
 
     func selectWholePiece() {
@@ -387,6 +458,7 @@ final class PracticeViewModel: ObservableObject {
 
     func stop() {
         handHint = nil
+        resumeAtUs = nil
         // Discards the current attempt, including one in its release tail: nothing is saved and no summary appears.
         life.cancel()
         if pendingResult != nil { report = nil; pendingResult = nil }
@@ -496,33 +568,36 @@ final class PracticeViewModel: ObservableObject {
         gradingTolerances = app.tolerances
         gradingTolerances.hintAfterWrongNotes = helpLevel.hintAfterWrongNotes
         wait = nil
-        let firstBar = score.measures[min(max(firstMeasure, 0), max(score.measures.count - 1, 0))]
-        let beatUs: Int64 = t.beatTimesUs.count > 1 ? max(t.beatTimesUs[1] - t.beatTimesUs[0], 100_000) : 500_000
-        let fullBeats = max(1, Int((firstBar.time.length / firstBar.time.beatLength).doubleValue.rounded()))
-        var countBeats = fullBeats
-        if firstBar.isPickup {
-            let pickupBeats = Int((firstBar.length / firstBar.time.beatLength).doubleValue.rounded(.up))
-            countBeats = fullBeats - pickupBeats
-            if countBeats < 2 { countBeats += fullBeats }
-        }
+        resumeAtUs = nil
+        feedback = "Count in…"
+        let bar = min(max(firstMeasure, 0), max(score.measures.count - 1, 0))
+        beginRhythm(fromUs: 0, countMeasure: bar)
+    }
+
+    /// Schedule the in-time run from `fromUs` (0 at the start, or a measure start after a tap), with a count-in first.
+    private func beginRhythm(fromUs: Int64, countMeasure: Int) {
+        guard let t = timeline else { return }
+        let bar = score.measures[min(max(countMeasure, 0), max(score.measures.count - 1, 0))]
+        let beatUs = rhythmBeatUs(in: t, fromUs: fromUs)
+        let countBeats = ScoreSeek.countInBeats(for: bar)
         var items: [Sequencer.Item] = []
         for i in 0..<countBeats {
-            let time = -Int64(countBeats - i) * beatUs
+            let time = fromUs - Int64(countBeats - i) * beatUs
             let number = i + 1
             items.append(.init(timeUs: time) { [weak self] in
                 self?.countInText = "\(number)"
                 self?.app.sound.click(accent: number == 1)
             })
         }
-        items.append(.init(timeUs: 0) { [weak self] in self?.countInText = nil; self?.phase = .playing })
+        items.append(.init(timeUs: fromUs) { [weak self] in self?.countInText = nil; self?.phase = .playing })
         if app.progress.settings.metronomeOn {
-            for beat in t.beatTimesUs {
+            for beat in t.beatTimesUs where beat >= fromUs {
                 let accent = t.downbeatTimesUs.contains(beat)
                 items.append(.init(timeUs: beat) { [weak self] in self?.app.sound.click(accent: accent) })
             }
         }
         let mine = t.attacks(for: hand)
-        for group in Dictionary(grouping: mine, by: { $0.timeUs }).sorted(by: { $0.key < $1.key }) {
+        for group in Dictionary(grouping: mine, by: { $0.timeUs }).sorted(by: { $0.key < $1.key }) where group.key >= fromUs {
             let keys = group.value.map { $0.matchKey }
             let pitches = Set(group.value.map { $0.midi })
             let fraction = t.totalUs > 0 ? Double(group.key) / Double(t.totalUs) : 0
@@ -535,7 +610,7 @@ final class PracticeViewModel: ObservableObject {
             })
         }
         if app.progress.settings.accompanyOtherHand {
-            for a in t.otherHandAttacks(for: hand) {
+            for a in t.otherHandAttacks(for: hand) where a.timeUs >= fromUs {
                 items.append(.init(timeUs: a.timeUs) { [weak self] in self?.demoNote(a.midi, on: true, velocity: 55) })
                 items.append(.init(timeUs: a.timeUs + max(a.durationUs - 30_000, 40_000)) { [weak self] in self?.demoNote(a.midi, on: false, velocity: 0) })
             }
@@ -545,10 +620,26 @@ final class PracticeViewModel: ObservableObject {
             guard let self, self.life.isCurrent(token) else { return }
             self.finishRhythm()
         })
-        startUs = Clock.nowUs + 300_000 + Int64(countBeats) * beatUs
+        startUs = Clock.nowUs + 300_000 + Int64(countBeats) * beatUs - fromUs
         phase = .countIn
-        feedback = "Count in…"
+        countInText = nil
+        if fromUs > 0 {
+            refreshHandPosition(atUs: fromUs)
+            notation.scrollToMeasure(countMeasure)
+        }
         sequencer.start(items: items, startUs: startUs)
+    }
+
+    /// Length of one counted beat. At the start of a run this is the first two clicks, as before.
+    private func rhythmBeatUs(in t: PassageTimeline, fromUs: Int64) -> Int64 {
+        if fromUs == 0 {
+            return t.beatTimesUs.count > 1 ? max(t.beatTimesUs[1] - t.beatTimesUs[0], 100_000) : 500_000
+        }
+        if let i = t.beatTimesUs.firstIndex(where: { $0 >= fromUs }) {
+            if i + 1 < t.beatTimesUs.count { return max(t.beatTimesUs[i + 1] - t.beatTimesUs[i], 100_000) }
+            if i > 0 { return max(t.beatTimesUs[i] - t.beatTimesUs[i - 1], 100_000) }
+        }
+        return t.beatTimesUs.count > 1 ? max(t.beatTimesUs[1] - t.beatTimesUs[0], 100_000) : 500_000
     }
 
     // MARK: Input

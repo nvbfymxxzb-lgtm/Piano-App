@@ -133,6 +133,9 @@ public struct Coach: Codable, Hashable, Sendable {
         case .interrupted:
             return Suggestion(action: .checkConnection, message: "The piano disconnected, so this run was stopped and not graded. Nothing counts against you. Reconnect and start again.")
         case .inconclusive:
+            if report.rewound {
+                return Suggestion(action: .repeatSame, message: "You went back in the music, so this run is practice only. It does not count as a play-through. Play it straight through when you want it to count.")
+            }
             return Suggestion(action: .repeatSame, message: "Too little of this passage can be graded (it has notation the app does not check), so this run does not count either way.")
         case .pass:
             consecutivePasses += 1; consecutiveFails = 0

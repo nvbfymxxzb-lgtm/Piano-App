@@ -3,7 +3,11 @@ import MusicModel
 
 /// Where an event came from. `midi` means a MIDI input whose route (USB or Bluetooth) was not identified.
 public enum InputSource: String, Codable, Sendable { case bleMidi, usbMidi, midi, virtual, replay, screen }
-public enum EventType: String, Codable, Sendable { case noteOn, noteOff, pedal, allNotesOff, disconnect, reconnect }
+public enum EventType: String, Codable, Sendable {
+    case noteOn, noteOff, pedal, allNotesOff, disconnect, reconnect
+    /// The learner tapped the music. `timeUs` is the passage time the run resumed from (the start of a measure), not the moment of the tap.
+    case seek
+}
 
 /// One thing the learner did, with its time in microseconds from the start of the passage.
 public struct PerformanceEvent: Codable, Hashable, Sendable {
@@ -79,7 +83,7 @@ public struct ActiveNotes: Sendable {
         case .noteOff: if let p = e.pitch { held.remove(p) }
         case .pedal: pedalDown = (e.pedalValue ?? 0) >= 64
         case .allNotesOff, .disconnect: held.removeAll(); pedalDown = false
-        case .reconnect: break
+        case .reconnect, .seek: break
         }
     }
 }
