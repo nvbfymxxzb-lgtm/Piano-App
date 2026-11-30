@@ -4,7 +4,7 @@ Read this file and `docs/STATUS.md` first. Together they are enough to start; op
 
 ## Rules from the owner
 
-1. **Do not push, merge or open a pull request unless the owner says "push".** Work on a local branch and commit; report what is waiting.
+1. **Pushing is allowed without asking** (the repository is public, so cloud builds cost nothing). `main` is the one complete version. Do larger work on a branch, run the core tests, and merge into `main` once the cloud build passes. Don't leave branches or pull requests lying around after they are merged.
 2. **Update `docs/STATUS.md` in place** when the state changes (replace the text, don't append a log). It is the one shared hand-off between agents.
 3. **Public domain or original music only.** Never write out a copyrighted song from memory. Record where each song comes from in its provenance.
 4. **No false claims.** Nothing has been tried on the real piano, and no teacher has checked anything. Say "automated", "draft" or "simulator" where that is the truth.

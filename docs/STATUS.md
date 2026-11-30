@@ -4,13 +4,12 @@ Replace the text in each section when it changes. Don't add a log underneath. La
 
 ## Where the code is
 
-- This branch combines everything built so far: all five Cursor feature branches, Claude's converted pieces, and the audit fixes 1–6. It replaces the branches `claude/piano-tutor`, `claude/audit-fixes` and every `cursor/...` branch, and pull requests #1–#7.
-- Waiting on the owner: say "push" to put it on `main`, then the old branches and pull requests can be closed.
-- Core tests: 277 pass on Linux; 14 damaged-file probes, 0 crashes. The iPad build runs in the cloud on push.
+- `main` holds everything built so far: all five Cursor feature branches, Claude's converted pieces, and the audit fixes 1–6. The older branches and pull requests #1–#7 were closed after being merged into it. `ci-screenshots` is kept for the cloud build.
+- Core tests: 277 pass on Linux; 14 damaged-file probes, 0 crashes. The cloud build runs on every push to `main`.
 
 ## Exact next action
 
-1. The owner installs the app from this branch on the iPad (Xcode, ⌘R).
+1. The owner installs the app from `main` on the iPad (Xcode, ⌘R).
 2. Plays The Entertainer, In time, with Hand guide set to Full, and says whether the music draws and scrolls smoothly.
 3. Works through `docs/PIANO-SESSION.md` with the Roland FRP-1.
 
@@ -42,7 +41,7 @@ Replace the text in each section when it changes. Don't add a log underneath. La
 
 - No microphone: the app listens to the piano's keys over MIDI.
 - Public domain or original music only.
-- Agents work on their own branch and never push or merge until the owner says "push".
+- Pushing is allowed without asking. `main` is the one complete version; merged branches are deleted.
 
 ## Who owns what
 
