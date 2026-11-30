@@ -320,6 +320,13 @@ final class AppModel: ObservableObject {
 
     func resetProgress() { progress = AppProgress() }
 
+    /// Writes progress at once. Called when the app leaves the screen, because iOS may close it before
+    /// the half-second save below runs (audit, 30 November). A save still pending afterwards just writes the same again.
+    func saveNow() {
+        do { try ProgressStore.save(progress, to: progressURL) }
+        catch { saveProblem = "Your progress could not be saved just now (\(error.localizedDescription)). The app will try again after your next change." }
+    }
+
     private func saveSoon() {
         guard !saveScheduled else { return }
         saveScheduled = true

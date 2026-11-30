@@ -49,11 +49,12 @@ public enum ScoreSeek {
     /// another full bar when that would leave fewer than two beats.
     public static func countInBeats(for measure: Measure) -> Int {
         let fullBeats = max(1, Int((measure.time.length / measure.time.beatLength).doubleValue.rounded()))
-        guard measure.isPickup else { return fullBeats }
+        // A "pickup" as long as a full bar is not one. Count a full bar, never a negative number of beats.
+        guard measure.isPickup, measure.length < measure.time.length else { return fullBeats }
         let pickupBeats = Int((measure.length / measure.time.beatLength).doubleValue.rounded(.up))
         var countBeats = fullBeats - pickupBeats
         if countBeats < 2 { countBeats += fullBeats }
-        return countBeats
+        return max(1, countBeats)
     }
 
     /// `playheadUs` is how far the run has reached. In Wait-for-me that is the time of the note being waited for.

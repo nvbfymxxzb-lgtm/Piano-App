@@ -5,6 +5,7 @@ import PianoCore
 struct PianoTutorApp: App {
     @StateObject private var app = AppModel()
     @AppStorage("didOnboard") private var didOnboard = false
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
         WindowGroup {
@@ -19,6 +20,8 @@ struct PianoTutorApp: App {
                         .presentationDetents([.large])
                         .presentationDragIndicator(.hidden)
                 }
+                // Save as soon as the app is switched away from, not half a second later.
+                .onChange(of: scenePhase) { _, phase in if phase != .active { app.saveNow() } }
         }
     }
 }

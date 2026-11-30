@@ -403,7 +403,7 @@ final class PracticeViewModel: ObservableObject {
         if let t = timeline, t.totalUs > 0 { progressFraction = min(1, Double(jump.timeUs) / Double(t.totalUs)) }
         let number = score.measures[jump.measureIndex].number
         if mode == .wait {
-            feedback = "Back to measure \(number). Play the blue notes."
+            feedback = "Back to measure \(number). Play the keys with a dot."
             updateWaitCursor()
             refreshKeyboard()
         } else {
@@ -916,7 +916,8 @@ final class PracticeViewModel: ObservableObject {
     }
 
     var suggestionButtonTitle: String {
-        if mix != nil && suggestion?.action == .repeatSame && !(mix?.isFinished ?? true) { return "Next phrase" }
+        // Only while a mix step is still the step: a tapped loop or the whole piece is free practice, not the next phrase.
+        if step?.kind == .mix, let mix, suggestion?.action == .repeatSame, !mix.isFinished { return "Next phrase" }
         switch suggestion?.action {
         case .nextStep: return nextStep == nil ? "Done" : "Next step"
         case .speedUp: return "Try it faster"

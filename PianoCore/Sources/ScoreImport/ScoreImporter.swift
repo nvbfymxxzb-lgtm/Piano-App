@@ -413,6 +413,9 @@ final class MusicXMLParserDelegate: NSObject, XMLParserDelegate {
         m.time = time
         if maxCursor > .zero { m.length = maxCursor } else { m.length = time.length }
         if m.index == 0 && m.length < time.length { m.isPickup = true }
+        // A file can mark a first bar as a pickup (implicit) even when it is a full bar or longer. That is not a pickup:
+        // treating it as one gave a negative count-in and stopped the app (audit, 30 November).
+        if m.isPickup && m.length >= time.length { m.isPickup = false }
         if !m.isPickup && m.length > time.length * Rational(2, 1) {
             warn("longMeasure", "A measure is much longer than its time signature. The file may be damaged.", measure: m.index)
         }
