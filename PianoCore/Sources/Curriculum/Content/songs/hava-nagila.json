@@ -1,0 +1,49 @@
+{
+  "id": "hava-nagila",
+  "level": 4,
+  "about": "The wedding hora, 'let us rejoice.' The tune is a Hasidic niggun from Sadigura; Hebrew words were set to it in Jerusalem around 1918. Learn the even tune first, then the quicker phrase at the end.",
+  "skillIds": [
+    "p.handIndependence",
+    "m.rhythm",
+    "m.minorKeys"
+  ],
+  "reviewState": "draft",
+  "rights": "Traditional Hasidic melody, printed by 1922, public domain. Arrangement written for this app; a draft, not copied from a later piano arrangement.",
+  "intent": {
+    "melody": "right"
+  },
+  "provenance": {
+    "melodySource": "Hasidic niggun of the Sadigura community. Abraham Zevi Idelsohn (1882–1938) collected it around 1915 and printed it with the Hebrew words by 1922; it also appears in Thelma Goldfarb, Echoes of Palestine (Brooklyn, 1929). Public domain in the United States (published before 1931). Idelsohn died in 1938, so it is also public domain where copyright lasts for the author's life plus 70 years.",
+    "referenceEdition": null,
+    "measureMap": null,
+    "arrangementChanges": [
+      "Written for this app from that melody, not taken from a later arrangement.",
+      "In A minor. The even 'Hava nagila' tune comes twice, then 'venismecha,' then the quicker 'uru achim.' The left hand keeps a bass note and a chord, the usual hora pattern, written out here in close position.",
+      "The words are sometimes also credited to Moshe Nathanson. This arrangement uses the melody only.",
+      "Suggested finger numbers are an unchecked draft made by a program. No musician has checked them, or the notes."
+    ],
+    "checks": {
+      "pitches": "pending",
+      "rhythm": "pending",
+      "bass": "pending",
+      "accidentals": "pending",
+      "repeats": "pending",
+      "ties": "pending",
+      "phrases": "pending",
+      "physicalSpans": "pending"
+    },
+    "signedOffBy": null,
+    "signedOffOn": null
+  },
+  "source": {
+    "title": "Hava Nagila",
+    "composer": "Traditional Hasidic niggun, arr.",
+    "keyFifths": 0,
+    "minor": true,
+    "time": "4/4",
+    "tempo": 100,
+    "pickup": false,
+    "rh": "E4:q/2 E4/1 A4/3 A4/2 | B4/3 C5/4 B4/3 A4/2 | G4:q/1 F4/2 E4/1 E4/2 | E4:w/1 | E4:q/2 E4/1 A4/3 A4/2 | B4/3 C5/4 B4/3 A4/2 | G4:q/1 F4/2 E4/1 E4/2 | E4:w/1 | E4:q/2 E4/1 A4/3 A4/1 | B4/2 C5/3 D5/4 E5/5 | D5:q/4 C5/3 B4/2 B4/3 | A4:w/2 | A4:e/1 C5/2 E5/4 E5/1 E5/5 D5/4 C5/3 B4/2 | A4:e/1 C5/2 E5/4 E5/1 E5/5 D5/4 C5/3 B4/2 | A4:e/1 C5/2 E5/4 G5/5 F5/4 E5/3 D5/2 C5/1 | B4:e/2 B4/3 B4/1 B4/2 A4:h/1",
+    "lh": "A2:q/2 [E3 A3 C4] [E3 A3 C4] [E3 A3 C4] | A2:q/1 [E3 A3 C4] [E3 A3 C4] [E3 A3 C4] | D2:q/4 [F3 A3 D4] [F3 A3 D4] [F3 A3 D4] | A2:q/1 [E3 A3 C4] [E3 A3 C4] [E3 A3 C4] | A2:q/2 [E3 A3 C4] [E3 A3 C4] [E3 A3 C4] | A2:q/1 [E3 A3 C4] [E3 A3 C4] [E3 A3 C4] | D2:q/4 [F3 A3 D4] [F3 A3 D4] [F3 A3 D4] | A2:q/1 [E3 A3 C4] [E3 A3 C4] [E3 A3 C4] | A2:q/2 [E3 A3 C4] [E3 A3 C4] [E3 A3 C4] | C3:q/1 [E3 G3 C4] [E3 G3 C4] [E3 G3 C4] | G2:q/4 [B2 D3 G3] [B2 D3 G3] [B2 D3 G3] | A2:q/3 [E3 A3 C4] [E3 A3 C4] [E3 A3 C4] | A2:q/2 [E3 A3 C4] [E3 A3 C4] [E3 A3 C4] | A2:q/1 [E3 A3 C4] [E3 A3 C4] [E3 A3 C4] | D2:q/4 [F3 A3 D4] [F3 A3 D4] [F3 A3 D4] | E2:q/3 [E3 G#3 B3]:q A2:q/1 [E3 A3 C4]:q"
+  }
+}
