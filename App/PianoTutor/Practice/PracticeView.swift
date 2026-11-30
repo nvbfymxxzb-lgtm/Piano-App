@@ -24,9 +24,17 @@ struct PracticeView: View {
             header
             ZStack {
                 NotationView(controller: model.notation)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Sheet music for \(model.song.title), \(passageText)")
+                    .accessibilityHint("The keys with a dot on the keyboard are the ones to play.")
                 NotationErrorOverlay(controller: model.notation)
                 if let count = model.countInText {
-                    Text(count).font(.system(size: 120, weight: .bold, design: .rounded)).foregroundStyle(.blue.opacity(0.75))
+                    Text(count)
+                        .font(.system(size: 120, weight: .bold, design: .rounded))
+                        .foregroundStyle(.primary)
+                        .padding(.horizontal, 28)
+                        .padding(.vertical, 4)
+                        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 24))
                         .accessibilityLabel("Count in \(count)")
                 }
             }
@@ -38,7 +46,7 @@ struct PracticeView: View {
                 .padding(.horizontal, 6)
             if app.progress.settings.handGuide == .full, !model.handSpans.isEmpty {
                 Text("Dashed outline: suggested hand position from the music. The app cannot see your hands.")
-                    .font(.caption2)
+                    .font(.footnote)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .center)
                     .padding(.bottom, 2)
@@ -104,6 +112,15 @@ struct PracticeView: View {
                 HStack(spacing: 14) { playButtons; Spacer(minLength: 0); loopButton }
                 HStack(spacing: 14) { optionControls; Spacer(minLength: 0) }
             }
+            // Split view and other narrow widths: one control per row, still large enough to tap.
+            VStack(alignment: .leading, spacing: 10) {
+                playButtons
+                handPicker
+                modePicker
+                tempoStepper
+                if model.isFreePractice { freePracticeNote }
+                loopButton
+            }
         }
         .padding(.horizontal, 16).padding(.vertical, 10)
         .background(Color(.secondarySystemBackground))
@@ -128,6 +145,13 @@ struct PracticeView: View {
     }
 
     @ViewBuilder private var optionControls: some View {
+        handPicker
+        modePicker
+        tempoStepper
+        if model.isFreePractice { freePracticeNote }
+    }
+
+    private var handPicker: some View {
         Picker("Hand", selection: $model.hand) {
             Text("Left").tag(HandSelection.left)
             Text("Both").tag(HandSelection.both)
@@ -136,7 +160,9 @@ struct PracticeView: View {
         .pickerStyle(.segmented).frame(width: 210)
         .disabled(model.isBusy)
         .onChange(of: model.hand) { _, _ in model.passageChanged() }
+    }
 
+    private var modePicker: some View {
         Picker("Mode", selection: $model.mode) {
             Text("Wait for me").tag(PracticeMode.wait)
             Text("In time").tag(PracticeMode.rhythm)
@@ -144,18 +170,27 @@ struct PracticeView: View {
         .pickerStyle(.segmented).frame(width: 220)
         .disabled(model.isBusy)
         .onChange(of: model.mode) { _, _ in model.passageChanged() }
+    }
 
+    private var tempoStepper: some View {
         Stepper(value: $model.tempoPercent, in: 40...120, step: 5) {
-            Text("Speed \(model.tempoPercent)%").monospacedDigit()
+            Text("Speed \(model.tempoPercent)%").monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
         }
         .frame(width: 220)
         .disabled(model.isBusy)
-        if model.isFreePractice {
-            // Review R1: the controls no longer match the step, so runs count as practice but do not complete it.
-            Label("Free practice: changed from the step, so it will not complete it", systemImage: "slider.horizontal.3")
-                .font(.footnote).foregroundStyle(.orange)
-                .accessibilityLabel("Free practice. The settings differ from the step, so this run will not complete it.")
+        .accessibilityValue("\(model.tempoPercent) percent")
+    }
+
+    private var freePracticeNote: some View {
+        // Review R1: the controls no longer match the step, so runs count as practice but do not complete it.
+        Label {
+            Text("Free practice: this is no longer the step you opened, so it will not be ticked off")
+        } icon: {
+            Image(systemName: "slider.horizontal.3").foregroundStyle(.orange)
         }
+        .font(.footnote)
+        .foregroundStyle(.primary)
+        .accessibilityLabel("Free practice. The settings differ from the step, so this run will not complete it.")
     }
 
     private var loopButton: some View {
@@ -167,6 +202,7 @@ struct PracticeView: View {
                     }
                 }
                 Text(app.progress.settings.helpLevel.explanation)
+                Text("Used in Wait for me. In time does not show note names while you play.")
             } label: {
                 Label(app.progress.settings.helpLevel.title, systemImage: "lifepreserver").frame(minHeight: 44)
             }
@@ -218,11 +254,19 @@ struct ConnectionBadge: View {
     var body: some View {
         Button { showConnection = true } label: {
             HStack(spacing: 6) {
-                Image(systemName: app.isPianoConnected ? "pianokeys.inverse" : "exclamationmark.triangle")
-                Text(app.isPianoConnected ? "Piano connected" : "No piano").font(.subheadline.weight(.medium))
+                Image(systemName: app.isPianoConnected ? "pianokeys" : "exclamationmark.triangle.fill")
+                    .foregroundStyle(app.isPianoConnected ? Color.green : Color.orange)
+                    .accessibilityHidden(true)
+                Text(app.isPianoConnected ? "Piano connected" : "Not connected")
+                    .font(.subheadline.weight(.semibold))
             }
-            .foregroundStyle(app.isPianoConnected ? Color.green : Color.orange)
+            .foregroundStyle(.primary)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .frame(minHeight: 44)
+            .background((app.isPianoConnected ? Color.green : Color.orange).opacity(0.18), in: Capsule())
         }
+        .accessibilityHint("Opens the piano connection steps.")
         .sheet(isPresented: $showConnection) { NavigationStack { ConnectionView() } }
     }
 }
@@ -259,10 +303,13 @@ struct SummaryView: View {
                         }
                     }
                     Section("Notes") {
-                        row("Played correctly", "\(report.matchedCount) of \(report.scoredCount)")
+                        row("Notes from the music", "\(report.matchedCount) of \(report.scoredCount)",
+                            hint: (report.wrongCount > 0 && report.matchedCount == report.scoredCount)
+                                ? "Every written note was played. A wrong note is a slip on the way, not a missing note."
+                                : nil)
                         if report.mode == .rhythm { row("On the beat", "\(report.onTimeCount) of \(report.matchedCount)") }
                         if report.missedCount > 0 { row("Missed", "\(report.missedCount)") }
-                        if report.wrongCount > 0 { row("Wrong notes", "\(report.wrongCount)") }
+                        if report.wrongCount > 0 { row("Wrong notes tried", "\(report.wrongCount)") }
                         if report.extraCount > 0 { row("Extra notes", "\(report.extraCount)") }
                         if report.excludedCount > 0 { row("Not graded", "\(report.excludedCount)") }
                         if report.assisted { row("Hints", "Used") }

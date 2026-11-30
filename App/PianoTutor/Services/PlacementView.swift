@@ -89,14 +89,30 @@ struct PlacementView: View {
 
     @ViewBuilder private var recommendationRow: some View {
         let r = recommendation
-        VStack(alignment: .leading, spacing: 6) {
-            switch r.action {
-            case .lesson(let id):
-                Label("Next: \(app.pack.lesson(id)?.title ?? id)", systemImage: "book").font(.headline)
-            case .song(let id):
-                Label("Next: \(app.song(id)?.title ?? id)", systemImage: "music.note").font(.headline)
+        switch r.action {
+        case .lesson(let id):
+            if let lesson = app.pack.lesson(id) {
+                NavigationLink { LessonView(lesson: lesson) } label: {
+                    recommendationBody(title: "Next: \(lesson.title)", systemImage: "book", reason: r.reason)
+                }
+            } else {
+                recommendationBody(title: "Next: \(id)", systemImage: "book", reason: r.reason)
             }
-            Text(r.reason).font(.subheadline).foregroundStyle(.secondary)
+        case .song(let id):
+            if let song = app.song(id) {
+                NavigationLink { SongDetailView(song: song) } label: {
+                    recommendationBody(title: "Next: \(song.title)", systemImage: "music.note", reason: r.reason)
+                }
+            } else {
+                recommendationBody(title: "Next: \(id)", systemImage: "music.note", reason: r.reason)
+            }
+        }
+    }
+
+    private func recommendationBody(title: String, systemImage: String, reason: String) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Label(title, systemImage: systemImage).font(.headline)
+            Text(reason).font(.subheadline).foregroundStyle(.secondary)
         }
         .accessibilityElement(children: .combine)
     }

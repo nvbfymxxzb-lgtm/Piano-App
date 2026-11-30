@@ -18,6 +18,8 @@ final class AppModel: ObservableObject {
     @Published private(set) var heldNotes: Set<Int> = []
     @Published private(set) var isPianoConnected = false
     @Published var importError: String?
+    /// A short confirmation, such as a song that was just imported.
+    @Published var notice: String?
     /// A save that failed. Shown once; the session carries on.
     @Published var saveProblem: String?
 
@@ -99,8 +101,9 @@ final class AppModel: ObservableObject {
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         do {
             let data = try Data(contentsOf: url)
-            _ = try importStore.add(data: data, filename: url.lastPathComponent)
+            let song = try importStore.add(data: data, filename: url.lastPathComponent)
             reloadSongs()
+            notice = "Added \(song.title). It is in the song list at its level."
         } catch let error as ScoreImportError {
             importError = error.description
         } catch {

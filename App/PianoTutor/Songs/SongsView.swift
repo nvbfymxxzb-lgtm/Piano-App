@@ -8,6 +8,8 @@ struct SongsView: View {
     @State private var showImporter = false
     @State private var skillFilter: String?
     @State private var planLength: SessionPlan.Length?
+    @State private var pendingDelete: SongEntry?
+    @State private var confirmDelete = false
 
     private var importTypes: [UTType] {
         var types: [UTType] = [.xml]
@@ -24,6 +26,18 @@ struct SongsView: View {
     var body: some View {
         NavigationStack {
             List {
+                if let start = startingLesson {
+                    Section {
+                        NavigationLink { LessonView(lesson: start.lesson) } label: {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Label(start.lesson.title, systemImage: "book").font(.headline)
+                                Text(start.reason).font(.subheadline).foregroundStyle(.secondary)
+                            }
+                        }
+                    } header: { Text("Start here") } footer: {
+                        Text("From your answers on Where to start. Every song and lesson stays open if you would rather choose.")
+                    }
+                }
                 let due = app.songsDueForReview
                 if !due.isEmpty {
                     Section {
@@ -37,7 +51,7 @@ struct SongsView: View {
                     }
                 }
                 if let next = suggested {
-                    Section("Continue") {
+                    Section(startingLesson == nil ? "Continue" : "A piece at your level") {
                         NavigationLink(value: next.id) { SongRow(song: next, highlight: true) }
                     }
                     // Review T12: an optional short plan, usable with no setup.
@@ -54,6 +68,12 @@ struct SongsView: View {
                     }
                     .sheet(item: $planLength) { length in SessionPlanView(length: length, goalId: next.id) }
                 }
+                if visibleSongs.isEmpty, let name = skillFilter.flatMap({ app.pack.skill($0)?.title }) {
+                    Section {
+                        Text("No songs use \(name).")
+                        Button("Show all songs") { skillFilter = nil }
+                    }
+                }
                 ForEach(1...6, id: \.self) { level in
                     let songs = visibleSongs.filter { $0.level == level }
                     if !songs.isEmpty {
@@ -62,7 +82,7 @@ struct SongsView: View {
                                 NavigationLink(value: song.id) { SongRow(song: song, highlight: false) }
                                     .swipeActions {
                                         if song.origin == .imported {
-                                            Button("Delete", role: .destructive) { app.deleteSong(song) }
+                                            Button("Delete", role: .destructive) { pendingDelete = song; confirmDelete = true }
                                         }
                                     }
                             }
@@ -86,19 +106,70 @@ struct SongsView: View {
                         ForEach(app.pack.skills.filter { skill in app.songs.contains { $0.skillIds.contains(skill.id) } }) { skill in
                             Button(skill.title) { skillFilter = skill.id }
                         }
-                    } label: { Label(skillFilter.flatMap { app.pack.skill($0)?.title } ?? "Filter", systemImage: "line.3.horizontal.decrease.circle") }
+                    } label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: "line.3.horizontal.decrease.circle")
+                            Text(skillFilter == nil ? "Filter" : "Filtered")
+                        }
+                    }
+                    .accessibilityLabel(skillFilter.flatMap { app.pack.skill($0)?.title }.map { "Filtered by \($0)" } ?? "Filter songs")
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button { showImporter = true } label: { Label("Import", systemImage: "square.and.arrow.down") }
+                    Button { showImporter = true } label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: "square.and.arrow.down")
+                            Text("Import")
+                        }
+                    }
+                    .accessibilityHint("Opens a MusicXML file from Files.")
                 }
             }
             .fileImporter(isPresented: $showImporter, allowedContentTypes: importTypes, allowsMultipleSelection: false) { result in
-                if case .success(let urls) = result, let url = urls.first { app.importSong(from: url) }
+                switch result {
+                case .success(let urls):
+                    if let url = urls.first { app.importSong(from: url) }
+                    else { app.importError = "No file was selected." }
+                case .failure(let error):
+                    if !SongsView.isCancellation(error) { app.importError = "The file could not be opened." }
+                }
             }
             .alert("Could not import", isPresented: Binding(get: { app.importError != nil }, set: { if !$0 { app.importError = nil } })) {
                 Button("OK", role: .cancel) {}
             } message: { Text(app.importError ?? "") }
+            .alert("Song added", isPresented: Binding(get: { app.notice != nil }, set: { if !$0 { app.notice = nil } })) {
+                Button("OK", role: .cancel) {}
+            } message: { Text(app.notice ?? "") }
+            .confirmationDialog("Delete this imported song?", isPresented: $confirmDelete, titleVisibility: .visible) {
+                Button("Delete \(pendingDelete?.title ?? "song")", role: .destructive) {
+                    if let song = pendingDelete { app.deleteSong(song) }
+                    pendingDelete = nil
+                }
+                Button("Cancel", role: .cancel) { pendingDelete = nil }
+            } message: {
+                Text("\(pendingDelete?.title ?? "This song") and its practice record on this iPad will be removed. The original file you imported is left where it is.")
+            }
         }
+    }
+
+    /// The lesson the saved starting point recommends, when no piece is already underway.
+    private var startingLesson: (lesson: Lesson, reason: String)? {
+        guard let placement = app.progress.placement else { return nil }
+        let due = Set(app.songsDueForReview.map(\.id))
+        let underway = app.songs.contains { song in
+            !due.contains(song.id)
+                && !app.songProgress(song.id).completedSteps.isEmpty
+                && app.songProgress(song.id).fraction(of: song.steps) < 1
+        }
+        guard !underway else { return nil }
+        let recommendation = placement.recommendation(songs: app.songs.filter { $0.origin == .bundled },
+                                                      started: { !app.songProgress($0).completedSteps.isEmpty })
+        guard case .lesson(let id) = recommendation.action, let lesson = app.pack.lesson(id) else { return nil }
+        return (lesson, recommendation.reason)
+    }
+
+    static func isCancellation(_ error: Error) -> Bool {
+        let ns = error as NSError
+        return ns.domain == NSCocoaErrorDomain && ns.code == CocoaError.userCancelled.rawValue
     }
 
     /// The song being learned; else the easiest one not yet started at the saved starting level (review T10);
@@ -124,6 +195,7 @@ struct SongsView: View {
 
 struct SongRow: View {
     @EnvironmentObject private var app: AppModel
+    @ScaledMetric(relativeTo: .body) private var ringSize: CGFloat = 44
     let song: SongEntry
     let highlight: Bool
 
@@ -132,15 +204,15 @@ struct SongRow: View {
     var body: some View {
         let progress = app.songProgress(song.id)
         let fraction = progress.fraction(of: song.steps)
-        HStack(spacing: 14) {
+        HStack(alignment: .top, spacing: 14) {
             ZStack {
                 Circle().stroke(Color.secondary.opacity(0.25), lineWidth: 5)
                 Circle().trim(from: 0, to: fraction).stroke(Color.green, style: StrokeStyle(lineWidth: 5, lineCap: .round)).rotationEffect(.degrees(-90))
                 if fraction >= 1 { Image(systemName: "checkmark").font(.footnote.weight(.bold)).foregroundStyle(.green) }
                 else { Text("L\(song.level)").font(.footnote.weight(.semibold)) }
             }
-            .frame(width: 40, height: 40)
-            .accessibilityLabel("Level \(song.level), \(Int(fraction * 100)) percent learned")
+            .frame(width: ringSize, height: ringSize)
+            .accessibilityLabel("Level \(song.level), \(Int(fraction * 100)) percent of the steps done")
             VStack(alignment: .leading, spacing: 3) {
                 HStack {
                     Text(song.title).font(.headline)
@@ -158,7 +230,9 @@ struct SongRow: View {
                 }
             }
             Spacer()
-            if highlight, let next = progress.nextStep(in: song.steps) { Text(next.title).font(.caption).foregroundStyle(.blue) }
+            if highlight, let next = progress.nextStep(in: song.steps) {
+                    Text(next.title).font(.subheadline.weight(.semibold)).multilineTextAlignment(.trailing)
+                }
         }
         .padding(.vertical, 4)
     }
@@ -174,13 +248,27 @@ struct SongDetailView: View {
     var body: some View {
         let progress = app.songProgress(song.id)
         List {
+            if let next = progress.nextStep(in: song.steps) {
+                Section {
+                    NavigationLink {
+                        PracticeView(app: app, song: song, step: next)
+                    } label: {
+                        Label(progress.completedSteps.isEmpty ? "Start: \(next.title)" : "Continue: \(next.title)", systemImage: "play.fill")
+                            .font(.headline)
+                    }
+                } footer: { Text(next.detail) }
+            }
             Section {
                 if !song.about.isEmpty { Text(song.about) }
                 LabeledContent("Level", value: "\(song.level)\(song.levelIsEstimated ? " (estimated from the notes)" : "")")
                 LabeledContent("Key", value: Theory.keyName(fifths: song.score.measures.first?.keyFifths ?? 0, minor: song.score.measures.first?.minor ?? false))
                 LabeledContent("Tempo", value: "\(song.score.tempoMark(atMeasure: 0).unit) = \(song.score.tempoMark(atMeasure: 0).perMinute)")
                 if !song.difficulty.topReasons.isEmpty {
-                    LabeledContent("What makes it hard", value: song.difficulty.topReasons.joined(separator: "; "))
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("What makes it hard").font(.subheadline).foregroundStyle(.secondary)
+                        Text(song.difficulty.topReasons.joined(separator: "; "))
+                    }
+                    .padding(.vertical, 2)
                 }
                 if song.reviewState == .draft && song.origin == .bundled {
                     Label(song.provenance?.referenceEdition != nil
@@ -233,14 +321,18 @@ struct SongDetailView: View {
                     NavigationLink {
                         PracticeView(app: app, song: song, step: step)
                     } label: {
+                        let done = progress.completedSteps.contains(step.id)
                         HStack {
-                            Image(systemName: progress.completedSteps.contains(step.id) ? "checkmark.circle.fill" : "circle")
-                                .foregroundStyle(progress.completedSteps.contains(step.id) ? Color.green : Color.secondary)
+                            Image(systemName: done ? "checkmark.circle.fill" : "circle")
+                                .foregroundStyle(done ? Color.green : Color.secondary)
+                                .accessibilityHidden(true)
                             VStack(alignment: .leading) {
                                 Text(step.title).font(.body.weight(progress.nextStep(in: song.steps)?.id == step.id ? .bold : .regular))
-                                Text(step.detail).font(.caption).foregroundStyle(.secondary)
+                                Text(step.detail).font(.subheadline).foregroundStyle(.secondary)
                             }
                         }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityLabel("\(done ? "Done" : "Not done"). \(step.title). \(step.detail)")
                     }
                 }
             } header: { Text("Learn it step by step") } footer: {

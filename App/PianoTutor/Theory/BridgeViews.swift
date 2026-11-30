@@ -123,11 +123,16 @@ struct RhythmTapView: View {
                 else if running { Text("\(taps) taps").font(.title2.monospacedDigit()).frame(maxWidth: .infinity) }
                 if let report { resultView(report) }
                 Button(running ? "Stop" : (report == nil ? "Start" : "Try again")) { running ? stop() : start() }
-                    .buttonStyle(.borderedProminent).frame(minHeight: 44)
+                    .buttonStyle(.borderedProminent).frame(maxWidth: .infinity, minHeight: 48)
                     .disabled(!app.isPianoConnected && !running)
-                if !app.isPianoConnected { Text("Connect the piano first.").foregroundStyle(.orange) }
+                if !app.isPianoConnected {
+                    Label { Text("Connect the piano first.") } icon: { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
+                        .foregroundStyle(.primary)
+                }
             }
             .padding(24)
+            .frame(maxWidth: 820, alignment: .leading)
+            .frame(maxWidth: .infinity)
         }
         .navigationTitle("Rhythm only")
         .navigationBarTitleDisplayMode(.inline)

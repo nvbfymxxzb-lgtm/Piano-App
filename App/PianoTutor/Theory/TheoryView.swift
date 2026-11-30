@@ -49,20 +49,24 @@ struct LessonRow: View {
         let started = !done && !(saved?.taskResults.isEmpty ?? true)
         let missing = lesson.skillIds.flatMap { app.pack.skill($0)?.prerequisites ?? [] }
             .filter { !(app.progress.skills[$0]?.correct ?? 0 > 0) && !lesson.skillIds.contains($0) }
-        HStack(spacing: 12) {
-            Image(systemName: done ? "checkmark.circle.fill" : "circle").foregroundStyle(done ? Color.green : Color.secondary)
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: done ? "checkmark.circle.fill" : "circle")
+                .foregroundStyle(done ? Color.green : Color.secondary)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(lesson.title).font(.headline)
                 Text(lesson.summary).font(.subheadline).foregroundStyle(.secondary)
-                if started { Text("In progress: your answers are saved").font(.caption).foregroundStyle(.blue) }
+                if started { Text("In progress: your answers are saved").font(.subheadline) }
                 if !done, let first = missing.first, let skill = app.pack.skill(first) {
-                    Text("Builds on: \(skill.title)").font(.caption).foregroundStyle(.secondary)
+                    Text("Builds on: \(skill.title)").font(.subheadline).foregroundStyle(.secondary)
                 }
             }
             Spacer()
-            Text("\(lesson.minutes) min").font(.caption).foregroundStyle(.secondary)
+            Text("\(lesson.minutes) min").font(.subheadline).foregroundStyle(.secondary)
         }
         .padding(.vertical, 2)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(lesson.title). \(lesson.summary). \(done ? "Finished" : started ? "In progress" : "Not started"). \(lesson.minutes) minutes.")
     }
 }
 
@@ -244,9 +248,13 @@ struct BlockView: View {
                     } label: {
                         HStack(alignment: .top, spacing: 10) {
                             Image(systemName: checked.contains(i) ? "checkmark.square.fill" : "square").font(.title3)
+                                .accessibilityHidden(true)
                             Text(item).multilineTextAlignment(.leading).foregroundStyle(.primary)
                         }
-                        .frame(minHeight: 36)
+                        .frame(minHeight: 44)
+                        .accessibilityElement(children: .combine)
+                        .accessibilityLabel(item)
+                        .accessibilityAddTraits(checked.contains(i) ? .isSelected : [])
                     }
                     .buttonStyle(.plain)
                 }
@@ -397,7 +405,13 @@ struct ExerciseCard: View {
             if let notes = exercise.staffNotes, !notes.isEmpty { StaffQuestionPicture(notes: notes, clef: exercise.clef) }
             content
             if solved, let explanation = exercise.explanation {
-                Label(explanation, systemImage: "checkmark.circle.fill").foregroundStyle(.green).font(.subheadline)
+                Label {
+                    Text(explanation)
+                } icon: {
+                    Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                }
+                .foregroundStyle(.primary)
+                .font(.subheadline)
             }
         }
         .padding(16)
@@ -421,7 +435,7 @@ struct ExerciseCard: View {
         switch exercise.kind {
         case .choice, .earInterval, .earChord:
             if exercise.kind != .choice {
-                Button { listen() } label: { Label("Play it", systemImage: "speaker.wave.2.fill").frame(minHeight: 40) }.buttonStyle(.borderedProminent)
+                Button { listen() } label: { Label("Play it", systemImage: "speaker.wave.2.fill").frame(minHeight: 44) }.buttonStyle(.borderedProminent)
             }
             let options = exercise.options ?? []
             VStack(spacing: 8) {
@@ -443,13 +457,20 @@ struct ExerciseCard: View {
             }
         case .playChord, .playInterval, .playProgression, .playNote:
             if !solved {
-                if !app.isPianoConnected {
-                    Label("Connect your piano to answer this on the keys.", systemImage: "exclamationmark.triangle").font(.subheadline).foregroundStyle(.orange)
-                    Button("Show me the answer") { reveal() }.buttonStyle(.bordered)
-                } else if isActive {
-                    Text(status.isEmpty ? "Play it on your piano and hold the keys." : status).font(.subheadline).foregroundStyle(.secondary)
-                } else {
+                if !isActive {
                     Text("Answer the earlier keyboard question first.").font(.subheadline).foregroundStyle(.secondary)
+                } else if !app.isPianoConnected {
+                    Label {
+                        Text("Connect your piano to answer this on the keys.")
+                    } icon: {
+                        Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                    }
+                    .font(.subheadline).foregroundStyle(.primary)
+                    Button("Show me the answer") { reveal() }
+                        .buttonStyle(.bordered)
+                        .frame(minHeight: 44)
+                } else {
+                    Text(status.isEmpty ? "Play it on your piano and hold the keys." : status).font(.subheadline).foregroundStyle(.secondary)
                 }
             }
         case .playScale:

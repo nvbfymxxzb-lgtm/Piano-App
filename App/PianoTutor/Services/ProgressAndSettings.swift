@@ -41,8 +41,8 @@ struct ProgressScreen: View {
                                         .monospacedDigit().foregroundStyle(.secondary)
                                 }
                                 if let ctx = sp.mainContext, let trend = sp.errorTrend(for: ctx) {
-                                    Text(String(format: "Mistakes per run, %@: %.1f at first, %.1f lately", contextText(ctx, song), trend.earlier, trend.recent))
-                                        .font(.caption).foregroundStyle(trend.recent < trend.earlier ? Color.green : Color.secondary)
+                                    Text(ProgressScreen.trendText(trend, context: contextText(ctx, song)))
+                                        .font(.caption).foregroundStyle(.secondary)
                                 }
                             }
                         }
@@ -75,8 +75,7 @@ struct ProgressScreen: View {
                             HStack {
                                 Text(skill.title)
                                 Spacer()
-                                Text(p == nil ? "Not started" : (p!.isSecure ? "Secure" : "Learning"))
-                                    .foregroundStyle(p == nil ? Color.secondary : (p!.isSecure ? Color.green : Color.orange))
+                                skillState(p)
                             }
                         }
                     }
@@ -102,12 +101,32 @@ struct ProgressScreen: View {
         }
     }
 
+    @ViewBuilder private func skillState(_ p: SkillProgress?) -> some View {
+        let title = p == nil ? "Not started" : (p!.isSecure ? "Secure" : "Learning")
+        let symbol = p == nil ? "circle" : (p!.isSecure ? "checkmark.circle.fill" : "circle.lefthalf.filled")
+        Label {
+            Text(title)
+        } icon: {
+            Image(systemName: symbol).foregroundStyle(p == nil ? Color.secondary : (p!.isSecure ? Color.green : Color.orange))
+        }
+        .foregroundStyle(p == nil ? Color.secondary : Color.primary)
+        .accessibilityLabel(title)
+    }
+
+    static func trendText(_ trend: (earlier: Double, recent: Double), context: String) -> String {
+        let direction: String
+        if trend.recent < trend.earlier - 0.05 { direction = " (improving)" }
+        else if trend.recent > trend.earlier + 0.05 { direction = " (more lately)" }
+        else { direction = "" }
+        return String(format: "Mistakes per run, %@: %.1f at first, %.1f lately%@", context, trend.earlier, trend.recent, direction)
+    }
+
     private func contextText(_ c: RunContext, _ song: SongEntry) -> String {
         let m = song.score.measures
         let a = m.indices.contains(c.firstMeasure) ? m[c.firstMeasure].number : "\(c.firstMeasure + 1)"
         let b = m.indices.contains(c.lastMeasure) ? m[c.lastMeasure].number : "\(c.lastMeasure + 1)"
         let hands = c.hand == .both ? "both hands" : (c.hand == .right ? "right hand" : "left hand")
-        return "measures \(a)–\(b), \(hands), \(c.mode == .wait ? "wait mode" : "in time")"
+        return "measures \(a)–\(b), \(hands), \(c.mode == .wait ? "Wait for me" : "In time")"
     }
 
     private func duration(_ seconds: Double) -> String {
@@ -131,20 +150,23 @@ struct SettingsView: View {
         Form {
             Section("Piano") {
                 NavigationLink { ConnectionView() } label: {
-                    LabeledContent("Connection", value: app.isPianoConnected ? "Connected" : "Not connected")
+                    LabeledContent("Connection", value: app.isPianoConnected ? "Piano connected" : "Not connected")
                 }
                 TextField("Key Touch setting on the piano (for your notes)", text: $app.progress.settings.keyTouchNote)
                 Text("Loudness figures depend on the piano's Key Touch setting. Keep it the same while you track your progress.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
             Section("Practice") {
-                Toggle("Strict chords (notes together)", isOn: $app.progress.settings.strictChords)
+                Toggle("Chords must sound together", isOn: $app.progress.settings.strictChords)
+                Text("On: the notes of a chord have to land at nearly the same moment. Off: any order is fine, which is easier while a chord is new.")
+                    .font(.footnote).foregroundStyle(.secondary)
                 Toggle("Metronome in time mode", isOn: $app.progress.settings.metronomeOn)
                 Toggle("Play the other hand when practising one hand", isOn: $app.progress.settings.accompanyOtherHand)
                 Picker("Help while finding notes", selection: $app.progress.settings.helpLevel) {
                     ForEach(HelpLevel.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
                 Text(app.progress.settings.helpLevel.explanation).font(.footnote).foregroundStyle(.secondary)
+                Text("Used in Wait for me. In time does not show note names while you play.").font(.footnote).foregroundStyle(.secondary)
                 Picker("Hand guide", selection: $app.progress.settings.handGuide) {
                     ForEach(HandGuideLevel.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
@@ -190,11 +212,34 @@ struct SettingsView: View {
         } message: {
             Text("\(app.recordingCount) recordings of your playing: every key you pressed, when, and how hard, plus the pedal; the notes of each song; any grades you marked as seeming wrong, with your note; your settings, including anything you typed in the Key Touch note; the MIDI device names (\((app.midi.sourceNames + app.midi.destinationNames).joined(separator: ", ").isEmpty ? "none connected" : (app.midi.sourceNames + app.midi.destinationNames).joined(separator: ", "))); the iPad model and iPadOS version. No audio, no name or account details.")
         }
-        .sheet(item: Binding(get: { shareURL.map(SharedFile.init) }, set: { shareURL = $0?.url })) { file in ShareSheet(url: file.url) }
+        .sheet(item: Binding(get: { shareURL.map(SharedFile.init) }, set: { shareURL = $0?.url })) { file in
+            NavigationStack {
+                VStack(spacing: 18) {
+                    Image(systemName: "doc.text").font(.largeTitle).foregroundStyle(.secondary).accessibilityHidden(true)
+                    Text(file.url.lastPathComponent).font(.headline).multilineTextAlignment(.center)
+                    ShareLink(item: file.url) {
+                        Label("Save or send", systemImage: "square.and.arrow.up")
+                            .font(.headline).frame(maxWidth: .infinity, minHeight: 48)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    Text("Choose Files, iCloud Drive, or another app. Nothing leaves this iPad unless you send it.")
+                        .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                }
+                .padding(28)
+                .navigationTitle("Your file is ready")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { shareURL = nil } } }
+            }
+            .presentationDetents([.medium])
+        }
         .fileImporter(isPresented: $showRestorePicker, allowedContentTypes: [.json]) { result in
-            guard case .success(let url) = result else { return }
-            do { pendingRestore = try app.readProgressBackup(from: url) }
-            catch { shareError = (error as? ProgressStore.ImportError)?.description ?? "The backup could not be read." }
+            switch result {
+            case .success(let url):
+                do { pendingRestore = try app.readProgressBackup(from: url) }
+                catch { shareError = (error as? ProgressStore.ImportError)?.description ?? "The backup could not be read." }
+            case .failure(let error):
+                if !SongsView.isCancellation(error) { shareError = "The backup could not be opened." }
+            }
         }
         .confirmationDialog("Replace your current progress with this backup?",
                             isPresented: Binding(get: { pendingRestore != nil }, set: { if !$0 { pendingRestore = nil } }), titleVisibility: .visible) {
@@ -218,15 +263,6 @@ extension SettingsView {
 struct SharedFile: Identifiable {
     let url: URL
     var id: String { url.path }
-}
-
-/// The system share sheet, for saving a file to Files or sending it.
-struct ShareSheet: UIViewControllerRepresentable {
-    let url: URL
-    func makeUIViewController(context: Context) -> UIActivityViewController {
-        UIActivityViewController(activityItems: [url], applicationActivities: nil)
-    }
-    func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
 }
 
 /// Plays 16 clicks; the learner taps any key on each. The median lateness becomes the timing correction.
@@ -270,8 +306,11 @@ struct CalibrationView: View {
                         suggestionView
                     }
                     Button(running ? "Stop" : (trials.isEmpty ? "Start" : "Another trial")) { running ? stop() : start() }
-                        .buttonStyle(.bordered).disabled(!app.isPianoConnected)
-                    if !app.isPianoConnected { Text("Connect the piano first.").foregroundStyle(.orange) }
+                        .buttonStyle(.bordered).frame(minHeight: 44).disabled(!app.isPianoConnected)
+                    if !app.isPianoConnected {
+                        Label { Text("Connect the piano first.") } icon: { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
+                            .foregroundStyle(.primary)
+                    }
                 }
                 .padding(30)
             }

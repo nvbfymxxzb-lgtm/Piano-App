@@ -472,7 +472,7 @@ final class PracticeViewModel: ObservableObject {
         wait = WaitModeSession(timeline: t, hand: hand, tolerances: gradingTolerances)
         startUs = Clock.nowUs
         phase = .playing
-        feedback = "Play the blue notes."
+        feedback = "Play the keys with a dot."
         updateWaitCursor()
     }
 
@@ -599,9 +599,9 @@ final class PracticeViewModel: ObservableObject {
             wrongHeld.insert(pitch)
             let wanted = session.remainingPitches.sorted().map { MIDINote.name($0) }.joined(separator: ", ")
             if !helpLevel.describesEachSlip { feedback = ""; break }
-            if octave { feedback = "Right note, wrong octave. Look for the blue key." }
+            if octave { feedback = "Right note, wrong octave. Look for the key with the dot." }
             else if session.needsHint { feedback = "Not \(MIDINote.name(pitch)). The note\(session.remainingPitches.count == 1 ? " is" : "s are") \(wanted)." }
-            else { feedback = "Not \(MIDINote.name(pitch)). Find the blue key." }
+            else { feedback = "Not \(MIDINote.name(pitch)). Find the key with the dot." }
         case .chordTooSpread:
             correctHeld.insert(pitch)
             feedback = "Play the notes of the chord together."
@@ -636,7 +636,7 @@ final class PracticeViewModel: ObservableObject {
             _ = session.handle(event)
             wait = session
             phase = .playing
-            feedback = "Reconnected. Carry on from the blue notes."
+            feedback = "Reconnected. Carry on from the keys with a dot."
             updateWaitCursor()
             return
         }

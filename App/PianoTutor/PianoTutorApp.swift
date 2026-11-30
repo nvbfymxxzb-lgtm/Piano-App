@@ -14,7 +14,10 @@ struct PianoTutorApp: App {
                     Button("OK", role: .cancel) {}
                 } message: { Text(app.saveProblem ?? "") }
                 .sheet(isPresented: Binding(get: { !didOnboard && LaunchScreen.requested == nil }, set: { if !$0 { didOnboard = true } })) {
-                    WelcomeView { didOnboard = true }.environmentObject(app)
+                    WelcomeView { didOnboard = true }
+                        .environmentObject(app)
+                        .presentationDetents([.large])
+                        .presentationDragIndicator(.hidden)
                 }
         }
     }
@@ -149,22 +152,31 @@ struct WelcomeView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    Text("Learn real pieces step by step on your own piano, with the theory and technique behind them.")
+                    Text("Learn pieces step by step on your own piano.")
                         .font(.title2)
-                    Label("Songs are ordered from easiest to hardest. Each one is broken into small steps: one hand, then both, slowly, then up to speed.", systemImage: "music.note.list")
-                    Label("Theory has two parts: piano technique and theory, and general music theory. Most questions are answered on your piano.", systemImage: "book")
-                    Label("The app hears which keys you press and when. It cannot see your hands. It can suggest fingering from the music, point out when a hand should move, and draw a dashed outline of the five keys a hand covers. It never judges your hands or posture.", systemImage: "ear")
-                    Button { showPlacement = true } label: { Label("Find my starting point (1 minute)", systemImage: "scope") }
-                        .buttonStyle(.bordered)
+                    Label("Songs go from easiest to hardest. Each one is broken into small steps: one hand, then both, slowly, then up to speed.", systemImage: "music.note.list")
+                    Label("Theory is technique at the piano, and how music is put together. Most answers are played, not typed.", systemImage: "book")
+                    Label("The app hears the keys and the pedal. It cannot see your hands. Finger numbers and the hand guide are suggestions from the music.", systemImage: "ear")
+                    Text("Along the bottom: Songs, Theory, Progress and Settings.")
+                        .font(.subheadline)
                     Divider()
                     Text("Connect your piano").font(.headline)
                     ConnectionHelp()
+                    Button { showPlacement = true } label: {
+                        Label("Find my starting point (about a minute)", systemImage: "scope")
+                            .font(.headline).frame(maxWidth: .infinity, minHeight: 48)
+                    }
+                    .buttonStyle(.bordered)
+                    Text("A few questions suggest where to begin. You can skip this and change it later in Settings.")
+                        .font(.subheadline).foregroundStyle(.secondary)
                     Button { done() } label: {
                         Text(app.isPianoConnected ? "Start" : "Continue without the piano for now").font(.headline).frame(maxWidth: .infinity, minHeight: 48)
                     }
                     .buttonStyle(.borderedProminent)
                 }
                 .padding(28)
+                .frame(maxWidth: 720, alignment: .leading)
+                .frame(maxWidth: .infinity)
             }
             .navigationTitle("Welcome")
             .sheet(isPresented: $showPlacement) { PlacementView() }

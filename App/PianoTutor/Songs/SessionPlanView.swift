@@ -67,9 +67,16 @@ struct SessionPlanView: View {
                 if let finished, let r = finished.reflection {
                     Label("You said: \(r.title).", systemImage: "checkmark.circle.fill")
                 } else {
-                    HStack {
-                        ForEach(SessionReflection.allCases, id: \.self) { r in
-                            Button(r.title) { reflect(r) }.buttonStyle(.bordered).frame(minHeight: 44)
+                    ViewThatFits(in: .horizontal) {
+                        HStack {
+                            ForEach(SessionReflection.allCases, id: \.self) { r in
+                                Button(r.title) { reflect(r) }.buttonStyle(.bordered).frame(minHeight: 44)
+                            }
+                        }
+                        VStack(alignment: .leading) {
+                            ForEach(SessionReflection.allCases, id: \.self) { r in
+                                Button(r.title) { reflect(r) }.buttonStyle(.bordered).frame(minHeight: 44)
+                            }
                         }
                     }
                 }

@@ -2,12 +2,27 @@ import SwiftUI
 import CoreAudioKit
 import PianoCore
 
-/// Shows Apple's Bluetooth MIDI pairing screen.
+/// Shows Apple's Bluetooth MIDI pairing screen, with a Close button so it can always be left.
 struct BluetoothMIDIPicker: UIViewControllerRepresentable {
+    @Environment(\.dismiss) private var dismiss
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
     func makeUIViewController(context: Context) -> UINavigationController {
-        UINavigationController(rootViewController: CABTMIDICentralViewController())
+        let nav = UINavigationController(rootViewController: CABTMIDICentralViewController())
+        nav.topViewController?.navigationItem.leftBarButtonItem = UIBarButtonItem(
+            barButtonSystemItem: .close, target: context.coordinator, action: #selector(Coordinator.close))
+        return nav
     }
-    func updateUIViewController(_ uiViewController: UINavigationController, context: Context) {}
+
+    func updateUIViewController(_ uiViewController: UINavigationController, context: Context) {
+        context.coordinator.onClose = { dismiss() }
+    }
+
+    final class Coordinator: NSObject {
+        var onClose: (() -> Void)?
+        @objc func close() { onClose?() }
+    }
 }
 
 /// Step-by-step help for connecting the Roland, plus a live test of what arrives.
@@ -20,14 +35,15 @@ struct ConnectionHelp: View {
             HStack {
                 Image(systemName: app.isPianoConnected ? "checkmark.circle.fill" : "circle.dashed")
                     .foregroundStyle(app.isPianoConnected ? Color.green : Color.orange).font(.title2)
-                Text(app.isPianoConnected ? "Connected" : "No piano found yet").font(.headline)
+                    .accessibilityHidden(true)
+                Text(app.isPianoConnected ? "Piano connected" : "Not connected yet").font(.headline)
             }
             VStack(alignment: .leading, spacing: 8) {
                 Text("By Bluetooth").font(.subheadline.weight(.semibold))
                 Text("1. Turn the piano on. If its Bluetooth has a mode setting, choose MIDI (not page turn or audio).")
                 Text("2. Close Roland's Piano Partner app or any other app that might already be connected to the piano.")
                 Text("3. Tap Pair below, choose your piano in the list, and wait until it says Connected.")
-                Button { showPairing = true } label: { Label("Pair Bluetooth MIDI", systemImage: "dot.radiowaves.left.and.right").frame(minHeight: 40) }
+                Button { showPairing = true } label: { Label("Pair Bluetooth MIDI", systemImage: "dot.radiowaves.left.and.right").frame(minHeight: 44) }
                     .buttonStyle(.borderedProminent)
                 Text("By cable").font(.subheadline.weight(.semibold)).padding(.top, 6)
                 Text("Connect the piano's USB \"Computer\" port to the iPad with a USB-B to USB-C cable. It is found automatically.")
