@@ -92,6 +92,76 @@ public enum HandGuide {
         }
         return [Hand.right, Hand.left].compactMap { latest[$0] ?? upcoming[$0] }
     }
+
+    /// The shift set and the fingered notes of one passage, built once.
+    /// Each later question is a binary search on that list, so a long piece does not sort every note again.
+    /// The answers match `shiftIds`, `spans(in:atUs:)` and `announcedShift(among:in:shifts:)`.
+    public struct Prepared: Sendable {
+        public let shifts: Set<String>
+        /// The lowest note at each time that has a finger the five-key span can use, earliest first.
+        public let fingeredSingles: [ExpectedAttack]
+        /// The earliest attack in the passage, or 0 when there is none. This is the moment used before the first note.
+        public let openingUs: Int64
+        private let rightSingles: [ExpectedAttack]
+        private let leftSingles: [ExpectedAttack]
+        /// Every attack that has a finger, stable-sorted by time. A chord tone with a finger still marks the next time,
+        /// even though it does not move the five-key span, so the cue stays on the same note as `announcedShift`.
+        private let fingeredByTime: [ExpectedAttack]
+
+        public init(attacks: [ExpectedAttack]) {
+            shifts = HandGuide.shiftIds(attacks)
+            openingUs = attacks.map(\.timeUs).min() ?? 0
+            var singles: [ExpectedAttack] = []
+            var lastTime: [Hand: Int64] = [:]
+            for a in attacks.sorted(by: { ($0.timeUs, $0.midi) < ($1.timeUs, $1.midi) }) {
+                if lastTime[a.hand] == a.timeUs { continue }
+                lastTime[a.hand] = a.timeUs
+                guard let finger = a.finger, HandGuide.span(midi: a.midi, finger: finger, hand: a.hand) != nil else { continue }
+                singles.append(a)
+            }
+            fingeredSingles = singles
+            rightSingles = singles.filter { $0.hand == .right }
+            leftSingles = singles.filter { $0.hand == .left }
+            fingeredByTime = attacks.filter { $0.finger != nil }.sorted { $0.timeUs < $1.timeUs }
+        }
+
+        public func spans(atUs time: Int64) -> [HandSpan] {
+            [span(in: rightSingles, atUs: time), span(in: leftSingles, atUs: time)].compactMap { $0 }
+        }
+
+        public func announcedShift(among due: [ExpectedAttack]) -> ExpectedAttack? {
+            if let here = due.first(where: { shifts.contains($0.id) && $0.finger != nil }) { return here }
+            guard let now = due.map(\.timeUs).max() else { return nil }
+            let start = Prepared.firstIndex(in: fingeredByTime, after: now)
+            guard start < fingeredByTime.count else { return nil }
+            let nextTime = fingeredByTime[start].timeUs
+            var i = start
+            while i < fingeredByTime.count, fingeredByTime[i].timeUs == nextTime {
+                if shifts.contains(fingeredByTime[i].id) { return fingeredByTime[i] }
+                i += 1
+            }
+            return nil
+        }
+
+        private func span(in notes: [ExpectedAttack], atUs time: Int64) -> HandSpan? {
+            guard !notes.isEmpty else { return nil }
+            let next = Prepared.firstIndex(in: notes, after: time)
+            let chosen = next > 0 ? notes[next - 1] : notes[0]
+            guard let finger = chosen.finger else { return nil }
+            return HandGuide.span(midi: chosen.midi, finger: finger, hand: chosen.hand)
+        }
+
+        /// The first note whose time is strictly later than `time`. `notes` is sorted by time.
+        private static func firstIndex(in notes: [ExpectedAttack], after time: Int64) -> Int {
+            var lo = 0
+            var hi = notes.count
+            while lo < hi {
+                let mid = lo + (hi - lo) / 2
+                if notes[mid].timeUs <= time { lo = mid + 1 } else { hi = mid }
+            }
+            return lo
+        }
+    }
 }
 
 /// The five white keys one hand covers, from the lowest to the highest. The black keys between them are inside the span.

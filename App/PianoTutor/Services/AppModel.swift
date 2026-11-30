@@ -46,7 +46,11 @@ final class AppModel: ObservableObject {
         supportFolder = root
         importStore = ImportedSongStore(folder: root.appendingPathComponent("imported", isDirectory: true))
         pack = ContentPack.loadBundled()
-        progress = ProgressStore.load(from: progressURL)
+        let loaded = ProgressStore.load(from: progressURL)
+        progress = loaded.progress
+        if loaded.setAside != nil {
+            saveProblem = "The old progress was kept as a copy and could not be read."
+        }
         reloadSongs()
         isPianoConnected = midi.isConnected
 

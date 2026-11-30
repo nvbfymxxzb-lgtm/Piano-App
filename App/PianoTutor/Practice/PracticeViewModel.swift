@@ -49,6 +49,9 @@ final class PracticeViewModel: ObservableObject {
     @Published private(set) var handSpans: [HandSpan] = []
     /// The attacks, for this passage and hand, before which the hand has to move.
     private var handShifts: Set<String> = []
+    /// Built once for the timeline now stored. Each note looks this up instead of sorting the passage again.
+    private var handGuideCache: HandGuide.Prepared?
+    private var handGuideCacheHand: HandSelection?
 
     /// One attempt at a time, with a token; Stop, Listen, leaving and changes cancel it (review R1, R6).
     private var life = AttemptLifecycle()
@@ -431,22 +434,34 @@ final class PracticeViewModel: ObservableObject {
     private func makeTimeline(tempo: Int) -> PassageTimeline {
         let t = score.timeline(passage: score.passage(measures: firstMeasure, lastMeasure), tempoPercent: tempo)
         timeline = t
+        handGuideCache = nil
         refreshHandPosition(atUs: nil)
         return t
+    }
+
+    /// The prepared guide for the timeline now stored, or a fresh one when the passage has not been started.
+    /// A new timeline clears the cache in `makeTimeline`. Changing hand or passage clears `timeline` first.
+    private func guidePrepared() -> HandGuide.Prepared {
+        if let timeline, let handGuideCache, handGuideCacheHand == hand { return handGuideCache }
+        let t = timeline ?? score.timeline(passage: score.passage(measures: firstMeasure, lastMeasure), tempoPercent: tempoPercent)
+        let prepared = HandGuide.Prepared(attacks: t.attacks(for: hand))
+        if timeline != nil {
+            handGuideCache = prepared
+            handGuideCacheHand = hand
+        }
+        return prepared
     }
 
     /// The five-key outline for Full, and the shift list the "Move your hand" line uses.
     /// At the start of a passage (`time` nil) the outline shows the position of the first fingered notes.
     private func refreshHandPosition(atUs time: Int64?) {
-        let t = timeline ?? score.timeline(passage: score.passage(measures: firstMeasure, lastMeasure), tempoPercent: tempoPercent)
-        let attacks = t.attacks(for: hand)
-        handShifts = HandGuide.shiftIds(attacks)
+        let prepared = guidePrepared()
+        handShifts = prepared.shifts
         guard app.progress.settings.handGuide == .full else {
             handSpans = []
             return
         }
-        let moment = time ?? attacks.map(\.timeUs).min() ?? 0
-        handSpans = HandGuide.spans(in: attacks, atUs: moment)
+        handSpans = prepared.spans(atUs: time ?? prepared.openingUs)
     }
 
     /// Shows a hand-move cue early enough to use: on the note before a shift, and again as the shift note arrives.
@@ -457,8 +472,7 @@ final class PracticeViewModel: ObservableObject {
             handHint = nil
             return
         }
-        let passage = timeline ?? score.timeline(passage: score.passage(measures: firstMeasure, lastMeasure), tempoPercent: tempoPercent)
-        guard let attack = HandGuide.announcedShift(among: due, in: passage.attacks(for: hand), shifts: handShifts),
+        guard let attack = guidePrepared().announcedShift(among: due),
               let finger = attack.finger else {
             handHint = nil
             return

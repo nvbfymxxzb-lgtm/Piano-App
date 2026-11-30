@@ -583,15 +583,44 @@ public enum ProgressStore {
 
     public static func encodeBackup(_ progress: AppProgress) throws -> Data { try encoder.encode(progress) }
 
-    public static func load(from url: URL) -> AppProgress {
-        guard let data = try? Data(contentsOf: url) else { return AppProgress() }
-        let d = JSONDecoder(); d.dateDecodingStrategy = .iso8601
-        // A file that cannot be read is kept aside rather than overwritten.
-        guard let progress = try? d.decode(AppProgress.self, from: data) else {
-            try? data.write(to: url.appendingPathExtension("unreadable"))
-            return AppProgress()
+    public struct LoadResult: Equatable, Sendable {
+        public var progress: AppProgress
+        public var setAside: URL?
+        public init(progress: AppProgress, setAside: URL? = nil) {
+            self.progress = progress
+            self.setAside = setAside
         }
-        return progress
+    }
+
+    public static func load(from url: URL, now: Date = Date()) -> LoadResult {
+        guard let data = try? Data(contentsOf: url) else { return LoadResult(progress: AppProgress()) }
+        let d = JSONDecoder(); d.dateDecodingStrategy = .iso8601
+        guard let progress = try? d.decode(AppProgress.self, from: data) else {
+            let copy = unreadableCopyURL(beside: url, now: now)
+            do {
+                try data.write(to: copy, options: .atomic)
+                return LoadResult(progress: AppProgress(), setAside: copy)
+            } catch {
+                return LoadResult(progress: AppProgress())
+            }
+        }
+        return LoadResult(progress: progress)
+    }
+
+    static func unreadableCopyURL(beside url: URL, now: Date) -> URL {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.timeZone = TimeZone(identifier: "UTC")
+        f.dateFormat = "yyyyMMdd-HHmmss-SSS"
+        let stem = "\(url.lastPathComponent).unreadable-\(f.string(from: now))"
+        let folder = url.deletingLastPathComponent()
+        var candidate = folder.appendingPathComponent(stem)
+        var n = 2
+        while FileManager.default.fileExists(atPath: candidate.path) {
+            candidate = folder.appendingPathComponent("\(stem)-\(n)")
+            n += 1
+        }
+        return candidate
     }
 
     public static func save(_ progress: AppProgress, to url: URL) throws {

@@ -254,10 +254,13 @@ final class ContentTests: XCTestCase {
         p.record(skills: ["m.triads"], success: true, now: now)
         XCTAssertTrue(p.skills["m.triads"]!.isDue(now: now.addingTimeInterval(2 * 86_400)))
         try ProgressStore.save(p, to: url)
-        XCTAssertEqual(ProgressStore.load(from: url), p)
+        XCTAssertEqual(ProgressStore.load(from: url).progress, p)
         try Data("not json".utf8).write(to: url)
-        XCTAssertEqual(ProgressStore.load(from: url), AppProgress(), "a damaged file never crashes the app")
-        XCTAssertTrue(FileManager.default.fileExists(atPath: url.appendingPathExtension("unreadable").path), "and is kept aside, not lost")
+        let damaged = ProgressStore.load(from: url)
+        XCTAssertEqual(damaged.progress, AppProgress(), "a damaged file never crashes the app")
+        let kept = try XCTUnwrap(damaged.setAside, "and is kept aside, not lost")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: kept.path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: url.appendingPathExtension("unreadable").path), "the old fixed name is not reused")
     }
 
     func testImportedSongsAreStoredAndRated() throws {
