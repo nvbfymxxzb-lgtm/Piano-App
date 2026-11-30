@@ -4,8 +4,8 @@ Replace the text in each section when it changes. Don't add a log underneath. La
 
 ## Where the code is
 
-- `main` holds everything built so far: all five Cursor feature branches, Claude's converted pieces, and the audit fixes 1–6. The older branches and pull requests #1–#7 were closed after being merged into it. `ci-screenshots` is kept for the cloud build.
-- Core tests: 277 pass on Linux; 14 damaged-file probes, 0 crashes. The cloud build runs on every push to `main`.
+- `main` holds everything built so far: all five Cursor feature branches, Claude's converted pieces, and the audit fixes 1–6. Pull requests #1–#7 are closed. The nine older `claude/...` and `cursor/...` branches are fully contained in `main` and can be deleted from GitHub's Branches page (this session's access can't delete branches). Keep `ci-screenshots` for the cloud build.
+- Core tests: 277 pass on Linux; 14 damaged-file probes, 0 crashes. Cloud build of `4b51d97`: iPad build, every scripted run and screenshots passed; the macOS core-test job was cancelled by GitHub (no Mac runner free), not by a failure.
 
 ## Exact next action
 
