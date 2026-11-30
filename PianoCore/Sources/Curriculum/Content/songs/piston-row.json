@@ -1,0 +1,51 @@
+{
+  "id": "piston-row",
+  "level": 2,
+  "about": "An original piece in the style of palm-muted rock. The left hand repeats one note in steady eighths, the way a muted guitar string would, and the right hand plays the tune. It does not copy an existing song.",
+  "skillIds": [
+    "m.rhythm",
+    "p.handIndependence",
+    "m.majorKeys"
+  ],
+  "reviewState": "draft",
+  "rights": "Original composition written for this app. In the style of a genre only: no existing song, riff or title is copied.",
+  "intent": {
+    "melody": "right",
+    "touch": "mixed",
+    "dynamics": "even"
+  },
+  "provenance": {
+    "melodySource": "Original composition written for this app, in the style of palm-muted rock. It does not quote or paraphrase any existing song, riff or title.",
+    "referenceEdition": null,
+    "measureMap": null,
+    "arrangementChanges": [
+      "Left hand is a palm-mute pattern: eight repeated eighths on the root.",
+      "The root walks by step through D, E minor, F-sharp minor and G.",
+      "Right hand plays the melody in quarters.",
+      "Suggested finger numbers are an unchecked draft. Chords have none."
+    ],
+    "checks": {
+      "pitches": "pending",
+      "rhythm": "pending",
+      "bass": "pending",
+      "accidentals": "pending",
+      "repeats": "pending",
+      "ties": "pending",
+      "phrases": "pending",
+      "physicalSpans": "pending"
+    },
+    "signedOffBy": null,
+    "signedOffOn": null
+  },
+  "source": {
+    "title": "Piston Row",
+    "composer": "Original",
+    "keyFifths": 2,
+    "minor": false,
+    "time": "4/4",
+    "tempo": 108,
+    "pickup": false,
+    "rh": "F#4:q/2 A4/4 F#4/3 D4/1 | E4/2 G4/3 B4/5 G4/3 | F#4/2 A4/3 C#5/5 A4/3 | B4/4 G4/2 E4/1 B4/4 | A4/3 F#4/2 A4/3 D5/5 | B4/3 G4/1 B4/3 E5/5 | C#5/4 A4/2 F#4/1 C#5/5 | A4/3 F#4/2 D4/1 A4/4 | G4/1 B4/3 E5/5 B4/2 | A4/1 C#5/3 F#5/5 C#5/2 | B4/1 D5/2 G5/4 D5/2 | C#5/1 A4/3 F#4/2 A4/3 | B4/4 G4/2 E4/1 G4/3 | F#4/2 A4/3 D5/5 A4/2 | G4/1 B4/4 E4/1 B4/5 | A4/4 F#4/3 D4:h/1",
+    "lh": "D3:e/1 D3/2 D3/1 D3/2 D3/1 D3/2 D3/1 D3/2 | E3:e/1 E3/2 E3/1 E3/2 E3/1 E3/2 E3/1 E3/4 | F#3:e/3 F#3/2 F#3/3 F#3/2 F#3/3 F#3/2 F#3/3 F#3/2 | E3:e/3 E3/2 E3/1 E3/2 E3/1 E3/2 E3/1 E3/2 | D3:e/3 D3/2 D3/1 D3/2 D3/1 D3/2 D3/1 D3/2 | E3:e/1 E3/2 E3/1 E3/2 E3/1 E3/2 E3/1 E3/4 | F#3:e/3 F#3/2 F#3/3 F#3/2 F#3/3 F#3/2 F#3/3 F#3/2 | D3:e/4 D3/2 D3/1 D3/2 D3/1 D3/2 D3/1 D3/2 | E3:e/1 E3/2 E3/1 E3/2 E3/1 E3/2 E3/1 E3/4 | F#3:e/3 F#3/2 F#3/3 F#3/2 F#3/3 F#3/2 F#3/3 F#3/2 | G3:e/1 G3/2 G3/1 G3/2 G3/1 G3/2 G3/1 G3/2 | F#3:e/3 F#3/2 F#3/3 F#3/2 F#3/3 F#3/2 F#3/3 F#3/2 | E3:e/3 E3/2 E3/1 E3/2 E3/1 E3/2 E3/1 E3/2 | D3:e/3 D3/2 D3/1 D3/2 D3/1 D3/2 D3/1 D3/2 | E3:e/1 E3/2 E3/1 E3/2 E3/1 E3/2 E3/1 E3/2 | D3:e/3 D3/2 D3/1 D3/2 D3/1 D3/2 D3:q/1"
+  }
+}

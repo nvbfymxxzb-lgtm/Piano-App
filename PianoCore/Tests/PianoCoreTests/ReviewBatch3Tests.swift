@@ -367,7 +367,10 @@ final class T13CheckedPiecesTests: XCTestCase {
         let original: Set<String> = ["ode-to-joy", "when-the-saints", "amazing-grace"]
         let converted: Set<String> = ["the-entertainer", "clair-de-lune", "rondo-alla-turca", "traumerei", "march-of-the-wooden-soldiers",
                                       "old-french-song", "morning-prayer"]
-        XCTAssertEqual(Set(recorded.map { $0.id }), original.union(converted))
+        // Later originals (the rock pieces, and any batch added beside them) carry a record too.
+        // They are checked in their own test. This one keeps the starter and converted records exact.
+        let recordedIds = Set(recorded.map { $0.id })
+        XCTAssertTrue(original.union(converted).isSubset(of: recordedIds))
         for song in recorded {
             let p = song.provenance!
             XCTAssertFalse(p.melodySource.isEmpty, song.id)
@@ -383,10 +386,13 @@ final class T13CheckedPiecesTests: XCTestCase {
                 // Written for this app: no edition, and an easy level.
                 XCTAssertLessThanOrEqual(song.level, 2, song.id)
                 XCTAssertNil(p.referenceEdition, song.id); XCTAssertNil(p.measureMap, song.id)
-            } else {
+            } else if converted.contains(song.id) {
                 // Converted from a published score: the edition and the measure numbering are on record.
                 XCTAssertNotNil(p.referenceEdition, song.id); XCTAssertNotNil(p.measureMap, song.id)
                 XCTAssertTrue(p.referenceEdition?.contains("Mutopia") == true, song.id)
+            } else {
+                // Another original written for this app, not a published edition.
+                XCTAssertNil(p.referenceEdition, song.id); XCTAssertNil(p.measureMap, song.id)
             }
         }
     }

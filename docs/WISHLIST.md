@@ -36,7 +36,7 @@ Items the owner has asked for, with the decisions made so far. Nothing here is b
 
 ## 1. Recognizable music across genres (rock, metal, jazz, pop)
 
-**Status:** seven pieces added (Tchaikovsky's Morning Prayer, Old French Song and March of the Wooden Soldiers; Schumann's Träumerei; Joplin's The Entertainer; Mozart's Rondo alla Turca; Debussy's Clair de Lune). Each Mutopia edition used is Public Domain; the MIDI files match the live Mutopia downloads. In the Hall of the Mountain King is blocked. Original riff-style pieces are not started.
+**Status:** seven pieces added (Tchaikovsky's Morning Prayer, Old French Song and March of the Wooden Soldiers; Schumann's Träumerei; Joplin's The Entertainer; Mozart's Rondo alla Turca; Debussy's Clair de Lune). Each Mutopia edition used is Public Domain; the MIDI files match the live Mutopia downloads. In the Hall of the Mountain King is blocked. Original riff-style pieces are in item 2.
 
 **What was asked:** songs people know, such as classic rock, metal, jazz and popular music, that attract people who like those styles.
 
@@ -61,10 +61,8 @@ Items the owner has asked for, with the decisions made so far. Nothing here is b
 
 ## 2. Original riff-style pieces (rock, metal, blues feel)
 
-**Status:** proposed, not started.
+**Status:** seven pieces added, all drafts. See the table in `docs/WORKING-PLAN.md`.
 
 **What was asked:** a sense of the owner's taste. Metallica, Queen, Nirvana, Dream Theater, Led Zeppelin and the Beatles were named as examples. These songs can't be included.
 
-**Idea:** original piano pieces written from scratch, with a driving rock or metal feel and riff-style left-hand patterns. They'd be free to use and copy no existing song.
-
-**Open:** how many pieces, and at what levels. Each would start as a draft and need a teacher check.
+**Built:** original piano pieces written from scratch, with a driving rock or metal feel and riff-style left-hand patterns (power-chord fifths, palm-mute eighths, a pedal-tone riff, a gallop), plus a power ballad, a blues-rock shuffle and a progressive piece in 7/8. They copy no existing song. Each song page says the piece is an original in the style of a genre, not of a named band. Levels 2 through 6, leaning easy and medium. Each is a draft until a teacher checks it.

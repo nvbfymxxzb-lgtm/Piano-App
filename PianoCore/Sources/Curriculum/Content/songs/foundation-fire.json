@@ -1,0 +1,51 @@
+{
+  "id": "foundation-fire",
+  "level": 3,
+  "about": "An original piece in the style of heavy rock. A pedal-tone riff: a low note stays under a moving third or fifth while the right hand plays a dotted melody. It does not copy an existing song.",
+  "skillIds": [
+    "p.blockChords",
+    "m.minorKeys",
+    "m.rhythm"
+  ],
+  "reviewState": "draft",
+  "rights": "Original composition written for this app. In the style of a genre only: no existing song, riff or title is copied.",
+  "intent": {
+    "melody": "right",
+    "touch": "mixed",
+    "dynamics": "even"
+  },
+  "provenance": {
+    "melodySource": "Original composition written for this app, in the style of heavy rock. It does not quote or paraphrase any existing song, riff or title.",
+    "referenceEdition": null,
+    "measureMap": null,
+    "arrangementChanges": [
+      "Left hand plays a pedal-tone riff in A minor: the root is in every chord, and the upper note moves between the third and the fifth.",
+      "Chords are A minor, C, D minor and E minor, moving by step.",
+      "Right hand plays a dotted-rhythm melody.",
+      "Suggested finger numbers are an unchecked draft. Chords have none."
+    ],
+    "checks": {
+      "pitches": "pending",
+      "rhythm": "pending",
+      "bass": "pending",
+      "accidentals": "pending",
+      "repeats": "pending",
+      "ties": "pending",
+      "phrases": "pending",
+      "physicalSpans": "pending"
+    },
+    "signedOffBy": null,
+    "signedOffOn": null
+  },
+  "source": {
+    "title": "Foundation Fire",
+    "composer": "Original",
+    "keyFifths": 0,
+    "minor": true,
+    "time": "4/4",
+    "tempo": 100,
+    "pickup": false,
+    "rh": "E4:q./1 C5:e/5 A4:q./3 E4:e/1 | G4:q./2 E4:e/1 G4:q./2 C5:e/4 | A4:q./3 F4:e/1 A4:q./3 D5:e/5 | G4:q./2 E4:e/1 C5:q./5 G4:e/1 | A4:q./2 C5:e/3 E5:q./5 C5:e/4 | G4:q./2 E4:e/1 G4:q./4 C4:e/1 | F4:q./3 A4:e/1 D5:q./5 A4:e/3 | E4:q./1 C5:e/5 A4:q./3 E4:e/1 | F4:q./2 A4:e/3 D5:q./5 A4:e/3 | B4:q./4 G4:e/2 E4:q./1 G4:e/3 | A4:q./4 F4:e/2 D4:q./1 A4:e/5 | G4:q./4 E4:e/3 C4:q./1 E4:e/3 | E4:q./1 A4:e/3 C5:q./5 E4:e/1 | G4:q./2 C5:e/5 E4:q./1 G4:e/2 | A4:q./3 F4:e/1 A4:q./4 D4:e/1 | E4:q./2 C5:e/5 A4:h/2",
+    "lh": "[A2 E3]:e [A2 E3] [A2 C3] [A2 E3] [A2 C3] [A2 C3] [A2 E3] [A2 C3] | [C3 G3]:e [C3 G3] [C3 E3] [C3 G3] [C3 E3] [C3 E3] [C3 G3] [C3 E3] | [D3 A3]:e [D3 A3] [D3 F3] [D3 A3] [D3 F3] [D3 F3] [D3 A3] [D3 F3] | [C3 G3]:e [C3 G3] [C3 E3] [C3 G3] [C3 E3] [C3 E3] [C3 G3] [C3 E3] | [A2 E3]:e [A2 E3] [A2 C3] [A2 E3] [A2 C3] [A2 C3] [A2 E3] [A2 C3] | [C3 G3]:e [C3 G3] [C3 E3] [C3 G3] [C3 E3] [C3 E3] [C3 G3] [C3 E3] | [D3 A3]:e [D3 A3] [D3 F3] [D3 A3] [D3 F3] [D3 F3] [D3 A3] [D3 F3] | [A2 E3]:e [A2 E3] [A2 C3] [A2 E3] [A2 C3] [A2 C3] [A2 E3] [A2 C3] | [D3 A3]:e [D3 A3] [D3 F3] [D3 A3] [D3 F3] [D3 F3] [D3 A3] [D3 F3] | [E3 B3]:e [E3 B3] [E3 G3] [E3 B3] [E3 G3] [E3 G3] [E3 B3] [E3 G3] | [D3 A3]:e [D3 A3] [D3 F3] [D3 A3] [D3 F3] [D3 F3] [D3 A3] [D3 F3] | [C3 G3]:e [C3 G3] [C3 E3] [C3 G3] [C3 E3] [C3 E3] [C3 G3] [C3 E3] | [A2 E3]:e [A2 E3] [A2 C3] [A2 E3] [A2 C3] [A2 C3] [A2 E3] [A2 C3] | [C3 G3]:e [C3 G3] [C3 E3] [C3 G3] [C3 E3] [C3 E3] [C3 G3] [C3 E3] | [D3 A3]:e [D3 A3] [D3 F3] [D3 A3] [D3 F3] [D3 F3] [D3 A3] [D3 F3] | [A2 E3]:e [A2 E3] [A2 E3] [A2 E3] [A2 C3] [A2 C3] [A2 C3] [A2 C3]"
+  }
+}

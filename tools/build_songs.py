@@ -2,7 +2,9 @@
 """Writes the bundled song files. Edit the songs here, then run this script.
 
 Notation: see PianoCore/Sources/MusicModel/TinyNotation.swift.
-Every song here is a public-domain composition or traditional tune, arranged for this app.
+The songs defined below are public-domain compositions or traditional tunes, arranged for this app.
+Original pieces are registered from their own modules just before the files are written
+(tools/original_rock.py), so another batch of songs can be added alongside them.
 None of them has been checked by a teacher: review state is "draft".
 """
 import json, os
@@ -395,6 +397,13 @@ for spec in CONVERTED:
 # draft for one note: {song id: {hand key: {note index among the single-note attacks: finger}}}. None yet.
 # Converted scores are fingered in the loop above, on the MusicXML itself.
 FINGER_OVERRIDES = {}
+
+# Original pieces live in their own modules. Each module is one line, so a parallel batch
+# (for example more originals in another file) can register beside this one.
+import original_rock
+original_rock.add(song)
+INTENT.update(original_rock.INTENT)
+PROVENANCE.update(original_rock.PROVENANCE)
 
 for s in SONGS:
     for key in ("rh", "rh2", "lh", "lh2"):
