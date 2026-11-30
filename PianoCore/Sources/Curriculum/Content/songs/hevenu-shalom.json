@@ -1,0 +1,50 @@
+{
+  "id": "hevenu-shalom",
+  "level": 1,
+  "about": "A short greeting, 'we brought you peace,' sung at weddings and celebrations. The melody is a Hasidic folk tune; nobody knows who wrote it.",
+  "skillIds": [
+    "p.blockChords",
+    "m.minorKeys",
+    "m.rhythm"
+  ],
+  "reviewState": "draft",
+  "rights": "Traditional melody, public domain. Arrangement written for this app; a draft, not copied from a published piano arrangement.",
+  "intent": {
+    "melody": "right",
+    "touch": "legato"
+  },
+  "provenance": {
+    "melodySource": "Traditional Hebrew folk song, composer unknown. Scholars describe the melody as Hasidic, and hymnaries mark it public domain (tune ISRAELI, incipit 51353 22113 51655, in D minor). One account says the tune spread through a German piece around 1920; a publication from that year is also public domain in the United States.",
+    "referenceEdition": null,
+    "measureMap": null,
+    "arrangementChanges": [
+      "Written for this app from the traditional melody, not taken from a published arrangement.",
+      "The first three measures follow the hymnary incipit. The rest is the usual descent on 'shalom, shalom, shalom,' drafted from the tune as it is sung.",
+      "In D minor, with block chords in the left hand.",
+      "Suggested finger numbers are an unchecked draft made by a program. No musician has checked them, or the notes."
+    ],
+    "checks": {
+      "pitches": "pending",
+      "rhythm": "pending",
+      "bass": "pending",
+      "accidentals": "pending",
+      "repeats": "pending",
+      "ties": "pending",
+      "phrases": "pending",
+      "physicalSpans": "pending"
+    },
+    "signedOffBy": null,
+    "signedOffOn": null
+  },
+  "source": {
+    "title": "Hevenu Shalom Aleichem",
+    "composer": "Traditional, arr.",
+    "keyFifths": -1,
+    "minor": true,
+    "time": "4/4",
+    "tempo": 96,
+    "pickup": false,
+    "rh": "A4:q/1 D5/3 F5:e/4 A5:e/5 F5:q/2 | E5:e/1 E5/3 D5/2 D5/1 F5:h/2 | A5:q/4 D5:e/1 Bb4:e/3 A4:q/2 A4/1 | A4:h/3 G4:h/2 | G4:q/1 A4/2 Bb4/3 A4/2 | E5:q/5 A4/2 G4:h/1 | F4:q/2 E4/1 F4/2 G4/3 | A4:q/4 G4/3 F4/2 E4/1 | A4:q/3 D5/1 F5:e/2 A5:e/4 F5:q/2 | E5:e/1 E5/3 D5/2 D5/1 F5:h/2 | A5:q/4 D5:e/1 Bb4:e/3 A4:q/2 A4/4 | D4:w/1",
+    "lh": "[D3 F3 A3]:w | [C3 E3 G3]:w | [Bb2 D3 F3]:w | [D3 F3 A3]:h [G2 Bb2 D3]:h | [Bb2 D3 F3]:w | [A2 C3 E3]:h [G2 Bb2 D3]:h | [F2 A2 C3]:w | [A2 C3 E3]:h [D3 F3 A3]:h | [D3 F3 A3]:w | [C3 E3 G3]:w | [Bb2 D3 F3]:w | [D3 F3 A3]:w"
+  }
+}

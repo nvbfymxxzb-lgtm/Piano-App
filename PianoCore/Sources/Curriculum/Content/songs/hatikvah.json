@@ -1,0 +1,50 @@
+{
+  "id": "hatikvah",
+  "level": 3,
+  "about": "Israel's anthem, 'The Hope.' The words are from the 1870s; the tune is far older, a folk melody also heard in Smetana's Moldau. Let the right hand sing and keep the left hand quieter.",
+  "skillIds": [
+    "p.legato",
+    "m.minorKeys",
+    "p.dynamics"
+  ],
+  "reviewState": "draft",
+  "rights": "Folk melody (16th century and later), public domain. Words by Naftali Herz Imber (died 1909), public domain. Arrangement written for this app; a draft, not an official or published piano arrangement.",
+  "intent": {
+    "melody": "right",
+    "touch": "legato"
+  },
+  "provenance": {
+    "melodySource": "The melody of Hatikvah. Samuel Cohen adapted it in 1888 from the Moldavian folk song 'Carul cu boi,' a form of the 16th-century tune 'La Mantovana' (Giuseppino del Biado, died 1616). The same tune family is in Bedřich Smetana's Vltava (The Moldau, 1874). The poem 'Tikvatenu' is by Naftali Herz Imber (died 1909). Melody and words are public domain.",
+    "referenceEdition": null,
+    "measureMap": null,
+    "arrangementChanges": [
+      "Written for this app from the anthem melody, not taken from an official score or from a published piano arrangement.",
+      "In A minor. The verse, then the refrain 'Od lo avda.' The left hand plays a low bass note, then the chord: Am, Dm, C, E and G.",
+      "G sharp belongs to the E chord. It is written as G sharp, not A flat.",
+      "Suggested finger numbers are an unchecked draft made by a program. No musician has checked them, or the notes."
+    ],
+    "checks": {
+      "pitches": "pending",
+      "rhythm": "pending",
+      "bass": "pending",
+      "accidentals": "pending",
+      "repeats": "pending",
+      "ties": "pending",
+      "phrases": "pending",
+      "physicalSpans": "pending"
+    },
+    "signedOffBy": null,
+    "signedOffOn": null
+  },
+  "source": {
+    "title": "Hatikvah",
+    "composer": "Traditional melody, arr.",
+    "keyFifths": 0,
+    "minor": true,
+    "time": "4/4",
+    "tempo": 72,
+    "pickup": false,
+    "rh": "A4:q/2 A4/1 C5/4 B4/3 | A4/2 G4/1 A4/2 B4/1 | C5:h/2 D5:q/3 E5/4 | D5:q/3 C5/2 B4:h/1 | E5:q/3 E5/2 G5/5 F5/4 | E5/3 D5/2 E5/3 F5/4 | G5:q/5 F5/4 E5/3 D5/2 | C5:q/1 B4/2 A4:h/1 | C5:q/2 C5/1 E5/3 E5/5 | D5/4 C5/3 B4/2 A4/1 | B4:q/2 B4/1 D5/2 D5/5 | C5/4 B4/3 A4/2 G4/1 | G4:q/2 G4/1 B4/3 B4/5 | A4/4 G4/3 F4/2 E4/1 | A4:q/3 A4/5 G4/4 F4/3 | E4:e/2 D4/1 C4/3 B3/2 A3:h/1",
+    "lh": "A2:h/1 [C3 E3 A3]:h | D2:h/5 [D3 F3 A3]:h | C3:h/1 [E3 G3 C4]:h | E2:h/5 [E3 G#3 B3]:h | A2:h/1 [C3 E3 A3]:h | D2:h/5 [D3 F3 A3]:h | C3:h/1 [E3 G3 C4]:h | E2:q/5 [E3 G#3 B3]:q A2:q/2 [C3 E3 A3]:q | C3:h/1 [E3 G3 C4]:h | E2:q/5 [E3 G#3 B3]:q A2:q/2 [C3 E3 A3]:q | G2:h/3 [B2 D3 G3]:h | C3:h/1 [E3 G3 C4]:h | G2:h/3 [B2 D3 G3]:h | D2:h/5 [D3 F3 A3]:h | F2:h/2 [A2 C3 F3]:h | [E2 G#2 B2]:h [A2 C3 E3]:h"
+  }
+}

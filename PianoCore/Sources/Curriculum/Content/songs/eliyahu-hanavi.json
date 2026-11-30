@@ -1,0 +1,50 @@
+{
+  "id": "eliyahu-hanavi",
+  "level": 2,
+  "about": "The refrain asking Elijah to come, sung when Shabbat ends and when the door is opened at the seder. An old Ashkenazi folk tune, one chord to a bar.",
+  "skillIds": [
+    "p.legato",
+    "p.blockChords",
+    "m.minorKeys"
+  ],
+  "reviewState": "draft",
+  "rights": "Traditional melody, public domain. Arrangement written for this app; a draft, not copied from a published piano arrangement.",
+  "intent": {
+    "melody": "right",
+    "touch": "legato"
+  },
+  "provenance": {
+    "melodySource": "Traditional Ashkenazi folk tune for the Havdalah refrain 'Eliyahu haNavi.' A related form is in the Braunschweig temple hymnbook (1835). A. Z. Idelsohn printed the tune among Eastern Ashkenazi folk songs in Jewish Music in Its Historical Development (1929). Public domain.",
+    "referenceEdition": null,
+    "measureMap": null,
+    "arrangementChanges": [
+      "Written for this app from that traditional melody, not taken from a published arrangement.",
+      "In D minor and three-four time: the refrain, then 'bimheira v'yameinu.'",
+      "Left hand holds one chord per measure.",
+      "Suggested finger numbers are an unchecked draft made by a program. No musician has checked them, or the notes."
+    ],
+    "checks": {
+      "pitches": "pending",
+      "rhythm": "pending",
+      "bass": "pending",
+      "accidentals": "pending",
+      "repeats": "pending",
+      "ties": "pending",
+      "phrases": "pending",
+      "physicalSpans": "pending"
+    },
+    "signedOffBy": null,
+    "signedOffOn": null
+  },
+  "source": {
+    "title": "Eliyahu HaNavi",
+    "composer": "Traditional, arr.",
+    "keyFifths": -1,
+    "minor": true,
+    "time": "3/4",
+    "tempo": 92,
+    "pickup": false,
+    "rh": "D4:q/1 F4/2 A4/5 | A4/4 G4/3 F4/2 | G4/3 A4/4 Bb4/5 | A4/4 G4/3 F4/2 | D4:q/1 F4/2 A4/4 | A4/5 G4/4 F4/3 | E4/2 D4/1 E4/2 | D4:h./1 | D4:q/3 D4/2 D4/1 | F4/4 E4/3 D4/2 | C4/1 D4/2 E4/3 | F4:h./4 | G4:q/5 F4/4 E4/3 | D4/2 E4/3 F4/4 | E4/3 D4/2 C4/1 | D4:h./2",
+    "lh": "[D3 F3 A3]:h. | [Bb2 D3 F3]:h. | [G2 Bb2 D3]:h. | [Bb2 D3 F3]:h. | [D3 F3 A3]:h. | [Bb2 D3 F3]:h. | [A2 C3 E3]:h. | [D3 F3 A3]:h. | [D3 F3 A3]:h. | [Bb2 D3 F3]:h. | [C3 E3 G3]:h. | [F2 A2 C3]:h. | [C3 E3 G3]:h. | [Bb2 D3 F3]:h. | [A2 C3 E3]:h. | [D3 F3 A3]:h."
+  }
+}
