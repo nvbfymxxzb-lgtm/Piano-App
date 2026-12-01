@@ -30,13 +30,15 @@ Read this file and `docs/STATUS.md` first. Together they are enough to start; op
 | `tools/build_lessons.py` | Lesson sources. |
 | `tools/midi_to_musicxml.py` | Converts Mutopia public-domain MIDI to MusicXML, checking every note. Sources listed in `tools/sources/mutopia/SOURCES.md`. |
 | `tools/draft_fingerings.py` | Drafts finger numbers (single notes only). |
-| `.github/workflows/build.yml` | Cloud build on macOS: core tests, crash probes, iPad simulator build, scripted runs, screenshots (to branch `ci-screenshots`). |
+| `.github/workflows/build.yml` | Cloud build on macOS: core tests, crash probes, iPad simulator build, scripted runs, speed check, screenshots (to branch `ci-screenshots`). |
+| `tools/perf/` | Speed check: `check.py` compares the app's `-perfRun` timings with `baseline.json` (`App/PianoTutor/Services/PerfProbe.swift` measures). |
 
 ## Commands
 
 - Core tests: `cd PianoCore && swift test` (works on Linux with Swift 6.0).
 - Import crash probes: `cd PianoCore && swift build --product pianotool && ../tools/crash-probes/run.sh .build/debug/pianotool`
 - Check a score: `swift run pianotool check file.musicxml`
+- Speed check unit tests: `python3 -B -m unittest tools/perf/test_check.py`. The cloud build's speed check compares the app's `-perfRun` measurements with `tools/perf/baseline.json` (rules in `tools/perf/check.py` and `docs/UX-PLAN.md`, "Speed budget").
 - App files cannot be compiled on Linux; at least run `swiftc -parse` on edited app files. The cloud build compiles the iPad app.
 
 ## Docs, and what not to read

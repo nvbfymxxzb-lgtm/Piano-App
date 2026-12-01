@@ -9,6 +9,7 @@ Replace each section when it changes. Last updated 1 December 2026.
 - `main` also has three level 3 pieces: the original *Cold Iron Signal* and short arrangements of Holst's *Mars* and Chopin's *Prelude in E minor* (commit `42f3de1`). See `docs/SONGS.md` for the editions and changes.
 - Cloud build of `42f3de1`: 280 core tests passed on macOS, and the iPad simulator build, scripted runs and screenshots passed. Earlier, on Linux, the notation browser test matched every expected note for the three new pieces.
 - The owner reports smooth Bluetooth MIDI playback and scrolling with the iPad and Roland FRP-1 on the version before Continue practice (`780bde0` or earlier; the exact installed commit is unconfirmed).
+- **Speed check (UX plan Phase 0, steps 0.1, 0.2 and 0.4)** is on branch `worktree-agent-ad4647215547e35af`, not yet built in the cloud. Timing points (`OSSignposter`, subsystem "PianoTutor", category "Performance") for score drawn, key press to note recoloured, and Start to first note. With `-perfRun` the app plays the opening 40 seconds of *The Entertainer* and *Clair de Lune* (In time, Hand guide Full) with the simulated piano and saves draw time, key-to-screen times and stutters over 50 ms. The cloud build runs each three times and checks the medians with `tools/perf/check.py`. There is no `tools/perf/baseline.json` yet, so the check only prints the numbers (record mode). Step 0.3: commit the numbers from the first cloud run as the baseline and record them here.
 - Nine old `claude/…` and `cursor/…` branches are fully contained in `main`. Agent sessions can't delete branches (GitHub returns HTTP 403), so the owner deletes them on GitHub's Branches page. Keep `main` and `ci-screenshots`.
 
 ## Next action
@@ -26,4 +27,5 @@ Replace each section when it changes. Last updated 1 December 2026.
 
 ## Who owns what
 
-- No task is claimed. Start the next independent task from updated `main` and record its branch and file scope here.
+- `worktree-agent-ad4647215547e35af` (speed check): `App/PianoTutor/Services/PerfProbe.swift`, small hooks in `NotationView.swift`, `PracticeViewModel.swift` and the `LaunchScreen` part of `PianoTutorApp.swift`, `tools/perf/`, and the speed check steps in `.github/workflows/build.yml`.
+- Start any other independent task from updated `main` and record its branch and file scope here.

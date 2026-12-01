@@ -14,6 +14,11 @@ final class NotationController: NSObject, ObservableObject, WKNavigationDelegate
     private var scoreLoaded = false
     private var pendingXML: (String, Double)?
     private var queued: [(String, [String: Any])] = []
+    /// The MIDI time stamp (Clock µs) of the key press being handled, set by the practice screen while it handles one,
+    /// so the repaint that key causes can be timed (`PerfSignpost`).
+    var keyStampUs: Int64?
+    private var drawSignpost: ScoreDrawSignpost?
+    private var firstNote = FirstNoteSignpost()
 
     override init() {
         let configuration = WKWebViewConfiguration()
@@ -60,10 +65,14 @@ final class NotationController: NSObject, ObservableObject, WKNavigationDelegate
         case "loaded":
             scoreLoaded = true
             errorMessage = nil
+            drawSignpost?.drawn()
+            drawSignpost = nil
             let calls = queued
             queued = []
             for (script, arguments) in calls { run(script, arguments) }
         case "error":
+            drawSignpost?.failed(body["message"] as? String ?? "")
+            drawSignpost = nil
             errorMessage = (body["message"] as? String).map { "This score could not be drawn: \($0)" } ?? "This score could not be drawn."
         case "measureTapped":
             if let measure = body["measure"] as? Int { onMeasureTapped?(measure) }
@@ -71,8 +80,14 @@ final class NotationController: NSObject, ObservableObject, WKNavigationDelegate
         }
     }
 
-    private func run(_ script: String, _ arguments: [String: Any]) {
-        webView.callAsyncJavaScript(script, arguments: arguments, in: nil, in: .page, completionHandler: nil)
+    /// `done` is given only for calls timed in a performance run (`PerfProbe`). Those return a value,
+    /// so the completion always has a result to report.
+    private func run(_ script: String, _ arguments: [String: Any], done: (() -> Void)? = nil) {
+        guard let done else {
+            webView.callAsyncJavaScript(script, arguments: arguments, in: nil, in: .page, completionHandler: nil)
+            return
+        }
+        webView.callAsyncJavaScript(script + " return 1;", arguments: arguments, in: nil, in: .page, completionHandler: { _ in done() })
     }
 
     private func call(_ script: String, _ arguments: [String: Any] = [:]) {
@@ -88,11 +103,21 @@ final class NotationController: NSObject, ObservableObject, WKNavigationDelegate
 
     /// Draws the score; commands queued since `load` was called run once drawing finishes.
     private func startLoad(xml: String, zoom: Double) {
+        drawSignpost = ScoreDrawSignpost()
         run("window.notation.load(xml, zoom);", ["xml": xml, "zoom": zoom])
     }
 
-    func setCurrent(_ keys: [String], scroll: Bool = true) { call("window.notation.setCurrent(keys, scroll);", ["keys": keys, "scroll": scroll]) }
-    func mark(_ keys: [String], state: String) { if !keys.isEmpty { call("window.notation.mark(keys, state);", ["keys": keys, "state": state]) } }
+    func setCurrent(_ keys: [String], scroll: Bool = true) {
+        let script = "window.notation.setCurrent(keys, scroll);", arguments: [String: Any] = ["keys": keys, "scroll": scroll]
+        if scoreLoaded, firstNote.isOpen, !keys.isEmpty { run(script, arguments, done: firstNote.noteShown()) } else { call(script, arguments) }
+    }
+    func mark(_ keys: [String], state: String) {
+        guard !keys.isEmpty else { return }
+        let script = "window.notation.mark(keys, state);", arguments: [String: Any] = ["keys": keys, "state": state]
+        if scoreLoaded, let stamp = keyStampUs { run(script, arguments, done: PerfSignpost.keyRepaint(stampUs: stamp)) } else { call(script, arguments) }
+    }
+    /// Start was pressed: times how long until the first note to play is shown.
+    func runStarted() { firstNote.begin() }
     func clearMarks() { call("window.notation.clearMarks(); window.notation.setCurrent([], false);") }
     func setRange(first: Int, last: Int) { call("window.notation.setRange(first, last);", ["first": first, "last": last]) }
     func clearRange() { call("window.notation.setRange(null, null);") }

@@ -33,11 +33,14 @@ jobs:
         run: |
           swift build --product pianotool
           ../tools/crash-probes/run.sh .build/debug/pianotool
+      - name: Speed check unit tests
+        run: python3 -B -m unittest tools/perf/test_check.py
 
   ipad-app:
     name: iPad app build and screenshots
     runs-on: macos-15
-    timeout-minutes: 40
+    # The speed check adds about six minutes (six launches of about a minute each).
+    timeout-minutes: 55
     permissions:
       contents: write
     steps:
@@ -180,6 +183,30 @@ jobs:
           json.dump({s: json.load(open(f"results/{s}.json")) for s in expect}, open("screenshots/results.json", "w"), indent=1, sort_keys=True)
           sys.exit(1 if failures else 0)
           PY
+      - name: Speed check (performance run against tools/perf/baseline.json)
+        run: |
+          # The speed budget in docs/UX-PLAN.md. With -perfRun the app measures itself (App/PianoTutor/Services/PerfProbe.swift):
+          # the opening 40 seconds of The Entertainer and Clair de Lune, both hands, In time, full speed, Hand guide Full,
+          # played by the simulated piano through the same path real MIDI uses. Three launches of each, alternating.
+          # Portrait, so no rotation lands in the middle of a measurement.
+          BUNDLE_ID=$(awk '/PRODUCT_BUNDLE_IDENTIFIER:/ {print $2}' project.yml)
+          DEVICE=$(xcrun simctl list devices booted -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for r in d for x in d[r] if x.get('state') == 'Booted'))")
+          DATA=$(xcrun simctl get_app_container "$DEVICE" "$BUNDLE_ID" data)
+          mkdir -p results/perf
+          for rep in 1 2 3; do
+            for song in the-entertainer clair-de-lune; do
+              out="results/perf/perf-$song-$rep.json"
+              xcrun simctl terminate "$DEVICE" "$BUNDLE_ID" || true
+              rm -f "$DATA/Documents/perf-result.json"
+              xcrun simctl launch "$DEVICE" "$BUNDLE_ID" -uiScreen "practice:$song" -uiHandGuide full -perfRun
+              # The app writes its result when the run ends (about a minute), or after 180 seconds with an error.
+              for i in $(seq 1 190); do [ -f "$DATA/Documents/perf-result.json" ] && break; sleep 1; done
+              cp "$DATA/Documents/perf-result.json" "$out" 2>/dev/null || echo "{\"song\": \"$song\", \"missing\": true}" > "$out"
+              python3 -c "import json,sys; d=json.load(open(sys.argv[1])); print(sys.argv[1], {k: d[k] for k in ('drawMs','keyToScreenP95Ms','keysSent','stutters50','longestFrameGapMs','result','error','missing') if k in d})" "$out"
+            done
+          done
+          xcrun simctl terminate "$DEVICE" "$BUNDLE_ID" || true
+          python3 -B tools/perf/check.py results/perf --baseline tools/perf/baseline.json --merge-into screenshots/results.json
       - name: Upload screenshots
         if: always()
         uses: actions/upload-artifact@v4
