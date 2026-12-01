@@ -5,7 +5,7 @@ import PianoCore
 /// "Continue without the piano for now" is on every page, and every way out calls `done`, which marks the welcome as seen.
 ///
 /// Speed: this view does not observe `AppModel`. Only the small views at the bottom of this file do,
-/// so a key press redraws the key check and two buttons, not the whole page.
+/// so a key press redraws the key check and a few small views, not the whole page.
 struct WelcomeView: View {
     let done: () -> Void
     @State private var page: Page
@@ -23,7 +23,7 @@ struct WelcomeView: View {
     enum Page: Int, CaseIterable {
         case about, connect, start
 
-        /// Used in VoiceOver hints and by the `-uiWelcomePage` launch argument.
+        /// Used in VoiceOver hints.
         var title: String {
             switch self {
             case .about: return "What the app does"
@@ -100,7 +100,7 @@ struct WelcomeView: View {
         VStack(alignment: .leading, spacing: 22) {
             heading("Learn pieces step by step on your own piano.")
             Label("Songs in small steps: one hand, then both, slowly, then up to speed.", systemImage: "music.note.list")
-            Label("Theory answered at the piano. Most answers are played, not typed.", systemImage: "book")
+            Label("Theory is practised at the piano. Most answers are played, not typed.", systemImage: "book")
             Label("The app hears your keys and the pedal. It cannot see your hands, so finger numbers and the hand guide are only suggestions.", systemImage: "ear")
         }
         .font(.title3)
@@ -128,7 +128,7 @@ struct WelcomeView: View {
     private var startPage: some View {
         VStack(alignment: .leading, spacing: 18) {
             heading("Where to start")
-            Text("A few questions about what you can already play suggest where to begin. It takes about a minute.")
+            Text("A few questions about what you can already play suggest where to begin.")
                 .font(.title3)
             Button { showPlacement = true } label: {
                 Label("Find my starting point (about a minute)", systemImage: "scope")
