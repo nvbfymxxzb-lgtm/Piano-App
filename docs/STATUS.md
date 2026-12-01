@@ -26,4 +26,4 @@ Replace each section when it changes. Last updated 1 December 2026.
 
 ## Who owns what
 
-- No task is claimed. Start the next independent task from updated `main` and record its branch and file scope here.
+- Claude is implementing `docs/UX-PLAN.md` on `claude/hopeful-fermat-3ppez5` (integration branch, merged into `main` only after the cloud build passes). Phase 0 (speed measurement: `Services/PerfProbe.swift`, `tools/perf/`, the workflow), Phase 1 (`Songs/SongsView.swift`, `ProgressScreen`, a new `Services/WelcomeView.swift`, new Curriculum helpers and tests), then Phase 2 (`Practice/PracticeView.swift`, `notation.js`). Other agents: avoid these files until this is merged.
