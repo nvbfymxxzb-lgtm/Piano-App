@@ -189,6 +189,108 @@ final class TodayChoiceTests: XCTestCase {
         XCTAssertNil(choice.startHere)
     }
 
+    func testStartingPointAboveTheStartLevelSaysSo() throws {
+        var progress = AppProgress()
+        progress.placement = PlacementProfile(canDo: Set(PlacementProfile.statements.map(\.id)))
+        let startLevel = try XCTUnwrap(progress.placement?.startLevel)
+        for song in songs where song.level == startLevel {
+            var p = SongProgress(songId: song.id)
+            p.completedSteps = Set(song.steps.map(\.id))
+            progress.songs[song.id] = p
+        }
+        let choice = try XCTUnwrap(choose(progress))
+        XCTAssertEqual(choice.kind, .nextStep)
+        let song = try XCTUnwrap(songs.first { $0.id == choice.songId })
+        XCTAssertGreaterThan(song.level, startLevel)
+        XCTAssertFalse(choice.reason.contains("at your starting level (level"), "never claims a higher piece is at the starting level")
+        XCTAssertTrue(choice.reason.contains("above it"))
+    }
+
+    // MARK: More continuation and start-here combinations
+
+    func testContinuePracticeAfterAPassedCheckMovesOnToTheNextStep() throws {
+        let song = songs[0]
+        let first = try XCTUnwrap(song.steps.first { $0.kind == .phrase })
+        var progress = AppProgress()
+        var p = SongProgress(songId: song.id)
+        p.completedSteps = [first.id]
+        progress.songs[song.id] = p
+        let played = AttemptSpec(songId: song.id, firstMeasure: first.firstMeasure, lastMeasure: first.lastMeasure,
+                                 hand: first.hand, mode: first.mode, tempoPercent: first.tempoPercent, helpLevel: "little")
+        progress.recordSession(SessionRecord(date: twoDaysAgo, minutes: 0, goalSongId: song.id, done: [.check],
+                                             reflection: nil, checkPassed: true, lastPassage: SessionRecord.passage(played: played)))
+        let choice = try XCTUnwrap(choose(progress))
+        XCTAssertEqual(choice.kind, .continuePractice)
+        XCTAssertEqual(choice.step?.id, song.steps.first { $0.kind != .listen && $0.id != first.id }?.id)
+        XCTAssertTrue(choice.reason.contains("check passed"))
+    }
+
+    func testContinuePracticeKeepsTheStartHereLink() throws {
+        var progress = AppProgress()
+        progress.placement = PlacementProfile()
+        savedSession(songs[2], in: &progress)
+        let choice = try XCTUnwrap(choose(progress))
+        XCTAssertEqual(choice.kind, .continuePractice)
+        XCTAssertEqual(choice.startHere?.lessonId, PlacementProfile.readingLesson)
+    }
+
+    func testReviewPlansAroundThePieceUnderwayAndPointsAtIt() throws {
+        var progress = AppProgress()
+        let due = songs[0], current = songs[4]
+        markDue(due, in: &progress)
+        markUnderway(current, steps: 2, lastPracticed: twoDaysAgo, in: &progress)
+        let choice = try XCTUnwrap(choose(progress))
+        XCTAssertEqual(choice.kind, .review)
+        XCTAssertEqual(choice.songId, due.id)
+        XCTAssertEqual(choice.planGoalSongId, current.id, "the plan's goal is the piece being learned, not the review")
+        let piece = try XCTUnwrap(choice.piece)
+        XCTAssertEqual(piece.songId, current.id)
+        XCTAssertTrue(piece.started)
+        XCTAssertEqual(piece.step, current.steps[2])
+        XCTAssertEqual(piece.label, "Continue \(current.title): \(current.steps[2].title)")
+    }
+
+    func testContinuePracticePointsAtAPieceAtYourLevelUnlessItIsTheSameSong() throws {
+        var progress = AppProgress()
+        savedSession(songs[2], in: &progress)
+        let choice = try XCTUnwrap(choose(progress))
+        XCTAssertEqual(choice.kind, .continuePractice)
+        let piece = try XCTUnwrap(choice.piece)
+        XCTAssertEqual(piece.songId, songs[0].id, "the easiest piece not started")
+        XCTAssertFalse(piece.started)
+        XCTAssertEqual(piece.label, "A piece at your level: \(songs[0].title)")
+
+        var same = AppProgress()
+        savedSession(songs[0], in: &same)
+        XCTAssertEqual(choose(same)?.kind, .continuePractice)
+        XCTAssertNil(choose(same)?.piece, "not repeated when the main choice is already that song")
+    }
+
+    func testStartHerePointsAtAPieceButTheNextStepCardDoesNot() throws {
+        var progress = AppProgress()
+        progress.placement = PlacementProfile()
+        let choice = try XCTUnwrap(choose(progress))
+        XCTAssertEqual(choice.kind, .startHere)
+        XCTAssertEqual(choice.piece?.songId, choice.planGoalSongId)
+        XCTAssertNotNil(choice.piece)
+        XCTAssertNil(choose(AppProgress())?.piece, "the next-step card is already about the piece")
+    }
+
+    func testStartHereIgnoresImportedSongs() throws {
+        var progress = AppProgress()
+        progress.placement = PlacementProfile(canDo: Set(PlacementProfile.statements.map(\.id)))
+        for song in songs {
+            var p = SongProgress(songId: song.id)
+            p.completedSteps = Set(song.steps.map(\.id))
+            progress.songs[song.id] = p
+        }
+        let imported = SongEntry(id: "imported-test", origin: .imported, score: try tiny("C4:q D4 E4 F4 | G4:w"))
+        let choice = try XCTUnwrap(choose(progress, songs: songs + [imported]))
+        XCTAssertEqual(choice.kind, .startHere, "an unstarted imported file does not count as the next bundled piece")
+        XCTAssertEqual(choice.lessonId, "p4.4")
+        XCTAssertEqual(choice.piece?.songId, imported.id, "the imported piece is still offered as a piece to play")
+    }
+
     // MARK: Song list rows (1.2)
 
     func testStepCountMatchesTheSongPage() throws {

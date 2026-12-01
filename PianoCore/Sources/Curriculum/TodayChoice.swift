@@ -1,6 +1,5 @@
 import Foundation
 import PracticeEngine
-import Difficulty
 
 /// The one next thing the Today card on the Songs screen offers (UX plan 1.1). Chosen in this order:
 ///
@@ -13,6 +12,19 @@ import Difficulty
 /// separate Review, Continue and Start here sections used to show becomes unreachable. Pure: the view only displays it.
 public struct TodayChoice: Hashable, Sendable {
     public enum Kind: String, Hashable, Sendable { case continuePractice, review, startHere, nextStep }
+
+    /// The piece being learned, or one at the learner's level, shown as a smaller link when it is not the main choice
+    /// (the earlier "A piece at your level" and "Continue" rows).
+    public struct Piece: Hashable, Sendable {
+        public var songId: String
+        public var title: String
+        /// The song page's next step. Nil only for a song with no steps.
+        public var step: LearningStep?
+        /// True when some steps are done: the link then continues at the next step; otherwise it opens the song's page.
+        public var started: Bool
+        /// The link's text: "Continue <song>: <next step>", or "A piece at your level: <song>".
+        public var label: String
+    }
 
     /// A start-here lesson shown as a smaller link when something else is the main choice.
     public struct StartHere: Hashable, Sendable {
@@ -40,6 +52,8 @@ public struct TodayChoice: Hashable, Sendable {
     public var alsoDue: [String]
     /// The start-here lesson, when it applies but something else is the main choice.
     public var startHere: StartHere?
+    /// The suggested piece, when the main choice is about something else (a different song, or a lesson).
+    public var piece: Piece?
     /// The goal the 5, 10 and 20 minute plans open with: the continued piece, else the suggested one.
     public var planGoalSongId: String?
 
@@ -68,16 +82,16 @@ public struct TodayChoice: Hashable, Sendable {
         if let resume, let id = resume.songId, let song = songById[id], let step = resume.step {
             choice = TodayChoice(kind: .continuePractice, title: "Continue practice", detail: "\(song.title): \(step.title)",
                                  reason: continuationReason(resume), songId: id, step: step, lessonId: nil,
-                                 continuation: resume, alsoDue: dueIds, startHere: nil, planGoalSongId: id)
+                                 continuation: resume, alsoDue: dueIds, startHere: nil, piece: nil, planGoalSongId: id)
         } else if let id = dueIds.first, let song = songById[id] {
             choice = TodayChoice(kind: .review, title: "Review \(song.title)", detail: "Play it once through at full speed.",
                                  reason: "It is due today. Coming back after a break is what makes a piece stick.",
                                  songId: id, step: song.steps.first { $0.kind == .wholeFull }, lessonId: nil,
-                                 continuation: nil, alsoDue: Array(dueIds.dropFirst()), startHere: nil, planGoalSongId: suggested?.id)
+                                 continuation: nil, alsoDue: Array(dueIds.dropFirst()), startHere: nil, piece: nil, planGoalSongId: suggested?.id)
         } else if let start {
             choice = TodayChoice(kind: .startHere, title: "Start here: \(start.title)", detail: start.summary,
                                  reason: start.reason, songId: nil, step: nil, lessonId: start.lessonId,
-                                 continuation: nil, alsoDue: [], startHere: nil, planGoalSongId: suggested?.id)
+                                 continuation: nil, alsoDue: [], startHere: nil, piece: nil, planGoalSongId: suggested?.id)
         } else if let song = suggested {
             let p = songProgress(song.id)
             let next = p.nextStep(in: song.steps)
@@ -86,21 +100,33 @@ public struct TodayChoice: Hashable, Sendable {
             if isStarted {
                 reason = "You are part way through this piece: \(p.stepsDone(in: song.steps)) of \(song.steps.count) steps done."
             } else if let placement = progress.placement {
-                reason = song.level >= placement.startLevel
-                    ? "The easiest piece you have not started at your starting level."
-                    : "The easiest piece you have not started yet."
+                if song.level == placement.startLevel {
+                    reason = "The easiest piece you have not started at your starting level (level \(song.level))."
+                } else if song.level > placement.startLevel {
+                    reason = "You have started every piece at your starting level, so this is the easiest one above it."
+                } else {
+                    reason = "You have started every piece from your starting level up, so this is the easiest one left."
+                }
             } else {
                 reason = "The easiest piece you have not started yet."
             }
             choice = TodayChoice(kind: .nextStep, title: "\(isStarted ? "Continue" : "Start") \(song.title)",
                                  detail: next.map { "Next step: \($0.title)" } ?? "Open the piece to choose a step.",
                                  reason: reason, songId: song.id, step: next, lessonId: nil,
-                                 continuation: nil, alsoDue: [], startHere: nil, planGoalSongId: song.id)
+                                 continuation: nil, alsoDue: [], startHere: nil, piece: nil, planGoalSongId: song.id)
         } else {
             return nil
         }
         if choice.kind != .startHere, let start {
             choice.startHere = StartHere(lessonId: start.lessonId, title: start.title, reason: start.reason)
+        }
+        if choice.kind != .nextStep, let song = suggested, song.id != choice.songId {
+            let p = songProgress(song.id)
+            let next = p.nextStep(in: song.steps)
+            let isStarted = !p.completedSteps.isEmpty
+            choice.piece = Piece(songId: song.id, title: song.title, step: next, started: isStarted,
+                                 label: isStarted ? "Continue \(song.title)\(next.map { ": \($0.title)" } ?? "")"
+                                                  : "A piece at your level: \(song.title)")
         }
         return choice
     }
@@ -138,66 +164,5 @@ extension SongProgress {
     /// How many of these steps are done. Listening counts as a step, as on the song page.
     public func stepsDone(in steps: [LearningStep]) -> Int {
         steps.reduce(0) { $0 + (completedSteps.contains($1.id) ? 1 : 0) }
-    }
-}
-
-/// Short labels for what makes a piece hard (UX plan 1.2): at most two per song in the song list.
-/// The full sentence stays on the song page.
-public enum DifficultyTags {
-    public static let limit = 2
-
-    /// The short tag for one of `DifficultyReport.topReasons`.
-    public static func short(_ reason: String) -> String {
-        let r = reason.lowercased()
-        if r.hasPrefix("fast notes") { return "Fast notes" }
-        if r.hasPrefix("tricky rhythm") { return "Tricky rhythms" }
-        if r.hasPrefix("the hands move independently") { return "Independent hands" }
-        if r.hasPrefix("chords of up to") { return "Chords" }
-        if r.contains("stretches") { return "Wide stretches" }
-        if r.hasPrefix("quick leaps") { return "Leaps" }
-        if r.hasPrefix("frequent changes of hand position") { return "Hand shifts" }
-        if r.hasPrefix("sharps or flats") { return "Sharps and flats" }
-        if r.hasPrefix("two melodic lines") { return "Two lines in one hand" }
-        if r.hasPrefix("length") { return "Long" }
-        return reason.prefix(1).uppercased() + reason.dropFirst()
-    }
-
-    /// The first two tags, hardest first, without repeats.
-    public static func tags(for report: DifficultyReport) -> [String] {
-        var out: [String] = []
-        for reason in report.topReasons {
-            let tag = short(reason)
-            if !out.contains(tag) { out.append(tag) }
-            if out.count == limit { break }
-        }
-        return out
-    }
-}
-
-/// A skill a song uses that the learner has not secured yet, with a lesson for it (UX plan 1.4).
-public struct SkillToLearn: Hashable, Sendable, Identifiable {
-    public var skill: Skill
-    public var lesson: Lesson
-    /// True when the skill has some progress ("Learning"), false when it is not started.
-    public var started: Bool
-    public var id: String { skill.id }
-}
-
-extension ContentPack {
-    /// The song's skills that are not yet Secure on the Progress screen, in the song's order, each with a lesson that
-    /// teaches it: the first such lesson not yet finished, else the first. Skills with no lesson are left out.
-    public func skillsToLearn(in song: SongEntry, progress: AppProgress) -> [SkillToLearn] {
-        let all = lessons
-        var seen: Set<String> = []
-        var out: [SkillToLearn] = []
-        for id in song.skillIds where seen.insert(id).inserted {
-            guard let skill = skill(id) else { continue }
-            let state = progress.skills[id]
-            if state?.isSecure == true { continue }
-            let teaching = all.filter { $0.skillIds.contains(id) }
-            guard let lesson = teaching.first(where: { !(progress.lessons[$0.id]?.completed ?? false) }) ?? teaching.first else { continue }
-            out.append(SkillToLearn(skill: skill, lesson: lesson, started: state != nil))
-        }
-        return out
     }
 }

@@ -58,10 +58,13 @@ struct SongsView: View {
                 }
                 if shown.isEmpty && (!query.isEmpty || skillFilter != nil) {
                     Section {
-                        if !query.isEmpty {
+                        let filterName = skillFilter.flatMap { app.pack.skill($0)?.title }
+                        if !query.isEmpty, let filterName {
+                            Text("No songs match \u{201C}\(query)\u{201D} in \(filterName).")
+                        } else if !query.isEmpty {
                             Text("No songs match \u{201C}\(query)\u{201D}.")
-                        } else if let name = skillFilter.flatMap({ app.pack.skill($0)?.title }) {
-                            Text("No songs use \(name).")
+                        } else if let filterName {
+                            Text("No songs use \(filterName).")
                         }
                         if skillFilter != nil {
                             Button("Show all songs") { skillFilter = nil }.frame(minHeight: 44)
@@ -234,6 +237,19 @@ struct SongsView: View {
                 }
             }
 
+            if let piece = today.piece {
+                Button {
+                    if piece.started, let step = piece.step { todayTarget = .practice(songId: piece.songId, step: step) }
+                    else { todayTarget = .song(piece.songId) }
+                } label: {
+                    Label(piece.label, systemImage: piece.started ? "play" : "music.note")
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint(piece.started && piece.step != nil ? "Opens the practice screen." : "Opens the song.")
+            }
+
             if let start = today.startHere {
                 Button { todayTarget = .lesson(start.lessonId) } label: {
                     Label {
@@ -249,10 +265,20 @@ struct SongsView: View {
                 .accessibilityHint("Opens the lesson your answers on Where to start suggest.")
             }
         } header: { Text("Today") } footer: {
-            Text(today.kind == .startHere || today.startHere != nil
-                 ? "Start here comes from your answers on Where to start. Every song and lesson stays open if you would rather choose."
-                 : "The practice plan is optional: a review if one is due, a focus loop on your goal, a short check without help, and one tap on how it went.")
+            Text(SongsView.todayFooter(today))
         }
+    }
+
+    /// The plan explanation when the plan is offered, and where Start here comes from when it is shown.
+    static func todayFooter(_ today: TodayChoice) -> String {
+        var parts: [String] = []
+        if today.planGoalSongId != nil {
+            parts.append("The practice plan is optional: a review if one is due, a focus loop on your goal, a short check without help, and one tap on how it went.")
+        }
+        if today.kind == .startHere || today.startHere != nil {
+            parts.append("Start here comes from your answers on Where to start. Every song and lesson stays open if you would rather choose.")
+        }
+        return parts.joined(separator: " ")
     }
 
     @ViewBuilder private func planButtons(goalId: String) -> some View {
@@ -503,18 +529,20 @@ struct SongDetailView: View {
                 }
             }
             Section {
+                // The full "What makes it hard" line stays visible; the song list shows only two short tags.
+                if !song.difficulty.topReasons.isEmpty {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("What makes it hard").font(.subheadline).foregroundStyle(.secondary)
+                        Text(song.difficulty.topReasons.joined(separator: "; "))
+                    }
+                    .padding(.vertical, 2)
+                    .accessibilityElement(children: .combine)
+                }
                 DisclosureGroup {
                     if !song.about.isEmpty { Text(song.about) }
                     LabeledContent("Level", value: "\(song.level)\(song.levelIsEstimated ? " (estimated from the notes)" : "")")
                     LabeledContent("Key", value: Theory.keyName(fifths: song.score.measures.first?.keyFifths ?? 0, minor: song.score.measures.first?.minor ?? false))
                     LabeledContent("Tempo", value: "\(song.score.tempoMark(atMeasure: 0).unit) = \(song.score.tempoMark(atMeasure: 0).perMinute)")
-                    if !song.difficulty.topReasons.isEmpty {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("What makes it hard").font(.subheadline).foregroundStyle(.secondary)
-                            Text(song.difficulty.topReasons.joined(separator: "; "))
-                        }
-                        .padding(.vertical, 2)
-                    }
                 } label: {
                     Text("About this piece").frame(minHeight: 44, alignment: .leading)
                 }
