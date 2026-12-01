@@ -9,8 +9,8 @@ import PianoCore
 // 1. Timing points for Instruments, in every build: subsystem "PianoTutor", category "Performance".
 //    They cost next to nothing when nothing is recording, and add no other work to the per-note path.
 //    - ScoreDraw: the score is sent to the page, until the page reports it drawn ("loaded").
-//    - KeyToScreen: a key press recolouring its note. It begins when the repaint call is sent, carrying the key's age
-//      since its MIDI time stamp. Outside a performance run it ends as the call is sent.
+//    - KeyToScreen: a key press to the score update (the JavaScript call finishing). It begins when the call is sent,
+//      carrying the key's age since its MIDI time stamp. Outside a performance run it ends as the call is sent.
 //    - StartToFirstNote: Start, until the first note to play is shown.
 // 2. A performance run, only with the launch argument `-perfRun` (the cloud build's speed check). See `PerfProbe`.
 
@@ -82,9 +82,10 @@ struct FirstNoteSignpost {
 /// `-uiScreen practice:<song> -uiHandGuide full`); in normal use `shared` is nil and nothing here runs.
 ///
 /// Once the score is drawn it plays the opening of the piece, both hands, In time at full speed, through the same path
-/// real MIDI uses: each key is time-stamped off the main thread, as Core MIDI stamps it, then handed to the main thread
-/// as `MIDIManager` does. It records the score draw time, each key's time from its stamp to the end of the repaint call
-/// on the page, and frame gaps over 50 ms on the main thread, then writes `Documents/perf-result.json`.
+/// real MIDI uses: each key is time-stamped off the main thread, as Core MIDI stamps it, then handed to
+/// `MIDIManager.deliver` on the main thread, the same code real MIDI input runs. It records the score draw time,
+/// each key's time from its stamp to the score update (the JavaScript call finishing), and frame gaps over 50 ms
+/// on the main thread, then writes `Documents/perf-result.json`.
 final class PerfProbe: NSObject {
     static let shared: PerfProbe? = LaunchScreen.perfRun ? PerfProbe() : nil
 
@@ -184,11 +185,12 @@ final class PerfProbe: NSObject {
         let link = CADisplayLink(target: self, selector: #selector(tick(_:)))
         link.add(to: .main, forMode: .common)
         displayLink = link
-        play(keys, into: model.app)
+        play(keys, into: model.app.midi)
     }
 
-    /// A stand-in for the Core MIDI thread: waits for each key's moment, stamps it, and hands it to the main thread.
-    private func play(_ keys: [Key], into app: AppModel) {
+    /// A stand-in for the Core MIDI thread: waits for each key's moment, stamps it, and hands it to the main thread,
+    /// where `MIDIManager.deliver` runs the same code real MIDI input runs.
+    private func play(_ keys: [Key], into midi: MIDIManager) {
         let thread = Thread {
             for key in keys {
                 while true {
@@ -198,7 +200,7 @@ final class PerfProbe: NSObject {
                 }
                 let stamp = Clock.nowUs
                 guard let message = MIDIDecoder.decode(status: key.on ? 0x90 : 0x80, data1: UInt8(clamping: key.pitch), data2: key.on ? 80 : 0) else { continue }
-                DispatchQueue.main.async { app.receive(message, timeUs: stamp) }
+                DispatchQueue.main.async { midi.deliver(message, timeUs: stamp) }
             }
         }
         thread.qualityOfService = .userInteractive

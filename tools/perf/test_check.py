@@ -127,6 +127,40 @@ class SpeedCheckTests(unittest.TestCase):
         self.assertEqual(merged["perf"]["verdict"], "recorded (no baseline yet)")
         self.assertEqual(len(merged["perf"]["runs"]), 6)
 
+    def test_record_mode_refuses_an_incomplete_baseline(self):
+        self.write_runs(lambda song, rep: {"song": song, "missing": True} if song == "clair-de-lune" and rep > 1 else run_file(song))
+        code, out = self.check()
+        self.assertEqual(code, 2, out)
+        self.assertIn("did not measure every song", out)
+        self.assertNotIn("commit this as that file", out)
+
+    def test_record_mode_needs_both_songs(self):
+        self.write_runs(lambda song, rep: run_file(song) if song == "the-entertainer" else {"song": song, "missing": True})
+        code, out = self.check()
+        self.assertEqual(code, 2, out)
+        self.assertIn("clair-de-lune: 0 usable runs", out)
+
+    def test_song_missing_from_baseline_fails_as_a_run_problem(self):
+        self.write_baseline()
+        with open(self.baseline) as f:
+            base = json.load(f)
+        del base["songs"]["clair-de-lune"]
+        with open(self.baseline, "w") as f:
+            json.dump(base, f)
+        code, out = self.check()
+        self.assertEqual(code, 2, out)
+        self.assertIn("clair-de-lune: measured, but not in the baseline", out)
+        self.assertIn("a problem with the run, not a slowdown", out)
+
+    def test_run_that_did_not_pass_is_unusable(self):
+        self.assertIn("graded 'fail'", check.run_problem(run_file("x", result="fail")))
+        self.assertIn("graded 'nothing'", check.run_problem({k: v for k, v in run_file("x").items() if k != "result"}))
+        self.write_baseline()
+        self.write_runs(lambda song, rep: run_file(song, result="interrupted") if rep > 1 else run_file(song))
+        code, out = self.check()
+        self.assertEqual(code, 2, out)
+        self.assertIn("left out perf-the-entertainer-2.json: the run was graded 'interrupted'", out)
+
     def test_missing_runs_fail_with_their_own_label(self):
         self.write_baseline()
         self.write_runs(lambda song, rep: {"song": song, "missing": True} if song == "clair-de-lune" and rep > 1 else run_file(song))

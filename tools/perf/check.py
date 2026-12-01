@@ -5,7 +5,7 @@ Reads the files the app's performance run wrote (one per song and repetition, se
 takes the median of the repetitions for each song, and compares it with tools/perf/baseline.json.
 
 Rules, per song:
-  1. Key press to note recoloured, 95th percentile: at most 20% slower than the baseline.
+  1. Key press to the score update (the JavaScript call finishing), 95th percentile: at most 20% slower than the baseline.
   2. Score draw time: at most 20% slower than the baseline.
   3. Frame gaps over 50 ms during the run: at most the baseline, plus STUTTER_TOLERANCE.
 
@@ -14,7 +14,11 @@ On a shared cloud simulator a key-to-screen time of 8 ms can read 10 ms on the n
 20% of 8 ms is 1.6 ms, which would make the check fail by chance.
 
 Record mode: when the baseline file does not exist, the measured numbers are printed as ready-to-commit JSON and the
-check passes.
+check passes, but only when every song in EXPECTED_SONGS has enough usable runs, so an incomplete baseline is never
+offered for committing.
+
+A run is usable only if it saved a draw time, timed at least 90% of its keys, and its grade was a pass (the simulated
+piano plays every note on time, so anything else means the run itself went wrong).
 
 Usage: check.py RUNS_DIR [--baseline tools/perf/baseline.json] [--merge-into screenshots/results.json]
 Exit status: 0 passed (or record mode), 1 slower than the budget, 2 the measurements are missing or unusable.
@@ -36,6 +40,7 @@ DRAW_FLOOR_MS = 25.0       # draw limit is at least baseline + 25 ms
 # A real slowdown on the per-note path stalls many frames, not one, so it still fails.
 STUTTER_TOLERANCE = 1
 MIN_REPETITIONS = 2        # a song needs at least this many usable runs to be judged
+EXPECTED_SONGS = ("the-entertainer", "clair-de-lune")   # the songs the cloud build's performance run plays
 MIN_MEASURED_SHARE = 0.9   # at least this share of the keys sent must have a key-to-screen time
 
 LABEL = "SPEED CHECK"
@@ -77,6 +82,8 @@ def run_problem(run):
         return "no keys were played"
     if measured < MIN_MEASURED_SHARE * sent:
         return f"only {measured} of {sent} keys have a key-to-screen time"
+    if run.get("result") != "pass":
+        return f"the run was graded {run.get('result', 'nothing')!r}, not 'pass' (the simulated piano should pass)"
     return None
 
 
@@ -120,6 +127,8 @@ def time_limit(base, floor):
 def compare(summary, baseline):
     """Returns (lines, failures, missing): failures are slowdowns, missing are songs without enough usable runs."""
     lines, failures, missing = [], [], []
+    for song in sorted(set(summary) - set(baseline.get("songs", {}))):
+        missing.append(f"{song}: measured, but not in the baseline (add it to the baseline on purpose)")
     for song, base in sorted(baseline.get("songs", {}).items()):
         got = summary.get(song)
         if not got or got["repetitions"] < MIN_REPETITIONS:
@@ -140,7 +149,7 @@ def compare(summary, baseline):
 
 def baseline_json(summary):
     return {
-        "about": "Speed budget baseline for tools/perf/check.py: median of three cloud simulator runs. "
+        "about": "Speed budget baseline for tools/perf/check.py: medians of the usable cloud simulator runs (three per song). "
                  "Replace only on purpose, from a cloud build of main, and note it in docs/STATUS.md.",
         "songs": {song: {"drawMs": s["drawMs"], "keyToScreenP95Ms": s["keyToScreenP95Ms"], "stutters50": s["stutters50"]}
                   for song, s in summary.items() if s["repetitions"] > 0},
@@ -185,9 +194,17 @@ def main(argv=None):
         return 2
 
     if not os.path.exists(args.baseline):
-        verdict = "recorded (no baseline yet)"
+        short = [f"{song}: {summary[song]['repetitions'] if song in summary else 0} usable runs, need {MIN_REPETITIONS}"
+                 for song in EXPECTED_SONGS if song not in summary or summary[song]["repetitions"] < MIN_REPETITIONS]
+        verdict = "recorded (no baseline yet)" if not short else "incomplete (no baseline yet)"
         if args.merge_into:
             merge(args.merge_into, runs, summary, verdict)
+        if short:
+            print(f"{LABEL} FAILED: record mode, but the performance run did not measure every song "
+                  "(a problem with the run, not a slowdown). No baseline to commit from this run:")
+            for m in short:
+                print(f"  - {m}")
+            return 2
         print(f"{LABEL}: no baseline at {args.baseline}. Record mode: passing. To set the baseline, commit this as that file:")
         print(json.dumps(baseline_json(summary), indent=2, sort_keys=True))
         return 0
