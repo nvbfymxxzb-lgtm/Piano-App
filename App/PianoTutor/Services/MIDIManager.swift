@@ -152,17 +152,21 @@ final class MIDIManager: ObservableObject {
         guard !decoded.isEmpty else { return }
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
-            for (message, timeUs) in decoded {
-                self.messageCount += 1
-                switch message.type {
-                case .noteOn: self.lastMessageText = "Key down: \(MIDINote.name(message.pitch ?? 0)), strength \(message.velocity ?? 0)"
-                case .noteOff: self.lastMessageText = "Key up: \(MIDINote.name(message.pitch ?? 0))"
-                case .pedal: self.pedalValue = message.pedalValue ?? 0; self.lastMessageText = "Pedal: \(message.pedalValue ?? 0)"
-                default: break
-                }
-                self.onMessage?(message, timeUs)
-            }
+            for (message, timeUs) in decoded { self.deliver(message, timeUs: timeUs) }
         }
+    }
+
+    /// On the main thread: shows one message from the piano and passes it on, with its time stamp unchanged.
+    /// Core MIDI input arrives here, and so do the cloud build's speed-check keys (`PerfProbe`), so both take the same path.
+    func deliver(_ message: MIDIDecoder.Message, timeUs: Int64) {
+        messageCount += 1
+        switch message.type {
+        case .noteOn: lastMessageText = "Key down: \(MIDINote.name(message.pitch ?? 0)), strength \(message.velocity ?? 0)"
+        case .noteOff: lastMessageText = "Key up: \(MIDINote.name(message.pitch ?? 0))"
+        case .pedal: pedalValue = message.pedalValue ?? 0; lastMessageText = "Pedal: \(message.pedalValue ?? 0)"
+        default: break
+        }
+        onMessage?(message, timeUs)
     }
 
     private func send(status: UInt8, data1: UInt8, data2: UInt8) {

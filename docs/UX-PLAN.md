@@ -133,7 +133,7 @@ What is fast today, and must stay fast:
 
 1. Key press to note recoloured, 95th percentile: no more than 20% slower than the baseline.
 2. Longest score drawn: no more than 20% slower.
-3. Stutters over 50 ms during the scripted In time run: no more than the baseline.
+3. Stutters over 50 ms during the scripted In time run: no more than the baseline plus one. The one extra allows for a busy cloud machine adding a single stall, while a real slowdown adds many.
 4. Grades saved by the scripted runs: identical.
 
 The simulator is not the iPad, so the cloud check catches large slowdowns, not small ones. For anything in Phase 2, the real check is yours: the same Entertainer run you already found smooth.

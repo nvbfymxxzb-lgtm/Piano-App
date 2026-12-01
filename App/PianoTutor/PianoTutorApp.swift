@@ -49,7 +49,10 @@ enum LaunchScreen {
         guard let i = args.firstIndex(of: "-uiAutoPlay"), i + 1 < args.count else { return nil }
         return args[i + 1]
     }
-    static var simulatedPiano: Bool { autoPlay != nil }
+    static var simulatedPiano: Bool { autoPlay != nil || perfRun }
+    /// `-perfRun` (with `-uiScreen practice:<song> -uiHandGuide full`) runs the speed check in `PerfProbe`:
+    /// a scripted In time run that records draw time, key-to-screen time and stutters. Used only by the cloud build.
+    static var perfRun: Bool { ProcessInfo.processInfo.arguments.contains("-perfRun") }
 
     /// `-uiHandGuide full` (or `light` or `off`) sets the hand guide before the first screen, so a screenshot can show it.
     static var handGuide: HandGuideLevel? {

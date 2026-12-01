@@ -63,7 +63,7 @@ final class PracticeViewModel: ObservableObject {
     private var wait: WaitModeSession?
     private var events: [PerformanceEvent] = []
     private var seq: Int64 = 0
-    private var startUs: Int64 = 0
+    private(set) var startUs: Int64 = 0
     private let sequencer = Sequencer()
     private var coach = Coach()
     private var attemptBegan = Date()
@@ -173,6 +173,7 @@ final class PracticeViewModel: ObservableObject {
         else if LaunchScreen.holdPlaying {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { [weak self] in self?.start() }
         }
+        PerfProbe.shared?.attach(self)
     }
 
     /// Redraws the staff at the current music size, including the iPad's text size.
@@ -551,6 +552,7 @@ final class PracticeViewModel: ObservableObject {
     func start() {
         stop()
         notation.clearMarks()
+        notation.runStarted()
         events = []; seq = 0; litAttacks = []; wrongHeld = []; correctHeld = []; pendingResult = nil; pedalDownNow = false
         report = nil; suggestion = nil; technique = nil; pedalReport = nil; pedalUnused = false; reviewNote = nil; cue = nil
         attemptBegan = Date()
@@ -697,6 +699,8 @@ final class PracticeViewModel: ObservableObject {
                                      pedalValue: message.pedalValue, timeUs: timeUs - startUs, source: app.inputSource)
         events.append(event)
         guard message.type == .noteOn, let pitch = message.pitch else { return }
+        notation.keyStampUs = timeUs
+        defer { notation.keyStampUs = nil }
         if mode == .wait { handleWait(event, pitch: pitch) } else { handleRhythmLive(event, pitch: pitch) }
     }
 
