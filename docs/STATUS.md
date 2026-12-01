@@ -6,15 +6,15 @@ Replace each section when it changes. Last updated 1 December 2026.
 
 - `main` now includes **Continue practice**, the level 2 Schumann theme and the level 3 Grieg theme (commit `e2253b6`). See `docs/SONGS.md` for editions and arrangement changes.
 - Cloud build of `e2253b6`: 280 core tests passed on macOS, the damaged-file probes ran, and the iPad simulator build, scripted runs and screenshots passed.
-- The `codex/metal-and-classical-songs` branch adds three level 3 pieces: the original *Cold Iron Signal* and short arrangements of Holst's *Mars* and Chopin's *Prelude in E minor*. See `docs/SONGS.md` for the editions and changes.
-- The branch passed all 280 core tests on Linux and 14 damaged-file checks. The notation browser test matched every expected note for the three new pieces. The exported scores imported without warnings. GitHub denied the branch push with HTTP 403, so the iPad simulator build is pending.
+- `main` also has three level 3 pieces: the original *Cold Iron Signal* and short arrangements of Holst's *Mars* and Chopin's *Prelude in E minor* (commit `42f3de1`). See `docs/SONGS.md` for the editions and changes.
+- Cloud build of `42f3de1`: 280 core tests passed on macOS, and the iPad simulator build, scripted runs and screenshots passed. Earlier, on Linux, the notation browser test matched every expected note for the three new pieces.
 - The owner reports smooth Bluetooth MIDI playback and scrolling with the iPad and Roland FRP-1 on the version before Continue practice (`780bde0` or earlier; the exact installed commit is unconfirmed).
 - Nine old `claude/…` and `cursor/…` branches are fully contained in `main`. Agent sessions can't delete branches (GitHub returns HTTP 403), so the owner deletes them on GitHub's Branches page. Keep `main` and `ci-screenshots`.
 
 ## Next action
 
-1. Publish the three-song branch from a session with GitHub write access and run the iPad simulator build before merging.
-2. Once merged, install the app from `main` (Xcode, ⌘R). Try the three pieces and **Songs → Continue practice** on the iPad.
+1. On the iPad, install the app from `main` (Xcode, ⌘R).
+2. Try the three new pieces and **Songs → Continue practice**, and compare Bluetooth practice with the earlier version.
 
 ## Open checks
 
@@ -25,4 +25,4 @@ Replace each section when it changes. Last updated 1 December 2026.
 
 ## Who owns what
 
-- Codex owns `codex/metal-and-classical-songs`. Its scope is `tools/beginner_classics.py`, `tools/original_rock.py`, the three generated scores, library tests and song documentation.
+- No task is claimed. Start the next independent task from updated `main` and record its branch and file scope here.
