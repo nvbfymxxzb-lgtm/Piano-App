@@ -28,7 +28,6 @@ struct BluetoothMIDIPicker: UIViewControllerRepresentable {
 /// Step-by-step help for connecting the Roland, plus a live test of what arrives.
 struct ConnectionHelp: View {
     @EnvironmentObject private var app: AppModel
-    @State private var showPairing = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -38,19 +37,30 @@ struct ConnectionHelp: View {
                     .accessibilityHidden(true)
                 Text(app.isPianoConnected ? "Piano connected" : "Not connected yet").font(.headline)
             }
-            VStack(alignment: .leading, spacing: 8) {
-                Text("By Bluetooth").font(.subheadline.weight(.semibold))
-                Text("1. Turn the piano on. If its Bluetooth has a mode setting, choose MIDI (not page turn or audio).")
-                Text("2. Close Roland's Piano Partner app or any other app that might already be connected to the piano.")
-                Text("3. Tap Pair below, choose your piano in the list, and wait until it says Connected.")
-                Button { showPairing = true } label: { Label("Pair Bluetooth MIDI", systemImage: "dot.radiowaves.left.and.right").frame(minHeight: 44) }
-                    .buttonStyle(.borderedProminent)
-                Text("By cable").font(.subheadline.weight(.semibold)).padding(.top, 6)
-                Text("Connect the piano's USB \"Computer\" port to the iPad with a USB-B to USB-C cable. It is found automatically.")
-            }
-            .font(.subheadline)
+            ConnectionSteps(midi: app.midi)
         }
-        .sheet(isPresented: $showPairing, onDismiss: { app.midi.refresh() }) { BluetoothMIDIPicker() }
+    }
+}
+
+/// The Bluetooth and cable steps with the Pair button. It holds the MIDI manager without observing it,
+/// so it is not redrawn on every key. The welcome uses it without the status line above.
+struct ConnectionSteps: View {
+    let midi: MIDIManager
+    @State private var showPairing = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("By Bluetooth").font(.subheadline.weight(.semibold))
+            Text("1. Turn the piano on. If its Bluetooth has a mode setting, choose MIDI (not page turn or audio).")
+            Text("2. Close Roland's Piano Partner app or any other app that might already be connected to the piano.")
+            Text("3. Tap Pair below, choose your piano in the list, and wait until it says Connected.")
+            Button { showPairing = true } label: { Label("Pair Bluetooth MIDI", systemImage: "dot.radiowaves.left.and.right").frame(minHeight: 44) }
+                .buttonStyle(.borderedProminent)
+            Text("By cable").font(.subheadline.weight(.semibold)).padding(.top, 6)
+            Text("Connect the piano's USB \"Computer\" port to the iPad with a USB-B to USB-C cable. It is found automatically.")
+        }
+        .font(.subheadline)
+        .sheet(isPresented: $showPairing, onDismiss: { midi.refresh() }) { BluetoothMIDIPicker() }
     }
 }
 
