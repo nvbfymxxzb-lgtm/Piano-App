@@ -48,6 +48,7 @@ Read this file and `docs/STATUS.md` first. Together they are enough to start; op
 | `docs/GRADING.md` | Exact meanings of pass, error-free, later check, task credit, went back. |
 | `docs/TEACHER-AUDIT.md` | Automated fingering review and the open fingering questions. |
 | `docs/PIANO-SESSION.md` | The owner's checklist for the real piano. |
+| `docs/UX-PLAN.md` | Proposed UI and experience plan, with the speed budget any UI change must keep. **Read before changing screens.** |
 | `docs/archive/` | Old plans, reviews and reports. History only: **skip unless asked.** |
 | `docs/research/` | The owner's research uploads (large PDFs). **Skip unless asked.** |
 

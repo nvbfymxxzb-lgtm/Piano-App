@@ -15,6 +15,7 @@ Replace each section when it changes. Last updated 1 December 2026.
 
 1. On the iPad, install the app from `main` (Xcode, ⌘R).
 2. Try the three new pieces and **Songs → Continue practice**, and compare Bluetooth practice with the earlier version.
+3. Read `docs/UX-PLAN.md` (proposed UI plan, nothing built yet) and answer the three decisions at its end.
 
 ## Open checks
 
