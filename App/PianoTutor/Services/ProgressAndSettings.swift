@@ -4,8 +4,11 @@ import PianoCore
 
 struct ProgressScreen: View {
     @EnvironmentObject private var app: AppModel
+    /// Chart data, worked out once per change of progress: this view is updated on every key press (AppModel).
+    @State private var charts = ProgressChartsCache()
 
     var body: some View {
+        let summary = charts.summary(progress: app.progress, songs: app.songs)
         NavigationStack {
             List {
                 Section {
@@ -20,6 +23,7 @@ struct ProgressScreen: View {
                                 Text("Later checks: \(p.totalRetentionPasses) of \(p.totalRetentionChecks) passed").font(.headline)
                                 Text("A check is a run without help, on a later day than the last time you played that passage the same way.")
                                     .foregroundStyle(.secondary)
+                                LaterChecksChartView(data: summary.laterChecks).equatable()
                             } else {
                                 Text("\(p.totalGradedRuns) practice run\(p.totalGradedRuns == 1 ? "" : "s")").font(.title.weight(.bold))
                                 Text("Come back to a passage on another day and play it without help: that shows what has stayed.")
@@ -56,9 +60,17 @@ struct ProgressScreen: View {
                     Text("Runs stopped by a disconnect, or that could not be graded, are not counted. Trends compare runs of the same passage, hand and mode.")
                 }
                 Section("Practice") {
+                    PracticeCalendarView(calendar: summary.calendar, practiceSeconds: app.progress.practiceSeconds).equatable()
                     LabeledContent("Time practising", value: duration(app.progress.practiceSeconds))
-                    LabeledContent("Songs started", value: "\(app.songs.filter { let p = app.songProgress($0.id); return !p.completedSteps.isEmpty || p.attempts > 0 }.count) of \(app.songs.count)")
+                    LabeledContent("Songs started", value: "\(summary.songSteps.count) of \(app.songs.count)")
                     LabeledContent("Lessons finished", value: "\(app.progress.lessons.values.filter { $0.completed }.count) of \(app.pack.lessons.count)")
+                }
+                if !summary.songSteps.isEmpty {
+                    Section {
+                        ForEach(summary.songSteps) { row in SongStepsRow(row: row) }
+                    } header: { Text("Steps done in each song") } footer: {
+                        Text("A step is ticked after a clean run, the same as on the song page.")
+                    }
                 }
                 let due = app.pack.skills.filter { app.progress.skills[$0.id]?.isDue() ?? false }
                 if !due.isEmpty {
@@ -151,10 +163,7 @@ struct ProgressScreen: View {
         return "measures \(a)–\(b), \(hands), \(c.mode == .wait ? "Wait for me" : "In time")"
     }
 
-    private func duration(_ seconds: Double) -> String {
-        let minutes = Int(seconds / 60)
-        return minutes < 60 ? "\(minutes) min" : "\(minutes / 60) h \(minutes % 60) min"
-    }
+    private func duration(_ seconds: Double) -> String { ProgressCharts.durationText(seconds: seconds) }
 }
 
 struct SettingsView: View {
