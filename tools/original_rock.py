@@ -421,6 +421,27 @@ _UNEVEN_H = [Bm, Amaj, Gmaj, Amaj, Bm, Amaj, Gmaj, Bm,
              Dmaj, Em, Dmaj, Em, Gmaj, Amaj, Gmaj, Bm]
 
 
+def _picked_bar(root, third, fifth):
+    return f"{root}:e {third} {fifth} {third} {root} {third} {fifth} {third}"
+
+
+def _metal_pulse(root, fifth):
+    return f"{root}:e {root} {fifth}:q {root}:e {root} {fifth}:q"
+
+
+_SIGNAL_INTRO_LH = " | ".join([
+    _picked_bar("D3", "F3", "A3"),
+    _picked_bar("Bb2", "D3", "F3"),
+    _picked_bar("G2", "Bb2", "D3"),
+    _picked_bar("A2", "C#3", "E3"),
+])
+_SIGNAL_HEAVY_LH = " | ".join([
+    _metal_pulse("D3", "A3"), _metal_pulse("Bb2", "F3"),
+    _metal_pulse("C3", "G3"), _metal_pulse("D3", "A3"),
+    _metal_pulse("D3", "A3"), _metal_pulse("Bb2", "F3"),
+    _metal_pulse("A2", "E3"), "[D3 A3]:w",
+])
+
 PIECES = [
          dict(id="gravel-road", level=2, title="Gravel Road", key=2, time="4/4", tempo=84,
          genre="driving rock",
@@ -482,6 +503,21 @@ PIECES = [
                   "The note changes by step between D, C and B-flat, so the hand does not jump.",
                   "Right hand plays the melody in quarters and eighths."],
          rh=_HOOF_RH, lh=_HOOF_LH, harmony=_HOOF_H),
+    dict(id="cold-iron-signal", level=3, title="Cold Iron Signal", key=-1, minor=True, time="4/4", tempo=88,
+         genre="metal",
+         about=_about("metal",
+                      "Begin softly with a picked-sounding pattern. At measure 9, bring out the low riff. "
+                      "Learn the riff with the left hand, then add the upper melody."),
+         skills=["p.brokenChords", "p.handIndependence", "p.dynamics", "m.minorKeys", "m.rhythm"],
+         intent={"melody": "right", "touch": "mixed", "dynamics": "shaped"},
+         changes=["The opening uses picked eighth notes beneath a slow melody in D minor.",
+                  "From measure 9 the left hand alternates repeated low notes and fifths.",
+                  "The melody narrows back to D over a final low fifth."],
+         rh="""A4:h F4:q E4 | D4:q F4 A4 Bb4 | Bb4:h G4:q D4 | E4:h C#4:q E4 |
+               A4:q F4 E4 F4 | D4:h F4:q A4 | G4:q Bb4 A4 G4 | E4:h C#4:h |
+               D4:q F4:e G4 A4:q F4 | Bb4:h F4:q D4 | G4:q E4:e F4 G4:q E4 | F4:q E4 D4:h |
+               D4:q A4:e G4 F4:q D4 | F4:q Bb4:e A4 F4:q D4 | E4:q G4 E4 C#4 | D4:w""",
+         lh=f"{_SIGNAL_INTRO_LH} | {_SIGNAL_INTRO_LH} | {_SIGNAL_HEAVY_LH}"),
     dict(id="uneven-ground", level=6, title="Uneven Ground", key=2, minor=True, time="7/8", tempo=126,
          genre="progressive rock",
          about=_about("progressive rock",

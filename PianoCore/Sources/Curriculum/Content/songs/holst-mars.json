@@ -1,0 +1,67 @@
+{
+  "id": "holst-mars",
+  "level": 3,
+  "about": "Count five beats per measure. The left hand starts each measure with three even notes on beat one, then keeps the march going. Practise that rhythm alone before adding the long right-hand notes.",
+  "skillIds": [
+    "p.handIndependence",
+    "p.dynamics",
+    "m.rhythm"
+  ],
+  "reviewState": "draft",
+  "rights": "Gustav Holst, The Planets Op. 32, Mars, the Bringer of War (1921 score), public domain. Piano reduction written for this app.",
+  "phrases": [
+    [
+      0,
+      3
+    ],
+    [
+      4,
+      6
+    ],
+    [
+      7,
+      10
+    ],
+    [
+      11,
+      15
+    ]
+  ],
+  "intent": {
+    "melody": "right",
+    "dynamics": "shaped"
+  },
+  "provenance": {
+    "melodySource": "Holst, The Planets, Op. 32, I. Mars, the Bringer of War.",
+    "referenceEdition": "Goodwin & Tabb (1921), University of Toronto scan, printed pages 1–3. https://archive.org/details/planets00hols/page/n10/mode/2up",
+    "measureMap": "App measures 1–16 follow the opening 16 measures of the orchestral score.",
+    "arrangementChanges": [
+      "A single low G plays the written five-beat timpani and string rhythm at a steady practice tempo.",
+      "The right hand plays one line from the bassoons, bass oboe and oboes, moved by octaves to fit the piano.",
+      "The orchestra's remaining voices are omitted. Finger numbers are drafts."
+    ],
+    "checks": {
+      "pitches": "pending",
+      "rhythm": "pending",
+      "bass": "pending",
+      "accidentals": "pending",
+      "repeats": "pending",
+      "ties": "pending",
+      "phrases": "pending",
+      "physicalSpans": "pending"
+    },
+    "signedOffBy": null,
+    "signedOffOn": null
+  },
+  "source": {
+    "title": "Mars, the Bringer of War (opening)",
+    "composer": "Gustav Holst, arr.",
+    "keyFifths": 0,
+    "minor": false,
+    "time": "5/4",
+    "tempo": 76,
+    "pickup": false,
+    "rh": "r:w r:q | r:w r:q | G3:h.~/1 G3:h~ | G3:h./1 D4:h/4 | Eb4:h.~/5 Eb4:h~ | Eb4:h./5 r:h | r:w r:q | G3:h.~/1 G3:h~ | G3:h./1 D4:h/4 | Db4:h./2 Ab4:h/5 | D4:h./2 D4:h/2 | Db4:h./1 Ab4:h/3 | G4:h./2 D5:h/5 | Db5:h.~/4 Db5:h~ | Db5:h.~/4 Db5:h~ | Db5:q/4 r:w",
+    "lh": "G2:et/1 G2/1 G2/1 G2:q/1 G2/1 G2:e/1 G2/1 G2:q/1 | G2:et/1 G2/1 G2/1 G2:q/1 G2/1 G2:e/1 G2/1 G2:q/1 | G2:et/1 G2/1 G2/1 G2:q/1 G2/1 G2:e/1 G2/1 G2:q/1 | G2:et/1 G2/1 G2/1 G2:q/1 G2/1 G2:e/1 G2/1 G2:q/1 | G2:et/1 G2/1 G2/1 G2:q/1 G2/1 G2:e/1 G2/1 G2:q/1 | G2:et/1 G2/1 G2/1 G2:q/1 G2/1 G2:e/1 G2/1 G2:q/1 | G2:et/1 G2/1 G2/1 G2:q/1 G2/1 G2:e/1 G2/1 G2:q/1 | G2:et/1 G2/1 G2/1 G2:q/1 G2/1 G2:e/1 G2/1 G2:q/1 | G2:et/1 G2/1 G2/1 G2:q/1 G2/1 G2:e/1 G2/1 G2:q/1 | G2:et/1 G2/1 G2/1 G2:q/1 G2/1 G2:e/1 G2/1 G2:q/1 | G2:et/1 G2/1 G2/1 G2:q/1 G2/1 G2:e/1 G2/1 G2:q/1 | G2:et/1 G2/1 G2/1 G2:q/1 G2/1 G2:e/1 G2/1 G2:q/1 | G2:et/1 G2/1 G2/1 G2:q/1 G2/1 G2:e/1 G2/1 G2:q/1 | G2:et/1 G2/1 G2/1 G2:q/1 G2/1 G2:e/1 G2/1 G2:q/1 | G2:et/1 G2/1 G2/1 G2:q/1 G2/1 G2:e/1 G2/1 G2:q/1 | G2:et/1 G2/1 G2/1 G2:q/1 G2/1 G2:e/1 G2/1 G2:q/1"
+  }
+}

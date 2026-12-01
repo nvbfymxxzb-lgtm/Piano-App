@@ -1,0 +1,63 @@
+{
+  "id": "chopin-prelude-e-minor",
+  "level": 3,
+  "about": "Play the long right-hand melody over quiet, held chords. Listen for the notes that change by a single semitone in the left hand. Learn the closing run slowly before playing both hands.",
+  "skillIds": [
+    "p.blockChords",
+    "p.legato",
+    "m.minorKeys",
+    "m.rhythm"
+  ],
+  "reviewState": "draft",
+  "rights": "Frédéric Chopin, Prelude in E minor Op. 28 No. 4, public domain. Simplified for this app.",
+  "phrases": [
+    [
+      0,
+      4
+    ],
+    [
+      5,
+      9
+    ],
+    [
+      10,
+      13
+    ]
+  ],
+  "intent": {
+    "melody": "right"
+  },
+  "provenance": {
+    "melodySource": "Chopin, Prelude in E minor, Op. 28 No. 4.",
+    "referenceEdition": "Peters, Herrmann Scholtz (1900b), Mutopia public-domain edition by Roland Goretzki. https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=921",
+    "measureMap": "App measures 0–12 map to the edition's pickup and first 12 measures. Measure 13 is an added ending.",
+    "arrangementChanges": [
+      "The melody keeps the printed rhythm and pitches, with the grace note in measure 11 omitted.",
+      "Sustained left-hand chords retain the written harmonies and their changes in place of repeated eighth notes.",
+      "A closing E-minor chord, a steady practice tempo and draft fingering were added for the app."
+    ],
+    "checks": {
+      "pitches": "pending",
+      "rhythm": "pending",
+      "bass": "pending",
+      "accidentals": "pending",
+      "repeats": "pending",
+      "ties": "pending",
+      "phrases": "pending",
+      "physicalSpans": "pending"
+    },
+    "signedOffBy": null,
+    "signedOffOn": null
+  },
+  "source": {
+    "title": "Prelude in E minor (opening)",
+    "composer": "Frédéric Chopin, arr.",
+    "keyFifths": 1,
+    "minor": true,
+    "time": "2/2",
+    "tempo": 56,
+    "pickup": true,
+    "rh": "B3:e./1 B4:s/4 | B4:h./4 C5:q/5 | B4:h./4 C5:q/5 | B4:h./4 C5:q/5 | B4:h./4 Bb4:q/3 | A4:h./2 B4:q/3 | A4:h./2 B4:q/3 | A4:h./2 B4:e./3 A4:s/2 | A4:h./2 G#4:q~/1 | G#4:q/1 A4:e/2 B4/3 D5/5 C5/4 E4/1 A4/4 | F#4:h./2 A4:q/4 | F#4:h./2 A4:q/5 | G4:e/4 F#4/3 C4/1 B3/2 D#4/4 F#4/1 D5:et/5 C5/4 B4/4 | E4:w/1",
+    "lh": "r:q | [G3 B3 E4]:w | [F#3 A3 E4]:h [F#3 A3 Eb4] | [F3 A3 Eb4]:h [F3 A3 D4]:q [F3 G#3 D4] | [E3 G#3 D4]:h [E3 G3 D4]:q [E3 G3 C#4] | [E3 G3 C4]:h [E3 F#3 C4] | [E3 F#3 C4]:h [D#3 F#3 C4] | [D3 F#3 C4]:w | [D3 F3 C4]:h [D3 F3 B3] | [C3 E3 B3]:q [C3 E3 A3]:h. | [B2 E3 A3]:q [B2 D#3 A3] [C3 E3 A3]:h | [B2 D#3 A3]:h [C3 E3 A3] | [B2 D#3 A3]:q r:q r:h | [E3 G3 B3]:w"
+  }
+}

@@ -13,6 +13,7 @@ final class RockSongsTests: XCTestCase {
         ("piston-row", 2, "palm-muted rock"),
         ("ember-hymn", 2, "a rock power ballad"),
         ("foundation-fire", 3, "heavy rock"),
+        ("cold-iron-signal", 3, "metal"),
         ("dust-and-diesel", 4, "blues-rock"),
         ("iron-hooves", 5, "metal"),
         ("uneven-ground", 6, "progressive rock"),
@@ -68,7 +69,7 @@ final class RockSongsTests: XCTestCase {
             XCTAssertTrue(fingers.allSatisfy { (1...5).contains($0.finger!) }, piece.id)
             XCTAssertTrue(fingers.contains { $0.hand == .right }, "\(piece.id) right hand")
             // Single-note riffs are fingered in the left hand too. Block-chord basses are not.
-            if ["piston-row", "iron-hooves", "uneven-ground"].contains(piece.id) {
+            if ["piston-row", "cold-iron-signal", "iron-hooves", "uneven-ground"].contains(piece.id) {
                 XCTAssertTrue(fingers.contains { $0.hand == .left }, "\(piece.id) left hand")
             }
         }
