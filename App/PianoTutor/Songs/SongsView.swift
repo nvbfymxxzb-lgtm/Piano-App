@@ -2,16 +2,30 @@ import SwiftUI
 import UniformTypeIdentifiers
 import PianoCore
 
-/// The song library, ranked from easiest to hardest.
+/// The song library, ranked from easiest to hardest, under a Today card with one next action.
+///
+/// This view observes `AppModel`, which republishes on every key press, and stays in the navigation stack under the
+/// practice screen. So `body` does one pass over the library and one Today choice per update, nothing heavier, and never
+/// reads `heldNotes`.
 struct SongsView: View {
     @EnvironmentObject private var app: AppModel
     @State private var showImporter = false
     @State private var skillFilter: String?
+    @State private var searchText = ""
     @State private var planLength: SessionPlan.Length?
+    @State private var planGoalId = ""
     @State private var activeContinuation: SessionPlan.Item?
+    @State private var todayTarget: TodayTarget?
     @State private var pendingDelete: SongEntry?
     @State private var confirmDelete = false
     @State private var importPreview: PendingImport?
+
+    /// Where the Today card's button and its smaller links lead.
+    enum TodayTarget: Hashable {
+        case practice(songId: String, step: LearningStep?)
+        case song(String)
+        case lesson(String)
+    }
 
     private var importTypes: [UTType] {
         var types: [UTType] = [.xml]
@@ -20,85 +34,48 @@ struct SongsView: View {
         return types
     }
 
-    private var visibleSongs: [SongEntry] {
-        guard let skillFilter else { return app.songs }
-        return app.songs.filter { $0.skillIds.contains(skillFilter) }
+    private var query: String { searchText.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    /// The library after the skill filter and the search, in library order.
+    private func shownSongs(query: String) -> [SongEntry] {
+        var list = app.songs
+        if let skillFilter { list = list.filter { $0.skillIds.contains(skillFilter) } }
+        if !query.isEmpty {
+            list = list.filter { $0.title.localizedStandardContains(query) || $0.composer.localizedStandardContains(query) }
+        }
+        return list
     }
 
     var body: some View {
         NavigationStack {
+            let query = self.query
+            let shown = shownSongs(query: query)
+            let byLevel = Dictionary(grouping: shown, by: \.level)
             List {
-                let resume = SessionPlan.continuation(songs: app.songs, progress: app.progress)
-                if let resume {
-                    Section {
-                        Button { activeContinuation = resume } label: {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Label("Continue practice", systemImage: "play.circle").font(.headline)
-                                Text(resume.title).font(.subheadline)
-                                Text(resume.detail).font(.subheadline).foregroundStyle(.secondary)
-                            }
-                        }
-                    }
+                // While searching, the results come first.
+                if query.isEmpty, let today = TodayChoice.make(songs: app.songs, progress: app.progress, lesson: { app.pack.lesson($0) }) {
+                    todaySection(today)
                 }
-                if let start = startingLesson {
+                if shown.isEmpty && (!query.isEmpty || skillFilter != nil) {
                     Section {
-                        NavigationLink { LessonView(lesson: start.lesson) } label: {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Label(start.lesson.title, systemImage: "book").font(.headline)
-                                Text(start.reason).font(.subheadline).foregroundStyle(.secondary)
-                            }
+                        let filterName = skillFilter.flatMap { app.pack.skill($0)?.title }
+                        if !query.isEmpty, let filterName {
+                            Text("No songs match \u{201C}\(query)\u{201D} in \(filterName).")
+                        } else if !query.isEmpty {
+                            Text("No songs match \u{201C}\(query)\u{201D}.")
+                        } else if let filterName {
+                            Text("No songs use \(filterName).")
                         }
-                    } header: { Text("Start here") } footer: {
-                        Text("From your answers on Where to start. Every song and lesson stays open if you would rather choose.")
-                    }
-                }
-                let due = app.songsDueForReview
-                if !due.isEmpty {
-                    Section {
-                        ForEach(due) { song in
-                            NavigationLink {
-                                PracticeView(app: app, song: song, step: song.steps.first { $0.kind == .wholeFull })
-                            } label: { SongRow(song: song, highlight: false) }
+                        if skillFilter != nil {
+                            Button("Show all songs") { skillFilter = nil }.frame(minHeight: 44)
                         }
-                    } header: { Text("Review today") } footer: {
-                        Text("Play these through once at full speed. Coming back after a break is what makes a piece stick.")
-                    }
-                }
-                let featured = featuredSongIds(due: due)
-                if let next = suggested {
-                    if !due.contains(where: { $0.id == next.id }) {
-                        Section(startingLesson == nil && resume == nil ? "Continue" : "A piece at your level") {
-                            NavigationLink(value: next.id) { SongRow(song: next, highlight: true) }
-                        }
-                    }
-                }
-                if let goalId = resume?.songId ?? suggested?.id {
-                    // Review T12: an optional short plan, usable with no setup.
-                    Section {
-                        HStack(spacing: 10) {
-                            ForEach(SessionPlan.Length.allCases, id: \.self) { length in
-                                Button("\(length.rawValue) min") { planLength = length }
-                                    .buttonStyle(.bordered).frame(minHeight: 44)
-                                    .accessibilityLabel("Start a \(length.rawValue) minute practice plan")
-                            }
-                        }
-                    } header: { Text("Practice plan") } footer: {
-                        Text("Optional: a review if one is due, a focus loop on your goal, a short check without help, and one tap on how it went.")
-                    }
-                    .sheet(item: $planLength) { length in SessionPlanView(length: length, goalId: goalId) }
-                }
-                if visibleSongs.isEmpty, let name = skillFilter.flatMap({ app.pack.skill($0)?.title }) {
-                    Section {
-                        Text("No songs use \(name).")
-                        Button("Show all songs") { skillFilter = nil }
                     }
                 }
                 ForEach(1...6, id: \.self) { level in
-                    let songs = visibleSongs.filter { $0.level == level && !featured.contains($0.id) }
-                    if !songs.isEmpty {
+                    if let songs = byLevel[level], !songs.isEmpty {
                         Section {
                             ForEach(songs) { song in
-                                NavigationLink(value: song.id) { SongRow(song: song, highlight: false) }
+                                NavigationLink(value: song.id) { SongRow(song: song) }
                                     .swipeActions {
                                         if song.origin == .imported {
                                             Button("Delete", role: .destructive) { pendingDelete = song; confirmDelete = true }
@@ -113,6 +90,7 @@ struct SongsView: View {
                         .font(.footnote).foregroundStyle(.secondary)
                 }
             }
+            .searchable(text: $searchText, prompt: "Title or composer")
             .navigationTitle("Songs")
             .navigationDestination(for: String.self) { id in
                 if let song = app.song(id) { SongDetailView(song: song) } else { Text("This song is no longer in the library.") }
@@ -125,6 +103,20 @@ struct SongsView: View {
                     })
                 }
             }
+            .navigationDestination(item: $todayTarget) { target in
+                switch target {
+                case .practice(let songId, let step):
+                    if let song = app.song(songId) { PracticeView(app: app, song: song, step: step) }
+                    else { Text("This song is no longer in the library.") }
+                case .song(let songId):
+                    if let song = app.song(songId) { SongDetailView(song: song) }
+                    else { Text("This song is no longer in the library.") }
+                case .lesson(let lessonId):
+                    if let lesson = app.pack.lesson(lessonId) { LessonView(lesson: lesson) }
+                    else { Text("This lesson is not in the app.") }
+                }
+            }
+            .sheet(item: $planLength) { length in SessionPlanView(length: length, goalId: planGoalId) }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { ConnectionBadge() }
                 ToolbarItem(placement: .topBarTrailing) {
@@ -196,6 +188,138 @@ struct SongsView: View {
         }
     }
 
+    // MARK: Today card
+
+    /// One big button for today's choice and a line on why, the short practice plans under it, and anything else that is
+    /// due, so nothing the earlier Review, Continue and Start here sections offered is out of reach.
+    @ViewBuilder private func todaySection(_ today: TodayChoice) -> some View {
+        Section {
+            Button { open(today) } label: {
+                VStack(alignment: .leading, spacing: 6) {
+                    Label(today.title, systemImage: SongsView.icon(today.kind)).font(.title3.weight(.semibold))
+                    Text(today.detail).font(.body)
+                    Text(today.reason).font(.subheadline)
+                }
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .padding(.vertical, 6)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+            .accessibilityHint(SongsView.hint(today))
+            .padding(.vertical, 4)
+
+            if let goalId = today.planGoalSongId {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Or follow a short practice plan").font(.subheadline).foregroundStyle(.secondary)
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 10) { planButtons(goalId: goalId) }
+                        VStack(alignment: .leading, spacing: 8) { planButtons(goalId: goalId) }
+                    }
+                }
+                .padding(.vertical, 4)
+            }
+
+            ForEach(today.alsoDue, id: \.self) { id in
+                if let song = app.song(id) {
+                    NavigationLink {
+                        PracticeView(app: app, song: song, step: song.steps.first { $0.kind == .wholeFull })
+                    } label: {
+                        Label {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Also due: \(song.title)")
+                                Text("Once through at full speed.").font(.subheadline).foregroundStyle(.secondary)
+                            }
+                        } icon: { Image(systemName: "arrow.clockwise") }
+                    }
+                    .frame(minHeight: 44)
+                    .accessibilityLabel("Also due for review: \(song.title). Once through at full speed.")
+                }
+            }
+
+            if let piece = today.piece {
+                Button {
+                    if piece.started, let step = piece.step { todayTarget = .practice(songId: piece.songId, step: step) }
+                    else { todayTarget = .song(piece.songId) }
+                } label: {
+                    Label(piece.label, systemImage: piece.started ? "play" : "music.note")
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint(piece.started && piece.step != nil ? "Opens the practice screen." : "Opens the song.")
+            }
+
+            if let start = today.startHere {
+                Button { todayTarget = .lesson(start.lessonId) } label: {
+                    Label {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Start here: \(start.title)")
+                            Text(start.reason).font(.subheadline).foregroundStyle(.secondary)
+                        }
+                    } icon: { Image(systemName: "book") }
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("Opens the lesson your answers on Where to start suggest.")
+            }
+        } header: { Text("Today") } footer: {
+            Text(SongsView.todayFooter(today))
+        }
+    }
+
+    /// The plan explanation when the plan is offered, and where Start here comes from when it is shown.
+    static func todayFooter(_ today: TodayChoice) -> String {
+        var parts: [String] = []
+        if today.planGoalSongId != nil {
+            parts.append("The practice plan is optional: a review if one is due, a focus loop on your goal, a short check without help, and one tap on how it went.")
+        }
+        if today.kind == .startHere || today.startHere != nil {
+            parts.append("Start here comes from your answers on Where to start. Every song and lesson stays open if you would rather choose.")
+        }
+        return parts.joined(separator: " ")
+    }
+
+    @ViewBuilder private func planButtons(goalId: String) -> some View {
+        ForEach(SessionPlan.Length.allCases, id: \.self) { length in
+            Button("\(length.rawValue) min") { planGoalId = goalId; planLength = length }
+                .buttonStyle(.bordered).frame(minHeight: 44)
+                .accessibilityLabel("Start a \(length.rawValue) minute practice plan")
+        }
+    }
+
+    private func open(_ today: TodayChoice) {
+        switch today.kind {
+        case .continuePractice:
+            activeContinuation = today.continuation
+        case .review:
+            if let id = today.songId { todayTarget = .practice(songId: id, step: today.step) }
+        case .startHere:
+            if let id = today.lessonId { todayTarget = .lesson(id) }
+        case .nextStep:
+            guard let id = today.songId else { return }
+            if let step = today.step { todayTarget = .practice(songId: id, step: step) } else { todayTarget = .song(id) }
+        }
+    }
+
+    static func icon(_ kind: TodayChoice.Kind) -> String {
+        switch kind {
+        case .continuePractice: return "play.circle.fill"
+        case .review: return "arrow.clockwise"
+        case .startHere: return "book.fill"
+        case .nextStep: return "play.fill"
+        }
+    }
+
+    static func hint(_ today: TodayChoice) -> String {
+        switch today.kind {
+        case .startHere: return "Opens the lesson."
+        case .nextStep where today.step == nil: return "Opens the song."
+        default: return "Opens the practice screen."
+        }
+    }
+
     private func recordContinuation(_ item: SessionPlan.Item, report: AttemptReport, spec: AttemptSpec) {
         let outcome = item.outcome(of: report, playing: spec)
         guard outcome == .passed || outcome == .notYet else { return }
@@ -205,45 +329,9 @@ struct SongsView: View {
             lastPassage: SessionRecord.passage(played: spec), focusPassed: item.kind == .focus ? passed : nil))
     }
 
-    /// The lesson the saved starting point recommends, when no piece is already underway.
-    private var startingLesson: (lesson: Lesson, reason: String)? {
-        guard let placement = app.progress.placement else { return nil }
-        let due = Set(app.songsDueForReview.map(\.id))
-        let underway = app.songs.contains { song in
-            !due.contains(song.id)
-                && !app.songProgress(song.id).completedSteps.isEmpty
-                && app.songProgress(song.id).fraction(of: song.steps) < 1
-        }
-        guard !underway else { return nil }
-        let recommendation = placement.recommendation(songs: app.songs.filter { $0.origin == .bundled },
-                                                      started: { !app.songProgress($0).completedSteps.isEmpty })
-        guard case .lesson(let id) = recommendation.action, let lesson = app.pack.lesson(id) else { return nil }
-        return (lesson, recommendation.reason)
-    }
-
-    /// Songs already shown under Review today or Continue, so the level list does not repeat them.
-    /// A skill filter keeps every match in the level list, because that list is the answer to the filter.
-    private func featuredSongIds(due: [SongEntry]) -> Set<String> {
-        guard skillFilter == nil else { return [] }
-        var ids = Set(due.map(\.id))
-        if let next = suggested, !ids.contains(next.id) { ids.insert(next.id) }
-        return ids
-    }
-
     static func isCancellation(_ error: Error) -> Bool {
         let ns = error as NSError
         return ns.domain == NSCocoaErrorDomain && ns.code == CocoaError.userCancelled.rawValue
-    }
-
-    /// The song being learned; else the easiest one not yet started at the saved starting level (review T10);
-    /// else the easiest one not yet started.
-    private var suggested: SongEntry? {
-        let due = Set(app.songsDueForReview.map { $0.id })
-        let inProgress = app.songs.filter { !due.contains($0.id) }.filter { let p = app.songProgress($0.id); return !p.completedSteps.isEmpty && p.fraction(of: $0.steps) < 1 }
-        if let recent = inProgress.max(by: { (app.songProgress($0.id).lastPracticed ?? .distantPast) < (app.songProgress($1.id).lastPracticed ?? .distantPast) }) { return recent }
-        let started: (String) -> Bool = { !app.songProgress($0).completedSteps.isEmpty }
-        if let placement = app.progress.placement, let song = placement.suggestedSong(songs: app.songs, started: started) { return song }
-        return app.songs.first { !started($0.id) }
     }
 
     static func checkTitle(_ name: String) -> String {
@@ -254,54 +342,96 @@ struct SongsView: View {
     static func levelName(_ level: Int) -> String {
         ["Consolidate", "Broken chords and dotted rhythms", "Independent hands begin", "Even figuration, melody on top", "Leaps and faster passages", "Early intermediate"][max(0, min(level - 1, 5))]
     }
+
+    static let ratingNames = ["", "too easy", "comfortable", "about right", "hard", "too hard"]
 }
 
+/// One song in the list: title, composer, level, how many steps are done, and up to two short difficulty tags.
+/// The full "What makes it hard" line is on the song page.
 struct SongRow: View {
     @EnvironmentObject private var app: AppModel
-    @ScaledMetric(relativeTo: .body) private var ringSize: CGFloat = 44
+    @ScaledMetric(relativeTo: .body) private var markSize: CGFloat = 44
     let song: SongEntry
-    let highlight: Bool
 
-    init(song: SongEntry, highlight: Bool) { self.song = song; self.highlight = highlight }
+    init(song: SongEntry) { self.song = song }
 
     var body: some View {
         let progress = app.songProgress(song.id)
-        let fraction = progress.fraction(of: song.steps)
+        let total = song.steps.count
+        let done = progress.stepsDone(in: song.steps)
+        let finished = total > 0 && done == total
+        let tags = DifficultyTags.tags(for: song.difficulty)
         HStack(alignment: .top, spacing: 14) {
-            ZStack {
-                Circle().stroke(Color.secondary.opacity(0.25), lineWidth: 5)
-                Circle().trim(from: 0, to: fraction).stroke(Color.green, style: StrokeStyle(lineWidth: 5, lineCap: .round)).rotationEffect(.degrees(-90))
-                if fraction >= 1 { Image(systemName: "checkmark").font(.footnote.weight(.bold)).foregroundStyle(.green) }
-                else { Text("L\(song.level)").font(.footnote.weight(.semibold)) }
-            }
-            .frame(width: ringSize, height: ringSize)
-            .accessibilityLabel("Level \(song.level), \(Int(fraction * 100)) percent of the steps done")
-            VStack(alignment: .leading, spacing: 3) {
-                HStack {
-                    Text(song.title).font(.headline)
-                    if song.origin == .imported { Text("Imported").font(.caption2).padding(.horizontal, 6).padding(.vertical, 2).background(Color.blue.opacity(0.15), in: Capsule()) }
-                    if let rating = app.songProgress(song.id).userRating, rating > 0 {
-                        Text("You: \(["", "too easy", "comfortable", "about right", "hard", "too hard"][min(rating, 5)])")
-                            .font(.caption2).padding(.horizontal, 6).padding(.vertical, 2).background(Color.purple.opacity(0.15), in: Capsule())
-                    }
-                    if song.levelIsEstimated { Text("Level estimated").font(.caption2).padding(.horizontal, 6).padding(.vertical, 2).background(Color.orange.opacity(0.18), in: Capsule()) }
-                    if !song.score.warnings.isEmpty { Image(systemName: "exclamationmark.triangle").foregroundStyle(.orange).accessibilityLabel("Has import notes") }
-                }
+            Text("L\(song.level)")
+                .font(.footnote.weight(.semibold))
+                .frame(minWidth: markSize, minHeight: markSize)
+                .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.secondary.opacity(0.5), lineWidth: 1.5))
+                .accessibilityLabel("Level \(song.level)")
+            VStack(alignment: .leading, spacing: 4) {
+                Text(song.title).font(.headline)
                 if !song.composer.isEmpty { Text(song.composer).font(.subheadline).foregroundStyle(.secondary) }
-                if !song.difficulty.topReasons.isEmpty {
-                    Text("What makes it hard: " + song.difficulty.topReasons.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                HStack(spacing: 8) {
+                    ProgressView(value: Double(done), total: Double(max(total, 1)))
+                        .tint(finished ? Color.green : Color.accentColor)
+                        .frame(minWidth: 40, maxWidth: 160)
+                    if finished {
+                        Label("All \(total) steps done", systemImage: "checkmark.circle.fill")
+                            .font(.caption).layoutPriority(1)
+                    } else {
+                        Text("\(done) of \(total) steps").font(.caption).foregroundStyle(.secondary).monospacedDigit().layoutPriority(1)
+                    }
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(finished ? "All \(total) steps done" : "\(done) of \(total) steps done")
+                let badges = badgeTexts(progress)
+                if !tags.isEmpty || !badges.isEmpty {
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 6) { chips(tags: tags, badges: badges) }
+                        VStack(alignment: .leading, spacing: 4) { chips(tags: tags, badges: badges) }
+                    }
                 }
             }
-            Spacer()
-            if highlight, let next = progress.nextStep(in: song.steps) {
-                    Text(next.title).font(.subheadline.weight(.semibold)).multilineTextAlignment(.trailing)
-                }
+            Spacer(minLength: 0)
         }
         .padding(.vertical, 4)
     }
+
+    /// The song's own notes (imported, your rating, an estimated level), after the difficulty tags.
+    private func badgeTexts(_ progress: SongProgress) -> [Badge] {
+        var out: [Badge] = []
+        if song.origin == .imported { out.append(Badge(text: "Imported", color: .blue)) }
+        if let rating = progress.userRating, rating > 0 {
+            out.append(Badge(text: "You: \(SongsView.ratingNames[min(rating, 5)])", color: .purple))
+        }
+        if song.levelIsEstimated { out.append(Badge(text: "Level estimated", color: .orange)) }
+        if !song.score.warnings.isEmpty { out.append(Badge(text: "Has import notes", color: .orange)) }
+        return out
+    }
+
+    private struct Badge: Hashable {
+        let text: String
+        let color: Color
+    }
+
+    @ViewBuilder private func chips(tags: [String], badges: [Badge]) -> some View {
+        if !tags.isEmpty {
+            HStack(spacing: 6) {
+                ForEach(tags, id: \.self) { tag in chip(tag, .gray) }
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Hard parts: \(tags.joined(separator: ", "))")
+        }
+        ForEach(badges, id: \.text) { badge in chip(badge.text, badge.color) }
+    }
+
+    private func chip(_ text: String, _ color: Color) -> some View {
+        Text(text).font(.caption)
+            .padding(.horizontal, 6).padding(.vertical, 2)
+            .background(color.opacity(0.15), in: Capsule())
+    }
 }
 
-/// One song: what it teaches, its steps, and related lessons.
+/// One song: the next step first, then today's focus, what is new, the steps as a path, and the details folded away.
 struct SongDetailView: View {
     @EnvironmentObject private var app: AppModel
     let song: SongEntry
@@ -316,8 +446,9 @@ struct SongDetailView: View {
 
     var body: some View {
         let progress = app.songProgress(song.id)
+        let next = progress.nextStep(in: song.steps)
         List {
-            if let next = progress.nextStep(in: song.steps) {
+            if let next {
                 Section {
                     NavigationLink {
                         PracticeView(app: app, song: song, step: next)
@@ -326,48 +457,6 @@ struct SongDetailView: View {
                             .font(.headline)
                     }
                 } footer: { Text(next.detail) }
-            }
-            Section {
-                if !song.about.isEmpty { Text(song.about) }
-                LabeledContent("Level", value: "\(song.level)\(song.levelIsEstimated ? " (estimated from the notes)" : "")")
-                LabeledContent("Key", value: Theory.keyName(fifths: song.score.measures.first?.keyFifths ?? 0, minor: song.score.measures.first?.minor ?? false))
-                LabeledContent("Tempo", value: "\(song.score.tempoMark(atMeasure: 0).unit) = \(song.score.tempoMark(atMeasure: 0).perMinute)")
-                if !song.difficulty.topReasons.isEmpty {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("What makes it hard").font(.subheadline).foregroundStyle(.secondary)
-                        Text(song.difficulty.topReasons.joined(separator: "; "))
-                    }
-                    .padding(.vertical, 2)
-                }
-            }
-            // Review T13: where the arrangement comes from and what a musician has checked. A badge only with a sign-off.
-            if let p = song.provenance {
-                Section("About this arrangement") {
-                    if p.isChecked, let who = p.signedOffBy {
-                        Label("Checked against \(p.referenceEdition ?? "a printed edition") by \(who)\(p.signedOffOn.map { " on \($0)" } ?? "").", systemImage: "checkmark.seal.fill")
-                    }
-                    Text(p.melodySource)
-                    ForEach(p.arrangementChanges, id: \.self) { Text($0).font(.subheadline) }
-                    if !song.rights.isEmpty { Text(song.rights).font(.footnote).foregroundStyle(.secondary) }
-                    if !p.isChecked {
-                        Text("Not yet checked by a musician: \(p.pendingChecks.map(SongsView.checkTitle).joined(separator: ", ")).")
-                            .font(.footnote).foregroundStyle(.secondary)
-                    }
-                    if song.reviewState == .draft && song.origin == .bundled {
-                        Text(SongDetailView.draftNote(song)).font(.footnote).foregroundStyle(.secondary)
-                    }
-                }
-            } else if song.reviewState == .draft && song.origin == .bundled {
-                Section("About this arrangement") {
-                    Text(SongDetailView.draftNote(song)).font(.footnote).foregroundStyle(.secondary)
-                }
-            }
-            if !song.score.warnings.isEmpty {
-                Section("Import notes") {
-                    ForEach(song.score.warnings, id: \.self) { warning in
-                        Label(warning.message, systemImage: "exclamationmark.triangle").font(.subheadline)
-                    }
-                }
             }
             if let focus = progress.focusWindow(measureCount: song.score.measures.count) {
                 let a = song.score.measures[focus.lowerBound].number, b = song.score.measures[focus.upperBound].number
@@ -386,30 +475,30 @@ struct SongDetailView: View {
                     }
                 } header: { Text("Today's focus") }
             }
+            newInThisPiece
             Section {
-                ForEach(song.steps) { step in
+                ForEach(Array(song.steps.enumerated()), id: \.element.id) { index, step in
                     NavigationLink {
                         PracticeView(app: app, song: song, step: step)
                     } label: {
-                        let done = progress.completedSteps.contains(step.id)
-                        HStack {
-                            Image(systemName: done ? "checkmark.circle.fill" : "circle")
-                                .foregroundStyle(done ? Color.green : Color.secondary)
-                                .accessibilityHidden(true)
-                            VStack(alignment: .leading) {
-                                Text(step.title).font(.body.weight(progress.nextStep(in: song.steps)?.id == step.id ? .bold : .regular))
-                                Text(step.detail).font(.subheadline).foregroundStyle(.secondary)
-                            }
-                        }
-                        .accessibilityElement(children: .combine)
-                        .accessibilityLabel("\(done ? "Done" : "Not done"). \(step.title). \(step.detail)")
+                        StepPathRow(step: step, done: progress.completedSteps.contains(step.id), isNext: next?.id == step.id,
+                                    isFirst: index == 0, isLast: index == song.steps.count - 1)
                     }
+                    .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
+                    .listRowSeparator(.hidden)
                 }
             } header: { Text("Learn it step by step") } footer: {
-                Text("A step is ticked after a clean run. You can open any step in any order.")
+                Text("\(progress.stepsDone(in: song.steps)) of \(song.steps.count) steps done. A step is ticked after a clean run. You can open any step in any order.")
             }
             Section {
                 NavigationLink { PracticeView(app: app, song: song) } label: { Label("Free practice", systemImage: "pianokeys") }
+            }
+            if progress.fraction(of: song.steps) > 0.5 {
+                Section("How did this piece feel?") {
+                    Picker("Difficulty for you", selection: Binding(get: { progress.userRating ?? 0 }, set: { app.rate(song: song, rating: $0) })) {
+                        Text("Not rated").tag(0); Text("Too easy").tag(1); Text("Comfortable").tag(2); Text("About right").tag(3); Text("Hard").tag(4); Text("Too hard").tag(5)
+                    }
+                }
             }
             if !song.chordNames.isEmpty {
                 let symbols = song.chordNames.reduce(into: [String]()) { list, item in if !list.contains(item.chord.symbol) { list.append(item.chord.symbol) } }
@@ -432,6 +521,33 @@ struct SongDetailView: View {
                     Text("Worked out from the notes, and shown above the music while you practise. You can turn them off in Settings.")
                 }
             }
+            if !song.score.warnings.isEmpty {
+                Section("Import notes") {
+                    ForEach(song.score.warnings, id: \.self) { warning in
+                        Label(warning.message, systemImage: "exclamationmark.triangle").font(.subheadline)
+                    }
+                }
+            }
+            Section {
+                // The full "What makes it hard" line stays visible; the song list shows only two short tags.
+                if !song.difficulty.topReasons.isEmpty {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("What makes it hard").font(.subheadline).foregroundStyle(.secondary)
+                        Text(song.difficulty.topReasons.joined(separator: "; "))
+                    }
+                    .padding(.vertical, 2)
+                    .accessibilityElement(children: .combine)
+                }
+                DisclosureGroup {
+                    if !song.about.isEmpty { Text(song.about) }
+                    LabeledContent("Level", value: "\(song.level)\(song.levelIsEstimated ? " (estimated from the notes)" : "")")
+                    LabeledContent("Key", value: Theory.keyName(fifths: song.score.measures.first?.keyFifths ?? 0, minor: song.score.measures.first?.minor ?? false))
+                    LabeledContent("Tempo", value: "\(song.score.tempoMark(atMeasure: 0).unit) = \(song.score.tempoMark(atMeasure: 0).perMinute)")
+                } label: {
+                    Text("About this piece").frame(minHeight: 44, alignment: .leading)
+                }
+            }
+            arrangementSection
             let lessons = app.pack.lessons(for: song)
             if !lessons.isEmpty {
                 Section("Lessons that help with this piece") {
@@ -445,16 +561,110 @@ struct SongDetailView: View {
                     }
                 }
             }
-            if progress.fraction(of: song.steps) > 0.5 {
-                Section("How did this piece feel?") {
-                    Picker("Difficulty for you", selection: Binding(get: { progress.userRating ?? 0 }, set: { app.rate(song: song, rating: $0) })) {
-                        Text("Not rated").tag(0); Text("Too easy").tag(1); Text("Comfortable").tag(2); Text("About right").tag(3); Text("Hard").tag(4); Text("Too hard").tag(5)
-                    }
-                }
-            }
         }
         .navigationTitle(song.title)
         .toolbar { ToolbarItem(placement: .topBarTrailing) { ConnectionBadge() } }
+    }
+
+    /// The song's skills that are not yet Secure on the Progress page, each opening a lesson. Hidden when there are none.
+    @ViewBuilder private var newInThisPiece: some View {
+        let toLearn = app.pack.skillsToLearn(in: song, progress: app.progress)
+        if !toLearn.isEmpty {
+            Section {
+                ForEach(toLearn) { item in
+                    NavigationLink { LessonView(lesson: item.lesson) } label: {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(item.skill.title).font(.headline)
+                            Text("\(item.started ? "Learning" : "Not started") · Lesson: \(item.lesson.title)")
+                                .font(.subheadline).foregroundStyle(.secondary)
+                        }
+                        .frame(minHeight: 44, alignment: .leading)
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel("\(item.skill.title). \(item.started ? "Learning" : "Not started"). Lesson: \(item.lesson.title).")
+                    .accessibilityHint("Opens the lesson.")
+                }
+            } header: { Text("New in this piece") } footer: {
+                Text("Skills this piece uses that are not yet secure on your Progress page.")
+            }
+        }
+    }
+
+    /// Review T13: where the arrangement comes from and what a musician has checked, folded closed.
+    /// A badge only with a sign-off. The label says when it is an unchecked draft, so that stays visible when folded.
+    @ViewBuilder private var arrangementSection: some View {
+        let draft = song.reviewState == .draft && song.origin == .bundled
+        if song.provenance != nil || draft {
+            let unchecked = draft || !(song.provenance?.isChecked ?? true)
+            Section {
+                DisclosureGroup {
+                    if let p = song.provenance {
+                        if p.isChecked, let who = p.signedOffBy {
+                            Label("Checked against \(p.referenceEdition ?? "a printed edition") by \(who)\(p.signedOffOn.map { " on \($0)" } ?? "").", systemImage: "checkmark.seal.fill")
+                        }
+                        Text(p.melodySource)
+                        ForEach(p.arrangementChanges, id: \.self) { Text($0).font(.subheadline) }
+                        if !song.rights.isEmpty { Text(song.rights).font(.footnote).foregroundStyle(.secondary) }
+                        if !p.isChecked {
+                            Text("Not yet checked by a musician: \(p.pendingChecks.map(SongsView.checkTitle).joined(separator: ", ")).")
+                                .font(.footnote).foregroundStyle(.secondary)
+                        }
+                    }
+                    if draft {
+                        Text(SongDetailView.draftNote(song)).font(.footnote).foregroundStyle(.secondary)
+                    }
+                } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("About this arrangement")
+                        if unchecked {
+                            Text("A draft, not yet checked by a musician.").font(.subheadline).foregroundStyle(.secondary)
+                        }
+                    }
+                    .frame(minHeight: 44, alignment: .leading)
+                }
+            }
+        }
+    }
+}
+
+/// One step on the song page, drawn as a point on a vertical path: a tick when done, an arrow on the next step.
+/// Done and not done are said in words for VoiceOver, and the next step is also in bold, so colour is never the only sign.
+struct StepPathRow: View {
+    let step: LearningStep
+    let done: Bool
+    let isNext: Bool
+    let isFirst: Bool
+    let isLast: Bool
+    @ScaledMetric(relativeTo: .title3) private var markWidth: CGFloat = 30
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 12) {
+            Image(systemName: done ? "checkmark.circle.fill" : (isNext ? "arrow.right.circle.fill" : "circle"))
+                .font(.title3)
+                .foregroundStyle(done ? Color.green : (isNext ? Color.accentColor : Color.secondary))
+                .frame(width: markWidth)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                if isNext { Text("Next").font(.caption.weight(.semibold)).foregroundStyle(Color.accentColor) }
+                Text(step.title).font(.body.weight(isNext ? .bold : .regular))
+                Text(step.detail).font(.subheadline).foregroundStyle(.secondary)
+            }
+            .padding(.vertical, 12)
+            Spacer(minLength: 0)
+        }
+        .frame(minHeight: 44)
+        .background(alignment: .leading) {
+            // The path: a line above and below the mark, joining the rows.
+            VStack(spacing: 0) {
+                Rectangle().fill(isFirst ? Color.clear : Color.secondary.opacity(0.35)).frame(width: 2)
+                Color.clear.frame(height: markWidth + 4)
+                Rectangle().fill(isLast ? Color.clear : Color.secondary.opacity(0.35)).frame(width: 2)
+            }
+            .frame(width: markWidth)
+            .accessibilityHidden(true)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(done ? "Done" : "Not done")\(isNext ? ", next step" : ""). \(step.title). \(step.detail)")
     }
 }
 
