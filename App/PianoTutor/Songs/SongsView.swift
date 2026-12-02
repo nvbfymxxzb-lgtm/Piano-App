@@ -382,12 +382,8 @@ struct SongRow: View {
     @EnvironmentObject private var app: AppModel
     @ScaledMetric(relativeTo: .body) private var markSize: CGFloat = 44
     let song: SongEntry
-    /// A row to scroll to when the page opens (`-uiScreen song:<id>@easier` for a screenshot). Nil normally.
-    private let scrollTarget: String?
-    /// The easier ways in, worked out once when the page opens (cached per song in AppModel), never in `body`.
-    @State private var easier: EasierVersions?
 
-    init(song: SongEntry, scrollTarget: String? = nil) { self.song = song; self.scrollTarget = scrollTarget }
+    init(song: SongEntry) { self.song = song }
 
     var body: some View {
         let progress = app.songProgress(song.id)
