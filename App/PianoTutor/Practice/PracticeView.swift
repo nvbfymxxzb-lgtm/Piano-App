@@ -829,6 +829,7 @@ struct LargeSpeedControl: View {
     @Binding var percent: Int
     let range: ClosedRange<Int>
     let step: Int
+    @Environment(\.isEnabled) private var isEnabled
 
     init(percent: Binding<Int>, range: ClosedRange<Int>, step: Int) {
         self._percent = percent
@@ -865,6 +866,8 @@ struct LargeSpeedControl: View {
         .accessibilityLabel("Speed")
         .accessibilityValue("\(percent) percent")
         .accessibilityAdjustableAction { direction in
+            // The buttons are disabled during a run or Listen; VoiceOver's swipe must not get round that.
+            guard isEnabled else { return }
             if direction == .increment { change(step) } else if direction == .decrement { change(-step) }
         }
     }
