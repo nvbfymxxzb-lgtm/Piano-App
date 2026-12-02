@@ -121,6 +121,12 @@ jobs:
             cp "$DATA/Documents/autoplay-result.json" "results/$script.json" 2>/dev/null || echo '{"missing": true}' > "results/$script.json"
             echo "$script: $(cat results/$script.json)"
           }
+          # Easier ways in: Fur Elise, melody only, with the grey notes played as well. They must be neither mistakes nor credit,
+          # and only the easier step's own tick is saved (no song progress).
+          WAIT=20 shoot 42-easier-grey-played "practice:fur-elise@easy1" -uiAutoPlay wait-easier-grey
+          DATA=$(xcrun simctl get_app_container "$DEVICE" "$BUNDLE_ID" data)
+          cp "$DATA/Documents/autoplay-result.json" "results/wait-easier-grey.json" 2>/dev/null || echo '{"missing": true}' > "results/wait-easier-grey.json"
+          echo "wait-easier-grey: $(cat results/wait-easier-grey.json)"
           tap 31-tap-in-time tap-in-time
           tap 32-tap-one-late tap-one-late
           tap 33-tap-disconnect tap-disconnect-half
@@ -137,6 +143,9 @@ jobs:
           shoot 34-song-entertainer song:the-entertainer -uiSampleProgress
           shoot 35-practice-entertainer practice:the-entertainer -uiLandscape
           shoot 36-practice-clair practice:clair-de-lune -uiLandscape
+          # Easier ways in: the song page section, and a melody-only step before Start (grey notes left out).
+          shoot 41-song-easier song:minuet-in-g-complete@easier -uiSampleProgress
+          shoot 41b-practice-easier-melody practice:minuet-in-g-complete@easy1 -uiLandscape
           # Full hand guide: a dashed outline of the five keys. Ode to Joy is one hand of melody; the minuet uses both.
           shoot 37-hand-guide-full practice:ode-to-joy -uiLandscape -uiHandGuide full
           shoot 38-hand-guide-both practice:minuet-in-g -uiLandscape -uiHandGuide full
@@ -176,6 +185,8 @@ jobs:
             "free-practice-pass":    {"result": "pass", "credited": False, "completedSteps": 0, "playedHand": "right", "playedMode": "wait"},
             # R6: Stop during the release tail: nothing saved later, no summary.
             "stop-in-tail":          {"attempts": 0, "gradedRuns": 0, "summaryShown": False, "recordings": 0},
+            # Easier ways in: grey notes played along are set aside; the step ticks on its own and no song progress is saved.
+            "wait-easier-grey":      {"result": "pass", "errorFree": True, "mistakes": 0, "credited": True, "easierDone": ["easy.melody"], "attempts": 0, "songsSaved": 0},
             # R3 and R9 on the rhythm-only screen.
             "tap-in-time":           {"result": "pass", "headline": "Every tap in time."},
             "tap-one-late":          {"result": "pass", "headline": "Passed, with some taps early, late or missing."},

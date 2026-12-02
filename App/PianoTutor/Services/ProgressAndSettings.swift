@@ -207,6 +207,9 @@ struct SettingsView: View {
                 Toggle("Always show note names on the keyboard", isOn: $app.progress.settings.showNoteNames)
                 Toggle("Show chord names above the music", isOn: $app.progress.settings.showChordNames)
                 Toggle("Play demonstrations on the piano", isOn: $app.progress.settings.demoThroughPiano)
+                Toggle("Easier ways in", isOn: $app.progress.settings.easierWaysIn)
+                Text("Some song pages offer the melody alone, then the melody with one bass note per bar, before the full piece. Off hides them.")
+                    .font(.footnote).foregroundStyle(.secondary)
             }
             Section {
                 Stepper("Timing correction: \(app.progress.settings.calibrationOffsetMs) ms", value: $app.progress.settings.calibrationOffsetMs, in: -150...150, step: 5)

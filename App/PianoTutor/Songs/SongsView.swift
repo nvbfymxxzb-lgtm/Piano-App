@@ -382,8 +382,12 @@ struct SongRow: View {
     @EnvironmentObject private var app: AppModel
     @ScaledMetric(relativeTo: .body) private var markSize: CGFloat = 44
     let song: SongEntry
+    /// A row to scroll to when the page opens (`-uiScreen song:<id>@easier` for a screenshot). Nil normally.
+    private let scrollTarget: String?
+    /// The easier ways in, worked out once when the page opens (cached per song in AppModel), never in `body`.
+    @State private var easier: EasierVersions?
 
-    init(song: SongEntry) { self.song = song }
+    init(song: SongEntry, scrollTarget: String? = nil) { self.song = song; self.scrollTarget = scrollTarget }
 
     var body: some View {
         let progress = app.songProgress(song.id)
@@ -465,8 +469,12 @@ struct SongRow: View {
 struct SongDetailView: View {
     @EnvironmentObject private var app: AppModel
     let song: SongEntry
+    /// A row to scroll to when the page opens (`-uiScreen song:<id>@easier` for a screenshot). Nil normally.
+    private let scrollTarget: String?
+    /// The easier ways in, worked out once when the page opens (cached per song in AppModel), never in `body`.
+    @State private var easier: EasierVersions?
 
-    init(song: SongEntry) { self.song = song }
+    init(song: SongEntry, scrollTarget: String? = nil) { self.song = song; self.scrollTarget = scrollTarget }
 
     static func draftNote(_ song: SongEntry) -> String {
         song.provenance?.referenceEdition != nil
@@ -477,6 +485,7 @@ struct SongDetailView: View {
     var body: some View {
         let progress = app.songProgress(song.id)
         let next = progress.nextStep(in: song.steps)
+        ScrollViewReader { proxy in
         List {
             if let next {
                 Section {
@@ -506,6 +515,7 @@ struct SongDetailView: View {
                 } header: { Text("Today's focus") }
             }
             newInThisPiece
+            if let easier { easierSection(easier, proxy: proxy) }
             Section {
                 ForEach(Array(song.steps.enumerated()), id: \.element.id) { index, step in
                     NavigationLink {
@@ -592,8 +602,41 @@ struct SongDetailView: View {
                 }
             }
         }
+        .onAppear {
+            easier = app.easierVersions(for: song)
+            if let scrollTarget {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { proxy.scrollTo(scrollTarget, anchor: .top) }
+            }
+        }
+        .onChange(of: app.progress.settings.easierWaysIn) { _, _ in easier = app.easierVersions(for: song) }
+        }
         .navigationTitle(song.title)
         .toolbar { ToolbarItem(placement: .topBarTrailing) { ConnectionBadge() } }
+    }
+
+    /// Melody only, then melody and bass, then the full version (the steps below). Only for eligible songs, and only
+    /// with the setting on. Their ticks are their own: they never count towards the song's steps, level or reviews.
+    @ViewBuilder private func easierSection(_ versions: EasierVersions, proxy: ScrollViewProxy) -> some View {
+        let done = app.progress.easierStepsDone[song.id] ?? []
+        Section {
+            ForEach(versions.steps) { step in
+                NavigationLink {
+                    PracticeView(app: app, song: song, easier: step)
+                } label: {
+                    EasierStepRow(number: step.number, title: step.title, done: done.contains(step.id),
+                                  lines: [step.leftOutText, step.estimateText] + (step.note.map { [$0] } ?? []))
+                }
+            }
+            Button {
+                if let first = song.steps.first?.id { withAnimation { proxy.scrollTo(first, anchor: .top) } }
+            } label: {
+                EasierStepRow(number: 3, title: "Full version", done: false,
+                              lines: ["Every note, with the steps below.", "Level \(song.level)\(song.levelIsEstimated ? ", the app's estimate" : "")"])
+            }
+            .accessibilityHint("Scrolls to the steps of the full piece.")
+        } header: { Text("Easier ways in") } footer: {
+            Text("The same music, key, speed and finger numbers as the full piece, with some notes left out. Left-out notes are grey on the music: they are not graded, and playing one is neither a mistake nor credit. Finger numbers are the same unchecked draft. These ticks are separate from the steps below and do not change the song's level, steps or reviews.")
+        }
     }
 
     /// The song's skills that are not yet Secure on the Progress page, each opening a lesson. Hidden when there are none.
@@ -654,6 +697,38 @@ struct SongDetailView: View {
                 }
             }
         }
+    }
+}
+
+/// One easier way into a song: its number, what is left out and the app's estimate, in words for VoiceOver too.
+struct EasierStepRow: View {
+    let number: Int
+    let title: String
+    let done: Bool
+    let lines: [String]
+    @ScaledMetric(relativeTo: .title3) private var markWidth: CGFloat = 30
+
+    init(number: Int, title: String, done: Bool, lines: [String]) {
+        self.number = number; self.title = title; self.done = done; self.lines = lines
+    }
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 12) {
+            Image(systemName: done ? "checkmark.circle.fill" : "\(number).circle")
+                .font(.title3)
+                .foregroundStyle(done ? Color.green : Color.secondary)
+                .frame(width: markWidth)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("\(number)  \(title)").font(.body.weight(.semibold)).foregroundStyle(.primary)
+                ForEach(lines, id: \.self) { Text($0).font(.subheadline).foregroundStyle(.secondary) }
+            }
+            .padding(.vertical, 8)
+            Spacer(minLength: 0)
+        }
+        .frame(minHeight: 44)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(number). \(title)\(done ? ", done" : ""). \(lines.joined(separator: ". "))")
     }
 }
 

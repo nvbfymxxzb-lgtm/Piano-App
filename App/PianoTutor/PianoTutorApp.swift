@@ -106,12 +106,22 @@ struct DirectScreen: View {
         Group {
             switch parts[0] {
             case "song":
-                if let song = app.song(id) { NavigationStack { SongDetailView(song: song) } }
+                // song:<id>, or song:<id>@easier to open scrolled to the "Easier ways in" section.
+                let bits = id.split(separator: "@").map(String.init)
+                if let song = app.song(bits.first ?? "") {
+                    NavigationStack { SongDetailView(song: song, scrollTarget: bits.count > 1 && bits[1] == "easier" ? "easy.melody" : nil) }
+                }
             case "practice":
                 let bits = id.split(separator: "@").map(String.init)
                 if let song = app.song(bits[0]) {
-                    let step = bits.count > 1 ? song.steps.first { $0.id == bits[1] } : song.steps.dropFirst(3).first
-                    NavigationStack { PracticeView(app: app, song: song, step: step) }
+                    // practice:<id>@easy1 (melody only) or @easy2 (melody and bass) opens an easier step.
+                    let easierIndex = bits.count > 1 ? ["easy1": 0, "easy2": 1][bits[1]] : nil
+                    if let easierIndex, let versions = app.easierVersions(for: song), versions.steps.indices.contains(easierIndex) {
+                        NavigationStack { PracticeView(app: app, song: song, easier: versions.steps[easierIndex]) }
+                    } else {
+                        let step = bits.count > 1 ? song.steps.first { $0.id == bits[1] } : song.steps.dropFirst(3).first
+                        NavigationStack { PracticeView(app: app, song: song, step: step) }
+                    }
                 }
             case "lesson":
                 if let lesson = app.pack.lesson(id) { NavigationStack { LessonView(lesson: lesson) } }

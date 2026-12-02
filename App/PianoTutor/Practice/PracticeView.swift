@@ -19,12 +19,12 @@ struct PracticeView: View {
     /// on: their callbacks and help settings belong to that step.
     private let stepStripSwitches: Bool
 
-    init(app: AppModel, song: SongEntry, step: LearningStep? = nil, unassisted: Bool = false, hideHandGuide: Bool = false,
+    init(app: AppModel, song: SongEntry, step: LearningStep? = nil, easier: EasierStep? = nil, unassisted: Bool = false, hideHandGuide: Bool = false,
          onAttemptCompleted: ((AttemptReport, AttemptSpec) -> Void)? = nil,
          onExerciseFinished: ((AttemptReport, TechniqueReport?, AttemptSpec) -> Void)? = nil) {
         // Built inside the autoclosure, so it runs once per screen. A parent re-evaluates `PracticeView(...)` on every
         // key press (it observes AppModel); building the model here each time made a web view and a sequencer for nothing.
-        _model = StateObject(wrappedValue: Self.makeModel(app: app, song: song, step: step, unassisted: unassisted,
+        _model = StateObject(wrappedValue: Self.makeModel(app: app, song: song, step: step, easier: easier, unassisted: unassisted,
                                                           hideHandGuide: hideHandGuide, onAttemptCompleted: onAttemptCompleted,
                                                           onExerciseFinished: onExerciseFinished))
         showsSteps = onExerciseFinished == nil
@@ -32,10 +32,10 @@ struct PracticeView: View {
         stepStripSwitches = onAttemptCompleted == nil && !unassisted && !hideHandGuide
     }
 
-    private static func makeModel(app: AppModel, song: SongEntry, step: LearningStep?, unassisted: Bool, hideHandGuide: Bool,
+    private static func makeModel(app: AppModel, song: SongEntry, step: LearningStep?, easier: EasierStep?, unassisted: Bool, hideHandGuide: Bool,
                                   onAttemptCompleted: ((AttemptReport, AttemptSpec) -> Void)?,
                                   onExerciseFinished: ((AttemptReport, TechniqueReport?, AttemptSpec) -> Void)?) -> PracticeViewModel {
-        let viewModel = PracticeViewModel(app: app, song: song, step: step)
+        let viewModel = PracticeViewModel(app: app, song: song, step: step, easier: easier)
         viewModel.unassisted = unassisted
         viewModel.hideHandGuide = hideHandGuide
         viewModel.onAttemptCompleted = onAttemptCompleted

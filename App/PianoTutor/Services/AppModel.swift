@@ -256,6 +256,40 @@ final class AppModel: ObservableObject {
     /// Songs due for their next-day or spaced review today.
     var songsDueForReview: [SongEntry] { progress.songsDueForReview().compactMap { song($0) } }
 
+    // MARK: Easier ways in
+
+    /// Easier versions worked out so far, one entry per song (nil: not eligible). Not published: filled on first use.
+    private var easierCache: [String: EasierVersions?] = [:]
+
+    /// The easier ways into a song, worked out once and then cached. Nil when the setting is off (nothing is worked
+    /// out then), for imported songs, and for songs that are not eligible.
+    func easierVersions(for song: SongEntry) -> EasierVersions? {
+        guard progress.settings.easierWaysIn, song.origin == .bundled, EasierVersions.candidateIds.contains(song.id) else { return nil }
+        if let cached = easierCache[song.id] { return cached }
+        let made = EasierVersions.make(for: song)
+        easierCache[song.id] = made
+        return made
+    }
+
+    /// Saves a run of an easier step. A pass of the step as set ticks it; nothing else in the progress changes.
+    /// The recording is kept under its own name, so it never pushes out the song's ordinary recordings.
+    /// Returns true when this run ticked the step for the first time.
+    @discardableResult
+    func recordEasierAttempt(song: SongEntry, step: EasierStep, report: AttemptReport, credited: Bool, trace: PerformanceTrace) -> Bool {
+        var newlyDone = false
+        if credited && report.result == .pass && !(progress.easierStepsDone[song.id]?.contains(step.id) ?? false) {
+            progress.markEasierStepDone(songId: song.id, stepId: step.id)
+            newlyDone = true
+        }
+        do {
+            let url = try traceStore.save(trace, songId: "\(song.id).easier", protecting: Set(progress.gradeFeedback.map { $0.traceFile }))
+            lastRecording = LastRecording(songId: song.id, file: url.lastPathComponent, result: report.result)
+        } catch {
+            lastRecording = nil
+        }
+        return newlyDone
+    }
+
     func markStepDone(song: SongEntry, step: LearningStep) {
         var p = songProgress(song.id)
         p.completedSteps.insert(step.id)

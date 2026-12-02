@@ -97,7 +97,9 @@ final class NotationController: NSObject, ObservableObject, WKNavigationDelegate
     func load(xml: String, zoom: Double = 1.0) {
         scoreLoaded = false
         queued = []
-        // A redraw (Music size, text size, hand guide) keeps the outline around the measure to work on.
+        // A redraw (Music size, text size, hand guide) keeps the outline around the measure to work on,
+        // and an easier version's grey notes, painted once as soon as the drawing is done.
+        if !droppedKeys.isEmpty { queued.append(("window.notation.setDropped(keys);", ["keys": droppedKeys])) }
         if let outlined { queued.append(("window.notation.outline(m);", ["m": outlined])) }
         guard pageReady else { pendingXML = (xml, zoom); return }
         startLoad(xml: xml, zoom: zoom)
@@ -132,6 +134,8 @@ final class NotationController: NSObject, ObservableObject, WKNavigationDelegate
     }
     /// The measure outlined now, so a redraw can put the outline back.
     private var outlined: Int?
+    /// Notes an easier version leaves out, greyed after every load. Set before `load`; never changed during a run.
+    var droppedKeys: [String] = []
     func setRange(first: Int, last: Int) { call("window.notation.setRange(first, last);", ["first": first, "last": last]) }
     func clearRange() { call("window.notation.setRange(null, null);") }
     func scrollToMeasure(_ index: Int) { call("window.notation.scrollToMeasure(m);", ["m": index]) }

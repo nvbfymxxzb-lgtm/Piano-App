@@ -18,6 +18,10 @@ final class PracticeViewModel: ObservableObject {
     /// A plan's check (review T12): the least help whatever the setting, so the run counts as unassisted.
     var unassisted = false
     var hideHandGuide = false
+    /// An easier step (melody only, or melody and bass): only its kept notes are played, graded and heard in Listen.
+    /// The rest stay on the music, greyed once after it is drawn. Fixed for the screen; nil for every ordinary screen.
+    let easier: EasierStep?
+    private let keptNoteIds: Set<String>?
     private var handGuideLevel: HandGuideLevel { hideHandGuide ? .off : app.progress.settings.handGuide }
     private var helpLevel: HelpLevel { unassisted ? .little : app.progress.settings.helpLevel }
 
@@ -113,16 +117,21 @@ final class PracticeViewModel: ObservableObject {
         return !assignment.isSatisfied(by: currentSpec)
     }
 
-    init(app: AppModel, song: SongEntry, step: LearningStep? = nil) {
+    init(app: AppModel, song: SongEntry, step: LearningStep? = nil, easier: EasierStep? = nil) {
         self.app = app
         self.song = song
-        self.step = step
+        self.easier = easier
+        keptNoteIds = easier?.part.keptNoteIds
+        let opened = easier?.learningStep ?? step
+        self.step = opened
         let last = max(song.score.measures.count - 1, 0)
-        firstMeasure = step?.firstMeasure ?? 0
-        lastMeasure = step?.lastMeasure ?? last
-        hand = step?.hand ?? .both
-        mode = step?.mode ?? .wait
-        tempoPercent = step?.tempoPercent ?? 100
+        firstMeasure = opened?.firstMeasure ?? 0
+        lastMeasure = opened?.lastMeasure ?? last
+        hand = opened?.hand ?? .both
+        mode = opened?.mode ?? .wait
+        tempoPercent = opened?.tempoPercent ?? 100
+        // Greyed once, after each drawing of the score (see NotationController.load), never during a run.
+        notation.droppedKeys = easier?.part.droppedMatchKeys ?? []
         notation.onMeasureTapped = { [weak self] measure in self?.measureTapped(measure) }
         startMixIfNeeded()
     }
@@ -274,6 +283,18 @@ final class PracticeViewModel: ObservableObject {
                 self.start()
                 for (i, pitches) in easy.enumerated() { for p in pitches { self.press(p, at: 0.3 + Double(i) * 0.22) } }
             }
+        case "wait-easier-grey":
+            // An easier step: the kept notes in order, each with the grey notes written at the same moment pressed
+            // just before it. Grey notes must be neither mistakes nor credit.
+            mode = .wait
+            start()
+            let grey = Dictionary(grouping: t.droppedAttacks, by: { $0.timeUs })
+            let times = Dictionary(grouping: t.attacks(for: hand), by: { $0.timeUs }).keys.sorted()
+            for (i, time) in times.enumerated() {
+                let delay = 0.3 + Double(i) * 0.22
+                for a in grey[time] ?? [] { press(a.midi, at: delay - 0.06, hold: 0.1) }
+                for p in groups[i] { press(p, at: delay) }
+            }
         case "stop-in-tail":
             // Review R6: a passing wait-mode run with the last key still held, then Stop during the release tail.
             mode = .wait
@@ -326,6 +347,9 @@ final class PracticeViewModel: ObservableObject {
     private var openingHint: String {
         if !app.isPianoConnected { return "Connect your piano to be graded. You can still listen to the demonstration." }
         if step?.kind == .listen { return "Press Listen to hear the piece." }
+        if easier != nil {
+            return "Grey notes are left out: not graded, and playing one is neither a mistake nor credit. Listen plays only the notes in black. Press Start; the music waits for you."
+        }
         return mode == .wait ? "Press Start. The music waits until you play the right notes." : "Press Start. After the count-in, play in time with the beat."
     }
 
@@ -457,8 +481,15 @@ final class PracticeViewModel: ObservableObject {
         return max(21, low - (low % 12))...min(108, high + (11 - high % 12))
     }
 
-    private func makeTimeline(tempo: Int) -> PassageTimeline {
+    /// The passage placed in time. In an easier step, only its kept notes are left to play (worked out once per run).
+    private func passageTimeline(tempo: Int) -> PassageTimeline {
         let t = score.timeline(passage: score.passage(measures: firstMeasure, lastMeasure), tempoPercent: tempo)
+        guard let keptNoteIds else { return t }
+        return t.keeping(noteIds: keptNoteIds)
+    }
+
+    private func makeTimeline(tempo: Int) -> PassageTimeline {
+        let t = passageTimeline(tempo: tempo)
         timeline = t
         handGuideCache = nil
         refreshHandPosition(atUs: nil)
@@ -469,7 +500,7 @@ final class PracticeViewModel: ObservableObject {
     /// A new timeline clears the cache in `makeTimeline`. Changing hand or passage clears `timeline` first.
     private func guidePrepared() -> HandGuide.Prepared {
         if let timeline, let handGuideCache, handGuideCacheHand == hand { return handGuideCache }
-        let t = timeline ?? score.timeline(passage: score.passage(measures: firstMeasure, lastMeasure), tempoPercent: tempoPercent)
+        let t = timeline ?? passageTimeline(tempo: tempoPercent)
         let prepared = HandGuide.Prepared(attacks: t.attacks(for: hand))
         if timeline != nil {
             handGuideCache = prepared
@@ -794,7 +825,7 @@ final class PracticeViewModel: ObservableObject {
             correctHeld.insert(pitch)
             feedback = "Play the notes of the chord together."
             updateWaitCursor()
-        case .otherHand, .ignored, .paused, .finished:
+        case .otherHand, .leftOut, .ignored, .paused, .finished:
             break
         }
     }
@@ -808,7 +839,9 @@ final class PracticeViewModel: ObservableObject {
             litAttacks.insert(best.id)
             correctHeld.insert(pitch)
             notation.mark([best.matchKey], state: abs(best.timeUs - time) <= tolerances.onTimeUs ? "correct" : "late")
-        } else if !t.otherHandAttacks(for: hand).contains(where: { $0.midi == pitch && abs($0.timeUs - time) <= tolerances.acceptUs }) {
+        } else if !t.otherHandAttacks(for: hand).contains(where: { $0.midi == pitch && abs($0.timeUs - time) <= tolerances.acceptUs }),
+                  !t.droppedAttacks.contains(where: { $0.midi == pitch && abs($0.timeUs - time) <= tolerances.acceptUs }) {
+            // A greyed note of an easier version is not wrong either. `droppedAttacks` is empty on every ordinary screen.
             wrongHeld.insert(pitch)
         }
     }
@@ -948,10 +981,21 @@ final class PracticeViewModel: ObservableObject {
         let trace = PerformanceTrace(header: TraceHeader(songId: song.id, passage: t.passage, hand: spec.hand, mode: spec.mode, tempoPercent: spec.tempoPercent,
                                                          inputName: app.midi.sourceNames.first ?? "", tolerances: gradingTolerances,
                                                          helpLevel: spec.helpLevel, score: song.score,
-                                                         originalReport: result, source: app.inputSource, intent: song.intent),
+                                                         originalReport: result, source: app.inputSource, intent: song.intent,
+                                                         keptNoteIds: easier?.keptNoteIds),
                                      events: events)
         if let onExerciseFinished {
             onExerciseFinished(result, measured, spec)
+        } else if let easier {
+            // An easier step has its own tick. It never touches the song's steps, runs, reviews, skills or practice log.
+            let newlyDone = app.recordEasierAttempt(song: song, step: easier, report: result, credited: credited, trace: trace)
+            celebration = newlyDone ? "\(StepCelebration.stepDone): \(easier.title)" : nil
+            if let script = LaunchScreen.autoPlay {
+                app.writeAutoPlayResult(["script": script, "result": result.result.rawValue, "errorFree": result.isErrorFree,
+                                         "mistakes": result.mistakeCount, "matched": result.matchedCount, "scored": result.scoredCount,
+                                         "credited": credited, "easierDone": app.progress.easierStepsDone[song.id]?.sorted() ?? [],
+                                         "attempts": app.songProgress(song.id).attempts, "songsSaved": app.progress.songs.count])
+            }
         } else {
             // A mix step is completed by its whole run of phrases, not by one clean phrase. Free practice earns no step.
             defer { onAttemptCompleted?(result, spec) }
