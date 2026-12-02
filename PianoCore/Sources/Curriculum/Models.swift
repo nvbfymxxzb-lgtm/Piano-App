@@ -453,12 +453,14 @@ public struct AppProgress: Codable, Hashable, Sendable {
     public var sessions: [SessionRecord] = []
     /// Grades the learner said seemed wrong, each pointing at its recording on this iPad.
     public var gradeFeedback: [GradeFeedback] = []
+    /// Practice per calendar day (seconds and graded runs), from the version that added it. See `PracticeLog`.
+    public var practiceLog = PracticeLog()
     public static let sessionHistoryLength = 30
     public static let feedbackLength = 50
 
     public init() {}
 
-    enum CodingKeys: String, CodingKey { case schemaVersion, songs, lessons, skills, settings, practiceSeconds, techniqueHistory, placement, sessions, gradeFeedback }
+    enum CodingKeys: String, CodingKey { case schemaVersion, songs, lessons, skills, settings, practiceSeconds, techniqueHistory, placement, sessions, gradeFeedback, practiceLog }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -473,6 +475,8 @@ public struct AppProgress: Codable, Hashable, Sendable {
         placement = (try? c.decodeIfPresent(PlacementProfile.self, forKey: .placement)) ?? nil
         sessions = (try? c.decodeIfPresent([SessionRecord].self, forKey: .sessions)) ?? []
         gradeFeedback = (try? c.decodeIfPresent([GradeFeedback].self, forKey: .gradeFeedback)) ?? []
+        // Older files have no log; a damaged one is dropped rather than losing the rest of the progress.
+        practiceLog = (try? c.decodeIfPresent(PracticeLog.self, forKey: .practiceLog)) ?? PracticeLog()
     }
 
     /// Saves where the learner is in a lesson (review R2). Completion follows LessonScoring. Skills are credited only
