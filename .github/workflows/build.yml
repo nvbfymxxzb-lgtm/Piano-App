@@ -90,6 +90,8 @@ jobs:
           shoot 07-lesson-scales lesson:p2.1
           shoot 08-lesson-theory lesson:m4.2
           shoot 09-progress progress -uiSampleProgress
+          shoot 09b-progress-narrow progress -uiSampleProgress -uiNarrow
+          shoot 02b-songs-narrow songs -uiSampleProgress -uiNarrow
           shoot 12-settings settings
           shoot 13-practice-chords practice:prelude-in-c
           # Simulated piano: scripted performances through the same path real MIDI uses.
@@ -145,6 +147,7 @@ jobs:
           xcrun simctl ui "$DEVICE" content_size accessibility-large || true
           shoot 26b-large-text-welcome welcome -uiWelcomePage connect
           shoot 26-large-text-songs songs -uiSampleProgress
+          shoot 26c-large-text-progress progress -uiSampleProgress
           shoot 27-large-text-lesson lesson:b1.1
           shoot 28-large-text-practice practice:ode-to-joy -uiLandscape
           xcrun simctl ui "$DEVICE" content_size large || true
