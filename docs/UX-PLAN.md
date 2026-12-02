@@ -129,7 +129,7 @@ What is fast today, and must stay fast:
 - **No animation runs during a run**, apart from the existing scroll. Celebrations and transitions happen after Stop or after the result.
 - **No material or blur over the music** during a run. They are costly to draw and lower contrast at bench distance.
 
-**Budgets** (baseline in `tools/perf/baseline.json`, from the cloud build of `090aaf0` on 2 December 2026; the median of three runs per song):
+**Budgets** (baseline in `tools/perf/baseline.json`, from the cloud build of `090aaf0` on 2 December 2026; the median of three runs per song; later builds take the median of five, and need at least three usable):
 
 | Song | Score drawn | Key press to score update, 95th percentile | Stutters over 50 ms |
 |---|---|---|---|

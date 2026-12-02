@@ -200,7 +200,7 @@ jobs:
           # A launch that fails is recorded as a missing run, never an abort, so check.py still runs and labels it.
           DEVICE=$(xcrun simctl list devices booted -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for r in d for x in d[r] if x.get('state') == 'Booted'))") || DEVICE=""
           mkdir -p results/perf
-          for rep in 1 2 3; do
+          for rep in 1 2 3 4 5; do
             for song in the-entertainer clair-de-lune; do
               out="results/perf/perf-$song-$rep.json"
               echo "{\"song\": \"$song\", \"missing\": true}" > "$out"

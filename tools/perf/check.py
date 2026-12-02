@@ -43,7 +43,7 @@ KEY_FLOOR_MS = 3.0         # key-to-screen limit is at least baseline + 3 ms
 DRAW_FLOOR_MS = 25.0       # draw limit is at least baseline + 25 ms
 # At least one extra stutter is always allowed, so a tiny baseline does not fail by chance.
 STUTTER_TOLERANCE = 1
-MIN_REPETITIONS = 2        # a song needs at least this many usable runs to be judged
+MIN_REPETITIONS = 3        # a song needs at least this many usable runs (of five) to be judged
 EXPECTED_SONGS = ("the-entertainer", "clair-de-lune")   # the songs the cloud build's performance run plays
 MIN_MEASURED_SHARE = 0.9   # at least this share of the keys sent must have a key-to-screen time
 
@@ -157,7 +157,7 @@ def compare(summary, baseline):
 
 def baseline_json(summary):
     return {
-        "about": "Speed budget baseline for tools/perf/check.py: medians of the usable cloud simulator runs (three per song). "
+        "about": "Speed budget baseline for tools/perf/check.py: medians of the usable cloud simulator runs (up to five per song). "
                  "Replace only on purpose, from a cloud build of main, and note it in docs/STATUS.md.",
         "songs": {song: {"drawMs": s["drawMs"], "keyToScreenP95Ms": s["keyToScreenP95Ms"], "stutters50": s["stutters50"]}
                   for song, s in summary.items() if s["repetitions"] > 0},
