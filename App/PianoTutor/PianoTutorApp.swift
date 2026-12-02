@@ -69,17 +69,28 @@ enum LaunchScreen {
             AttemptReport(mode: .rhythm, evaluations: [], scoredCount: 40, matchedCount: 40 - errors, missedCount: errors, extraCount: 0, wrongCount: 0,
                           onTimeCount: 36, excludedCount: 0, assisted: false, result: result, troubleMeasures: errors > 0 ? [9, 10] : [], meanOnsetErrorUs: nil)
         }
+        func daysAgo(_ d: Int) -> Date { Date().addingTimeInterval(-86_400 * Double(d)) }
+        // The same passage on several days, so the first run of each later day counts as a later check (Progress chart).
+        let odePassage = RunContext(firstMeasure: 0, lastMeasure: 3, hand: .both, mode: .rhythm, tempoPercent: 80, helpLevel: "little")
+        let saintsPassage = RunContext(firstMeasure: 0, lastMeasure: 3, hand: .right, mode: .rhythm, tempoPercent: 80, helpLevel: "little")
         var ode = SongProgress(songId: "ode-to-joy")
-        for e in [7, 5, 4, 4, 2, 1] { ode.record(report(.fail, errors: e), now: past) }
-        for _ in 0..<5 { ode.record(report(.pass, errors: 0), now: past) }
+        for (e, d) in zip([7, 5, 4, 4, 2, 1], [20, 20, 13, 13, 9, 9]) { ode.record(report(.fail, errors: e), context: odePassage, now: daysAgo(d)) }
+        for d in [6, 6, 3, 3, 2] { ode.record(report(.pass, errors: 0), context: odePassage, now: daysAgo(d)) }
         ode.completedSteps = ["listen", "p0.rh", "p0.lh", "p0.both.wait"]
         ode.recordFullRun(passed: true, now: past)
         ode.userRating = 2
         p.songs[ode.songId] = ode
         var saints = SongProgress(songId: "when-the-saints")
-        for e in [3, 2, 0, 1, 0, 0] { saints.record(report(e == 0 ? .pass : .fail, errors: e), now: past) }
+        for (e, d) in zip([3, 2, 0, 1, 0, 0], [15, 15, 8, 8, 4, 4]) {
+            saints.record(report(e == 0 ? .pass : .fail, errors: e), context: saintsPassage, now: daysAgo(d))
+        }
+        saints.completedSteps = ["listen", "p0.rh"]
         saints.userRating = 3
         p.songs[saints.songId] = saints
+        // Minutes per day for the Progress calendar: every shade appears.
+        for (d, minutes) in [(20, 25), (15, 12), (13, 31), (9, 8), (8, 18), (6, 42), (4, 3), (3, 22), (2, 15)] {
+            p.recordPracticeTime(seconds: Double(minutes * 60), gradedRun: true, now: daysAgo(d))
+        }
         p.practiceSeconds = 3 * 3600 + 25 * 60
         return p
     }
