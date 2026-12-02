@@ -101,6 +101,9 @@ struct PracticeView: View {
         .onChange(of: app.progress.settings.handGuide) { _, _ in model.handGuideChanged() }
         .onChange(of: app.progress.settings.musicSize) { _, _ in model.reloadNotation() }
         .onChange(of: dynamicTypeSize) { _, _ in model.reloadNotation() }
+        // Once per change, here at the root: on the pickers it was attached once per layout alternative.
+        .onChange(of: model.hand) { _, _ in model.passageChanged() }
+        .onChange(of: model.mode) { _, _ in model.passageChanged() }
         // The full result, only on request from the panel.
         .sheet(isPresented: $showResultDetails) { SummaryView(model: model, showsSteps: showsSteps, close: { dismiss() }) }
         .onChange(of: model.showSummary) { _, shown in if !shown { showResultDetails = false } }
@@ -277,7 +280,6 @@ struct PracticeView: View {
             LargeChoice<HandSelection>.Option(.right, "Right"),
         ])
         .disabled(model.isBusy)
-        .onChange(of: model.hand) { _, _ in model.passageChanged() }
     }
 
     private var modePicker: some View {
@@ -285,7 +287,6 @@ struct PracticeView: View {
             LargeChoice<PracticeMode>.Option(.wait, "Wait for me"), LargeChoice<PracticeMode>.Option(.rhythm, "In time"),
         ])
         .disabled(model.isBusy)
-        .onChange(of: model.mode) { _, _ in model.passageChanged() }
     }
 
     private var tempoStepper: some View {
