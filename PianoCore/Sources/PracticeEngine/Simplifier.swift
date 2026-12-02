@@ -20,6 +20,9 @@ public enum Simplifier {
         public var droppedSameHand: Int
         /// Notation keys ("measure:midi:onset") of every left-out note, without any key a kept note also uses.
         public var droppedMatchKeys: [String]
+        /// Left-out notes drawn in one chord shape with a kept note (same measure, onset, staff and voice). The music
+        /// may draw these black, because a kept note in the same shape is never greyed. They are still not graded.
+        public var droppedSharingChord: Int = 0
 
         /// "left hand and inner chord notes", naming only what is actually left out.
         public func droppedDescription(melodyHand: Hand, bassKept: Bool) -> String {
@@ -63,38 +66,51 @@ public enum Simplifier {
     }
 
     /// Step 1: the melody alone.
-    public static func melodyOnly(_ score: Score, melodyHand: Hand) -> Part {
-        part(score, melodyHand: melodyHand, roots: Set(melodyLine(score, hand: melodyHand).map(\.id)))
-    }
+    public static func melodyOnly(_ score: Score, melodyHand: Hand) -> Part { both(score, melodyHand: melodyHand).melody }
 
     /// Step 2: the melody, plus one bass note per measure from the other hand, at its written length.
-    public static func melodyAndBass(_ score: Score, melodyHand: Hand) -> Part {
+    public static func melodyAndBass(_ score: Score, melodyHand: Hand) -> Part { both(score, melodyHand: melodyHand).bass }
+
+    /// Both easier steps, sharing one melody line and one tie analysis.
+    public static func both(_ score: Score, melodyHand: Hand, line: [ScoreNote]? = nil, ties: [String: String]? = nil)
+        -> (melody: Part, bass: Part) {
         let other: Hand = melodyHand == .right ? .left : .right
-        let roots = Set(melodyLine(score, hand: melodyHand).map(\.id)).union(bassNotes(score, hand: other).map(\.id))
-        return part(score, melodyHand: melodyHand, roots: roots)
+        let ties = ties ?? tieRoots(score)
+        let melody = Set((line ?? melodyLine(score, hand: melodyHand)).map(\.id))
+        let withBass = melody.union(bassNotes(score, hand: other).map(\.id))
+        return (part(score, melodyHand: melodyHand, roots: melody, ties: ties),
+                part(score, melodyHand: melodyHand, roots: withBass, ties: ties))
     }
 
     /// For each tie continuation, the struck note its chain starts from. A continuation whose start cannot be found
-    /// maps to itself.
-    static func tieRoots(_ score: Score) -> [String: String] {
+    /// maps to itself. One pass in time order, with notes looked up by pitch, hand and end time.
+    public static func tieRoots(_ score: Score) -> [String: String] {
         let starts = measureStarts(score)
         struct Placed { let note: ScoreNote; let start: Rational; let end: Rational }
+        struct EndKey: Hashable { let midi: Int; let hand: Hand; let end: Rational }
         let placed = score.notes.filter { !$0.isGrace }.map { n -> Placed in
             let s = (starts[n.measureIndex] ?? .zero) + n.onset
             return Placed(note: n, start: s, end: s + n.duration)
         }.sorted { ($0.start, $0.note.id) < ($1.start, $1.note.id) }
+        let byEnd = Dictionary(grouping: placed, by: { EndKey(midi: $0.note.midi, hand: $0.note.hand, end: $0.end) })
         var root: [String: String] = [:]
         for p in placed where !p.note.isAttack {
             // The note it is tied from: same pitch, same hand, ending exactly here. Same voice first.
-            let from = placed.filter { $0.note.midi == p.note.midi && $0.note.hand == p.note.hand && $0.end == p.start && $0.note.id != p.note.id }
+            let from = (byEnd[EndKey(midi: p.note.midi, hand: p.note.hand, end: p.start)] ?? []).filter { $0.note.id != p.note.id }
                 .min { ($0.note.voice == p.note.voice ? 0 : 1, $0.note.id) < ($1.note.voice == p.note.voice ? 0 : 1, $1.note.id) }
             if let from { root[p.note.id] = root[from.note.id] ?? from.note.id } else { root[p.note.id] = p.note.id }
         }
         return root
     }
 
+    /// Where a note is drawn as part of one chord shape: same measure, onset, staff and voice.
+    struct ChordSlot: Hashable { let measure: Int; let onset: Rational; let staff: Int; let voice: Int }
+
     static func part(_ score: Score, melodyHand: Hand, roots: Set<String>) -> Part {
-        let ties = tieRoots(score)
+        part(score, melodyHand: melodyHand, roots: roots, ties: tieRoots(score))
+    }
+
+    static func part(_ score: Score, melodyHand: Hand, roots: Set<String>, ties: [String: String]) -> Part {
         var kept: Set<String> = [], keptKeys: Set<String> = [], droppedKeys: [String] = []
         var keptAttacks = 0, otherHand = 0, sameHand = 0
         for n in score.notes {
@@ -112,8 +128,16 @@ public enum Simplifier {
         }
         var seen: Set<String> = []
         let grey = droppedKeys.filter { !keptKeys.contains($0) && seen.insert($0).inserted }
+        // Left-out notes drawn in one chord shape with a kept note. The music page cannot always colour single noteheads
+        // of such a chord, and then leaves the whole shape black so a kept note is never grey.
+        let keptSlots = Set(score.notes.filter { kept.contains($0.id) && !$0.isGrace }
+            .map { ChordSlot(measure: $0.measureIndex, onset: $0.onset, staff: $0.staff, voice: $0.voice) })
+        let shared = score.notes.filter { n in
+            !kept.contains(n.id) && n.isAttack
+                && keptSlots.contains(ChordSlot(measure: n.measureIndex, onset: n.onset, staff: n.staff, voice: n.voice))
+        }.count
         return Part(keptNoteIds: kept, keptAttackCount: keptAttacks, droppedOtherHand: otherHand, droppedSameHand: sameHand,
-                    droppedMatchKeys: grey)
+                    droppedMatchKeys: grey, droppedSharingChord: shared)
     }
 
     struct OnsetKey: Hashable, Comparable {
@@ -150,6 +174,10 @@ public enum MelodyCheck {
     }
 
     public static func run(_ score: Score, intent: MusicalIntent) -> Report {
+        run(score, intent: intent, line: nil, ties: nil)
+    }
+
+    public static func run(_ score: Score, intent: MusicalIntent, line knownLine: [ScoreNote]?, ties knownTies: [String: String]?) -> Report {
         var problems: [String] = []
         guard let melody = intent.melody else {
             return Report(problems: ["The song has no melody-hand data."], lineNotes: 0, uncoveredOnsets: 0, innerVoiceNotes: 0, leaps: 0, silentMeasures: 0)
@@ -159,7 +187,7 @@ public enum MelodyCheck {
             return Report(problems: [why], lineNotes: 0, uncoveredOnsets: 0, innerVoiceNotes: 0, leaps: 0, silentMeasures: 0)
         }
         let hand = Hand.right, other = Hand.left
-        let line = Simplifier.melodyLine(score, hand: hand)
+        let line = knownLine ?? Simplifier.melodyLine(score, hand: hand)
         let mine = score.notes.filter { $0.hand == hand && $0.isAttack }
 
         // (b) Every onset of the melody hand has its line note.
@@ -171,7 +199,7 @@ public enum MelodyCheck {
 
         // (c) Not dominated by inner voices: compare with the notes still sounding in the same hand.
         let starts = Simplifier.measureStarts(score)
-        let ends = Simplifier.tieRoots(score)
+        let ends = knownTies ?? Simplifier.tieRoots(score)
         var chainEnd: [String: Rational] = [:]
         for n in score.notes where !n.isGrace {
             let end = (starts[n.measureIndex] ?? .zero) + n.onset + n.duration
@@ -179,11 +207,18 @@ public enum MelodyCheck {
             chainEnd[root] = max(chainEnd[root] ?? end, end)
         }
         func start(_ n: ScoreNote) -> Rational { (starts[n.measureIndex] ?? .zero) + n.onset }
+        // Sweep in time order: the notes of the hand still sounding at each line note (started earlier, not yet ended).
+        let byStart = mine.map { (start: start($0), end: chainEnd[$0.id] ?? start($0), note: $0) }.sorted { $0.start < $1.start }
+        let startsAt = Dictionary(grouping: byStart, by: { $0.start })
+        var sounding: [(start: Rational, end: Rational, note: ScoreNote)] = []
+        var next = 0
         var inner = 0
-        for n in line {
+        for n in line.sorted(by: { start($0) < start($1) }) {
             let t = start(n)
-            let heldAbove = mine.contains { h in h.midi > n.midi && start(h) < t && (chainEnd[h.id] ?? start(h)) > t }
-            let voiceOneBelow = n.voice != 1 && mine.contains { h in h.voice == 1 && h.midi < n.midi && start(h) == t }
+            while next < byStart.count && byStart[next].start < t { sounding.append(byStart[next]); next += 1 }
+            sounding.removeAll { $0.end <= t }
+            let heldAbove = sounding.contains { $0.note.midi > n.midi }
+            let voiceOneBelow = n.voice != 1 && (startsAt[t] ?? []).contains { $0.note.voice == 1 && $0.note.midi < n.midi }
             if heldAbove || voiceOneBelow { inner += 1 }
         }
         if !line.isEmpty && Double(inner) > innerVoiceLimit * Double(line.count) {

@@ -67,6 +67,38 @@ final class EasierWaysTests: XCTestCase {
         XCTAssertEqual(Set(part.droppedMatchKeys).count, part.droppedMatchKeys.count)
     }
 
+    func testLeftOutNotesSharingAChordWithKeptNotesAreCounted() throws {
+        // C4 and E4 sit in one chord shape with the kept G4; the left hand is a chord shape of its own.
+        let score = try tiny("[C4 E4 G4]:h G4", "C3:h G2")
+        let melody = Simplifier.melodyOnly(score, melodyHand: .right)
+        XCTAssertEqual(melody.droppedSharingChord, 2)
+        // With the bass kept, G2 (beat 3) is alone; C3 is kept. Still the two right-hand notes.
+        XCTAssertEqual(Simplifier.melodyAndBass(score, melodyHand: .right).droppedSharingChord, 2)
+        let lh = try tiny("C5:w", "[C3 G3]:w")
+        XCTAssertEqual(Simplifier.melodyAndBass(lh, melodyHand: .right).droppedSharingChord, 1, "G3 drawn with the kept C3")
+        XCTAssertEqual(Simplifier.melodyOnly(lh, melodyHand: .right).droppedSharingChord, 0)
+    }
+
+    func testRealSongsSayWhichLeftOutNotesMayStayBlack() {
+        for id in EasierVersions.candidateIds {
+            guard let v = EasierVersions.make(for: Self.song(id)) else { continue }
+            for s in v.steps {
+                XCTAssertLessThanOrEqual(s.part.droppedSharingChord, s.part.droppedCount, id)
+                XCTAssertEqual(s.blackText == nil, s.part.droppedSharingChord == 0, id)
+                print("EASY \(id) \(s.id): left out \(s.part.droppedCount), sharing a chord \(s.part.droppedSharingChord), level \(s.estimatedLevel)")
+            }
+        }
+    }
+
+    func testEasierVersionsAreQuickToWorkOut() {
+        let songs = EasierVersions.candidateIds.map { Self.song($0) }
+        let begin = Date()
+        for song in songs { _ = EasierVersions.make(for: song) }
+        let seconds = Date().timeIntervalSince(begin)
+        print("EASY all eight candidates worked out in \(Int(seconds * 1000)) ms (debug build)")
+        XCTAssertLessThan(seconds, 5, "a generous bound for a debug build on a shared machine")
+    }
+
     // MARK: Grading: grey notes are neither mistakes nor credit
 
     func easyTimeline() throws -> (Score, PassageTimeline) {

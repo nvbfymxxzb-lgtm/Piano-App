@@ -25,6 +25,13 @@ public struct EasierStep: Hashable, Identifiable, Sendable {
     public var leftOutText: String
     /// "About level 2, the app's estimate".
     public var estimateText: String { "About level \(estimatedLevel), the app's estimate" }
+    /// Said when some left-out notes share a chord shape with kept notes, so the music may draw them black. Nil otherwise.
+    public var blackText: String? {
+        let n = part.droppedSharingChord
+        guard n > 0 else { return nil }
+        return n == 1 ? "1 left-out note shares a chord with kept notes and may stay black; it is not graded."
+                      : "\(n) left-out notes share a chord with kept notes and may stay black; they are not graded."
+    }
     /// The honest limit of step 2. Nil for step 1.
     public var note: String? {
         kind == .melodyBass ? "One bass note per bar; the real left hand moves more." : nil
@@ -48,25 +55,31 @@ public struct EasierVersions: Sendable {
     public func step(_ id: String) -> EasierStep? { steps.first { $0.id == id } }
 
     /// Why a song cannot have easier versions; empty when it can.
-    public static func problems(for song: SongEntry) -> [String] {
-        guard candidateIds.contains(song.id) else { return ["Not one of the songs chosen for easier versions."] }
-        let check = MelodyCheck.run(song.score, intent: song.intent)
-        if !check.passed { return check.problems }
+    public static func problems(for song: SongEntry) -> [String] { analyse(song).problems }
+
+    /// The melody check and both easier parts, worked out once.
+    static func analyse(_ song: SongEntry) -> (problems: [String], check: MelodyCheck.Report?, parts: (melody: Simplifier.Part, bass: Simplifier.Part)?) {
+        guard candidateIds.contains(song.id) else { return (["Not one of the songs chosen for easier versions."], nil, nil) }
+        let ties = Simplifier.tieRoots(song.score)
+        let line = song.intent.melody == .right ? Simplifier.melodyLine(song.score, hand: .right) : nil
+        let check = MelodyCheck.run(song.score, intent: song.intent, line: line, ties: ties)
+        if !check.passed { return (check.problems, check, nil) }
+        let parts = Simplifier.both(song.score, melodyHand: .right, line: line, ties: ties)
         var out: [String] = []
-        for part in [Simplifier.melodyOnly(song.score, melodyHand: .right), Simplifier.melodyAndBass(song.score, melodyHand: .right)] {
+        for part in [parts.melody, parts.bass] {
             let kept = song.score.notes.filter { part.keptNoteIds.contains($0.id) && $0.isAttack }
             let ungraded = kept.filter { song.score.unscoredMeasures.contains($0.measureIndex) }.count
             if kept.isEmpty || Double(ungraded) > ungradedLimit * Double(kept.count) {
                 out.append("\(ungraded) of \(kept.count) kept notes are in measures the app does not grade.")
             }
         }
-        return out
+        return (out, check, parts)
     }
 
     /// The easier versions of `song`, or nil when it is not eligible (see `problems(for:)`).
     public static func make(for song: SongEntry) -> EasierVersions? {
-        guard problems(for: song).isEmpty else { return nil }
-        let check = MelodyCheck.run(song.score, intent: song.intent)
+        let analysis = analyse(song)
+        guard analysis.problems.isEmpty, let check = analysis.check, let parts = analysis.parts else { return nil }
         let hand = Hand.right
         let last = max(song.score.measures.count - 1, 0)
         func build(_ kind: EasierStep.Kind, _ part: Simplifier.Part) -> EasierStep {
@@ -90,8 +103,7 @@ public struct EasierVersions: Sendable {
                               leftOutText: "Left out: \(n) note\(n == 1 ? "" : "s") (\(what))")
         }
         return EasierVersions(songId: song.id, melodyHand: hand,
-                              steps: [build(.melody, Simplifier.melodyOnly(song.score, melodyHand: hand)),
-                                      build(.melodyBass, Simplifier.melodyAndBass(song.score, melodyHand: hand))],
+                              steps: [build(.melody, parts.melody), build(.melodyBass, parts.bass)],
                               melodyCheck: check)
     }
 }
