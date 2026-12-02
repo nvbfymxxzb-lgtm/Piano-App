@@ -1,6 +1,6 @@
 # Songs
 
-38 songs, levels 1–6. Levels follow the app's difficulty score and are kept within one step of it. The arrangements, fingerings and levels are teacher-unchecked drafts.
+46 songs, levels 1–6. Levels follow the app's difficulty score and are kept within one step of it. The arrangements, fingerings and levels are teacher-unchecked drafts.
 
 Where they are made: starter arrangements in `tools/build_songs.py`, Jewish songs in `tools/songs_jewish.py`, beginner classics in `tools/beginner_classics.py`, originals in `tools/original_rock.py`, converted pieces by `tools/midi_to_musicxml.py` from the files in `tools/sources/mutopia/` (sources in its `SOURCES.md`). Each song's JSON carries its full provenance and rights note.
 
@@ -19,8 +19,10 @@ Where they are made: starter arrangements in `tools/build_songs.py`, Jewish song
 | 2 | Ma'oz Tzur | Traditional | Jewish song |
 | 2 | Of Foreign Lands and Peoples (theme) | Schumann | Beginner classic |
 | 2 | Piston Row | Original (palm-muted rock) | Original |
+| 2 | Tidewater Lantern | Original (power-chord ballad) | Original |
 | 3 | Adon Olam | Traditional (Gerovitsch, 1897) | Jewish song |
 | 3 | Cold Iron Signal | Original (metal) | Original |
+| 3 | Cypress Porch Shuffle | Original (Southern rock shuffle, 12/8) | Original |
 | 3 | Foundation Fire | Original (heavy rock) | Original |
 | 3 | Greensleeves | Traditional | Starter arrangement |
 | 3 | Hatikvah | Traditional melody (1888) | Jewish song |
@@ -29,18 +31,24 @@ Where they are made: starter arrangements in `tools/build_songs.py`, Jewish song
 | 3 | Mars, the Bringer of War (opening) | Holst | Beginner classic |
 | 3 | Minuet in G (first half) | Petzold | Starter arrangement |
 | 3 | Morning Prayer | Tchaikovsky | Converted |
+| 3 | Neon Pinwheel Boogie | Original (rock-and-roll boogie, 12-bar blues) | Original |
 | 3 | Prelude in E minor (opening) | Chopin | Beginner classic |
+| 3 | Rusted Weathervane Blues | Original (slow minor blues) | Original |
 | 3 | Shalom Aleichem | Israel Goldfarb (1918) | Jewish song |
 | 4 | Dust and Diesel | Original (blues-rock, 12/8) | Original |
 | 4 | Gymnopédie No. 1 (opening) | Satie | Starter arrangement |
 | 4 | Hava Nagila | Hasidic niggun (printed by 1922) | Jewish song |
 | 4 | March of the Wooden Soldiers | Tchaikovsky | Converted |
+| 4 | Minuet in G (complete) | Petzold (BWV Anh. 114) | Converted |
 | 4 | Old French Song | Tchaikovsky | Converted |
 | 4 | Prelude in C (opening) | Bach | Starter arrangement |
+| 5 | Arabesque | Burgmüller | Converted |
 | 5 | Für Elise (theme) | Beethoven | Starter arrangement |
 | 5 | Iron Hooves | Original (metal gallop) | Original |
+| 5 | Musette in D | Anna Magdalena Bach Notebook, attributed to J. S. Bach (BWV Anh. 126) | Converted |
 | 5 | Träumerei | Schumann | Converted |
 | 6 | Clair de Lune | Debussy | Converted |
+| 6 | Glückes genug | Schumann | Converted |
 | 6 | Rondo alla Turca (Turkish March) | Mozart | Converted |
 | 6 | The Entertainer | Joplin | Converted |
 | 6 | Uneven Ground | Original (progressive rock, 7/8) | Original |
@@ -48,6 +56,12 @@ Where they are made: starter arrangements in `tools/build_songs.py`, Jewish song
 ## Converted pieces
 
 From the Mutopia Project's public-domain editions. Every note's pitch, start and length is checked against the published MIDI. Barlines, rests, ties, voices and spelling are rebuilt. Phrasing, dynamics, ornaments and pedal marks are not kept, and grace notes are left out. *The Entertainer* has its repeats written out, so its measure numbers differ from the printed edition. Chords wider than a tenth are shown but not graded. Finger numbers are the app's draft, not the edition's.
+
+Added from the owner's verified list (December 2026), each from its Mutopia edition:
+- **Glückes genug**, Schumann, *Kinderszenen* Op. 15 No. 5: Mutopia id 372 (Ying-Chun Liu, from "Leichte Stucke", 1900). The two grace notes are left out.
+- **Arabesque**, Burgmüller, Op. 100 No. 2: Mutopia id 203 (Bas Wassink, from the Collection Litolff). Each section is played once with its second ending; the first endings are left out, so measure numbers from 10 on differ from the edition.
+- **Minuet in G (complete)**, BWV Anh. 114, attributed to Petzold: Mutopia id 75 (Allen Garvin, from the Bach-Gesellschaft edition). Each half is played once. The shorter starter arrangement, *Minuet in G (first half)*, stays in the library.
+- **Musette in D**, BWV Anh. 126, from the Anna Magdalena Bach Notebook, attributed to J. S. Bach: Mutopia id 79 (Allen Garvin, from the Bach-Gesellschaft edition). Each half is played once, then the opening eight measures are written out again as a da capo so the piece ends on D at the fermata of measure 8 (the edition ends its second half on A and prints no da capo sign).
 
 Skipped: Mozart K. 545 (the Mutopia edition is Creative Commons Share-Alike). The full *In the Hall of the Mountain King* score remains unconverted because the Mutopia MIDI changes the written rhythms.
 

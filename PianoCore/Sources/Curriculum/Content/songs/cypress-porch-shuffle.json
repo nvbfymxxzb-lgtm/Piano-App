@@ -1,0 +1,51 @@
+{
+  "id": "cypress-porch-shuffle",
+  "level": 3,
+  "about": "An original piece in the style of Southern rock. A shuffle in twelve-eight: each beat is a long note and a short one. The left hand plays a low root and then two notes of the chord, and the right hand plays a tune with the flat seventh, G natural. It does not copy an existing song.",
+  "skillIds": [
+    "m.compoundMeter",
+    "m.rhythm",
+    "p.handIndependence"
+  ],
+  "reviewState": "draft",
+  "rights": "Original composition written for this app. In the style of a genre only: no existing song, riff or title is copied.",
+  "intent": {
+    "melody": "right",
+    "touch": "mixed",
+    "dynamics": "even"
+  },
+  "provenance": {
+    "melodySource": "Original composition written for this app, in the style of Southern rock. It does not quote or paraphrase any existing song, riff or title.",
+    "referenceEdition": null,
+    "measureMap": null,
+    "arrangementChanges": [
+      "Sixteen bars in A major, in a 12/8 shuffle.",
+      "Chords are A, G, D and E. The move from A down to G is typical of the style.",
+      "Left hand plays a long-short shuffle pattern: the root, then two notes of the chord together (the fifth and octave on E).",
+      "Suggested finger numbers are an unchecked draft. Chords have none."
+    ],
+    "checks": {
+      "pitches": "pending",
+      "rhythm": "pending",
+      "bass": "pending",
+      "accidentals": "pending",
+      "repeats": "pending",
+      "ties": "pending",
+      "phrases": "pending",
+      "physicalSpans": "pending"
+    },
+    "signedOffBy": null,
+    "signedOffOn": null
+  },
+  "source": {
+    "title": "Cypress Porch Shuffle",
+    "composer": "Original",
+    "keyFifths": 3,
+    "minor": false,
+    "time": "12/8",
+    "tempo": 84,
+    "pickup": false,
+    "rh": "E5:q./5 C#5:q/3 A4:e/1 C#5:q./3 E5:q./4 | F#5:q/5 E5:e/4 C#5:q/3 A4:e/1 B4:h./2 | D5:q./4 B4:q/3 G4:e/1 B4:q./3 D5:q./5 | A4:q/3 F#4:e/2 A4:q/1 D5:e/3 F#5:h./4 | E5:q./3 A5:q/5 E5:e/1 C#5:q./3 A4:q./1 | B4:q/2 C#5:e/3 E5:q/5 C#5:e/4 A4:h./2 | G4:q./1 B4:q/3 D5:e/1 G5:q./4 D5:q./2 | F#5:q/5 E5:e/4 D5:q/3 A4:e/1 D5:h./3 | F#5:q./4 A5:q/5 F#5:e/4 D5:q./3 A4:q./1 | B4:q/2 D5:e/3 F#5:q/5 D5:e/3 A4:h./1 | C#5:q./3 E5:q/5 C#5:e/4 A4:q./3 E4:q./1 | G4:q/2 A4:e/3 C#5:q/5 A4:e/3 E4:h./1 | B4:q./5 G#4:q/3 E4:e/1 G#4:q./3 B4:q./5 | A4:q./4 F#4:q/3 D4:e/1 F#4:q./3 A4:q./1 | C#5:q/3 E5:e/5 C#5:q/3 A4:e/1 G4:q./2 E4:q./1 | A4:h./4 [A4 C#5 E5]:h.",
+    "lh": "A2:q/4 [C#3 E3]:e A2:q/4 [C#3 E3]:e A2:q/4 [C#3 E3]:e A2:q/4 [C#3 E3]:e | A2:q/4 [C#3 E3]:e A2:q/4 [C#3 E3]:e A2:q/4 [C#3 E3]:e A2:q/4 [C#3 E3]:e | G2:q/5 [B2 D3]:e G2:q/5 [B2 D3]:e G2:q/5 [B2 D3]:e G2:q/5 [B2 D3]:e | D3:q/1 [F#3 A3]:e D3:q/1 [F#3 A3]:e D3:q/1 [F#3 A3]:e D3:q/1 [F#3 A3]:e | A2:q/4 [C#3 E3]:e A2:q/4 [C#3 E3]:e A2:q/4 [C#3 E3]:e A2:q/4 [C#3 E3]:e | A2:q/4 [C#3 E3]:e A2:q/4 [C#3 E3]:e A2:q/4 [C#3 E3]:e A2:q/4 [C#3 E3]:e | G2:q/5 [B2 D3]:e G2:q/5 [B2 D3]:e G2:q/5 [B2 D3]:e G2:q/5 [B2 D3]:e | D3:q/1 [F#3 A3]:e D3:q/1 [F#3 A3]:e D3:q/1 [F#3 A3]:e D3:q/1 [F#3 A3]:e | D3:q/1 [F#3 A3]:e D3:q/1 [F#3 A3]:e D3:q/1 [F#3 A3]:e D3:q/1 [F#3 A3]:e | D3:q/1 [F#3 A3]:e D3:q/1 [F#3 A3]:e D3:q/1 [F#3 A3]:e D3:q/1 [F#3 A3]:e | A2:q/3 [C#3 E3]:e A2:q/3 [C#3 E3]:e A2:q/3 [C#3 E3]:e A2:q/3 [C#3 E3]:e | A2:q/3 [C#3 E3]:e A2:q/3 [C#3 E3]:e A2:q/3 [C#3 E3]:e A2:q/3 [C#3 E3]:e | E2:q/5 [B2 E3]:e E2:q/5 [B2 E3]:e E2:q/5 [B2 E3]:e E2:q/5 [B2 E3]:e | D3:q/1 [F#3 A3]:e D3:q/1 [F#3 A3]:e D3:q/1 [F#3 A3]:e D3:q/1 [F#3 A3]:e | A2:q/4 [C#3 E3]:e A2:q/4 [C#3 E3]:e A2:q/4 [C#3 E3]:e A2:q/4 [C#3 E3]:e | [A2 E3]:h. [A2 E3]:h."
+  }
+}

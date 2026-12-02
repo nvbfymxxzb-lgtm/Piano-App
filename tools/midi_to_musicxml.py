@@ -7,6 +7,9 @@ every note's pitch and timing is the printed one. What a MIDI file does not carr
 - Voices: overlapping notes in one staff are split into voices, and chords are notes that start and end together.
 - Rests, barlines and ties are rebuilt from the time signature and the note timings.
 - Repeats are written out in full (the MIDI file plays them out), and phrasing, dynamics and articulation are not kept.
+  Some files do not play the repeats: they play each section once, and a repeat's first and second endings one after
+  the other. For those, `skip` leaves the first endings out, so each section is played once. A da capo the file does not
+  play is written out with `da_capo`.
 
 The converter checks itself: it reads its own MusicXML back and compares every note (start, length, pitch) with the
 MIDI notes, and stops with an error if anything differs.
@@ -14,6 +17,7 @@ MIDI notes, and stops with an error if anything differs.
 Two more things the MIDI file does differently from the printed score, handled here:
 - Grace notes are played as very short notes that take their time from the note before them. They are left out, and the
   note before gets its printed length back. (The importer leaves measures with grace notes ungraded, so they are not kept.)
+  A grace note the length rule misses (older LilyPond versions play it at full length) is named per file by `grace_ticks`.
 - Some files carry a tempo change every few beats to imitate expression (a slowing at the end, for example). A file with
   more than a few tempo events gets one tempo: the one that lasts longest.
 
@@ -100,12 +104,26 @@ def track_notes(events):
 GRACE_MAX_TICKS = 40   # a note shorter than this is a grace note
 
 
-def drop_graces(notes, grid):
+def drop_graces(notes, grid, also=()):
     """Removes grace notes from one track's notes and restores the length of the notes they took time from.
 
     notes: [(start tick, end tick, pitch)]. Returns (notes without graces, number of grace notes removed)."""
     notes = sorted(notes)
-    short = [i for i, (s, e, _) in enumerate(notes) if e - s < GRACE_MAX_TICKS]
+
+    # also: start ticks of grace notes the length rule misses, named per file from the LilyPond source's \grace notes.
+    # Older LilyPond versions play a grace note at its full written length, starting a little before the beat, and some
+    # files make a grace note a little longer than GRACE_MAX_TICKS.
+    quarter = grid * UNITS_PER_QUARTER
+    for tick in sorted(set(also)):
+        named = [n for n in notes if n[0] == tick]
+        if not named:
+            raise ValueError(f"no note starts at the grace-note tick {tick}")
+        if len(named) > 1 or any(n[0] != tick and abs(n[0] - tick) <= 2 for n in notes):
+            raise ValueError(f"the grace note at tick {tick} is part of a chord")
+        s, e, _ = named[0]
+        if e - s >= quarter and min(s % grid, grid - s % grid) <= 2:
+            raise ValueError(f"the note at tick {tick} is a quarter or longer and on the grid: not a grace note")
+    short = [i for i, (s, e, _) in enumerate(notes) if e - s < GRACE_MAX_TICKS or s in also]
     if not short:
         return notes, 0
     clusters, current = [], [short[0]]
@@ -118,7 +136,10 @@ def drop_graces(notes, grid):
     clusters.append(current)
     keep = [True] * len(notes)
     fixed = list(notes)
+    named_clusters = [c for c in clusters if any(notes[i][0] in also for i in c)]
     for cluster in clusters:
+        if cluster in named_clusters:
+            continue
         t0 = min(notes[i][0] for i in cluster)
         t1 = max(notes[i][1] for i in cluster)
         snap = ((t1 + grid // 2) // grid) * grid      # the beat the grace notes lead to
@@ -127,6 +148,26 @@ def drop_graces(notes, grid):
         for j, (s, e, p) in enumerate(notes):
             if keep[j] and abs(e - t0) <= 2 and s < t0:
                 fixed[j] = (s, snap, p)
+    # Named grace notes: the beat they lead to is the start of the next note kept in this staff. A grace note that
+    # overlaps that note (played at full length) took no time from the note before it, so no note may end where it
+    # starts; a short one took its time from the note before, which gets its length back up to that beat.
+    for cluster in named_clusters:
+        for i in cluster:
+            keep[i] = False
+    for cluster in named_clusters:
+        t0 = min(notes[i][0] for i in cluster)
+        t1 = max(notes[i][1] for i in cluster)
+        following = [s for j, (s, _, _) in enumerate(notes) if keep[j] and s > t0]
+        if not following:
+            raise ValueError(f"no note follows the grace notes at tick {t0}")
+        snap = min(following)
+        before = [j for j, (s, e, _) in enumerate(notes) if keep[j] and abs(e - t0) <= 2 and s < t0]
+        if t1 > snap + 2:
+            if before:
+                raise ValueError(f"a note ends where the full-length grace note at tick {t0} starts")
+        else:
+            for j in before:
+                fixed[j] = (notes[j][0], snap, notes[j][2])
     return [n for n, k in zip(fixed, keep) if k], sum(1 for k in keep if not k)
 
 
@@ -180,9 +221,16 @@ class Piece:
         self.on, self.off, self.pitch, self.tie_in, self.tie_out = on, off, pitch, tie_in, tie_out
 
 
-def convert(midi_path, title, composer, upper=1, lower=2, pickup=None, tempo=None):
+def convert(midi_path, title, composer, upper=1, lower=2, pickup=None, tempo=None, skip=None, grace_ticks=None,
+            da_capo=None):
     """pickup: length in units of a short first measure (a quarter note is 24), when the piece starts with a pickup.
-    tempo: quarter notes per minute, for a piece whose MIDI file only carries a default tempo."""
+    tempo: quarter notes per minute, for a piece whose MIDI file only carries a default tempo.
+    skip: measures of the MIDI file to leave out, counted from 1 in the file's own order (a pickup counts as a measure).
+    For a file that plays a repeat's first and second endings one after the other: leaving out the first ending plays
+    each section once. A note that crosses into or out of a skipped measure stops the conversion.
+    grace_ticks: {staff (1 upper, 2 lower): [MIDI start ticks]} of grace notes the length rule misses (see drop_graces).
+    da_capo: (first, last) measures, counted as for skip but after it, written out again at the end: a da capo that
+    the MIDI file does not play. A note that crosses into or out of those measures stops the conversion."""
     ppq, tracks = read_midi(midi_path)
     grid = ppq // UNITS_PER_QUARTER
     if ppq % UNITS_PER_QUARTER:
@@ -213,7 +261,7 @@ def convert(midi_path, title, composer, upper=1, lower=2, pickup=None, tempo=Non
     cleaned = {}
     graces = 0
     for staff, index in ((1, upper), (2, lower)):
-        cleaned[staff], count = drop_graces(track_notes(tracks[index]), grid)
+        cleaned[staff], count = drop_graces(track_notes(tracks[index]), grid, set((grace_ticks or {}).get(staff, ())))
         graces += count
     staves = {staff: [(q(s), max(q(e), q(s) + 1), p) for s, e, p in notes] for staff, notes in cleaned.items()}
     convert.graces_dropped = graces
@@ -222,20 +270,85 @@ def convert(midi_path, title, composer, upper=1, lower=2, pickup=None, tempo=Non
     # measure table: (start unit, length, num, den)
     if tempo:
         tempos = [(0, tempo)]
-    measures = []
-    pos = 0
-    ts_index = 0
-    num, den = timesigs[0][1], timesigs[0][2]
-    if pickup:
-        measures.append((0, pickup, num, den))
-        pos = pickup
-    while pos < total:
-        while ts_index + 1 < len(timesigs) and timesigs[ts_index + 1][0] <= pos:
-            ts_index += 1
-            num, den = timesigs[ts_index][1], timesigs[ts_index][2]
-        length = measure_units(num, den)
-        measures.append((pos, length, num, den))
-        pos += length
+
+    def measure_table():
+        table = []
+        pos = 0
+        ts_index = 0
+        num, den = timesigs[0][1], timesigs[0][2]
+        if pickup:
+            table.append((0, pickup, num, den))
+            pos = pickup
+        while pos < total:
+            while ts_index + 1 < len(timesigs) and timesigs[ts_index + 1][0] <= pos:
+                ts_index += 1
+                num, den = timesigs[ts_index][1], timesigs[ts_index][2]
+            length = measure_units(num, den)
+            table.append((pos, length, num, den))
+            pos += length
+        return table
+
+    def at_entry(table, unit):
+        best = None
+        for entry in table:
+            if entry[0] <= unit:
+                best = entry
+        return best
+
+    measures = measure_table()
+    convert.skipped_notes = 0
+    if skip:
+        bad = [n for n in skip if not 1 <= n <= len(measures)]
+        if bad:
+            raise ValueError(f"skip: no measures {bad} (the file has {len(measures)})")
+        cuts = [(measures[n - 1][0], measures[n - 1][0] + measures[n - 1][1]) for n in sorted(set(skip))]
+        for t, what in [(e[0], "time signature") for e in timesigs] + [(e[0], "key") for e in keys] + [(e[0], "tempo") for e in tempos]:
+            if any(a < t < b for a, b in cuts):
+                raise ValueError(f"skip: a {what} change at unit {t} falls inside a skipped measure")
+
+        def shift(unit):
+            return unit - sum(b - a for a, b in cuts if b <= unit)
+
+        for staff, notes in staves.items():
+            kept = []
+            for on, off, p in notes:
+                if any(a <= on and off <= b for a, b in cuts):
+                    convert.skipped_notes += 1
+                elif any(on < b and off > a for a, b in cuts):
+                    raise ValueError(f"a note ({p} at {on}) crosses into or out of a skipped measure")
+                else:
+                    kept.append((shift(on), shift(off), p))
+            staves[staff] = kept
+        timesigs = sorted({(shift(t), n, d) for t, n, d in timesigs})
+        keys = [(shift(t), f, m) for t, f, m in keys]
+        tempos = [(shift(t), bpm) for t, bpm in tempos]
+        total = max(e for notes in staves.values() for _, e, _ in notes)
+        measures = measure_table()
+    convert.da_capo_notes = 0
+    if da_capo:
+        first, last = da_capo
+        if not 1 <= first <= last <= len(measures):
+            raise ValueError(f"da_capo: measures {first}-{last} are not in the file (it has {len(measures)})")
+        a, b = measures[first - 1][0], measures[last - 1][0] + measures[last - 1][1]
+        if any(m[2:] != measures[0][2:] for m in measures[first - 1:last]) or measures[-1][2:] != measures[first - 1][2:]:
+            raise ValueError("da_capo: the time signature changes, which this option does not handle")
+        end = measures[-1][0] + measures[-1][1]
+        for staff, notes in staves.items():
+            copies = []
+            for on, off, p in notes:
+                if a <= on and off <= b:
+                    copies.append((end + on - a, end + off - a, p))
+                elif on < b and off > a:
+                    raise ValueError(f"da_capo: a note ({p} at {on}) crosses into or out of the repeated measures")
+            staves[staff] = notes + copies
+            convert.da_capo_notes += len(copies)
+        key_then = at_entry(keys, a)
+        if key_then is not None:
+            keys = sorted(keys + [(end, key_then[1], key_then[2])])
+        total = max(e for notes in staves.values() for _, e, _ in notes)
+        measures = measure_table()
+        if measures[-1][0] + measures[-1][1] != end + b - a:
+            raise ValueError("da_capo: the repeated measures do not end on a barline")
 
     def at(table, unit, default):
         best = default

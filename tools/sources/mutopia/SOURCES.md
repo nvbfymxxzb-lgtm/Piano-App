@@ -2,10 +2,13 @@
 
 These MIDI files come from the Mutopia Project (https://www.mutopiaproject.org), which publishes typeset public-domain
 sheet music. Each MIDI file is rendered from the engraved score, so its notes and timing are the printed ones.
-They were fetched on November 30, 2026. The same day, the files in this folder were compared with the live Mutopia
-downloads and matched byte for byte. Each LilyPond header says `Public Domain` (for the Turkish March, the header is
-inside the source zip, and the listing page `piece-info.cgi?id=108` says Public Domain). `tools/midi_to_musicxml.py`
-turns them into the MusicXML the app plays; `tools/build_songs.py` runs it and then adds an unchecked draft fingering.
+The first seven were fetched on November 30, 2026, and the same day compared with the live Mutopia downloads: they
+matched byte for byte. The last four (Mutopia ids 372, 203, 75 and 79) are the files linked from each piece's
+`piece-info.cgi?id=<id>` page, downloaded unchanged on December 2, 2026. Each LilyPond header says `Public Domain` (for
+the last four, in the field named in brackets in the table; their listing pages' Copyright line says Public Domain too).
+For the Turkish March, the header is inside the source zip, and the listing page `piece-info.cgi?id=108` says Public
+Domain. `tools/midi_to_musicxml.py` turns them into the MusicXML the app plays; `tools/build_songs.py` runs it and then
+adds an unchecked draft fingering.
 
 | File | Piece | Edition it reproduces | Mutopia typesetter | License field in the source |
 |---|---|---|---|---|
@@ -16,6 +19,10 @@ turns them into the MusicXML the app plays; `tools/build_songs.py` runs it and t
 | `march-of-the-wooden-soldiers.mid` | Tchaikovsky, March of the Wooden Soldiers, Album for the Young Op. 39 No. 5 | Schirmer (1904) | Anonymous | Public Domain |
 | `old-french-song.mid` | Tchaikovsky, Old French Song, Op. 39 No. 16 | Schirmer (1904) | David McNamara | Public Domain |
 | `morning-prayer.mid` | Tchaikovsky, Morning Prayer, Op. 39 No. 1 | Schirmer (1904) | Rem Zolotykh | Public Domain |
+| `gluckes-genug.mid` | Schumann, Glückes genug, Kinderszenen Op. 15 No. 5 (Mutopia id 372) | "Leichte Stucke, 1900" | Ying-Chun Liu | Public Domain (`copyright`) |
+| `arabesque.mid` | Burgmüller, l'Arabesque, 25 Etudes faciles Op. 100 No. 2 (Mutopia id 203) | "Collection Litolff, 19th Century" | Bas Wassink | Public Domain (`copyright`) |
+| `minuet-in-g.mid` | Menuet in G, BWV Anh. 114, "attributed to Christian Petzold" (Mutopia id 75; listed under J. S. Bach) | Bach-Gesellschaft | Allen Garvin | Public Domain (`license`) |
+| `musette-in-d.mid` | Musette, BWV Anh. 126 (Mutopia id 79; listed under J. S. Bach) | Bach-Gesellschaft | Allen Garvin | Public Domain (`copyright`) |
 
 Source pages (on https://www.mutopiaproject.org/ftp/):
 - `JoplinS/entertainer/`
@@ -23,6 +30,10 @@ Source pages (on https://www.mutopiaproject.org/ftp/):
 - `MozartWA/KV331/KV331_3_RondoAllaTurca/` (the listing page, `piece-info.cgi?id=108`, says Public Domain; the source files are zipped, so the licence line was read from the listing)
 - `SchumannR/O15/SchumannOp15No07/`
 - `TchaikovskyPI/O39/05MarchOfTheWoodenSoldiers/`, `.../16OldFrenchSong/`, `.../01MorningPrayer/`
+- `SchumannR/O15/SchumannOp15No05/` (file `SchumannOp15No05.mid`)
+- `BurgmullerJFF/O100/25EF-02/` (file `25EF-02.mid`)
+- `BachJS/BWVAnh114/anna-magdalena-04/` (file `anna-magdalena-04.mid`)
+- `BachJS/BWVAnh126/anna-magdalena-22/` (file `anna-magdalena-22.mid`)
 
 ## What the conversion keeps and does not keep
 
@@ -32,6 +43,13 @@ Not kept: repeat signs (the pieces are played out in full), phrasing, dynamics, 
 Grace notes are left out (the Turkish March has 172 of them); the note before a grace note gets its printed length back.
 A file with more than a few tempo events (Träumerei imitates a free tempo) gets the one tempo that lasts longest. The Turkish
 March's file has only a default tempo, so it is set to 100. Pickups (Träumerei, Old French Song) are given to the converter.
+The MIDI files of l'Arabesque, the Minuet in G and the Musette do not play the repeats: each section is played once. The
+Arabesque file also plays both endings of each repeat one after the other, so the first endings (its measures 10 and 27)
+are left out (`skip` in `build_songs.py`). Glückes genug's file (LilyPond 2.6) plays its two grace notes at full length
+and the Minuet's one grace note is a little long, so those are named in `build_songs.py` (`grace_ticks`) and left out too.
+The Musette's second half ends on A, and its measure 8 ends on D with a fermata in both hands, the usual shape of a da capo
+ending, though the edition prints no da capo sign. The app writes measures 1–8 out again after the second half
+(`da_capo` in `build_songs.py`), so the piece has 28 measures and ends on D.
 A musician or a printed edition should still check the result: see each song's provenance record.
 
 ## Not converted

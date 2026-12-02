@@ -382,6 +382,79 @@ CONVERTED = [
                   "The grace notes (the small ornamental notes before many main notes) are left out. The app does not grade measures with grace notes, and the main notes keep their printed lengths.",
                   "The MIDI file carries only a default tempo, so the tempo is set to 100 beats a minute, a moderate Allegretto for learning.",
                   "Accidentals are spelled by the key signature. Phrasing, dynamics, articulation and pedal marks are not included."]),
+    # Added 2 December 2026, from the owner's verified list (docs/NOTES-2026-12-02.md). Mutopia ids 372, 203, 75 and 79.
+    dict(id="gluckes-genug", midi="gluckes-genug.mid", title="Glückes genug", composer="Robert Schumann", level=6, pickup=12,
+         # The two grace notes (a low A before measures 5 and 13 in the left hand) are played at full length by this file.
+         grace_ticks={2: [3214, 9358]},
+         about="\"Happy Enough\", from Schumann's Scenes from Childhood (Kinderszenen, Op. 15 No. 5): a cheerful piece in D major "
+               "in two-four time. The right hand plays the tune and a soft sixteenth-note accompaniment at the same time, and the "
+               "left hand answers the tune in the bass. It starts with a one-eighth pickup.",
+         skills=["p.handIndependence", "p.legato", "p.dynamics"],
+         intent=dict(melody="right", touch="legato", dynamics="shaped"),
+         rights="Composition by Robert Schumann (1838, he died in 1856), public domain. Notes taken from the Mutopia Project's "
+                "typeset edition (Ying-Chun Liu, public domain), from the edition \"Leichte Stucke\" (1900).",
+         source="Schumann, Glückes genug, Kinderszenen Op. 15 No. 5, from \"Leichte Stucke\" (1900), as typeset by the Mutopia Project (Ying-Chun Liu, public domain, Mutopia id 372).",
+         edition="Mutopia Project typeset edition (Ying-Chun Liu) of \"Leichte Stucke\" (1900), Mutopia id 372",
+         measure_map="The first measure is the one-eighth pickup (numbered 0); the rest follow the printed edition's order, with no repeats.",
+         changes=["Notes, timing, key, time signature and tempo are read from the Mutopia edition's MIDI file; the converter checks every note against it.",
+                  "The two grace notes (a low A in the left hand before measures 5 and 13) are left out.",
+                  "Accidentals are spelled by the key signature, so a few may be spelled differently from the printed edition.",
+                  "Phrasing, dynamics, the ritardandos and pedal marks are not included."]),
+    dict(id="burgmuller-arabesque", midi="arabesque.mid", title="Arabesque", composer="Friedrich Burgmüller", level=5, skip=[10, 27],
+         about="\"L'Arabesque\", the second of Burgmüller's 25 Easy Studies (Op. 100 No. 2): a quick study in A minor in two-four "
+               "time. Short runs of sixteenth notes come first in the right hand over light chords, then in the left hand under "
+               "long notes. Learn each run slowly, a hand at a time, and keep the chords short.",
+         skills=["p.handIndependence", "m.minorKeys", "m.rhythm"],
+         intent=dict(melody="right", touch="mixed", dynamics="shaped"),
+         rights="Composition by Friedrich Burgmüller (he died in 1874), public domain. Notes taken from the Mutopia Project's "
+                "typeset edition (Bas Wassink, public domain), from the Collection Litolff (19th century).",
+         source="Burgmüller, L'Arabesque, 25 Etudes faciles Op. 100 No. 2, Collection Litolff (19th century), as typeset by the Mutopia Project (Bas Wassink, public domain, Mutopia id 203).",
+         edition="Mutopia Project typeset edition (Bas Wassink) of the Collection Litolff (19th century), Mutopia id 203",
+         measure_map="Each section is played once, with its second ending. The first endings (measures 10 and 27 in the Mutopia "
+                     "edition) are left out, so its measures 11–26 are numbered 10–25 here, and its measures 28–33 are 26–31.",
+         changes=["Notes, timing, key, time signature and tempo are read from the Mutopia edition's MIDI file; the converter checks every note against it.",
+                  "The MIDI file does not play the repeats: it plays each section once and then both endings one after the other. "
+                  "The app leaves the first endings out, so each section is played once and goes straight on through its second ending.",
+                  "Accidentals are spelled by the key signature. Phrasing, dynamics, staccato dots, accents and the fermatas are not included."]),
+    dict(id="minuet-in-g-complete", midi="minuet-in-g.mid", title="Minuet in G (complete)", composer="Christian Petzold", level=4,
+         # The one grace note (B before measure 8) is a little longer than the converter's length rule in this file.
+         grace_ticks={1: [8020]},
+         about="The whole Minuet in G from the Anna Magdalena Bach Notebook (BWV Anh. 114), both halves, as printed in the "
+               "Bach-Gesellschaft edition. Two independent lines: the left hand has its own tune rather than chords. The second "
+               "half moves to D major and back. If you know the first-half starter version, this is the full piece.",
+         skills=["p.handIndependence", "p.scales", "m.majorKeys"],
+         intent=dict(melody="right", touch="mixed"),
+         rights="Composition attributed to Christian Petzold (he died in 1733), public domain. Notes taken from the Mutopia Project's "
+                "typeset edition (Allen Garvin, public domain), from the Bach-Gesellschaft edition.",
+         source="Minuet in G, BWV Anh. 114, from the Anna Magdalena Bach Notebook (1725), attributed to Christian Petzold, from the "
+                "Bach-Gesellschaft edition, as typeset by the Mutopia Project (Allen Garvin, public domain, Mutopia id 75). Mutopia "
+                "lists it under J. S. Bach.",
+         edition="Mutopia Project typeset edition (Allen Garvin) of the Bach-Gesellschaft edition, Mutopia id 75",
+         measure_map="Each half is played once: the MIDI file does not play the repeats, so the 32 measures follow the printed edition's numbers.",
+         changes=["Notes, timing, key, time signature and tempo are read from the Mutopia edition's MIDI file; the converter checks every note against it.",
+                  "The repeats are not played: each half is played once.",
+                  "The grace note before measure 8 and the ornament signs are left out.",
+                  "Accidentals are spelled by the key signature. Phrasing and articulation are not included."]),
+    dict(id="musette-in-d", midi="musette-in-d.mid", title="Musette in D",
+         composer="Anna Magdalena Bach Notebook, attributed to J. S. Bach", level=5, da_capo=(1, 8),
+         about="A musette from the Anna Magdalena Bach Notebook (BWV Anh. 126): a lively dance in D major in two-four time. A "
+               "musette imitates a bagpipe, so the left hand keeps leaping between a low note and the same note an octave "
+               "higher for much of the piece, while the right hand plays a bright tune. Keep the octave leaps light and even.",
+         skills=["p.handIndependence", "m.majorKeys", "m.rhythm"],
+         intent=dict(melody="right", touch="mixed"),
+         rights="Composition from the Anna Magdalena Bach Notebook (18th century), public domain. Notes taken from the Mutopia "
+                "Project's typeset edition (Allen Garvin, public domain), from the Bach-Gesellschaft edition.",
+         source="Musette in D, BWV Anh. 126, from the Anna Magdalena Bach Notebook, from the Bach-Gesellschaft edition, as typeset by "
+                "the Mutopia Project (Allen Garvin, public domain, Mutopia id 79). Mutopia lists it under J. S. Bach.",
+         edition="Mutopia Project typeset edition (Allen Garvin) of the Bach-Gesellschaft edition, Mutopia id 79",
+         measure_map="Measures 1-20 follow the printed edition's numbers, each half played once. Measures 21-28 repeat the opening "
+                     "(measures 1-8) as a written-out da capo, and the piece ends there, where measure 8 has its fermata.",
+         changes=["Notes, timing, key, time signature and tempo are read from the Mutopia edition's MIDI file; the converter checks every note against it.",
+                  "The repeats are not played: each half is played once.",
+                  "The edition's second half ends on an A. Its measure 8 ends on D with a fermata in both hands, the usual shape of a "
+                  "da capo ending, so the app plays the opening eight measures again after the second half and ends on D. The edition "
+                  "prints no da capo sign: a musician should confirm this.",
+                  "Accidentals are spelled by the key signature. Phrasing, articulation and the fermata are not included."]),
 ]
 os.makedirs(SCORES_OUT, exist_ok=True)
 for f in os.listdir(SCORES_OUT):
@@ -391,7 +464,8 @@ for spec in CONVERTED:
     xml_path = os.path.join(SCORES_OUT, spec["id"] + ".musicxml")
     text, staves, measures = midi_to_musicxml.convert(
         os.path.join(os.path.dirname(__file__), "sources", "mutopia", spec["midi"]), spec["title"], spec["composer"],
-        pickup=spec.get("pickup"), tempo=spec.get("tempo"))
+        pickup=spec.get("pickup"), tempo=spec.get("tempo"), skip=spec.get("skip"), grace_ticks=spec.get("grace_ticks"),
+        da_capo=spec.get("da_capo"))
     text = draft_fingerings.annotate_musicxml(text)
     midi_to_musicxml.check(text, staves)
     with open(xml_path, "w", encoding="utf-8") as f: f.write(text)
