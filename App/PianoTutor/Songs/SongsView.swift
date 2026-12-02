@@ -53,6 +53,7 @@ struct SongsView: View {
             let byLevel = Dictionary(grouping: shown, by: \.level)
             List {
                 // While searching, the results come first.
+                if query.isEmpty { weekSection }
                 if query.isEmpty, let today = TodayChoice.make(songs: app.songs, progress: app.progress, lesson: { app.pack.lesson($0) }) {
                     todaySection(today)
                 }
@@ -186,6 +187,35 @@ struct SongsView: View {
                 Text("\(pendingDelete?.title ?? "This song") and its practice record on this iPad will be removed. The original file you imported is left where it is.")
             }
         }
+    }
+
+    // MARK: This week
+
+    /// Seven days, oldest first: a filled circle for a day with practice, an outline for a day without. Shape as well as
+    /// colour, and VoiceOver reads the count. Same rule as the Progress calendar.
+    @ViewBuilder private var weekSection: some View {
+        let calendar = Calendar.autoupdatingCurrent
+        let week = ProgressCharts.thisWeek(app.progress, calendar: calendar, now: Date())
+        let count = week.filter { $0.practised }.count
+        Section {
+            HStack(spacing: 8) {
+                ForEach(Array(week.enumerated()), id: \.offset) { _, entry in
+                    let index = max(0, min(6, calendar.component(.weekday, from: entry.day) - 1))
+                    VStack(spacing: 6) {
+                        Text(calendar.veryShortWeekdaySymbols[index])
+                            .font(.caption2).foregroundStyle(.secondary)
+                        Circle()
+                            .fill(entry.practised ? Color.accentColor : Color.clear)
+                            .overlay(Circle().stroke(entry.practised ? Color.accentColor : Color.secondary.opacity(0.5), lineWidth: 1.5))
+                            .frame(width: 22, height: 22)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+            }
+            .padding(.vertical, 4)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(count == 1 ? "Practised on 1 of the last 7 days" : "Practised on \(count) of the last 7 days")
+        } header: { Text("This week") }
     }
 
     // MARK: Today card

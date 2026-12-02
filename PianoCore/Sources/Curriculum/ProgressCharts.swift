@@ -99,6 +99,12 @@ public enum ProgressCharts {
         }
     }
 
+    /// The last seven days, oldest first, each with whether practice was recorded on it (the Songs week row).
+    /// Uses the same rule as the Progress calendar, so the two screens always agree.
+    public static func thisWeek(_ progress: AppProgress, calendar: Calendar, now: Date) -> [(day: Date, practised: Bool)] {
+        practiceCalendar(progress, calendar: calendar, now: now, dayCount: 7).days.map { ($0.start, $0.practised) }
+    }
+
     /// Practice days for the last `dayCount` days, ending on the day that contains `now`.
     public static func practiceCalendar(_ progress: AppProgress, calendar: Calendar, now: Date,
                                         dayCount: Int = ProgressCharts.calendarDays) -> PracticeCalendar {

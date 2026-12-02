@@ -38,6 +38,25 @@ final class ProgressChartsTests: XCTestCase {
         return c.days.first { $0.start == start }
     }
 
+    // MARK: This week (Songs row)
+
+    func testThisWeekShowsSevenDaysEndingToday() {
+        let cal = calendar("Europe/London")
+        var progress = AppProgress()
+        progress.songs["a"] = song("a", runs: ["2026-11-27T10:00:00Z", "2026-12-01T10:00:00Z"])
+        let week = ProgressCharts.thisWeek(progress, calendar: cal, now: at("2026-12-01T12:00:00Z"))
+        XCTAssertEqual(week.count, 7)
+        XCTAssertEqual(week.last?.day, cal.startOfDay(for: at("2026-12-01T12:00:00Z")))
+        XCTAssertEqual(week.first?.day, cal.startOfDay(for: at("2026-11-25T12:00:00Z")))
+        XCTAssertEqual(week.map { $0.practised }, [false, false, true, false, false, false, true])
+    }
+
+    func testThisWeekIsEmptyForNewProgress() {
+        let week = ProgressCharts.thisWeek(AppProgress(), calendar: calendar("UTC"), now: at("2026-12-01T12:00:00Z"))
+        XCTAssertEqual(week.count, 7)
+        XCTAssertFalse(week.contains { $0.practised })
+    }
+
     // MARK: Practice calendar
 
     func testEmptyProgressShowsAnEmptyCalendar() {
