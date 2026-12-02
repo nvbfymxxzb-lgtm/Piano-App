@@ -610,10 +610,11 @@ struct ResultPanel: View {
     }
 
     /// A second, plain "Try again" beside a different suggestion. Not for a mix: it steps on to its next phrase
-    /// by itself, so "Try again" there would not mean the same phrase.
+    /// by itself, so "Try again" there would not mean the same phrase. Not after a disconnect, where "OK" already
+    /// clears the run for another go.
     private var offersTryAgain: Bool {
         guard model.step?.kind != .mix, let action = model.suggestion?.action else { return false }
-        return action != .repeatSame
+        return action != .repeatSame && action != .checkConnection
     }
 
     var body: some View {
