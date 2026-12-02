@@ -88,6 +88,11 @@ struct PracticeView: View {
                                 close: { dismiss() }, showDetails: { showResultDetails = true })
                 }
             }
+            // A step or the song was just finished (after a run, or Listen as the last step): a tick and one line,
+            // for under a second (UX plan 3.3). Never during a run: Start and Listen clear it first.
+            .overlay(alignment: .top) {
+                if let line = model.wellDone { WellDoneFlash(text: line).offset(y: -26) }
+            }
             ControlsBar(model: model, app: app)
                 .equatable()
         }
@@ -476,10 +481,6 @@ struct ResultPanel: View {
         .scrollBounceBehavior(.basedOnSize)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(.secondarySystemBackground))
-        // A step or the song was just finished: a tick and one line, for under a second (UX plan 3.3).
-        .overlay(alignment: .top) {
-            if let line = model.wellDone { WellDoneFlash(text: line).offset(y: -26) }
-        }
         .onAppear {
             // VoiceOver: say the result once the panel is on screen (a sheet used to move the focus to it).
             var text = message.isEmpty ? "Result: \(headline)." : "Result: \(headline). \(message)"

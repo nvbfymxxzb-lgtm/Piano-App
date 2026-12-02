@@ -529,6 +529,7 @@ final class PracticeViewModel: ObservableObject {
     /// Closes the result panel. Only publishes when it was open, so Start does not cause an extra update.
     private func hideResult() {
         if showSummary { showSummary = false }
+        if wellDone != nil { wellDone = nil }
     }
 
     // MARK: Stop
@@ -589,10 +590,21 @@ final class PracticeViewModel: ObservableObject {
     private func demoFinished() {
         stop()
         if let step, step.kind == .listen, onExerciseFinished == nil {
+            let doneBefore = app.songProgress(song.id).completedSteps
             app.markStepDone(song: song, step: step)
             refreshDoneSteps()
             feedback = "That is the whole piece. Move on to the first phrase."
             suggestion = Suggestion(action: .nextStep, message: feedback)
+            // Listen is not a run, so it gets no "Step done", but when it is the last step left the song is finished.
+            let line = StepCelebration.message(stepId: step.id, steps: song.steps, completedNow: true,
+                                               doneBefore: doneBefore, doneAfter: doneSteps)
+            if line == StepCelebration.songFinished {
+                wellDone = line
+                let spoken = "\(StepCelebration.songFinished). \(feedback)"
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                    UIAccessibility.post(notification: .announcement, argument: spoken)
+                }
+            }
         } else {
             feedback = "Now you try."
         }

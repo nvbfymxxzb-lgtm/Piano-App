@@ -39,6 +39,9 @@ public struct StepStripLabel: Equatable, Sendable {
 
 /// The short "well done" after a run (docs/UX-PLAN.md step 3.3): one line, or nothing.
 public enum StepCelebration {
+    public static let stepDone = "Step done"
+    public static let songFinished = "Song finished: every step done"
+
     /// - Parameters:
     ///   - stepId: the step the run was on.
     ///   - completedNow: this run completed that step: a credited pass, or for a mix the whole round of phrases.
@@ -48,6 +51,6 @@ public enum StepCelebration {
         guard completedNow, let stepId, steps.contains(where: { $0.id == stepId }) else { return nil }
         let allAfter = steps.allSatisfy { doneAfter.contains($0.id) }
         let allBefore = steps.allSatisfy { doneBefore.contains($0.id) }
-        return allAfter && !allBefore ? "Song finished: every step done" : "Step done"
+        return allAfter && !allBefore ? songFinished : stepDone
     }
 }
