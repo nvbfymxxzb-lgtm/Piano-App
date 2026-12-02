@@ -360,6 +360,9 @@ final class PracticeViewModel: ObservableObject {
         }
         // Before a run, a tap still chooses a loop. During a demonstration or a disconnect it does not.
         guard !isBusy else { return }
+        // While the result shows, a tap on the music (to look at a mark, say) must not throw away the result and the
+        // step. Choosing a loop works again once the result is closed, or after the next Start.
+        guard !showSummary else { return }
         if firstMeasure == lastMeasure && measure > firstMeasure { lastMeasure = measure }
         else { firstMeasure = measure; lastMeasure = measure }
         step = nil
