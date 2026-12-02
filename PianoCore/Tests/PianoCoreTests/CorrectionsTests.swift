@@ -718,6 +718,13 @@ final class ConvertedScoreSongsTests: XCTestCase {
         "march-of-the-wooden-soldiers": (318, 21_751, 357_738, 48),
         "old-french-song": (188, 12_156, 144_474, 33),
         "morning-prayer": (246, 14_510, 208_464, 24),
+        // Without the two grace notes the converter is told about (grace_ticks in tools/build_songs.py).
+        "gluckes-genug": (400, 24_045, 234_066, 25),
+        // Without the first endings, Mutopia measures 10 and 27 (skip in tools/build_songs.py).
+        "burgmuller-arabesque": (271, 17_874, 204_132, 31),
+        // Without the one grace note before measure 8 (grace_ticks).
+        "minuet-in-g-complete": (203, 13_377, 232_992, 32),
+        "musette-in-d": (171, 10_506, 79_782, 20),
     ]
 
     func testTheAppPlaysTheSameNotesAsThePublishedMIDI() throws {

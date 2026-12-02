@@ -1,0 +1,41 @@
+{
+  "id": "burgmuller-arabesque",
+  "level": 5,
+  "about": "\"L'Arabesque\", the second of Burgmüller's 25 Easy Studies (Op. 100 No. 2): a quick study in A minor in two-four time. Short runs of sixteenth notes come first in the right hand over light chords, then in the left hand under long notes. Learn each run slowly, a hand at a time, and keep the chords short.",
+  "skillIds": [
+    "p.handIndependence",
+    "m.minorKeys",
+    "m.rhythm"
+  ],
+  "reviewState": "draft",
+  "rights": "Composition by Friedrich Burgmüller (he died in 1874), public domain. Notes taken from the Mutopia Project's typeset edition (Bas Wassink, public domain), from the Collection Litolff (19th century).",
+  "intent": {
+    "melody": "right",
+    "touch": "mixed",
+    "dynamics": "shaped"
+  },
+  "provenance": {
+    "melodySource": "Burgmüller, L'Arabesque, 25 Etudes faciles Op. 100 No. 2, Collection Litolff (19th century), as typeset by the Mutopia Project (Bas Wassink, public domain, Mutopia id 203).",
+    "referenceEdition": "Mutopia Project typeset edition (Bas Wassink) of the Collection Litolff (19th century), Mutopia id 203",
+    "measureMap": "Each section is played once, with its second ending. The first endings (measures 10 and 27 in the Mutopia edition) are left out, so its measures 11–26 are numbered 10–25 here, and its measures 28–33 are 26–31.",
+    "arrangementChanges": [
+      "Notes, timing, key, time signature and tempo are read from the Mutopia edition's MIDI file; the converter checks every note against it.",
+      "The MIDI file does not play the repeats: it plays each section once and then both endings one after the other. The app leaves the first endings out, so each section is played once and goes straight on through its second ending.",
+      "Accidentals are spelled by the key signature. Phrasing, dynamics, staccato dots, accents and the fermatas are not included.",
+      "Suggested finger numbers are an unchecked draft made by a program. They are not the printed edition's fingering, and no musician has checked them."
+    ],
+    "checks": {
+      "pitches": "pending",
+      "rhythm": "pending",
+      "bass": "pending",
+      "accidentals": "pending",
+      "repeats": "pending",
+      "ties": "pending",
+      "phrases": "pending",
+      "physicalSpans": "pending"
+    },
+    "signedOffBy": null,
+    "signedOffOn": null
+  },
+  "scoreFile": "burgmuller-arabesque.musicxml"
+}

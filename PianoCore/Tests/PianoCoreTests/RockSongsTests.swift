@@ -2,7 +2,7 @@ import XCTest
 @testable import Curriculum
 @testable import MusicModel
 
-/// Original rock and metal pieces written for this app (tools/original_rock.py).
+/// Original rock, metal, boogie and blues pieces written for this app (tools/original_rock.py).
 /// They copy no existing song. A parallel batch of songs can land beside them.
 final class RockSongsTests: XCTestCase {
     let pack = ContentPack.loadBundled()
@@ -17,6 +17,10 @@ final class RockSongsTests: XCTestCase {
         ("dust-and-diesel", 4, "blues-rock"),
         ("iron-hooves", 5, "metal"),
         ("uneven-ground", 6, "progressive rock"),
+        ("neon-pinwheel-boogie", 3, "rock-and-roll boogie"),
+        ("tidewater-lantern", 2, "a power-chord ballad"),
+        ("cypress-porch-shuffle", 3, "Southern rock"),
+        ("rusted-weathervane-blues", 3, "a slow minor blues"),
     ]
 
     /// Named by the owner as music he likes. None of these may appear: the pieces are in the style of a genre.
@@ -63,13 +67,18 @@ final class RockSongsTests: XCTestCase {
             XCTAssertTrue(song.steps.contains { $0.id == "p0.both.wait" && $0.hand == .both }, piece.id)
             XCTAssertTrue(song.steps.contains { $0.kind == .mix }, "\(piece.id) has more than one phrase")
             XCTAssertTrue(song.steps.contains { $0.id == "whole.100" }, piece.id)
-            XCTAssertFalse(song.chordNames.isEmpty, "\(piece.id) should name its chords")
+            // The boogie's left hand (fifth, sixth, flat seventh) is not a plain chord, so it shows no names rather than wrong ones.
+            if piece.id == "neon-pinwheel-boogie" {
+                XCTAssertTrue(song.chordNames.isEmpty, piece.id)
+            } else {
+                XCTAssertFalse(song.chordNames.isEmpty, "\(piece.id) should name its chords")
+            }
             XCTAssertFalse(song.difficulty.topReasons.isEmpty, piece.id)
             let fingers = song.score.notes.filter { $0.finger != nil }
             XCTAssertTrue(fingers.allSatisfy { (1...5).contains($0.finger!) }, piece.id)
             XCTAssertTrue(fingers.contains { $0.hand == .right }, "\(piece.id) right hand")
             // Single-note riffs are fingered in the left hand too. Block-chord basses are not.
-            if ["piston-row", "cold-iron-signal", "iron-hooves", "uneven-ground"].contains(piece.id) {
+            if ["piston-row", "cold-iron-signal", "iron-hooves", "uneven-ground", "rusted-weathervane-blues"].contains(piece.id) {
                 XCTAssertTrue(fingers.contains { $0.hand == .left }, "\(piece.id) left hand")
             }
         }

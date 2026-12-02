@@ -1,4 +1,4 @@
-"""Original piano pieces with a rock and metal feel.
+"""Original piano pieces with a rock, metal, boogie and blues feel.
 
 Written for this app. None of them quotes an existing song's melody, riff or title.
 Each song page says the piece is an original in the style of a genre, not of a named band.
@@ -442,6 +442,89 @@ _SIGNAL_HEAVY_LH = " | ".join([
     _metal_pulse("A2", "E3"), "[D3 A3]:w",
 ])
 
+# ---------------------------------------------------------------------------------
+# 9. Neon Pinwheel Boogie. Rock-and-roll boogie, twelve-bar blues in G.
+# The left hand climbs fifth, sixth, flat seventh, sixth above a held root, in straight eighths.
+# These shapes are not triads, so the app shows no chord names for this piece.
+# ---------------------------------------------------------------------------------
+def _boogie(root, fifth, sixth, seventh):
+    return f"[{root} {fifth}]:e [{root} {fifth}] [{root} {sixth}] [{root} {sixth}] " \
+           f"[{root} {seventh}] [{root} {seventh}] [{root} {sixth}] [{root} {sixth}]"
+
+
+_BOOGIE_G, _BOOGIE_C, _BOOGIE_D = (_boogie("G2", "D3", "E3", "F3"), _boogie("C3", "G3", "A3", "Bb3"),
+                                   _boogie("D3", "A3", "B3", "C4"))
+_NEON_LH = _bars([
+    _BOOGIE_G, _BOOGIE_G, _BOOGIE_G, _BOOGIE_G,
+    _BOOGIE_C, _BOOGIE_C, _BOOGIE_G, _BOOGIE_G,
+    _BOOGIE_D, _BOOGIE_C, _BOOGIE_G, "[G2 D3]:h [G2 D3]",
+])
+_NEON_RH = _bars([
+    "D5:q B4 G4 B4", "D5:e E5 D5 B4 G4:h", "B4:q D5 E5 D5", "B4:e A4 G4 A4 B4:h",
+    "E5:q C5 G4 C5", "E5:e F5 E5 C5 G4:h", "D5:q B4 G4 B4", "D5:e B4 A4 G4 B4:h",
+    "A4:q D5 F#5 D5", "G4:q C5 E5 C5", "B4:e D5 B4 G4 D4:q G4", "G4:h [G4 B4 D5]:h",
+])
+
+# ---------------------------------------------------------------------------------
+# 10. Tidewater Lantern. Power-chord ballad in E minor. Open fifths in the left hand,
+# held under a slow singing melody; the last bar adds the octave.
+# ---------------------------------------------------------------------------------
+_TIDE_LH = _bars([
+    "[E2 B2]:h [E2 B2]", "[C3 G3]:h [C3 G3]", "[G2 D3]:h [G2 D3]", "[D3 A3]:h [D3 A3]",
+    "[E2 B2]:h [E2 B2]", "[C3 G3]:h [C3 G3]", "[A2 E3]:h [A2 E3]", "[B2 F#3]:h [B2 F#3]",
+    "[C3 G3]:h [C3 G3]", "[G2 D3]:h [G2 D3]", "[D3 A3]:h [D3 A3]", "[E2 B2]:h [E2 B2]",
+    "[C3 G3]:h [C3 G3]", "[G2 D3]:h [G2 D3]", "[A2 E3]:h [B2 F#3]", "[E2 B2 E3]:w",
+])
+_TIDE_RH = _bars([
+    "B4:h G4:q E4", "G4:h. E4:q", "D4:q G4 B4 D5", "A4:h. F#4:q",
+    "G4:q B4 E5 D5", "E5:h C5:q G4", "A4:q C5 E5 C5", "B4:h. D#5:q",
+    "E5:h G4:q C5", "B4:h. G4:q", "A4:q D5 A4 F#4", "E4:h G4:q B4",
+    "C5:q B4 G4 E4", "D5:h B4:q G4", "A4:h B4", "[G4 B4 E5]:w",
+])
+
+# ---------------------------------------------------------------------------------
+# 11. Cypress Porch Shuffle. Southern rock shuffle in 12/8, A major, with the G-natural
+# (flat seventh) of the style. The left hand plays a long root and a short pair above it on each beat.
+# ---------------------------------------------------------------------------------
+def _root_shuffle(root, third, fifth):
+    return " ".join([f"{root}:q [{third} {fifth}]:e"] * 4)
+
+
+_SH_A, _SH_G, _SH_D, _SH_E = (_root_shuffle("A2", "C#3", "E3"), _root_shuffle("G2", "B2", "D3"),
+                              _root_shuffle("D3", "F#3", "A3"), _root_shuffle("E2", "G#2", "B2"))
+_CYPRESS_LH = _bars([
+    _SH_A, _SH_A, _SH_G, _SH_D,
+    _SH_A, _SH_A, _SH_G, _SH_D,
+    _SH_D, _SH_D, _SH_A, _SH_A,
+    _SH_E, _SH_D, _SH_A, "[A2 E3]:h. [A2 E3]:h.",
+])
+_CYPRESS_RH = _bars([
+    "E5:q. C#5:q A4:e C#5:q. E5:q.", "F#5:q E5:e C#5:q A4:e B4:h.",
+    "D5:q. B4:q G4:e B4:q. D5:q.", "A4:q F#4:e A4:q D5:e F#5:h.",
+    "E5:q. A5:q E5:e C#5:q. A4:q.", "B4:q C#5:e E5:q C#5:e A4:h.",
+    "G4:q. B4:q D5:e G5:q. D5:q.", "F#5:q E5:e D5:q A4:e D5:h.",
+    "F#5:q. A5:q F#5:e D5:q. A4:q.", "B4:q D5:e F#5:q D5:e A4:h.",
+    "C#5:q. E5:q C#5:e A4:q. E4:q.", "G4:q A4:e C#5:q A4:e E4:h.",
+    "B4:q. G#4:q E4:e G#4:q. B4:q.", "A4:q. F#4:q D4:e F#4:q. A4:q.",
+    "C#5:q E5:e C#5:q A4:e G4:q. E4:q.", "A4:h. [A4 C#5 E5]:h.",
+])
+
+# ---------------------------------------------------------------------------------
+# 12. Rusted Weathervane Blues. A slow twelve-bar minor blues in A minor, in straight eighths.
+# The left hand walks up each chord in quarters; the right hand answers with short phrases and rests.
+# ---------------------------------------------------------------------------------
+_WEATHER_LH = _bars([
+    "A2:q C3 E3 G3", "A2:q C3 E3 G3", "A2:q C3 E3 G3", "A2:q C3 E3 G3",
+    "D3:q F3 A3 F3", "D3:q F3 A3 F3", "A2:q C3 E3 G3", "A2:q C3 E3 G3",
+    "E2:q G#2 B2 D3", "D3:q F3 A3 F3", "A2:q C3 E3 C3", "[A2 E3]:w",
+])
+_WEATHER_RH = _bars([
+    "r:q E5:e D5 C5:q A4", "C5:h. r:q", "r:q G4:e A4 C5:q D5:e Eb5", "E5:h. r:q",
+    "r:q F5:e E5 D5:q A4", "D5:h. r:q", "r:q C5:e D5 E5:q C5", "A4:h. r:q",
+    "B4:e C5 D5 B4 G#4:h", "A4:e B4 C5 A4 F4 E4 D4:q", "E4:e A4 C5 A4 E5:h", "A4:w",
+])
+
+
 PIECES = [
          dict(id="gravel-road", level=2, title="Gravel Road", key=2, time="4/4", tempo=84,
          genre="driving rock",
@@ -528,6 +611,52 @@ PIECES = [
                   "The first half is a riff under a melody. The second half plays each bar's chord in sixteenths, and the last bar ends on an octave in the left hand.",
                   "Chords change by a step or a third: B minor, A, G, D and E minor."],
          rh=_UNEVEN_RH, lh=_UNEVEN_LH, harmony=_UNEVEN_H),
+    dict(id="neon-pinwheel-boogie", level=3, title="Neon Pinwheel Boogie", key=1, time="4/4", tempo=100,
+         genre="rock-and-roll boogie",
+         about=_about("rock-and-roll boogie",
+                      "A twelve-bar blues: the left hand plays a boogie pattern, climbing and falling over a steady low note, "
+                      "and the right hand plays a bright tune."),
+         skills=["m.rhythm", "p.handIndependence", "p.blockChords"],
+         intent={"melody": "right", "touch": "mixed", "dynamics": "even"},
+         changes=["Twelve-bar blues in G: G, C and D, one chord to a bar.",
+                  "Left hand plays a boogie pattern in straight eighths: the root stays down while the note above moves fifth, sixth, flat seventh, sixth.",
+                  "The left-hand shapes are not plain chords, so no chord names are shown.",
+                  "Right hand plays the tune in quarters and eighths and ends on a G chord."],
+         rh=_NEON_RH, lh=_NEON_LH),
+    dict(id="tidewater-lantern", level=2, title="Tidewater Lantern", key=1, minor=True, time="4/4", tempo=66,
+         genre="a power-chord ballad",
+         about=_about("a power-chord ballad",
+                      "The left hand holds open fifths, the power chords of rock guitar, while the right hand sings a slow melody. "
+                      "Let each chord ring for its full length."),
+         skills=["p.blockChords", "p.legato", "m.minorKeys"],
+         intent={"melody": "right", "touch": "legato", "dynamics": "shaped"},
+         changes=["A slow ballad in E minor, sixteen bars.",
+                  "Left hand plays power chords (a root and its fifth) in half notes, and a fifth with the octave at the end.",
+                  "The right hand adds the thirds, so the chord names come from both hands.",
+                  "Chords are E minor, C, G, D, A minor and B. The right hand plays the melody in half notes and quarters."],
+         rh=_TIDE_RH, lh=_TIDE_LH),
+    dict(id="cypress-porch-shuffle", level=3, title="Cypress Porch Shuffle", key=3, time="12/8", tempo=84,
+         genre="Southern rock",
+         about=_about("Southern rock",
+                      "A shuffle in twelve-eight: each beat is a long note and a short one. The left hand plays a low root and then "
+                      "two notes of the chord, and the right hand plays a tune with the flat seventh, G natural."),
+         skills=["m.compoundMeter", "m.rhythm", "p.handIndependence"],
+         intent={"melody": "right", "touch": "mixed", "dynamics": "even"},
+         changes=["Sixteen bars in A major, in a 12/8 shuffle.",
+                  "Chords are A, G, D and E. The move from A down to G is typical of the style.",
+                  "Left hand plays a long-short shuffle pattern: the root, then the third and fifth together."],
+         rh=_CYPRESS_RH, lh=_CYPRESS_LH),
+    dict(id="rusted-weathervane-blues", level=3, title="Rusted Weathervane Blues", key=0, minor=True, time="4/4", tempo=84,
+         genre="a slow minor blues",
+         about=_about("a slow minor blues",
+                      "The left hand walks up each chord in quarter notes, and the right hand answers with short phrases between "
+                      "rests. Count the rests: they are part of the tune."),
+         skills=["m.minorKeys", "m.rhythm", "p.brokenChords"],
+         intent={"melody": "right", "touch": "legato", "dynamics": "shaped"},
+         changes=["Twelve-bar blues in A minor: A minor, D minor and E, written in straight eighths.",
+                  "Left hand walks up each chord in quarter notes and ends on an open fifth.",
+                  "Right hand uses the blues scale, including the E flat, in short phrases with rests, and runs of eighths near the end."],
+         rh=_WEATHER_RH, lh=_WEATHER_LH),
 ]
 
 
