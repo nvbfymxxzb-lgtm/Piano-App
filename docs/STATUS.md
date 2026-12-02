@@ -12,13 +12,13 @@ Replace each section when it changes. Last updated 2 December 2026.
 - **UI plan, Phase 0 and Phase 1 (`docs/UX-PLAN.md`) are on `main`.** Cloud build of `f12732f` passed: iPad simulator build, scripted runs, screenshots and the speed check. Checked in the simulator only, not yet on the iPad.
   - Phase 0, speed check: with `-perfRun` the app plays the opening of *The Entertainer* and *Clair de Lune* (In time, Hand guide Full) with a simulated piano, five times each. `tools/perf/check.py` compares the medians with `tools/perf/baseline.json` (the median of three cloud builds of the same practice code). Budgets are in `docs/UX-PLAN.md`.
   - Phase 1: a Today card on Songs, song rows with "N of M steps" and short tags, search, a song page that starts with the steps, "New in this piece", Progress with a practice calendar (minutes per day from now on, saved in a new `practiceLog` field that older files load without), steps per song and a chart of later checks, and a three-page welcome with a live "Press any key" check.
-- **Phase 2 (practice screen) and step 3.3 are built but not on `main`.** Its first cloud build compiled and passed every scripted grade, but stutters over 50 ms rose (The Entertainer 174 to 226, Clair de Lune 58 to 101), so it was held back. A fix (no step strip or hidden controls during a run) is being checked in the cloud.
+- **Phase 2 (practice screen) and step 3.3 are on `main`.** The result sits under the music with the measure to work on outlined, the song's steps run along the top, hand/mode/speed are larger, measure numbers no longer overlap finger numbers, and a short "well done" follows a finished step. Cloud build of `3029b3d` passed. Its first version stuttered more and was held back; with the step strip and hidden controls kept out of the screen during a run, the speed check measured key press to score update 58 ms (baseline 242, The Entertainer) and 58 ms (130, Clair de Lune), and stutters over 50 ms 40 (174) and 11 (58). The simulator is not the iPad: the owner's check decides.
 - Nine old `claude/…` and `cursor/…` branches are fully contained in `main`. Agent sessions can't delete branches (GitHub returns HTTP 403), so the owner deletes them on GitHub's Branches page. Keep `main` and `ci-screenshots`.
 
 ## Next action
 
 1. On the iPad, install the app from `main` (Xcode, ⌘R). Look at Songs (the Today card), a song page, Progress, and the welcome if it shows.
-2. Play The Entertainer, In time, Hand guide Full, and say whether it is as smooth as before. Nothing on the practice screen changed in this update, so it should be.
+2. Play The Entertainer, In time, Hand guide Full, and say whether it is at least as smooth as before. The practice screen changed: the result now sits under the music, and the music area is a little shorter.
 3. Answer the UI plan's open decisions (end of `docs/UX-PLAN.md`): the "this week" row, and a brand colour.
 
 ## Open checks
@@ -30,4 +30,4 @@ Replace each section when it changes. Last updated 2 December 2026.
 
 ## Who owns what
 
-- Claude owns Phase 2 of `docs/UX-PLAN.md` on `claude/hopeful-fermat-3ppez5`: `Practice/*.swift`, `notation.js`, `PianoCore/Sources/PracticeEngine/StepStrip.swift`. Other agents: avoid these files until it is merged or dropped.
+- No task is claimed. Start the next independent task from updated `main` and record its branch and file scope here.
