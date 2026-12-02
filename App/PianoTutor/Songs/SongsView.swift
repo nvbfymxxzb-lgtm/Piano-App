@@ -479,135 +479,179 @@ struct SongDetailView: View {
     }
 
     var body: some View {
-        let progress = app.songProgress(song.id)
-        let next = progress.nextStep(in: song.steps)
         ScrollViewReader { proxy in
-        List {
-            if let next {
-                Section {
-                    NavigationLink {
-                        PracticeView(app: app, song: song, step: next)
-                    } label: {
-                        Label(progress.completedSteps.isEmpty ? "Start: \(next.title)" : "Continue: \(next.title)", systemImage: "play.fill")
-                            .font(.headline)
-                    }
-                } footer: { Text(next.detail) }
-            }
-            if let focus = progress.focusWindow(measureCount: song.score.measures.count) {
-                let a = song.score.measures[focus.lowerBound].number, b = song.score.measures[focus.upperBound].number
-                Section {
-                    NavigationLink {
-                        PracticeView(app: app, song: song, step: LearningStep(
-                            id: "focus", kind: .trouble, title: "Today's focus: measures \(a)–\(b)",
-                            detail: "Play measures \(a)–\(b) slowly in time until you get two clean runs in a row.",
-                            firstMeasure: focus.lowerBound, lastMeasure: focus.upperBound, hand: .both, mode: .rhythm, tempoPercent: 70))
-                    } label: {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Label("Measures \(a)–\(b)", systemImage: "scope").font(.headline)
-                            Text("These measures have caught you most often in your recent runs. A few slow, clean repetitions here will do more than playing the whole piece again.")
-                                .font(.subheadline).foregroundStyle(.secondary)
-                        }
-                    }
-                } header: { Text("Today's focus") }
-            }
-            newInThisPiece
-            if let easier { easierSection(easier, proxy: proxy) }
-            Section {
-                ForEach(Array(song.steps.enumerated()), id: \.element.id) { index, step in
-                    NavigationLink {
-                        PracticeView(app: app, song: song, step: step)
-                    } label: {
-                        StepPathRow(step: step, done: progress.completedSteps.contains(step.id), isNext: next?.id == step.id,
-                                    isFirst: index == 0, isLast: index == song.steps.count - 1)
-                    }
-                    .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
-                    .listRowSeparator(.hidden)
-                }
-            } header: { Text("Learn it step by step") } footer: {
-                Text("\(progress.stepsDone(in: song.steps)) of \(song.steps.count) steps done. A step is ticked when you pass it (a slip or two is allowed), or, for Listen, when you hear it through. You can open any step in any order.")
-            }
-            Section {
-                NavigationLink { PracticeView(app: app, song: song) } label: { Label("Free practice", systemImage: "pianokeys") }
-            }
-            if progress.fraction(of: song.steps) > 0.5 {
-                Section("How did this piece feel?") {
-                    Picker("Difficulty for you", selection: Binding(get: { progress.userRating ?? 0 }, set: { app.rate(song: song, rating: $0) })) {
-                        Text("Not rated").tag(0); Text("Too easy").tag(1); Text("Comfortable").tag(2); Text("About right").tag(3); Text("Hard").tag(4); Text("Too hard").tag(5)
+            page(proxy: proxy)
+                .onAppear {
+                    loadEasier()
+                    if let scrollTarget {
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { proxy.scrollTo(scrollTarget, anchor: .top) }
                     }
                 }
-            }
-            if !song.chordNames.isEmpty {
-                let symbols = song.chordNames.reduce(into: [String]()) { list, item in if !list.contains(item.chord.symbol) { list.append(item.chord.symbol) } }
-                let hasInversions = song.chordNames.contains { $0.chord.inversion > 0 }
-                let hasSevenths = song.chordNames.contains { $0.chord.quality.isSeventh }
-                Section {
-                    Text(symbols.joined(separator: "  ·  ")).font(.title3.weight(.semibold))
-                    if hasInversions {
-                        Text("A slash means a different note is at the bottom: G/B is a G chord with B as its lowest note.")
-                            .font(.subheadline).foregroundStyle(.secondary)
-                        if let lesson = app.pack.lesson("p3.2") { NavigationLink { LessonView(lesson: lesson) } label: { Label("Lesson: \(lesson.title)", systemImage: "book") } }
-                    }
-                    if hasSevenths, let lesson = app.pack.lesson("m4.4") {
-                        NavigationLink { LessonView(lesson: lesson) } label: { Label("Lesson: \(lesson.title)", systemImage: "book") }
-                    }
-                    if let lesson = app.pack.lesson("p5.1") {
-                        NavigationLink { LessonView(lesson: lesson) } label: { Label("Lesson: \(lesson.title)", systemImage: "book") }
-                    }
-                } header: { Text("Chords in this piece") } footer: {
-                    Text("Worked out from the notes, and shown above the music while you practise. You can turn them off in Settings.")
-                }
-            }
-            if !song.score.warnings.isEmpty {
-                Section("Import notes") {
-                    ForEach(song.score.warnings, id: \.self) { warning in
-                        Label(warning.message, systemImage: "exclamationmark.triangle").font(.subheadline)
-                    }
-                }
-            }
-            Section {
-                // The full "What makes it hard" line stays visible; the song list shows only two short tags.
-                if !song.difficulty.topReasons.isEmpty {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("What makes it hard").font(.subheadline).foregroundStyle(.secondary)
-                        Text(song.difficulty.topReasons.joined(separator: "; "))
-                    }
-                    .padding(.vertical, 2)
-                    .accessibilityElement(children: .combine)
-                }
-                DisclosureGroup {
-                    if !song.about.isEmpty { Text(song.about) }
-                    LabeledContent("Level", value: "\(song.level)\(song.levelIsEstimated ? " (estimated from the notes)" : "")")
-                    LabeledContent("Key", value: Theory.keyName(fifths: song.score.measures.first?.keyFifths ?? 0, minor: song.score.measures.first?.minor ?? false))
-                    LabeledContent("Tempo", value: "\(song.score.tempoMark(atMeasure: 0).unit) = \(song.score.tempoMark(atMeasure: 0).perMinute)")
-                } label: {
-                    Text("About this piece").frame(minHeight: 44, alignment: .leading)
-                }
-            }
-            arrangementSection
-            let lessons = app.pack.lessons(for: song)
-            if !lessons.isEmpty {
-                Section("Lessons that help with this piece") {
-                    ForEach(lessons) { lesson in
-                        NavigationLink { LessonView(lesson: lesson) } label: {
-                            HStack {
-                                Image(systemName: (app.progress.lessons[lesson.id]?.completed ?? false) ? "checkmark.circle.fill" : "book")
-                                Text(lesson.title)
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        .onAppear {
-            easier = app.easierVersions(for: song)
-            if let scrollTarget {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { proxy.scrollTo(scrollTarget, anchor: .top) }
-            }
-        }
-        .onChange(of: app.progress.settings.easierWaysIn) { _, _ in easier = app.easierVersions(for: song) }
+                .onChange(of: app.progress.settings.easierWaysIn) { _, _ in loadEasier() }
         }
         .navigationTitle(song.title)
         .toolbar { ToolbarItem(placement: .topBarTrailing) { ConnectionBadge() } }
+    }
+
+    /// Asks for the easier versions, worked out off the main thread the first time and cached after that.
+    /// With the setting off the section goes away and nothing is worked out.
+    private func loadEasier() {
+        guard app.progress.settings.easierWaysIn else { easier = nil; return }
+        app.loadEasierVersions(for: song) { easier = $0 }
+    }
+
+    /// The page in sections, each its own small view builder (keeps type-checking quick).
+    private func page(proxy: ScrollViewProxy) -> some View {
+        let progress = app.songProgress(song.id)
+        let next = progress.nextStep(in: song.steps)
+        return List {
+            nextSection(progress: progress, next: next)
+            focusSection(progress: progress)
+            newInThisPiece
+            if let easier { easierSection(easier, proxy: proxy) }
+            stepsSection(progress: progress, next: next)
+            Section {
+                NavigationLink { PracticeView(app: app, song: song) } label: { Label("Free practice", systemImage: "pianokeys") }
+            }
+            ratingSection(progress: progress)
+            chordsSection
+            warningsSection
+            aboutSection
+            arrangementSection
+            lessonsSection
+        }
+    }
+
+    @ViewBuilder private func nextSection(progress: SongProgress, next: LearningStep?) -> some View {
+        if let next {
+            Section {
+                NavigationLink {
+                    PracticeView(app: app, song: song, step: next)
+                } label: {
+                    Label(progress.completedSteps.isEmpty ? "Start: \(next.title)" : "Continue: \(next.title)", systemImage: "play.fill")
+                        .font(.headline)
+                }
+            } footer: { Text(next.detail) }
+        }
+    }
+
+    @ViewBuilder private func focusSection(progress: SongProgress) -> some View {
+        if let focus = progress.focusWindow(measureCount: song.score.measures.count) {
+            let a = song.score.measures[focus.lowerBound].number, b = song.score.measures[focus.upperBound].number
+            Section {
+                NavigationLink {
+                    PracticeView(app: app, song: song, step: LearningStep(
+                        id: "focus", kind: .trouble, title: "Today's focus: measures \(a)–\(b)",
+                        detail: "Play measures \(a)–\(b) slowly in time until you get two clean runs in a row.",
+                        firstMeasure: focus.lowerBound, lastMeasure: focus.upperBound, hand: .both, mode: .rhythm, tempoPercent: 70))
+                } label: {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Label("Measures \(a)–\(b)", systemImage: "scope").font(.headline)
+                        Text("These measures have caught you most often in your recent runs. A few slow, clean repetitions here will do more than playing the whole piece again.")
+                            .font(.subheadline).foregroundStyle(.secondary)
+                    }
+                }
+            } header: { Text("Today's focus") }
+        }
+    }
+
+    private func stepsSection(progress: SongProgress, next: LearningStep?) -> some View {
+        Section {
+            ForEach(Array(song.steps.enumerated()), id: \.element.id) { index, step in
+                NavigationLink {
+                    PracticeView(app: app, song: song, step: step)
+                } label: {
+                    StepPathRow(step: step, done: progress.completedSteps.contains(step.id), isNext: next?.id == step.id,
+                                isFirst: index == 0, isLast: index == song.steps.count - 1)
+                }
+                .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
+                .listRowSeparator(.hidden)
+            }
+        } header: { Text("Learn it step by step") } footer: {
+            Text("\(progress.stepsDone(in: song.steps)) of \(song.steps.count) steps done. A step is ticked when you pass it (a slip or two is allowed), or, for Listen, when you hear it through. You can open any step in any order.")
+        }
+    }
+
+    @ViewBuilder private func ratingSection(progress: SongProgress) -> some View {
+        if progress.fraction(of: song.steps) > 0.5 {
+            Section("How did this piece feel?") {
+                Picker("Difficulty for you", selection: Binding(get: { progress.userRating ?? 0 }, set: { app.rate(song: song, rating: $0) })) {
+                    Text("Not rated").tag(0); Text("Too easy").tag(1); Text("Comfortable").tag(2); Text("About right").tag(3); Text("Hard").tag(4); Text("Too hard").tag(5)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private var chordsSection: some View {
+        if !song.chordNames.isEmpty {
+            let symbols = song.chordNames.reduce(into: [String]()) { list, item in if !list.contains(item.chord.symbol) { list.append(item.chord.symbol) } }
+            let hasInversions = song.chordNames.contains { $0.chord.inversion > 0 }
+            let hasSevenths = song.chordNames.contains { $0.chord.quality.isSeventh }
+            Section {
+                Text(symbols.joined(separator: "  ·  ")).font(.title3.weight(.semibold))
+                if hasInversions {
+                    Text("A slash means a different note is at the bottom: G/B is a G chord with B as its lowest note.")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                    if let lesson = app.pack.lesson("p3.2") { NavigationLink { LessonView(lesson: lesson) } label: { Label("Lesson: \(lesson.title)", systemImage: "book") } }
+                }
+                if hasSevenths, let lesson = app.pack.lesson("m4.4") {
+                    NavigationLink { LessonView(lesson: lesson) } label: { Label("Lesson: \(lesson.title)", systemImage: "book") }
+                }
+                if let lesson = app.pack.lesson("p5.1") {
+                    NavigationLink { LessonView(lesson: lesson) } label: { Label("Lesson: \(lesson.title)", systemImage: "book") }
+                }
+            } header: { Text("Chords in this piece") } footer: {
+                Text("Worked out from the notes, and shown above the music while you practise. You can turn them off in Settings.")
+            }
+        }
+    }
+
+    @ViewBuilder private var warningsSection: some View {
+        if !song.score.warnings.isEmpty {
+            Section("Import notes") {
+                ForEach(song.score.warnings, id: \.self) { warning in
+                    Label(warning.message, systemImage: "exclamationmark.triangle").font(.subheadline)
+                }
+            }
+        }
+    }
+
+    private var aboutSection: some View {
+        Section {
+            // The full "What makes it hard" line stays visible; the song list shows only two short tags.
+            if !song.difficulty.topReasons.isEmpty {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("What makes it hard").font(.subheadline).foregroundStyle(.secondary)
+                    Text(song.difficulty.topReasons.joined(separator: "; "))
+                }
+                .padding(.vertical, 2)
+                .accessibilityElement(children: .combine)
+            }
+            DisclosureGroup {
+                if !song.about.isEmpty { Text(song.about) }
+                LabeledContent("Level", value: "\(song.level)\(song.levelIsEstimated ? " (estimated from the notes)" : "")")
+                LabeledContent("Key", value: Theory.keyName(fifths: song.score.measures.first?.keyFifths ?? 0, minor: song.score.measures.first?.minor ?? false))
+                LabeledContent("Tempo", value: "\(song.score.tempoMark(atMeasure: 0).unit) = \(song.score.tempoMark(atMeasure: 0).perMinute)")
+            } label: {
+                Text("About this piece").frame(minHeight: 44, alignment: .leading)
+            }
+        }
+    }
+
+    @ViewBuilder private var lessonsSection: some View {
+        let lessons = app.pack.lessons(for: song)
+        if !lessons.isEmpty {
+            Section("Lessons that help with this piece") {
+                ForEach(lessons) { lesson in
+                    NavigationLink { LessonView(lesson: lesson) } label: {
+                        HStack {
+                            Image(systemName: (app.progress.lessons[lesson.id]?.completed ?? false) ? "checkmark.circle.fill" : "book")
+                            Text(lesson.title)
+                        }
+                    }
+                }
+            }
+        }
     }
 
     /// Melody only, then melody and bass, then the full version (the steps below). Only for eligible songs, and only
@@ -620,7 +664,7 @@ struct SongDetailView: View {
                     PracticeView(app: app, song: song, easier: step)
                 } label: {
                     EasierStepRow(number: step.number, title: step.title, done: done.contains(step.id),
-                                  lines: [step.leftOutText, step.estimateText] + (step.note.map { [$0] } ?? []))
+                                  lines: [step.leftOutText, step.blackText, step.estimateText, step.note].compactMap { $0 })
                 }
             }
             Button {
@@ -631,7 +675,7 @@ struct SongDetailView: View {
             }
             .accessibilityHint("Scrolls to the steps of the full piece.")
         } header: { Text("Easier ways in") } footer: {
-            Text("The same music, key, speed and finger numbers as the full piece, with some notes left out. Left-out notes are grey on the music: they are not graded, and playing one is neither a mistake nor credit. Finger numbers are the same unchecked draft. These ticks are separate from the steps below and do not change the song's level, steps or reviews.")
+            Text("The same music, key, speed and finger numbers as the full piece, with some notes left out. Left-out notes are not graded, and playing one is neither a mistake nor credit. They are grey on the music, except some that are drawn in one chord with a kept note, which may stay black. Finger numbers are the same unchecked draft. These ticks are separate from the steps below and do not change the song's level, steps or reviews.")
         }
     }
 

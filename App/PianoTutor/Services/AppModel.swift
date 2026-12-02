@@ -263,12 +263,31 @@ final class AppModel: ObservableObject {
 
     /// The easier ways into a song, worked out once and then cached. Nil when the setting is off (nothing is worked
     /// out then), for imported songs, and for songs that are not eligible.
+    /// Works it out on the spot: only for the `-uiScreen practice:<id>@easy1` launch option. Pages use `loadEasierVersions`.
     func easierVersions(for song: SongEntry) -> EasierVersions? {
         guard progress.settings.easierWaysIn, song.origin == .bundled, EasierVersions.candidateIds.contains(song.id) else { return nil }
         if let cached = easierCache[song.id] { return cached }
         let made = EasierVersions.make(for: song)
         easierCache[song.id] = made
         return made
+    }
+
+    /// The same, for the song page: from the cache at once, or worked out off the main thread the first time and
+    /// handed back on the main thread. Calls back with nil (and works nothing out) when the setting is off or the song
+    /// is not a candidate.
+    func loadEasierVersions(for song: SongEntry, completion: @escaping (EasierVersions?) -> Void) {
+        guard progress.settings.easierWaysIn, song.origin == .bundled, EasierVersions.candidateIds.contains(song.id) else {
+            completion(nil)
+            return
+        }
+        if let cached = easierCache[song.id] { completion(cached); return }
+        DispatchQueue.global(qos: .userInitiated).async {
+            let made = EasierVersions.make(for: song)
+            DispatchQueue.main.async { [weak self] in
+                self?.easierCache[song.id] = made
+                completion(made)
+            }
+        }
     }
 
     /// Saves a run of an easier step. A pass of the step as set ticks it; nothing else in the progress changes.

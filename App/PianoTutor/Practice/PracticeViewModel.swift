@@ -91,6 +91,8 @@ final class PracticeViewModel: ObservableObject {
     private var lastSeekAt: TimeInterval = 0
 
     var score: Score { song.score }
+    /// The header when no step is set: on an easier screen it keeps the version's name, since its notes are still left out.
+    var freePracticeTitle: String { easier.map { "\($0.title) · free practice" } ?? "Free practice" }
     var isBusy: Bool { phase.isBusy }
     /// An attempt is under way (possibly paused by a disconnect).
     var isRunning: Bool { phase.isRunning }

@@ -133,7 +133,7 @@ struct PracticeView: View {
     private var runningHeader: some View {
         HStack(spacing: 12) {
             Label(StepStripLabel.position(of: model.step?.id, in: model.song.steps).map { "\($0): \(model.step?.title ?? "")" }
-                    ?? "Free practice",
+                    ?? model.freePracticeTitle,
                   systemImage: model.step == nil ? "pianokeys" : "figure.walk")
                 .font(.subheadline.weight(.semibold))
                 .lineLimit(1)
@@ -195,7 +195,7 @@ struct PracticeView: View {
                         .font(.subheadline).foregroundStyle(.secondary)
                 }
             } else {
-                Label("Free practice", systemImage: "pianokeys").font(.subheadline.weight(.semibold))
+                Label(model.freePracticeTitle, systemImage: "pianokeys").font(.subheadline.weight(.semibold))
             }
             Spacer()
             Text(passageText).font(.subheadline).foregroundStyle(.secondary)
