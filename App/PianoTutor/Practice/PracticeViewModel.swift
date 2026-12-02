@@ -38,6 +38,9 @@ final class PracticeViewModel: ObservableObject {
     @Published private(set) var progressFraction: Double = 0
     /// The result panel under the music, after a run. Closed by the next Start, Listen or change of passage.
     @Published var showSummary = false
+    /// The song's finished steps, for the step strip. Refreshed when the screen opens and when a step can have been
+    /// finished (after a run, after Listen), so the screen does not look them up on every key press.
+    @Published private(set) var doneSteps: Set<String> = []
     /// The short "well done" for the result panel, set only when a run has ended and completed a step or the song.
     @Published private(set) var wellDone: String?
     /// The mix step's whole round of phrases succeeded in the run just finished.
@@ -84,9 +87,9 @@ final class PracticeViewModel: ObservableObject {
     private var lastSeekAt: TimeInterval = 0
 
     var score: Score { song.score }
-    var isBusy: Bool { phase == .demo || phase == .countIn || phase == .playing || phase == .paused || phase == .observing }
+    var isBusy: Bool { phase.isBusy }
     /// An attempt is under way (possibly paused by a disconnect).
-    var isRunning: Bool { phase == .playing || phase == .countIn || phase == .paused }
+    var isRunning: Bool { phase.isRunning }
 
     /// What the current step (or the current phrase of a mix) asks for. Nil for free practice.
     var assignment: TaskAssignment? {
@@ -173,6 +176,7 @@ final class PracticeViewModel: ObservableObject {
         app.practiceHandler = { [weak self] message, timeUs in self?.handle(message, timeUs: timeUs) }
         app.practiceConnectionHandler = { [weak self] connected in self?.connectionChanged(connected) }
         feedback = openingHint
+        refreshDoneSteps()
         refreshHandPosition(atUs: nil)
         refreshKeyboard()
         if let script = LaunchScreen.autoPlay { DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in self?.runAutoPlay(script) } }
@@ -517,6 +521,11 @@ final class PracticeViewModel: ObservableObject {
         if shownRange != firstMeasure...max(firstMeasure, lastMeasure) { showRange() }
     }
 
+    private func refreshDoneSteps() {
+        let done = app.songProgress(song.id).completedSteps
+        if done != doneSteps { doneSteps = done }
+    }
+
     /// Closes the result panel. Only publishes when it was open, so Start does not cause an extra update.
     private func hideResult() {
         if showSummary { showSummary = false }
@@ -581,6 +590,7 @@ final class PracticeViewModel: ObservableObject {
         stop()
         if let step, step.kind == .listen, onExerciseFinished == nil {
             app.markStepDone(song: song, step: step)
+            refreshDoneSteps()
             feedback = "That is the whole piece. Move on to the first phrase."
             suggestion = Suggestion(action: .nextStep, message: feedback)
         } else {
@@ -958,6 +968,7 @@ final class PracticeViewModel: ObservableObject {
         // The measure the result names to work on, outlined on the music. The next run's clearMarks removes it.
         notation.outlineMeasure(result.troubleMeasures.first)
         wellDone = celebration
+        refreshDoneSteps()
         showSummary = true
     }
 
@@ -1020,4 +1031,11 @@ final class PracticeViewModel: ObservableObject {
         keyMarks = marks
         keyLabels = labels
     }
+}
+
+extension PracticeViewModel.Phase {
+    /// Something is going: a demonstration, a run (counting in, playing, paused by a disconnect) or its release tail.
+    var isBusy: Bool { self == .demo || self == .countIn || self == .playing || self == .paused || self == .observing }
+    /// An attempt is under way (possibly paused by a disconnect).
+    var isRunning: Bool { self == .playing || self == .countIn || self == .paused }
 }
