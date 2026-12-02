@@ -30,6 +30,9 @@ Replace each section when it changes. Last updated 2 December 2026.
 
 - **Step 3.1 and 3.4 (built, pending the cloud build):** a calm blue accent (`AccentColor` in `App/PianoTutor/Assets.xcassets`) and the app icon from the illustration the owner chose (`AppIcon`), plus a "This week" row at the top of Songs, from `ProgressCharts.thisWeek` (the same practised-day rule as Progress).
 
+- **Eight new songs (46 in all):** Mutopia conversions Glückes genug (id 372, L6), Burgmüller Arabesque (203, L5), Musette in D (79, L5, da capo written out) and Minuet in G (complete) (75, L4), all cleared as public domain by the owner; originals Neon Pinwheel Boogie, Cypress Porch Shuffle, Rusted Weathervane Blues (L3) and Tidewater Lantern (L2). The converter gained per-piece `skip`, `grace_ticks` and `da_capo` options. Cloud build of `124ad76` passed. Add no other song until the owner sends a verified list.
+- Dark mode (UX plan 3.2) is dropped: the owner does not want it.
+
 ## Who owns what
 
 - No task is claimed. Start the next independent task from updated `main` and record its branch and file scope here.
