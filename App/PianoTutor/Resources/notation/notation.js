@@ -8,6 +8,7 @@
   var marked = {};       // key -> state
   var current = [];
   var dimmed = [];
+  var outlined = []; // the outline around the measure to work on, after a run
 
   function post(message) {
     try {
@@ -179,10 +180,13 @@
       var container = document.getElementById("score");
       var message = document.getElementById("message");
       container.innerHTML = ""; message.style.display = "none";
-      marked = {}; current = []; dimmed = [];
+      marked = {}; current = []; dimmed = []; outlined = [];
       osmd = new opensheetmusicdisplay.OpenSheetMusicDisplay(container, {
         backend: "svg", autoResize: false, drawTitle: false, drawSubtitle: false, drawComposer: false, drawLyricist: false,
-        drawPartNames: false, drawPartAbbreviations: false, drawMeasureNumbers: true, autoBeam: true, followCursor: false,
+        // Measure numbers only at the start of each line (EngravingRules.RenderMeasureNumbersOnlyAtSystemStart),
+        // so they no longer sit on top of finger numbers in the middle of a line.
+        drawPartNames: false, drawPartAbbreviations: false, drawMeasureNumbers: true, drawMeasureNumbersOnlyAtSystemStart: true,
+        autoBeam: true, followCursor: false,
         drawFingerings: true, newSystemFromXML: false, pageFormat: "Endless"
       });
       return osmd.load(xml).then(function () {
@@ -239,6 +243,30 @@
           d.style.width = box.w + "px"; d.style.height = (box.h + 28) + "px";
           container.appendChild(d); dimmed.push(d);
         }
+      }
+    },
+    // After a run: one outline around the measure to work on (every staff of it on its line), or none for -1/null.
+    // Drawn from the boxes measured at load, like setRange's dim boxes: no redraw, and it takes no taps.
+    outline: function (m) {
+      for (var i = 0; i < outlined.length; i++) { outlined[i].remove(); }
+      outlined = [];
+      var boxes = (m === null || m === undefined || m < 0) ? null : measureBoxes[m];
+      if (!boxes || !boxes.length) { return; }
+      var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (var b = 0; b < boxes.length; b++) {
+        x0 = Math.min(x0, boxes[b].x); y0 = Math.min(y0, boxes[b].y);
+        x1 = Math.max(x1, boxes[b].x + boxes[b].w); y1 = Math.max(y1, boxes[b].y + boxes[b].h);
+      }
+      var d = document.createElement("div");
+      d.className = "pt-outline";
+      d.style.left = (x0 + 8 - 6) + "px"; d.style.top = (y0 + 4 - 16) + "px";
+      d.style.width = (x1 - x0 + 12) + "px"; d.style.height = (y1 - y0 + 32) + "px";
+      document.getElementById("score").appendChild(d);
+      outlined.push(d);
+      // Bring it into view only when it is off screen, without animation. The bottom margin matches scrollTo's.
+      var top = y0 + 4 - 16, bottom = y1 + 4 + 16;
+      if (top < window.scrollY || bottom > window.scrollY + window.innerHeight - 110) {
+        window.scrollTo({ top: Math.max(0, top - 40), behavior: "auto" });
       }
     },
     scrollToMeasure: function (m) {
