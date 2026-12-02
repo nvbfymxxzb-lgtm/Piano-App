@@ -8,6 +8,8 @@ struct PracticeView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var showLoop = false
     @State private var showResultDetails = false
+    /// Height of the feedback area's second line, at the current text size.
+    @ScaledMetric(relativeTo: .subheadline) private var secondaryLineHeight: CGFloat = 22
     private let showsSteps: Bool
     /// The step strip: only when the screen was opened on one of the song's own steps (not free practice,
     /// a lesson exercise, or a step made up for the screen such as Today's focus).
@@ -60,23 +62,31 @@ struct PracticeView: View {
                 }
             }
             ProgressView(value: model.progressFraction).tint(.blue).accessibilityLabel("Progress through the passage")
-            if model.showSummary, let report = model.report {
-                // After a run only: the result sits where the feedback line and keyboard were, so the music,
-                // with its marks and the outlined measure, stays fully visible and undimmed.
-                ResultPanel(model: model, report: report, showsSteps: showsSteps,
-                            close: { dismiss() }, showDetails: { showResultDetails = true })
-            } else {
+            // The feedback line and keyboard are always in the view tree, at a height that does not change at Start or
+            // during a run, so the web view with the music never resizes. After a run the result panel is laid over
+            // this region (and scrolls inside it if it needs more room), so the music stays fully visible and undimmed.
+            VStack(spacing: 0) {
                 feedbackLine
                 KeyboardView(lowest: model.keyboardRange.lowerBound, highest: model.keyboardRange.upperBound,
                              marks: model.keyMarks, labels: model.keyLabels, spans: model.handSpans)
                     .frame(height: 128)
                     .padding(.horizontal, 6)
-                if app.progress.settings.handGuide == .full, !model.handSpans.isEmpty {
+                if app.progress.settings.handGuide == .full && !model.hideHandGuide {
+                    // Kept in place (only hidden) while no outline shows, so the line does not come and go mid-run.
                     Text("Dashed outline: suggested hand position from the music. The app cannot see your hands.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, alignment: .center)
                         .padding(.bottom, 2)
+                        .opacity(model.handSpans.isEmpty ? 0 : 1)
+                        .accessibilityHidden(model.handSpans.isEmpty)
+                }
+            }
+            .accessibilityHidden(model.showSummary)
+            .overlay {
+                if model.showSummary, let report = model.report {
+                    ResultPanel(model: model, report: report, showsSteps: showsSteps,
+                                close: { dismiss() }, showDetails: { showResultDetails = true })
                 }
             }
             controls
@@ -152,20 +162,29 @@ struct PracticeView: View {
 
     private var feedbackLine: some View {
         VStack(spacing: 4) {
+            // Two lines are always kept, so a longer or shorter message never changes the height of the music.
             Text(model.feedback.isEmpty ? " " : model.feedback)
                 .font(.title3.weight(.medium))
-                .lineLimit(2).minimumScaleFactor(0.7)
+                .lineLimit(2, reservesSpace: true).minimumScaleFactor(0.7)
+                .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity, alignment: .center)
-            // The hand guide: a quiet cue, with an icon so it isn't colour-only (wishlist item 0).
-            if let hint = model.handHint {
-                Label(hint, systemImage: "arrow.up.and.down.circle")
-                    .font(.subheadline.weight(.semibold))
-                    .accessibilityLabel(hint)
+            // One line that is always there: the hand guide's cue when there is one (with an icon, so it isn't
+            // colour-only), otherwise during a run the reminder that tapping goes back. It used to come and go.
+            Group {
+                if let hint = model.handHint {
+                    Label(hint, systemImage: "arrow.up.and.down.circle")
+                        .font(.subheadline.weight(.semibold))
+                        .accessibilityLabel(hint)
+                } else if model.phase == .playing || model.phase == .countIn {
+                    Text("Tap an earlier measure to go back to its start.")
+                        .font(.caption).foregroundStyle(.secondary)
+                } else {
+                    Text(" ").font(.subheadline).accessibilityHidden(true)
+                }
             }
-            if model.phase == .playing || model.phase == .countIn {
-                Text("Tap an earlier measure to go back to its start.")
-                    .font(.caption).foregroundStyle(.secondary)
-            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .frame(minHeight: secondaryLineHeight)
         }
         .padding(.horizontal, 16).padding(.vertical, 8)
         .accessibilityAddTraits(.updatesFrequently)
@@ -174,30 +193,33 @@ struct PracticeView: View {
     private var controls: some View {
         VStack(alignment: .leading, spacing: 8) {
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 14) { playButtons; Divider().frame(height: 36); optionControls; Spacer(minLength: 0); loopButton }
+                HStack(spacing: 14) {
+                    playButtons; Divider().frame(height: 36)
+                    hiddenWhileRunning(HStack(spacing: 14) { handPicker; modePicker; tempoStepper })
+                    Spacer(minLength: 0); loopButton
+                }
                 VStack(spacing: 10) {
                     HStack(spacing: 14) { playButtons; Spacer(minLength: 0); loopButton }
-                    HStack(spacing: 14) { optionControls; Spacer(minLength: 0) }
+                    HStack(spacing: 14) { hiddenWhileRunning(HStack(spacing: 14) { handPicker; modePicker; tempoStepper }); Spacer(minLength: 0) }
                 }
                 // Hand and mode on one row, speed on the next.
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(spacing: 14) { playButtons; Spacer(minLength: 0); loopButton }
-                    if model.isRunning {
-                        playingSummary
-                    } else {
-                        HStack(spacing: 14) { handPicker; modePicker; Spacer(minLength: 0) }
+                    hiddenWhileRunning(VStack(alignment: .leading, spacing: 10) {
+                        HStack(spacing: 14) { handPicker; modePicker }
                         tempoStepper
-                    }
+                    })
                 }
                 // Split view and other narrow widths: one control per row, still large enough to tap.
                 VStack(alignment: .leading, spacing: 10) {
                     playButtons
-                    optionControls
+                    hiddenWhileRunning(VStack(alignment: .leading, spacing: 10) { handPicker; modePicker; tempoStepper })
                     loopButton
                 }
             }
-            // Its own line, so the long sentence never pushes the controls into a narrower layout.
-            if !model.isRunning && model.isFreePractice { freePracticeNote }
+            // Its own line, so the long sentence never pushes the controls into a narrower layout. It does not change
+            // at Start: the controls cannot change during a run.
+            if model.isFreePractice { freePracticeNote }
         }
         .padding(.horizontal, 16).padding(.vertical, 10)
         .background(Color(.secondarySystemBackground))
@@ -221,13 +243,15 @@ struct PracticeView: View {
         .disabled(model.phase == .demo || model.phase == .observing)
     }
 
-    @ViewBuilder private var optionControls: some View {
-        if model.isRunning {
-            playingSummary
-        } else {
-            handPicker
-            modePicker
-            tempoStepper
+    /// Hand, mode and speed stay laid out during a run, hidden under the one-line summary, so Start never changes the
+    /// height of the controls (and so of the music) or switches to another layout.
+    private func hiddenWhileRunning<Options: View>(_ options: Options) -> some View {
+        ZStack(alignment: .leading) {
+            options
+                .opacity(model.isRunning ? 0 : 1)
+                .disabled(model.isRunning)
+                .accessibilityHidden(model.isRunning)
+            if model.isRunning { playingSummary }
         }
     }
 
@@ -236,7 +260,7 @@ struct PracticeView: View {
         let mode = model.mode == .wait ? "Wait for me" : "In time"
         return Text("\(hand) · \(mode) · Speed \(model.tempoPercent)%")
             .font(.subheadline.weight(.semibold))
-            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .frame(minHeight: 44, alignment: .leading)
             .accessibilityLabel("While you play: \(hand), \(mode), speed \(model.tempoPercent) percent. Hand, mode and speed come back when you stop.")
     }
 
@@ -559,7 +583,6 @@ struct ResultPanel: View {
     /// Leaves the practice screen (the last step is done, or the screen is a lesson exercise).
     let close: () -> Void
     let showDetails: () -> Void
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     init(model: PracticeViewModel, report: AttemptReport, showsSteps: Bool, close: @escaping () -> Void, showDetails: @escaping () -> Void) {
         self.model = model
@@ -589,15 +612,13 @@ struct ResultPanel: View {
     }
 
     var body: some View {
-        Group {
-            if dynamicTypeSize.isAccessibilitySize {
-                // The largest text sizes: keep most of the music on screen and scroll the panel instead.
-                ScrollView { content }.frame(height: 300)
-            } else {
-                content
-            }
+        // Laid over the feedback line and keyboard, at their height: it never pushes the music up. When it needs more
+        // room (large text, a narrow window, a long suggestion) it scrolls inside that region.
+        ScrollView {
+            content
         }
-        .frame(maxWidth: .infinity)
+        .scrollBounceBehavior(.basedOnSize)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(.secondarySystemBackground))
         // A step or the song was just finished: a tick and one line, for under a second (UX plan 3.3).
         .overlay(alignment: .top) {
@@ -613,8 +634,8 @@ struct ResultPanel: View {
         }
     }
 
-    private var content: some View {
-        VStack(alignment: .leading, spacing: 10) {
+    private var summary: some View {
+        VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: SummaryView.icon(report))
                     .font(.system(size: 34))
@@ -633,19 +654,36 @@ struct ResultPanel: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
-                Spacer(minLength: 0)
             }
             GradeFlagButton(songId: model.song.id, report: report)
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 12) { mainButtons; Spacer(minLength: 0); smallButtons }
-                VStack(alignment: .leading, spacing: 10) {
-                    HStack(spacing: 12) { mainButtons }
-                    HStack(spacing: 12) { smallButtons }
+        }
+    }
+
+    private var content: some View {
+        ViewThatFits(in: .horizontal) {
+            // Wide: the result on the left, the buttons in a column on the right, so it fits the keyboard's height.
+            HStack(alignment: .top, spacing: 16) {
+                summary.frame(minWidth: 320, idealWidth: 320, maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .trailing, spacing: 8) {
+                    mainButtons
+                    HStack(spacing: 8) { smallButtons }
                 }
-                VStack(alignment: .leading, spacing: 10) { mainButtons; smallButtons }
+                .fixedSize()
+            }
+            // Narrower: the result, then the buttons.
+            VStack(alignment: .leading, spacing: 10) {
+                summary
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 12) { mainButtons; Spacer(minLength: 0); smallButtons }
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack(spacing: 12) { mainButtons }
+                        HStack(spacing: 12) { smallButtons }
+                    }
+                    VStack(alignment: .leading, spacing: 10) { mainButtons; smallButtons }
+                }
             }
         }
-        .padding(.horizontal, 16).padding(.vertical, 12)
+        .padding(.horizontal, 16).padding(.vertical, 10)
     }
 
     @ViewBuilder private var mainButtons: some View {
@@ -854,17 +892,27 @@ struct StepStrip: View, Equatable {
                     }
                 }
             } label: {
-                HStack(spacing: 6) {
-                    compactText
-                    Image(systemName: "chevron.down").font(.caption.weight(.bold)).accessibilityHidden(true)
-                }
-                .frame(minHeight: 44)
-                .foregroundStyle(.primary)
+                compactFace(showsChevron: true)
             }
             .accessibilityHint("Opens the list of steps.")
         } else {
-            compactText.frame(minHeight: 44)
+            // The same size as the menu (its chevron kept, hidden), so the bar does not rewrap at Start.
+            compactFace(showsChevron: switchable ? false : nil)
         }
+    }
+
+    /// `showsChevron` nil: a screen that never switches steps, so no room is kept for the chevron.
+    private func compactFace(showsChevron: Bool?) -> some View {
+        HStack(spacing: 6) {
+            compactText
+            if let showsChevron {
+                Image(systemName: "chevron.down").font(.caption.weight(.bold))
+                    .opacity(showsChevron ? 1 : 0)
+                    .accessibilityHidden(true)
+            }
+        }
+        .frame(minHeight: 44)
+        .foregroundStyle(.primary)
     }
 }
 
