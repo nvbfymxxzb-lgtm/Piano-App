@@ -47,6 +47,36 @@ const path = require('path');
     const ok = info.type === 'loaded' && missing.length === 0;
     if (!ok) failed++;
     console.log(`${ok ? 'ok  ' : 'FAIL'} ${id}: ${info.measures} measures, ${keys.length} expected notes, ${missing.length} not found ${missing.slice(0, 5).join(' ')} ${info.message || ''}`);
+    // Easier versions: every greyed note is found, drawn grey and lighter with no badge, and stays grey after clearMarks.
+    const droppedFile = path.join(xmlDir, id + '.dropped.json');
+    if (fs.existsSync(droppedFile)) {
+      for (const [step, grey] of Object.entries(JSON.parse(fs.readFileSync(droppedFile, 'utf8')))) {
+        const res = await p.evaluate(([grey, keys]) => {
+          const n = window.notation;
+          const missing = n.hasKeys(grey);
+          n.setDropped(grey);
+          const kept = keys.filter(k => grey.indexOf(k) < 0);
+          n.mark(kept.slice(0, 2), 'correct');
+          n.clearMarks();
+          const badges = document.querySelectorAll('.pt-mark').length;
+          const heads = [];
+          for (const k of grey) { for (const el of (n.keyElements ? n.keyElements(k) : [])) { heads.push(el); } }
+          // An element that also draws a kept note (a chord drawn as one group) must stay black; every other one is grey.
+          const own = el => (el._ptKeys || []).every(k => grey.indexOf(k) >= 0);
+          const notGrey = heads.filter(el => own(el) && (el.getAttribute('fill') !== '#a8a8a8' || el.getAttribute('opacity') !== '0.55')).length;
+          const shared = heads.filter(el => !own(el)).length;
+          const keptHeads = [];
+          for (const k of kept) { for (const el of n.keyElements(k)) { keptHeads.push(el); } }
+          const keptGrey = keptHeads.filter(el => el.getAttribute('fill') === '#a8a8a8' || el.hasAttribute('opacity')).length;
+          n.setDropped([]);
+          const left = heads.filter(el => el.getAttribute('fill') === '#a8a8a8' || el.hasAttribute('opacity')).length;
+          return { missing, badges, heads: heads.length, notGrey, keptGrey, left, shared };
+        }, [grey, keys]);
+        const ok = res.missing.length === 0 && res.badges === 0 && res.heads > 0 && res.notGrey === 0 && res.keptGrey === 0 && res.left === 0;
+        if (!ok) failed++;
+        console.log(`${ok ? 'ok  ' : 'FAIL'} ${id} ${step}: ${grey.length} grey keys, ${res.missing.length} not found, ${res.notGrey} not grey, ${res.keptGrey} kept notes grey, ${res.badges} badges, ${res.left} still grey after clearing, ${res.shared} drawn with a kept note (left black)`);
+      }
+    }
     if (shots) {
       await p.evaluate(([keys]) => { window.notation.setRange(0, 3); window.notation.mark(keys.slice(0, 6), 'correct'); window.notation.mark(keys.slice(6, 8), 'wrong'); window.notation.setCurrent(keys.slice(8, 11), false); }, [keys]);
       await p.screenshot({ path: path.join(shots, id + '.png') });

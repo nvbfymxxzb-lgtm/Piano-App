@@ -41,6 +41,11 @@ case "export-xml":
         let keys = s.score.timeline(passage: s.score.wholePassage).attacks.map { $0.matchKey }
         try JSONEncoder().encode(Array(Set(keys)).sorted()).write(to: folder.appendingPathComponent("\(s.id).keys.json"))
         try JSONEncoder().encode(Array(Set(keys)).sorted()).write(to: folder.appendingPathComponent("\(s.id)-chords.keys.json"))
+        // Easier versions: the notes each step greys out, so the browser test can check they are all found and greyed.
+        if let easier = EasierVersions.make(for: s) {
+            let grey = Dictionary(uniqueKeysWithValues: easier.steps.map { ($0.id, $0.part.droppedMatchKeys) })
+            try JSONEncoder().encode(grey).write(to: folder.appendingPathComponent("\(s.id).dropped.json"))
+        }
     }
     print("wrote \(pack.songs.count) songs to \(folder.path)")
 case "check":

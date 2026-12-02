@@ -1,7 +1,7 @@
 // Draws a score with OpenSheetMusicDisplay and lets the app colour notes by "measure:midi:onset" keys.
 (function () {
   "use strict";
-  var COLORS = { current: "#1565c0", correct: "#2e7d32", wrong: "#c62828", missed: "#c62828", late: "#ef6c00", early: "#ef6c00", plain: "#000000" };
+  var COLORS = { current: "#1565c0", correct: "#2e7d32", wrong: "#c62828", missed: "#c62828", late: "#ef6c00", early: "#ef6c00", plain: "#000000", dropped: "#a8a8a8" };
   var osmd = null;
   var noteMap = {};      // key -> [svg elements]
   var measureBoxes = []; // per measure: [{x, y, w, h}] one per staff line it appears on
@@ -9,6 +9,7 @@
   var current = [];
   var dimmed = [];
   var outlined = []; // the outline around the measure to work on, after a run
+  var dropped = {};  // key -> true: notes an easier version leaves out. Set once after a load, never during a run.
 
   function post(message) {
     try {
@@ -86,6 +87,11 @@
               // For a chord the group covers every notehead; pick this note's own head when we can.
               if (els.length > 1 && notes.length === els.length) { els = [els[n]]; }
               (noteMap[key] = noteMap[key] || []).push.apply(noteMap[key], els);
+              // Which keys each element draws: a chord drawn as one group carries several.
+              for (var q = 0; q < els.length; q++) {
+                if (!els[q]._ptKeys) { els[q]._ptKeys = []; }
+                if (els[q]._ptKeys.indexOf(key) < 0) { els[q]._ptKeys.push(key); }
+              }
             }
           }
         }
@@ -94,8 +100,11 @@
     }
   }
 
-  function paint(el, color) {
+  function paint(el, color, faded) {
     if (!el) { return; }
+    // Left-out notes are lighter as well as grey, so they do not rely on colour alone. A plain attribute: no filter.
+    if (faded) { el.setAttribute("opacity", "0.55"); el._ptFaded = true; }
+    else if (el._ptFaded) { el.removeAttribute("opacity"); el._ptFaded = false; }
     el.setAttribute("fill", color);
     el.setAttribute("stroke", color);
     var parts = el.querySelectorAll ? el.querySelectorAll("path, rect, text") : [];
@@ -107,7 +116,8 @@
 
   function colorOf(key) {
     if (current.indexOf(key) >= 0) { return COLORS.current; }
-    return COLORS[marked[key]] || COLORS.plain;
+    if (marked[key]) { return COLORS[marked[key]] || COLORS.plain; }
+    return dropped[key] ? COLORS.dropped : COLORS.plain;
   }
 
   function shownState(key) {
@@ -154,12 +164,21 @@
     el._ptMark = badge;
   }
 
+  function onlyDropped(el) {
+    var keys = el._ptKeys || [];
+    for (var i = 0; i < keys.length; i++) { if (!dropped[keys[i]]) { return false; } }
+    return true;
+  }
+
   function repaint(key) {
     var els = noteMap[key];
     if (!els) { return; }
     var state = shownState(key);
+    var greyed = state === "plain" && dropped[key] === true;
     for (var i = 0; i < els.length; i++) {
-      paint(els[i], colorOf(key));
+      // A left-out note drawn in one group with a kept note stays black: a kept note is never shown grey.
+      var alone = greyed && onlyDropped(els[i]);
+      paint(els[i], greyed && !alone ? COLORS.plain : colorOf(key), alone);
       placeBadge(els[i], state);
     }
   }
@@ -180,7 +199,7 @@
       var container = document.getElementById("score");
       var message = document.getElementById("message");
       container.innerHTML = ""; message.style.display = "none";
-      marked = {}; current = []; dimmed = []; outlined = [];
+      marked = {}; current = []; dimmed = []; outlined = []; dropped = {};
       osmd = new opensheetmusicdisplay.OpenSheetMusicDisplay(container, {
         backend: "svg", autoResize: false, drawTitle: false, drawSubtitle: false, drawComposer: false, drawLyricist: false,
         // Measure numbers only at the start of each line (EngravingRules.RenderMeasureNumbersOnlyAtSystemStart),
@@ -221,6 +240,16 @@
         if (state === "clear") { delete marked[keys[i]]; } else { marked[keys[i]] = state; }
         repaint(keys[i]);
       }
+    },
+    // Notes an easier version leaves out: grey and lighter, with no badge (they are not graded). The app calls this
+    // once after each load. clearMarks leaves them grey.
+    setDropped: function (keys) {
+      var old = Object.keys(dropped);
+      dropped = {};
+      for (var i = 0; i < (keys || []).length; i++) { dropped[keys[i]] = true; }
+      for (var j = 0; j < old.length; j++) { if (!dropped[old[j]]) { repaint(old[j]); } }
+      for (var k = 0; k < (keys || []).length; k++) { repaint(keys[k]); }
+      return (keys || []).length;
     },
     clearMarks: function () {
       var keys = Object.keys(marked);
@@ -274,6 +303,8 @@
       if (boxes && boxes.length) { window.scrollTo({ top: Math.max(0, boxes[0].y - 40), behavior: "auto" }); }
     },
     keys: function () { return Object.keys(noteMap); },
+    // The drawn elements of one note, for the browser test.
+    keyElements: function (key) { return noteMap[key] || []; },
     // Which measure a point lands on. `slop` (default 28px, about a fingertip) still counts just outside the bar,
     // so a tap on a note sitting above the staff hits. A point inside a bar wins over a neighbour's slop.
     // Returns null when nothing is close, so a tap in empty space does not jump.
