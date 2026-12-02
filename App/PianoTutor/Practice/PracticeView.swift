@@ -484,7 +484,9 @@ struct ResultPanel: View {
             // VoiceOver: say the result once the panel is on screen (a sheet used to move the focus to it).
             var text = message.isEmpty ? "Result: \(headline)." : "Result: \(headline). \(message)"
             if let line = model.wellDone { text = "\(line). " + text }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [model] in
+                // Not if the panel was already closed (Start pressed straight away): it would talk over the run.
+                guard model.showSummary else { return }
                 UIAccessibility.post(notification: .announcement, argument: text)
             }
         }
