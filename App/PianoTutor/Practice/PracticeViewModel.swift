@@ -185,7 +185,7 @@ final class PracticeViewModel: ObservableObject {
     /// Redraws the staff at the current music size, including the iPad's text size.
     func reloadNotation() {
         notation.load(xml: notationXML, zoom: NotationScale.zoom(for: app.progress.settings.musicSize))
-        notation.setRange(first: firstMeasure, last: lastMeasure)
+        showRange()
     }
 
     /// Settings changed the hand guide while this screen is open: redraw the fingers and the outline.
@@ -343,7 +343,7 @@ final class PracticeViewModel: ObservableObject {
         if lastMeasure < firstMeasure { lastMeasure = firstMeasure }
         hideResult()
         notation.clearMarks()
-        notation.setRange(first: firstMeasure, last: lastMeasure)
+        showRange()
         notation.scrollToMeasure(firstMeasure)
         report = nil; suggestion = nil; technique = nil
         phase = .idle
@@ -490,6 +490,21 @@ final class PracticeViewModel: ObservableObject {
         handHint = "Move your hand: finger \(finger) on \(MIDINote.name(attack.midi))."
     }
 
+    /// The passage the music shows undimmed, as last sent to the page.
+    private var shownRange: ClosedRange<Int>?
+
+    /// Dims the music outside the current passage.
+    private func showRange() {
+        notation.setRange(first: firstMeasure, last: lastMeasure)
+        shownRange = firstMeasure...max(firstMeasure, lastMeasure)
+    }
+
+    /// A mix moves on to its next phrase when a run ends, but the old phrase stays undimmed while the result shows,
+    /// so its marks stay readable. The next Listen or Start brings the dimming up to date (no redraw of the score).
+    private func syncRange() {
+        if shownRange != firstMeasure...max(firstMeasure, lastMeasure) { showRange() }
+    }
+
     /// Closes the result panel. Only publishes when it was open, so Start does not cause an extra update.
     private func hideResult() {
         if showSummary { showSummary = false }
@@ -520,6 +535,7 @@ final class PracticeViewModel: ObservableObject {
     func playDemo() {
         stop()
         hideResult()
+        syncRange()
         notation.clearMarks()
         let t = makeTimeline(tempo: tempoPercent)
         timeline = t
@@ -565,6 +581,7 @@ final class PracticeViewModel: ObservableObject {
     func start() {
         stop()
         hideResult()
+        syncRange()
         notation.clearMarks()
         notation.runStarted()
         events = []; seq = 0; litAttacks = []; wrongHeld = []; correctHeld = []; pendingResult = nil; pedalDownNow = false
