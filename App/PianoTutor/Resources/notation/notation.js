@@ -263,9 +263,9 @@
       d.style.width = (x1 - x0 + 12) + "px"; d.style.height = (y1 - y0 + 32) + "px";
       document.getElementById("score").appendChild(d);
       outlined.push(d);
-      // Bring it into view only when it is off screen, without animation.
+      // Bring it into view only when it is off screen, without animation. The bottom margin matches scrollTo's.
       var top = y0 + 4 - 16, bottom = y1 + 4 + 16;
-      if (top < window.scrollY || bottom > window.scrollY + window.innerHeight) {
+      if (top < window.scrollY || bottom > window.scrollY + window.innerHeight - 110) {
         window.scrollTo({ top: Math.max(0, top - 40), behavior: "auto" });
       }
     },
