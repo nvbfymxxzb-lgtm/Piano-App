@@ -183,7 +183,10 @@
       marked = {}; current = []; dimmed = []; outlined = [];
       osmd = new opensheetmusicdisplay.OpenSheetMusicDisplay(container, {
         backend: "svg", autoResize: false, drawTitle: false, drawSubtitle: false, drawComposer: false, drawLyricist: false,
-        drawPartNames: false, drawPartAbbreviations: false, drawMeasureNumbers: true, autoBeam: true, followCursor: false,
+        // Measure numbers only at the start of each line (EngravingRules.RenderMeasureNumbersOnlyAtSystemStart),
+        // so they no longer sit on top of finger numbers in the middle of a line.
+        drawPartNames: false, drawPartAbbreviations: false, drawMeasureNumbers: true, drawMeasureNumbersOnlyAtSystemStart: true,
+        autoBeam: true, followCursor: false,
         drawFingerings: true, newSystemFromXML: false, pageFormat: "Endless"
       });
       return osmd.load(xml).then(function () {
