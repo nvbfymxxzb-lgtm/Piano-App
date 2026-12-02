@@ -336,6 +336,15 @@ final class PracticeViewModel: ObservableObject {
         feedback = newStep.detail
     }
 
+    /// The step's own hand, mode and speed, after the controls were changed away from them. The passage and a mix's
+    /// order stay as they are.
+    func restoreStepSettings() {
+        guard let step, !isBusy else { return }
+        hand = step.hand; mode = step.mode; tempoPercent = step.tempoPercent
+        passageChanged()
+        feedback = step.detail
+    }
+
     func passageChanged() {
         // A change of passage, hand, mode or speed ends any attempt in progress; its callbacks become stale.
         if isBusy { stop() }

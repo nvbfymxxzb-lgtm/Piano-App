@@ -133,9 +133,14 @@ struct PracticeView: View {
     }
 
     /// A step chosen on the strip. Never during a run, a demonstration or the release tail. Choosing the step you
-    /// are on puts its hand, mode and speed back.
+    /// are on does nothing (it would restart a mix in a new order), unless the controls were changed away from it:
+    /// then its hand, mode and speed come back.
     private func chooseStep(_ step: LearningStep) {
         guard !model.isBusy else { return }
+        if step.id == model.step?.id {
+            if model.isFreePractice { model.restoreStepSettings() }
+            return
+        }
         model.apply(step: step)
     }
 
