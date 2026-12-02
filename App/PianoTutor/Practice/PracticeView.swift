@@ -711,6 +711,9 @@ struct StepStrip: View, Equatable {
                 }
                 .padding(.vertical, 2)
             }
+            // A horizontal scroll view takes every bit of height it is offered: hold it to the chips' own height,
+            // or the strip swallows the music (cloud screenshots of bb506bb).
+            .fixedSize(horizontal: false, vertical: true)
             .onAppear { if let currentId { proxy.scrollTo(currentId, anchor: .center) } }
             .onChange(of: currentId) { _, id in if let id { proxy.scrollTo(id, anchor: .center) } }
         }
