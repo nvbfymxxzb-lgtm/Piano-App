@@ -40,12 +40,12 @@ Where they are made: starter arrangements in `tools/build_songs.py`, Jewish song
 | 4 | Hava Nagila | Hasidic niggun (printed by 1922) | Jewish song |
 | 4 | March of the Wooden Soldiers | Tchaikovsky | Converted |
 | 4 | Minuet in G (complete) | Petzold (BWV Anh. 114) | Converted |
-| 4 | Musette in D | Anna Magdalena Bach Notebook (BWV Anh. 126) | Converted |
 | 4 | Old French Song | Tchaikovsky | Converted |
 | 4 | Prelude in C (opening) | Bach | Starter arrangement |
 | 5 | Arabesque | Burgmüller | Converted |
 | 5 | Für Elise (theme) | Beethoven | Starter arrangement |
 | 5 | Iron Hooves | Original (metal gallop) | Original |
+| 5 | Musette in D | Anna Magdalena Bach Notebook, attributed to J. S. Bach (BWV Anh. 126) | Converted |
 | 5 | Träumerei | Schumann | Converted |
 | 6 | Clair de Lune | Debussy | Converted |
 | 6 | Glückes genug | Schumann | Converted |
@@ -61,7 +61,7 @@ Added from the owner's verified list (December 2026), each from its Mutopia edit
 - **Glückes genug**, Schumann, *Kinderszenen* Op. 15 No. 5: Mutopia id 372 (Ying-Chun Liu, from "Leichte Stucke", 1900). The two grace notes are left out.
 - **Arabesque**, Burgmüller, Op. 100 No. 2: Mutopia id 203 (Bas Wassink, from the Collection Litolff). Each section is played once with its second ending; the first endings are left out, so measure numbers from 10 on differ from the edition.
 - **Minuet in G (complete)**, BWV Anh. 114, attributed to Petzold: Mutopia id 75 (Allen Garvin, from the Bach-Gesellschaft edition). Each half is played once. The shorter starter arrangement, *Minuet in G (first half)*, stays in the library.
-- **Musette in D**, BWV Anh. 126, from the Anna Magdalena Bach Notebook: Mutopia id 79 (Allen Garvin, from the Bach-Gesellschaft edition). Each half is played once; as in this edition, it ends on A.
+- **Musette in D**, BWV Anh. 126, from the Anna Magdalena Bach Notebook, attributed to J. S. Bach: Mutopia id 79 (Allen Garvin, from the Bach-Gesellschaft edition). Each half is played once, then the opening eight measures are written out again as a da capo so the piece ends on D at the fermata of measure 8 (the edition ends its second half on A and prints no da capo sign).
 
 Skipped: Mozart K. 545 (the Mutopia edition is Creative Commons Share-Alike). The full *In the Hall of the Mountain King* score remains unconverted because the Mutopia MIDI changes the written rhythms.
 

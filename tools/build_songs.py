@@ -435,7 +435,8 @@ CONVERTED = [
                   "The repeats are not played: each half is played once.",
                   "The grace note before measure 8 and the ornament signs are left out.",
                   "Accidentals are spelled by the key signature. Phrasing and articulation are not included."]),
-    dict(id="musette-in-d", midi="musette-in-d.mid", title="Musette in D", composer="Attributed to J. S. Bach", level=4,
+    dict(id="musette-in-d", midi="musette-in-d.mid", title="Musette in D",
+         composer="Anna Magdalena Bach Notebook, attributed to J. S. Bach", level=5, da_capo=(1, 8),
          about="A musette from the Anna Magdalena Bach Notebook (BWV Anh. 126): a lively dance in D major in two-four time. A "
                "musette imitates a bagpipe, so the left hand keeps leaping between a low note and the same note an octave "
                "higher for much of the piece, while the right hand plays a bright tune. Keep the octave leaps light and even.",
@@ -446,9 +447,13 @@ CONVERTED = [
          source="Musette in D, BWV Anh. 126, from the Anna Magdalena Bach Notebook, from the Bach-Gesellschaft edition, as typeset by "
                 "the Mutopia Project (Allen Garvin, public domain, Mutopia id 79). Mutopia lists it under J. S. Bach.",
          edition="Mutopia Project typeset edition (Allen Garvin) of the Bach-Gesellschaft edition, Mutopia id 79",
-         measure_map="Each half is played once: the MIDI file does not play the repeats, so the 20 measures follow the printed edition's numbers.",
+         measure_map="Measures 1-20 follow the printed edition's numbers, each half played once. Measures 21-28 repeat the opening "
+                     "(measures 1-8) as a written-out da capo, and the piece ends there, where measure 8 has its fermata.",
          changes=["Notes, timing, key, time signature and tempo are read from the Mutopia edition's MIDI file; the converter checks every note against it.",
-                  "The repeats are not played: each half is played once. As in this edition, the piece ends on an A, at the end of the second half.",
+                  "The repeats are not played: each half is played once.",
+                  "The edition's second half ends on an A. Its measure 8 ends on D with a fermata in both hands, the usual shape of a "
+                  "da capo ending, so the app plays the opening eight measures again after the second half and ends on D. The edition "
+                  "prints no da capo sign: a musician should confirm this.",
                   "Accidentals are spelled by the key signature. Phrasing, articulation and the fermata are not included."]),
 ]
 os.makedirs(SCORES_OUT, exist_ok=True)
@@ -459,7 +464,8 @@ for spec in CONVERTED:
     xml_path = os.path.join(SCORES_OUT, spec["id"] + ".musicxml")
     text, staves, measures = midi_to_musicxml.convert(
         os.path.join(os.path.dirname(__file__), "sources", "mutopia", spec["midi"]), spec["title"], spec["composer"],
-        pickup=spec.get("pickup"), tempo=spec.get("tempo"), skip=spec.get("skip"), grace_ticks=spec.get("grace_ticks"))
+        pickup=spec.get("pickup"), tempo=spec.get("tempo"), skip=spec.get("skip"), grace_ticks=spec.get("grace_ticks"),
+        da_capo=spec.get("da_capo"))
     text = draft_fingerings.annotate_musicxml(text)
     midi_to_musicxml.check(text, staves)
     with open(xml_path, "w", encoding="utf-8") as f: f.write(text)

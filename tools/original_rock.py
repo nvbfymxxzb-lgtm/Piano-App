@@ -444,7 +444,7 @@ _SIGNAL_HEAVY_LH = " | ".join([
 
 # ---------------------------------------------------------------------------------
 # 9. Neon Pinwheel Boogie. Rock-and-roll boogie, twelve-bar blues in G.
-# The left hand climbs fifth, sixth, flat seventh, sixth above a held root, in straight eighths.
+# The left hand climbs fifth, sixth, flat seventh, sixth above a repeated low root, in straight eighths.
 # These shapes are not triads, so the app shows no chord names for this piece.
 # ---------------------------------------------------------------------------------
 def _boogie(root, fifth, sixth, seventh):
@@ -491,7 +491,7 @@ def _root_shuffle(root, third, fifth):
 
 
 _SH_A, _SH_G, _SH_D, _SH_E = (_root_shuffle("A2", "C#3", "E3"), _root_shuffle("G2", "B2", "D3"),
-                              _root_shuffle("D3", "F#3", "A3"), _root_shuffle("E2", "G#2", "B2"))
+                              _root_shuffle("D3", "F#3", "A3"), _root_shuffle("E2", "B2", "E3"))
 _CYPRESS_LH = _bars([
     _SH_A, _SH_A, _SH_G, _SH_D,
     _SH_A, _SH_A, _SH_G, _SH_D,
@@ -614,12 +614,12 @@ PIECES = [
     dict(id="neon-pinwheel-boogie", level=3, title="Neon Pinwheel Boogie", key=1, time="4/4", tempo=100,
          genre="rock-and-roll boogie",
          about=_about("rock-and-roll boogie",
-                      "A twelve-bar blues: the left hand plays a boogie pattern, climbing and falling over a steady low note, "
+                      "A twelve-bar blues: the left hand plays a boogie pattern, climbing and falling over a repeated low root, "
                       "and the right hand plays a bright tune."),
          skills=["m.rhythm", "p.handIndependence", "p.blockChords"],
          intent={"melody": "right", "touch": "mixed", "dynamics": "even"},
          changes=["Twelve-bar blues in G: G, C and D, one chord to a bar.",
-                  "Left hand plays a boogie pattern in straight eighths: the root stays down while the note above moves fifth, sixth, flat seventh, sixth.",
+                  "Left hand plays a boogie pattern in straight eighths: a repeated low root under a note that moves fifth, sixth, flat seventh, sixth.",
                   "The left-hand shapes are not plain chords, so no chord names are shown.",
                   "Right hand plays the tune in quarters and eighths and ends on a G chord."],
          rh=_NEON_RH, lh=_NEON_LH),
@@ -644,9 +644,9 @@ PIECES = [
          intent={"melody": "right", "touch": "mixed", "dynamics": "even"},
          changes=["Sixteen bars in A major, in a 12/8 shuffle.",
                   "Chords are A, G, D and E. The move from A down to G is typical of the style.",
-                  "Left hand plays a long-short shuffle pattern: the root, then the third and fifth together."],
+                  "Left hand plays a long-short shuffle pattern: the root, then two notes of the chord together (the fifth and octave on E)."],
          rh=_CYPRESS_RH, lh=_CYPRESS_LH),
-    dict(id="rusted-weathervane-blues", level=3, title="Rusted Weathervane Blues", key=0, minor=True, time="4/4", tempo=84,
+    dict(id="rusted-weathervane-blues", level=3, title="Rusted Weathervane Blues", key=0, minor=True, time="4/4", tempo=66,
          genre="a slow minor blues",
          about=_about("a slow minor blues",
                       "The left hand walks up each chord in quarter notes, and the right hand answers with short phrases between "
@@ -655,7 +655,7 @@ PIECES = [
          intent={"melody": "right", "touch": "legato", "dynamics": "shaped"},
          changes=["Twelve-bar blues in A minor: A minor, D minor and E, written in straight eighths.",
                   "Left hand walks up each chord in quarter notes and ends on an open fifth.",
-                  "Right hand uses the blues scale, including the E flat, in short phrases with rests, and runs of eighths near the end."],
+                  "Right hand plays short phrases from the A minor scale with the blues E flat added, with rests between them, and runs of eighths near the end."],
          rh=_WEATHER_RH, lh=_WEATHER_LH),
 ]
 

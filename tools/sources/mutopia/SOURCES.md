@@ -47,6 +47,9 @@ The MIDI files of l'Arabesque, the Minuet in G and the Musette do not play the r
 Arabesque file also plays both endings of each repeat one after the other, so the first endings (its measures 10 and 27)
 are left out (`skip` in `build_songs.py`). Glückes genug's file (LilyPond 2.6) plays its two grace notes at full length
 and the Minuet's one grace note is a little long, so those are named in `build_songs.py` (`grace_ticks`) and left out too.
+The Musette's second half ends on A, and its measure 8 ends on D with a fermata in both hands, the usual shape of a da capo
+ending, though the edition prints no da capo sign. The app writes measures 1–8 out again after the second half
+(`da_capo` in `build_songs.py`), so the piece has 28 measures and ends on D.
 A musician or a printed edition should still check the result: see each song's provenance record.
 
 ## Not converted

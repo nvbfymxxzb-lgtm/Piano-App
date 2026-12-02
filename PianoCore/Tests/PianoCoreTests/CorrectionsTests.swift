@@ -724,7 +724,8 @@ final class ConvertedScoreSongsTests: XCTestCase {
         "burgmuller-arabesque": (271, 17_874, 204_132, 31),
         // Without the one grace note before measure 8 (grace_ticks).
         "minuet-in-g-complete": (203, 13_377, 232_992, 32),
-        "musette-in-d": (171, 10_506, 79_782, 20),
+        // With measures 1-8 written out again at the end as a da capo (da_capo in tools/build_songs.py).
+        "musette-in-d": (241, 14_810, 159_654, 28),
     ]
 
     func testTheAppPlaysTheSameNotesAsThePublishedMIDI() throws {

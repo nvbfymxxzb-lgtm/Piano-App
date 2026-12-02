@@ -1,7 +1,7 @@
 {
   "id": "neon-pinwheel-boogie",
   "level": 3,
-  "about": "An original piece in the style of rock-and-roll boogie. A twelve-bar blues: the left hand plays a boogie pattern, climbing and falling over a steady low note, and the right hand plays a bright tune. It does not copy an existing song.",
+  "about": "An original piece in the style of rock-and-roll boogie. A twelve-bar blues: the left hand plays a boogie pattern, climbing and falling over a repeated low root, and the right hand plays a bright tune. It does not copy an existing song.",
   "skillIds": [
     "m.rhythm",
     "p.handIndependence",
@@ -20,7 +20,7 @@
     "measureMap": null,
     "arrangementChanges": [
       "Twelve-bar blues in G: G, C and D, one chord to a bar.",
-      "Left hand plays a boogie pattern in straight eighths: the root stays down while the note above moves fifth, sixth, flat seventh, sixth.",
+      "Left hand plays a boogie pattern in straight eighths: a repeated low root under a note that moves fifth, sixth, flat seventh, sixth.",
       "The left-hand shapes are not plain chords, so no chord names are shown.",
       "Right hand plays the tune in quarters and eighths and ends on a G chord.",
       "Suggested finger numbers are an unchecked draft. Chords have none."
