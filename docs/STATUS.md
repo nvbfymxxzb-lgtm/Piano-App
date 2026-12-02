@@ -28,6 +28,8 @@ Replace each section when it changes. Last updated 2 December 2026.
 - A simulator run once failed to save a result for `rhythm-pedal-held`. The same code passed before and after. Check the script timing if it recurs.
 - Future music candidates include more Tchaikovsky, Schumann, Joplin, Grieg and Debussy from public-domain sources.
 
+- **Step 3.1 and 3.4 (built, pending the cloud build):** a calm blue accent (`AccentColor` in `App/PianoTutor/Assets.xcassets`) and the app icon from the illustration the owner chose (`AppIcon`), plus a "This week" row at the top of Songs, from `ProgressCharts.thisWeek` (the same practised-day rule as Progress).
+
 ## Who owns what
 
 - No task is claimed. Start the next independent task from updated `main` and record its branch and file scope here.
