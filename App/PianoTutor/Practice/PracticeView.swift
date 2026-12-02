@@ -172,18 +172,32 @@ struct PracticeView: View {
     }
 
     private var controls: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 14) { playButtons; Divider().frame(height: 36); optionControls; Spacer(minLength: 0); loopButton }
-            VStack(spacing: 10) {
-                HStack(spacing: 14) { playButtons; Spacer(minLength: 0); loopButton }
-                HStack(spacing: 14) { optionControls; Spacer(minLength: 0) }
+        VStack(alignment: .leading, spacing: 8) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 14) { playButtons; Divider().frame(height: 36); optionControls; Spacer(minLength: 0); loopButton }
+                VStack(spacing: 10) {
+                    HStack(spacing: 14) { playButtons; Spacer(minLength: 0); loopButton }
+                    HStack(spacing: 14) { optionControls; Spacer(minLength: 0) }
+                }
+                // Hand and mode on one row, speed on the next.
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 14) { playButtons; Spacer(minLength: 0); loopButton }
+                    if model.isRunning {
+                        playingSummary
+                    } else {
+                        HStack(spacing: 14) { handPicker; modePicker; Spacer(minLength: 0) }
+                        tempoStepper
+                    }
+                }
+                // Split view and other narrow widths: one control per row, still large enough to tap.
+                VStack(alignment: .leading, spacing: 10) {
+                    playButtons
+                    optionControls
+                    loopButton
+                }
             }
-            // Split view and other narrow widths: one control per row, still large enough to tap.
-            VStack(alignment: .leading, spacing: 10) {
-                playButtons
-                optionControls
-                loopButton
-            }
+            // Its own line, so the long sentence never pushes the controls into a narrower layout.
+            if !model.isRunning && model.isFreePractice { freePracticeNote }
         }
         .padding(.horizontal, 16).padding(.vertical, 10)
         .background(Color(.secondarySystemBackground))
@@ -214,7 +228,6 @@ struct PracticeView: View {
             handPicker
             modePicker
             tempoStepper
-            if model.isFreePractice { freePracticeNote }
         }
     }
 
@@ -227,34 +240,28 @@ struct PracticeView: View {
             .accessibilityLabel("While you play: \(hand), \(mode), speed \(model.tempoPercent) percent. Hand, mode and speed come back when you stop.")
     }
 
+    // Hand, mode and speed: large enough to read and tap from the piano bench (UX plan 2.3). Hidden during a run.
+
     private var handPicker: some View {
-        Picker("Hand", selection: $model.hand) {
-            Text("Left").tag(HandSelection.left)
-            Text("Both").tag(HandSelection.both)
-            Text("Right").tag(HandSelection.right)
-        }
-        .pickerStyle(.segmented).frame(width: 210)
+        LargeChoice(title: "Hand", selection: $model.hand, options: [
+            LargeChoice<HandSelection>.Option(.left, "Left"), LargeChoice<HandSelection>.Option(.both, "Both"),
+            LargeChoice<HandSelection>.Option(.right, "Right"),
+        ])
         .disabled(model.isBusy)
         .onChange(of: model.hand) { _, _ in model.passageChanged() }
     }
 
     private var modePicker: some View {
-        Picker("Mode", selection: $model.mode) {
-            Text("Wait for me").tag(PracticeMode.wait)
-            Text("In time").tag(PracticeMode.rhythm)
-        }
-        .pickerStyle(.segmented).frame(width: 220)
+        LargeChoice(title: "Mode", selection: $model.mode, options: [
+            LargeChoice<PracticeMode>.Option(.wait, "Wait for me"), LargeChoice<PracticeMode>.Option(.rhythm, "In time"),
+        ])
         .disabled(model.isBusy)
         .onChange(of: model.mode) { _, _ in model.passageChanged() }
     }
 
     private var tempoStepper: some View {
-        Stepper(value: $model.tempoPercent, in: 40...120, step: 5) {
-            Text("Speed \(model.tempoPercent)%").monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
-        }
-        .frame(width: 220)
-        .disabled(model.isBusy)
-        .accessibilityValue("\(model.tempoPercent) percent")
+        LargeSpeedControl(percent: $model.tempoPercent, range: 40...120, step: 5)
+            .disabled(model.isBusy)
     }
 
     private var freePracticeNote: some View {
@@ -818,6 +825,100 @@ struct StepStrip: View, Equatable {
             .accessibilityHint("Opens the list of steps.")
         } else {
             compactText.frame(minHeight: 44)
+        }
+    }
+}
+
+/// A large segmented choice (hand, mode) that can be read and tapped from the piano bench.
+/// The chosen option is filled and bold, not only coloured; VoiceOver hears it as selected.
+struct LargeChoice<Value: Hashable>: View {
+    struct Option {
+        let value: Value
+        let label: String
+        init(_ value: Value, _ label: String) { self.value = value; self.label = label }
+    }
+
+    let title: String
+    @Binding var selection: Value
+    let options: [Option]
+    @Environment(\.isEnabled) private var isEnabled
+
+    init(title: String, selection: Binding<Value>, options: [Option]) {
+        self.title = title
+        self._selection = selection
+        self.options = options
+    }
+
+    var body: some View {
+        HStack(spacing: 3) {
+            ForEach(options.indices, id: \.self) { i in
+                let option = options[i]
+                let chosen = option.value == selection
+                Button { selection = option.value } label: {
+                    Text(option.label)
+                        .font(.headline.weight(chosen ? .bold : .regular))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                        .padding(.horizontal, 14)
+                        .frame(minWidth: 64, minHeight: 50)
+                        .foregroundStyle(chosen ? Color.white : Color.primary)
+                        .background(chosen ? Color.accentColor : Color.clear, in: RoundedRectangle(cornerRadius: 9))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(title): \(option.label)")
+                .accessibilityAddTraits(chosen ? .isSelected : [])
+            }
+        }
+        .padding(3)
+        .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 12))
+        .fixedSize()
+        .opacity(isEnabled ? 1 : 0.5)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(title)
+    }
+}
+
+/// Speed with large minus and plus buttons. VoiceOver can swipe up and down to change it.
+struct LargeSpeedControl: View {
+    @Binding var percent: Int
+    let range: ClosedRange<Int>
+    let step: Int
+
+    init(percent: Binding<Int>, range: ClosedRange<Int>, step: Int) {
+        self._percent = percent
+        self.range = range
+        self.step = step
+    }
+
+    private func change(_ delta: Int) {
+        percent = min(max(percent + delta, range.lowerBound), range.upperBound)
+    }
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Button { change(-step) } label: {
+                Image(systemName: "minus").font(.title3.weight(.bold)).frame(width: 50, height: 50)
+            }
+            .disabled(percent <= range.lowerBound)
+            Text("Speed \(percent)%")
+                .font(.headline)
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .frame(minWidth: 112)
+            Button { change(step) } label: {
+                Image(systemName: "plus").font(.title3.weight(.bold)).frame(width: 50, height: 50)
+            }
+            .disabled(percent >= range.upperBound)
+        }
+        .buttonStyle(.bordered)
+        .fixedSize()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Speed")
+        .accessibilityValue("\(percent) percent")
+        .accessibilityAdjustableAction { direction in
+            if direction == .increment { change(step) } else if direction == .decrement { change(-step) }
         }
     }
 }
