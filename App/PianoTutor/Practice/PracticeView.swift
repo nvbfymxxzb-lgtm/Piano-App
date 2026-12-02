@@ -6,19 +6,39 @@ struct PracticeView: View {
     @StateObject private var model: PracticeViewModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @State private var showLoop = false
+    @State private var showResultDetails = false
+    /// Height of the feedback area's second line, at the current text size.
+    @ScaledMetric(relativeTo: .subheadline) private var secondaryLineHeight: CGFloat = 22
     private let showsSteps: Bool
+    /// The step strip: only when the screen was opened on one of the song's own steps (not free practice,
+    /// a lesson exercise, or a step made up for the screen such as Today's focus).
+    private let showsStepStrip: Bool
+    /// Plan, Continue practice and check screens show the strip for orientation, but keep the step they were opened
+    /// on: their callbacks and help settings belong to that step.
+    private let stepStripSwitches: Bool
 
     init(app: AppModel, song: SongEntry, step: LearningStep? = nil, unassisted: Bool = false, hideHandGuide: Bool = false,
          onAttemptCompleted: ((AttemptReport, AttemptSpec) -> Void)? = nil,
          onExerciseFinished: ((AttemptReport, TechniqueReport?, AttemptSpec) -> Void)? = nil) {
+        // Built inside the autoclosure, so it runs once per screen. A parent re-evaluates `PracticeView(...)` on every
+        // key press (it observes AppModel); building the model here each time made a web view and a sequencer for nothing.
+        _model = StateObject(wrappedValue: Self.makeModel(app: app, song: song, step: step, unassisted: unassisted,
+                                                          hideHandGuide: hideHandGuide, onAttemptCompleted: onAttemptCompleted,
+                                                          onExerciseFinished: onExerciseFinished))
+        showsSteps = onExerciseFinished == nil
+        showsStepStrip = onExerciseFinished == nil && step.map { s in song.steps.contains { $0.id == s.id } } == true
+        stepStripSwitches = onAttemptCompleted == nil && !unassisted && !hideHandGuide
+    }
+
+    private static func makeModel(app: AppModel, song: SongEntry, step: LearningStep?, unassisted: Bool, hideHandGuide: Bool,
+                                  onAttemptCompleted: ((AttemptReport, AttemptSpec) -> Void)?,
+                                  onExerciseFinished: ((AttemptReport, TechniqueReport?, AttemptSpec) -> Void)?) -> PracticeViewModel {
         let viewModel = PracticeViewModel(app: app, song: song, step: step)
         viewModel.unassisted = unassisted
         viewModel.hideHandGuide = hideHandGuide
         viewModel.onAttemptCompleted = onAttemptCompleted
         viewModel.onExerciseFinished = onExerciseFinished
-        _model = StateObject(wrappedValue: viewModel)
-        showsSteps = onExerciseFinished == nil
+        return viewModel
     }
 
     var body: some View {
@@ -41,19 +61,40 @@ struct PracticeView: View {
                 }
             }
             ProgressView(value: model.progressFraction).tint(.blue).accessibilityLabel("Progress through the passage")
-            feedbackLine
-            KeyboardView(lowest: model.keyboardRange.lowerBound, highest: model.keyboardRange.upperBound,
-                         marks: model.keyMarks, labels: model.keyLabels, spans: model.handSpans)
-                .frame(height: 128)
-                .padding(.horizontal, 6)
-            if app.progress.settings.handGuide == .full, !model.handSpans.isEmpty {
-                Text("Dashed outline: suggested hand position from the music. The app cannot see your hands.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .padding(.bottom, 2)
+            // The feedback line and keyboard are always in the view tree, at a height that does not change at Start or
+            // during a run, so the web view with the music never resizes. After a run the result panel is laid over
+            // this region (and scrolls inside it if it needs more room), so the music stays fully visible and undimmed.
+            VStack(spacing: 0) {
+                feedbackLine
+                KeyboardView(lowest: model.keyboardRange.lowerBound, highest: model.keyboardRange.upperBound,
+                             marks: model.keyMarks, labels: model.keyLabels, spans: model.handSpans)
+                    .frame(height: 128)
+                    .padding(.horizontal, 6)
+                if app.progress.settings.handGuide == .full && !model.hideHandGuide {
+                    // Kept in place (only hidden) while no outline shows, so the line does not come and go mid-run.
+                    Text("Dashed outline: suggested hand position from the music. The app cannot see your hands.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .padding(.bottom, 2)
+                        .opacity(model.handSpans.isEmpty ? 0 : 1)
+                        .accessibilityHidden(model.handSpans.isEmpty)
+                }
             }
-            controls
+            .accessibilityHidden(model.showSummary)
+            .overlay {
+                if model.showSummary, let report = model.report {
+                    ResultPanel(model: model, report: report, showsSteps: showsSteps,
+                                close: { dismiss() }, showDetails: { showResultDetails = true })
+                }
+            }
+            // A step or the song was just finished (after a run, or Listen as the last step): a tick and one line,
+            // for under a second (UX plan 3.3). Never during a run: Start and Listen clear it first.
+            .overlay(alignment: .top) {
+                if let line = model.wellDone { WellDoneFlash(text: line).offset(y: -26) }
+            }
+            ControlsBar(model: model, app: app)
+                .equatable()
         }
         .navigationTitle(model.song.title)
         .navigationBarTitleDisplayMode(.inline)
@@ -65,11 +106,54 @@ struct PracticeView: View {
         .onChange(of: app.progress.settings.handGuide) { _, _ in model.handGuideChanged() }
         .onChange(of: app.progress.settings.musicSize) { _, _ in model.reloadNotation() }
         .onChange(of: dynamicTypeSize) { _, _ in model.reloadNotation() }
-        .sheet(isPresented: $model.showSummary) { SummaryView(model: model, showsSteps: showsSteps, close: { dismiss() }) }
+        // Once per change, here at the root: on the pickers it was attached once per layout alternative.
+        .onChange(of: model.hand) { _, _ in model.passageChanged() }
+        .onChange(of: model.mode) { _, _ in model.passageChanged() }
+        // The full result, only on request from the panel.
+        .sheet(isPresented: $showResultDetails) { SummaryView(model: model, showsSteps: showsSteps, close: { dismiss() }) }
+        .onChange(of: model.showSummary) { _, shown in if !shown { showResultDetails = false } }
     }
 
     private var header: some View {
         HStack(spacing: 12) {
+            if showsStepStrip {
+                // Equatable on plain values: during a run only a phase change (Start, the end) redraws it,
+                // never a key press.
+                StepStrip(steps: model.song.steps, songId: model.song.id, currentId: model.step?.id,
+                          done: model.doneSteps,
+                          canSwitch: stepStripSwitches && !model.isBusy, switchable: stepStripSwitches,
+                          choose: chooseStep)
+                    .equatable()
+                    // At the largest text sizes the steps still fit one row above the music.
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+                if let mix = model.mix, model.step?.kind == .mix {
+                    Text(mix.isFinished ? "Mix complete" : "Run \(mix.position + 1) of \(mix.order.count)")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                        .fixedSize()
+                }
+                Text(passageText).font(.subheadline).foregroundStyle(.secondary).fixedSize()
+            } else {
+                plainHeader
+            }
+        }
+        .padding(.horizontal, 16).padding(.vertical, 6)
+        .background(Color(.secondarySystemBackground))
+    }
+
+    /// A step chosen on the strip. Never during a run, a demonstration or the release tail. Choosing the step you
+    /// are on does nothing (it would restart a mix in a new order), unless the controls were changed away from it:
+    /// then its hand, mode and speed come back.
+    private func chooseStep(_ step: LearningStep) {
+        guard !model.isBusy else { return }
+        if step.id == model.step?.id {
+            if model.isFreePractice { model.restoreStepSettings() }
+            return
+        }
+        model.apply(step: step)
+    }
+
+    /// Without the strip: the step's title, or Free practice, as before.
+    @ViewBuilder private var plainHeader: some View {
             if let step = model.step {
                 Label(step.title, systemImage: "figure.walk").font(.subheadline.weight(.semibold))
                 if let mix = model.mix {
@@ -81,9 +165,6 @@ struct PracticeView: View {
             }
             Spacer()
             Text(passageText).font(.subheadline).foregroundStyle(.secondary)
-        }
-        .padding(.horizontal, 16).padding(.vertical, 6)
-        .background(Color(.secondarySystemBackground))
     }
 
     private var passageText: String {
@@ -94,164 +175,32 @@ struct PracticeView: View {
 
     private var feedbackLine: some View {
         VStack(spacing: 4) {
+            // Two lines are always kept, so a longer or shorter message never changes the height of the music.
             Text(model.feedback.isEmpty ? " " : model.feedback)
                 .font(.title3.weight(.medium))
-                .lineLimit(2).minimumScaleFactor(0.7)
+                .lineLimit(2, reservesSpace: true).minimumScaleFactor(0.7)
+                .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity, alignment: .center)
-            // The hand guide: a quiet cue, with an icon so it isn't colour-only (wishlist item 0).
-            if let hint = model.handHint {
-                Label(hint, systemImage: "arrow.up.and.down.circle")
-                    .font(.subheadline.weight(.semibold))
-                    .accessibilityLabel(hint)
+            // One line that is always there: the hand guide's cue when there is one (with an icon, so it isn't
+            // colour-only), otherwise during a run the reminder that tapping goes back. It used to come and go.
+            Group {
+                if let hint = model.handHint {
+                    Label(hint, systemImage: "arrow.up.and.down.circle")
+                        .font(.subheadline.weight(.semibold))
+                        .accessibilityLabel(hint)
+                } else if model.phase == .playing || model.phase == .countIn {
+                    Text("Tap an earlier measure to go back to its start.")
+                        .font(.caption).foregroundStyle(.secondary)
+                } else {
+                    Text(" ").font(.subheadline).accessibilityHidden(true)
+                }
             }
-            if model.phase == .playing || model.phase == .countIn {
-                Text("Tap an earlier measure to go back to its start.")
-                    .font(.caption).foregroundStyle(.secondary)
-            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .frame(minHeight: secondaryLineHeight)
         }
         .padding(.horizontal, 16).padding(.vertical, 8)
         .accessibilityAddTraits(.updatesFrequently)
-    }
-
-    private var controls: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 14) { playButtons; Divider().frame(height: 36); optionControls; Spacer(minLength: 0); loopButton }
-            VStack(spacing: 10) {
-                HStack(spacing: 14) { playButtons; Spacer(minLength: 0); loopButton }
-                HStack(spacing: 14) { optionControls; Spacer(minLength: 0) }
-            }
-            // Split view and other narrow widths: one control per row, still large enough to tap.
-            VStack(alignment: .leading, spacing: 10) {
-                playButtons
-                optionControls
-                loopButton
-            }
-        }
-        .padding(.horizontal, 16).padding(.vertical, 10)
-        .background(Color(.secondarySystemBackground))
-    }
-
-    @ViewBuilder private var playButtons: some View {
-        Button { model.isBusy ? model.stop() : model.playDemo() } label: {
-            Label(model.phase == .demo ? "Stop" : "Listen", systemImage: model.phase == .demo ? "stop.fill" : "ear")
-                .frame(minWidth: 96, minHeight: 44)
-        }
-        .buttonStyle(.bordered)
-        .disabled(model.isRunning || model.phase == .observing)
-
-        Button { model.isRunning ? model.stop() : model.start() } label: {
-            Label(model.isRunning ? "Stop" : "Start",
-                  systemImage: model.isRunning ? "stop.fill" : "play.fill")
-                .font(.title3.weight(.bold)).frame(minWidth: 130, minHeight: 50)
-        }
-        .buttonStyle(.borderedProminent)
-        // During the short release tail the result is being finished: nothing to start or stop.
-        .disabled(model.phase == .demo || model.phase == .observing)
-    }
-
-    @ViewBuilder private var optionControls: some View {
-        if model.isRunning {
-            playingSummary
-        } else {
-            handPicker
-            modePicker
-            tempoStepper
-            if model.isFreePractice { freePracticeNote }
-        }
-    }
-
-    private var playingSummary: some View {
-        let hand = model.hand == .both ? "Both hands" : (model.hand == .right ? "Right hand" : "Left hand")
-        let mode = model.mode == .wait ? "Wait for me" : "In time"
-        return Text("\(hand) · \(mode) · Speed \(model.tempoPercent)%")
-            .font(.subheadline.weight(.semibold))
-            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-            .accessibilityLabel("While you play: \(hand), \(mode), speed \(model.tempoPercent) percent. Hand, mode and speed come back when you stop.")
-    }
-
-    private var handPicker: some View {
-        Picker("Hand", selection: $model.hand) {
-            Text("Left").tag(HandSelection.left)
-            Text("Both").tag(HandSelection.both)
-            Text("Right").tag(HandSelection.right)
-        }
-        .pickerStyle(.segmented).frame(width: 210)
-        .disabled(model.isBusy)
-        .onChange(of: model.hand) { _, _ in model.passageChanged() }
-    }
-
-    private var modePicker: some View {
-        Picker("Mode", selection: $model.mode) {
-            Text("Wait for me").tag(PracticeMode.wait)
-            Text("In time").tag(PracticeMode.rhythm)
-        }
-        .pickerStyle(.segmented).frame(width: 220)
-        .disabled(model.isBusy)
-        .onChange(of: model.mode) { _, _ in model.passageChanged() }
-    }
-
-    private var tempoStepper: some View {
-        Stepper(value: $model.tempoPercent, in: 40...120, step: 5) {
-            Text("Speed \(model.tempoPercent)%").monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
-        }
-        .frame(width: 220)
-        .disabled(model.isBusy)
-        .accessibilityValue("\(model.tempoPercent) percent")
-    }
-
-    private var freePracticeNote: some View {
-        // Review R1: the controls no longer match the step, so runs count as practice but do not complete it.
-        Label {
-            Text("Free practice: this is no longer the step you opened, so it will not be ticked off")
-        } icon: {
-            Image(systemName: "slider.horizontal.3").foregroundStyle(.orange)
-        }
-        .font(.footnote)
-        .foregroundStyle(.primary)
-        .accessibilityLabel("Free practice. The settings differ from the step, so this run will not complete it.")
-    }
-
-    private var loopButton: some View {
-        HStack(spacing: 10) {
-            Menu {
-                Picker("Help while finding notes", selection: $app.progress.settings.helpLevel) {
-                    ForEach(HelpLevel.allCases, id: \.self) { level in
-                        Text(level.title).tag(level)
-                    }
-                }
-                Text(app.progress.settings.helpLevel.explanation)
-                Text("Used in Wait for me. In time does not show note names while you play.")
-            } label: {
-                Label(app.progress.settings.helpLevel.title, systemImage: "lifepreserver").frame(minHeight: 44)
-            }
-            .buttonStyle(.bordered)
-            .disabled(model.isRunning)
-
-            Button { showLoop = true } label: {
-                Label("Loop", systemImage: "repeat").frame(minHeight: 44)
-            }
-            .buttonStyle(.bordered)
-            .disabled(model.isBusy)
-            .popover(isPresented: $showLoop) { loopEditor }
-        }
-    }
-
-    private var loopEditor: some View {
-        let last = max(model.score.measures.count - 1, 0)
-        return VStack(alignment: .leading, spacing: 16) {
-            Text("Practise part of the piece").font(.headline)
-            Stepper("From measure \(model.score.measures.indices.contains(model.firstMeasure) ? model.score.measures[model.firstMeasure].number : "1")",
-                    value: $model.firstMeasure, in: 0...last)
-            Stepper("To measure \(model.score.measures.indices.contains(model.lastMeasure) ? model.score.measures[model.lastMeasure].number : "1")",
-                    value: $model.lastMeasure, in: 0...last)
-            Button("Whole piece") { model.selectWholePiece() }
-            Text("Before you press Start, tap a measure to loop just that measure, then tap a later measure to end the loop. While you are playing, tap a measure you have already reached to go back to its start. Tapping further ahead does nothing.")
-                .font(.footnote).foregroundStyle(.secondary)
-        }
-        .padding(20)
-        .frame(width: 340)
-        .onChange(of: model.firstMeasure) { _, _ in model.step = nil; model.passageChanged() }
-        .onChange(of: model.lastMeasure) { _, _ in model.step = nil; model.passageChanged() }
     }
 }
 
@@ -289,14 +238,12 @@ struct ConnectionBadge: View {
     }
 }
 
+/// The full result: every count and measurement of the run. Opened from the result panel's Details button.
 struct SummaryView: View {
-    @EnvironmentObject private var app: AppModel
     @ObservedObject var model: PracticeViewModel
     let showsSteps: Bool
     let close: () -> Void
     @Environment(\.dismiss) private var dismiss
-    @State private var flagging = false
-    @State private var flagNote = ""
 
     var body: some View {
         NavigationStack {
@@ -304,20 +251,19 @@ struct SummaryView: View {
                 if let report = model.report {
                     Section {
                         HStack(spacing: 14) {
-                            Image(systemName: icon(report)).font(.system(size: 40)).foregroundStyle(color(report))
+                            Image(systemName: SummaryView.icon(report)).font(.system(size: 40)).foregroundStyle(SummaryView.color(report))
+                                .accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(RunLabel(report).title).font(.title2.weight(.bold))
                                 Text(model.suggestion?.message ?? "").foregroundStyle(.secondary)
                             }
                         }
                         .padding(.vertical, 6)
-                        if report.result.isGraded, let last = app.lastRecording, last.songId == model.song.id {
-                            gradeFlag(last)
-                        }
+                        GradeFlagButton(songId: model.song.id, report: report)
                     }
                     if !report.result.isGraded {
                         Section {
-                            Text(ungradedNote(report))
+                            Text(SummaryView.ungradedNote(report))
                                 .font(.subheadline).foregroundStyle(.secondary)
                         }
                     }
@@ -394,35 +340,20 @@ struct SummaryView: View {
             }
             .navigationTitle("Result")
             .navigationBarTitleDisplayMode(.inline)
-            .alert("What seemed wrong?", isPresented: $flagging) {
-                TextField("Optional, for example: I played the last chord", text: $flagNote)
-                Button("Save with the recording") { app.flagLastGrade(note: flagNote) }
-                Button("Cancel", role: .cancel) {}
-            } message: {
-                Text("The recording of this run is kept so the grading can be checked. Nothing is sent anywhere.")
-            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Back to the music") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(model.suggestionButtonTitle) {
-                        if model.suggestion?.action == .nextStep && (model.nextStep == nil || !showsSteps) { dismiss(); close() }
+                        dismiss()
+                        if model.suggestion?.action == .nextStep && (model.nextStep == nil || !showsSteps) { close() }
                         else { model.applySuggestion() }
                     }
                     .font(.headline)
                 }
             }
         }
-        .presentationDetents([.medium, .large])
-    }
-
-    @ViewBuilder private func gradeFlag(_ last: AppModel.LastRecording) -> some View {
-        if app.isFlagged(last.file) {
-            Label("Noted, with this run's recording. It stays on this iPad; it is only shared if you export diagnostics in Settings.", systemImage: "flag.fill")
-                .font(.subheadline)
-        } else {
-            Button { flagNote = ""; flagging = true } label: { Label("This grade seems wrong", systemImage: "flag") }
-                .frame(minHeight: 44)
-        }
+        // Opened on request, so it opens in full: half height hid most of the details.
+        .presentationDetents([.large])
     }
 
     private func row(_ label: String, _ value: String, hint: String? = nil) -> some View {
@@ -438,7 +369,7 @@ struct SummaryView: View {
         return "Measure \(number): " + TechniqueMetrics.pedalAdvice(String(parts[0]))
     }
 
-    private func ungradedNote(_ report: AttemptReport) -> String {
+    static func ungradedNote(_ report: AttemptReport) -> String {
         if report.result == .interrupted {
             return "This run was not graded and does not count in your progress. The notes you played before the drop are kept in the recording."
         }
@@ -448,7 +379,7 @@ struct SummaryView: View {
         return "This passage has notation the app does not check, so the run does not count either way."
     }
 
-    private func icon(_ r: AttemptReport) -> String {
+    static func icon(_ r: AttemptReport) -> String {
         if r.rewound { return "arrow.uturn.backward.circle.fill" }
         switch r.result {
         case .pass: return r.isErrorFree ? "checkmark.circle.fill" : "checkmark.circle"
@@ -457,11 +388,686 @@ struct SummaryView: View {
         case .interrupted: return "pause.circle.fill"
         }
     }
-    private func color(_ r: AttemptReport) -> Color {
+    static func color(_ r: AttemptReport) -> Color {
         switch r.result {
         case .pass: return .green
         case .fail: return .orange
         case .inconclusive, .interrupted: return .gray
         }
+    }
+}
+
+/// "This grade seems wrong", under a graded run's headline (in the result panel and in the details).
+struct GradeFlagButton: View {
+    @EnvironmentObject private var app: AppModel
+    let songId: String
+    let report: AttemptReport
+    @State private var flagging = false
+    @State private var flagNote = ""
+
+    init(songId: String, report: AttemptReport) {
+        self.songId = songId
+        self.report = report
+    }
+
+    var body: some View {
+        if report.result.isGraded, let last = app.lastRecording, last.songId == songId {
+            Group {
+                if app.isFlagged(last.file) {
+                    Label("Noted, with this run's recording. It stays on this iPad; it is only shared if you export diagnostics in Settings.", systemImage: "flag.fill")
+                        .font(.subheadline)
+                } else {
+                    Button { flagNote = ""; flagging = true } label: {
+                        Label("This grade seems wrong", systemImage: "flag").frame(minHeight: 44)
+                    }
+                }
+            }
+            .alert("What seemed wrong?", isPresented: $flagging) {
+                TextField("Optional, for example: I played the last chord", text: $flagNote)
+                Button("Save with the recording") { app.flagLastGrade(note: flagNote) }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("The recording of this run is kept so the grading can be checked. Nothing is sent anywhere.")
+            }
+        }
+    }
+}
+
+/// The result after a run, docked under the music instead of a sheet over it, so the marks on the notes and the
+/// outlined measure stay readable. It exists only after a run has ended (`showSummary`), never while one is going.
+/// The full details (note counts, pedal, how it sounded, the review note) open in a sheet on request.
+struct ResultPanel: View {
+    @ObservedObject var model: PracticeViewModel
+    let report: AttemptReport
+    let showsSteps: Bool
+    /// Leaves the practice screen (the last step is done, or the screen is a lesson exercise).
+    let close: () -> Void
+    let showDetails: () -> Void
+
+    init(model: PracticeViewModel, report: AttemptReport, showsSteps: Bool, close: @escaping () -> Void, showDetails: @escaping () -> Void) {
+        self.model = model
+        self.report = report
+        self.showsSteps = showsSteps
+        self.close = close
+        self.showDetails = showDetails
+    }
+
+    private var headline: String { RunLabel(report).title }
+    private var message: String { model.suggestion?.message ?? "" }
+
+    /// The measure the result names to work on, and the others after it (at most three, as in the details).
+    private var troubleText: String? {
+        guard !report.troubleMeasures.isEmpty else { return nil }
+        let numbers = report.troubleMeasures.prefix(3).map { model.score.measures.indices.contains($0) ? model.score.measures[$0].number : "\($0 + 1)" }
+        return numbers.count == 1
+            ? "Measure to work on: \(numbers[0]), outlined on the music"
+            : "Measures to work on: \(numbers.joined(separator: ", ")). The first is outlined on the music"
+    }
+
+    /// A second, plain "Try again" beside a different suggestion. Not for a mix: it steps on to its next phrase
+    /// by itself, so "Try again" there would not mean the same phrase. Not after a disconnect, where "OK" already
+    /// clears the run for another go.
+    private var offersTryAgain: Bool {
+        guard model.step?.kind != .mix, let action = model.suggestion?.action else { return false }
+        return action != .repeatSame && action != .checkConnection
+    }
+
+    var body: some View {
+        // Laid over the feedback line and keyboard, at their height: it never pushes the music up. When it needs more
+        // room (large text, a narrow window, a long suggestion) it scrolls inside that region.
+        ScrollView {
+            content
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color(.secondarySystemBackground))
+        .onAppear {
+            // VoiceOver: say the result once the panel is on screen (a sheet used to move the focus to it).
+            var text = message.isEmpty ? "Result: \(headline)." : "Result: \(headline). \(message)"
+            if let line = model.wellDone { text = "\(line). " + text }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [model] in
+                // Not if the panel was already closed (Start pressed straight away): it would talk over the run.
+                guard model.showSummary else { return }
+                UIAccessibility.post(notification: .announcement, argument: text)
+            }
+        }
+    }
+
+    private var summary: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: SummaryView.icon(report))
+                    .font(.system(size: 34))
+                    .foregroundStyle(SummaryView.color(report))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(headline).font(.title2.weight(.bold))
+                        .accessibilityAddTraits(.isHeader)
+                    if !message.isEmpty {
+                        Text(message).font(.body).foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    if let troubleText {
+                        Label(troubleText, systemImage: "scope")
+                            .font(.subheadline.weight(.semibold))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+            GradeFlagButton(songId: model.song.id, report: report)
+        }
+    }
+
+    private var content: some View {
+        ViewThatFits(in: .horizontal) {
+            // Wide: the result on the left, the buttons in a column on the right, so it fits the keyboard's height.
+            HStack(alignment: .top, spacing: 16) {
+                summary.frame(minWidth: 320, idealWidth: 320, maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .trailing, spacing: 8) {
+                    mainButtons
+                    HStack(spacing: 8) { smallButtons }
+                }
+                .fixedSize()
+            }
+            // Narrower: the result, then the buttons.
+            VStack(alignment: .leading, spacing: 10) {
+                summary
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 12) { mainButtons; Spacer(minLength: 0); smallButtons }
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack(spacing: 12) { mainButtons }
+                        HStack(spacing: 12) { smallButtons }
+                    }
+                    VStack(alignment: .leading, spacing: 10) { mainButtons; smallButtons }
+                }
+            }
+        }
+        .padding(.horizontal, 16).padding(.vertical, 10)
+    }
+
+    @ViewBuilder private var mainButtons: some View {
+        Button {
+            if model.suggestion?.action == .nextStep && (model.nextStep == nil || !showsSteps) { close() }
+            else { model.applySuggestion() }
+        } label: {
+            Text(model.suggestionButtonTitle)
+                .font(.title3.weight(.bold))
+                .frame(minWidth: 150, minHeight: 50)
+        }
+        .buttonStyle(.borderedProminent)
+        if offersTryAgain {
+            Button { model.passageChanged() } label: {
+                Label("Try again", systemImage: "arrow.counterclockwise")
+                    .font(.title3.weight(.semibold))
+                    .frame(minWidth: 130, minHeight: 50)
+            }
+            .buttonStyle(.bordered)
+            .accessibilityHint("Clears the marks, ready to play the same passage again.")
+        }
+    }
+
+    @ViewBuilder private var smallButtons: some View {
+        Button(action: showDetails) {
+            Label("Details", systemImage: "list.bullet.rectangle").frame(minHeight: 44)
+        }
+        .buttonStyle(.bordered)
+        .accessibilityHint("Note counts, timing, pedal and how it sounded.")
+        Button { model.showSummary = false } label: {
+            Label("Close", systemImage: "xmark").frame(minHeight: 44)
+        }
+        .buttonStyle(.bordered)
+        .accessibilityLabel("Close the result")
+        .accessibilityHint("Shows the keyboard again. The marks stay on the music until you start.")
+    }
+}
+
+/// "Step done" with a tick, shown for under a second when the result panel appears after a run that finished a step
+/// or the song. It exists only inside the result panel, so it never shows or animates during a run.
+/// With Reduce Motion it appears and goes without animation. VoiceOver hears it with the result headline.
+struct WellDoneFlash: View {
+    let text: String
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var shown = false
+
+    init(text: String) { self.text = text }
+
+    var body: some View {
+        ZStack {
+            if shown {
+                Label(text, systemImage: "checkmark.circle.fill")
+                    .font(.title3.weight(.bold))
+                    .foregroundStyle(.primary)
+                    .padding(.horizontal, 18).padding(.vertical, 10)
+                    .background(Color(.systemBackground), in: Capsule())
+                    .overlay(Capsule().stroke(Color.green, lineWidth: 2))
+                    .transition(reduceMotion ? AnyTransition.identity : AnyTransition.scale(scale: 0.85).combined(with: .opacity))
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+        .onAppear {
+            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.15)) { shown = true }
+            // Gone within a second, animation included.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
+                withAnimation(reduceMotion ? nil : .easeIn(duration: 0.15)) { shown = false }
+            }
+        }
+    }
+}
+
+/// The song's steps along the top of the practice screen (docs/UX-PLAN.md step 2.2): Listen, the phrase steps,
+/// together, in time, full speed. The current step has a marker and bold text, finished ones a tick.
+/// Tapping a step switches to it only when no run is going; during a run the strip is inert.
+/// In a narrow window it collapses to "Step 3 of 9: <title>" with a menu.
+///
+/// Speed: it takes plain values and is compared with `==` (`.equatable()`), so the key presses that redraw the
+/// practice screen do not redraw it. It reads nothing that changes per note.
+struct StepStrip: View, Equatable {
+    let steps: [LearningStep]
+    let songId: String
+    let currentId: String?
+    let done: Set<String>
+    /// No run is going and the screen allows switching.
+    let canSwitch: Bool
+    /// The screen allows switching at all (not a plan or check screen).
+    let switchable: Bool
+    let choose: (LearningStep) -> Void
+
+    init(steps: [LearningStep], songId: String, currentId: String?, done: Set<String>, canSwitch: Bool, switchable: Bool,
+         choose: @escaping (LearningStep) -> Void) {
+        self.steps = steps
+        self.songId = songId
+        self.currentId = currentId
+        self.done = done
+        self.canSwitch = canSwitch
+        self.switchable = switchable
+        self.choose = choose
+    }
+
+    /// The steps belong to the song, so the song id stands for them. The closure is the same action every time.
+    static func == (a: StepStrip, b: StepStrip) -> Bool {
+        a.songId == b.songId && a.currentId == b.currentId && a.done == b.done
+            && a.canSwitch == b.canSwitch && a.switchable == b.switchable
+    }
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            row.frame(minWidth: 560, idealWidth: 560, maxWidth: .infinity, alignment: .leading)
+            compact.frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private var current: LearningStep? { steps.first { $0.id == currentId } }
+
+    // MARK: Wide: a scrolling row of steps
+
+    private var row: some View {
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    if current == nil {
+                        Label("Free practice", systemImage: "pianokeys")
+                            .font(.subheadline.weight(.bold))
+                            .padding(.horizontal, 8)
+                            .frame(minHeight: 44)
+                    }
+                    ForEach(Array(steps.enumerated()), id: \.element.id) { index, step in
+                        chip(step, index: index).id(step.id)
+                    }
+                }
+                .padding(.vertical, 2)
+            }
+            .onAppear { if let currentId { proxy.scrollTo(currentId, anchor: .center) } }
+            .onChange(of: currentId) { _, id in if let id { proxy.scrollTo(id, anchor: .center) } }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Steps of this song")
+    }
+
+    private func chipFace(_ step: LearningStep, isCurrent: Bool, isDone: Bool) -> some View {
+        let label = StepStripLabel(step)
+        return HStack(spacing: 6) {
+            if isCurrent {
+                Image(systemName: "arrowtriangle.right.fill").font(.caption).accessibilityHidden(true)
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                if let heading = label.heading {
+                    Text(heading).font(.caption).foregroundStyle(.secondary)
+                }
+                Text(label.title).font(isCurrent ? .subheadline.weight(.bold) : .subheadline)
+            }
+            .lineLimit(1)
+            if isDone {
+                Image(systemName: "checkmark.circle.fill").foregroundStyle(.green).accessibilityHidden(true)
+            }
+        }
+        .padding(.horizontal, 10)
+        .frame(minHeight: 44)
+        .background(isCurrent ? Color.accentColor.opacity(0.14) : Color(.systemBackground), in: RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10)
+            .stroke(isCurrent ? Color.accentColor : Color.secondary.opacity(0.3), lineWidth: isCurrent ? 2 : 1))
+        .foregroundStyle(.primary)
+    }
+
+    @ViewBuilder private func chip(_ step: LearningStep, index: Int) -> some View {
+        let isCurrent = step.id == currentId
+        let isDone = done.contains(step.id)
+        let spoken = "Step \(index + 1) of \(steps.count): \(step.title)" + (isDone ? ", done" : "") + (isCurrent ? ", the step you are on" : "")
+        if switchable {
+            Button { choose(step) } label: { chipFace(step, isCurrent: isCurrent, isDone: isDone) }
+                .buttonStyle(.plain)
+                // During a run the other steps are dimmed and inert; the current one stays readable.
+                .disabled(!canSwitch && !isCurrent)
+                .allowsHitTesting(canSwitch)
+                .accessibilityLabel(spoken)
+                .accessibilityAddTraits(isCurrent ? .isSelected : [])
+                .accessibilityHint(canSwitch ? "Switches to this step." : "Steps can be changed when you stop.")
+        } else {
+            chipFace(step, isCurrent: isCurrent, isDone: isDone)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(spoken)
+                .accessibilityAddTraits(isCurrent ? .isSelected : [])
+        }
+    }
+
+    // MARK: Narrow: one line and a menu
+
+    private var compactTitle: String {
+        guard let current, let position = StepStripLabel.position(of: current.id, in: steps) else { return "Free practice" }
+        return "\(position): \(current.title)"
+    }
+
+    private var compactText: some View {
+        Text(compactTitle).font(.subheadline.weight(.bold)).lineLimit(2).multilineTextAlignment(.leading)
+    }
+
+    @ViewBuilder private var compact: some View {
+        if switchable && canSwitch {
+            Menu {
+                ForEach(Array(steps.enumerated()), id: \.element.id) { index, step in
+                    Button { choose(step) } label: {
+                        Label("\(index + 1). \(step.title)",
+                              systemImage: step.id == currentId ? "arrowtriangle.right.fill" : (done.contains(step.id) ? "checkmark.circle.fill" : "circle"))
+                    }
+                }
+            } label: {
+                compactFace(showsChevron: true)
+            }
+            .accessibilityHint("Opens the list of steps.")
+        } else {
+            // The same size as the menu (its chevron kept, hidden), so the bar does not rewrap at Start.
+            compactFace(showsChevron: switchable ? false : nil)
+        }
+    }
+
+    /// `showsChevron` nil: a screen that never switches steps, so no room is kept for the chevron.
+    private func compactFace(showsChevron: Bool?) -> some View {
+        HStack(spacing: 6) {
+            compactText
+            if let showsChevron {
+                Image(systemName: "chevron.down").font(.caption.weight(.bold))
+                    .opacity(showsChevron ? 1 : 0)
+                    .accessibilityHidden(true)
+            }
+        }
+        .frame(minHeight: 44)
+        .foregroundStyle(.primary)
+    }
+}
+
+/// A large segmented choice (hand, mode) that can be read and tapped from the piano bench.
+/// The chosen option is filled and bold, not only coloured; VoiceOver hears it as selected.
+struct LargeChoice<Value: Hashable>: View {
+    struct Option {
+        let value: Value
+        let label: String
+        init(_ value: Value, _ label: String) { self.value = value; self.label = label }
+    }
+
+    let title: String
+    @Binding var selection: Value
+    let options: [Option]
+    @Environment(\.isEnabled) private var isEnabled
+
+    init(title: String, selection: Binding<Value>, options: [Option]) {
+        self.title = title
+        self._selection = selection
+        self.options = options
+    }
+
+    var body: some View {
+        HStack(spacing: 3) {
+            ForEach(options.indices, id: \.self) { i in
+                let option = options[i]
+                let chosen = option.value == selection
+                Button { selection = option.value } label: {
+                    Text(option.label)
+                        .font(.headline.weight(chosen ? .bold : .regular))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                        .padding(.horizontal, 14)
+                        .frame(minWidth: 64, minHeight: 50)
+                        .foregroundStyle(chosen ? Color.white : Color.primary)
+                        .background(chosen ? Color.accentColor : Color.clear, in: RoundedRectangle(cornerRadius: 9))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(title): \(option.label)")
+                .accessibilityAddTraits(chosen ? .isSelected : [])
+            }
+        }
+        .padding(3)
+        .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 12))
+        .fixedSize()
+        // Laid out at its full size (fixedSize), so past this text size it would overflow a narrow window.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+        .opacity(isEnabled ? 1 : 0.5)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(title)
+    }
+}
+
+/// Speed with large minus and plus buttons. VoiceOver can swipe up and down to change it.
+struct LargeSpeedControl: View {
+    @Binding var percent: Int
+    let range: ClosedRange<Int>
+    let step: Int
+    @Environment(\.isEnabled) private var isEnabled
+
+    init(percent: Binding<Int>, range: ClosedRange<Int>, step: Int) {
+        self._percent = percent
+        self.range = range
+        self.step = step
+    }
+
+    private func change(_ delta: Int) {
+        percent = min(max(percent + delta, range.lowerBound), range.upperBound)
+    }
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Button { change(-step) } label: {
+                Image(systemName: "minus").font(.title3.weight(.bold)).frame(width: 50, height: 50)
+            }
+            .disabled(percent <= range.lowerBound)
+            Text("Speed \(percent)%")
+                .font(.headline)
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .frame(minWidth: 112)
+            Button { change(step) } label: {
+                Image(systemName: "plus").font(.title3.weight(.bold)).frame(width: 50, height: 50)
+            }
+            .disabled(percent >= range.upperBound)
+        }
+        .buttonStyle(.bordered)
+        .fixedSize()
+        // Laid out at its full size (fixedSize), so past this text size it would overflow a narrow window.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Speed")
+        .accessibilityValue("\(percent) percent")
+        .accessibilityAdjustableAction { direction in
+            // The buttons are disabled during a run or Listen; VoiceOver's swipe must not get round that.
+            guard isEnabled else { return }
+            if direction == .increment { change(step) } else if direction == .decrement { change(-step) }
+        }
+    }
+}
+
+/// The controls under the keyboard: Listen, Start, hand, mode, speed, help and loop.
+///
+/// Speed: it is compared with `==` on the few values it shows (`.equatable()`). They change only at Start, at the end
+/// of a run, or when a control is used, so the key presses that redraw the practice screen skip it. The model is used
+/// for actions and bindings only; this view does not observe it.
+struct ControlsBar: View, Equatable {
+    let model: PracticeViewModel
+    let app: AppModel
+    let phase: PracticeViewModel.Phase
+    let hand: HandSelection
+    let mode: PracticeMode
+    let tempoPercent: Int
+    let firstMeasure: Int
+    let lastMeasure: Int
+    let isFreePractice: Bool
+    let helpLevel: HelpLevel
+    @State private var showLoop = false
+
+    init(model: PracticeViewModel, app: AppModel) {
+        self.model = model
+        self.app = app
+        phase = model.phase
+        hand = model.hand
+        mode = model.mode
+        tempoPercent = model.tempoPercent
+        firstMeasure = model.firstMeasure
+        lastMeasure = model.lastMeasure
+        isFreePractice = model.isFreePractice
+        helpLevel = app.progress.settings.helpLevel
+    }
+
+    static func == (a: ControlsBar, b: ControlsBar) -> Bool {
+        a.model === b.model && a.phase == b.phase && a.hand == b.hand && a.mode == b.mode && a.tempoPercent == b.tempoPercent
+            && a.firstMeasure == b.firstMeasure && a.lastMeasure == b.lastMeasure && a.isFreePractice == b.isFreePractice
+            && a.helpLevel == b.helpLevel
+    }
+
+    private var isBusy: Bool { phase.isBusy }
+    private var isRunning: Bool { phase.isRunning }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 14) {
+                    playButtons; Divider().frame(height: 36)
+                    hiddenWhileRunning(HStack(spacing: 14) { handPicker; modePicker; tempoStepper })
+                    Spacer(minLength: 0); loopButton
+                }
+                VStack(spacing: 10) {
+                    HStack(spacing: 14) { playButtons; Spacer(minLength: 0); loopButton }
+                    HStack(spacing: 14) { hiddenWhileRunning(HStack(spacing: 14) { handPicker; modePicker; tempoStepper }); Spacer(minLength: 0) }
+                }
+                // Hand and mode on one row, speed on the next.
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 14) { playButtons; Spacer(minLength: 0); loopButton }
+                    hiddenWhileRunning(VStack(alignment: .leading, spacing: 10) {
+                        HStack(spacing: 14) { handPicker; modePicker }
+                        tempoStepper
+                    })
+                }
+                // Split view and other narrow widths: one control per row, still large enough to tap.
+                VStack(alignment: .leading, spacing: 10) {
+                    playButtons
+                    hiddenWhileRunning(VStack(alignment: .leading, spacing: 10) { handPicker; modePicker; tempoStepper })
+                    loopButton
+                }
+            }
+            // Its own line, so the long sentence never pushes the controls into a narrower layout. It does not change
+            // at Start: the controls cannot change during a run.
+            if isFreePractice { freePracticeNote }
+        }
+        .padding(.horizontal, 16).padding(.vertical, 10)
+        .background(Color(.secondarySystemBackground))
+    }
+
+    @ViewBuilder private var playButtons: some View {
+        Button { isBusy ? model.stop() : model.playDemo() } label: {
+            Label(phase == .demo ? "Stop" : "Listen", systemImage: phase == .demo ? "stop.fill" : "ear")
+                .frame(minWidth: 96, minHeight: 44)
+        }
+        .buttonStyle(.bordered)
+        .disabled(isRunning || phase == .observing)
+
+        Button { isRunning ? model.stop() : model.start() } label: {
+            Label(isRunning ? "Stop" : "Start", systemImage: isRunning ? "stop.fill" : "play.fill")
+                .font(.title3.weight(.bold)).frame(minWidth: 130, minHeight: 50)
+        }
+        .buttonStyle(.borderedProminent)
+        // During the short release tail the result is being finished: nothing to start or stop.
+        .disabled(phase == .demo || phase == .observing)
+    }
+
+    /// Hand, mode and speed stay laid out during a run, hidden under the one-line summary, so Start never changes the
+    /// height of the controls (and so of the music) or switches to another layout.
+    private func hiddenWhileRunning<Options: View>(_ options: Options) -> some View {
+        ZStack(alignment: .leading) {
+            options
+                .opacity(isRunning ? 0 : 1)
+                .disabled(isRunning)
+                .accessibilityHidden(isRunning)
+            if isRunning { playingSummary }
+        }
+    }
+
+    private var playingSummary: some View {
+        let handText = hand == .both ? "Both hands" : (hand == .right ? "Right hand" : "Left hand")
+        let modeText = mode == .wait ? "Wait for me" : "In time"
+        return Text("\(handText) · \(modeText) · Speed \(tempoPercent)%")
+            .font(.subheadline.weight(.semibold))
+            .frame(minHeight: 44, alignment: .leading)
+            .accessibilityLabel("While you play: \(handText), \(modeText), speed \(tempoPercent) percent. Hand, mode and speed come back when you stop.")
+    }
+
+    // Hand, mode and speed: large enough to read and tap from the piano bench (UX plan 2.3). Hidden during a run.
+
+    private var handPicker: some View {
+        LargeChoice(title: "Hand", selection: Binding(get: { model.hand }, set: { model.hand = $0 }), options: [
+            LargeChoice<HandSelection>.Option(.left, "Left"), LargeChoice<HandSelection>.Option(.both, "Both"),
+            LargeChoice<HandSelection>.Option(.right, "Right"),
+        ])
+        .disabled(isBusy)
+    }
+
+    private var modePicker: some View {
+        LargeChoice(title: "Mode", selection: Binding(get: { model.mode }, set: { model.mode = $0 }), options: [
+            LargeChoice<PracticeMode>.Option(.wait, "Wait for me"), LargeChoice<PracticeMode>.Option(.rhythm, "In time"),
+        ])
+        .disabled(isBusy)
+    }
+
+    private var tempoStepper: some View {
+        LargeSpeedControl(percent: Binding(get: { model.tempoPercent }, set: { model.tempoPercent = $0 }), range: 40...120, step: 5)
+            .disabled(isBusy)
+    }
+
+    private var freePracticeNote: some View {
+        // Review R1: the controls no longer match the step, so runs count as practice but do not complete it.
+        Label {
+            Text("Free practice: this is no longer the step you opened, so it will not be ticked off")
+        } icon: {
+            Image(systemName: "slider.horizontal.3").foregroundStyle(.orange)
+        }
+        .font(.footnote)
+        .foregroundStyle(.primary)
+        .accessibilityLabel("Free practice. The settings differ from the step, so this run will not complete it.")
+    }
+
+    private var loopButton: some View {
+        HStack(spacing: 10) {
+            Menu {
+                Picker("Help while finding notes",
+                       selection: Binding(get: { app.progress.settings.helpLevel }, set: { app.progress.settings.helpLevel = $0 })) {
+                    ForEach(HelpLevel.allCases, id: \.self) { level in
+                        Text(level.title).tag(level)
+                    }
+                }
+                Text(helpLevel.explanation)
+                Text("Used in Wait for me. In time does not show note names while you play.")
+            } label: {
+                Label(helpLevel.title, systemImage: "lifepreserver").frame(minHeight: 44)
+            }
+            .buttonStyle(.bordered)
+            .disabled(isRunning)
+
+            Button { showLoop = true } label: {
+                Label("Loop", systemImage: "repeat").frame(minHeight: 44)
+            }
+            .buttonStyle(.bordered)
+            .disabled(isBusy)
+            .popover(isPresented: $showLoop) { loopEditor }
+        }
+    }
+
+    private func measureName(_ index: Int) -> String {
+        model.score.measures.indices.contains(index) ? model.score.measures[index].number : "1"
+    }
+
+    private var loopEditor: some View {
+        let last = max(model.score.measures.count - 1, 0)
+        return VStack(alignment: .leading, spacing: 16) {
+            Text("Practise part of the piece").font(.headline)
+            Stepper("From measure \(measureName(firstMeasure))",
+                    value: Binding(get: { model.firstMeasure }, set: { model.firstMeasure = $0 }), in: 0...last)
+            Stepper("To measure \(measureName(lastMeasure))",
+                    value: Binding(get: { model.lastMeasure }, set: { model.lastMeasure = $0 }), in: 0...last)
+            Button("Whole piece") { model.selectWholePiece() }
+            Text("Before you press Start, tap a measure to loop just that measure, then tap a later measure to end the loop. While you are playing, tap a measure you have already reached to go back to its start. Tapping further ahead does nothing.")
+                .font(.footnote).foregroundStyle(.secondary)
+        }
+        .padding(20)
+        .frame(width: 340)
+        .onChange(of: firstMeasure) { _, _ in model.step = nil; model.passageChanged() }
+        .onChange(of: lastMeasure) { _, _ in model.step = nil; model.passageChanged() }
     }
 }

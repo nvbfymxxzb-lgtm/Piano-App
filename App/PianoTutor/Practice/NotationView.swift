@@ -97,6 +97,8 @@ final class NotationController: NSObject, ObservableObject, WKNavigationDelegate
     func load(xml: String, zoom: Double = 1.0) {
         scoreLoaded = false
         queued = []
+        // A redraw (Music size, text size, hand guide) keeps the outline around the measure to work on.
+        if let outlined { queued.append(("window.notation.outline(m);", ["m": outlined])) }
         guard pageReady else { pendingXML = (xml, zoom); return }
         startLoad(xml: xml, zoom: zoom)
     }
@@ -118,7 +120,18 @@ final class NotationController: NSObject, ObservableObject, WKNavigationDelegate
     }
     /// Start was pressed: times how long until the first note to play is shown.
     func runStarted() { firstNote.begin() }
-    func clearMarks() { call("window.notation.clearMarks(); window.notation.setCurrent([], false);") }
+    /// Also removes the outline around the measure to work on, in the same call.
+    func clearMarks() {
+        outlined = nil
+        call("window.notation.clearMarks(); window.notation.setCurrent([], false); window.notation.outline(-1);")
+    }
+    /// After a run: outlines the measure to work on (a measure index), or removes the outline for nil.
+    func outlineMeasure(_ index: Int?) {
+        outlined = index
+        call("window.notation.outline(m);", ["m": index ?? -1])
+    }
+    /// The measure outlined now, so a redraw can put the outline back.
+    private var outlined: Int?
     func setRange(first: Int, last: Int) { call("window.notation.setRange(first, last);", ["first": first, "last": last]) }
     func clearRange() { call("window.notation.setRange(null, null);") }
     func scrollToMeasure(_ index: Int) { call("window.notation.scrollToMeasure(m);", ["m": index]) }
