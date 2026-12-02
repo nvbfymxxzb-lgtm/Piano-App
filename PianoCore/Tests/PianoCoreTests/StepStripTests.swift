@@ -43,3 +43,34 @@ final class StepStripTests: XCTestCase {
         XCTAssertNil(StepStripLabel.position(of: nil, in: steps))
     }
 }
+
+/// The short "well done" after a run (docs/UX-PLAN.md step 3.3).
+final class StepCelebrationTests: XCTestCase {
+    private func steps() throws -> [LearningStep] {
+        LearningPath.generate(score: try tiny("C4:w | D4:w | E4:w | F4:w"))
+    }
+
+    func testOnlyARunThatCompletesASongStepIsCelebrated() throws {
+        let steps = try steps()
+        XCTAssertEqual(StepCelebration.message(stepId: "p0.both.wait", steps: steps, completedNow: true, doneBefore: [], doneAfter: ["p0.both.wait"]),
+                       "Step done")
+        XCTAssertNil(StepCelebration.message(stepId: "p0.both.wait", steps: steps, completedNow: false, doneBefore: [], doneAfter: []),
+                     "a failed run, or a pass in free practice, completes nothing")
+        XCTAssertNil(StepCelebration.message(stepId: nil, steps: steps, completedNow: true, doneBefore: [], doneAfter: []))
+        XCTAssertNil(StepCelebration.message(stepId: "focus", steps: steps, completedNow: true, doneBefore: [], doneAfter: []),
+                     "a step made up for the screen is not one of the song's")
+        XCTAssertEqual(StepCelebration.message(stepId: "p0.both.wait", steps: steps, completedNow: true,
+                                               doneBefore: ["p0.both.wait"], doneAfter: ["p0.both.wait"]),
+                       "Step done", "passing a step again is still a finished step")
+    }
+
+    func testTheLastStepFinishesTheSongOnce() throws {
+        let steps = try steps()
+        let all = Set(steps.map(\.id))
+        let allButLast = all.subtracting(["perform"])
+        XCTAssertEqual(StepCelebration.message(stepId: "perform", steps: steps, completedNow: true, doneBefore: allButLast, doneAfter: all),
+                       "Song finished: every step done")
+        XCTAssertEqual(StepCelebration.message(stepId: "perform", steps: steps, completedNow: true, doneBefore: all, doneAfter: all),
+                       "Step done", "already finished: no second song celebration")
+    }
+}

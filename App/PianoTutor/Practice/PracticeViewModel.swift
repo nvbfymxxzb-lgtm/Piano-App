@@ -38,6 +38,10 @@ final class PracticeViewModel: ObservableObject {
     @Published private(set) var progressFraction: Double = 0
     /// The result panel under the music, after a run. Closed by the next Start, Listen or change of passage.
     @Published var showSummary = false
+    /// The short "well done" for the result panel, set only when a run has ended and completed a step or the song.
+    @Published private(set) var wellDone: String?
+    /// The mix step's whole round of phrases succeeded in the run just finished.
+    private var mixJustCompleted = false
     /// Pedal changes checked against the piece's chord changes, when the piece has them and the pedal was used.
     @Published private(set) var pedalReport: PedalReport?
     /// True when the piece has chord changes but no pedal movement was received.
@@ -153,6 +157,7 @@ final class PracticeViewModel: ObservableObject {
         }
         if plan.succeeded(segmentCount: segments.count) {
             app.markStepDone(song: song, step: step)
+            mixJustCompleted = true
             return Suggestion(action: .nextStep, message: "Mix done: the phrases held up in any order. That is a good sign they will still be there tomorrow.")
         }
         startMixIfNeeded()
@@ -881,6 +886,9 @@ final class PracticeViewModel: ObservableObject {
             }
         }
         let context = spec.runContext
+        let doneBefore = app.songProgress(song.id).completedSteps
+        mixJustCompleted = false
+        var celebration: String?
         let advice = (credited ? advanceMix(after: result) : nil)
             ?? coach.record(result, score: score, firstMeasure: spec.firstMeasure, lastMeasure: spec.lastMeasure, hand: spec.hand, tempoPercent: spec.tempoPercent)
         suggestion = advice
@@ -899,6 +907,9 @@ final class PracticeViewModel: ObservableObject {
             let curriculumStep = credited && step?.kind != .mix ? song.steps.first { $0.id == step?.id } : nil
             reviewNote = app.recordAttempt(song: song, step: curriculumStep, report: result, context: context,
                                            technique: measured, seconds: Date().timeIntervalSince(attemptBegan), trace: trace)
+            celebration = StepCelebration.message(stepId: step?.id, steps: song.steps,
+                                                  completedNow: (curriculumStep != nil && result.result == .pass) || mixJustCompleted,
+                                                  doneBefore: doneBefore, doneAfter: app.songProgress(song.id).completedSteps)
             if let script = LaunchScreen.autoPlay {
                 let saved = app.songProgress(song.id)
                 var fields: [String: Any] = [
@@ -917,6 +928,7 @@ final class PracticeViewModel: ObservableObject {
         refreshKeyboard()
         // The measure the result names to work on, outlined on the music. The next run's clearMarks removes it.
         notation.outlineMeasure(result.troubleMeasures.first)
+        wellDone = celebration
         showSummary = true
     }
 

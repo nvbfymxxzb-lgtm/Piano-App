@@ -599,9 +599,14 @@ struct ResultPanel: View {
         }
         .frame(maxWidth: .infinity)
         .background(Color(.secondarySystemBackground))
+        // A step or the song was just finished: a tick and one line, for under a second (UX plan 3.3).
+        .overlay(alignment: .top) {
+            if let line = model.wellDone { WellDoneFlash(text: line).offset(y: -26) }
+        }
         .onAppear {
             // VoiceOver: say the result once the panel is on screen (a sheet used to move the focus to it).
-            let text = message.isEmpty ? "Result: \(headline)." : "Result: \(headline). \(message)"
+            var text = message.isEmpty ? "Result: \(headline)." : "Result: \(headline). \(message)"
+            if let line = model.wellDone { text = "\(line). " + text }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
                 UIAccessibility.post(notification: .announcement, argument: text)
             }
@@ -676,6 +681,40 @@ struct ResultPanel: View {
         .buttonStyle(.bordered)
         .accessibilityLabel("Close the result")
         .accessibilityHint("Shows the keyboard again. The marks stay on the music until you start.")
+    }
+}
+
+/// "Step done" with a tick, shown for under a second when the result panel appears after a run that finished a step
+/// or the song. It exists only inside the result panel, so it never shows or animates during a run.
+/// With Reduce Motion it appears and goes without animation. VoiceOver hears it with the result headline.
+struct WellDoneFlash: View {
+    let text: String
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var shown = false
+
+    init(text: String) { self.text = text }
+
+    var body: some View {
+        ZStack {
+            if shown {
+                Label(text, systemImage: "checkmark.circle.fill")
+                    .font(.title3.weight(.bold))
+                    .foregroundStyle(.primary)
+                    .padding(.horizontal, 18).padding(.vertical, 10)
+                    .background(Color(.systemBackground), in: Capsule())
+                    .overlay(Capsule().stroke(Color.green, lineWidth: 2))
+                    .transition(reduceMotion ? AnyTransition.identity : AnyTransition.scale(scale: 0.85).combined(with: .opacity))
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+        .onAppear {
+            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.15)) { shown = true }
+            // Gone within a second, animation included.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
+                withAnimation(reduceMotion ? nil : .easeIn(duration: 0.15)) { shown = false }
+            }
+        }
     }
 }
 
