@@ -6,8 +6,12 @@ takes the median of the repetitions for each song, and compares it with tools/pe
 
 Rules, per song:
   1. Key press to the score update (the JavaScript call finishing), 95th percentile: at most 20% slower than the baseline.
-  2. Score draw time: at most 20% slower than the baseline.
-  3. Frame gaps over 50 ms during the run: at most the baseline, plus STUTTER_TOLERANCE.
+  2. Score draw time: at most 50% slower than the baseline (DRAW_SLOWER_ALLOWED).
+  3. Frame gaps over 50 ms during the run: at most 25% more than the baseline (STUTTERS_MORE_ALLOWED).
+
+Why draw and stutters are looser: the first cloud runs (build of 090aaf0, 2 December 2026) measured Clair de Lune's
+draw at 1401, 2094 and 2770 ms and its stutters at 59, 70 and 74 for the same code, while key-to-screen stayed within
+about 10%. A real slowdown in those two (redrawing the score, or work added to every note) is far larger than that.
 
 Small baselines: a time limit is never tighter than the baseline plus a few milliseconds (KEY_FLOOR_MS, DRAW_FLOOR_MS).
 On a shared cloud simulator a key-to-screen time of 8 ms can read 10 ms on the next run for no reason in the app;
@@ -32,12 +36,12 @@ import os
 import statistics
 import sys
 
-SLOWER_ALLOWED = 0.20      # 20% slower than the baseline
+SLOWER_ALLOWED = 0.20      # key to screen: 20% slower than the baseline
+DRAW_SLOWER_ALLOWED = 0.50 # score draw: 50% slower (draw time varies a lot on the shared simulator)
+STUTTERS_MORE_ALLOWED = 0.25  # stutters over 50 ms: 25% more (counts vary about 15% run to run)
 KEY_FLOOR_MS = 3.0         # key-to-screen limit is at least baseline + 3 ms
 DRAW_FLOOR_MS = 25.0       # draw limit is at least baseline + 25 ms
-# One extra stutter is allowed. The median already ignores one noisy repetition, but a cloud machine that is busy
-# for the whole check (other virtual machines on the same host) can add a single stall to two of the three runs.
-# A real slowdown on the per-note path stalls many frames, not one, so it still fails.
+# At least one extra stutter is always allowed, so a tiny baseline does not fail by chance.
 STUTTER_TOLERANCE = 1
 MIN_REPETITIONS = 2        # a song needs at least this many usable runs to be judged
 EXPECTED_SONGS = ("the-entertainer", "clair-de-lune")   # the songs the cloud build's performance run plays
@@ -120,8 +124,12 @@ def summarize(runs):
     return summary, problems
 
 
-def time_limit(base, floor):
-    return max(base * (1 + SLOWER_ALLOWED), base + floor)
+def time_limit(base, floor, slower=SLOWER_ALLOWED):
+    return max(base * (1 + slower), base + floor)
+
+
+def stutter_limit(base):
+    return max(math.floor(base * (1 + STUTTERS_MORE_ALLOWED)), base + STUTTER_TOLERANCE)
 
 
 def compare(summary, baseline):
@@ -136,8 +144,8 @@ def compare(summary, baseline):
             continue
         checks = [
             ("key to screen p95", got["keyToScreenP95Ms"], base["keyToScreenP95Ms"], time_limit(base["keyToScreenP95Ms"], KEY_FLOOR_MS), "ms"),
-            ("score draw", got["drawMs"], base["drawMs"], time_limit(base["drawMs"], DRAW_FLOOR_MS), "ms"),
-            ("stutters over 50 ms", got["stutters50"], base["stutters50"], base["stutters50"] + STUTTER_TOLERANCE, ""),
+            ("score draw", got["drawMs"], base["drawMs"], time_limit(base["drawMs"], DRAW_FLOOR_MS, DRAW_SLOWER_ALLOWED), "ms"),
+            ("stutters over 50 ms", got["stutters50"], base["stutters50"], stutter_limit(base["stutters50"]), ""),
         ]
         for name, value, was, limit, unit in checks:
             ok = value <= limit

@@ -75,10 +75,35 @@ class SpeedCheckTests(unittest.TestCase):
 
     def test_fails_when_drawing_is_much_slower(self):
         self.write_baseline()
-        self.write_runs(lambda song, rep: run_file(song, draw=2000.0))
+        self.write_runs(lambda song, rep: run_file(song, draw=3000.0))
         code, out = self.check()
         self.assertEqual(code, 1, out)
         self.assertIn("score draw", out)
+
+    def test_draw_noise_within_half_again_passes(self):
+        self.write_baseline()
+        self.write_runs(lambda song, rep: run_file(song, draw=2200.0))
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+    def write_baseline_with_stutters(self, stutters):
+        self.write_runs(lambda song, rep: run_file(song, stutters=stutters))
+        summary, _ = check.summarize(check.load_runs(self.runs))
+        with open(self.baseline, "w") as f:
+            json.dump(check.baseline_json(summary), f)
+
+    def test_stutters_up_to_a_quarter_more_pass(self):
+        self.write_baseline_with_stutters(100)
+        self.write_runs(lambda song, rep: run_file(song, stutters=125))
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+    def test_stutters_over_a_quarter_more_fail(self):
+        self.write_baseline_with_stutters(100)
+        self.write_runs(lambda song, rep: run_file(song, stutters=126))
+        code, out = self.check()
+        self.assertEqual(code, 1, out)
+        self.assertIn("stutters over 50 ms", out)
 
     def test_fails_on_extra_stutters(self):
         self.write_baseline()

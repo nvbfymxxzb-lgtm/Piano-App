@@ -1,0 +1,15 @@
+{
+  "about": "Speed budget baseline for tools/perf/check.py: medians of the usable cloud simulator runs (three per song). Replace only on purpose, from a cloud build of main, and note it in docs/STATUS.md. Recorded from the cloud build of 090aaf0 (2 December 2026); the practice screen there is the same as on main.",
+  "songs": {
+    "clair-de-lune": {
+      "drawMs": 2094.6,
+      "keyToScreenP95Ms": 137.58,
+      "stutters50": 70
+    },
+    "the-entertainer": {
+      "drawMs": 3371.1,
+      "keyToScreenP95Ms": 207.6,
+      "stutters50": 177
+    }
+  }
+}

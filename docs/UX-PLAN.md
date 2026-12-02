@@ -129,11 +129,16 @@ What is fast today, and must stay fast:
 - **No animation runs during a run**, apart from the existing scroll. Celebrations and transitions happen after Stop or after the result.
 - **No material or blur over the music** during a run. They are costly to draw and lower contrast at bench distance.
 
-**Budgets** (set from the Phase 0 baseline, on the same type of cloud machine):
+**Budgets** (baseline in `tools/perf/baseline.json`, from the cloud build of `090aaf0` on 2 December 2026; the median of three runs per song):
 
-1. Key press to note recoloured, 95th percentile: no more than 20% slower than the baseline.
-2. Longest score drawn: no more than 20% slower.
-3. Stutters over 50 ms during the scripted In time run: no more than the baseline plus one. The one extra allows for a busy cloud machine adding a single stall, while a real slowdown adds many.
+| Song | Score drawn | Key press to score update, 95th percentile | Stutters over 50 ms |
+|---|---|---|---|
+| The Entertainer | 3.37 s | 208 ms | 177 |
+| Clair de Lune | 2.09 s | 138 ms | 70 |
+
+1. Key press to the score update (the JavaScript call finishing), 95th percentile: no more than 20% slower than the baseline.
+2. Longest score drawn: no more than 50% slower. On the shared cloud simulator the same code drew Clair de Lune in 1.4, 2.1 and 2.8 seconds, so a tighter limit would fail by chance. Redrawing the score during a run would be far slower than that.
+3. Stutters over 50 ms during the scripted In time run: no more than 25% above the baseline (counts varied about 15% between identical runs). Work added to every note stalls many more frames than that.
 4. Grades saved by the scripted runs: identical.
 
 The simulator is not the iPad, so the cloud check catches large slowdowns, not small ones. For anything in Phase 2, the real check is yours: the same Entertainer run you already found smooth.
