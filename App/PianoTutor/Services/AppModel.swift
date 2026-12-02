@@ -221,7 +221,7 @@ final class AppModel: ObservableObject {
             }
         }
         progress.songs[song.id] = p
-        progress.practiceSeconds += seconds
+        progress.recordPracticeTime(seconds: seconds, gradedRun: report.result.isGraded, now: now)
         if report.result.isGraded, !song.skillIds.isEmpty, step?.kind == .wholeFull || step?.kind == .perform {
             progress.record(skills: song.skillIds, success: report.result == .pass)
         }

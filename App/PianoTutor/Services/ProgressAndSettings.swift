@@ -4,11 +4,14 @@ import PianoCore
 
 struct ProgressScreen: View {
     @EnvironmentObject private var app: AppModel
-    /// Chart data, worked out once per change of progress: this view is updated on every key press (AppModel).
+    /// What the screen lists, worked out only when progress, the songs or the day change: this view is updated on
+    /// every key press (AppModel republishes for each note).
     @State private var charts = ProgressChartsCache()
+    /// Changed at midnight and on clock or time zone changes, so "today" moves on while the screen is open.
+    @State private var dayToken = 0
 
     var body: some View {
-        let summary = charts.summary(progress: app.progress, songs: app.songs)
+        let summary = charts.summary(progress: app.progress, songs: app.songs, pack: app.pack, token: dayToken)
         NavigationStack {
             List {
                 Section {
@@ -37,18 +40,15 @@ struct ProgressScreen: View {
                             }
                         }
                         .padding(.vertical, 4)
-                        ForEach(app.songs.filter { app.songProgress($0.id).gradedRuns > 0 }) { song in
-                            let sp = app.songProgress(song.id)
+                        ForEach(summary.songLines) { line in
                             VStack(alignment: .leading, spacing: 2) {
                                 HStack {
-                                    Text(song.title)
+                                    Text(line.title)
                                     Spacer()
-                                    Text("passed \(sp.passedRuns) of \(sp.gradedRuns)\(sp.errorFreeRatio != nil ? " · no mistakes \(sp.errorFreeRuns)" : "")")
-                                        .monospacedDigit().foregroundStyle(.secondary)
+                                    Text(line.counts).monospacedDigit().foregroundStyle(.secondary)
                                 }
-                                if let ctx = sp.mainContext, let trend = sp.errorTrend(for: ctx) {
-                                    Text(ProgressScreen.trendText(trend, context: contextText(ctx, song)))
-                                        .font(.caption).foregroundStyle(.secondary)
+                                if let trend = line.trend {
+                                    Text(trend).font(.caption).foregroundStyle(.secondary)
                                 }
                             }
                         }
@@ -60,34 +60,31 @@ struct ProgressScreen: View {
                     Text("Runs stopped by a disconnect, or that could not be graded, are not counted. Trends compare runs of the same passage, hand and mode.")
                 }
                 Section("Practice") {
-                    PracticeCalendarView(calendar: summary.calendar, practiceSeconds: app.progress.practiceSeconds).equatable()
+                    PracticeCalendarView(calendar: summary.calendar).equatable()
                     LabeledContent("Time practising", value: duration(app.progress.practiceSeconds))
                     LabeledContent("Songs started", value: "\(summary.songSteps.count) of \(app.songs.count)")
-                    LabeledContent("Lessons finished", value: "\(app.progress.lessons.values.filter { $0.completed }.count) of \(app.pack.lessons.count)")
+                    LabeledContent("Lessons finished", value: "\(summary.lessonsFinished) of \(summary.lessonCount)")
                 }
                 if !summary.songSteps.isEmpty {
                     Section {
                         ForEach(summary.songSteps) { row in SongStepsRow(row: row) }
                     } header: { Text("Steps done in each song") } footer: {
-                        Text("A step is ticked after a clean run, the same as on the song page.")
+                        Text("A step is ticked when you pass it (a slip or two is allowed), or, for Listen, when you hear it through.")
                     }
                 }
-                let due = app.pack.skills.filter { app.progress.skills[$0.id]?.isDue() ?? false }
-                if !due.isEmpty {
+                if !summary.dueSkills.isEmpty {
                     Section("Due for review") {
-                        ForEach(due) { skill in
-                            if let lesson = app.pack.lessons.first(where: { $0.skillIds.contains(skill.id) }) {
-                                NavigationLink { LessonView(lesson: lesson) } label: { Label(skill.title, systemImage: "arrow.clockwise") }
+                        ForEach(summary.dueSkills) { due in
+                            if let lesson = due.lesson {
+                                NavigationLink { LessonView(lesson: lesson) } label: { Label(due.skill.title, systemImage: "arrow.clockwise") }
                             }
                         }
                     }
                 }
-                ForEach(Track.allCases, id: \.self) { track in
-                    let skills = app.pack.skills.filter { $0.track == track }
-                    let started = skills.filter { app.progress.skills[$0.id] != nil }
-                    let waiting = skills.filter { app.progress.skills[$0.id] == nil }
-                    Section(track.title) {
-                        ForEach(started) { skill in
+                ForEach(summary.tracks) { group in
+                    let waiting = group.waiting
+                    Section(group.track.title) {
+                        ForEach(group.started) { skill in
                             HStack {
                                 Text(skill.title)
                                 Spacer()
@@ -107,15 +104,14 @@ struct ProgressScreen: View {
                         }
                     }
                 }
-                let history = app.progress.techniqueHistory.suffix(30)
-                if history.count >= 2 {
+                if !summary.technique.isEmpty {
                     Section {
-                        ForEach(Array(history.reversed().prefix(10).enumerated()), id: \.offset) { _, sample in
+                        ForEach(summary.technique) { line in
                             HStack {
-                                Text(app.song(sample.songId)?.title ?? sample.songId).lineLimit(1)
+                                Text(line.title).lineLimit(1)
                                 Spacer()
-                                if let t = sample.timingSpreadMs { Text(String(format: "%.0f ms", t)).monospacedDigit() }
-                                if let l = sample.legatoShare { Text(String(format: "%.0f%% joined", l * 100)).monospacedDigit().foregroundStyle(.secondary) }
+                                if let t = line.timing { Text(t).monospacedDigit() }
+                                if let l = line.legato { Text(l).monospacedDigit().foregroundStyle(.secondary) }
                             }
                             .font(.subheadline)
                         }
@@ -126,6 +122,7 @@ struct ProgressScreen: View {
             }
             .navigationTitle("Progress")
         }
+        .onDayOrClockChange { dayToken &+= 1 }
     }
 
     @ViewBuilder private func skillState(_ p: SkillProgress?) -> some View {
@@ -155,7 +152,7 @@ struct ProgressScreen: View {
         return String(format: "Mistakes per run, %@: %.1f at first, %.1f lately%@", context, trend.earlier, trend.recent, direction)
     }
 
-    private func contextText(_ c: RunContext, _ song: SongEntry) -> String {
+    static func contextText(_ c: RunContext, _ song: SongEntry) -> String {
         let m = song.score.measures
         let a = m.indices.contains(c.firstMeasure) ? m[c.firstMeasure].number : "\(c.firstMeasure + 1)"
         let b = m.indices.contains(c.lastMeasure) ? m[c.lastMeasure].number : "\(c.lastMeasure + 1)"

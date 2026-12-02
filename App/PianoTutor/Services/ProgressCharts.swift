@@ -1,40 +1,123 @@
 import SwiftUI
+import UIKit
+import Combine
 import Charts
 import PianoCore
 
 /// The Progress screen's pictures (UX plan step 1.5). The numbers come from `ProgressCharts` in PianoCore; these views
 /// only draw them, with words beside each picture and a VoiceOver summary.
 
-/// Works the chart data out once per change of progress (and once a day), not on every view update. The Progress
-/// screen observes AppModel, which republishes on every key press; comparing an unchanged progress value is cheap
-/// because its collections share storage.
+/// Everything the Progress screen lists, worked out only when something it depends on changes: the progress, the song
+/// list, the day or time zone, a skill falling due, or a day change the screen was told about. The screen observes
+/// AppModel, which republishes on every key press; on those updates this is one comparison of an unchanged progress
+/// value (cheap while its collections share storage, which a cache hit keeps true) and of the song ids.
 final class ProgressChartsCache {
+    struct SongLine: Identifiable {
+        let id: String
+        let title: String
+        let counts: String
+        let trend: String?
+    }
+    struct DueSkill: Identifiable {
+        let skill: Skill
+        let lesson: Lesson?
+        var id: String { skill.id }
+    }
+    struct TrackSkills: Identifiable {
+        let track: Track
+        let started: [Skill]
+        let waiting: [Skill]
+        var id: Track { track }
+    }
+    struct TechniqueLine: Identifiable {
+        let id: Int
+        let title: String
+        let timing: String?
+        let legato: String?
+    }
+
     struct Summary {
         var calendar: ProgressCharts.PracticeCalendar
         var laterChecks: ProgressCharts.LaterChecksOverTime
         var songSteps: [ProgressCharts.SongSteps]
+        var songLines: [SongLine]
+        var lessonsFinished: Int
+        var lessonCount: Int
+        var dueSkills: [DueSkill]
+        var tracks: [TrackSkills]
+        var technique: [TechniqueLine]
     }
 
     private var progress: AppProgress?
     private var songKeys: [(id: String, steps: Int)] = []
     private var validUntil = Date.distantPast
+    private var zone: TimeZone?
+    private var token = 0
     private var cached: Summary?
 
-    func summary(progress: AppProgress, songs: [SongEntry], now: Date = Date()) -> Summary {
-        if let cached, now < validUntil, self.progress == progress, songKeys.count == songs.count,
-           zip(songKeys, songs).allSatisfy({ $0.id == $1.id && $0.steps == $1.steps.count }) {
+    /// `token` changes when the screen hears of a new day or a clock or time zone change.
+    func summary(progress: AppProgress, songs: [SongEntry], pack: ContentPack, token: Int, now: Date = Date()) -> Summary {
+        let calendar = Calendar.autoupdatingCurrent
+        if let cached, now < validUntil, token == self.token, zone == calendar.timeZone, self.progress == progress,
+           songKeys.count == songs.count, zip(songKeys, songs).allSatisfy({ $0.id == $1.id && $0.steps == $1.steps.count }) {
+            self.progress = progress   // equal: keep the newest copy, so the next comparison is again by storage
             return cached
         }
-        let calendar = Calendar.autoupdatingCurrent
+        let lessons = pack.lessons
+        let songLines: [SongLine] = songs.compactMap { song in
+            guard let sp = progress.songs[song.id], sp.gradedRuns > 0 else { return nil }
+            let counts = "passed \(sp.passedRuns) of \(sp.gradedRuns)\(sp.errorFreeRatio != nil ? " · no mistakes \(sp.errorFreeRuns)" : "")"
+            var trend: String? = nil
+            if let ctx = sp.mainContext, let t = sp.errorTrend(for: ctx) {
+                trend = ProgressScreen.trendText(t, context: ProgressScreen.contextText(ctx, song))
+            }
+            return SongLine(id: song.id, title: song.title, counts: counts, trend: trend)
+        }
+        let dueSkills: [DueSkill] = pack.skills.filter { progress.skills[$0.id]?.isDue(now: now) ?? false }.map { skill in
+            let lesson = lessons.first { $0.skillIds.contains(skill.id) }
+            return DueSkill(skill: skill, lesson: lesson)
+        }
+        let tracks: [TrackSkills] = Track.allCases.map { track in
+            let skills = pack.skills.filter { $0.track == track }
+            return TrackSkills(track: track, started: skills.filter { progress.skills[$0.id] != nil },
+                               waiting: skills.filter { progress.skills[$0.id] == nil })
+        }
+        var technique: [TechniqueLine] = []
+        let history = progress.techniqueHistory.suffix(30)
+        if history.count >= 2 {
+            for (i, sample) in history.reversed().prefix(10).enumerated() {
+                let title = songs.first(where: { $0.id == sample.songId })?.title ?? sample.songId
+                technique.append(TechniqueLine(id: i, title: title,
+                                               timing: sample.timingSpreadMs.map { String(format: "%.0f ms", $0) },
+                                               legato: sample.legatoShare.map { String(format: "%.0f%% joined", $0 * 100) }))
+            }
+        }
         let summary = Summary(calendar: ProgressCharts.practiceCalendar(progress, calendar: calendar, now: now),
                               laterChecks: ProgressCharts.laterChecks(progress, calendar: calendar, now: now),
-                              songSteps: ProgressCharts.songSteps(songs: songs, progress: progress))
+                              songSteps: ProgressCharts.songSteps(songs: songs, progress: progress),
+                              songLines: songLines,
+                              lessonsFinished: progress.lessons.values.filter { $0.completed }.count,
+                              lessonCount: lessons.count,
+                              dueSkills: dueSkills, tracks: tracks, technique: technique)
         self.progress = progress
+        self.token = token
+        zone = calendar.timeZone
         songKeys = songs.map { (id: $0.id, steps: $0.steps.count) }
-        let today = calendar.startOfDay(for: now)
-        validUntil = calendar.date(byAdding: .day, value: 1, to: today) ?? now.addingTimeInterval(3600)
+        // Valid until the next midnight, or until the next skill falls due if that is sooner.
+        let midnight = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)) ?? now.addingTimeInterval(3600)
+        let nextDue = progress.skills.values.compactMap { $0.nextReview }.filter { $0 > now }.min()
+        validUntil = min(midnight, nextDue ?? midnight)
         cached = summary
         return summary
+    }
+}
+
+extension View {
+    /// Runs `action` when the day changes (midnight) or the clock or time zone is changed.
+    func onDayOrClockChange(_ action: @escaping () -> Void) -> some View {
+        self
+            .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in action() }
+            .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in action() }
     }
 }
 
@@ -43,9 +126,12 @@ final class ProgressChartsCache {
 /// Equatable, and used with `.equatable()`, so a parent update with the same data (every key press) skips its body.
 struct PracticeCalendarView: View, Equatable {
     let calendar: ProgressCharts.PracticeCalendar
-    let practiceSeconds: Double
     @ScaledMetric(relativeTo: .body) private var maxGridWidth: CGFloat = 340
     @ScaledMetric(relativeTo: .caption) private var swatchSize: CGFloat = 20
+
+    init(calendar: ProgressCharts.PracticeCalendar) { self.calendar = calendar }
+
+    static func == (a: PracticeCalendarView, b: PracticeCalendarView) -> Bool { a.calendar == b.calendar }
 
     private struct Cell: Identifiable {
         let id: Int
@@ -64,13 +150,11 @@ struct PracticeCalendarView: View, Equatable {
         return cells
     }
 
-    static func == (a: PracticeCalendarView, b: PracticeCalendarView) -> Bool {
-        a.calendar == b.calendar && a.practiceSeconds == b.practiceSeconds
-    }
-
     private var summary: String { ProgressCharts.calendarSummary(calendar) }
-    /// Said by VoiceOver only: the "Time practising" row below shows it on screen.
-    private var timeText: String { "Time practising since you started: \(ProgressCharts.durationText(seconds: practiceSeconds))." }
+    private var minutes: String? {
+        guard let from = calendar.minutesFrom else { return nil }
+        return ProgressCharts.minutesSummary(calendar, fromName: from.formatted(.dateTime.day().month(.wide)))
+    }
 
     /// Every practised day in words, newest first, for VoiceOver.
     private var daysInWords: String {
@@ -81,16 +165,20 @@ struct PracticeCalendarView: View, Equatable {
         }.joined(separator: "; ") + "."
     }
 
+    private var missingRunsNote: String {
+        "Earlier days may be missing runs: the app keeps only the last \(SongProgress.historyLength) graded runs of each song."
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(summary).font(.headline)
+            if let minutes { Text(minutes).font(.subheadline).foregroundStyle(.secondary) }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 7), spacing: 4) {
                 ForEach(cells) { cell in
                     if let header = cell.header {
                         Text(header).font(.caption2.weight(.semibold)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.5)
                     } else if let day = cell.day {
-                        CalendarSwatch(level: day.level, mark: day.practised ? (day.gradedRuns > 0 ? "\(day.gradedRuns)" : "•") : nil,
-                                       today: day.isToday, notKnown: day.mayBeMissing)
+                        CalendarSwatch(level: day.level, mark: day.mark, today: day.isToday, notKnown: day.mayBeMissing)
                     } else {
                         Color.clear.aspectRatio(1, contentMode: .fit)
                     }
@@ -99,11 +187,12 @@ struct PracticeCalendarView: View, Equatable {
             .frame(maxWidth: maxGridWidth)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Practice calendar, one square per day")
-            .accessibilityValue([summary, timeText, daysInWords].filter { !$0.isEmpty }.joined(separator: " "))
+            .accessibilityValue([summary, minutes ?? "", daysInWords, calendar.hasDaysMissingRuns ? missingRunsNote : ""]
+                .filter { !$0.isEmpty }.joined(separator: " "))
             legend
-            if let from = calendar.fullRecordsFrom {
-                Text("The app keeps the last \(SongProgress.historyLength) graded runs of each song, so days before \(from.formatted(.dateTime.day().month(.wide))) may be missing runs.")
-                    .font(.caption).foregroundStyle(.secondary)
+            if calendar.hasDaysMissingRuns {
+                Text(missingRunsNote).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    .accessibilityHidden(true)   // part of the calendar's VoiceOver value
             }
         }
         .padding(.vertical, 4)
@@ -112,17 +201,19 @@ struct PracticeCalendarView: View, Equatable {
 
     private var legend: some View {
         VStack(alignment: .leading, spacing: 6) {
-            legendRow(CalendarSwatch(level: 2, mark: "3", today: false, notKnown: false),
-                      "The number is how many graded runs you played that day. Darker squares had more.")
-            legendRow(CalendarSwatch(level: 1, mark: "•", today: false, notKnown: false),
-                      "Practised, but no graded run is kept for that day.")
+            legendRow(CalendarSwatch(level: 2, mark: "12", today: false, notKnown: false),
+                      "The number is the minutes you practised that day. Darker squares had more.")
+            if calendar.hasDaysWithoutMinutes {
+                legendRow(CalendarSwatch(level: 1, mark: "•", today: false, notKnown: false),
+                          "Practised, before the app kept minutes per day.")
+            }
             legendRow(CalendarSwatch(level: 0, mark: nil, today: false, notKnown: false), "Nothing recorded.")
             legendRow(CalendarSwatch(level: 0, mark: nil, today: true, notKnown: false), "Today has a thick outline.")
-            if calendar.days.contains(where: { $0.mayBeMissing }) {
+            if calendar.hasUnknownDays {
                 legendRow(CalendarSwatch(level: 0, mark: nil, today: false, notKnown: true), "Dashed: not known, because older runs are no longer kept.")
             }
         }
-        .accessibilityHidden(true)   // the calendar's VoiceOver value already says all of this per day
+        .accessibilityHidden(true)   // the calendar's VoiceOver value says all of this per day
     }
 
     private func legendRow(_ swatch: CalendarSwatch, _ text: String) -> some View {
@@ -133,21 +224,25 @@ struct PracticeCalendarView: View, Equatable {
     }
 }
 
-/// One day of the calendar. The shade is never the only signal: a practised day carries its run count (or a dot),
-/// today has a thick outline and an unknown day a dashed one.
+/// One day of the calendar. The shade is never the only signal: a practised day carries its minutes (or a dot), today
+/// has a thick outline and an unknown day a dashed one. Text is primary on the lighter shades; only the darkest square
+/// has white text, on a fill dark enough for at least 4.5:1 in light and dark mode (about 7:1).
 struct CalendarSwatch: View {
     let level: Int
     let mark: String?
     let today: Bool
     let notKnown: Bool
 
+    /// The darkest shade: a deep blue (relative luminance about 0.10), so white text on it is about 7:1.
+    private static let darkest = Color(red: 0.0, green: 0.32, blue: 0.75)
+
     private var fill: Color {
         switch level {
         case 0: return notKnown ? Color.clear : Color.secondary.opacity(0.12)
-        case 1: return Color.accentColor.opacity(0.22)
-        case 2: return Color.accentColor.opacity(0.45)
-        case 3: return Color.accentColor.opacity(0.75)
-        default: return Color.accentColor
+        case 1: return Color.accentColor.opacity(0.18)
+        case 2: return Color.accentColor.opacity(0.35)
+        case 3: return Color.accentColor.opacity(0.55)
+        default: return CalendarSwatch.darkest
         }
     }
 
@@ -166,7 +261,7 @@ struct CalendarSwatch: View {
                         .font(.caption.weight(.semibold)).monospacedDigit()
                         .lineLimit(1).minimumScaleFactor(0.4)
                         .padding(2)
-                        .foregroundStyle(level >= 3 ? Color.white : Color.primary)
+                        .foregroundStyle(level >= 4 ? Color.white : Color.primary)
                 }
             }
             .aspectRatio(1, contentMode: .fit)
@@ -179,12 +274,18 @@ struct CalendarSwatch: View {
 struct LaterChecksChartView: View, Equatable {
     let data: ProgressCharts.LaterChecksOverTime
     @ScaledMetric(relativeTo: .body) private var chartHeight: CGFloat = 150
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    init(data: ProgressCharts.LaterChecksOverTime) { self.data = data }
 
     static func == (a: LaterChecksChartView, b: LaterChecksChartView) -> Bool { a.data == b.data }
 
+    /// "2 of 3" above each bar only when there is room; the sentences and VoiceOver carry the numbers anyway.
+    private var showsLabels: Bool { data.weeks.count <= 6 && !typeSize.isAccessibilitySize }
+
     private var top: Int {
         let most = data.weeks.map { $0.checks }.max() ?? 0
-        return max(2, most + max(1, most / 4))   // room for the "2 of 3" above the tallest bar
+        return max(2, most + (showsLabels ? max(1, most / 4) : 0))   // room for the label above the tallest bar
     }
 
     private var yTicks: [Int] {
@@ -197,14 +298,15 @@ struct LaterChecksChartView: View, Equatable {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             if !data.weeks.isEmpty {
-                Text("Later checks by week. The filled part of each bar held up; the label says how many of that week's checks did.")
+                Text(showsLabels ? "Later checks by week. The filled part of each bar held up; the label says how many of that week's checks did."
+                                 : "Later checks by week. The filled part of each bar held up.")
                     .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 Chart(data.weeks) { week in
                     BarMark(x: .value("Week", week.weekStart, unit: .weekOfYear),
                             yStart: .value("Checks", 0), yEnd: .value("Checks", week.checks))
                         .foregroundStyle(Color.secondary.opacity(0.25))
                         .annotation(position: .top) {
-                            if week.checks > 0 {
+                            if showsLabels && week.checks > 0 {
                                 Text("\(week.heldUp) of \(week.checks)").font(.caption2).monospacedDigit().foregroundStyle(.secondary)
                             }
                         }

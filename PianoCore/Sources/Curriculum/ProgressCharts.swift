@@ -1,16 +1,16 @@
 import Foundation
 import PracticeEngine
 
-/// The numbers behind the pictures on the Progress screen, worked out only from what the app already saves.
+/// The numbers behind the pictures on the Progress screen, worked out only from what the app saves.
 ///
 /// Pure functions: the calendar (time zone, first weekday) and "now" are passed in, so tests can fix both. Each function
 /// is one pass over the saved records. The app works them out once per change of progress, never per key press.
 ///
 /// What is saved, and so what can be shown honestly:
-/// - Graded runs keep their date, but only the last `SongProgress.historyLength` of each song. Older runs are dropped,
-///   so days before the oldest kept run of a song with dropped runs may be missing practice.
-/// - Minutes are saved only as one total (`AppProgress.practiceSeconds`), not per day, so the calendar shows days and
-///   runs, and the minutes as a total.
+/// - The practice log (`AppProgress.practiceLog`) keeps minutes and graded runs per day, from the version that added
+///   it. Days it covers are complete, apart from its first day, which may also have had practice before the log began.
+/// - Before the log, only graded runs keep their date, and only the last `SongProgress.historyLength` of each song.
+///   Days before the oldest kept run of a song with dropped runs may be missing practice, and are said to be.
 public enum ProgressCharts {
 
     // MARK: Practice days
@@ -21,26 +21,45 @@ public enum ProgressCharts {
     public struct Day: Hashable, Sendable {
         /// The start of the day, in the calendar the days were worked out with.
         public var start: Date
-        /// Graded runs on this day that are still in the saved history.
+        /// Seconds practised, when the practice log covers this day (0 for a covered day without practice); nil before
+        /// the log began.
+        public var seconds: Double?
+        /// Graded runs on this day: from the log where it covers the day, otherwise those still in the run history.
         public var gradedRuns: Int
-        /// Something on this day shows practice: a graded run, a technique sample, a practice-plan item, or the song's
-        /// last practice.
+        /// Something on this day shows practice: a log entry, a graded run, a technique sample, a practice-plan item,
+        /// or the song's last practice.
         public var practised: Bool
         public var isToday: Bool
-        /// Nothing is recorded, but the day is before every song's run history is complete, so practice may have been
-        /// dropped from the record. Shown as "not known" rather than "no practice".
-        public var mayBeMissing: Bool
+        /// The day is before the log and before every song's run history is complete: runs may have been dropped, so
+        /// `gradedRuns` is a lower bound and an empty day is "not known" rather than "no practice".
+        public var runsMayBeMissing: Bool
+        /// The first day of the log, which may also hold practice from before the log began: `seconds` is a lower bound.
+        public var minutesMayBeMissing: Bool
 
-        /// Shade from 0 (nothing recorded) to 4: 1 practised with no graded run kept, 2 one to three runs,
-        /// 3 four to nine, 4 ten or more.
+        /// Nothing is recorded, and practice on this day may have been dropped from the record.
+        public var mayBeMissing: Bool { !practised && runsMayBeMissing }
+        public var minutesKept: Bool { seconds != nil }
+        /// Whole minutes, rounded; nil before the log began.
+        public var minutes: Int? { seconds.map { Int(($0 / 60).rounded()) } }
+
+        /// Shade from 0 (nothing recorded) to 4. With minutes kept: 1 under 5 minutes, 2 under 15, 3 under 30,
+        /// 4 for 30 or more. Before the log a practised day is 1, since its minutes are not known.
         public var level: Int {
             guard practised else { return 0 }
-            switch gradedRuns {
-            case 0: return 1
-            case 1...3: return 2
-            case 4...9: return 3
+            guard let seconds else { return 1 }
+            switch seconds / 60 {
+            case ..<5: return 1
+            case ..<15: return 2
+            case ..<30: return 3
             default: return 4
             }
+        }
+
+        /// What the square shows: minutes ("12", "<1") where they are kept, a dot for practice before the log.
+        public var mark: String? {
+            guard practised else { return nil }
+            guard let minutes else { return "•" }
+            return minutes == 0 ? "<1" : "\(minutes)"
         }
     }
 
@@ -53,15 +72,25 @@ public enum ProgressCharts {
         public var firstWeekday: Int
         /// Days in the calendar with practice recorded.
         public var practisedDays: Int
-        /// Graded runs in the calendar that are still in the saved history.
-        public var gradedRuns: Int
-        /// Set when it falls inside the calendar: days before it may be missing runs that are no longer kept.
-        public var fullRecordsFrom: Date?
         /// Any practice is recorded at all, inside the calendar or before it.
         public var hasAnyRecord: Bool
 
         /// The number of days the summary counts over.
         public var dayCount: Int { days.count }
+        /// Some empty day may have had practice that is no longer recorded: counts of days are "at least".
+        public var hasUnknownDays: Bool { days.contains { $0.mayBeMissing } }
+        /// Some day may be missing runs that are no longer kept (the footnote).
+        public var hasDaysMissingRuns: Bool { days.contains { $0.runsMayBeMissing } }
+        /// Some practised day shown has no minutes kept (shown with a dot).
+        public var hasDaysWithoutMinutes: Bool { days.contains { $0.practised && !$0.minutesKept } }
+        /// The first day in the calendar with minutes kept; nil when the log covers none of it.
+        public var minutesFrom: Date? { days.first { $0.minutesKept }?.start }
+        /// The log covers every day shown.
+        public var minutesCoverAllDays: Bool { !days.isEmpty && days.allSatisfy { $0.minutesKept } }
+        /// Seconds practised on the days with minutes kept.
+        public var keptSeconds: Double { days.reduce(0) { $0 + ($1.seconds ?? 0) } }
+        /// The kept seconds are a lower bound (the log's first day is shown and may be partial).
+        public var keptSecondsMayBeMissing: Bool { days.contains { $0.minutesMayBeMissing } }
     }
 
     /// Practice days for the last `dayCount` days, ending on the day that contains `now`.
@@ -75,7 +104,7 @@ public enum ProgressCharts {
 
         var runs: [Date: Int] = [:]
         var practised = Set<Date>()
-        var hasAnyRecord = false
+        var hasAnyRecord = !progress.practiceLog.entries.isEmpty
         var fullFrom: Date? = nil
         for song in progress.songs.values {
             for r in song.recentRuns {
@@ -105,47 +134,68 @@ public enum ProgressCharts {
             if inWindow(session.date) { practised.insert(calendar.startOfDay(for: session.date)) }
         }
 
+        let log = progress.practiceLog
+        let logFrom = log.entries.first?.day
         var days: [Day] = []
         days.reserveCapacity(count)
         for i in 0..<count {
             guard let d = calendar.date(byAdding: .day, value: i, to: first) else { continue }
             let start = calendar.startOfDay(for: d)
             if let last = days.last, last.start == start { continue }   // a time zone change can repeat a day
-            let isPractised = practised.contains(start)
-            days.append(Day(start: start, gradedRuns: runs[start] ?? 0, practised: isPractised, isToday: start == today,
-                            mayBeMissing: !isPractised && fullFrom.map { start < $0 } == true))
+            let key = PracticeLog.dayKey(start, calendar: calendar)
+            let covered = logFrom.map { key >= $0 } ?? false
+            let entry = covered ? log.entry(day: key) : nil
+            let kept = runs[start] ?? 0
+            days.append(Day(start: start,
+                            seconds: covered ? (entry?.seconds ?? 0) : nil,
+                            gradedRuns: covered ? max(entry?.gradedRuns ?? 0, kept) : kept,
+                            practised: entry != nil || practised.contains(start), isToday: start == today,
+                            runsMayBeMissing: !covered && fullFrom.map { start < $0 } == true,
+                            minutesMayBeMissing: covered && log.firstDayMayBePartial && key == logFrom))
         }
         let firstWeekday = calendar.firstWeekday
         let leading = ((days.first.map { calendar.component(.weekday, from: $0.start) } ?? firstWeekday) - firstWeekday + 7) % 7
-        let recordsFrom = fullFrom.flatMap { $0 > first ? $0 : nil }
         return PracticeCalendar(days: days, leadingBlanks: leading, firstWeekday: firstWeekday,
-                                practisedDays: days.filter { $0.practised }.count,
-                                gradedRuns: days.reduce(0) { $0 + $1.gradedRuns },
-                                fullRecordsFrom: recordsFrom, hasAnyRecord: hasAnyRecord)
+                                practisedDays: days.filter { $0.practised }.count, hasAnyRecord: hasAnyRecord)
     }
 
-    /// One plain sentence for the calendar. "Recorded", because runs that end without a grade leave no date behind;
-    /// "at least" when older days may be missing runs.
+    private static func span(_ dayCount: Int) -> String {
+        if dayCount % 7 == 0 { return dayCount == 7 ? "the last week" : "the last \(dayCount / 7) weeks" }
+        return dayCount == 1 ? "today" : "the last \(dayCount) days"
+    }
+
+    /// One plain sentence for the calendar. "Recorded", because attempts stopped before a result leave nothing behind;
+    /// "at least" when an older day may have lost its record.
     public static func calendarSummary(_ c: PracticeCalendar) -> String {
         guard c.hasAnyRecord else { return "The days you practise will show here." }
-        let span = c.dayCount % 7 == 0 ? (c.dayCount == 7 ? "the last week" : "the last \(c.dayCount / 7) weeks")
-                                       : (c.dayCount == 1 ? "today" : "the last \(c.dayCount) days")
-        if c.practisedDays == 0 { return "No practice recorded in \(span)." }
+        if c.practisedDays == 0 { return "No practice recorded in \(span(c.dayCount))." }
         let days = c.practisedDays == 1 ? "1 day" : "\(c.practisedDays) days"
-        return "Practice recorded on \(c.fullRecordsFrom == nil ? "" : "at least ")\(days) in \(span)."
+        return "Practice recorded on \(c.hasUnknownDays ? "at least " : "")\(days) in \(span(c.dayCount))."
     }
 
-    /// What one day of the calendar shows, in words (for VoiceOver and the legend). `dayName` is the formatted date.
+    /// The minutes in the calendar, or nil when none of its days has minutes kept. `fromName` is the formatted first
+    /// day with minutes kept.
+    public static func minutesSummary(_ c: PracticeCalendar, fromName: String) -> String? {
+        guard c.minutesFrom != nil else { return nil }
+        let time = (c.keptSecondsMayBeMissing ? "at least " : "") + durationText(seconds: c.keptSeconds)
+        if c.minutesCoverAllDays { return "In \(span(c.dayCount)): \(time) of practice." }
+        return "Since \(fromName), when the app began keeping minutes per day: \(time) of practice."
+    }
+
+    /// What one day of the calendar shows, in words (for VoiceOver). `dayName` is the formatted date.
     public static func dayDescription(_ day: Day, dayName: String) -> String {
         let prefix = day.isToday ? "Today, \(dayName)" : dayName
-        if day.practised {
-            switch day.gradedRuns {
-            case 0: return "\(prefix): practised"
-            case 1: return "\(prefix): practised, 1 graded run"
-            default: return "\(prefix): practised, \(day.gradedRuns) graded runs"
-            }
+        guard day.practised else { return day.mayBeMissing ? "\(prefix): not known" : "\(prefix): nothing recorded" }
+        var parts = ["practised"]
+        if let minutes = day.minutes {
+            let amount = minutes == 0 ? "under a minute" : (minutes == 1 ? "1 minute" : "\(minutes) minutes")
+            parts[0] = "practised \(day.minutesMayBeMissing ? "at least " : "")\(amount)"
         }
-        return day.mayBeMissing ? "\(prefix): not known" : "\(prefix): nothing recorded"
+        if day.gradedRuns > 0 {
+            let runs = day.gradedRuns == 1 ? "1 graded run" : "\(day.gradedRuns) graded runs"
+            parts.append((day.runsMayBeMissing ? "at least " : "") + runs)
+        }
+        return "\(prefix): " + parts.joined(separator: ", ")
     }
 
     /// "3 h 25 min", or "25 min" under an hour.
