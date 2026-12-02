@@ -52,13 +52,16 @@ final class ProgressChartsCache {
     private var songKeys: [(id: String, steps: Int)] = []
     private var validUntil = Date.distantPast
     private var zone: TimeZone?
+    private var firstWeekday = 0
+    private var calendarKind: Calendar.Identifier?
     private var token = 0
     private var cached: Summary?
 
     /// `token` changes when the screen hears of a new day or a clock or time zone change.
     func summary(progress: AppProgress, songs: [SongEntry], pack: ContentPack, token: Int, now: Date = Date()) -> Summary {
         let calendar = Calendar.autoupdatingCurrent
-        if let cached, now < validUntil, token == self.token, zone == calendar.timeZone, self.progress == progress,
+        if let cached, now < validUntil, token == self.token, zone == calendar.timeZone, firstWeekday == calendar.firstWeekday,
+           calendarKind == calendar.identifier, self.progress == progress,
            songKeys.count == songs.count, zip(songKeys, songs).allSatisfy({ $0.id == $1.id && $0.steps == $1.steps.count }) {
             self.progress = progress   // equal: keep the newest copy, so the next comparison is again by storage
             return cached
@@ -102,6 +105,8 @@ final class ProgressChartsCache {
         self.progress = progress
         self.token = token
         zone = calendar.timeZone
+        firstWeekday = calendar.firstWeekday
+        calendarKind = calendar.identifier
         songKeys = songs.map { (id: $0.id, steps: $0.steps.count) }
         // Valid until the next midnight, or until the next skill falls due if that is sooner.
         let midnight = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)) ?? now.addingTimeInterval(3600)
@@ -112,12 +117,20 @@ final class ProgressChartsCache {
     }
 }
 
+/// Made once, not on every update of the screen that listens.
+private enum DayOrClockChange {
+    static let dayChanged = NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)
+    static let clockChanged = NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)
+    static let regionChanged = NotificationCenter.default.publisher(for: NSLocale.currentLocaleDidChangeNotification).receive(on: RunLoop.main)
+}
+
 extension View {
-    /// Runs `action` when the day changes (midnight) or the clock or time zone is changed.
+    /// Runs `action` when the day changes (midnight) or the clock, time zone or calendar settings change.
     func onDayOrClockChange(_ action: @escaping () -> Void) -> some View {
         self
-            .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in action() }
-            .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in action() }
+            .onReceive(DayOrClockChange.dayChanged) { _ in action() }
+            .onReceive(DayOrClockChange.clockChanged) { _ in action() }
+            .onReceive(DayOrClockChange.regionChanged) { _ in action() }
     }
 }
 
@@ -202,10 +215,9 @@ struct PracticeCalendarView: View, Equatable {
     private var legend: some View {
         VStack(alignment: .leading, spacing: 6) {
             legendRow(CalendarSwatch(level: 2, mark: "12", today: false, notKnown: false),
-                      "The number is the minutes you practised that day. Darker squares had more.")
+                      "The number is the minutes you practised that day (<1 means under a minute). Stronger colour means more minutes.")
             if calendar.hasDaysWithoutMinutes {
-                legendRow(CalendarSwatch(level: 1, mark: "•", today: false, notKnown: false),
-                          "Practised, before the app kept minutes per day.")
+                legendRow(CalendarSwatch(level: 1, mark: "•", today: false, notKnown: false), "Practised, minutes not known.")
             }
             legendRow(CalendarSwatch(level: 0, mark: nil, today: false, notKnown: false), "Nothing recorded.")
             legendRow(CalendarSwatch(level: 0, mark: nil, today: true, notKnown: false), "Today has a thick outline.")

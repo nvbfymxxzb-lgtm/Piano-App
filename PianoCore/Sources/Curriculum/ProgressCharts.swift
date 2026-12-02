@@ -21,9 +21,12 @@ public enum ProgressCharts {
     public struct Day: Hashable, Sendable {
         /// The start of the day, in the calendar the days were worked out with.
         public var start: Date
-        /// Seconds practised, when the practice log covers this day (0 for a covered day without practice); nil before
-        /// the log began.
+        /// Seconds practised, when known: the day is covered by the practice log and has an entry (0 for a covered day
+        /// with no practice at all). Nil before the log began, and for a covered day that shows practice elsewhere
+        /// (say a song's last practice) but has no log entry: its minutes are not known.
         public var seconds: Double?
+        /// The practice log covers this day (it is on or after the log's first day).
+        public var inLog: Bool
         /// Graded runs on this day: from the log where it covers the day, otherwise those still in the run history.
         public var gradedRuns: Int
         /// Something on this day shows practice: a log entry, a graded run, a technique sample, a practice-plan item,
@@ -39,11 +42,11 @@ public enum ProgressCharts {
         /// Nothing is recorded, and practice on this day may have been dropped from the record.
         public var mayBeMissing: Bool { !practised && runsMayBeMissing }
         public var minutesKept: Bool { seconds != nil }
-        /// Whole minutes, rounded; nil before the log began.
+        /// Whole minutes, rounded; nil when not known.
         public var minutes: Int? { seconds.map { Int(($0 / 60).rounded()) } }
 
         /// Shade from 0 (nothing recorded) to 4. With minutes kept: 1 under 5 minutes, 2 under 15, 3 under 30,
-        /// 4 for 30 or more. Before the log a practised day is 1, since its minutes are not known.
+        /// 4 for 30 or more. A practised day whose minutes are not known is 1.
         public var level: Int {
             guard practised else { return 0 }
             guard let seconds else { return 1 }
@@ -55,7 +58,7 @@ public enum ProgressCharts {
             }
         }
 
-        /// What the square shows: minutes ("12", "<1") where they are kept, a dot for practice before the log.
+        /// What the square shows: minutes ("12", "<1") where they are known, a dot for practice with minutes not known.
         public var mark: String? {
             guard practised else { return nil }
             guard let minutes else { return "•" }
@@ -81,16 +84,19 @@ public enum ProgressCharts {
         public var hasUnknownDays: Bool { days.contains { $0.mayBeMissing } }
         /// Some day may be missing runs that are no longer kept (the footnote).
         public var hasDaysMissingRuns: Bool { days.contains { $0.runsMayBeMissing } }
-        /// Some practised day shown has no minutes kept (shown with a dot).
+        /// Some practised day shown has minutes not known (shown with a dot).
         public var hasDaysWithoutMinutes: Bool { days.contains { $0.practised && !$0.minutesKept } }
-        /// The first day in the calendar with minutes kept; nil when the log covers none of it.
-        public var minutesFrom: Date? { days.first { $0.minutesKept }?.start }
+        /// The first day in the calendar the log covers; nil when it covers none of it.
+        public var minutesFrom: Date? { days.first { $0.inLog }?.start }
         /// The log covers every day shown.
-        public var minutesCoverAllDays: Bool { !days.isEmpty && days.allSatisfy { $0.minutesKept } }
-        /// Seconds practised on the days with minutes kept.
+        public var minutesCoverAllDays: Bool { !days.isEmpty && days.allSatisfy { $0.inLog } }
+        /// Seconds practised on the days with minutes known.
         public var keptSeconds: Double { days.reduce(0) { $0 + ($1.seconds ?? 0) } }
-        /// The kept seconds are a lower bound (the log's first day is shown and may be partial).
-        public var keptSecondsMayBeMissing: Bool { days.contains { $0.minutesMayBeMissing } }
+        /// The kept seconds are a lower bound: the log's possibly partial first day is shown, or a day the log covers
+        /// shows practice without a log entry.
+        public var keptSecondsMayBeMissing: Bool {
+            days.contains { $0.minutesMayBeMissing || ($0.inLog && $0.practised && $0.seconds == nil) }
+        }
     }
 
     /// Practice days for the last `dayCount` days, ending on the day that contains `now`.
@@ -146,10 +152,12 @@ public enum ProgressCharts {
             let covered = logFrom.map { key >= $0 } ?? false
             let entry = covered ? log.entry(day: key) : nil
             let kept = runs[start] ?? 0
+            let otherEvidence = practised.contains(start)
             days.append(Day(start: start,
-                            seconds: covered ? (entry?.seconds ?? 0) : nil,
+                            seconds: covered ? (entry?.seconds ?? (otherEvidence ? nil : 0)) : nil,
+                            inLog: covered,
                             gradedRuns: covered ? max(entry?.gradedRuns ?? 0, kept) : kept,
-                            practised: entry != nil || practised.contains(start), isToday: start == today,
+                            practised: entry != nil || otherEvidence, isToday: start == today,
                             runsMayBeMissing: !covered && fullFrom.map { start < $0 } == true,
                             minutesMayBeMissing: covered && log.firstDayMayBePartial && key == logFrom))
         }
@@ -193,7 +201,7 @@ public enum ProgressCharts {
         }
         if day.gradedRuns > 0 {
             let runs = day.gradedRuns == 1 ? "1 graded run" : "\(day.gradedRuns) graded runs"
-            parts.append((day.runsMayBeMissing ? "at least " : "") + runs)
+            parts.append((day.runsMayBeMissing || day.minutesMayBeMissing ? "at least " : "") + runs)
         }
         return "\(prefix): " + parts.joined(separator: ", ")
     }

@@ -33,8 +33,17 @@ public struct PracticeLog: Codable, Hashable, Sendable {
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        let decoded = (try? c.decodeIfPresent([Entry].self, forKey: .entries)) ?? []
         firstDayMayBePartial = (try? c.decodeIfPresent(Bool.self, forKey: .firstDayMayBePartial)) ?? true
+        // Entry by entry, so one damaged day does not lose the others. Anything lost may have been the first day.
+        var decoded: [Entry] = []
+        if c.contains(.entries) {
+            if let list = try? c.decode([Lenient].self, forKey: .entries) {
+                decoded = list.compactMap { $0.entry }
+                if decoded.count < list.count { firstDayMayBePartial = true }
+            } else {
+                firstDayMayBePartial = true
+            }
+        }
         // Merge repeated days and keep the order, whatever the file holds.
         var byDay: [String: Entry] = [:]
         for e in decoded where e.seconds.isFinite && e.seconds >= 0 && e.gradedRuns >= 0 {
@@ -44,9 +53,18 @@ public struct PracticeLog: Codable, Hashable, Sendable {
         trim()
     }
 
-    /// The key of the calendar day that contains `date`.
+    /// One element of the saved list: the entry, or nil when that element is damaged.
+    private struct Lenient: Decodable {
+        let entry: Entry?
+        init(from decoder: Decoder) throws { entry = try? Entry(from: decoder) }
+    }
+
+    /// The key of the calendar day that contains `date`, in `calendar`'s time zone. Always a Gregorian date, whatever
+    /// calendar the learner uses (Japanese, Chinese, Buddhist …), so keys sort and never merge across calendar changes.
     public static func dayKey(_ date: Date, calendar: Calendar) -> String {
-        let c = calendar.dateComponents([.year, .month, .day], from: date)
+        var gregorian = Calendar(identifier: .gregorian)
+        gregorian.timeZone = calendar.timeZone
+        let c = gregorian.dateComponents([.year, .month, .day], from: date)
         func pad(_ n: Int, _ width: Int) -> String { let s = String(n); return String(repeating: "0", count: max(0, width - s.count)) + s }
         return "\(pad(c.year ?? 0, 4))-\(pad(c.month ?? 0, 2))-\(pad(c.day ?? 0, 2))"
     }
@@ -68,6 +86,9 @@ public struct PracticeLog: Codable, Hashable, Sendable {
 
     public func entry(day key: String) -> Entry? { entries.last { $0.day == key } }
 
+    /// Nothing was practised before the log began (a new install): its first day is complete.
+    mutating func beganWithNothingBefore() { if entries.isEmpty { firstDayMayBePartial = false } }
+
     private mutating func trim() {
         guard entries.count > PracticeLog.dayLimit else { return }
         entries.removeFirst(entries.count - PracticeLog.dayLimit)
@@ -79,6 +100,7 @@ extension AppProgress {
     /// Records the time of one attempt that reached a result: the running total and the day's entry in the log.
     public mutating func recordPracticeTime(seconds: Double, gradedRun: Bool, now: Date = Date(),
                                             calendar: Calendar = .autoupdatingCurrent) {
+        if practiceLog.entries.isEmpty && practiceSeconds == 0 { practiceLog.beganWithNothingBefore() }
         practiceSeconds += seconds
         practiceLog.add(seconds: seconds, gradedRun: gradedRun, now: now, calendar: calendar)
     }

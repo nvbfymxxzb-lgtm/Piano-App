@@ -258,7 +258,13 @@ final class ProgressChartsTests: XCTestCase {
         XCTAssertEqual(p.practiceSeconds, 480)
         XCTAssertEqual(p.practiceLog.entries, [PracticeLog.Entry(day: "2026-11-30", seconds: 420, gradedRuns: 1),
                                                PracticeLog.Entry(day: "2026-12-01", seconds: 60, gradedRuns: 1)])
-        XCTAssertTrue(p.practiceLog.firstDayMayBePartial)
+        XCTAssertFalse(p.practiceLog.firstDayMayBePartial, "a new install: nothing was practised before the log")
+        // Practice from before the log (an update, not a new install) makes its first day possibly partial.
+        var updated = AppProgress()
+        updated.practiceSeconds = 3600
+        updated.recordPracticeTime(seconds: 60, gradedRun: true, now: at("2026-11-30T10:00:00Z"), calendar: cal)
+        XCTAssertTrue(updated.practiceLog.firstDayMayBePartial)
+        XCTAssertEqual(updated.practiceSeconds, 3660)
         // A clock set back files the time under its own, older day, keeping the order.
         p.recordPracticeTime(seconds: 30, gradedRun: true, now: at("2026-11-29T12:00:00Z"), calendar: cal)
         XCTAssertEqual(p.practiceLog.entries.map { $0.day }, ["2026-11-29", "2026-11-30", "2026-12-01"])
@@ -308,6 +314,18 @@ final class ProgressChartsTests: XCTestCase {
         XCTAssertEqual(p.practiceSeconds, 120)
 
         // A damaged log is dropped; the rest of the progress stays.
+        // One damaged day loses only that day, and the first day kept may then be partial.
+        let oneBad = #"{"schemaVersion":1,"songs":{},"practiceLog":{"firstDayMayBePartial":false,"entries":[{"day":"2026-11-29","seconds":"x"},{"day":"2026-11-30","seconds":60,"gradedRuns":1},7]}}"#
+        let b = try ProgressStore.decodeBackup(Data(oneBad.utf8))
+        XCTAssertEqual(b.practiceLog.entries, [PracticeLog.Entry(day: "2026-11-30", seconds: 60, gradedRuns: 1)])
+        XCTAssertTrue(b.practiceLog.firstDayMayBePartial)
+        let unreadable = #"{"schemaVersion":1,"songs":{},"practiceLog":{"firstDayMayBePartial":false,"entries":"x"}}"#
+        let u = try ProgressStore.decodeBackup(Data(unreadable.utf8))
+        XCTAssertTrue(u.practiceLog.entries.isEmpty)
+        XCTAssertTrue(u.practiceLog.firstDayMayBePartial)
+        let clean = #"{"schemaVersion":1,"songs":{},"practiceLog":{"firstDayMayBePartial":false,"entries":[{"day":"2026-11-30","seconds":60,"gradedRuns":1}]}}"#
+        XCTAssertFalse(try ProgressStore.decodeBackup(Data(clean.utf8)).practiceLog.firstDayMayBePartial)
+
         let damaged = #"{"schemaVersion":1,"songs":{},"practiceSeconds":90,"practiceLog":5}"#
         let q = try ProgressStore.decodeBackup(Data(damaged.utf8))
         XCTAssertTrue(q.practiceLog.entries.isEmpty)
@@ -331,7 +349,8 @@ final class ProgressChartsTests: XCTestCase {
         // Before the log: runs only, some of them dropped from a full history.
         let runTimes = Array(repeating: "2026-11-10T10:00:00Z", count: 5) + Array(repeating: "2026-11-12T10:00:00Z", count: 40)
         p.songs["a"] = song("a", runs: runTimes)
-        // The log starts on 20 November.
+        // The log starts on 20 November, after practice from before it.
+        p.practiceSeconds = 3000
         p.recordPracticeTime(seconds: 600, gradedRun: true, now: at("2026-11-20T10:00:00Z"), calendar: cal)
         p.recordPracticeTime(seconds: 30, gradedRun: true, now: at("2026-11-20T11:00:00Z"), calendar: cal)
         p.recordPracticeTime(seconds: 1900, gradedRun: true, now: at("2026-11-25T10:00:00Z"), calendar: cal)
@@ -345,7 +364,7 @@ final class ProgressChartsTests: XCTestCase {
         XCTAssertTrue(first.minutesMayBeMissing, "the log's first day may have had practice before the log began")
         XCTAssertEqual(first.level, 2)
         XCTAssertEqual(first.mark, "11")
-        XCTAssertEqual(ProgressCharts.dayDescription(first, dayName: "x"), "x: practised at least 11 minutes, 2 graded runs")
+        XCTAssertEqual(ProgressCharts.dayDescription(first, dayName: "x"), "x: practised at least 11 minutes, at least 2 graded runs")
 
         let empty = day(c, "2026-11-22T12:00:00Z", in: cal)!
         XCTAssertEqual(empty.seconds, 0)
@@ -376,6 +395,57 @@ final class ProgressChartsTests: XCTestCase {
         XCTAssertEqual(ProgressCharts.calendarSummary(c), "Practice recorded on at least 4 days in the last 6 weeks.")
         XCTAssertEqual(ProgressCharts.minutesSummary(c, fromName: "20 November"),
                        "Since 20 November, when the app began keeping minutes per day: at least 42 min of practice.")
+    }
+
+    func testAPractisedDayWithoutALogEntryHasMinutesNotKnown() {
+        let cal = calendar("UTC")
+        var p = AppProgress()
+        p.recordPracticeTime(seconds: 600, gradedRun: true, now: at("2026-11-20T10:00:00Z"), calendar: cal)
+        // Practice the log did not see (for example a progress file put together elsewhere): only the last practice date.
+        var s = SongProgress(songId: "a")
+        s.lastPracticed = at("2026-11-25T10:00:00Z")
+        p.songs["a"] = s
+        let c = ProgressCharts.practiceCalendar(p, calendar: cal, now: at("2026-12-01T10:00:00Z"))
+        let d = day(c, "2026-11-25T12:00:00Z", in: cal)!
+        XCTAssertTrue(d.practised && d.inLog)
+        XCTAssertNil(d.seconds)
+        XCTAssertNil(d.minutes)
+        XCTAssertEqual(d.mark, "•")
+        XCTAssertEqual(d.level, 1)
+        XCTAssertEqual(ProgressCharts.dayDescription(d, dayName: "x"), "x: practised")
+        XCTAssertEqual(day(c, "2026-11-24T12:00:00Z", in: cal)?.seconds, 0, "covered, nothing anywhere: no practice")
+        XCTAssertTrue(c.hasDaysWithoutMinutes)
+        XCTAssertTrue(c.keptSecondsMayBeMissing)
+        XCTAssertEqual(c.keptSeconds, 600)
+        XCTAssertEqual(c.minutesFrom, at("2026-11-20T00:00:00Z"))
+        XCTAssertEqual(ProgressCharts.minutesSummary(c, fromName: "20 November"),
+                       "Since 20 November, when the app began keeping minutes per day: at least 10 min of practice.")
+    }
+
+    func testDayKeysAreGregorianWhateverTheLearnersCalendar() {
+        func cal(_ id: Calendar.Identifier) -> Calendar {
+            var c = Calendar(identifier: id); c.timeZone = TimeZone(identifier: "UTC")!; return c
+        }
+        XCTAssertEqual(PracticeLog.dayKey(at("2026-12-01T12:00:00Z"), calendar: cal(.japanese)), "2026-12-01")
+        XCTAssertEqual(PracticeLog.dayKey(at("2026-12-01T12:00:00Z"), calendar: cal(.buddhist)), "2026-12-01")
+        // 2023 had a leap second month in the Chinese calendar: these two days share month and day numbers there.
+        let chinese = cal(.chinese)
+        XCTAssertEqual(PracticeLog.dayKey(at("2023-02-25T12:00:00Z"), calendar: chinese), "2023-02-25")
+        XCTAssertEqual(PracticeLog.dayKey(at("2023-03-27T12:00:00Z"), calendar: chinese), "2023-03-27")
+        // The time zone still comes from the learner's calendar.
+        var tokyo = cal(.japanese); tokyo.timeZone = TimeZone(identifier: "Asia/Tokyo")!
+        XCTAssertEqual(PracticeLog.dayKey(at("2026-11-30T23:30:00Z"), calendar: tokyo), "2026-12-01")
+
+        // Recorded under one calendar and shown under another, the days still match.
+        var p = AppProgress()
+        p.recordPracticeTime(seconds: 300, gradedRun: true, now: at("2023-02-25T12:00:00Z"), calendar: chinese)
+        p.recordPracticeTime(seconds: 600, gradedRun: true, now: at("2023-03-27T12:00:00Z"), calendar: cal(.gregorian))
+        XCTAssertEqual(p.practiceLog.entries.map { $0.day }, ["2023-02-25", "2023-03-27"])
+        let c = ProgressCharts.practiceCalendar(p, calendar: cal(.japanese), now: at("2023-03-28T10:00:00Z"))
+        XCTAssertEqual(c.days.first { $0.isToday }?.seconds, 0)
+        XCTAssertEqual(c.days[c.days.count - 2].seconds, 600)
+        XCTAssertEqual(c.days.filter { $0.practised }.count, 2)
+        XCTAssertEqual(c.keptSeconds, 900)
     }
 
     func testAHeavyUserOfOneSongIsNotNotKnownOnceTheLogCoversTheCalendar() {
