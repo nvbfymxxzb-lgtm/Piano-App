@@ -7,6 +7,7 @@ struct PracticeView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var showLoop = false
+    @State private var showResultDetails = false
     private let showsSteps: Bool
 
     init(app: AppModel, song: SongEntry, step: LearningStep? = nil, unassisted: Bool = false, hideHandGuide: Bool = false,
@@ -51,17 +52,24 @@ struct PracticeView: View {
                 }
             }
             ProgressView(value: model.progressFraction).tint(.blue).accessibilityLabel("Progress through the passage")
-            feedbackLine
-            KeyboardView(lowest: model.keyboardRange.lowerBound, highest: model.keyboardRange.upperBound,
-                         marks: model.keyMarks, labels: model.keyLabels, spans: model.handSpans)
-                .frame(height: 128)
-                .padding(.horizontal, 6)
-            if app.progress.settings.handGuide == .full, !model.handSpans.isEmpty {
-                Text("Dashed outline: suggested hand position from the music. The app cannot see your hands.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .padding(.bottom, 2)
+            if model.showSummary, let report = model.report {
+                // After a run only: the result sits where the feedback line and keyboard were, so the music,
+                // with its marks and the outlined measure, stays fully visible and undimmed.
+                ResultPanel(model: model, report: report, showsSteps: showsSteps,
+                            close: { dismiss() }, showDetails: { showResultDetails = true })
+            } else {
+                feedbackLine
+                KeyboardView(lowest: model.keyboardRange.lowerBound, highest: model.keyboardRange.upperBound,
+                             marks: model.keyMarks, labels: model.keyLabels, spans: model.handSpans)
+                    .frame(height: 128)
+                    .padding(.horizontal, 6)
+                if app.progress.settings.handGuide == .full, !model.handSpans.isEmpty {
+                    Text("Dashed outline: suggested hand position from the music. The app cannot see your hands.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .padding(.bottom, 2)
+                }
             }
             controls
         }
@@ -75,7 +83,9 @@ struct PracticeView: View {
         .onChange(of: app.progress.settings.handGuide) { _, _ in model.handGuideChanged() }
         .onChange(of: app.progress.settings.musicSize) { _, _ in model.reloadNotation() }
         .onChange(of: dynamicTypeSize) { _, _ in model.reloadNotation() }
-        .sheet(isPresented: $model.showSummary) { SummaryView(model: model, showsSteps: showsSteps, close: { dismiss() }) }
+        // The full result, only on request from the panel.
+        .sheet(isPresented: $showResultDetails) { SummaryView(model: model, showsSteps: showsSteps, close: { dismiss() }) }
+        .onChange(of: model.showSummary) { _, shown in if !shown { showResultDetails = false } }
     }
 
     private var header: some View {
@@ -299,14 +309,12 @@ struct ConnectionBadge: View {
     }
 }
 
+/// The full result: every count and measurement of the run. Opened from the result panel's Details button.
 struct SummaryView: View {
-    @EnvironmentObject private var app: AppModel
     @ObservedObject var model: PracticeViewModel
     let showsSteps: Bool
     let close: () -> Void
     @Environment(\.dismiss) private var dismiss
-    @State private var flagging = false
-    @State private var flagNote = ""
 
     var body: some View {
         NavigationStack {
@@ -314,20 +322,19 @@ struct SummaryView: View {
                 if let report = model.report {
                     Section {
                         HStack(spacing: 14) {
-                            Image(systemName: icon(report)).font(.system(size: 40)).foregroundStyle(color(report))
+                            Image(systemName: SummaryView.icon(report)).font(.system(size: 40)).foregroundStyle(SummaryView.color(report))
+                                .accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(RunLabel(report).title).font(.title2.weight(.bold))
                                 Text(model.suggestion?.message ?? "").foregroundStyle(.secondary)
                             }
                         }
                         .padding(.vertical, 6)
-                        if report.result.isGraded, let last = app.lastRecording, last.songId == model.song.id {
-                            gradeFlag(last)
-                        }
+                        GradeFlagButton(songId: model.song.id, report: report)
                     }
                     if !report.result.isGraded {
                         Section {
-                            Text(ungradedNote(report))
+                            Text(SummaryView.ungradedNote(report))
                                 .font(.subheadline).foregroundStyle(.secondary)
                         }
                     }
@@ -404,35 +411,20 @@ struct SummaryView: View {
             }
             .navigationTitle("Result")
             .navigationBarTitleDisplayMode(.inline)
-            .alert("What seemed wrong?", isPresented: $flagging) {
-                TextField("Optional, for example: I played the last chord", text: $flagNote)
-                Button("Save with the recording") { app.flagLastGrade(note: flagNote) }
-                Button("Cancel", role: .cancel) {}
-            } message: {
-                Text("The recording of this run is kept so the grading can be checked. Nothing is sent anywhere.")
-            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Back to the music") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(model.suggestionButtonTitle) {
-                        if model.suggestion?.action == .nextStep && (model.nextStep == nil || !showsSteps) { dismiss(); close() }
+                        dismiss()
+                        if model.suggestion?.action == .nextStep && (model.nextStep == nil || !showsSteps) { close() }
                         else { model.applySuggestion() }
                     }
                     .font(.headline)
                 }
             }
         }
-        .presentationDetents([.medium, .large])
-    }
-
-    @ViewBuilder private func gradeFlag(_ last: AppModel.LastRecording) -> some View {
-        if app.isFlagged(last.file) {
-            Label("Noted, with this run's recording. It stays on this iPad; it is only shared if you export diagnostics in Settings.", systemImage: "flag.fill")
-                .font(.subheadline)
-        } else {
-            Button { flagNote = ""; flagging = true } label: { Label("This grade seems wrong", systemImage: "flag") }
-                .frame(minHeight: 44)
-        }
+        // Opened on request, so it opens in full: half height hid most of the details.
+        .presentationDetents([.large])
     }
 
     private func row(_ label: String, _ value: String, hint: String? = nil) -> some View {
@@ -448,7 +440,7 @@ struct SummaryView: View {
         return "Measure \(number): " + TechniqueMetrics.pedalAdvice(String(parts[0]))
     }
 
-    private func ungradedNote(_ report: AttemptReport) -> String {
+    static func ungradedNote(_ report: AttemptReport) -> String {
         if report.result == .interrupted {
             return "This run was not graded and does not count in your progress. The notes you played before the drop are kept in the recording."
         }
@@ -458,7 +450,7 @@ struct SummaryView: View {
         return "This passage has notation the app does not check, so the run does not count either way."
     }
 
-    private func icon(_ r: AttemptReport) -> String {
+    static func icon(_ r: AttemptReport) -> String {
         if r.rewound { return "arrow.uturn.backward.circle.fill" }
         switch r.result {
         case .pass: return r.isErrorFree ? "checkmark.circle.fill" : "checkmark.circle"
@@ -467,11 +459,177 @@ struct SummaryView: View {
         case .interrupted: return "pause.circle.fill"
         }
     }
-    private func color(_ r: AttemptReport) -> Color {
+    static func color(_ r: AttemptReport) -> Color {
         switch r.result {
         case .pass: return .green
         case .fail: return .orange
         case .inconclusive, .interrupted: return .gray
         }
+    }
+}
+
+/// "This grade seems wrong", under a graded run's headline (in the result panel and in the details).
+struct GradeFlagButton: View {
+    @EnvironmentObject private var app: AppModel
+    let songId: String
+    let report: AttemptReport
+    @State private var flagging = false
+    @State private var flagNote = ""
+
+    init(songId: String, report: AttemptReport) {
+        self.songId = songId
+        self.report = report
+    }
+
+    var body: some View {
+        if report.result.isGraded, let last = app.lastRecording, last.songId == songId {
+            Group {
+                if app.isFlagged(last.file) {
+                    Label("Noted, with this run's recording. It stays on this iPad; it is only shared if you export diagnostics in Settings.", systemImage: "flag.fill")
+                        .font(.subheadline)
+                } else {
+                    Button { flagNote = ""; flagging = true } label: {
+                        Label("This grade seems wrong", systemImage: "flag").frame(minHeight: 44)
+                    }
+                }
+            }
+            .alert("What seemed wrong?", isPresented: $flagging) {
+                TextField("Optional, for example: I played the last chord", text: $flagNote)
+                Button("Save with the recording") { app.flagLastGrade(note: flagNote) }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("The recording of this run is kept so the grading can be checked. Nothing is sent anywhere.")
+            }
+        }
+    }
+}
+
+/// The result after a run, docked under the music instead of a sheet over it, so the marks on the notes and the
+/// outlined measure stay readable. It exists only after a run has ended (`showSummary`), never while one is going.
+/// The full details (note counts, pedal, how it sounded, the review note) open in a sheet on request.
+struct ResultPanel: View {
+    @ObservedObject var model: PracticeViewModel
+    let report: AttemptReport
+    let showsSteps: Bool
+    /// Leaves the practice screen (the last step is done, or the screen is a lesson exercise).
+    let close: () -> Void
+    let showDetails: () -> Void
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    init(model: PracticeViewModel, report: AttemptReport, showsSteps: Bool, close: @escaping () -> Void, showDetails: @escaping () -> Void) {
+        self.model = model
+        self.report = report
+        self.showsSteps = showsSteps
+        self.close = close
+        self.showDetails = showDetails
+    }
+
+    private var headline: String { RunLabel(report).title }
+    private var message: String { model.suggestion?.message ?? "" }
+
+    /// The measure the result names to work on, and the others after it (at most three, as in the details).
+    private var troubleText: String? {
+        guard !report.troubleMeasures.isEmpty else { return nil }
+        let numbers = report.troubleMeasures.prefix(3).map { model.score.measures.indices.contains($0) ? model.score.measures[$0].number : "\($0 + 1)" }
+        return numbers.count == 1
+            ? "Measure to work on: \(numbers[0]), outlined on the music"
+            : "Measures to work on: \(numbers.joined(separator: ", ")). The first is outlined on the music"
+    }
+
+    /// A second, plain "Try again" beside a different suggestion. Not for a mix: it steps on to its next phrase
+    /// by itself, so "Try again" there would not mean the same phrase.
+    private var offersTryAgain: Bool {
+        guard model.step?.kind != .mix, let action = model.suggestion?.action else { return false }
+        return action != .repeatSame
+    }
+
+    var body: some View {
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                // The largest text sizes: keep most of the music on screen and scroll the panel instead.
+                ScrollView { content }.frame(height: 300)
+            } else {
+                content
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .background(Color(.secondarySystemBackground))
+        .onAppear {
+            // VoiceOver: say the result once the panel is on screen (a sheet used to move the focus to it).
+            let text = message.isEmpty ? "Result: \(headline)." : "Result: \(headline). \(message)"
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                UIAccessibility.post(notification: .announcement, argument: text)
+            }
+        }
+    }
+
+    private var content: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: SummaryView.icon(report))
+                    .font(.system(size: 34))
+                    .foregroundStyle(SummaryView.color(report))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(headline).font(.title2.weight(.bold))
+                        .accessibilityAddTraits(.isHeader)
+                    if !message.isEmpty {
+                        Text(message).font(.body).foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    if let troubleText {
+                        Label(troubleText, systemImage: "scope")
+                            .font(.subheadline.weight(.semibold))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+            GradeFlagButton(songId: model.song.id, report: report)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) { mainButtons; Spacer(minLength: 0); smallButtons }
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 12) { mainButtons }
+                    HStack(spacing: 12) { smallButtons }
+                }
+                VStack(alignment: .leading, spacing: 10) { mainButtons; smallButtons }
+            }
+        }
+        .padding(.horizontal, 16).padding(.vertical, 12)
+    }
+
+    @ViewBuilder private var mainButtons: some View {
+        Button {
+            if model.suggestion?.action == .nextStep && (model.nextStep == nil || !showsSteps) { close() }
+            else { model.applySuggestion() }
+        } label: {
+            Text(model.suggestionButtonTitle)
+                .font(.title3.weight(.bold))
+                .frame(minWidth: 150, minHeight: 50)
+        }
+        .buttonStyle(.borderedProminent)
+        if offersTryAgain {
+            Button { model.passageChanged() } label: {
+                Label("Try again", systemImage: "arrow.counterclockwise")
+                    .font(.title3.weight(.semibold))
+                    .frame(minWidth: 130, minHeight: 50)
+            }
+            .buttonStyle(.bordered)
+            .accessibilityHint("Clears the marks, ready to play the same passage again.")
+        }
+    }
+
+    @ViewBuilder private var smallButtons: some View {
+        Button(action: showDetails) {
+            Label("Details", systemImage: "list.bullet.rectangle").frame(minHeight: 44)
+        }
+        .buttonStyle(.bordered)
+        .accessibilityHint("Note counts, timing, pedal and how it sounded.")
+        Button { model.showSummary = false } label: {
+            Label("Close", systemImage: "xmark").frame(minHeight: 44)
+        }
+        .buttonStyle(.bordered)
+        .accessibilityLabel("Close the result")
+        .accessibilityHint("Shows the keyboard again. The marks stay on the music until you start.")
     }
 }

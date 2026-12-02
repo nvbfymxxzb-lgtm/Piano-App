@@ -36,6 +36,7 @@ final class PracticeViewModel: ObservableObject {
     @Published private(set) var suggestion: Suggestion?
     @Published private(set) var technique: TechniqueReport?
     @Published private(set) var progressFraction: Double = 0
+    /// The result panel under the music, after a run. Closed by the next Start, Listen or change of passage.
     @Published var showSummary = false
     /// Pedal changes checked against the piece's chord changes, when the piece has them and the pedal was used.
     @Published private(set) var pedalReport: PedalReport?
@@ -335,6 +336,7 @@ final class PracticeViewModel: ObservableObject {
         if isBusy { stop() }
         life.cancel()
         if lastMeasure < firstMeasure { lastMeasure = firstMeasure }
+        hideResult()
         notation.clearMarks()
         notation.setRange(first: firstMeasure, last: lastMeasure)
         notation.scrollToMeasure(firstMeasure)
@@ -483,6 +485,11 @@ final class PracticeViewModel: ObservableObject {
         handHint = "Move your hand: finger \(finger) on \(MIDINote.name(attack.midi))."
     }
 
+    /// Closes the result panel. Only publishes when it was open, so Start does not cause an extra update.
+    private func hideResult() {
+        if showSummary { showSummary = false }
+    }
+
     // MARK: Stop
 
     func stop() {
@@ -507,6 +514,7 @@ final class PracticeViewModel: ObservableObject {
 
     func playDemo() {
         stop()
+        hideResult()
         notation.clearMarks()
         let t = makeTimeline(tempo: tempoPercent)
         timeline = t
@@ -551,6 +559,7 @@ final class PracticeViewModel: ObservableObject {
 
     func start() {
         stop()
+        hideResult()
         notation.clearMarks()
         notation.runStarted()
         events = []; seq = 0; litAttacks = []; wrongHeld = []; correctHeld = []; pendingResult = nil; pedalDownNow = false
@@ -906,6 +915,8 @@ final class PracticeViewModel: ObservableObject {
             }
         }
         refreshKeyboard()
+        // The measure the result names to work on, outlined on the music. The next run's clearMarks removes it.
+        notation.outlineMeasure(result.troubleMeasures.first)
         showSummary = true
     }
 

@@ -118,7 +118,10 @@ final class NotationController: NSObject, ObservableObject, WKNavigationDelegate
     }
     /// Start was pressed: times how long until the first note to play is shown.
     func runStarted() { firstNote.begin() }
-    func clearMarks() { call("window.notation.clearMarks(); window.notation.setCurrent([], false);") }
+    /// Also removes the outline around the measure to work on, in the same call.
+    func clearMarks() { call("window.notation.clearMarks(); window.notation.setCurrent([], false); window.notation.outline(-1);") }
+    /// After a run: outlines the measure to work on (a measure index), or removes the outline for nil.
+    func outlineMeasure(_ index: Int?) { call("window.notation.outline(m);", ["m": index ?? -1]) }
     func setRange(first: Int, last: Int) { call("window.notation.setRange(first, last);", ["first": first, "last": last]) }
     func clearRange() { call("window.notation.setRange(null, null);") }
     func scrollToMeasure(_ index: Int) { call("window.notation.scrollToMeasure(m);", ["m": index]) }
