@@ -488,7 +488,7 @@ struct SongDetailView: View {
                     .listRowSeparator(.hidden)
                 }
             } header: { Text("Learn it step by step") } footer: {
-                Text("\(progress.stepsDone(in: song.steps)) of \(song.steps.count) steps done. A step is ticked after a clean run. You can open any step in any order.")
+                Text("\(progress.stepsDone(in: song.steps)) of \(song.steps.count) steps done. A step is ticked when you pass it (a slip or two is allowed), or, for Listen, when you hear it through. You can open any step in any order.")
             }
             Section {
                 NavigationLink { PracticeView(app: app, song: song) } label: { Label("Free practice", systemImage: "pianokeys") }
