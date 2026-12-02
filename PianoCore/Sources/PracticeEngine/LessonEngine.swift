@@ -3,7 +3,11 @@ import MusicModel
 
 /// One step on the way to learning a song.
 public struct LearningStep: Codable, Hashable, Identifiable, Sendable {
-    public enum Kind: String, Codable, Sendable { case listen, phrase, join, mix, trouble, wholeSlow, wholeFull, perform }
+    public enum Kind: String, Codable, Sendable { case listen, phrase, join, mix, trouble, wholeSlow, wholeFull, perform
+        /// An easier version of the whole piece (melody only, or melody and bass). Not one of the song's own steps:
+        /// its progress is kept apart and never counts towards them.
+        case easier
+    }
 
     public init(id: String, kind: Kind, title: String, detail: String, firstMeasure: Int, lastMeasure: Int,
                 hand: HandSelection, mode: PracticeMode, tempoPercent: Int, segments: [ClosedRange<Int>]? = nil) {

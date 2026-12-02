@@ -119,18 +119,21 @@ public struct TraceHeader: Codable, Hashable, Sendable {
     public var source: InputSource?
     /// The musical intent the technique figures were measured against (melody hand, touch, dynamics).
     public var intent: MusicalIntent?
+    /// For a run of an easier version: the notes it kept (`ScoreNote.id`, sorted). The rest were shown but not graded.
+    /// Nil (and absent from the file) for every ordinary run.
+    public var keptNoteIds: [String]?
 
     public init(songId: String, passage: Passage, hand: HandSelection, mode: PracticeMode, tempoPercent: Int,
                 calibrationOffsetUs: Int64 = 0, inputName: String = "", tolerances: Tolerances? = nil, helpLevel: String? = nil,
                 score: Score? = nil, originalReport: AttemptReport? = nil, source: InputSource? = nil,
-                intent: MusicalIntent? = nil) {
+                intent: MusicalIntent? = nil, keptNoteIds: [String]? = nil) {
         self.songId = songId; self.passage = passage; self.hand = hand; self.mode = mode
         self.tempoPercent = tempoPercent; self.inputName = inputName
         self.calibrationOffsetUs = tolerances?.calibrationOffsetUs ?? calibrationOffsetUs
         self.tolerances = tolerances; self.helpLevel = helpLevel
         self.scoreSnapshot = score; self.scoreHash = score.map(Replay.hash)
         self.originalResult = originalReport?.result; self.originalReportHash = originalReport.map(Replay.hash)
-        self.source = source; self.intent = intent
+        self.source = source; self.intent = intent; self.keptNoteIds = keptNoteIds
     }
 }
 
@@ -200,7 +203,8 @@ public enum Replay {
             limits.append("This recording does not store its grading settings, so today's defaults were used (only the timing correction was recorded).")
         }
         if h.evaluatorVersion != Evaluator.version { limits.append("Recorded with grader \(h.evaluatorVersion); replayed with \(Evaluator.version).") }
-        let timeline = score.timeline(passage: h.passage, tempoPercent: h.tempoPercent)
+        var timeline = score.timeline(passage: h.passage, tempoPercent: h.tempoPercent)
+        if let kept = h.keptNoteIds { timeline = timeline.keeping(noteIds: Set(kept)) }
         let report: AttemptReport
         if h.mode == .wait {
             var session = WaitModeSession(timeline: timeline, hand: h.hand, tolerances: tolerances)

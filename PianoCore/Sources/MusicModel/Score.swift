@@ -241,6 +241,10 @@ public struct PassageTimeline: Sendable {
     public let measureIndexes: [Int]           // the measure played at each of those occurrences
     public let beatTimesUs: [Int64]            // metronome clicks
     public let downbeatTimesUs: Set<Int64>
+    /// Notes an easier version leaves out (see `keeping(noteIds:)`). They stay on the music, greyed, but are not
+    /// in `attacks`: never graded, never played by Listen, and a key pressed for one is neither a mistake nor credit.
+    /// Always empty for an ordinary passage.
+    public internal(set) var droppedAttacks: [ExpectedAttack] = []
 
     public func attacks(for hand: HandSelection) -> [ExpectedAttack] {
         switch hand {
@@ -267,6 +271,17 @@ public struct PassageTimeline: Sendable {
         return PassageTimeline(passage: passage, tempoPercent: tempoPercent, attacks: taps, totalUs: totalUs,
                                measureStartsUs: measureStartsUs, measureIndexes: measureIndexes,
                                beatTimesUs: beatTimesUs, downbeatTimesUs: downbeatTimesUs)
+    }
+
+    /// The same passage with only the notes in `noteIds` (`ScoreNote.id`) to play: an easier version of the music.
+    /// Every other attack moves to `droppedAttacks`. Times, beats and measures are unchanged, so the kept notes keep
+    /// their written place, length and finger.
+    public func keeping(noteIds: Set<String>) -> PassageTimeline {
+        var kept: [ExpectedAttack] = [], dropped: [ExpectedAttack] = droppedAttacks
+        for a in attacks { if noteIds.contains(a.noteId) { kept.append(a) } else { dropped.append(a) } }
+        return PassageTimeline(passage: passage, tempoPercent: tempoPercent, attacks: kept, totalUs: totalUs,
+                               measureStartsUs: measureStartsUs, measureIndexes: measureIndexes,
+                               beatTimesUs: beatTimesUs, downbeatTimesUs: downbeatTimesUs, droppedAttacks: dropped)
     }
 
     /// Attacks of the hand that is not being practised.

@@ -29,6 +29,8 @@ public enum ExclusionReason: String, Codable, Sendable {
     case unsupportedSpan, inputDisconnected, otherHand
     /// The learner tapped the music and went back past this note, so it is not scored.
     case rewound
+    /// A key played for a note an easier version leaves out (greyed on the music): neither a mistake nor credit.
+    case leftOut
 }
 
 public struct Evaluation: Codable, Hashable, Sendable {
@@ -238,6 +240,8 @@ public enum WaitFeedback: Equatable, Sendable {
     case correct(midi: Int, groupComplete: Bool)
     case wrong(midi: Int, octaveError: Bool)
     case otherHand(midi: Int)
+    /// A note the easier version leaves out, played near where it is written: set aside, not a mistake.
+    case leftOut(midi: Int)
     case chordTooSpread(midi: Int)
     case paused
     case finished
@@ -249,6 +253,8 @@ public struct WaitModeSession: Sendable {
     public let tolerances: Tolerances
     let otherHand: [ExpectedAttack]
     let skipped: [ExpectedAttack]
+    /// Notes an easier version leaves out. Empty for an ordinary passage.
+    let leftOut: [ExpectedAttack]
 
     public private(set) var index = 0
     public private(set) var satisfied: Set<Int> = []
@@ -266,6 +272,7 @@ public struct WaitModeSession: Sendable {
         let mine = timeline.attacks(for: hand)
         skipped = mine.filter { $0.unscored }
         otherHand = timeline.otherHandAttacks(for: hand)
+        leftOut = timeline.droppedAttacks
         var built: [OnsetGroup] = []
         for a in mine where !a.unscored {
             if let last = built.last, last.timeUs == a.timeUs { built[built.count - 1].attacks.append(a) }
@@ -340,6 +347,12 @@ public struct WaitModeSession: Sendable {
             evaluations.append(Evaluation(observedSeqs: [e.seq], classification: .excluded, playedMidi: midi,
                                           measureIndex: group.measureIndex, excludedReason: .otherHand))
             return .otherHand(midi: midi)
+        }
+        // A greyed note of an easier version, near the current place, is not a mistake either. Never for an ordinary passage.
+        if !leftOut.isEmpty && leftOut.contains(where: { $0.midi == midi && $0.timeUs >= lower && $0.timeUs <= upper }) {
+            evaluations.append(Evaluation(observedSeqs: [e.seq], classification: .excluded, playedMidi: midi,
+                                          measureIndex: group.measureIndex, excludedReason: .leftOut))
+            return .leftOut(midi: midi)
         }
 
         let octave = group.pitches.contains { abs($0 - midi) % 12 == 0 }
@@ -484,6 +497,18 @@ public enum RhythmEvaluator {
                 observed[obsIdx[oj]].used = true
                 evaluations.append(Evaluation(observedSeqs: [observed[obsIdx[oj]].seq], classification: .excluded, playedMidi: pitch,
                                               measureIndex: exp[ei].measureIndex, excludedReason: .otherHand))
+            }
+        }
+
+        // 2b. Notes an easier version leaves out (greyed) are set aside the same way. None for an ordinary passage.
+        let leftOut = timeline.droppedAttacks
+        for pitch in Set(leftOut.map { $0.midi }).sorted() {
+            let exp = leftOut.filter { $0.midi == pitch }
+            let obsIdx = observed.indices.filter { observed[$0].midi == pitch && !observed[$0].used }
+            for (ei, oj) in match(expected: exp.map { $0.timeUs }, observed: obsIdx.map { observed[$0].timeUs }, window: tolerances.acceptUs) {
+                observed[obsIdx[oj]].used = true
+                evaluations.append(Evaluation(observedSeqs: [observed[obsIdx[oj]].seq], classification: .excluded, playedMidi: pitch,
+                                              measureIndex: exp[ei].measureIndex, excludedReason: .leftOut))
             }
         }
 

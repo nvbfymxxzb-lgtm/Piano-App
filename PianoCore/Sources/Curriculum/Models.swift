@@ -384,10 +384,13 @@ public struct AppSettings: Codable, Hashable, Sendable {
     public var handGuide: HandGuideLevel = .light
     /// How large the sheet music is drawn. Stand is the size meant for reading from the bench.
     public var musicSize: MusicSize = .stand
+    /// "Easier ways in" on song pages (melody only, melody and bass). Off hides them and nothing of them is worked out.
+    public var easierWaysIn = true
     public init() {}
 
     enum CodingKeys: String, CodingKey {
         case strictChords, calibrationOffsetMs, demoThroughPiano, metronomeOn, showNoteNames, accompanyOtherHand, keyTouchNote, helpLevel, showChordNames, handGuide, musicSize
+        case easierWaysIn
     }
 
     public init(from decoder: Decoder) throws {
@@ -404,6 +407,8 @@ public struct AppSettings: Codable, Hashable, Sendable {
         showChordNames = try c.decodeIfPresent(Bool.self, forKey: .showChordNames) ?? d.showChordNames
         handGuide = (try? c.decodeIfPresent(HandGuideLevel.self, forKey: .handGuide)) ?? d.handGuide
         musicSize = (try? c.decodeIfPresent(MusicSize.self, forKey: .musicSize)) ?? d.musicSize
+        // Settings saved before this existed: on, the default.
+        easierWaysIn = (try? c.decodeIfPresent(Bool.self, forKey: .easierWaysIn)) ?? d.easierWaysIn
     }
 }
 
@@ -455,12 +460,15 @@ public struct AppProgress: Codable, Hashable, Sendable {
     public var gradeFeedback: [GradeFeedback] = []
     /// Practice per calendar day (seconds and graded runs), from the version that added it. See `PracticeLog`.
     public var practiceLog = PracticeLog()
+    /// Easier steps passed, per song (`EasierStep.id`). Kept apart from `songs`: they never change a song's steps,
+    /// level, rating, review schedule, skills or the Today card.
+    public var easierStepsDone: [String: Set<String>] = [:]
     public static let sessionHistoryLength = 30
     public static let feedbackLength = 50
 
     public init() {}
 
-    enum CodingKeys: String, CodingKey { case schemaVersion, songs, lessons, skills, settings, practiceSeconds, techniqueHistory, placement, sessions, gradeFeedback, practiceLog }
+    enum CodingKeys: String, CodingKey { case schemaVersion, songs, lessons, skills, settings, practiceSeconds, techniqueHistory, placement, sessions, gradeFeedback, practiceLog, easierStepsDone }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -477,6 +485,13 @@ public struct AppProgress: Codable, Hashable, Sendable {
         gradeFeedback = (try? c.decodeIfPresent([GradeFeedback].self, forKey: .gradeFeedback)) ?? []
         // Older files have no log; a damaged one is dropped rather than losing the rest of the progress.
         practiceLog = (try? c.decodeIfPresent(PracticeLog.self, forKey: .practiceLog)) ?? PracticeLog()
+        // Older files have none; a damaged entry is dropped rather than losing the rest of the progress.
+        easierStepsDone = (try? c.decodeIfPresent([String: Set<String>].self, forKey: .easierStepsDone)) ?? [:]
+    }
+
+    /// Ticks an easier step of a song. Nothing else changes: not the song's progress, practice log, skills or reviews.
+    public mutating func markEasierStepDone(songId: String, stepId: String) {
+        easierStepsDone[songId, default: []].insert(stepId)
     }
 
     /// Saves where the learner is in a lesson (review R2). Completion follows LessonScoring. Skills are credited only
