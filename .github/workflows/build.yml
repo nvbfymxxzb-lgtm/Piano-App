@@ -143,8 +143,6 @@ jobs:
           shoot 39-settings-hand-full settings -uiHandGuide full
           # One-third width, while a run is waiting: the layout Split View uses. The simulator cannot open Split View itself.
           shoot 40-split-playing practice:ode-to-joy -uiLandscape -uiNarrow -uiHoldPlaying
-          # The same width before Start: the step menu and the large hand, mode and speed controls, stacked.
-          shoot 40b-split-idle practice:ode-to-joy -uiLandscape -uiNarrow
           # Large text: the same screens at an accessibility text size.
           xcrun simctl ui "$DEVICE" content_size accessibility-large || true
           shoot 26b-large-text-welcome welcome -uiWelcomePage connect
