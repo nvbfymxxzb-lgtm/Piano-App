@@ -1,15 +1,15 @@
 {
-  "about": "Speed budget baseline for tools/perf/check.py: medians of the usable cloud simulator runs (three per song). Replace only on purpose, from a cloud build of main, and note it in docs/STATUS.md. Recorded from the cloud build of 090aaf0 (2 December 2026); the practice screen there is the same as on main.",
+  "about": "Speed budget baseline for tools/perf/check.py: for each measure, the median of three cloud builds of the same practice-screen code (090aaf0, 4b7fd8e, cfd4071, 2 December 2026), each itself a median of its runs. One build alone was not representative: The Entertainer's key-to-screen read 208, 242 and 264 ms across them. Replace only on purpose, from cloud builds of main, and note it in docs/STATUS.md.",
   "songs": {
     "clair-de-lune": {
-      "drawMs": 2094.6,
-      "keyToScreenP95Ms": 137.58,
-      "stutters50": 70
+      "drawMs": 2075.8,
+      "keyToScreenP95Ms": 130.42,
+      "stutters50": 58
     },
     "the-entertainer": {
       "drawMs": 3371.1,
-      "keyToScreenP95Ms": 207.6,
-      "stutters50": 177
+      "keyToScreenP95Ms": 242.38,
+      "stutters50": 174
     }
   }
 }

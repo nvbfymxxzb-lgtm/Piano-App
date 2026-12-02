@@ -129,12 +129,12 @@ What is fast today, and must stay fast:
 - **No animation runs during a run**, apart from the existing scroll. Celebrations and transitions happen after Stop or after the result.
 - **No material or blur over the music** during a run. They are costly to draw and lower contrast at bench distance.
 
-**Budgets** (baseline in `tools/perf/baseline.json`, from the cloud build of `090aaf0` on 2 December 2026; the median of three runs per song; later builds take the median of five, and need at least three usable):
+**Budgets** (baseline in `tools/perf/baseline.json`: for each measure, the median of three cloud builds of the same practice-screen code on 2 December 2026, `090aaf0`, `4b7fd8e` and `cfd4071`; each build takes the median of up to five runs per song and needs at least three usable). One build alone was not enough: The Entertainer's key-to-screen time read 208, 242 and 264 ms in those three builds for identical code.
 
 | Song | Score drawn | Key press to score update, 95th percentile | Stutters over 50 ms |
 |---|---|---|---|
-| The Entertainer | 3.37 s | 208 ms | 177 |
-| Clair de Lune | 2.09 s | 138 ms | 70 |
+| The Entertainer | 3.37 s | 242 ms | 174 |
+| Clair de Lune | 2.08 s | 130 ms | 58 |
 
 1. Key press to the score update (the JavaScript call finishing), 95th percentile: no more than 20% slower than the baseline.
 2. Longest score drawn: no more than 50% slower. On the shared cloud simulator the same code drew Clair de Lune in 1.4, 2.1 and 2.8 seconds, so a tighter limit would fail by chance. Redrawing the score during a run would be far slower than that.
