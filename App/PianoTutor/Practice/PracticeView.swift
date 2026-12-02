@@ -9,6 +9,12 @@ struct PracticeView: View {
     @State private var showLoop = false
     @State private var showResultDetails = false
     private let showsSteps: Bool
+    /// The step strip: only when the screen was opened on one of the song's own steps (not free practice,
+    /// a lesson exercise, or a step made up for the screen such as Today's focus).
+    private let showsStepStrip: Bool
+    /// Plan, Continue practice and check screens show the strip for orientation, but keep the step they were opened
+    /// on: their callbacks and help settings belong to that step.
+    private let stepStripSwitches: Bool
 
     init(app: AppModel, song: SongEntry, step: LearningStep? = nil, unassisted: Bool = false, hideHandGuide: Bool = false,
          onAttemptCompleted: ((AttemptReport, AttemptSpec) -> Void)? = nil,
@@ -19,6 +25,8 @@ struct PracticeView: View {
                                                           hideHandGuide: hideHandGuide, onAttemptCompleted: onAttemptCompleted,
                                                           onExerciseFinished: onExerciseFinished))
         showsSteps = onExerciseFinished == nil
+        showsStepStrip = onExerciseFinished == nil && step.map { s in song.steps.contains { $0.id == s.id } } == true
+        stepStripSwitches = onAttemptCompleted == nil && !unassisted && !hideHandGuide
     }
 
     private static func makeModel(app: AppModel, song: SongEntry, step: LearningStep?, unassisted: Bool, hideHandGuide: Bool,
@@ -90,6 +98,39 @@ struct PracticeView: View {
 
     private var header: some View {
         HStack(spacing: 12) {
+            if showsStepStrip {
+                // Equatable on plain values: during a run only a phase change (Start, the end) redraws it,
+                // never a key press.
+                StepStrip(steps: model.song.steps, songId: model.song.id, currentId: model.step?.id,
+                          done: app.songProgress(model.song.id).completedSteps,
+                          canSwitch: stepStripSwitches && !model.isBusy, switchable: stepStripSwitches,
+                          choose: chooseStep)
+                    .equatable()
+                    // At the largest text sizes the steps still fit one row above the music.
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+                if let mix = model.mix, model.step?.kind == .mix {
+                    Text(mix.isFinished ? "Mix complete" : "Run \(mix.position + 1) of \(mix.order.count)")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                        .fixedSize()
+                }
+                Text(passageText).font(.subheadline).foregroundStyle(.secondary).fixedSize()
+            } else {
+                plainHeader
+            }
+        }
+        .padding(.horizontal, 16).padding(.vertical, 6)
+        .background(Color(.secondarySystemBackground))
+    }
+
+    /// A step chosen on the strip. Never during a run, a demonstration or the release tail. Choosing the step you
+    /// are on puts its hand, mode and speed back.
+    private func chooseStep(_ step: LearningStep) {
+        guard !model.isBusy else { return }
+        model.apply(step: step)
+    }
+
+    /// Without the strip: the step's title, or Free practice, as before.
+    @ViewBuilder private var plainHeader: some View {
             if let step = model.step {
                 Label(step.title, systemImage: "figure.walk").font(.subheadline.weight(.semibold))
                 if let mix = model.mix {
@@ -101,9 +142,6 @@ struct PracticeView: View {
             }
             Spacer()
             Text(passageText).font(.subheadline).foregroundStyle(.secondary)
-        }
-        .padding(.horizontal, 16).padding(.vertical, 6)
-        .background(Color(.secondarySystemBackground))
     }
 
     private var passageText: String {
@@ -631,5 +669,155 @@ struct ResultPanel: View {
         .buttonStyle(.bordered)
         .accessibilityLabel("Close the result")
         .accessibilityHint("Shows the keyboard again. The marks stay on the music until you start.")
+    }
+}
+
+/// The song's steps along the top of the practice screen (docs/UX-PLAN.md step 2.2): Listen, the phrase steps,
+/// together, in time, full speed. The current step has a marker and bold text, finished ones a tick.
+/// Tapping a step switches to it only when no run is going; during a run the strip is inert.
+/// In a narrow window it collapses to "Step 3 of 9: <title>" with a menu.
+///
+/// Speed: it takes plain values and is compared with `==` (`.equatable()`), so the key presses that redraw the
+/// practice screen do not redraw it. It reads nothing that changes per note.
+struct StepStrip: View, Equatable {
+    let steps: [LearningStep]
+    let songId: String
+    let currentId: String?
+    let done: Set<String>
+    /// No run is going and the screen allows switching.
+    let canSwitch: Bool
+    /// The screen allows switching at all (not a plan or check screen).
+    let switchable: Bool
+    let choose: (LearningStep) -> Void
+
+    init(steps: [LearningStep], songId: String, currentId: String?, done: Set<String>, canSwitch: Bool, switchable: Bool,
+         choose: @escaping (LearningStep) -> Void) {
+        self.steps = steps
+        self.songId = songId
+        self.currentId = currentId
+        self.done = done
+        self.canSwitch = canSwitch
+        self.switchable = switchable
+        self.choose = choose
+    }
+
+    /// The steps belong to the song, so the song id stands for them. The closure is the same action every time.
+    static func == (a: StepStrip, b: StepStrip) -> Bool {
+        a.songId == b.songId && a.currentId == b.currentId && a.done == b.done
+            && a.canSwitch == b.canSwitch && a.switchable == b.switchable
+    }
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            row.frame(minWidth: 560, idealWidth: 560, maxWidth: .infinity, alignment: .leading)
+            compact.frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private var current: LearningStep? { steps.first { $0.id == currentId } }
+
+    // MARK: Wide: a scrolling row of steps
+
+    private var row: some View {
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    if current == nil {
+                        Label("Free practice", systemImage: "pianokeys")
+                            .font(.subheadline.weight(.bold))
+                            .padding(.horizontal, 8)
+                            .frame(minHeight: 44)
+                    }
+                    ForEach(Array(steps.enumerated()), id: \.element.id) { index, step in
+                        chip(step, index: index).id(step.id)
+                    }
+                }
+                .padding(.vertical, 2)
+            }
+            .onAppear { if let currentId { proxy.scrollTo(currentId, anchor: .center) } }
+            .onChange(of: currentId) { _, id in if let id { proxy.scrollTo(id, anchor: .center) } }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Steps of this song")
+    }
+
+    private func chipFace(_ step: LearningStep, isCurrent: Bool, isDone: Bool) -> some View {
+        let label = StepStripLabel(step)
+        return HStack(spacing: 6) {
+            if isCurrent {
+                Image(systemName: "arrowtriangle.right.fill").font(.caption).accessibilityHidden(true)
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                if let heading = label.heading {
+                    Text(heading).font(.caption).foregroundStyle(.secondary)
+                }
+                Text(label.title).font(isCurrent ? .subheadline.weight(.bold) : .subheadline)
+            }
+            .lineLimit(1)
+            if isDone {
+                Image(systemName: "checkmark.circle.fill").foregroundStyle(.green).accessibilityHidden(true)
+            }
+        }
+        .padding(.horizontal, 10)
+        .frame(minHeight: 44)
+        .background(isCurrent ? Color.accentColor.opacity(0.14) : Color(.systemBackground), in: RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10)
+            .stroke(isCurrent ? Color.accentColor : Color.secondary.opacity(0.3), lineWidth: isCurrent ? 2 : 1))
+        .foregroundStyle(.primary)
+    }
+
+    @ViewBuilder private func chip(_ step: LearningStep, index: Int) -> some View {
+        let isCurrent = step.id == currentId
+        let isDone = done.contains(step.id)
+        let spoken = "Step \(index + 1) of \(steps.count): \(step.title)" + (isDone ? ", done" : "") + (isCurrent ? ", the step you are on" : "")
+        if switchable {
+            Button { choose(step) } label: { chipFace(step, isCurrent: isCurrent, isDone: isDone) }
+                .buttonStyle(.plain)
+                // During a run the other steps are dimmed and inert; the current one stays readable.
+                .disabled(!canSwitch && !isCurrent)
+                .allowsHitTesting(canSwitch)
+                .accessibilityLabel(spoken)
+                .accessibilityAddTraits(isCurrent ? .isSelected : [])
+                .accessibilityHint(canSwitch ? "Switches to this step." : "Steps can be changed when you stop.")
+        } else {
+            chipFace(step, isCurrent: isCurrent, isDone: isDone)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(spoken)
+                .accessibilityAddTraits(isCurrent ? .isSelected : [])
+        }
+    }
+
+    // MARK: Narrow: one line and a menu
+
+    private var compactTitle: String {
+        guard let current, let position = StepStripLabel.position(of: current.id, in: steps) else { return "Free practice" }
+        return "\(position): \(current.title)"
+    }
+
+    private var compactText: some View {
+        Text(compactTitle).font(.subheadline.weight(.bold)).lineLimit(2).multilineTextAlignment(.leading)
+    }
+
+    @ViewBuilder private var compact: some View {
+        if switchable && canSwitch {
+            Menu {
+                ForEach(Array(steps.enumerated()), id: \.element.id) { index, step in
+                    Button { choose(step) } label: {
+                        Label("\(index + 1). \(step.title)",
+                              systemImage: step.id == currentId ? "arrowtriangle.right.fill" : (done.contains(step.id) ? "checkmark.circle.fill" : "circle"))
+                    }
+                }
+            } label: {
+                HStack(spacing: 6) {
+                    compactText
+                    Image(systemName: "chevron.down").font(.caption.weight(.bold)).accessibilityHidden(true)
+                }
+                .frame(minHeight: 44)
+                .foregroundStyle(.primary)
+            }
+            .accessibilityHint("Opens the list of steps.")
+        } else {
+            compactText.frame(minHeight: 44)
+        }
     }
 }
