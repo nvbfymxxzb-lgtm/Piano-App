@@ -1,6 +1,6 @@
 # UI and experience plan
 
-Proposed 1 December 2026. **Nothing in this plan is built yet.** It is a plan to make the app clearer and more pleasant to use, based on what other piano apps do well, without making practice any less smooth than it is now.
+Proposed 1 December 2026. **Built so far (2 December):** Phase 0 (speed check) and Phase 1 (Today card, song list and page, Progress pictures, shorter welcome) are on `main`, checked in the cloud simulator only. Phase 2 and step 3.3 are built and held back until they pass the speed check. Phase 3.1, 3.2, 3.4 and Phase 4 are not started. It is a plan to make the app clearer and more pleasant to use, based on what other piano apps do well, without making practice any less smooth than it is now.
 
 ## The short version
 

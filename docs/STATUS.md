@@ -1,6 +1,6 @@
 # Status
 
-Replace each section when it changes. Last updated 1 December 2026.
+Replace each section when it changes. Last updated 2 December 2026.
 
 ## Where the code is
 
@@ -9,14 +9,17 @@ Replace each section when it changes. Last updated 1 December 2026.
 - `main` also has three level 3 pieces: the original *Cold Iron Signal* and short arrangements of Holst's *Mars* and Chopin's *Prelude in E minor* (commit `42f3de1`). See `docs/SONGS.md` for the editions and changes.
 - Cloud build of `42f3de1`: 280 core tests passed on macOS, and the iPad simulator build, scripted runs and screenshots passed. Earlier, on Linux, the notation browser test matched every expected note for the three new pieces.
 - The owner reports smooth Bluetooth MIDI playback and scrolling with the iPad and Roland FRP-1 on the version before Continue practice (`780bde0` or earlier; the exact installed commit is unconfirmed).
-- **Speed check (UX plan Phase 0, steps 0.1, 0.2 and 0.4)** is on branch `worktree-agent-ad4647215547e35af`, not yet built in the cloud. Timing points (`OSSignposter`, subsystem "PianoTutor", category "Performance") for score drawn, key press to the score update (the JavaScript call finishing), and Start to first note. With `-perfRun` the app plays the opening 40 seconds of *The Entertainer* and *Clair de Lune* (In time, Hand guide Full) with the simulated piano and saves draw time, key-to-screen times and stutters over 50 ms. The cloud build runs each three times and checks the medians with `tools/perf/check.py`. There is no `tools/perf/baseline.json` yet, so the check only prints the numbers (record mode). Step 0.3: commit the numbers from the first cloud run as the baseline and record them here.
+- **UI plan, Phase 0 and Phase 1 (`docs/UX-PLAN.md`) are on `main`.** Cloud build of `f12732f` passed: iPad simulator build, scripted runs, screenshots and the speed check. Checked in the simulator only, not yet on the iPad.
+  - Phase 0, speed check: with `-perfRun` the app plays the opening of *The Entertainer* and *Clair de Lune* (In time, Hand guide Full) with a simulated piano, five times each. `tools/perf/check.py` compares the medians with `tools/perf/baseline.json` (the median of three cloud builds of the same practice code). Budgets are in `docs/UX-PLAN.md`.
+  - Phase 1: a Today card on Songs, song rows with "N of M steps" and short tags, search, a song page that starts with the steps, "New in this piece", Progress with a practice calendar (minutes per day from now on, saved in a new `practiceLog` field that older files load without), steps per song and a chart of later checks, and a three-page welcome with a live "Press any key" check.
+- **Phase 2 (practice screen) and step 3.3 are built but not on `main`.** Its first cloud build compiled and passed every scripted grade, but stutters over 50 ms rose (The Entertainer 174 to 226, Clair de Lune 58 to 101), so it was held back. A fix (no step strip or hidden controls during a run) is being checked in the cloud.
 - Nine old `claude/…` and `cursor/…` branches are fully contained in `main`. Agent sessions can't delete branches (GitHub returns HTTP 403), so the owner deletes them on GitHub's Branches page. Keep `main` and `ci-screenshots`.
 
 ## Next action
 
-1. On the iPad, install the app from `main` (Xcode, ⌘R).
-2. Try the three new pieces and **Songs → Continue practice**, and compare Bluetooth practice with the earlier version.
-3. Read `docs/UX-PLAN.md` (proposed UI plan, nothing built yet) and answer the three decisions at its end.
+1. On the iPad, install the app from `main` (Xcode, ⌘R). Look at Songs (the Today card), a song page, Progress, and the welcome if it shows.
+2. Play The Entertainer, In time, Hand guide Full, and say whether it is as smooth as before. Nothing on the practice screen changed in this update, so it should be.
+3. Answer the UI plan's open decisions (end of `docs/UX-PLAN.md`): the "this week" row, and a brand colour.
 
 ## Open checks
 
@@ -27,4 +30,4 @@ Replace each section when it changes. Last updated 1 December 2026.
 
 ## Who owns what
 
-- Claude is implementing `docs/UX-PLAN.md` on `claude/hopeful-fermat-3ppez5` (integration branch, merged into `main` only after the cloud build passes). Phase 0 (speed measurement: `Services/PerfProbe.swift`, `tools/perf/`, the workflow), Phase 1 (`Songs/SongsView.swift`, `ProgressScreen`, a new `Services/WelcomeView.swift`, new Curriculum helpers and tests), then Phase 2 (`Practice/PracticeView.swift`, `notation.js`). Other agents: avoid these files until this is merged.
+- Claude owns Phase 2 of `docs/UX-PLAN.md` on `claude/hopeful-fermat-3ppez5`: `Practice/*.swift`, `notation.js`, `PianoCore/Sources/PracticeEngine/StepStrip.swift`. Other agents: avoid these files until it is merged or dropped.
