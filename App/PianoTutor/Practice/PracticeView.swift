@@ -7,6 +7,8 @@ struct PracticeView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var showResultDetails = false
+    /// The step strip's height, measured while no run is going, for the plain line that replaces it during a run.
+    @State private var headerSize: CGSize = .zero
     /// Height of the feedback area's second line, at the current text size.
     @ScaledMetric(relativeTo: .subheadline) private var secondaryLineHeight: CGFloat = 22
     private let showsSteps: Bool
@@ -115,6 +117,39 @@ struct PracticeView: View {
     }
 
     private var header: some View {
+        Group {
+            if showsStepStrip && model.isRunning {
+                runningHeader
+            } else {
+                idleHeader.modifier(RememberSize(size: $headerSize, measuring: showsStepStrip))
+            }
+        }
+        .background(Color(.secondarySystemBackground))
+    }
+
+    /// During a run the step strip (one view per step, over a hundred for a long piece, inside a ViewThatFits and a
+    /// scroll view) is not in the tree: it cannot be used then anyway. A plain line names the step instead, at the
+    /// strip's measured height, so the music does not move at Start.
+    private var runningHeader: some View {
+        HStack(spacing: 12) {
+            Label(StepStripLabel.position(of: model.step?.id, in: model.song.steps).map { "\($0): \(model.step?.title ?? "")" }
+                    ?? "Free practice",
+                  systemImage: model.step == nil ? "pianokeys" : "figure.walk")
+                .font(.subheadline.weight(.semibold))
+                .lineLimit(1)
+            if let mix = model.mix, model.step?.kind == .mix {
+                Text(mix.isFinished ? "Mix complete" : "Run \(mix.position + 1) of \(mix.order.count)")
+                    .font(.subheadline).foregroundStyle(.secondary)
+                    .fixedSize()
+            }
+            Spacer(minLength: 0)
+            Text(passageText).font(.subheadline).foregroundStyle(.secondary).fixedSize()
+        }
+        .padding(.horizontal, 16)
+        .frame(height: headerSize.height > 0 ? headerSize.height : nil)
+    }
+
+    private var idleHeader: some View {
         HStack(spacing: 12) {
             if showsStepStrip {
                 // Equatable on plain values: during a run only a phase change (Start, the end) redraws it,
@@ -137,7 +172,6 @@ struct PracticeView: View {
             }
         }
         .padding(.horizontal, 16).padding(.vertical, 6)
-        .background(Color(.secondarySystemBackground))
     }
 
     /// A step chosen on the strip. Never during a run, a demonstration or the release tail. Choosing the step you
@@ -664,7 +698,7 @@ struct StepStrip: View, Equatable {
     private var row: some View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 6) {
+                LazyHStack(spacing: 6) {
                     if current == nil {
                         Label("Free practice", systemImage: "pianokeys")
                             .font(.subheadline.weight(.bold))
@@ -903,7 +937,8 @@ struct ControlsBar: View, Equatable {
         tempoPercent = model.tempoPercent
         firstMeasure = model.firstMeasure
         lastMeasure = model.lastMeasure
-        isFreePractice = model.isFreePractice
+        // Shown only before and after a run, so not worked out on every key press during one.
+        isFreePractice = model.phase.isRunning ? false : model.isFreePractice
         helpLevel = app.progress.settings.helpLevel
     }
 
@@ -916,39 +951,80 @@ struct ControlsBar: View, Equatable {
     private var isBusy: Bool { phase.isBusy }
     private var isRunning: Bool { phase.isRunning }
 
+    /// The size of the idle layout, measured only while no run is going, so the run's row can keep exactly that size.
+    @State private var idleSize: CGSize = .zero
+
     var body: some View {
+        Group {
+            if isRunning {
+                runningRow
+            } else {
+                idleLayout.modifier(RememberSize(size: $idleSize, measuring: true))
+            }
+        }
+        .background(Color(.secondarySystemBackground))
+    }
+
+    /// Before and after a run: every control, in whichever layout fits the width.
+    private var idleLayout: some View {
         VStack(alignment: .leading, spacing: 8) {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 14) {
                     playButtons; Divider().frame(height: 36)
-                    hiddenWhileRunning(HStack(spacing: 14) { handPicker; modePicker; tempoStepper })
+                    handPicker; modePicker; tempoStepper
                     Spacer(minLength: 0); loopButton
                 }
                 VStack(spacing: 10) {
                     HStack(spacing: 14) { playButtons; Spacer(minLength: 0); loopButton }
-                    HStack(spacing: 14) { hiddenWhileRunning(HStack(spacing: 14) { handPicker; modePicker; tempoStepper }); Spacer(minLength: 0) }
+                    HStack(spacing: 14) { handPicker; modePicker; tempoStepper; Spacer(minLength: 0) }
                 }
                 // Hand and mode on one row, speed on the next.
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(spacing: 14) { playButtons; Spacer(minLength: 0); loopButton }
-                    hiddenWhileRunning(VStack(alignment: .leading, spacing: 10) {
-                        HStack(spacing: 14) { handPicker; modePicker }
-                        tempoStepper
-                    })
+                    HStack(spacing: 14) { handPicker; modePicker }
+                    tempoStepper
                 }
                 // Split view and other narrow widths: one control per row, still large enough to tap.
                 VStack(alignment: .leading, spacing: 10) {
                     playButtons
-                    hiddenWhileRunning(VStack(alignment: .leading, spacing: 10) { handPicker; modePicker; tempoStepper })
+                    handPicker
+                    modePicker
+                    tempoStepper
                     loopButton
                 }
             }
-            // Its own line, so the long sentence never pushes the controls into a narrower layout. It does not change
-            // at Start: the controls cannot change during a run.
+            // Its own line, so the long sentence never pushes the controls into a narrower layout.
             if isFreePractice { freePracticeNote }
         }
         .padding(.horizontal, 16).padding(.vertical, 10)
-        .background(Color(.secondarySystemBackground))
+    }
+
+    /// During a run: Listen, Stop, the one-line summary, help and loop, in a plain stack with no ViewThatFits and no
+    /// hidden controls, so a layout pass during the run touches only these few views. It keeps the idle layout's
+    /// measured size, so Start never changes the height of the music.
+    private var runningRow: some View {
+        Group {
+            if idleSize.width >= 900 && idleSize.height < 110 {
+                // The idle controls were one row: so is this.
+                HStack(spacing: 14) {
+                    playButtons; Divider().frame(height: 36); playingSummary; Spacer(minLength: 0); loopButton
+                }
+            } else if idleSize.width >= 520 {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 14) { playButtons; Spacer(minLength: 0); loopButton }
+                    playingSummary
+                }
+            } else {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 14) { playButtons }
+                    playingSummary
+                    loopButton
+                }
+            }
+        }
+        .padding(.horizontal, 16).padding(.vertical, 10)
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .frame(height: idleSize.height > 0 ? idleSize.height : nil, alignment: .top)
     }
 
     @ViewBuilder private var playButtons: some View {
@@ -966,18 +1042,6 @@ struct ControlsBar: View, Equatable {
         .buttonStyle(.borderedProminent)
         // During the short release tail the result is being finished: nothing to start or stop.
         .disabled(phase == .demo || phase == .observing)
-    }
-
-    /// Hand, mode and speed stay laid out during a run, hidden under the one-line summary, so Start never changes the
-    /// height of the controls (and so of the music) or switches to another layout.
-    private func hiddenWhileRunning<Options: View>(_ options: Options) -> some View {
-        ZStack(alignment: .leading) {
-            options
-                .opacity(isRunning ? 0 : 1)
-                .disabled(isRunning)
-                .accessibilityHidden(isRunning)
-            if isRunning { playingSummary }
-        }
     }
 
     private var playingSummary: some View {
@@ -1069,5 +1133,29 @@ struct ControlsBar: View, Equatable {
         .frame(width: 340)
         .onChange(of: firstMeasure) { _, _ in model.step = nil; model.passageChanged() }
         .onChange(of: lastMeasure) { _, _ in model.step = nil; model.passageChanged() }
+    }
+}
+
+/// While `measuring`, keeps the view's size in `size`. During a run it is switched off, so no GeometryReader is in
+/// the view tree then; the stand-in shown during the run reuses the last size, and nothing around it moves.
+struct RememberSize: ViewModifier {
+    @Binding var size: CGSize
+    let measuring: Bool
+
+    init(size: Binding<CGSize>, measuring: Bool) {
+        self._size = size
+        self.measuring = measuring
+    }
+
+    func body(content: Content) -> some View {
+        content.background {
+            if measuring {
+                GeometryReader { proxy in
+                    Color.clear
+                        .onAppear { size = proxy.size }
+                        .onChange(of: proxy.size) { _, new in size = new }
+                }
+            }
+        }
     }
 }
