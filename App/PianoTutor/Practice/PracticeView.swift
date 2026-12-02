@@ -7,6 +7,8 @@ struct PracticeView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var showResultDetails = false
+    /// The step strip's height, measured while no run is going, for the plain line that replaces it during a run.
+    @State private var headerSize: CGSize = .zero
     /// Height of the feedback area's second line, at the current text size.
     @ScaledMetric(relativeTo: .subheadline) private var secondaryLineHeight: CGFloat = 22
     private let showsSteps: Bool
@@ -115,6 +117,39 @@ struct PracticeView: View {
     }
 
     private var header: some View {
+        Group {
+            if showsStepStrip && model.isRunning {
+                runningHeader
+            } else {
+                idleHeader.modifier(RememberSize(size: $headerSize, measuring: showsStepStrip))
+            }
+        }
+        .background(Color(.secondarySystemBackground))
+    }
+
+    /// During a run the step strip (one view per step, over a hundred for a long piece, inside a ViewThatFits and a
+    /// scroll view) is not in the tree: it cannot be used then anyway. A plain line names the step instead, at the
+    /// strip's measured height, so the music does not move at Start.
+    private var runningHeader: some View {
+        HStack(spacing: 12) {
+            Label(StepStripLabel.position(of: model.step?.id, in: model.song.steps).map { "\($0): \(model.step?.title ?? "")" }
+                    ?? "Free practice",
+                  systemImage: model.step == nil ? "pianokeys" : "figure.walk")
+                .font(.subheadline.weight(.semibold))
+                .lineLimit(1)
+            if let mix = model.mix, model.step?.kind == .mix {
+                Text(mix.isFinished ? "Mix complete" : "Run \(mix.position + 1) of \(mix.order.count)")
+                    .font(.subheadline).foregroundStyle(.secondary)
+                    .fixedSize()
+            }
+            Spacer(minLength: 0)
+            Text(passageText).font(.subheadline).foregroundStyle(.secondary).fixedSize()
+        }
+        .padding(.horizontal, 16)
+        .frame(height: headerSize.height > 0 ? headerSize.height : nil)
+    }
+
+    private var idleHeader: some View {
         HStack(spacing: 12) {
             if showsStepStrip {
                 // Equatable on plain values: during a run only a phase change (Start, the end) redraws it,
@@ -137,7 +172,6 @@ struct PracticeView: View {
             }
         }
         .padding(.horizontal, 16).padding(.vertical, 6)
-        .background(Color(.secondarySystemBackground))
     }
 
     /// A step chosen on the strip. Never during a run, a demonstration or the release tail. Choosing the step you
@@ -664,7 +698,7 @@ struct StepStrip: View, Equatable {
     private var row: some View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 6) {
+                LazyHStack(spacing: 6) {
                     if current == nil {
                         Label("Free practice", systemImage: "pianokeys")
                             .font(.subheadline.weight(.bold))
