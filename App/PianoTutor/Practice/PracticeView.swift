@@ -960,6 +960,8 @@ struct LargeChoice<Value: Hashable>: View {
         .padding(3)
         .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 12))
         .fixedSize()
+        // Laid out at its full size (fixedSize), so past this text size it would overflow a narrow window.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         .opacity(isEnabled ? 1 : 0.5)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(title)
@@ -1001,6 +1003,8 @@ struct LargeSpeedControl: View {
         }
         .buttonStyle(.bordered)
         .fixedSize()
+        // Laid out at its full size (fixedSize), so past this text size it would overflow a narrow window.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Speed")
         .accessibilityValue("\(percent) percent")
