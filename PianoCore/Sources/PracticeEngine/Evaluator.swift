@@ -290,6 +290,10 @@ public struct WaitModeSession: Sendable {
     /// True once the learner has struggled enough on this chord that the note names should be shown.
     public var needsHint: Bool { wrongOnCurrent >= tolerances.hintAfterWrongNotes }
     public var remainingPitches: Set<Int> { (currentGroup?.pitches ?? []).subtracting(satisfied) }
+    /// The keys to show with a dot. With strict chords the whole chord must sound at once, so every key of it is shown,
+    /// including keys already pressed: after "play the notes of the chord together" the learner sees the full chord.
+    /// Without strict chords, only the keys still to play.
+    public var keysToPlay: Set<Int> { tolerances.strictChords ? (currentGroup?.pitches ?? []) : remainingPitches }
 
     public mutating func resume() { paused = false }
 
@@ -321,6 +325,14 @@ public struct WaitModeSession: Sendable {
         guard !paused else { return .paused }
         guard let group = currentGroup else { return .finished }
 
+        if group.pitches.contains(midi) && satisfied.contains(midi) {
+            // A key of this chord that already counted, struck again: never a mistake. With strict chords, once the
+            // chord has spread too long this starts it again from this key (the learner is replaying the whole chord).
+            if tolerances.strictChords, let first = firstSatisfiedUs, e.timeUs - first > tolerances.chordSpreadUs {
+                satisfied = [midi]; satisfiedSeqs = [midi: e.seq]; firstSatisfiedUs = e.timeUs
+            }
+            return .correct(midi: midi, groupComplete: false)
+        }
         if group.pitches.contains(midi) && !satisfied.contains(midi) {
             if tolerances.strictChords, let first = firstSatisfiedUs, e.timeUs - first > tolerances.chordSpreadUs {
                 // Too slow to count as one chord: start the chord again from this note.

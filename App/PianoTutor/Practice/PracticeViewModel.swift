@@ -681,7 +681,7 @@ final class PracticeViewModel: ObservableObject {
         if let group = wait.currentGroup {
             notation.setCurrent(group.attacks.map { $0.matchKey })
             showHandHint(for: group.attacks)
-            expectedNow = wait.remainingPitches
+            expectedNow = wait.keysToPlay
             progressFraction = wait.groups.isEmpty ? 0 : Double(wait.index) / Double(wait.groups.count)
         } else {
             expectedNow = []
@@ -825,7 +825,7 @@ final class PracticeViewModel: ObservableObject {
             else { feedback = "Not \(MIDINote.name(pitch)). Find the key with the dot." }
         case .chordTooSpread:
             correctHeld.insert(pitch)
-            feedback = "Play the notes of the chord together."
+            feedback = "Play all the notes of the chord at once: every key with a dot."
             updateWaitCursor()
         case .otherHand, .leftOut, .ignored, .paused, .finished:
             break

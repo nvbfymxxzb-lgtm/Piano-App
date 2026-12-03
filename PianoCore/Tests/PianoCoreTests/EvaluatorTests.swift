@@ -46,6 +46,41 @@ final class WaitModeTests: XCTestCase {
         XCTAssertEqual(easy.report().result, .pass)
     }
 
+    func testChordTooSpreadShowsTheWholeChord() throws {
+        // Owner report: after "play the notes of the chord together", only some of the chord's keys had a dot.
+        var w = try session("[C4 E4 G4]:w", hand: .right)
+        XCTAssertEqual(w.keysToPlay, [60, 64, 67])
+        _ = w.handle(.noteOn(60, at: 0, seq: 1)); _ = w.handle(.noteOn(64, at: 20_000, seq: 2))
+        XCTAssertEqual(w.keysToPlay, [60, 64, 67], "the keys already down still belong to the chord")
+        XCTAssertEqual(w.handle(.noteOn(67, at: 400_000, seq: 3)), .chordTooSpread(midi: 67))
+        XCTAssertEqual(w.keysToPlay, [60, 64, 67], "every key of the chord is shown again, including the late one")
+    }
+
+    func testPlayingTheChordAgainIsNotAMistake() throws {
+        // After a chord that was too spread, playing the whole chord again (in any order) completes it with no wrong notes.
+        for order in [[67, 60, 64], [60, 64, 67], [64, 67, 60]] {
+            var w = try session("[C4 E4 G4]:h D4", hand: .right)
+            _ = w.handle(.noteOn(60, at: 0, seq: 1)); _ = w.handle(.noteOn(64, at: 20_000, seq: 2))
+            XCTAssertEqual(w.handle(.noteOn(67, at: 400_000, seq: 3)), .chordTooSpread(midi: 67))
+            var seq = 3
+            for (i, midi) in order.enumerated() {
+                seq += 1
+                let r = w.handle(.noteOn(midi, at: 1_000_000 + Int64(i) * 10_000, seq: Int64(seq)))
+                if case .wrong = r { XCTFail("order \(order): \(midi) marked wrong") }
+            }
+            XCTAssertEqual(w.index, 1, "order \(order): the chord is complete")
+            XCTAssertEqual(w.report().wrongCount, 0, "order \(order)")
+        }
+        // Without strict chords, striking a counted note again is not a mistake either, and the keys left are shown.
+        var easy = try session("[C4 E4 G4]:w", hand: .right, strict: false)
+        _ = easy.handle(.noteOn(60, at: 0, seq: 1))
+        if case .wrong = easy.handle(.noteOn(60, at: 500_000, seq: 2)) { XCTFail("a repeated chord note is not wrong") }
+        XCTAssertEqual(easy.keysToPlay, [64, 67])
+        _ = easy.handle(.noteOn(64, at: 600_000, seq: 3)); _ = easy.handle(.noteOn(67, at: 700_000, seq: 4))
+        XCTAssertTrue(easy.isFinished)
+        XCTAssertEqual(easy.report().wrongCount, 0)
+    }
+
     func testOtherHandNotesAreNotMistakes() throws {
         // T12: practising the right hand while also playing the left.
         var w = try session("C4:q D4 E4 F4", "C3:h G3", hand: .right)

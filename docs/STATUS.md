@@ -15,6 +15,8 @@ Replace each section when it changes. Last updated 2 December 2026.
 - **Phase 2 (practice screen) and step 3.3 are on `main`.** The result sits under the music with the measure to work on outlined, the song's steps run along the top, hand/mode/speed are larger, measure numbers no longer overlap finger numbers, and a short "well done" follows a finished step. Cloud build of `3029b3d` passed. Its first version stuttered more and was held back; with the step strip and hidden controls kept out of the screen during a run, the speed check measured key press to score update 58 ms (baseline 242, The Entertainer) and 58 ms (130, Clair de Lune), and stutters over 50 ms 40 (174) and 11 (58). The simulator is not the iPad: the owner's check decides.
 - Nine old `claude/…` and `cursor/…` branches are fully contained in `main`. Agent sessions can't delete branches (GitHub returns HTTP 403), so the owner deletes them on GitHub's Branches page. Keep `main` and `ci-screenshots`.
 
+- **Chord fix (Wait for me):** after "play the notes of the chord together", the keyboard showed only some of the chord's keys (the late key lost its dot), and replaying the chord starting with that key counted it as a wrong note ("wrong octave"). Both reproduced in `WaitModeTests` and fixed: with strict chords every key of the chord keeps its dot, and striking an already-counted key of the current chord is never a mistake. The message now reads "Play all the notes of the chord at once: every key with a dot." Simulator and tests only; not yet tried on the piano.
+
 ## Next action
 
 1. On the iPad, install the app from `main` (Xcode, ⌘R). Look at Songs (the Today card and "This week"), a song page, Progress, and the welcome if it shows.
