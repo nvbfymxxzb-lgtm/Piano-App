@@ -4,14 +4,14 @@ Replace each section when it changes. Last updated 6 December 2026.
 
 ## Where the code is
 
-- **December 6 changes (branch `claude/hopeful-fermat-3ppez5`, merged to `main` once its cloud build passed; see below):**
+- **December 6 changes, on `main`:**
   - Practice screen: the music follows a whole line, both staves, into view (it used to put the note at 30% of the screen, so on a sideways iPad the keyboard hid the left hand). Browser test `tools/notation-test/test.js` now checks every measure of every song: 15 songs failed before, none after.
   - Hand guide Full: a see-through hand shape (fingers, palm, thumb) instead of the dashed box; each fingertip sits on the key its finger number gives, so a stretch shows spread fingers. Unfingered chords get suggested fingers (drawn fainter) so the hand moves to the chord. Each expected key's dot has its hand's colour and an R or L.
   - Owner reported Gymnopédie's opening asked for four spread notes in the right hand. The data was right (bass and chord are both left hand); the screen made it look wrong. New `HandAuditTests` checks every song: no hand strikes more than 5 keys or wider than 16 semitones at once, and hands do not cross. Exceptions written that way in the editions (Clair de Lune bars 17, 26, 64–67; Träumerei inner voice) are listed in `docs/TEACHER-AUDIT.md`.
   - Chord hint box (lower right of the music): the chord, its number in the key and role ("Pulls back home to C"), the line's chords ("Am → F → C → G") and a tip (shared notes with the next chord, or "same chords as bars 1–4"). Songs without chord names show the key. `HarmonyHints` in Curriculum, worked out once per song. Setting: "Show the chord hint box while practising", on.
   - Songs: the eight Jewish songs are removed (written from memory; the owner found them wrong). New originals First Spark (L1), Night Drive (L2), Steel Horizon (L4). New converted *Für Elise (complete)* (L5, 104 measures) from Mutopia id 931, which the owner checked; the converter gained `cut` for a first ending shorter than a measure. 42 songs.
   - Fixed: the sideways-preview screenshot code did not compile on Xcode (`PianoTutorApp.swift`).
-  - Checked: 371 core tests on Linux, the notation browser test on all songs. Simulator and tests only; not yet tried on the iPad.
+  - Checked: 371 core tests on Linux, the notation browser test on all songs. Cloud build of `b7ba61c` passed (core tests, iPad build, scripted runs, screenshots including `43`–`46` sideways, speed check). The Entertainer: stutters over 50 ms 11 (39 before), key to screen p95 47.8 ms; Clair de Lune: 1 stutter, 55.6 ms. Merged to `main` (`5f747a3`). Simulator and tests only; not yet tried on the iPad.
 
 - `main` now includes **Continue practice**, the level 2 Schumann theme and the level 3 Grieg theme (commit `e2253b6`). See `docs/SONGS.md` for editions and arrangement changes.
 - Cloud build of `e2253b6`: 280 core tests passed on macOS, the damaged-file probes ran, and the iPad simulator build, scripted runs and screenshots passed.
