@@ -110,9 +110,9 @@ public enum HandGuide {
         /// The drawn hands (`shapes(atUs:)`), one table per hand.
         let shapeTable: HandShapeTable
 
-        public init(attacks: [ExpectedAttack]) {
+        public init(attacks: [ExpectedAttack], handSize: HandSize = .average) {
             shifts = HandGuide.shiftIds(attacks)
-            shapeTable = HandShapeTable(attacks: attacks, shifts: shifts)
+            shapeTable = HandShapeTable(attacks: attacks, shifts: shifts, size: handSize)
             openingUs = attacks.map(\.timeUs).min() ?? 0
             var singles: [ExpectedAttack] = []
             var lastTime: [Hand: Int64] = [:]
@@ -212,8 +212,8 @@ public struct HandShape: Equatable, Hashable, Sendable {
     /// `FingeringRules.chordFingers` (the usual 1-3-5, 1-2-5, 5-3-1, 5-2-1 shapes for triads). A chord wider than
     /// the hand gets the outer notes on the outer fingers, so it is still drawn. Nil for a single note (no way to
     /// tell) or more than five notes.
-    public static func suggestedChordFingers(_ midis: [Int], hand: Hand) -> [Int]? {
-        if let fingers = FingeringRules.chordFingers(midis, hand: hand) { return fingers }
+    public static func suggestedChordFingers(_ midis: [Int], hand: Hand, size: HandSize = .average) -> [Int]? {
+        if let fingers = FingeringRules.chordFingers(midis, hand: hand, size: size) { return fingers }
         let notes = Array(Set(midis)).sorted()
         guard notes.count >= 2, notes.count <= 5, let low = notes.first, let high = notes.last else { return nil }
         let span = high - low
@@ -323,14 +323,14 @@ struct HandShapeTable: Sendable {
     /// How many notes either side of a moment can shape the hand.
     static let window = 16
 
-    init(attacks: [ExpectedAttack], shifts: Set<String>) {
+    init(attacks: [ExpectedAttack], shifts: Set<String>, size: HandSize = .average) {
         for hand in [Hand.right, .left] {
             // A chord with no finger numbers gets suggested ones, so the hand is drawn on it too.
             var suggested = Set<String>()
             var withFingers: [ExpectedAttack] = []
             for (_, group) in Dictionary(grouping: attacks.filter { $0.hand == hand }, by: \.timeUs) {
                 let unfingered = group.filter { $0.finger == nil }.sorted { $0.midi < $1.midi }
-                if unfingered.count == group.count, let fingers = HandShape.suggestedChordFingers(Set(group.map(\.midi)).sorted(), hand: hand),
+                if unfingered.count == group.count, let fingers = HandShape.suggestedChordFingers(Set(group.map(\.midi)).sorted(), hand: hand, size: size),
                    fingers.count == Set(group.map(\.midi)).count {
                     let byMidi = Dictionary(zip(Set(group.map(\.midi)).sorted(), fingers), uniquingKeysWith: { a, _ in a })
                     for var note in unfingered {

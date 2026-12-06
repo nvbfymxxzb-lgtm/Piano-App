@@ -5,8 +5,9 @@ import PracticeEngine
 /// crosses over it, and the fingers for a chord. Worked out once per song from the score's suggested fingers and
 /// `FingeringRules`; automated, like the finger numbers themselves (docs/FINGERING.md).
 public enum FingeringTips {
-    /// Tips by measure index. A measure with nothing to say about fingering has no entry.
-    public static func make(score: Score) -> [Int: String] {
+    /// Tips by measure index. A measure with nothing to say about fingering has no entry. Chord fingers follow the
+    /// hand size setting.
+    public static func make(score: Score, handSize: HandSize = .average) -> [Int: String] {
         let attacks = score.timeline(passage: score.wholePassage).attacks
         guard !attacks.isEmpty else { return [:] }
         var names: [String: String] = [:]
@@ -34,7 +35,7 @@ public enum FingeringTips {
                 } else if midis.count >= 2 {
                     previous = nil
                     guard group.allSatisfy({ $0.finger == nil }),
-                          let fingers = HandShape.suggestedChordFingers(midis, hand: hand) else { continue }
+                          let fingers = HandShape.suggestedChordFingers(midis, hand: hand, size: handSize) else { continue }
                     let notes = midis.map { m in group.first { $0.midi == m }.map(name) ?? MIDINote.name(m) }
                     var text = "\(who) chord \(notes.joined(separator: " ")): fingers \(fingers.map(String.init).joined(separator: " "))"
                     if let shape = triadShape(midis) { text += " (\(shape))" }

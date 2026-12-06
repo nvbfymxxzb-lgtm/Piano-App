@@ -36,7 +36,8 @@ final class PracticeViewModel: ObservableObject {
     /// The hint box: the chord at the current measure, what it does in the key, and a memory tip.
     @Published private(set) var harmonyHint: HarmonyHint?
     /// Worked out once, on first use: a lookup per measure after that.
-    private lazy var harmonyHints: [Int: HarmonyHint] = HarmonyHints.make(score: song.score, chordNames: song.chordNames)
+    private lazy var harmonyHints: [Int: HarmonyHint] = HarmonyHints.make(score: song.score, chordNames: song.chordNames,
+                                                                                                   handSize: app.progress.settings.handSize)
     private var hintMeasure: Int?
     /// The hand of each dotted key (right wins a key both hands play).
     @Published private(set) var keyHands: [Int: Hand] = [:]
@@ -523,7 +524,7 @@ final class PracticeViewModel: ObservableObject {
     private func guidePrepared() -> HandGuide.Prepared {
         if let timeline, let handGuideCache, handGuideCacheHand == hand { return handGuideCache }
         let t = timeline ?? passageTimeline(tempo: tempoPercent)
-        let prepared = HandGuide.Prepared(attacks: t.attacks(for: hand))
+        let prepared = HandGuide.Prepared(attacks: t.attacks(for: hand), handSize: app.progress.settings.handSize)
         if timeline != nil {
             handGuideCache = prepared
             handGuideCacheHand = hand

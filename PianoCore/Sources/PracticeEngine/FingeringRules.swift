@@ -6,6 +6,24 @@ import MusicModel
 /// "An Ergonomic Model of Keyboard Fingering for Melodic Fragments", Music Perception 14(4). The song generator
 /// (tools/draft_fingerings.py) uses the same table for single notes. Chords use the same spans between every pair
 /// of notes struck together. Automated suggestions: no teacher has checked them.
+/// The hand the span table is sized for. The table is measured on adult hands; `smaller` takes about 90% of each
+/// stretch (the corrected fingering guide's suggestion for smaller hands, a hypothesis to try at the keyboard).
+public enum HandSize: String, Codable, CaseIterable, Hashable, Sendable {
+    case average, smaller
+
+    /// How much of each stretch this hand reaches.
+    public var reach: Double { self == .smaller ? 0.9 : 1.0 }
+
+    public var title: String { self == .smaller ? "Smaller" : "Average" }
+
+    public var explanation: String {
+        switch self {
+        case .average: return "Chord fingers and stretch hints for an average adult hand."
+        case .smaller: return "About 90% of the stretches, for a smaller or young hand. Chords that need a wide stretch get other fingers in the hint box and the drawn hand. The finger numbers printed in the music stay the same."
+        }
+    }
+}
+
 public enum FingeringRules {
     /// Practical, comfortable and relaxed spans for a pair of fingers, in semitones, from the lower-numbered finger's
     /// note to the higher-numbered finger's note. Positive is away from the thumb side (up in the right hand, down in
@@ -28,10 +46,21 @@ public enum FingeringRules {
         45: Spans(minPrac: 1, minComf: 1, minRel: 1, maxRel: 2, maxComf: 3, maxPrac: 5),
     ]
 
-    /// The spans for two different fingers, in either order.
-    public static func spans(_ a: Int, _ b: Int) -> Spans? {
-        guard a != b else { return nil }
-        return table[min(a, b) * 10 + max(a, b)]
+    /// The spans for two different fingers, in either order. A smaller hand's stretches are scaled: the largest
+    /// spans and the thumb's reach under the hand, to the nearest semitone (a half rounds down). The smallest
+    /// spans stay as they are, so two neighbouring fingers still reach neighbouring keys.
+    public static func spans(_ a: Int, _ b: Int, size: HandSize = .average) -> Spans? {
+        guard a != b, let s = table[min(a, b) * 10 + max(a, b)] else { return nil }
+        guard size != .average else { return s }
+        func scaled(_ v: Int) -> Int {
+            let x = abs(Double(v)) * size.reach
+            let r = x - x.rounded(.down) > 0.5 ? x.rounded(.up) : x.rounded(.down)
+            return v < 0 ? -Int(r) : Int(r)
+        }
+        func stretch(_ v: Int) -> Int { v < 0 ? scaled(v) : v }
+        return Spans(minPrac: stretch(s.minPrac), minComf: stretch(s.minComf), minRel: s.minRel,
+                     maxRel: max(s.minRel, scaled(s.maxRel)), maxComf: max(s.minComf, scaled(s.maxComf)),
+                     maxPrac: max(s.minPrac, scaled(s.maxPrac)))
     }
 
     /// The interval two fingers' notes make, as the table measures it (from the lower-numbered finger's note to the
@@ -43,8 +72,9 @@ public enum FingeringRules {
     }
 
     /// Whether one hand can play these two notes with these fingers without moving: within the practical span.
-    public static func withinReach(finger a: Int, midi pa: Int, finger b: Int, midi pb: Int, hand: Hand) -> Bool {
-        guard let s = spans(a, b), let iv = span(finger: a, midi: pa, finger: b, midi: pb, hand: hand) else { return pa == pb }
+    public static func withinReach(finger a: Int, midi pa: Int, finger b: Int, midi pb: Int, hand: Hand,
+                                   size: HandSize = .average) -> Bool {
+        guard let s = spans(a, b, size: size), let iv = span(finger: a, midi: pa, finger: b, midi: pb, hand: hand) else { return pa == pb }
         return iv >= s.minPrac && iv <= s.maxPrac
     }
 
@@ -59,14 +89,14 @@ public enum FingeringRules {
     /// the keys. This gives the usual fingerings in every key: triads 1-3-5, 1-2-5, 1-3-5 in the right hand and
     /// 5-3-1, 5-3-1, 5-2-1 in the left (root position, first and second inversion); seventh chords 1-2-3-5, 1-2-4-5,
     /// 1-2-3-5, 1-2-4-5 and 5-3-2-1, 5-3-2-1, 5-3-2-1, 5-4-2-1.
-    public static func chordFingers(_ midis: [Int], hand: Hand) -> [Int]? {
+    public static func chordFingers(_ midis: [Int], hand: Hand, size: HandSize = .average) -> [Int]? {
         let lowToHigh = Array(Set(midis)).sorted()
         guard lowToHigh.count >= 2, lowToHigh.count <= 5 else { return nil }
         // Thumb side first: the lowest note in the right hand, the highest in the left.
         let notes = hand == .right ? lowToHigh : lowToHigh.reversed()
         var best: (cost: Double, fingers: [Int])?
         for fingers in combinations(of: notes.count) {
-            guard let c = cost(notes: notes, fingers: fingers, hand: hand) else { continue }
+            guard let c = cost(notes: notes, fingers: fingers, hand: hand, size: size) else { continue }
             if best == nil || c < best!.cost - 1e-9 { best = (c, fingers) }
         }
         guard let chosen = best?.fingers else { return nil }
@@ -87,11 +117,11 @@ public enum FingeringRules {
     }
 
     /// The cost of one chord fingering. `notes` and `fingers` are thumb side first. Nil when a pair is out of reach.
-    static func cost(notes: [Int], fingers: [Int], hand: Hand) -> Double? {
+    static func cost(notes: [Int], fingers: [Int], hand: Hand, size: HandSize = .average) -> Double? {
         var total = 0.0
         for i in notes.indices {
             for j in notes.indices where j > i {
-                guard let s = spans(fingers[i], fingers[j]),
+                guard let s = spans(fingers[i], fingers[j], size: size),
                       let iv = span(finger: fingers[i], midi: notes[i], finger: fingers[j], midi: notes[j], hand: hand)
                 else { return nil }
                 if iv < s.minPrac || iv > s.maxPrac { return nil }

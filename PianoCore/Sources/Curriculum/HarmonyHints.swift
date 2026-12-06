@@ -1,4 +1,5 @@
 import MusicModel
+import PracticeEngine
 import TheoryKit
 
 /// What the practice screen's hint box says at one measure: the chord being played, what it does in the key, the
@@ -31,9 +32,10 @@ public enum HarmonyHints {
     public static let lineLength = 4
 
     /// One hint per measure index (pickup included), with that measure's fingering tip.
-    public static func make(score: Score, chordNames: [(position: ScorePosition, chord: ChordSpec)]) -> [Int: HarmonyHint] {
+    public static func make(score: Score, chordNames: [(position: ScorePosition, chord: ChordSpec)],
+                            handSize: HandSize = .average) -> [Int: HarmonyHint] {
         var out = harmony(score: score, chordNames: chordNames)
-        for (measure, tip) in FingeringTips.make(score: score) { out[measure]?.fingering = tip }
+        for (measure, tip) in FingeringTips.make(score: score, handSize: handSize) { out[measure]?.fingering = tip }
         return out
     }
 

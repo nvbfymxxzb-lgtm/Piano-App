@@ -13,6 +13,14 @@ Replace each section when it changes. Last updated 6 December 2026.
   - Also on this branch, merged to `main` earlier: the drawn thumb bends at a joint and joins the hand (`358d1b8`).
   - Checked on Linux: 384 core tests, the search check, and the notation browser test on every song. Cloud build of `8e3441a` passed: core tests, iPad build, scripted runs, screenshots (`04` and `37` show the fingering line in the hint box; `46` the Gymnopédie bass on finger 5) and the speed check (verdict passed; medians: The Entertainer 52 stutters over 50 ms, key to screen p95 65.6 ms; Clair de Lune 15 and 76.3 ms; more stutters than the `b7ba61c` build, within the baseline; the only app change is the hint box's fingering line, worked out once per song). All automated and teacher-unchecked. Not yet tried on the iPad.
 
+- **Fingering follow-ups (December 6, branch `claude/hopeful-fermat-3ppez5`):**
+  - Hint box moved from over the music's lower right corner (it hid the last bar) to a fixed strip under the music. The music no longer changes size for it.
+  - Lesson P3.4 shows the C major two-octave arpeggio fingering (right 1 2 3 1 2 3 5, left 5 4 2 1 4 2 1).
+  - Scale check: `tools/test_scale_runs.py` (in the cloud build) fails if a song has a scale run of 8+ notes not fingered by the standard scale table. No song has one today. The generator alone does not match the table in black-key scales (`docs/FINGERING.md`).
+  - Amazing Grace: its first phrase cannot share the later phrases' fingers (it dips to E); documented in `docs/TEACHER-AUDIT.md`.
+  - New setting "Hand size: Average / Smaller" (0.9 times the stretches). Changes chord fingers in the hint box and drawn hand (25 of about 2,400 song chords); printed numbers stay the same.
+  - Checked on Linux: 388 core tests, the search check and the scale check. Cloud build: see below once it has run.
+
 - **December 6 changes, on `main`:**
   - Practice screen: the music follows a whole line, both staves, into view (it used to put the note at 30% of the screen, so on a sideways iPad the keyboard hid the left hand). Browser test `tools/notation-test/test.js` now checks every measure of every song: 15 songs failed before, none after.
   - Hand guide Full: a see-through hand shape (fingers, palm, thumb) instead of the dashed box; each fingertip sits on the key its finger number gives, so a stretch shows spread fingers. Unfingered chords get suggested fingers (drawn fainter) so the hand moves to the chord. Each expected key's dot has its hand's colour and an R or L.
@@ -65,4 +73,4 @@ Replace each section when it changes. Last updated 6 December 2026.
 
 ## Who owns what
 
-- No task is claimed. Start the next independent task from updated `main` and record its branch and file scope here. The fingering work (branch `claude/hopeful-fermat-3ppez5`) is merged; the branch can be deleted on GitHub's Branches page.
+- `claude/hopeful-fermat-3ppez5`: fingering follow-ups (hint box strip, scale check, arpeggio lesson, hand size setting). Files: `App/PianoTutor/Practice/PracticeView.swift`, `FingeringRules.swift`, `HandGuide.swift`, `FingeringTips.swift`, `HarmonyHints.swift`, `Models.swift` (settings), `tools/test_scale_runs.py`, `tools/build_lessons.py`. Merged to `main` once the cloud build passes; then the branch can be deleted on GitHub's Branches page.

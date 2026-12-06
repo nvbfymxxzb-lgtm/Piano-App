@@ -389,11 +389,13 @@ public struct AppSettings: Codable, Hashable, Sendable {
     /// The hint box on the practice screen: the chord being played, its place in the key, a memory tip, and a
     /// fingering tip.
     public var showChordHints = true
+    /// The hand the chord fingers and stretch hints are sized for (`HandSize`).
+    public var handSize: HandSize = .average
     public init() {}
 
     enum CodingKeys: String, CodingKey {
         case strictChords, calibrationOffsetMs, demoThroughPiano, metronomeOn, showNoteNames, accompanyOtherHand, keyTouchNote, helpLevel, showChordNames, handGuide, musicSize
-        case easierWaysIn, showChordHints
+        case easierWaysIn, showChordHints, handSize
     }
 
     public init(from decoder: Decoder) throws {
@@ -413,6 +415,7 @@ public struct AppSettings: Codable, Hashable, Sendable {
         // Settings saved before this existed: on, the default.
         easierWaysIn = (try? c.decodeIfPresent(Bool.self, forKey: .easierWaysIn)) ?? d.easierWaysIn
         showChordHints = (try? c.decodeIfPresent(Bool.self, forKey: .showChordHints)) ?? d.showChordHints
+        handSize = (try? c.decodeIfPresent(HandSize.self, forKey: .handSize)) ?? d.handSize
     }
 }
 

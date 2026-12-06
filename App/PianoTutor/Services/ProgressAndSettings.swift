@@ -204,6 +204,10 @@ struct SettingsView: View {
                     ForEach(HandGuideLevel.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
                 Text(app.progress.settings.handGuide.explanation).font(.footnote).foregroundStyle(.secondary)
+                Picker("Hand size", selection: $app.progress.settings.handSize) {
+                    ForEach(HandSize.allCases, id: \.self) { Text($0.title).tag($0) }
+                }
+                Text(app.progress.settings.handSize.explanation).font(.footnote).foregroundStyle(.secondary)
                 Toggle("Always show note names on the keyboard", isOn: $app.progress.settings.showNoteNames)
                 Toggle("Show chord names above the music", isOn: $app.progress.settings.showChordNames)
                 Toggle("Show the hint box (chords and fingering) while practising", isOn: $app.progress.settings.showChordHints)

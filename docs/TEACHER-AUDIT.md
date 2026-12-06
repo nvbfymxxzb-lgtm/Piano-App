@@ -170,6 +170,6 @@ No lesson tells you to drop the wrist, lock the elbow, or practise through pain.
 4. Chord fingers: the left-hand first inversion is 5 3 1 in the app and 5 4 1 in the piano.org table; three seventh-chord inversions also differ (`docs/FINGERING.md`). Which should the drawn hand show?
 5. Minuet: mark the detached quarters in the score, or leave that as words only?
 6. Clair de Lune bar 17: a rolled chord, or the B♭ in the right hand?
-7. Hand size: the span table is for an average adult man's hand. The paper suggests about 0.9 times the spans for a smaller hand. Should the app offer that?
+7. Hand size: the span table is for an average adult man's hand. Settings now offers "Smaller" (0.9 times the stretches) for chord fingers. Is 0.9 right, and should a smaller hand also get different printed finger numbers?
 
 Until a person who teaches piano goes through these at a keyboard, they stay drafts.
