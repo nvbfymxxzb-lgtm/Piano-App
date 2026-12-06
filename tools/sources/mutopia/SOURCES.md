@@ -23,6 +23,7 @@ adds an unchecked draft fingering.
 | `arabesque.mid` | Burgmüller, l'Arabesque, 25 Etudes faciles Op. 100 No. 2 (Mutopia id 203) | "Collection Litolff, 19th Century" | Bas Wassink | Public Domain (`copyright`) |
 | `minuet-in-g.mid` | Menuet in G, BWV Anh. 114, "attributed to Christian Petzold" (Mutopia id 75; listed under J. S. Bach) | Bach-Gesellschaft | Allen Garvin | Public Domain (`license`) |
 | `musette-in-d.mid` | Musette, BWV Anh. 126 (Mutopia id 79; listed under J. S. Bach) | Bach-Gesellschaft | Allen Garvin | Public Domain (`copyright`) |
+| `fur-elise.mid` | Beethoven, Bagatelle in A minor "Für Elise", WoO 59 (Mutopia id 931) | Breitkopf & Härtel, 1888 | Stelios Samelis | Public Domain (`license`) |
 
 Source pages (on https://www.mutopiaproject.org/ftp/):
 - `JoplinS/entertainer/`
@@ -34,6 +35,7 @@ Source pages (on https://www.mutopiaproject.org/ftp/):
 - `BurgmullerJFF/O100/25EF-02/` (file `25EF-02.mid`)
 - `BachJS/BWVAnh114/anna-magdalena-04/` (file `anna-magdalena-04.mid`)
 - `BachJS/BWVAnh126/anna-magdalena-22/` (file `anna-magdalena-22.mid`)
+- `BeethovenLv/WoO59/fur_Elise_WoO59/` (file `fur_Elise_WoO59.mid`, saved as `fur-elise.mid`; downloaded unchanged on December 6, 2026, after the owner checked the piece page `piece-info.cgi?id=931`)
 
 ## What the conversion keeps and does not keep
 
@@ -50,6 +52,10 @@ and the Minuet's one grace note is a little long, so those are named in `build_s
 The Musette's second half ends on A, and its measure 8 ends on D with a fermata in both hands, the usual shape of a da capo
 ending, though the edition prints no da capo sign. The app writes measures 1–8 out again after the second half
 (`da_capo` in `build_songs.py`), so the piece has 28 measures and ends on D.
+Für Elise's file also plays both endings of each repeat one after the other. The opening section's first ending is a
+quarter note that completes the measure the pickup began, so it is taken out by time (`cut` in `build_songs.py`); the
+second section's first ending is a whole measure and is skipped. Each section is played once. Its three grace notes are
+left out.
 A musician or a printed edition should still check the result: see each song's provenance record.
 
 ## Not converted

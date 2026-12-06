@@ -1,0 +1,44 @@
+{
+  "id": "fur-elise-complete",
+  "level": 5,
+  "about": "Beethoven's Bagatelle in A minor (WoO 59), the whole piece: the famous theme, a brighter middle part in F major with quick runs, the theme again, a stormy section over a repeated low A, and the theme once more to end. Learn it a section at a time. If you know the theme, the short \"Für Elise (theme)\" is the same opening.",
+  "skillIds": [
+    "p.handIndependence",
+    "p.pedal",
+    "m.minorKeys",
+    "p.brokenChords"
+  ],
+  "reviewState": "draft",
+  "rights": "Composition by Ludwig van Beethoven (he died in 1827), public domain. Notes taken from the Mutopia Project's typeset edition (Stelios Samelis, public domain), from Breitkopf & Härtel (1888).",
+  "intent": {
+    "melody": "right",
+    "touch": "legato",
+    "dynamics": "shaped"
+  },
+  "provenance": {
+    "melodySource": "Beethoven, Bagatelle in A minor \"Für Elise\", WoO 59, Breitkopf & Härtel (1888), as typeset by the Mutopia Project (Stelios Samelis, public domain, Mutopia id 931).",
+    "referenceEdition": "Mutopia Project typeset edition (Stelios Samelis) of Breitkopf & Härtel (1888), Mutopia id 931",
+    "measureMap": "The first measure is the pickup (numbered 0). Each repeated section is played once, going straight on through its second ending, so the measures run on (104 in all) and do not match the printed numbers after measure 8.",
+    "arrangementChanges": [
+      "Notes, timing, key, time signature and tempo are read from the Mutopia edition's MIDI file; the converter checks every note against it.",
+      "The repeats are not played: each section is played once, through its second ending.",
+      "The three grace notes (two before the F major section, one in its second measure) are left out.",
+      "Accidentals are spelled by the key signature, so a few may be spelled differently from the printed edition.",
+      "Phrasing, dynamics and pedal marks are not included. The edition marks the pedal in the opening theme.",
+      "Suggested finger numbers are an unchecked draft made by a program. They are not the printed edition's fingering, and no musician has checked them."
+    ],
+    "checks": {
+      "pitches": "pending",
+      "rhythm": "pending",
+      "bass": "pending",
+      "accidentals": "pending",
+      "repeats": "pending",
+      "ties": "pending",
+      "phrases": "pending",
+      "physicalSpans": "pending"
+    },
+    "signedOffBy": null,
+    "signedOffOn": null
+  },
+  "scoreFile": "fur-elise-complete.musicxml"
+}

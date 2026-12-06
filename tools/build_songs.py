@@ -449,6 +449,32 @@ CONVERTED = [
                   "prints no da capo sign: a musician should confirm this.",
                   "Accidentals are spelled by the key signature. Phrasing, articulation and the fermata are not included."]),
 ]
+# Added 6 December 2026: the owner checked Mutopia id 931 (its page says Public Domain).
+CONVERTED.append(
+    dict(id="fur-elise-complete", midi="fur-elise.mid", title="Für Elise (complete)", composer="Ludwig van Beethoven", level=5,
+         pickup=12,
+         # The file plays each repeat's two endings one after the other. The first ending of the opening section is a
+         # quarter note that completes the measure the pickup began, so it is cut out by time (units: a quarter is 24);
+         # the first ending of the second section is a whole measure and is skipped.
+         cut=[(264, 24)], skip=[23],
+         about="Beethoven's Bagatelle in A minor (WoO 59), the whole piece: the famous theme, a brighter middle part in F major "
+               "with quick runs, the theme again, a stormy section over a repeated low A, and the theme once more to end. "
+               "Learn it a section at a time. If you know the theme, the short \"Für Elise (theme)\" is the same opening.",
+         skills=["p.handIndependence", "p.pedal", "m.minorKeys", "p.brokenChords"],
+         intent=dict(melody="right", touch="legato", dynamics="shaped"),
+         rights="Composition by Ludwig van Beethoven (he died in 1827), public domain. Notes taken from the Mutopia Project's "
+                "typeset edition (Stelios Samelis, public domain), from Breitkopf & Härtel (1888).",
+         source="Beethoven, Bagatelle in A minor \"Für Elise\", WoO 59, Breitkopf & Härtel (1888), as typeset by the Mutopia Project "
+                "(Stelios Samelis, public domain, Mutopia id 931).",
+         edition="Mutopia Project typeset edition (Stelios Samelis) of Breitkopf & Härtel (1888), Mutopia id 931",
+         measure_map="The first measure is the pickup (numbered 0). Each repeated section is played once, going straight on "
+                     "through its second ending, so the measures run on (104 in all) and do not match the printed numbers "
+                     "after measure 8.",
+         changes=["Notes, timing, key, time signature and tempo are read from the Mutopia edition's MIDI file; the converter checks every note against it.",
+                  "The repeats are not played: each section is played once, through its second ending.",
+                  "The three grace notes (two before the F major section, one in its second measure) are left out.",
+                  "Accidentals are spelled by the key signature, so a few may be spelled differently from the printed edition.",
+                  "Phrasing, dynamics and pedal marks are not included. The edition marks the pedal in the opening theme."]))
 os.makedirs(SCORES_OUT, exist_ok=True)
 for f in os.listdir(SCORES_OUT):
     if f.endswith(".musicxml"): os.remove(os.path.join(SCORES_OUT, f))
@@ -458,7 +484,7 @@ for spec in CONVERTED:
     text, staves, measures = midi_to_musicxml.convert(
         os.path.join(os.path.dirname(__file__), "sources", "mutopia", spec["midi"]), spec["title"], spec["composer"],
         pickup=spec.get("pickup"), tempo=spec.get("tempo"), skip=spec.get("skip"), grace_ticks=spec.get("grace_ticks"),
-        da_capo=spec.get("da_capo"))
+        da_capo=spec.get("da_capo"), cut=spec.get("cut"))
     text = draft_fingerings.annotate_musicxml(text)
     midi_to_musicxml.check(text, staves)
     with open(xml_path, "w", encoding="utf-8") as f: f.write(text)

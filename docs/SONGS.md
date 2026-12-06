@@ -1,6 +1,6 @@
 # Songs
 
-41 songs, levels 1–6. Levels follow the app's difficulty score and are kept within one step of it. The arrangements, fingerings and levels are teacher-unchecked drafts.
+42 songs, levels 1–6. Levels follow the app's difficulty score and are kept within one step of it. The arrangements, fingerings and levels are teacher-unchecked drafts.
 
 Where they are made: starter arrangements in `tools/build_songs.py`, beginner classics in `tools/beginner_classics.py`, originals in `tools/original_rock.py`, converted pieces by `tools/midi_to_musicxml.py` from the files in `tools/sources/mutopia/` (sources in its `SOURCES.md`). Each song's JSON carries its full provenance and rights note.
 
@@ -38,6 +38,7 @@ Where they are made: starter arrangements in `tools/build_songs.py`, beginner cl
 | 4 | Prelude in C (opening) | Bach | Starter arrangement |
 | 4 | Steel Horizon | Original (hard rock) | Original |
 | 5 | Arabesque | Burgmüller | Converted |
+| 5 | Für Elise (complete) | Beethoven | Converted |
 | 5 | Für Elise (theme) | Beethoven | Starter arrangement |
 | 5 | Iron Hooves | Original (metal gallop) | Original |
 | 5 | Musette in D | Anna Magdalena Bach Notebook, attributed to J. S. Bach (BWV Anh. 126) | Converted |
@@ -57,6 +58,9 @@ Added from the owner's verified list (December 2026), each from its Mutopia edit
 - **Arabesque**, Burgmüller, Op. 100 No. 2: Mutopia id 203 (Bas Wassink, from the Collection Litolff). Each section is played once with its second ending; the first endings are left out, so measure numbers from 10 on differ from the edition.
 - **Minuet in G (complete)**, BWV Anh. 114, attributed to Petzold: Mutopia id 75 (Allen Garvin, from the Bach-Gesellschaft edition). Each half is played once. The shorter starter arrangement, *Minuet in G (first half)*, stays in the library.
 - **Musette in D**, BWV Anh. 126, from the Anna Magdalena Bach Notebook, attributed to J. S. Bach: Mutopia id 79 (Allen Garvin, from the Bach-Gesellschaft edition). Each half is played once, then the opening eight measures are written out again as a da capo so the piece ends on D at the fermata of measure 8 (the edition ends its second half on A and prints no da capo sign).
+
+Added 6 December 2026, after the owner checked the piece page:
+- **Für Elise (complete)**, Beethoven, WoO 59: Mutopia id 931 (Stelios Samelis, from Breitkopf & Härtel, 1888). Each section is played once, through its second ending; the three grace notes are left out. The short *Für Elise (theme)* stays in the library.
 
 Skipped: Mozart K. 545 (the Mutopia edition is Creative Commons Share-Alike). The full *In the Hall of the Mountain King* score remains unconverted because the Mutopia MIDI changes the written rhythms.
 

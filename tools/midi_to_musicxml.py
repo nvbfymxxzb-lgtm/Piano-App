@@ -222,7 +222,7 @@ class Piece:
 
 
 def convert(midi_path, title, composer, upper=1, lower=2, pickup=None, tempo=None, skip=None, grace_ticks=None,
-            da_capo=None):
+            da_capo=None, cut=None):
     """pickup: length in units of a short first measure (a quarter note is 24), when the piece starts with a pickup.
     tempo: quarter notes per minute, for a piece whose MIDI file only carries a default tempo.
     skip: measures of the MIDI file to leave out, counted from 1 in the file's own order (a pickup counts as a measure).
@@ -230,7 +230,10 @@ def convert(midi_path, title, composer, upper=1, lower=2, pickup=None, tempo=Non
     each section once. A note that crosses into or out of a skipped measure stops the conversion.
     grace_ticks: {staff (1 upper, 2 lower): [MIDI start ticks]} of grace notes the length rule misses (see drop_graces).
     da_capo: (first, last) measures, counted as for skip but after it, written out again at the end: a da capo that
-    the MIDI file does not play. A note that crosses into or out of those measures stops the conversion."""
+    the MIDI file does not play. A note that crosses into or out of those measures stops the conversion.
+    cut: [(start unit, length in units)] spans of the file's own time to leave out, before measures are counted. For a
+    first ending shorter than a measure (it completes a measure that began with a pickup), which `skip` cannot take out
+    because the file's barlines after it are then shifted. A note that crosses into or out of a span stops the conversion."""
     ppq, tracks = read_midi(midi_path)
     grid = ppq // UNITS_PER_QUARTER
     if ppq % UNITS_PER_QUARTER:
@@ -266,6 +269,32 @@ def convert(midi_path, title, composer, upper=1, lower=2, pickup=None, tempo=Non
     staves = {staff: [(q(s), max(q(e), q(s) + 1), p) for s, e, p in notes] for staff, notes in cleaned.items()}
     convert.graces_dropped = graces
     total = max(e for notes in staves.values() for _, e, _ in notes)
+
+    convert.cut_notes = 0
+    if cut:
+        spans = sorted((a, a + n) for a, n in cut)
+        for t, what in [(e[0], "time signature") for e in timesigs] + [(q(t), "key") for t, k, typ, d, _ in tracks[upper]
+                                                                          if k == "meta" and typ == 0x59]:
+            if any(a < t < b for a, b in spans):
+                raise ValueError(f"cut: a {what} change at unit {t} falls inside a cut span")
+
+        def shift_cut(unit):
+            return unit - sum(b - a for a, b in spans if b <= unit)
+
+        for staff, notes in staves.items():
+            kept = []
+            for on, off, p in notes:
+                if any(a <= on and off <= b for a, b in spans):
+                    convert.cut_notes += 1
+                elif any(on < b and off > a for a, b in spans):
+                    raise ValueError(f"cut: a note ({p} at {on}) crosses into or out of a cut span")
+                else:
+                    kept.append((shift_cut(on), shift_cut(off), p))
+            staves[staff] = kept
+        timesigs = sorted({(shift_cut(t), n, d) for t, n, d in timesigs})
+        keys = [(shift_cut(t), f, m) for t, f, m in keys]
+        tempos = [(shift_cut(t), bpm) for t, bpm in tempos]
+        total = max(e for notes in staves.values() for _, e, _ in notes)
 
     # measure table: (start unit, length, num, den)
     if tempo:
