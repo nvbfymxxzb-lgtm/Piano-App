@@ -267,13 +267,6 @@ PROVENANCE = {
     }
 }
 
-# Jewish songs live in songs_jewish.py so another repertoire pass can edit this file
-# without rewriting those arrangements. register() appends them to SONGS.
-import songs_jewish
-songs_jewish.register(song)
-INTENT.update(songs_jewish.INTENT)
-PROVENANCE.update(songs_jewish.PROVENANCE)
-
 import beginner_classics
 beginner_classics.register(song)
 INTENT.update(beginner_classics.INTENT)
@@ -491,17 +484,6 @@ FINGER_OVERRIDES = {
     "amazing-grace": {"rh": {
         # The second time the phrase returns, A keeps finger 4, the same as the first time.
         14: 4,
-    }},
-    "maoz-tzur": {"rh": {
-        # Five-finger position, thumb on C, with the upper notes on 5. The second strain sits with the thumb on G.
-        0: 1, 1: 5, 2: 5, 3: 4, 4: 3, 5: 2, 6: 1,
-        7: 5, 8: 5, 9: 5, 10: 2, 11: 3, 12: 4, 13: 3, 14: 2, 15: 1,
-        16: 1, 17: 5, 18: 5, 19: 4, 20: 3, 21: 2, 22: 1,
-        23: 5, 24: 5, 25: 5, 26: 2, 27: 3, 28: 4, 29: 3, 30: 2, 31: 1,
-        32: 1, 33: 1, 34: 2, 35: 3, 36: 4, 37: 1,
-        38: 5, 39: 4, 40: 3, 41: 1, 42: 4, 43: 3, 44: 2, 45: 3, 46: 1,
-        47: 2, 48: 3, 49: 4, 50: 2, 51: 1, 52: 2, 53: 3,
-        54: 4, 55: 3, 56: 2, 57: 1, 58: 4, 59: 3, 60: 2, 61: 1,
     }},
     "fur-elise": {
         "rh": {

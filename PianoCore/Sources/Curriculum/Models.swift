@@ -386,11 +386,13 @@ public struct AppSettings: Codable, Hashable, Sendable {
     public var musicSize: MusicSize = .stand
     /// "Easier ways in" on song pages (melody only, melody and bass). Off hides them and nothing of them is worked out.
     public var easierWaysIn = true
+    /// The chord hint box on the practice screen: the chord being played, its place in the key, and a memory tip.
+    public var showChordHints = true
     public init() {}
 
     enum CodingKeys: String, CodingKey {
         case strictChords, calibrationOffsetMs, demoThroughPiano, metronomeOn, showNoteNames, accompanyOtherHand, keyTouchNote, helpLevel, showChordNames, handGuide, musicSize
-        case easierWaysIn
+        case easierWaysIn, showChordHints
     }
 
     public init(from decoder: Decoder) throws {
@@ -409,6 +411,7 @@ public struct AppSettings: Codable, Hashable, Sendable {
         musicSize = (try? c.decodeIfPresent(MusicSize.self, forKey: .musicSize)) ?? d.musicSize
         // Settings saved before this existed: on, the default.
         easierWaysIn = (try? c.decodeIfPresent(Bool.self, forKey: .easierWaysIn)) ?? d.easierWaysIn
+        showChordHints = (try? c.decodeIfPresent(Bool.self, forKey: .showChordHints)) ?? d.showChordHints
     }
 }
 

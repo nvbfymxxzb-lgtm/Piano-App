@@ -1,31 +1,27 @@
 # Songs
 
-46 songs, levels 1–6. Levels follow the app's difficulty score and are kept within one step of it. The arrangements, fingerings and levels are teacher-unchecked drafts.
+41 songs, levels 1–6. Levels follow the app's difficulty score and are kept within one step of it. The arrangements, fingerings and levels are teacher-unchecked drafts.
 
-Where they are made: starter arrangements in `tools/build_songs.py`, Jewish songs in `tools/songs_jewish.py`, beginner classics in `tools/beginner_classics.py`, originals in `tools/original_rock.py`, converted pieces by `tools/midi_to_musicxml.py` from the files in `tools/sources/mutopia/` (sources in its `SOURCES.md`). Each song's JSON carries its full provenance and rights note.
+Where they are made: starter arrangements in `tools/build_songs.py`, beginner classics in `tools/beginner_classics.py`, originals in `tools/original_rock.py`, converted pieces by `tools/midi_to_musicxml.py` from the files in `tools/sources/mutopia/` (sources in its `SOURCES.md`). Each song's JSON carries its full provenance and rights note.
 
 | Level | Song | Composer or source | Kind |
 |---|---|---|---|
 | 1 | Amazing Grace | Traditional | Starter arrangement |
-| 1 | Hevenu Shalom Aleichem | Traditional | Jewish song |
-| 1 | Hineh Ma Tov | Traditional | Jewish song |
+| 1 | First Spark | Original (rock, five-finger) | Original |
 | 1 | Ode to Joy | Beethoven | Starter arrangement |
 | 1 | When the Saints Go Marching In | Traditional | Starter arrangement |
 | 2 | Auld Lang Syne | Traditional | Starter arrangement |
 | 2 | Canon in D (theme) | Pachelbel | Starter arrangement |
-| 2 | Eliyahu HaNavi | Traditional | Jewish song |
 | 2 | Ember Hymn | Original (rock power ballad) | Original |
 | 2 | Gravel Road | Original (driving rock) | Original |
-| 2 | Ma'oz Tzur | Traditional | Jewish song |
+| 2 | Night Drive | Original (driving rock) | Original |
 | 2 | Of Foreign Lands and Peoples (theme) | Schumann | Beginner classic |
 | 2 | Piston Row | Original (palm-muted rock) | Original |
 | 2 | Tidewater Lantern | Original (power-chord ballad) | Original |
-| 3 | Adon Olam | Traditional (Gerovitsch, 1897) | Jewish song |
 | 3 | Cold Iron Signal | Original (metal) | Original |
 | 3 | Cypress Porch Shuffle | Original (Southern rock shuffle, 12/8) | Original |
 | 3 | Foundation Fire | Original (heavy rock) | Original |
 | 3 | Greensleeves | Traditional | Starter arrangement |
-| 3 | Hatikvah | Traditional melody (1888) | Jewish song |
 | 3 | In the Hall of the Mountain King (theme) | Grieg | Beginner classic |
 | 3 | Lullaby (Wiegenlied) | Brahms | Starter arrangement |
 | 3 | Mars, the Bringer of War (opening) | Holst | Beginner classic |
@@ -34,14 +30,13 @@ Where they are made: starter arrangements in `tools/build_songs.py`, Jewish song
 | 3 | Neon Pinwheel Boogie | Original (rock-and-roll boogie, 12-bar blues) | Original |
 | 3 | Prelude in E minor (opening) | Chopin | Beginner classic |
 | 3 | Rusted Weathervane Blues | Original (slow minor blues) | Original |
-| 3 | Shalom Aleichem | Israel Goldfarb (1918) | Jewish song |
 | 4 | Dust and Diesel | Original (blues-rock, 12/8) | Original |
 | 4 | Gymnopédie No. 1 (opening) | Satie | Starter arrangement |
-| 4 | Hava Nagila | Hasidic niggun (printed by 1922) | Jewish song |
 | 4 | March of the Wooden Soldiers | Tchaikovsky | Converted |
 | 4 | Minuet in G (complete) | Petzold (BWV Anh. 114) | Converted |
 | 4 | Old French Song | Tchaikovsky | Converted |
 | 4 | Prelude in C (opening) | Bach | Starter arrangement |
+| 4 | Steel Horizon | Original (hard rock) | Original |
 | 5 | Arabesque | Burgmüller | Converted |
 | 5 | Für Elise (theme) | Beethoven | Starter arrangement |
 | 5 | Iron Hooves | Original (metal gallop) | Original |
@@ -72,9 +67,9 @@ Skipped: Mozart K. 545 (the Mutopia edition is Creative Commons Share-Alike). Th
 - **Prelude in E minor** keeps Chopin's melody through the first 12 measures and pickup, with the grace note omitted. Held chords keep the original harmony, and an added E-minor chord closes the excerpt. [Mutopia public-domain Peters edition](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=921)
 - **Mars, the Bringer of War** reduces the first 16 measures of Holst's orchestral score to piano. A low G keeps the original five-beat pattern while the right hand plays a line drawn from the woodwinds. [Goodwin & Tabb first edition, 1921](https://archive.org/details/planets00hols/page/n10/mode/2up)
 
-## Jewish songs
+## Removed
 
-Tunes are traditional or published before 1931; the piano parts were written for this app. Shalom Aleichem is public domain in the US; a life-plus-70 country may still protect it (Samuel E. Goldfarb died in 1978). Left out because they may be under copyright: Dayenu (tune of unknown, probably American, origin), Oseh Shalom (Nurit Hirsch, 1969), Erev Shel Shoshanim, Jerusalem of Gold.
+The eight Jewish songs (Hineh Ma Tov, Hevenu Shalom Aleichem, Eliyahu HaNavi, Ma'oz Tzur, Adon Olam, Hatikvah, Shalom Aleichem, Hava Nagila) were removed in December 2026. Their tunes had been written out without a printed source to check against, and the owner found they did not match the songs. They come back only from a checked printed edition.
 
 ## Original pieces
 

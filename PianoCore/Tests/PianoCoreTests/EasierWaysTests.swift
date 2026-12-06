@@ -95,7 +95,7 @@ final class EasierWaysTests: XCTestCase {
         let begin = Date()
         for song in songs { _ = EasierVersions.make(for: song) }
         let seconds = Date().timeIntervalSince(begin)
-        print("EASY all eight candidates worked out in \(Int(seconds * 1000)) ms (debug build)")
+        print("EASY all seven candidates worked out in \(Int(seconds * 1000)) ms (debug build)")
         XCTAssertLessThan(seconds, 5, "a generous bound for a debug build on a shared machine")
     }
 
@@ -220,7 +220,7 @@ final class EasierWaysTests: XCTestCase {
 
     // MARK: The melody check on the real songs
 
-    /// Which of the eight candidates pass. A song that fails is left out of the feature; the limits are not loosened.
+    /// Which of the seven candidates pass. A song that fails is left out of the feature; the limits are not loosened.
     func testMelodyCheckOnTheCandidates() {
         var passed: [String] = [], failed: [String: [String]] = [:]
         for id in EasierVersions.candidateIds {
@@ -228,7 +228,7 @@ final class EasierWaysTests: XCTestCase {
             let problems = EasierVersions.problems(for: song)
             if problems.isEmpty { passed.append(id) } else { failed[id] = problems }
         }
-        XCTAssertEqual(passed, ["fur-elise", "minuet-in-g-complete", "grieg-mountain-king", "greensleeves", "hava-nagila", "brahms-lullaby"])
+        XCTAssertEqual(passed, ["fur-elise", "minuet-in-g-complete", "grieg-mountain-king", "greensleeves", "brahms-lullaby"])
         // The Entertainer: in the trio the right hand holds chords on top while an inner voice moves, so too much
         // of the top-note line is inner-voice notes.
         XCTAssertEqual(failed["the-entertainer"]?.first?.contains("inner-voice"), true)
@@ -267,7 +267,7 @@ final class EasierWaysTests: XCTestCase {
         XCTAssertFalse(MelodyCheck.run(score, intent: MusicalIntent(melody: MusicalIntent.Melody.none)).passed)
         XCTAssertFalse(MelodyCheck.run(score, intent: MusicalIntent(melody: .left)).passed)
         XCTAssertTrue(MelodyCheck.run(score, intent: MusicalIntent(melody: .right)).passed)
-        // Only the eight chosen songs are considered.
+        // Only the seven chosen songs are considered.
         XCTAssertNil(EasierVersions.make(for: Self.song("ode-to-joy")))
     }
 

@@ -48,45 +48,11 @@ Checked both hands. The left hand is chords, so it has no fingers. The right han
 
 Right hand stays in one place for the whole tune: thumb on C, E with 3, F with 4, G with 5. No "Move your hand". Left hand is chords.
 
-### Hineh Ma Tov
-
-The song page says the tune stays under five fingers. It now does. Thumb on D for every D, G with 4, F with 3, E with 2. No move is announced. Left hand is chords.
-
 ### Amazing Grace
 
 Right hand uses one shape for the first two phrases: D with the thumb, G with 3, B with 5, A with 4, E with 2. The second phrase used to put a different finger on A. It now matches the first. The high D is finger 5, and that is a real move onto a long note. Left hand is open fifths, unfingered.
 
 Open: the step from A (finger 4) up to the high D (finger 5) is a fourth for two neighbouring fingers. An adult hand can do it. Another choice is to play that A with 5 as well and hop the pinky up to D.
-
-### Hevenu Shalom Aleichem
-
-The tune itself leaps (A up to D, F, A). The opening sits with the thumb on A and the top A on 5. Later leaps are announced as moves. Left hand is chords. Fourteen move points is a lot for level 1, because the melody jumps. Nothing looked impossible. Worth a person's ear on whether some of those leaps should share a finger instead of changing place.
-
-### Eliyahu HaNavi
-
-Mostly one position, thumb on D. The first time through, F is finger 2 and A is finger 4 (a small hand). The second time, F is 3 and A is 5 (a normal five-finger span). Both are comfortable. Open: use one of those two shapes both times, so the repeated tune feels the same. Left hand is chords.
-
-### Ma'oz Tzur
-
-The draft had put finger 4 on the low C and the thumb on the G above it, which turns the hand over. It is now a five-finger position: thumb on C, G with 5, the high C with 5 (the pinky hops), then F E D C as 4 3 2 1. The answering phrase puts the thumb on D for the upper notes (E F E D C as 3 4 3 2 1). The second strain sits with the thumb on G. Left hand is chords.
-
-Open: some editions hop to the high C with the thumb instead of the pinky. The pinky hop keeps the lower notes in the same place, which is easier to remember. Either is fine.
-
-### Adon Olam
-
-Right hand only (left hand is chords). The opening keeps a finger on the repeated G and uses the next finger for the G♯ beside it, which is the right idea for that chromatic step. The second strain sits higher and the hand moves. Thirteen move points is more than this level needs if a person re-fingers the second strain as two stable places instead of a chain of small shifts. Not changed, because the "right" two places depend on which octave the player finds comfortable. The low opening and the high strain are both in the arrangement on purpose.
-
-### Hatikvah
-
-Right hand is mostly stepwise and only asks for two moves. The left hand is single bass notes, fingered, and it does change place when the bass jumps (A down to D, and so on). Those jumps are the notes. Open: a few of the left-hand jumps put the thumb on a lower note after the pinky has been on a higher one. That is a real change of place, not a stretch you hold. A person should confirm the bass feels like a shift and not a twist.
-
-### Hava Nagila
-
-Right hand opens with the thumb on E and walks up to E with 5, which is one position for the scale-like bars. Three moves in the whole tune. Left hand is mostly one note at a time and stays close (thumb or second finger on A, pinky on the low D). Comfortable for level 4.
-
-### Shalom Aleichem
-
-The tune uses D♯ and F♯, so the thumb does land on a black key in a couple of bars. That costs more in the drafter, and it still happened. An adult can play it. Open: whether to retake those spots so the thumb stays on a white key (D or F) and a longer finger takes the black key. Not changed, because either fingering is a fair choice in this key and the surrounding notes decide it.
 
 ### Canon in D (theme)
 

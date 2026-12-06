@@ -525,7 +525,105 @@ _WEATHER_RH = _bars([
 ])
 
 
+# ---------------------------------------------------------------------------------
+# 13. First Spark. The easy one: rock in C major for a first week at the piano.
+# The right hand stays on C D E F G with the thumb on C; the left hand holds a power-chord
+# fifth or one note for a whole bar, so only one hand moves at a time.
+# ---------------------------------------------------------------------------------
+_SPARK_RH = _bars([
+    "C4:q C4 G4:h", "E4:q E4 D4:h", "C4:q C4 G4:h", "F4:q E4 D4:h",
+    "E4:q F4 G4 G4", "F4:q E4 D4 C4", "D4:q D4 E4 D4", "C4:w",
+    "G4:q G4 E4:h", "F4:q F4 D4:h", "E4:q G4 F4 E4", "D4:h G4:h",
+    "C4:q C4 G4:h", "E4:q E4 D4:h", "F4:q E4 D4 D4", "C4:w",
+])
+_SPARK_LH = _bars([
+    "[C3 G3]:w", "G3:w", "[C3 G3]:w", "G3:w",
+    "[C3 G3]:w", "F3:w", "G3:w", "[C3 G3]:w",
+    "[C3 G3]:w", "G3:w", "F3:w", "G3:w",
+    "[C3 G3]:w", "G3:w", "G3:w", "[C3 G3]:w",
+])
+
+# ---------------------------------------------------------------------------------
+# 14. Night Drive. Steady rock eighths in A minor: the left hand rocks between a root and
+# its fifth, the right hand plays only notes of each bar's chord. A minor, F, C, G.
+# ---------------------------------------------------------------------------------
+def _root_fifth(root, fifth):
+    return f"{root}:e {fifth} {root} {fifth} {root} {fifth} {root} {fifth}"
+
+
+_DRIVE_LH = _bars([
+    _root_fifth("A2", "E3"), _root_fifth("F2", "C3"), _root_fifth("C3", "G3"), _root_fifth("G2", "D3"),
+    _root_fifth("A2", "E3"), _root_fifth("F2", "C3"), _root_fifth("C3", "G3"), _root_fifth("G2", "D3"),
+    _root_fifth("A2", "E3"), _root_fifth("F2", "C3"), _root_fifth("C3", "G3"), _root_fifth("G2", "D3"),
+    _root_fifth("A2", "E3"), _root_fifth("F2", "C3"), _root_fifth("G2", "D3"), "[A2 E3]:w",
+])
+_DRIVE_RH = _bars([
+    "A4:q C5 E5 C5", "A4:h C5:q A4", "G4:q E4 G4 C5", "B4:h D5:q B4",
+    "C5:q E5 C5 A4", "C5:h A4:q F4", "E4:q G4 C5 E5", "D5:h B4:h",
+    "E5:q. C5:e A4:q C5", "F5:q. C5:e A4:q C5", "E5:q. C5:e G4:q C5", "D5:q. B4:e G4:q B4",
+    "A4:q C5 E5 C5", "A4:q C5 F5 C5", "B4:q D5 G5 D5", "C5:h A4:h",
+])
+_DRIVE_H = [Am, Fmaj, Cmaj, Gmaj, Am, Fmaj, Cmaj, Gmaj, Am, Fmaj, Cmaj, Gmaj, Am, Fmaj, Gmaj, Am]
+
+# ---------------------------------------------------------------------------------
+# 15. Steel Horizon. A harder rock piece in E minor. The left hand plays a riff that climbs
+# root, fifth, octave and back, touching the chord's seventh; the right hand has dotted
+# rhythms, broken chords and sixteenth pickups.
+# ---------------------------------------------------------------------------------
+def _climb(root, fifth, octave, seventh):
+    return f"{root}:e {fifth} {octave} {fifth} {seventh} {fifth} {octave} {fifth}"
+
+
+_ST_E, _ST_C, _ST_D, _ST_A = (_climb("E2", "B2", "E3", "D3"), _climb("C3", "G3", "C4", "B3"),
+                              _climb("D3", "A3", "D4", "C4"), _climb("A2", "E3", "A3", "G3"))
+_STEEL_LH = _bars([
+    _ST_E, _ST_C, _ST_D, _ST_E,
+    _ST_E, _ST_C, _ST_D, _ST_E,
+    _ST_A, _ST_C, _ST_D, _ST_E,
+    _ST_E, _ST_C, _ST_D, "[E2 B2 E3]:w",
+])
+_STEEL_RH = _bars([
+    "B4:q. G4:e E4:q G4:e B4", "C5:q. B4:e G4:q E4", "A4:q. F#4:e D4:q F#4:e A4", "G4:h E4:h",
+    "E5:q D5:e B4 G4:q B4", "C5:e E5 D5 C5 G4:h", "D5:q. A4:e F#4:q A4", "B4:w",
+    "A4:e C5 E5 C5 A4:h", "G4:e C5 E5 C5 G4:h", "F#4:e A4 D5 A4 F#4:h", "E4:e G4 B4 E5 B4:h",
+    "E5:s D5 B4 D5 E5:q G5 E5", "G5:s E5 C5 E5 G5:q E5 C5", "F#5:s D5 A4 D5 F#5:q D5 A4", "[G4 B4 E5]:w",
+])
+
+
 PIECES = [
+    dict(id="first-spark", level=1, title="First Spark", key=0, time="4/4", tempo=80,
+         genre="rock",
+         about=_about("rock",
+                      "The easy one: the right hand stays on five keys from C to G, and the left hand holds a power chord "
+                      "or one note for each whole bar. Play it firmly, with a steady beat."),
+         skills=["p.keyboard", "p.reading", "m.rhythm"],
+         intent={"melody": "right", "touch": "mixed", "dynamics": "even"},
+         changes=["Right hand stays in one five-finger place, thumb on C, in quarters and halves.",
+                  "Left hand holds a power-chord fifth (C and G) or a single F or G for a whole bar.",
+                  "Harmony is C, F and G."],
+         rh=_SPARK_RH, lh=_SPARK_LH),
+    dict(id="night-drive", level=2, title="Night Drive", key=0, minor=True, time="4/4", tempo=96,
+         genre="driving rock",
+         about=_about("driving rock",
+                      "The left hand rocks between a low note and the note a fifth above it in steady eighths. "
+                      "The right hand plays only notes of each bar's chord: A minor, F, C, G, over and over."),
+         skills=["m.minorKeys", "m.triads", "m.rhythm"],
+         intent={"melody": "right", "touch": "mixed", "dynamics": "even"},
+         changes=["Sixteen bars in A minor; the chords go A minor, F, C, G four times.",
+                  "Left hand alternates the root and its fifth in eighths.",
+                  "Right hand uses only the notes of each bar's chord, with dotted rhythms in the third line."],
+         rh=_DRIVE_RH, lh=_DRIVE_LH, harmony=_DRIVE_H),
+    dict(id="steel-horizon", level=4, title="Steel Horizon", key=1, minor=True, time="4/4", tempo=104,
+         genre="hard rock",
+         about=_about("hard rock",
+                      "The left hand plays a climbing riff in eighths, root to octave and back. The right hand answers with "
+                      "dotted rhythms, broken chords and quick sixteenth notes. Learn the riff alone first."),
+         skills=["m.minorKeys", "m.rhythm", "p.handIndependence", "p.brokenChords"],
+         intent={"melody": "right", "touch": "mixed", "dynamics": "shaped"},
+         changes=["Sixteen bars in E minor; chords E minor, C, D and A minor.",
+                  "Left hand riff in eighths: root, fifth, octave, fifth, then the chord's seventh, inside one octave.",
+                  "Right hand has dotted rhythms, broken chords in eighths and sixteenth pickups in the last line."],
+         rh=_STEEL_RH, lh=_STEEL_LH),
          dict(id="gravel-road", level=2, title="Gravel Road", key=2, time="4/4", tempo=84,
          genre="driving rock",
          about=_about("driving rock",

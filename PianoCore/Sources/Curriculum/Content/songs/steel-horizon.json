@@ -1,0 +1,52 @@
+{
+  "id": "steel-horizon",
+  "level": 4,
+  "about": "An original piece in the style of hard rock. The left hand plays a climbing riff in eighths, root to octave and back. The right hand answers with dotted rhythms, broken chords and quick sixteenth notes. Learn the riff alone first. It does not copy an existing song.",
+  "skillIds": [
+    "m.minorKeys",
+    "m.rhythm",
+    "p.handIndependence",
+    "p.brokenChords"
+  ],
+  "reviewState": "draft",
+  "rights": "Original composition written for this app. In the style of a genre only: no existing song, riff or title is copied.",
+  "intent": {
+    "melody": "right",
+    "touch": "mixed",
+    "dynamics": "shaped"
+  },
+  "provenance": {
+    "melodySource": "Original composition written for this app, in the style of hard rock. It does not quote or paraphrase any existing song, riff or title.",
+    "referenceEdition": null,
+    "measureMap": null,
+    "arrangementChanges": [
+      "Sixteen bars in E minor; chords E minor, C, D and A minor.",
+      "Left hand riff in eighths: root, fifth, octave, fifth, then the chord's seventh, inside one octave.",
+      "Right hand has dotted rhythms, broken chords in eighths and sixteenth pickups in the last line.",
+      "Suggested finger numbers are an unchecked draft. Chords have none."
+    ],
+    "checks": {
+      "pitches": "pending",
+      "rhythm": "pending",
+      "bass": "pending",
+      "accidentals": "pending",
+      "repeats": "pending",
+      "ties": "pending",
+      "phrases": "pending",
+      "physicalSpans": "pending"
+    },
+    "signedOffBy": null,
+    "signedOffOn": null
+  },
+  "source": {
+    "title": "Steel Horizon",
+    "composer": "Original",
+    "keyFifths": 1,
+    "minor": true,
+    "time": "4/4",
+    "tempo": 104,
+    "pickup": false,
+    "rh": "B4:q./5 G4:e/3 E4:q/1 G4:e/2 B4/4 | C5:q./5 B4:e/4 G4:q/2 E4/1 | A4:q./4 F#4:e/3 D4:q/1 F#4:e/3 A4/4 | G4:h/3 E4:h/1 | E5:q/5 D5:e/4 B4/3 G4:q/1 B4/2 | C5:e/3 E5/5 D5/4 C5/3 G4:h/1 | D5:q./5 A4:e/2 F#4:q/1 A4/2 | B4:w/3 | A4:e/2 C5/3 E5/5 C5/3 A4:h/2 | G4:e/1 C5/3 E5/5 C5/3 G4:h/1 | F#4:e/2 A4/3 D5/5 A4/3 F#4:h/2 | E4:e/1 G4/2 B4/3 E5/5 B4:h/3 | E5:s/5 D5/3 B4/1 D5/2 E5:q/3 G5/5 E5/3 | G5:s/5 E5/3 C5/1 E5/3 G5:q/5 E5/3 C5/1 | F#5:s/5 D5/3 A4/1 D5/3 F#5:q/5 D5/3 A4/1 | [G4 B4 E5]:w",
+    "lh": "E2:e/1 B2/5 E3/2 B2/5 D3/3 B2/5 E3/2 B2/5 | C3:e/4 G3/1 C4/3 G3/5 B3/2 G3/4 C4/1 G3/3 | D3:e/5 A3/1 D4/3 A3/5 C4/3 A3/5 D4/2 A3/5 | E2:e/1 B2/4 E3/1 B2/4 D3/2 B2/4 E3/1 B2/4 | E2:e/1 B2/5 E3/2 B2/5 D3/3 B2/5 E3/2 B2/5 | C3:e/4 G3/1 C4/3 G3/5 B3/2 G3/4 C4/1 G3/3 | D3:e/5 A3/1 D4/3 A3/5 C4/3 A3/5 D4/2 A3/5 | E2:e/1 B2/4 E3/1 B2/4 D3/2 B2/4 E3/1 B2/4 | A2:e/5 E3/1 A3/3 E3/5 G3/2 E3/4 A3/1 E3/3 | C3:e/5 G3/1 C4/3 G3/5 B3/2 G3/4 C4/1 G3/3 | D3:e/5 A3/1 D4/3 A3/5 C4/3 A3/5 D4/2 A3/5 | E2:e/1 B2/4 E3/1 B2/4 D3/2 B2/4 E3/1 B2/4 | E2:e/1 B2/5 E3/2 B2/5 D3/3 B2/5 E3/2 B2/5 | C3:e/4 G3/1 C4/3 G3/5 B3/2 G3/4 C4/1 G3/3 | D3:e/5 A3/1 D4/3 A3/5 C4/3 A3/5 D4/2 A3/5 | [E2 B2 E3]:w"
+  }
+}

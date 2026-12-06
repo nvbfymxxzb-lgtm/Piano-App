@@ -449,7 +449,7 @@ final class T13CheckedPiecesTests: XCTestCase {
                 let source = song.id == "holst-mars" ? "Goodwin & Tabb (1921)" : "Mutopia"
                 XCTAssertTrue(p.referenceEdition?.contains(source) == true, song.id)
             } else {
-                // Another piece written for this app (Jewish songs, rock pieces), not a published edition.
+                // Another piece written for this app (rock pieces), not a published edition.
                 XCTAssertNil(p.referenceEdition, song.id); XCTAssertNil(p.measureMap, song.id)
             }
         }

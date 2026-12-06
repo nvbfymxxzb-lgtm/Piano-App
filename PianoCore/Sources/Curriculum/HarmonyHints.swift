@@ -1,0 +1,179 @@
+import MusicModel
+import TheoryKit
+
+/// What the practice screen's hint box says at one measure: the chord being played, what it does in the key, the
+/// chords of the line it belongs to, and one tip for remembering them. Worked out once per song from the chord
+/// names the app prints above the music; a song without those gets its key instead. Automated: no teacher wrote these.
+public struct HarmonyHint: Equatable, Sendable {
+    /// "C major", or "C major, then G major" when the chord changes inside the measure. For a song without chord
+    /// names, the key: "Key of G major".
+    public var title: String
+    /// The chord's number in the key ("I", "V7", "vi"), when it is one of the key's own chords.
+    public var roman: String?
+    /// What the chord does: "Home chord of C major." or "Pulls back home to C."
+    public var role: String
+    /// The chords of the four-measure line, repeats run together: "C → G → C → F".
+    public var pattern: String?
+    /// One memory tip: a line that repeats an earlier one, or which notes stay for the next chord.
+    public var tip: String?
+
+    public init(title: String, roman: String? = nil, role: String, pattern: String? = nil, tip: String? = nil) {
+        self.title = title; self.roman = roman; self.role = role; self.pattern = pattern; self.tip = tip
+    }
+}
+
+public enum HarmonyHints {
+    /// Measures per line of the pattern.
+    public static let lineLength = 4
+
+    /// One hint per measure index (pickup included).
+    public static func make(score: Score, chordNames: [(position: ScorePosition, chord: ChordSpec)]) -> [Int: HarmonyHint] {
+        var out: [Int: HarmonyHint] = [:]
+        guard !score.measures.isEmpty else { return out }
+        if chordNames.isEmpty {
+            for m in score.measures { out[m.index] = keyHint(fifths: m.keyFifths, minor: m.minor) }
+            return out
+        }
+        // The chords that start in each measure, and the one still sounding from before.
+        var starting: [Int: [ChordSpec]] = [:]
+        for c in chordNames { starting[c.position.measureIndex, default: []].append(c.chord) }
+        var carried: [Int: ChordSpec] = [:]
+        var last: ChordSpec?
+        for m in score.measures {
+            if let first = starting[m.index]?.first, last == nil { carried[m.index] = first } else if let last { carried[m.index] = last }
+            if let here = starting[m.index]?.last { last = here }
+        }
+        func chords(in m: Int) -> [ChordSpec] { starting[m] ?? carried[m].map { [$0] } ?? [] }
+
+        // Lines of four measures, counted from the first full measure.
+        let firstFull = score.measures.first { !$0.isPickup }?.index ?? 0
+        func line(of m: Int) -> Int { max(0, m - firstFull) / lineLength }
+        var lines: [Int: [String]] = [:]
+        for m in score.measures {
+            for c in chords(in: m.index) {
+                let s = shortName(c)
+                if lines[line(of: m.index)]?.last != s { lines[line(of: m.index), default: []].append(s) }
+            }
+        }
+        // The first earlier line with the same chords, for "same as bars …".
+        var sameAs: [Int: Int] = [:]
+        for l in lines.keys.sorted() {
+            guard let seq = lines[l], seq.count > 1 else { continue }
+            if let earlier = lines.keys.sorted().first(where: { $0 < l && lines[$0] == seq }) { sameAs[l] = earlier }
+        }
+        func measureNumbers(ofLine l: Int) -> String {
+            let inLine = score.measures.filter { !$0.isPickup && line(of: $0.index) == l }
+            guard let a = inLine.first?.number, let b = inLine.last?.number else { return "" }
+            return a == b ? "bar \(a)" : "bars \(a)–\(b)"
+        }
+
+        for m in score.measures {
+            let here = chords(in: m.index)
+            guard let first = here.first else { out[m.index] = keyHint(fifths: m.keyFifths, minor: m.minor); continue }
+            let key = Key(fifths: m.keyFifths, minor: m.minor)
+            var titles: [String] = []
+            for c in here where titles.last != c.title { titles.append(c.title) }
+            let numerals = here.compactMap { key.roman(of: $0) }
+            var romans: [String] = []
+            for r in numerals where romans.last != r { romans.append(r) }
+            let l = line(of: m.index)
+            let pattern = (lines[l]?.count ?? 0) > 1 ? lines[l]!.joined(separator: " → ") : nil
+            var tip: String?
+            if let earlier = sameAs[l] {
+                tip = "Same chords as \(measureNumbers(ofLine: earlier)): play this line the same way."
+            } else if let next = nextChord(after: m.index, current: here.last!, score: score, chords: chords) {
+                tip = commonToneTip(from: here.last!, to: next)
+            }
+            out[m.index] = HarmonyHint(title: titles.joined(separator: ", then "),
+                                       roman: romans.isEmpty ? nil : romans.joined(separator: " – "),
+                                       role: key.role(of: first), pattern: pattern, tip: tip)
+        }
+        return out
+    }
+
+    // MARK: Pieces
+
+    static func shortName(_ c: ChordSpec) -> String { c.rootName.description + c.quality.symbolSuffix }
+
+    static func nextChord(after m: Int, current: ChordSpec, score: Score, chords: (Int) -> [ChordSpec]) -> ChordSpec? {
+        for later in score.measures where later.index > m {
+            for c in chords(later.index) where c.pitchClasses != current.pitchClasses { return c }
+        }
+        return nil
+    }
+
+    /// Which notes the hand can keep for the next chord: the easiest way to remember a change.
+    static func commonToneTip(from a: ChordSpec, to b: ChordSpec) -> String {
+        let kept = a.tones.filter { b.pitchClasses.contains($0.pitchClass) }.map { $0.description }
+        let names = kept.count == 2 ? "\(kept[0]) and \(kept[1])" : kept.joined(separator: ", ")
+        switch kept.count {
+        case 0: return "Next: \(b.title). No notes are shared, so the whole hand moves."
+        case 1: return "Next: \(b.title). Keep \(names); the other notes move."
+        default: return "Next: \(b.title). Keep \(names); only the other note moves."
+        }
+    }
+
+    static func keyHint(fifths: Int, minor: Bool) -> HarmonyHint {
+        let key = Key(fifths: fifths, minor: minor)
+        return HarmonyHint(title: "Key of \(key.name)", role: key.signatureText,
+                           tip: "Listen for where the tune comes home to \(key.tonic.description).")
+    }
+
+    /// A key from its signature.
+    struct Key {
+        let tonic: NoteName
+        let minor: Bool
+        let fifths: Int
+
+        init(fifths: Int, minor: Bool) {
+            let majors = ["Cb", "Gb", "Db", "Ab", "Eb", "Bb", "F", "C", "G", "D", "A", "E", "B", "F#", "C#"]
+            let minors = ["Ab", "Eb", "Bb", "F", "C", "G", "D", "A", "E", "B", "F#", "C#", "G#", "D#", "A#"]
+            let i = min(max(fifths + 7, 0), 14)
+            self.tonic = NoteName(minor ? minors[i] : majors[i]) ?? NoteName(.c)
+            self.minor = minor
+            self.fifths = fifths
+        }
+
+        var name: String { "\(tonic) \(minor ? "minor" : "major")" }
+
+        var signatureText: String {
+            let sharps = ["F", "C", "G", "D", "A", "E", "B"], flats = ["B", "E", "A", "D", "G", "C", "F"]
+            if fifths == 0 { return "No sharps or flats: white keys, unless a note shows a sign." }
+            let list = fifths > 0 ? sharps.prefix(fifths).map { $0 + "♯" } : flats.prefix(-fifths).map { $0 + "♭" }
+            if list.count == 1 { return "Every \(list[0].dropLast()) is played as \(list[0])." }
+            return "Black keys from the key signature: \(list.joined(separator: ", "))."
+        }
+
+        /// Semitones from the key's home note to the chord's root.
+        func degree(of c: ChordSpec) -> Int { (c.rootName.pitchClass - tonic.pitchClass + 12) % 12 }
+
+        func roman(of c: ChordSpec) -> String? {
+            let table: [Int: String] = minor
+                ? [0: "I", 2: "II", 3: "III", 5: "IV", 7: "V", 8: "VI", 10: "VII", 11: "VII"]
+                : [0: "I", 2: "II", 4: "III", 5: "IV", 7: "V", 9: "VI", 11: "VII", 10: "♭VII"]
+            guard var r = table[degree(of: c)] else { return nil }
+            switch c.quality {
+            case .minor, .minor7: r = r.lowercased()
+            case .diminished, .diminished7: r = r.lowercased() + "°"
+            case .halfDiminished7: r = r.lowercased() + "ø"
+            case .augmented: r += "+"
+            case .major, .dominant7, .major7: break
+            }
+            if c.quality.isSeventh { r += "7" }
+            return r
+        }
+
+        func role(of c: ChordSpec) -> String {
+            let home = HarmonyHints.shortName(ChordSpec(root: tonic.ascii, quality: minor ? .minor : .major))
+            switch degree(of: c) {
+            case 0: return "Home chord of \(name)."
+            case 7: return "Pulls back home to \(home)."
+            case 5: return "Four steps up from home; it often leads back to \(home)."
+            case 9 where !minor, 3 where minor: return "Partner of the home chord \(home): they share two notes."
+            default:
+                if let r = roman(of: c) { return "Chord \(r) in \(name)." }
+                return "Borrowed from outside \(name)."
+            }
+        }
+    }
+}

@@ -57,6 +57,12 @@ struct PracticeView: View {
                     .accessibilityLabel("Sheet music for \(model.song.title), \(passageText)")
                     .accessibilityHint("The keys with a dot on the keyboard are the ones to play.")
                 NotationErrorOverlay(controller: model.notation)
+                if app.progress.settings.showChordHints, let hint = model.harmonyHint {
+                    ChordHintBox(hint: hint)
+                        .equatable()
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                        .padding(10)
+                }
                 if let count = model.countInText {
                     Text(count)
                         .font(.system(size: 120, weight: .bold, design: .rounded))
@@ -1168,5 +1174,41 @@ struct RememberSize: ViewModifier {
                 }
             }
         }
+    }
+}
+
+/// The hint box in the music's lower corner: the chord being played, what it does in the key, the chords of this
+/// line, and one tip for remembering them. Automated from the notes, not written by a teacher. It does not take taps,
+/// so the measures under it can still be tapped; Settings turns it off.
+struct ChordHintBox: View, Equatable {
+    let hint: HarmonyHint
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Image(systemName: "lightbulb").foregroundStyle(.tint).accessibilityHidden(true)
+                Text(hint.title).font(.headline)
+                if let roman = hint.roman {
+                    Text(roman).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+                }
+            }
+            Text(hint.role).font(.subheadline)
+            if let pattern = hint.pattern {
+                Text("This line: \(pattern)").font(.subheadline.weight(.medium))
+            }
+            if let tip = hint.tip {
+                Text(tip).font(.footnote).foregroundStyle(.secondary)
+            }
+        }
+        .lineLimit(2)
+        .minimumScaleFactor(0.8)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: 320, alignment: .leading)
+        .padding(10)
+        .background(Color(.systemBackground).opacity(0.93), in: RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.secondary.opacity(0.3)))
+        .allowsHitTesting(false)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Hint. \(hint.title). \(hint.role) \(hint.pattern.map { "This line: \($0)." } ?? "") \(hint.tip ?? "")")
     }
 }

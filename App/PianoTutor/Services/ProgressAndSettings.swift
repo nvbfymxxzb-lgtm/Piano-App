@@ -206,6 +206,7 @@ struct SettingsView: View {
                 Text(app.progress.settings.handGuide.explanation).font(.footnote).foregroundStyle(.secondary)
                 Toggle("Always show note names on the keyboard", isOn: $app.progress.settings.showNoteNames)
                 Toggle("Show chord names above the music", isOn: $app.progress.settings.showChordNames)
+                Toggle("Show the chord hint box while practising", isOn: $app.progress.settings.showChordHints)
                 Toggle("Play demonstrations on the piano", isOn: $app.progress.settings.demoThroughPiano)
                 Toggle("Easier ways in", isOn: $app.progress.settings.easierWaysIn)
                 Text("Some song pages offer the melody alone, then the melody with one bass note per bar, before the full piece. Off hides them.")

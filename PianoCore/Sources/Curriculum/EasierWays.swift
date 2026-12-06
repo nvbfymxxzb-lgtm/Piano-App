@@ -42,7 +42,7 @@ public struct EasierStep: Hashable, Identifiable, Sendable {
 public struct EasierVersions: Sendable {
     /// The pieces considered for easier versions. Each must also pass `MelodyCheck` and stay gradable.
     public static let candidateIds = ["fur-elise", "the-entertainer", "minuet-in-g-complete", "grieg-mountain-king",
-                                      "greensleeves", "hava-nagila", "brahms-lullaby", "gymnopedie-1"]
+                                      "greensleeves", "brahms-lullaby", "gymnopedie-1"]
     /// An easier step must leave at most this share of its notes in measures the app does not grade (the evaluator
     /// calls a run with more than 10% ungraded notes inconclusive), or every run would be "Could not grade".
     public static let ungradedLimit = 0.10

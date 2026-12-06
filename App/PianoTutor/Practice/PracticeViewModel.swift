@@ -33,6 +33,11 @@ final class PracticeViewModel: ObservableObject {
     @Published var tempoPercent: Int
     @Published private(set) var phase: Phase = .idle
     @Published private(set) var keyMarks: [Int: KeyMark] = [:]
+    /// The hint box: the chord at the current measure, what it does in the key, and a memory tip.
+    @Published private(set) var harmonyHint: HarmonyHint?
+    /// Worked out once, on first use: a lookup per measure after that.
+    private lazy var harmonyHints: [Int: HarmonyHint] = HarmonyHints.make(score: song.score, chordNames: song.chordNames)
+    private var hintMeasure: Int?
     /// The hand of each dotted key (right wins a key both hands play).
     @Published private(set) var keyHands: [Int: Hand] = [:]
     @Published private(set) var keyLabels: [Int: String] = [:]
@@ -195,6 +200,7 @@ final class PracticeViewModel: ObservableObject {
         refreshDoneSteps()
         refreshHandPosition(atUs: nil)
         refreshKeyboard()
+        showHarmonyHint(measure: firstMeasure)
         if let script = LaunchScreen.autoPlay { DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in self?.runAutoPlay(script) } }
         else if LaunchScreen.holdPlaying {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { [weak self] in self?.start() }
@@ -394,6 +400,15 @@ final class PracticeViewModel: ObservableObject {
         timeline = nil
         refreshHandPosition(atUs: nil)
         refreshKeyboard()
+        showHarmonyHint(measure: firstMeasure)
+    }
+
+    /// Changes only when the measure does: a dictionary lookup, nothing per key press.
+    private func showHarmonyHint(measure: Int) {
+        guard hintMeasure != measure else { return }
+        hintMeasure = measure
+        let hint = harmonyHints[measure]
+        if harmonyHint != hint { harmonyHint = hint }
     }
 
     private func measureTapped(_ measure: Int) {
@@ -688,6 +703,7 @@ final class PracticeViewModel: ObservableObject {
         if let group = wait.currentGroup {
             notation.setCurrent(group.attacks.map { $0.matchKey })
             showHandHint(for: group.attacks)
+            if let m = group.attacks.first?.measureIndex { showHarmonyHint(measure: m) }
             expectedNow = wait.keysToPlay
             expectedHands = Self.hands(of: group.attacks)
             progressFraction = wait.groups.isEmpty ? 0 : Double(wait.index) / Double(wait.groups.count)
@@ -741,6 +757,7 @@ final class PracticeViewModel: ObservableObject {
             items.append(.init(timeUs: group.key) { [weak self] in
                 self?.notation.setCurrent(keys)
                 self?.showHandHint(for: group.value)
+                if let m = group.value.first?.measureIndex { self?.showHarmonyHint(measure: m) }
                 self?.expectedNow = pitches
                 self?.expectedHands = hands
                 self?.progressFraction = fraction

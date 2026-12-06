@@ -12,7 +12,7 @@ final class HandGuideCacheTests: XCTestCase {
     }
 
     func testPreparedAnswersMatchTheOldGuide() throws {
-        let ids = ["ode-to-joy", "minuet-in-g", "amazing-grace", "hatikvah", "dust-and-diesel", "clair-de-lune", "the-entertainer"]
+        let ids = ["ode-to-joy", "minuet-in-g", "amazing-grace", "greensleeves", "dust-and-diesel", "clair-de-lune", "the-entertainer"]
         for id in ids {
             let score = try song(id).score
             let timeline = score.timeline(passage: score.wholePassage)

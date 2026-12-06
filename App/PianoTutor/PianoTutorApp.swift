@@ -166,22 +166,24 @@ struct RootView: View {
     }
 
     @ViewBuilder private func narrowChrome<V: View>(@ViewBuilder _ view: () -> V) -> some View {
+        // Built once here: the geometry reader's closure escapes, and the builder closure may not.
+        let content = view()
         if LaunchScreen.landscapePreview {
             GeometryReader { proxy in
                 let long = max(proxy.size.width, proxy.size.height), short = min(proxy.size.width, proxy.size.height)
-                view()
+                content
                     .frame(width: long, height: short)
                     .scaleEffect(short / long)
                     .frame(width: proxy.size.width, height: proxy.size.height)
             }
             .background(Color(white: 0.92))
         } else if LaunchScreen.narrow {
-            view()
+            content
                 .frame(width: 400)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Color(white: 0.92))
         } else {
-            view()
+            content
         }
     }
 

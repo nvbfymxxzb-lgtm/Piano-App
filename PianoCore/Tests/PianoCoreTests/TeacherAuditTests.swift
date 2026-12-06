@@ -45,13 +45,6 @@ final class TeacherAuditTests: XCTestCase {
         XCTAssertEqual(low, HandSpan(hand: .right, lowMidi: 60, highMidi: 67), "thumb on C, five keys up to G")
     }
 
-    func testHinehMaTovDoesNotAskTheHandToMove() throws {
-        let rh = try fingered("hineh-ma-tov", .right)
-        XCTAssertEqual(HandGuide.shiftIds(rh), [], "the tune stays in one five-key place, thumb on D")
-        XCTAssertTrue(rh.allSatisfy { $0.midi != 62 || $0.finger == 1 }, "every D is the thumb")
-        XCTAssertEqual(HandGuide.span(midi: rh[0].midi, finger: 1, hand: .right)?.lowMidi, 62)
-    }
-
     func testFurEliseUsesTheUsualThemeFingering() throws {
         let rh = try fingered("fur-elise", .right)
         XCTAssertEqual(Array(rh.prefix(8).map { $0.finger! }), [2, 1, 2, 1, 2, 1, 2, 1])
@@ -61,11 +54,6 @@ final class TeacherAuditTests: XCTestCase {
         let lh = try fingered("fur-elise", .left)
         XCTAssertEqual(Array(lh.prefix(3).map { $0.finger! }), [5, 3, 1], "the bass note is finger 5, not the thumb")
         XCTAssertEqual(Array(lh[3...5].map { $0.finger! }), [5, 3, 2], "G sharp takes finger 2, not the thumb")
-    }
-
-    func testMaozTzurOpensInAFiveFingerPosition() throws {
-        let rh = try fingered("maoz-tzur", .right)
-        XCTAssertEqual(Array(rh.prefix(7).map { $0.finger! }), [1, 5, 5, 4, 3, 2, 1])
     }
 
     func testPistonRowKeepsOneFingerOnTheRepeatedBass() throws {
