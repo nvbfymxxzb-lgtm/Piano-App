@@ -154,6 +154,7 @@ jobs:
           shoot 43-hands-landscape practice:minuet-in-g -uiLandscapePreview -uiHandGuide full
           shoot 44-follow-landscape "practice:the-entertainer@p2.both.wait" -uiLandscapePreview -uiHandGuide full -uiHoldPlaying
           shoot 45-hands-clair-landscape "practice:clair-de-lune@p1.both.wait" -uiLandscapePreview -uiHandGuide full -uiHoldPlaying
+          shoot 46-hands-gymno-landscape "practice:gymnopedie-1@p1.both.wait" -uiLandscapePreview -uiHandGuide full -uiHoldPlaying
           shoot 39-settings-hand-full settings -uiHandGuide full
           # One-third width, while a run is waiting: the layout Split View uses. The simulator cannot open Split View itself.
           shoot 40-split-playing practice:ode-to-joy -uiLandscape -uiNarrow -uiHoldPlaying

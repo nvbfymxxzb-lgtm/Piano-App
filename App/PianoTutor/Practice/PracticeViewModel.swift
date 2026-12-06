@@ -33,6 +33,8 @@ final class PracticeViewModel: ObservableObject {
     @Published var tempoPercent: Int
     @Published private(set) var phase: Phase = .idle
     @Published private(set) var keyMarks: [Int: KeyMark] = [:]
+    /// The hand of each dotted key (right wins a key both hands play).
+    @Published private(set) var keyHands: [Int: Hand] = [:]
     @Published private(set) var keyLabels: [Int: String] = [:]
     @Published private(set) var feedback = ""
     @Published private(set) var countInText: String?
@@ -84,6 +86,8 @@ final class PracticeViewModel: ObservableObject {
     private var wrongHeld: Set<Int> = []
     private var correctHeld: Set<Int> = []
     private var expectedNow: Set<Int> = []
+    /// Which hand plays each key of the current step, for the dot colours.
+    private var expectedHands: [Int: Hand] = [:]
     private var litAttacks: Set<String> = []
     private var soundingDemo: Set<Int> = []
     /// Where an in-time count-in is heading. Nil means the count-in is the one at the start of the run.
@@ -685,6 +689,7 @@ final class PracticeViewModel: ObservableObject {
             notation.setCurrent(group.attacks.map { $0.matchKey })
             showHandHint(for: group.attacks)
             expectedNow = wait.keysToPlay
+            expectedHands = Self.hands(of: group.attacks)
             progressFraction = wait.groups.isEmpty ? 0 : Double(wait.index) / Double(wait.groups.count)
         } else {
             expectedNow = []
@@ -731,11 +736,13 @@ final class PracticeViewModel: ObservableObject {
         for group in Dictionary(grouping: mine, by: { $0.timeUs }).sorted(by: { $0.key < $1.key }) where group.key >= fromUs {
             let keys = group.value.map { $0.matchKey }
             let pitches = Set(group.value.map { $0.midi })
+            let hands = Self.hands(of: group.value)
             let fraction = t.totalUs > 0 ? Double(group.key) / Double(t.totalUs) : 0
             items.append(.init(timeUs: group.key) { [weak self] in
                 self?.notation.setCurrent(keys)
                 self?.showHandHint(for: group.value)
                 self?.expectedNow = pitches
+                self?.expectedHands = hands
                 self?.progressFraction = fraction
                 self?.refreshKeyboard()
             })
@@ -1089,8 +1096,17 @@ final class PracticeViewModel: ObservableObject {
             else if correctHeld.contains(note) { marks[note] = .correct }
             else if marks[note] == nil { marks[note] = .neutral }
         }
-        keyMarks = marks
-        keyLabels = labels
+        var hands: [Int: Hand] = [:]
+        for (note, mark) in marks where mark == .expected { hands[note] = expectedHands[note] }
+        if keyMarks != marks { keyMarks = marks }
+        if keyLabels != labels { keyLabels = labels }
+        if keyHands != hands { keyHands = hands }
+    }
+
+    private static func hands(of attacks: [ExpectedAttack]) -> [Int: Hand] {
+        var out: [Int: Hand] = [:]
+        for a in attacks where out[a.midi] != .right { out[a.midi] = a.hand }
+        return out
     }
 }
 

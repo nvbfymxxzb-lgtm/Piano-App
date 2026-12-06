@@ -74,7 +74,7 @@ struct PracticeView: View {
             VStack(spacing: 0) {
                 feedbackLine
                 KeyboardView(lowest: model.keyboardRange.lowerBound, highest: model.keyboardRange.upperBound,
-                             marks: model.keyMarks, labels: model.keyLabels, hands: model.handShapes)
+                             marks: model.keyMarks, labels: model.keyLabels, keyHands: model.keyHands, hands: model.handShapes)
                     .frame(height: compact ? 112 : 128)
                     .padding(.horizontal, 6)
                 if app.progress.settings.handGuide == .full && !model.hideHandGuide {

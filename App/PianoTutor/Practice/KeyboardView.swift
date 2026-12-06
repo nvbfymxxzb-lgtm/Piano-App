@@ -15,6 +15,8 @@ struct KeyboardView: View {
     var highest: Int = 84
     var marks: [Int: KeyMark] = [:]
     var labels: [Int: String] = [:]
+    /// The hand that plays each dotted key. A dot with a hand takes that hand's colour and letter.
+    var keyHands: [Int: Hand] = [:]
     /// Drawn hands from the hand guide (Full). Advice from the score's finger numbers, not a reading of the learner's hands.
     var hands: [HandShape] = []
     var onTap: ((Int) -> Void)? = nil
@@ -27,6 +29,10 @@ struct KeyboardView: View {
         while isBlack(low) { low -= 1 }
         while isBlack(high) { high += 1 }
         return low...high
+    }
+
+    private func dotColour(_ note: Int) -> Color {
+        keyHands[note].map { HandsLayer.colour($0) } ?? Color.blue
     }
 
     private func color(_ mark: KeyMark) -> Color {
@@ -74,11 +80,20 @@ struct KeyboardView: View {
             RoundedRectangle(cornerRadius: 3)
                 .fill(mark.map { $0 == .expected ? (black ? Color.black : Color.white) : color($0).opacity(black ? 0.95 : 0.55) } ?? (black ? Color.black : Color.white))
             RoundedRectangle(cornerRadius: 3)
-                .stroke(mark == .expected ? Color.blue : Color.black.opacity(0.55), lineWidth: mark == .expected ? 3 : 1)
+                .stroke(mark == .expected ? dotColour(note) : Color.black.opacity(0.55), lineWidth: mark == .expected ? 3 : 1)
             VStack(spacing: 2) {
                 if let mark {
                     switch mark {
-                    case .expected: Circle().fill(Color.blue).frame(width: min(width * 0.5, 16), height: min(width * 0.5, 16))
+                    case .expected:
+                        let size = min(max(width * 0.5, 12), 18)
+                        Circle().fill(dotColour(note)).frame(width: size, height: size)
+                            .overlay {
+                                if let hand = keyHands[note] {
+                                    Text(hand == .right ? "R" : "L")
+                                        .font(.system(size: size * 0.6, weight: .heavy, design: .rounded))
+                                        .foregroundColor(.white)
+                                }
+                            }
                     case .correct: Image(systemName: "checkmark").font(.system(size: min(width * 0.5, 15), weight: .bold)).foregroundColor(black ? .white : .black)
                     case .wrong: Image(systemName: "xmark").font(.system(size: min(width * 0.5, 15), weight: .bold)).foregroundColor(black ? .white : .black)
                     case .neutral, .shown: EmptyView()
@@ -105,7 +120,12 @@ struct KeyboardView: View {
         let expected = marks.filter { $0.value == .expected || $0.value == .shown }.keys.sorted().map { MIDINote.name($0) }
         let wrong = marks.filter { $0.value == .wrong }.keys.sorted().map { MIDINote.name($0) }
         var parts: [String] = ["Piano keyboard."]
-        if !expected.isEmpty { parts.append("Highlighted: \(expected.joined(separator: ", ")).") }
+        if !expected.isEmpty {
+            let named = marks.filter { $0.value == .expected || $0.value == .shown }.keys.sorted().map { note in
+                keyHands[note].map { "\(MIDINote.name(note)) (\($0 == .right ? "right" : "left") hand)" } ?? MIDINote.name(note)
+            }
+            parts.append("Highlighted: \(named.joined(separator: ", ")).")
+        }
         if !wrong.isEmpty { parts.append("Wrong keys held: \(wrong.joined(separator: ", ")).") }
         for shape in hands {
             let which = shape.hand == .right ? "right" : "left"
@@ -137,30 +157,10 @@ struct HandsLayer: View, Equatable {
                 let g = geometry(shape)
                 let colour = HandsLayer.colour(shape.hand)
                 ZStack(alignment: .topLeading) {
-                    // The silhouette: a coloured rim, the inside cut out of it, then a faint tint inside, drawn as one
-                    // see-through layer so the keys and their dots stay readable underneath.
-                    ZStack {
-                        Group {
-                            g.fingers.stroke(colour, style: StrokeStyle(lineWidth: g.fingerWidth + 3, lineCap: .round))
-                            g.thumb.stroke(colour, style: StrokeStyle(lineWidth: g.fingerWidth + 5, lineCap: .round))
-                            g.palm.fill(colour)
-                            g.palm.stroke(colour, lineWidth: 3)
-                        }
-                        Group {
-                            g.fingers.stroke(Color.black, style: StrokeStyle(lineWidth: g.fingerWidth - 1, lineCap: .round))
-                            g.thumb.stroke(Color.black, style: StrokeStyle(lineWidth: g.fingerWidth + 1, lineCap: .round))
-                            g.palm.fill(Color.black)
-                        }
-                        .blendMode(.destinationOut)
-                        Group {
-                            g.fingers.stroke(colour, style: StrokeStyle(lineWidth: g.fingerWidth - 1, lineCap: .round))
-                            g.thumb.stroke(colour, style: StrokeStyle(lineWidth: g.fingerWidth + 1, lineCap: .round))
-                            g.palm.fill(colour)
-                        }
-                        .opacity(0.3)
-                    }
-                    .compositingGroup()
-                    .opacity(0.6)
+                    // One silhouette (fingers, thumb and palm joined), a faint tint with a thin rim, so the keys and
+                    // their dots stay readable underneath.
+                    g.silhouette.fill(colour.opacity(0.14))
+                    g.silhouette.stroke(colour.opacity(0.62), style: StrokeStyle(lineWidth: 2, lineJoin: .round))
                     ForEach(0..<5, id: \.self) { i in
                         Text("\(i + 1)")
                             .font(.system(size: min(max(g.fingerWidth * 0.62, 10), 14), weight: .bold, design: .rounded))
@@ -181,49 +181,76 @@ struct HandsLayer: View, Equatable {
     }
 
     struct Geometry {
-        var fingers = Path()
-        var thumb = Path()
-        var palm = Path()
+        var silhouette = Path()
         var tips: [CGPoint] = []
         var fingerWidth: CGFloat = 10
         var palmLabel: CGPoint = .zero
     }
 
-    /// Finger lines run from knuckles along the front of the keys to the fingertips. A fingertip on a black key reaches
-    /// further back, as a real finger does. The knuckles keep a hand's width, so spread fingertips fan out.
+    /// A tapered finger from its base to a rounded tip.
+    static func finger(from base: CGPoint, to tip: CGPoint, baseWidth: CGFloat, tipWidth: CGFloat) -> Path {
+        let dx = tip.x - base.x, dy = tip.y - base.y
+        let length = max(hypot(dx, dy), 0.001)
+        let n = CGPoint(x: -dy / length, y: dx / length)
+        var p = Path()
+        p.move(to: CGPoint(x: base.x + n.x * baseWidth / 2, y: base.y + n.y * baseWidth / 2))
+        p.addLine(to: CGPoint(x: tip.x + n.x * tipWidth / 2, y: tip.y + n.y * tipWidth / 2))
+        p.addLine(to: CGPoint(x: tip.x - n.x * tipWidth / 2, y: tip.y - n.y * tipWidth / 2))
+        p.addLine(to: CGPoint(x: base.x - n.x * baseWidth / 2, y: base.y - n.y * baseWidth / 2))
+        p.closeSubpath()
+        p.addEllipse(in: CGRect(x: tip.x - tipWidth / 2, y: tip.y - tipWidth / 2, width: tipWidth, height: tipWidth))
+        return p
+    }
+
+    /// Fingers lean from knuckles that keep roughly a hand's width toward the keys their tips are on. The middle finger
+    /// reaches furthest and the little finger least; a fingertip on a black key reaches further back, as a real finger
+    /// does. The thumb is thicker and comes from the side of the palm, low.
     func geometry(_ shape: HandShape) -> Geometry {
         var g = Geometry()
-        let fw = min(max(whiteWidth * 0.58, 8), 22)
+        let fw = min(max(whiteWidth * 0.6, 8), 24)
         g.fingerWidth = fw
         let xs = shape.positions.map { CGFloat($0 - lowestWhite) * whiteWidth }
         let onBlack = shape.positions.map { abs($0 - $0.rounded()) < 0.01 }
-        // Fingers 2 to 5: the middle finger reaches furthest, the little finger least.
-        let reach: [CGFloat] = [0, 0.40, 0.36, 0.40, 0.48]
-        g.tips = (0..<5).map { (i: Int) -> CGPoint in
-            let whiteTip = i == 0 ? height * 0.60 : height * reach[i]
-            let tipY = onBlack[i] ? min(whiteTip, height * 0.30) - (i == 0 ? 0 : height * 0.06) : whiteTip
-            return CGPoint(x: xs[i], y: tipY)
-        }
-        // Knuckles sit evenly under fingers 2 to 5, a finger's width and a bit apart, centred under those fingertips.
-        let spacing = fw * 1.15
+        let whiteTip: [CGFloat] = [0.66, 0.30, 0.24, 0.28, 0.38]
+        let blackTip: [CGFloat] = [0.50, 0.20, 0.15, 0.19, 0.27]
+        g.tips = (0..<5).map { CGPoint(x: xs[$0], y: height * (onBlack[$0] ? blackTip[$0] : whiteTip[$0])) }
+        let d: CGFloat = shape.hand == .right ? 1 : -1      // the thumb side is the low side for the right hand
+        let spacing = fw * 1.08
         let centre = (xs[1] + xs[2] + xs[3] + xs[4]) / 4
-        let direction: CGFloat = shape.hand == .right ? 1 : -1      // thumb side is the low side for the right hand
-        let knuckleY = height * 0.80
+        let knuckleY = height * 0.74
+        let knuckleRise: [CGFloat] = [0, -0.01, -0.03, -0.02, 0.03]
+        var knuckles: [CGPoint] = [.zero]
         for i in 1...4 {
-            let k = CGPoint(x: centre + direction * spacing * (CGFloat(i) - 2.5), y: knuckleY)
-            g.fingers.move(to: k)
-            g.fingers.addLine(to: g.tips[i])
+            let natural = d * spacing * (CGFloat(i) - 2.5)
+            knuckles.append(CGPoint(x: centre + natural + 0.3 * ((xs[i] - centre) - natural),
+                                    y: knuckleY + knuckleRise[i] * height))
         }
-        // The palm: from the index knuckle to the little-finger knuckle, down past the front edge.
-        let palmLeft = min(centre - spacing * 1.5, centre + spacing * 1.5) - fw * 0.55
-        let palmRight = max(centre - spacing * 1.5, centre + spacing * 1.5) + fw * 0.55
-        g.palm = Path(roundedRect: CGRect(x: palmLeft, y: knuckleY - fw * 0.2, width: palmRight - palmLeft, height: height * 0.4),
-                      cornerRadius: fw * 0.6)
-        // The thumb leaves the palm's lower corner on the thumb side.
-        let thumbBase = CGPoint(x: centre - direction * (spacing * 1.5 + fw * 0.2), y: height * 0.97)
-        g.thumb.move(to: thumbBase)
-        g.thumb.addLine(to: g.tips[0])
-        g.palmLabel = CGPoint(x: centre, y: min(height - 8, knuckleY + fw * 0.75))
+        let widths: [(CGFloat, CGFloat)] = [(1.35, 1.05), (1.0, 0.82), (1.02, 0.84), (0.98, 0.8), (0.86, 0.7)]
+        var parts: [Path] = []
+        for i in 1...4 {
+            parts.append(Self.finger(from: CGPoint(x: knuckles[i].x, y: knuckles[i].y + fw * 0.6), to: g.tips[i],
+                                     baseWidth: fw * widths[i].0, tipWidth: fw * widths[i].1))
+        }
+        // The palm: a curved top through the knuckles, the little-finger side down past the front edge, and the
+        // thumb side bulging out a little at the ball of the thumb.
+        let index = knuckles[1], little = knuckles[4]
+        let thumbSide = index.x - d * fw * 0.62, littleSide = little.x + d * fw * 0.55
+        let bottom = height + 12
+        var palm = Path()
+        palm.move(to: CGPoint(x: thumbSide, y: index.y + fw * 0.35))
+        palm.addQuadCurve(to: CGPoint(x: littleSide, y: little.y + fw * 0.3),
+                          control: CGPoint(x: (index.x + little.x) / 2, y: min(index.y, little.y) - fw * 0.55))
+        palm.addQuadCurve(to: CGPoint(x: littleSide, y: bottom),
+                          control: CGPoint(x: littleSide + d * fw * 0.25, y: (little.y + bottom) / 2))
+        palm.addLine(to: CGPoint(x: thumbSide - d * fw * 0.7, y: bottom))
+        palm.addQuadCurve(to: CGPoint(x: thumbSide, y: index.y + fw * 0.35),
+                          control: CGPoint(x: thumbSide - d * fw * 0.75, y: index.y + fw * 0.9))
+        palm.closeSubpath()
+        parts.append(palm)
+        parts.append(Self.finger(from: CGPoint(x: index.x - d * fw * 0.85, y: height * 0.92), to: g.tips[0],
+                                 baseWidth: fw * widths[0].0, tipWidth: fw * widths[0].1))
+        g.silhouette = parts.dropFirst().reduce(parts[0]) { $0.union($1) }
+        g.palmLabel = CGPoint(x: centre, y: min(height - 8, knuckleY + fw * 0.9))
         return g
     }
 }

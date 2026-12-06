@@ -4,7 +4,19 @@
 
 Finger 1 means the thumb. In the right hand the thumb is the lowest of the five fingers. In the left hand the thumb is the highest.
 
-Chords still have no finger numbers. That is the same rule as before, for every song. A block-chord left hand therefore has no "Move your hand" line and no dashed five-key box. The box and the line only follow notes that have a finger number.
+Chords still have no finger numbers in the music. The drawn hand (Hand guide, Full) now places an unfingered chord with a simple rule, so the hand moves to the chord instead of staying where the last numbered note was: two notes use 1–2, 1–3, 1–4 or 1–5 by width, three notes 1–2–3 or 1–3–5, four notes 1–2–3–4 or 1–2–3–5, mirrored for the left hand. Those finger numbers are drawn fainter, because the music doesn't give them. "Move your hand" still follows only notes with a finger number.
+
+## Which hand plays each note
+
+An automated check (`HandAuditTests`) looks at every song, every moment: no hand strikes more than five keys at once, no hand strikes keys more than a tenth plus a step apart at once, and the right hand is never below the left. All songs pass except three places, which are written that way in the typeset editions and were left as they are:
+
+- **Clair de Lune, bar 17:** the left hand strikes E♭1, E♭2 and B♭2 together (an octave and a fifth). Open: probably rolled, or the B♭ taken by the right hand. A teacher should say which.
+- **Clair de Lune, bars 26 and 64–67:** the hands overlap.
+- **Träumerei:** the right hand's F3 is below the left hand's A3 in bars 1, 5, 9, 17, 21 (and A♯3 under D4 in bar 13). That is how the edition's staves split the inner voice.
+
+Held notes are not part of the hard rule. Bass notes held under the pedal (Clair de Lune, Gymnopédie) and a few right-hand spots in The Entertainer (bars 86, 94, 102, 110, counted with the repeats written out) are wider than a hand only if the held note is still pressed with a finger. With the pedal down, the hand is free to move.
+
+The Gymnopédie opening was reported as "four spread notes in the right hand". The data is right: the bass and the three-note chords are both left hand. The screen made it look wrong, because every expected key had the same blue dot and the drawn hand stayed on the bass. Now each dot has its hand's colour and letter, and the drawn left hand moves up to the chord.
 
 ## What changed for every song
 
