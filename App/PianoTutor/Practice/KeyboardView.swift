@@ -204,7 +204,7 @@ struct HandsLayer: View, Equatable {
 
     /// Fingers lean from knuckles that keep roughly a hand's width toward the keys their tips are on. The middle finger
     /// reaches furthest and the little finger least; a fingertip on a black key reaches further back, as a real finger
-    /// does. The thumb is thicker and comes from the side of the palm, low.
+    /// does. The thumb is thicker, bends at a joint, and grows from the side of the palm with a web of skin.
     func geometry(_ shape: HandShape) -> Geometry {
         var g = Geometry()
         let fw = min(max(whiteWidth * 0.6, 8), 24)
@@ -247,8 +247,27 @@ struct HandsLayer: View, Equatable {
                           control: CGPoint(x: thumbSide - d * fw * 0.75, y: index.y + fw * 0.9))
         palm.closeSubpath()
         parts.append(palm)
-        parts.append(Self.finger(from: CGPoint(x: index.x - d * fw * 0.85, y: height * 0.92), to: g.tips[0],
-                                 baseWidth: fw * widths[0].0, tipWidth: fw * widths[0].1))
+        // The thumb: a thick base low on the palm's thumb side, a joint that bows away from the fingers, then a shorter
+        // segment leaning to its key, with the web of skin between thumb and index finger so it grows out of the hand.
+        let tip = g.tips[0]
+        let base = CGPoint(x: index.x - d * fw * 0.95, y: height)
+        let vx = tip.x - base.x, vy = tip.y - base.y
+        let length = max(hypot(vx, vy), 0.001)
+        var normal = CGPoint(x: -vy / length, y: vx / length)
+        if normal.x * d > 0 { normal = CGPoint(x: -normal.x, y: -normal.y) }
+        let joint = CGPoint(x: base.x + vx * 0.5 + normal.x * fw * 0.35, y: base.y + vy * 0.5 + normal.y * fw * 0.35)
+        parts.append(Self.finger(from: base, to: joint, baseWidth: fw * 1.5, tipWidth: fw * 1.25))
+        parts.append(Self.finger(from: joint, to: tip, baseWidth: fw * 1.25, tipWidth: fw * widths[0].1))
+        parts.append(Path(ellipseIn: CGRect(x: joint.x - fw * 0.62, y: joint.y - fw * 0.62, width: fw * 1.24, height: fw * 1.24)))
+        let indexBase = CGPoint(x: index.x - d * fw * 0.45, y: index.y + fw * 0.9)
+        var web = Path()
+        web.move(to: indexBase)
+        web.addQuadCurve(to: joint, control: CGPoint(x: (indexBase.x + joint.x) / 2 + d * fw * 0.15,
+                                                     y: (indexBase.y + joint.y) / 2 + fw * 0.35))
+        web.addLine(to: base)
+        web.addLine(to: CGPoint(x: index.x, y: bottom))
+        web.closeSubpath()
+        parts.append(web)
         g.silhouette = parts.dropFirst().reduce(parts[0]) { $0.union($1) }
         g.palmLabel = CGPoint(x: centre, y: min(height - 8, knuckleY + fw * 0.9))
         return g
