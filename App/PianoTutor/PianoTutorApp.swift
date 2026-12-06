@@ -37,6 +37,9 @@ enum LaunchScreen {
     static var landscape: Bool { ProcessInfo.processInfo.arguments.contains("-uiLandscape") }
     /// Draws the screen in a one-third iPad width, the layout Split View uses. The simulator cannot open Split View itself.
     static var narrow: Bool { ProcessInfo.processInfo.arguments.contains("-uiNarrow") }
+    /// Lays the screen out at the iPad's landscape size, scaled down to fit the portrait screen. The cloud simulator does
+    /// not turn sideways for screenshots, and the practice screen is mostly used sideways on a music stand.
+    static var landscapePreview: Bool { ProcessInfo.processInfo.arguments.contains("-uiLandscapePreview") }
     /// Starts a run and leaves it waiting, so a screenshot can show the screen while playing.
     static var holdPlaying: Bool { ProcessInfo.processInfo.arguments.contains("-uiHoldPlaying") }
     static var sampleProgress: Bool { ProcessInfo.processInfo.arguments.contains("-uiSampleProgress") }
@@ -163,7 +166,16 @@ struct RootView: View {
     }
 
     @ViewBuilder private func narrowChrome<V: View>(@ViewBuilder _ view: () -> V) -> some View {
-        if LaunchScreen.narrow {
+        if LaunchScreen.landscapePreview {
+            GeometryReader { proxy in
+                let long = max(proxy.size.width, proxy.size.height), short = min(proxy.size.width, proxy.size.height)
+                view()
+                    .frame(width: long, height: short)
+                    .scaleEffect(short / long)
+                    .frame(width: proxy.size.width, height: proxy.size.height)
+            }
+            .background(Color(white: 0.92))
+        } else if LaunchScreen.narrow {
             view()
                 .frame(width: 400)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

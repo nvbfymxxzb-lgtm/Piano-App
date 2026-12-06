@@ -183,15 +183,37 @@
     }
   }
 
+  // The whole line of music a measure is on (every staff: right hand and left hand), in page coordinates,
+  // with room for finger numbers above and below. #score has 4px of padding at the top.
+  function lineExtent(m) {
+    var boxes = measureBoxes[m];
+    if (!boxes || !boxes.length) { return null; }
+    var y0 = Infinity, y1 = -Infinity;
+    for (var b = 0; b < boxes.length; b++) { y0 = Math.min(y0, boxes[b].y); y1 = Math.max(y1, boxes[b].y + boxes[b].h); }
+    return { top: y0 + 4 - 34, bottom: y1 + 4 + 30 };
+  }
+
+  // Keeps the line being played whole on screen, both staves, not only the top one. When it is not fully visible,
+  // the line moves to the top of the screen (like turning a page). A line taller than the screen shows from its top,
+  // moved down only as far as needed to keep the current note visible.
+  function keepLineInView(m, el, smooth) {
+    var view = window.innerHeight;
+    var e = lineExtent(m);
+    if (!e) { return; }
+    if (e.top >= window.scrollY && e.bottom <= window.scrollY + view) { return; }
+    var target = e.top;
+    if (e.bottom - e.top > view && el) {
+      var r = el.getBoundingClientRect();
+      var noteBottom = r.bottom + window.scrollY + 30;
+      if (noteBottom > target + view) { target = noteBottom - view; }
+    }
+    window.scrollTo({ top: Math.max(0, target), behavior: smooth && !window.notationReducedMotion ? "smooth" : "auto" });
+  }
+
   function scrollTo(key) {
     var els = noteMap[key];
     if (!els || !els.length) { return; }
-    var r = els[0].getBoundingClientRect();
-    var top = r.top + window.scrollY;
-    var view = window.innerHeight;
-    if (r.top < 60 || r.bottom > view - 110) {
-      window.scrollTo({ top: Math.max(0, top - view * 0.3), behavior: window.notationReducedMotion ? "auto" : "smooth" });
-    }
+    keepLineInView(parseInt(key, 10), els[0], true);
   }
 
   var api = {
@@ -292,16 +314,15 @@
       d.style.width = (x1 - x0 + 12) + "px"; d.style.height = (y1 - y0 + 32) + "px";
       document.getElementById("score").appendChild(d);
       outlined.push(d);
-      // Bring it into view only when it is off screen, without animation. The bottom margin matches scrollTo's.
-      var top = y0 + 4 - 16, bottom = y1 + 4 + 16;
-      if (top < window.scrollY || bottom > window.scrollY + window.innerHeight - 110) {
-        window.scrollTo({ top: Math.max(0, top - 40), behavior: "auto" });
-      }
+      // Bring its whole line into view only when it is not fully on screen, without animation.
+      keepLineInView(m, null, false);
     },
     scrollToMeasure: function (m) {
-      var boxes = measureBoxes[m];
-      if (boxes && boxes.length) { window.scrollTo({ top: Math.max(0, boxes[0].y - 40), behavior: "auto" }); }
+      var e = lineExtent(m);
+      if (e) { window.scrollTo({ top: Math.max(0, e.top), behavior: "auto" }); }
     },
+    // For the browser test: the line a measure is on, in page coordinates.
+    lineExtent: function (m) { return lineExtent(m); },
     keys: function () { return Object.keys(noteMap); },
     // The drawn elements of one note, for the browser test.
     keyElements: function (key) { return noteMap[key] || []; },

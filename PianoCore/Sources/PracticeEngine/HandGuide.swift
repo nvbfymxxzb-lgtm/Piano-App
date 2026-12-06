@@ -107,9 +107,12 @@ public enum HandGuide {
         /// Every attack that has a finger, stable-sorted by time. A chord tone with a finger still marks the next time,
         /// even though it does not move the five-key span, so the cue stays on the same note as `announcedShift`.
         private let fingeredByTime: [ExpectedAttack]
+        /// The drawn hands (`shapes(atUs:)`), one table per hand.
+        let shapeTable: HandShapeTable
 
         public init(attacks: [ExpectedAttack]) {
             shifts = HandGuide.shiftIds(attacks)
+            shapeTable = HandShapeTable(attacks: attacks, shifts: shifts)
             openingUs = attacks.map(\.timeUs).min() ?? 0
             var singles: [ExpectedAttack] = []
             var lastTime: [Hand: Int64] = [:]
@@ -174,5 +177,161 @@ public struct HandSpan: Equatable, Hashable, Sendable {
         self.hand = hand
         self.lowMidi = lowMidi
         self.highMidi = highMidi
+    }
+}
+
+/// Where each finger of one hand goes at a moment, for the drawn hand on the keyboard (Hand guide, Full).
+/// Advice from the score's finger numbers only: the app cannot see the hands.
+///
+/// Positions use the white-key scale: white key `k` (as `HandGuide.whiteIndex`) has its centre at `k + 0.5`, and a black
+/// key's centre is the boundary above the white key below it (`k + 1`). Thumb first. In the right hand the positions
+/// rise from thumb to little finger; in the left hand they fall.
+public struct HandShape: Equatable, Hashable, Sendable {
+    public var hand: Hand
+    /// Thumb first, five entries.
+    public var positions: [Double]
+    /// The key each finger plays in the music near this moment, thumb first. Nil where the place is filled in:
+    /// a finger with no numbered note nearby sits on the next key, or evenly between its neighbours.
+    public var keys: [Int?]
+
+    public init(hand: Hand, positions: [Double], keys: [Int?]) {
+        self.hand = hand
+        self.positions = positions
+        self.keys = keys
+    }
+
+    /// True where the music gives this finger's key.
+    public func isFromMusic(_ finger: Int) -> Bool { (1...5).contains(finger) && keys[finger - 1] != nil }
+
+    /// The centre of a key on the white-key scale.
+    public static func centre(of midi: Int) -> Double {
+        let white = HandGuide.whiteIndex(midi)
+        return HandGuide.midiOfWhite(white) == midi ? Double(white) + 0.5 : Double(white) + 1.0
+    }
+
+    /// The widest gap, in white keys, allowed between two neighbouring fingers. Thumb to index reaches further.
+    static func maxStep(from finger: Int) -> Double { finger == 1 ? 3.0 : 2.0 }
+
+    /// Whether finger `f` at `here` (mirrored scale) fits the fingers already placed: in order, not on the same place,
+    /// and within a hand's reach.
+    static func fits(finger f: Int, at here: Double, with q: [Double?]) -> Bool {
+        for g in 1...5 where g != f {
+            guard let other = q[g] else { continue }
+            let low = min(f, g), high = max(f, g)
+            let reach = (low..<high).map(maxStep(from:)).reduce(0, +)
+            let gap = g > f ? other - here : here - other
+            if gap <= 0.25 || gap > reach { return false }
+        }
+        return true
+    }
+
+    /// The shape at `time` from the fingered notes of one hand. `notes` are the candidates (the hand's notes in the
+    /// current position), and the notes nearest in time win: those due now, then earlier ones, then later ones.
+    /// A note that would cross fingers over or stretch past a hand's reach next to a nearer note is left out.
+    static func make(hand: Hand, notes: [ExpectedAttack], atUs time: Int64) -> HandShape? {
+        // q rises with the finger number in both hands: the left hand is mirrored.
+        let sign: Double = hand == .right ? 1 : -1
+        let ordered = notes.filter { $0.finger.map { (1...5).contains($0) } ?? false }.sorted { a, b in
+            let la = a.timeUs > time, lb = b.timeUs > time
+            if la != lb { return !la }
+            let da = abs(a.timeUs - time), db = abs(b.timeUs - time)
+            if da != db { return da < db }
+            return a.midi < b.midi
+        }
+        var q = [Double?](repeating: nil, count: 6)
+        var keys = [Int?](repeating: nil, count: 6)
+        for note in ordered {
+            guard let f = note.finger, q[f] == nil else { continue }
+            let here = sign * centre(of: note.midi)
+            if fits(finger: f, at: here, with: q) { q[f] = here; keys[f] = note.midi }
+        }
+        let known = (1...5).filter { q[$0] != nil }
+        guard let first = known.first, let last = known.last else { return nil }
+        // Fill in: one white key further for each finger outside the known ones, evenly between known ones.
+        func nextUp(_ p: Double) -> Double { (p + 0.5).rounded(.down) + 0.5 }
+        func nextDown(_ p: Double) -> Double { (p - 0.5).rounded(.up) - 0.5 }
+        if first > 1 { for f in stride(from: first - 1, through: 1, by: -1) { q[f] = nextDown(q[f + 1]!) } }
+        if last < 5 { for f in (last + 1)...5 { q[f] = nextUp(q[f - 1]!) } }
+        for (a, b) in zip(known, known.dropFirst()) where b - a > 1 {
+            let qa = q[a]!, qb = q[b]!
+            func raw(_ f: Int) -> Double { qa + (qb - qa) * Double(f - a) / Double(b - a) }
+            for f in (a + 1)..<b {
+                // On a white key when there is room; a cramped hand keeps the even spacing, so no two fingers share a place.
+                let snapped = (raw(f) - 0.5).rounded() + 0.5
+                q[f] = snapped > q[f - 1]! + 0.25 && snapped < raw(f + 1) - 0.25 ? snapped : raw(f)
+            }
+        }
+        return HandShape(hand: hand, positions: (1...5).map { sign * q[$0]! }, keys: Array(keys[1...5]))
+    }
+}
+
+extension HandGuide.Prepared {
+    /// The hand shapes in force at `time`, right hand first. See `HandShape`.
+    public func shapes(atUs time: Int64) -> [HandShape] {
+        [shapeTable.right, shapeTable.left].compactMap { $0.shape(atUs: time) }
+    }
+}
+
+/// Hand shapes worked out once per passage, at each moment a fingered note of that hand starts.
+struct HandShapeTable: Sendable {
+    struct PerHand: Sendable {
+        var times: [Int64] = []
+        var shapes: [HandShape?] = []
+
+        func shape(atUs time: Int64) -> HandShape? {
+            guard !times.isEmpty else { return nil }
+            var lo = 0, hi = times.count
+            while lo < hi {
+                let mid = lo + (hi - lo) / 2
+                if times[mid] <= time { lo = mid + 1 } else { hi = mid }
+            }
+            // Before the first note: the opening shape, so the hand is already there.
+            if lo == 0 { return shapes.first(where: { $0 != nil }) ?? nil }
+            for i in stride(from: lo - 1, through: 0, by: -1) where shapes[i] != nil { return shapes[i] }
+            return nil
+        }
+    }
+    var right = PerHand()
+    var left = PerHand()
+    /// How many notes either side of a moment can shape the hand.
+    static let window = 16
+
+    init(attacks: [ExpectedAttack], shifts: Set<String>) {
+        for hand in [Hand.right, .left] {
+            let notes = attacks.filter { $0.hand == hand && ($0.finger.map { (1...5).contains($0) } ?? false) }
+                .sorted { ($0.timeUs, $0.midi) < ($1.timeUs, $1.midi) }
+            guard !notes.isEmpty else { continue }
+            // One hand position lasts while each new note fits the fingers placed since it began (in order and
+            // within reach). A stretch stays one spread position; a thumb passing under, or a jump, starts a new one.
+            let sign: Double = hand == .right ? 1 : -1
+            var position = [Int](repeating: 0, count: notes.count)
+            var placed = [Double?](repeating: nil, count: 6)
+            var current = 0
+            for (i, note) in notes.enumerated() {
+                let f = note.finger!, here = sign * HandShape.centre(of: note.midi)
+                var others = placed; others[f] = nil
+                if !HandShape.fits(finger: f, at: here, with: others) {
+                    current += 1
+                    placed = [Double?](repeating: nil, count: 6)
+                }
+                placed[f] = here
+                position[i] = current
+            }
+            var table = PerHand()
+            let times = Array(Set(notes.map(\.timeUs))).sorted()
+            var due = 0           // index of the first note later than t
+            for t in times {
+                while due < notes.count && notes[due].timeUs <= t { due += 1 }
+                let here = position[max(due - 1, 0)]
+                // The nearest notes of this position only, so a long stretch stays quick to work out.
+                var low = max(due - 1, 0)
+                while low > 0 && low > due - HandShapeTable.window && position[low - 1] == here { low -= 1 }
+                var high = due
+                while high < notes.count && high < due + HandShapeTable.window && position[high] == here { high += 1 }
+                table.times.append(t)
+                table.shapes.append(HandShape.make(hand: hand, notes: Array(notes[low..<high]), atUs: t))
+            }
+            if hand == .right { right = table } else { left = table }
+        }
     }
 }

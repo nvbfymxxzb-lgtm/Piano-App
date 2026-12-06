@@ -47,6 +47,28 @@ const path = require('path');
     const ok = info.type === 'loaded' && missing.length === 0;
     if (!ok) failed++;
     console.log(`${ok ? 'ok  ' : 'FAIL'} ${id}: ${info.measures} measures, ${keys.length} expected notes, ${missing.length} not found ${missing.slice(0, 5).join(' ')} ${info.message || ''}`);
+    // Following the music: after the current note moves to any measure, its whole line (every staff, so both
+    // hands) is on screen whenever the line fits the window. The window is landscape-iPad sized.
+    const view = await p.evaluate(([keys]) => {
+      const n = window.notation;
+      window.notationReducedMotion = true;
+      window.scrollTo(0, 0);
+      const byMeasure = {};
+      for (const k of keys) { const m = parseInt(k, 10); if (!(m in byMeasure)) byMeasure[m] = k; }
+      const bad = [];
+      let checked = 0;
+      for (const [m, key] of Object.entries(byMeasure)) {
+        n.setCurrent([key]);
+        const e = n.lineExtent(parseInt(m, 10));
+        if (!e || e.bottom - e.top > window.innerHeight) continue;
+        checked++;
+        if (e.top < window.scrollY - 1 || e.bottom > window.scrollY + window.innerHeight + 1) bad.push(m);
+      }
+      n.setCurrent([]);
+      return { checked, bad };
+    }, [keys]);
+    if (view.bad.length) failed++;
+    console.log(`${view.bad.length ? 'FAIL' : 'ok  '} ${id}: whole line in view after following ${view.checked} measures${view.bad.length ? ', not for measures ' + view.bad.slice(0, 8).join(' ') : ''}`);
     // Easier versions: every greyed note is found, drawn grey and lighter with no badge, and stays grey after clearMarks.
     const droppedFile = path.join(xmlDir, id + '.dropped.json');
     if (fs.existsSync(droppedFile)) {

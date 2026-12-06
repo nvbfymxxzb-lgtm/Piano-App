@@ -60,7 +60,8 @@ final class PracticeViewModel: ObservableObject {
     /// "Move your hand" for the notes about to be played, when the hand guide is on (wishlist item 0).
     @Published private(set) var handHint: String?
     /// The five keys each hand covers, when the hand guide is Full. Empty otherwise.
-    @Published private(set) var handSpans: [HandSpan] = []
+    /// The drawn hands for Full: where each finger goes, from the score's finger numbers.
+    @Published private(set) var handShapes: [HandShape] = []
     /// The attacks, for this passage and hand, before which the hand has to move.
     private var handShifts: Set<String> = []
     /// Built once for the timeline now stored. Each note looks this up instead of sorting the passage again.
@@ -511,20 +512,22 @@ final class PracticeViewModel: ObservableObject {
         return prepared
     }
 
-    /// The five-key outline for Full, and the shift list the "Move your hand" line uses.
+    /// The drawn hands for Full, and the shift list the "Move your hand" line uses.
     /// At the start of a passage (`time` nil) the outline shows the position of the first fingered notes.
     private func refreshHandPosition(atUs time: Int64?) {
         let prepared = guidePrepared()
         handShifts = prepared.shifts
         guard handGuideLevel == .full else {
-            handSpans = []
+            if !handShapes.isEmpty { handShapes = [] }
             return
         }
-        handSpans = prepared.spans(atUs: time ?? prepared.openingUs)
+        // Published only when the hands change, so a note that keeps the same position redraws nothing.
+        let shapes = prepared.shapes(atUs: time ?? prepared.openingUs)
+        if shapes != handShapes { handShapes = shapes }
     }
 
     /// Shows a hand-move cue early enough to use: on the note before a shift, and again as the shift note arrives.
-    /// Full also moves the dashed outline to the five keys the notes now due use.
+    /// Full also moves the drawn hands to the keys the notes now due use.
     private func showHandHint(for due: [ExpectedAttack]) {
         refreshHandPosition(atUs: due.map(\.timeUs).min())
         guard handGuideLevel != .off else {

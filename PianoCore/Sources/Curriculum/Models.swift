@@ -349,7 +349,7 @@ public enum HelpLevel: String, Codable, Sendable, CaseIterable {
 }
 
 /// How much of the hand-position guide to show (wishlist item 0).
-/// Light: suggested finger numbers and shift cues. Full adds a dashed outline of the five keys on the keyboard.
+/// Light: suggested finger numbers and shift cues. Full adds a drawn, see-through hand per hand on the keyboard.
 /// The guide is advice from the score. It cannot see the learner's hands.
 public enum HandGuideLevel: String, Codable, CaseIterable, Hashable, Sendable {
     case off, light, full
@@ -366,7 +366,7 @@ public enum HandGuideLevel: String, Codable, CaseIterable, Hashable, Sendable {
         switch self {
         case .off: return "No finger numbers from the app, and no hand-move cues."
         case .light: return "Suggested finger numbers on the music, and a short note when the hand should move. It describes the music, not your hands."
-        case .full: return "Finger numbers, a note when the hand should move, and a dashed outline of the five keys that hand covers. The outline is advice from the music. The app cannot see your hands."
+        case .full: return "Finger numbers, a note when the hand should move, and a light drawing of each hand on the keyboard with every finger on its key: spread for a stretch, closed for five neighbouring keys. The drawing is advice from the music. The app cannot see your hands."
         }
     }
 }

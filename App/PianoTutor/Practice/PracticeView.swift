@@ -9,6 +9,11 @@ struct PracticeView: View {
     @State private var showResultDetails = false
     /// The step strip's height, measured while no run is going, for the plain line that replaces it during a run.
     @State private var headerSize: CGSize = .zero
+    /// The practice screen's size, measured only while no run is going (as RememberSize does elsewhere).
+    @State private var screenSize: CGSize = .zero
+    /// A short screen (an iPad held sideways): the feedback keeps one line and the keyboard is a little shorter,
+    /// so a whole line of music, both hands, has room above.
+    private var compact: Bool { screenSize.height > 0 && screenSize.height < 900 }
     /// Height of the feedback area's second line, at the current text size.
     @ScaledMetric(relativeTo: .subheadline) private var secondaryLineHeight: CGFloat = 22
     private let showsSteps: Bool
@@ -69,18 +74,19 @@ struct PracticeView: View {
             VStack(spacing: 0) {
                 feedbackLine
                 KeyboardView(lowest: model.keyboardRange.lowerBound, highest: model.keyboardRange.upperBound,
-                             marks: model.keyMarks, labels: model.keyLabels, spans: model.handSpans)
-                    .frame(height: 128)
+                             marks: model.keyMarks, labels: model.keyLabels, hands: model.handShapes)
+                    .frame(height: compact ? 112 : 128)
                     .padding(.horizontal, 6)
                 if app.progress.settings.handGuide == .full && !model.hideHandGuide {
-                    // Kept in place (only hidden) while no outline shows, so the line does not come and go mid-run.
-                    Text("Dashed outline: suggested hand position from the music. The app cannot see your hands.")
+                    // Kept in place (only hidden) while no hand shows, so the line does not come and go mid-run.
+                    Text("Hand shapes: where the music's finger numbers put each finger. The app cannot see your hands.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
+                        .lineLimit(1).minimumScaleFactor(0.8)
                         .frame(maxWidth: .infinity, alignment: .center)
                         .padding(.bottom, 2)
-                        .opacity(model.handSpans.isEmpty ? 0 : 1)
-                        .accessibilityHidden(model.handSpans.isEmpty)
+                        .opacity(model.handShapes.isEmpty ? 0 : 1)
+                        .accessibilityHidden(model.handShapes.isEmpty)
                 }
             }
             .accessibilityHidden(model.showSummary)
@@ -98,6 +104,7 @@ struct PracticeView: View {
             ControlsBar(model: model, app: app)
                 .equatable()
         }
+        .modifier(RememberSize(size: $screenSize, measuring: !model.isRunning))
         .navigationTitle(model.song.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -209,10 +216,11 @@ struct PracticeView: View {
 
     private var feedbackLine: some View {
         VStack(spacing: 4) {
-            // Two lines are always kept, so a longer or shorter message never changes the height of the music.
+            // Two lines are always kept (one on a short screen), so a longer or shorter message never changes the
+            // height of the music.
             Text(model.feedback.isEmpty ? " " : model.feedback)
                 .font(.title3.weight(.medium))
-                .lineLimit(2, reservesSpace: true).minimumScaleFactor(0.7)
+                .lineLimit(compact ? 1 : 2, reservesSpace: true).minimumScaleFactor(0.7)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity, alignment: .center)
             // One line that is always there: the hand guide's cue when there is one (with an icon, so it isn't
