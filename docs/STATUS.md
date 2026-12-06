@@ -1,8 +1,17 @@
 # Status
 
-Replace each section when it changes. Last updated 2 December 2026.
+Replace each section when it changes. Last updated 6 December 2026.
 
 ## Where the code is
+
+- **December 6 changes (branch `claude/hopeful-fermat-3ppez5`, merged to `main` once its cloud build passed; see below):**
+  - Practice screen: the music follows a whole line, both staves, into view (it used to put the note at 30% of the screen, so on a sideways iPad the keyboard hid the left hand). Browser test `tools/notation-test/test.js` now checks every measure of every song: 15 songs failed before, none after.
+  - Hand guide Full: a see-through hand shape (fingers, palm, thumb) instead of the dashed box; each fingertip sits on the key its finger number gives, so a stretch shows spread fingers. Unfingered chords get suggested fingers (drawn fainter) so the hand moves to the chord. Each expected key's dot has its hand's colour and an R or L.
+  - Owner reported Gymnopédie's opening asked for four spread notes in the right hand. The data was right (bass and chord are both left hand); the screen made it look wrong. New `HandAuditTests` checks every song: no hand strikes more than 5 keys or wider than 16 semitones at once, and hands do not cross. Exceptions written that way in the editions (Clair de Lune bars 17, 26, 64–67; Träumerei inner voice) are listed in `docs/TEACHER-AUDIT.md`.
+  - Chord hint box (lower right of the music): the chord, its number in the key and role ("Pulls back home to C"), the line's chords ("Am → F → C → G") and a tip (shared notes with the next chord, or "same chords as bars 1–4"). Songs without chord names show the key. `HarmonyHints` in Curriculum, worked out once per song. Setting: "Show the chord hint box while practising", on.
+  - Songs: the eight Jewish songs are removed (written from memory; the owner found them wrong). New originals First Spark (L1), Night Drive (L2), Steel Horizon (L4). New converted *Für Elise (complete)* (L5, 104 measures) from Mutopia id 931, which the owner checked; the converter gained `cut` for a first ending shorter than a measure. 42 songs.
+  - Fixed: the sideways-preview screenshot code did not compile on Xcode (`PianoTutorApp.swift`).
+  - Checked: 371 core tests on Linux, the notation browser test on all songs. Simulator and tests only; not yet tried on the iPad.
 
 - `main` now includes **Continue practice**, the level 2 Schumann theme and the level 3 Grieg theme (commit `e2253b6`). See `docs/SONGS.md` for editions and arrangement changes.
 - Cloud build of `e2253b6`: 280 core tests passed on macOS, the damaged-file probes ran, and the iPad simulator build, scripted runs and screenshots passed.
@@ -19,23 +28,25 @@ Replace each section when it changes. Last updated 2 December 2026.
 
 ## Next action
 
-1. On the iPad, install the app from `main` (Xcode, ⌘R). Look at Songs (the Today card and "This week"), a song page, Progress, and the welcome if it shows.
-2. Play The Entertainer, In time, Hand guide Full, and say whether it is at least as smooth as before.
-3. Open Für Elise or Minuet in G (complete), try "Easier ways in" step 1 (Melody only), and say whether the song page or practice feels slower. If it does, turn it off in Settings → Practice → "Easier ways in" and tell the next agent.
+1. On the iPad, install the app from `main` (download the ZIP, run `./setup.sh`, choose the Team again in Xcode, then ⌘R).
+2. Open a song sideways and check that both staves stay above the keyboard while playing.
+3. Turn Hand guide to Full (Settings) and play Gymnopédie No. 1 and Minuet in G: say whether the drawn hands and the coloured dots help.
+4. Look at the hint box in Night Drive or Ode to Joy and say whether it is useful or in the way.
+5. Try Für Elise (complete).
 
 ## Open checks
 
 - The new version still needs an iPad and Roland check. `docs/PIANO-SESSION.md` covers grading, pedals and reconnecting if those need investigation.
-- The fingerings and arrangements are teacher-unchecked drafts. Start with chord fingerings in `docs/TEACHER-AUDIT.md`. The Hand guide has no position outline for passages with only unfingered chords.
+- The fingerings and arrangements are teacher-unchecked drafts. Start with chord fingerings in `docs/TEACHER-AUDIT.md`. Chords the music does not finger are drawn with suggested fingers by a simple rule.
 - A simulator run once failed to save a result for `rhythm-pedal-held`. The same code passed before and after. Check the script timing if it recurs.
 - Future music candidates include more Tchaikovsky, Schumann, Joplin, Grieg and Debussy from public-domain sources.
 
 - **Step 3.1 and 3.4 are on `main`:** a calm blue accent (`AccentColor` in `App/PianoTutor/Assets.xcassets`) and the app icon from the illustration the owner chose (`AppIcon`), plus a "This week" row at the top of Songs, from `ProgressCharts.thisWeek` (the same practised-day rule as Progress).
 
-- **Eight new songs (46 in all):** Mutopia conversions Glückes genug (id 372, L6), Burgmüller Arabesque (203, L5), Musette in D (79, L5, da capo written out) and Minuet in G (complete) (75, L4), all cleared as public domain by the owner; originals Neon Pinwheel Boogie, Cypress Porch Shuffle, Rusted Weathervane Blues (L3) and Tidewater Lantern (L2). The converter gained per-piece `skip`, `grace_ticks` and `da_capo` options. Cloud build of `124ad76` passed. Add no other song until the owner sends a verified list.
+- **Eight new songs (December 2):** Mutopia conversions Glückes genug (id 372, L6), Burgmüller Arabesque (203, L5), Musette in D (79, L5, da capo written out) and Minuet in G (complete) (75, L4), all cleared as public domain by the owner; originals Neon Pinwheel Boogie, Cypress Porch Shuffle, Rusted Weathervane Blues (L3) and Tidewater Lantern (L2). The converter gained per-piece `skip`, `grace_ticks` and `da_capo` options. Cloud build of `124ad76` passed. Add no other converted song until the owner checks it (Mutopia 931 was checked on December 6). Originals were asked for by the owner.
 - Dark mode (UX plan 3.2) is dropped: the owner does not want it.
 - **Easier ways in (UX plan Phase 4) is on `main`.** On six song pages a section offers 1 Melody only, 2 Melody + bass (one left-hand bass note per bar, at its written length) and 3 Full version. They are made automatically from the existing score; tempo, key and finger numbers stay the same, and no song, level or rating changed.
-  - Songs: Für Elise, Minuet in G (complete), In the Hall of the Mountain King, Greensleeves, Hava Nagila, Brahms Lullaby. The Entertainer and Gymnopédie No. 1 failed the melody check (`EasierWaysTests`: inner-voice notes over 5%, and left-hand-only bars over 5%) and are left out rather than shipped with a wrong tune.
+  - Songs: Für Elise (theme), Minuet in G (complete), In the Hall of the Mountain King, Greensleeves, Brahms Lullaby (Hava Nagila was removed with the Jewish songs). The Entertainer and Gymnopédie No. 1 failed the melody check (`EasierWaysTests`: inner-voice notes over 5%, and left-hand-only bars over 5%) and are left out rather than shipped with a wrong tune.
   - Left-out notes stay on the score in grey and are not graded: playing one is neither a mistake nor credit. Some drawn in one chord with a kept note may stay black (Greensleeves step 2: 16, Minuet in G up to 4, Brahms 2); the song page says so. Easier ticks are saved separately and change nothing else. Ordinary grading is unchanged (pinned report hashes from before the feature still match).
   - Setting: Settings → Practice → "Easier ways in", on by default. Off hides the section and nothing is worked out.
   - Cloud build of `6869bb3` passed: 355 core tests, iPad build, scripted runs (including `wait-easier-grey` on Für Elise), screenshots `41-song-easier`, `41b-practice-easier-melody`, `42-easier-grey-played`, and the speed check. The Entertainer, stutters over 50 ms: 39 (before: 35 and 109 on the two previous passing builds of the same practice code); key to screen p95 54.8 ms. Clair de Lune: 12 stutters, 65.2 ms. Simulator only; arrangements and finger numbers remain teacher-unchecked drafts.
