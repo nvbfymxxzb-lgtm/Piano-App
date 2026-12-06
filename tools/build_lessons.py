@@ -494,10 +494,18 @@ unit("P3", "pianoTechnique", 3, "Chords on the keyboard", "Triad shapes, inversi
         chords([chord("C"), chord("F"), chord("G"), chord("C")], ["C", "F", "G", "C"], "Hold each chord first, then play it note by note, low to high and back down."),
         play_chord("Hold C major in root position. Then, keeping the shape, play the notes one at a time.", chord("C")),
         play_chord("Now hold G major in first inversion (B at the bottom), and play it the same way.", chord("G", "major", 1), True),
+        text("An arpeggio over two octaves needs the thumb to pass under, like a scale. In C major the right hand plays "
+             "C E G with 1 2 3, passes the thumb under to the next C, plays C E G with 1 2 3 again, and ends on the top C "
+             "with 5. The left hand starts on the little finger, 5 4 2 1, then 4 2 1. Coming down, use the same fingers "
+             "in reverse. Finger 5 plays only the first or last note, never inside the run."),
+        keyboard([48, 52, 55, 60, 64, 67, 72], ["1", "2", "3", "1", "2", "3", "5"], "Right hand, C major arpeggio, two octaves."),
+        keyboard([36, 40, 43, 48, 52, 55, 60], ["5", "4", "2", "1", "4", "2", "1"], "Left hand, C major arpeggio, two octaves."),
+        text("The thumb jumps further here than in a scale. Let the wrist glide sideways, and if the joins cannot be smooth "
+             "yet, a tiny gap after each thumb is fine. Never force a stretch that hurts."),
         text("Evenness matters more than speed. Start slowly with a steady beat. The app's timing spread figure tells you how even the notes were after a clean run."),
         song("prelude-in-c", "Bach's Prelude in C is one broken chord per measure: the best possible arpeggio study."),
         song("auld-lang-syne", "Auld Lang Syne has broken chords in the left hand under the tune."),
-    ]),
+    ], sources=["Arpeggio fingering: R. T. Kelley, Arpeggio Fingering Chart, and J. Morin, Scale & Arpeggio Fingerings for Piano (two octaves)."]),
 ])
 
 C_ = chord("C")

@@ -38,6 +38,9 @@ jobs:
       - name: Fingering search matches trying every fingering
         run: python3 -B -m unittest tools/test_draft_fingerings.py
 
+      - name: Scale runs in songs use the standard scale fingering
+        run: python3 -B -m unittest tools/test_scale_runs.py
+
   ipad-app:
     name: iPad app build and screenshots
     runs-on: macos-15

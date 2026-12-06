@@ -57,12 +57,6 @@ struct PracticeView: View {
                     .accessibilityLabel("Sheet music for \(model.song.title), \(passageText)")
                     .accessibilityHint("The keys with a dot on the keyboard are the ones to play.")
                 NotationErrorOverlay(controller: model.notation)
-                if app.progress.settings.showChordHints, let hint = model.harmonyHint {
-                    ChordHintBox(hint: hint)
-                        .equatable()
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-                        .padding(10)
-                }
                 if let count = model.countInText {
                     Text(count)
                         .font(.system(size: 120, weight: .bold, design: .rounded))
@@ -72,6 +66,13 @@ struct PracticeView: View {
                         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 24))
                         .accessibilityLabel("Count in \(count)")
                 }
+            }
+            if app.progress.settings.showChordHints {
+                // Under the music, not over it (laid over the corner it hid the last bar). Always this height while
+                // the setting is on, empty when the measure has no hint, so the music's web view never resizes.
+                ChordHintBox(hint: model.harmonyHint)
+                    .equatable()
+                    .frame(height: compact ? 46 : 54)
             }
             ProgressView(value: model.progressFraction).tint(.blue).accessibilityLabel("Progress through the passage")
             // The feedback line and keyboard are always in the view tree, at a height that does not change at Start or
@@ -1177,45 +1178,56 @@ struct RememberSize: ViewModifier {
     }
 }
 
-/// The hint box in the music's lower corner: the chord being played, what it does in the key, the chords of this
-/// line, one tip for remembering them, and one fingering tip (a hand move, a thumb pass, a chord's fingers).
-/// Automated from the notes, not written by a teacher. It does not take taps, so the measures under it can still be
-/// tapped; Settings turns it off.
+/// The hint strip under the music: the chord being played, what it does in the key, the chords of this line, one tip
+/// for remembering them, and one fingering tip (a hand move, a thumb pass, a chord's fingers). Three short columns at
+/// a fixed height, so it never covers notes and never changes the music's size. Automated from the notes, not written
+/// by a teacher. Settings turns it off.
 struct ChordHintBox: View, Equatable {
-    let hint: HarmonyHint
+    let hint: HarmonyHint?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Image(systemName: "lightbulb").foregroundStyle(.tint).accessibilityHidden(true)
-                Text(hint.title).font(.headline)
-                if let roman = hint.roman {
-                    Text(roman).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+        HStack(alignment: .top, spacing: 14) {
+            if let hint {
+                VStack(alignment: .leading, spacing: 1) {
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Image(systemName: "lightbulb").foregroundStyle(.tint).accessibilityHidden(true)
+                        Text(hint.title).font(.subheadline.weight(.semibold))
+                        if let roman = hint.roman {
+                            Text(roman).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+                        }
+                    }
+                    Text(hint.role).font(.footnote)
                 }
-            }
-            Text(hint.role).font(.subheadline)
-            if let pattern = hint.pattern {
-                Text("This line: \(pattern)").font(.subheadline.weight(.medium))
-            }
-            if let tip = hint.tip {
-                Text(tip).font(.footnote).foregroundStyle(.secondary)
-            }
-            if let fingering = hint.fingering {
+                .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: 1) {
+                    if let pattern = hint.pattern {
+                        Text("This line: \(pattern)").font(.footnote.weight(.medium))
+                    }
+                    if let tip = hint.tip {
+                        Text(tip).font(.footnote).foregroundStyle(.secondary)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 HStack(alignment: .firstTextBaseline, spacing: 5) {
-                    Image(systemName: "hand.raised").foregroundStyle(.tint).accessibilityHidden(true)
-                    Text(fingering).font(.footnote)
+                    if let fingering = hint.fingering {
+                        Image(systemName: "hand.raised").foregroundStyle(.tint).accessibilityHidden(true)
+                        Text(fingering).font(.footnote)
+                    }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                Spacer(minLength: 0)
             }
         }
         .lineLimit(2)
-        .minimumScaleFactor(0.8)
-        .fixedSize(horizontal: false, vertical: true)
-        .frame(maxWidth: 320, alignment: .leading)
-        .padding(10)
-        .background(Color(.systemBackground).opacity(0.93), in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.secondary.opacity(0.3)))
+        .minimumScaleFactor(0.75)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 5)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(Color(.secondarySystemBackground))
         .allowsHitTesting(false)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Hint. \(hint.title). \(hint.role) \(hint.pattern.map { "This line: \($0)." } ?? "") \(hint.tip ?? "") \(hint.fingering ?? "")")
+        .accessibilityLabel(hint.map { "Hint. \($0.title). \($0.role) \($0.pattern.map { "This line: \($0)." } ?? "") \($0.tip ?? "") \($0.fingering ?? "")" } ?? "")
+        .accessibilityHidden(hint == nil)
     }
 }

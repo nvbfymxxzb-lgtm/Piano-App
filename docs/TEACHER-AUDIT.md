@@ -54,7 +54,7 @@ Right hand stays in one place for the whole tune: thumb on C, E with 3, F with 4
 
 Right hand, first phrase: D with the thumb, G with 3, B with 5, A with 4, E with 2. The second phrase starts on the same notes with G on 2 and B on 4, so that A (finger 2) and the high D (finger 5) fit in the hand. There is no hop and no fourth between fingers 4 and 5 (the old open question). Before the third phrase the thumb hops from G down to D, on a long note. Left hand is open fifths, with suggested fingers 5 1.
 
-Open: whether the first phrase should also use G 2 and B 4, so both phrases start the same way.
+The first phrase cannot share those fingers: it dips to E, so it needs the five-finger shape D E G A B (1 2 3 4 5). The last phrase repeats the run-in of the second (G E D, D G B G B A) and keeps its fingers.
 
 ### Canon in D (theme)
 
@@ -166,11 +166,10 @@ No lesson tells you to drop the wrist, lock the elbow, or practise through pain.
 
 1. Clair de Lune, Träumerei, the Turkish March, The Entertainer, and the three Album for the Young pieces: put a printed edition's fingerings in, or keep this simpler draft? The draft is what is in the app. It is not those editions.
 2. Repeated notes: one finger (easier, what the app does up to level 3) or a planned substitution (what many editions do in Träumerei and similar pieces)?
-3. Amazing Grace: should the first phrase also start D 1, G 2, B 4, like the second?
-4. Für Elise: 4 3 or 5 4 on E and D♯; 5 2 1 or 5 3 2 on E E G♯.
-5. Chord fingers: the left-hand first inversion is 5 3 1 in the app and 5 4 1 in the piano.org table; three seventh-chord inversions also differ (`docs/FINGERING.md`). Which should the drawn hand show?
-6. Minuet: mark the detached quarters in the score, or leave that as words only?
-7. Clair de Lune bar 17: a rolled chord, or the B♭ in the right hand?
-8. Hand size: the span table is for an average adult man's hand. The paper suggests about 0.9 times the spans for a smaller hand. Should the app offer that?
+3. Für Elise: 4 3 or 5 4 on E and D♯; 5 2 1 or 5 3 2 on E E G♯.
+4. Chord fingers: the left-hand first inversion is 5 3 1 in the app and 5 4 1 in the piano.org table; three seventh-chord inversions also differ (`docs/FINGERING.md`). Which should the drawn hand show?
+5. Minuet: mark the detached quarters in the score, or leave that as words only?
+6. Clair de Lune bar 17: a rolled chord, or the B♭ in the right hand?
+7. Hand size: the span table is for an average adult man's hand. The paper suggests about 0.9 times the spans for a smaller hand. Should the app offer that?
 
 Until a person who teaches piano goes through these at a keyboard, they stay drafts.
