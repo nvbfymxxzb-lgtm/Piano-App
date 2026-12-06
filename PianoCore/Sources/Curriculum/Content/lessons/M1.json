@@ -30,7 +30,7 @@
         {
           "type": "exercise",
           "exercise": {
-            "id": "ex39",
+            "id": "ex42",
             "kind": "choice",
             "prompt": "How many quarter notes last as long as one dotted half note?",
             "options": [
@@ -46,7 +46,7 @@
         {
           "type": "exercise",
           "exercise": {
-            "id": "ex40",
+            "id": "ex43",
             "kind": "choice",
             "prompt": "In 4/4 time, how many eighth notes fill one measure?",
             "options": [
@@ -62,7 +62,7 @@
         {
           "type": "exercise",
           "exercise": {
-            "id": "ex41",
+            "id": "ex44",
             "kind": "choice",
             "prompt": "A piece is in 3/4. Which of these fills exactly one measure?",
             "options": [
@@ -107,7 +107,7 @@
         {
           "type": "exercise",
           "exercise": {
-            "id": "ex42",
+            "id": "ex45",
             "kind": "choice",
             "prompt": "How many main beats do you feel in a measure of 6/8?",
             "options": [
@@ -123,7 +123,7 @@
         {
           "type": "exercise",
           "exercise": {
-            "id": "ex43",
+            "id": "ex46",
             "kind": "choice",
             "prompt": "Which note gets one main beat in 6/8?",
             "options": [

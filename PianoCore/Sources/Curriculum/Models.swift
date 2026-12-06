@@ -386,7 +386,8 @@ public struct AppSettings: Codable, Hashable, Sendable {
     public var musicSize: MusicSize = .stand
     /// "Easier ways in" on song pages (melody only, melody and bass). Off hides them and nothing of them is worked out.
     public var easierWaysIn = true
-    /// The chord hint box on the practice screen: the chord being played, its place in the key, and a memory tip.
+    /// The hint box on the practice screen: the chord being played, its place in the key, a memory tip, and a
+    /// fingering tip.
     public var showChordHints = true
     public init() {}
 

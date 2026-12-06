@@ -352,6 +352,156 @@
           "text": "Greensleeves is in A minor and uses both G and G♯."
         }
       ]
+    },
+    {
+      "id": "p2.5",
+      "title": "Choosing fingers",
+      "summary": "Seven rules behind the finger numbers in the music.",
+      "minutes": 8,
+      "skillIds": [
+        "p.scales"
+      ],
+      "reviewState": "draft",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "The small numbers by the notes are suggested fingers: 1 is the thumb and 5 is the little finger, in both hands. The app works them out from published fingering rules. No teacher has checked them yet, so treat them as a good first choice, not a law. Seven rules sit behind them."
+        },
+        {
+          "type": "text",
+          "text": "1. Same notes, same fingers. Choose a fingering and keep it every time you play the passage. That is how the hand learns it. When a passage comes back, the app gives it the fingers it had the first time."
+        },
+        {
+          "type": "text",
+          "text": "2. Five fingers, five keys. In an easy piece the hand rests over five neighbouring keys, one finger per key, and stays there. Ode to Joy uses C D E F G with fingers 1 2 3 4 5 and moves only once."
+        },
+        {
+          "type": "keyboard",
+          "keys": [
+            60,
+            62,
+            64,
+            65,
+            67
+          ],
+          "labels": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "text": "Right hand in C position: one finger per key."
+        },
+        {
+          "type": "songLink",
+          "songId": "ode-to-joy",
+          "text": "Ode to Joy stays in this position until the leap down to G."
+        },
+        {
+          "type": "text",
+          "text": "3. Long fingers on black keys. Fingers 2, 3 and 4 are longer and reach the black keys easily. The thumb and the little finger are shorter and belong on white keys. Chopin showed his students this hand shape first: E, F♯, G♯, A♯ and B, with the long fingers on the three black keys. Up to level 3 the app keeps the thumb off black keys."
+        },
+        {
+          "type": "keyboard",
+          "keys": [
+            64,
+            66,
+            68,
+            70,
+            71
+          ],
+          "labels": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "text": "The hand's natural shape: long fingers on black keys."
+        },
+        {
+          "type": "songLink",
+          "songId": "fur-elise",
+          "text": "Für Elise opens with fingers 5 and 4 on E and D♯, so the thumb never has to play the black key."
+        },
+        {
+          "type": "text",
+          "text": "4. The thumb is the pivot. To go further than five keys without jumping, the thumb passes under the hand (right hand going up, left hand going down), or finger 3 or 4 crosses over the thumb the other way. The thumb lands on a white key. The hint box over the music says where a pass comes."
+        },
+        {
+          "type": "text",
+          "text": "5. Move on the long note. When the hand has to move to a new place, move during a long note, a rest or a leap, not in the middle of quick notes. The practice screen says \"Move your hand\" at those places."
+        },
+        {
+          "type": "songLink",
+          "songId": "greensleeves",
+          "text": "In Greensleeves the leap up to the high G is a move: finger 5 takes the G."
+        },
+        {
+          "type": "text",
+          "text": "6. Move rather than stretch. Two neighbouring fingers comfortably cover about two keys. If an interval feels like a stretch, the better fingering usually moves the hand instead, or uses fingers further apart."
+        },
+        {
+          "type": "text",
+          "text": "7. The music comes first. The best fingering is the one that lets the music sound as written: the slur joined, the accent clear, the tempo steady. Printed fingers come from someone who does not know your hand. If a passage feels impossible, try another fingering before practising harder, then keep the one that works."
+        },
+        {
+          "type": "exercise",
+          "exercise": {
+            "id": "ex21",
+            "kind": "choice",
+            "prompt": "Which fingers are best on black keys?",
+            "options": [
+              "The thumb and the little finger",
+              "Fingers 2, 3 and 4",
+              "Only the thumb",
+              "It makes no difference"
+            ],
+            "answer": 1,
+            "explanation": "The three long fingers reach the black keys easily. The thumb and little finger are short, so they sit best on white keys."
+          }
+        },
+        {
+          "type": "exercise",
+          "exercise": {
+            "id": "ex22",
+            "kind": "choice",
+            "prompt": "Your hand has to move to a new place in the melody. When is the best moment?",
+            "options": [
+              "In the middle of quick notes",
+              "During a long note, a rest or a leap",
+              "Never: stretch instead",
+              "Before the piece starts"
+            ],
+            "answer": 1,
+            "explanation": "A long note or a rest gives the hand time to get there early, so the next note is not late."
+          }
+        },
+        {
+          "type": "exercise",
+          "exercise": {
+            "id": "ex23",
+            "kind": "choice",
+            "prompt": "You have played a passage with one fingering for a week. Today you are tempted to try different fingers each time. What helps most?",
+            "options": [
+              "Change the fingers every time",
+              "Keep one fingering, the same every time",
+              "Play it without the thumb",
+              "Look at your hands instead of the music"
+            ],
+            "answer": 1,
+            "explanation": "The same fingers every time is how the passage becomes automatic. Change a fingering only on purpose, then keep the new one."
+          }
+        }
+      ],
+      "sources": [
+        "R. Parncutt, J. Sloboda, E. Clarke, M. Raekallio, P. Desain, An Ergonomic Model of Keyboard Fingering for Melodic Fragments, Music Perception 14(4), 1997.",
+        "C. P. E. Bach, Essay on the True Art of Playing Keyboard Instruments (1753), chapter 1, on fingering.",
+        "J.-J. Eigeldinger, Chopin: Pianist and Teacher (the natural hand position E, F♯, G♯, A♯, B).",
+        "G. Fitch, Practising the Piano: Top Tips for Choosing Piano Fingering.",
+        "The app's rules and sources are listed in docs/FINGERING.md."
+      ]
     }
   ]
 }

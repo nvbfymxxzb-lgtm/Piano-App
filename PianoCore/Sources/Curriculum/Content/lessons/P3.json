@@ -47,7 +47,7 @@
         {
           "type": "exercise",
           "exercise": {
-            "id": "ex21",
+            "id": "ex24",
             "kind": "playChord",
             "prompt": "Play a C major chord.",
             "chord": {
@@ -61,7 +61,7 @@
         {
           "type": "exercise",
           "exercise": {
-            "id": "ex22",
+            "id": "ex25",
             "kind": "playChord",
             "prompt": "Play an A minor chord.",
             "chord": {
@@ -136,12 +136,12 @@
         },
         {
           "type": "text",
-          "text": "Usual right-hand fingerings are 1 3 5 for root position, 1 2 5 for first inversion and 1 3 5 for second inversion. Let your hand choose what is comfortable; the app does not know which fingers you use."
+          "text": "Usual right-hand fingerings are 1 3 5 for root position, 1 2 5 for first inversion and 1 3 5 for second inversion. In the left hand, from the lowest note up, they are 5 3 1, 5 3 1 and 5 2 1. The rule behind them: the wider gap of the chord goes between the fingers with more room, so the hand keeps its natural shape. Let your hand choose what is comfortable; the app does not know which fingers you use."
         },
         {
           "type": "exercise",
           "exercise": {
-            "id": "ex23",
+            "id": "ex26",
             "kind": "playChord",
             "prompt": "Play C major in first inversion: E at the bottom.",
             "chord": {
@@ -155,7 +155,7 @@
         {
           "type": "exercise",
           "exercise": {
-            "id": "ex24",
+            "id": "ex27",
             "kind": "playChord",
             "prompt": "Play C major in second inversion: G at the bottom.",
             "chord": {
@@ -169,7 +169,7 @@
         {
           "type": "exercise",
           "exercise": {
-            "id": "ex25",
+            "id": "ex28",
             "kind": "playChord",
             "prompt": "Play F major in second inversion: C at the bottom.",
             "chord": {
@@ -249,7 +249,7 @@
         {
           "type": "exercise",
           "exercise": {
-            "id": "ex26",
+            "id": "ex29",
             "kind": "playProgression",
             "prompt": "Play C, then F with C at the bottom, then G with B at the bottom, then C again.",
             "chords": [
@@ -353,7 +353,7 @@
         {
           "type": "exercise",
           "exercise": {
-            "id": "ex27",
+            "id": "ex30",
             "kind": "playChord",
             "prompt": "Hold C major in root position. Then, keeping the shape, play the notes one at a time.",
             "chord": {
@@ -367,7 +367,7 @@
         {
           "type": "exercise",
           "exercise": {
-            "id": "ex28",
+            "id": "ex31",
             "kind": "playChord",
             "prompt": "Now hold G major in first inversion (B at the bottom), and play it the same way.",
             "chord": {

@@ -16,9 +16,13 @@ public struct HarmonyHint: Equatable, Sendable {
     public var pattern: String?
     /// One memory tip: a line that repeats an earlier one, or which notes stay for the next chord.
     public var tip: String?
+    /// One fingering tip for the measure (`FingeringTips`): a hand move, a thumb passing under, or a chord's fingers.
+    public var fingering: String?
 
-    public init(title: String, roman: String? = nil, role: String, pattern: String? = nil, tip: String? = nil) {
+    public init(title: String, roman: String? = nil, role: String, pattern: String? = nil, tip: String? = nil,
+                fingering: String? = nil) {
         self.title = title; self.roman = roman; self.role = role; self.pattern = pattern; self.tip = tip
+        self.fingering = fingering
     }
 }
 
@@ -26,8 +30,14 @@ public enum HarmonyHints {
     /// Measures per line of the pattern.
     public static let lineLength = 4
 
-    /// One hint per measure index (pickup included).
+    /// One hint per measure index (pickup included), with that measure's fingering tip.
     public static func make(score: Score, chordNames: [(position: ScorePosition, chord: ChordSpec)]) -> [Int: HarmonyHint] {
+        var out = harmony(score: score, chordNames: chordNames)
+        for (measure, tip) in FingeringTips.make(score: score) { out[measure]?.fingering = tip }
+        return out
+    }
+
+    static func harmony(score: Score, chordNames: [(position: ScorePosition, chord: ChordSpec)]) -> [Int: HarmonyHint] {
         var out: [Int: HarmonyHint] = [:]
         guard !score.measures.isEmpty else { return out }
         if chordNames.isEmpty {

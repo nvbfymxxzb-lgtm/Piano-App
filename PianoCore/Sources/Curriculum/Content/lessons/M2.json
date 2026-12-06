@@ -40,7 +40,7 @@
         {
           "type": "exercise",
           "exercise": {
-            "id": "ex44",
+            "id": "ex47",
             "kind": "choice",
             "prompt": "What is the interval from C up to E?",
             "options": [
@@ -56,7 +56,7 @@
         {
           "type": "exercise",
           "exercise": {
-            "id": "ex45",
+            "id": "ex48",
             "kind": "choice",
             "prompt": "How many half steps are in a perfect fifth?",
             "options": [

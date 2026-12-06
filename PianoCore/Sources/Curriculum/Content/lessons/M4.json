@@ -57,7 +57,7 @@
         {
           "type": "exercise",
           "exercise": {
-            "id": "ex51",
+            "id": "ex54",
             "kind": "choice",
             "prompt": "Which notes make a D minor chord?",
             "options": [
@@ -183,7 +183,7 @@
         {
           "type": "exercise",
           "exercise": {
-            "id": "ex52",
+            "id": "ex55",
             "kind": "choice",
             "prompt": "In any major key, which three chords are major?",
             "options": [
@@ -256,7 +256,7 @@
         {
           "type": "exercise",
           "exercise": {
-            "id": "ex53",
+            "id": "ex56",
             "kind": "playProgression",
             "prompt": "Play I–IV–V–I in C major.",
             "chords": [
@@ -297,7 +297,7 @@
         {
           "type": "exercise",
           "exercise": {
-            "id": "ex54",
+            "id": "ex57",
             "kind": "playProgression",
             "prompt": "Play I–IV–V–I in G major.",
             "chords": [
@@ -337,7 +337,7 @@
         {
           "type": "exercise",
           "exercise": {
-            "id": "ex55",
+            "id": "ex58",
             "kind": "playProgression",
             "prompt": "Play I–V–vi–IV in C major.",
             "chords": [
@@ -374,7 +374,7 @@
         {
           "type": "exercise",
           "exercise": {
-            "id": "ex56",
+            "id": "ex59",
             "kind": "choice",
             "prompt": "Which pair of chords makes the strongest ending?",
             "options": [
@@ -444,7 +444,7 @@
         {
           "type": "exercise",
           "exercise": {
-            "id": "ex57",
+            "id": "ex60",
             "kind": "playProgression",
             "prompt": "Play i–iv–V–i in A minor.",
             "chords": [
@@ -480,7 +480,7 @@
         {
           "type": "exercise",
           "exercise": {
-            "id": "ex58",
+            "id": "ex61",
             "kind": "choice",
             "prompt": "In A minor, which note makes the V chord major?",
             "options": [
@@ -559,7 +559,7 @@
         {
           "type": "exercise",
           "exercise": {
-            "id": "ex59",
+            "id": "ex62",
             "kind": "choice",
             "prompt": "Which notes make G7?",
             "options": [
@@ -575,7 +575,7 @@
         {
           "type": "exercise",
           "exercise": {
-            "id": "ex60",
+            "id": "ex63",
             "kind": "playChord",
             "prompt": "Play G7.",
             "chord": {
@@ -589,7 +589,7 @@
         {
           "type": "exercise",
           "exercise": {
-            "id": "ex61",
+            "id": "ex64",
             "kind": "playChord",
             "prompt": "Play C major seventh (Cmaj7).",
             "chord": {
@@ -603,7 +603,7 @@
         {
           "type": "exercise",
           "exercise": {
-            "id": "ex62",
+            "id": "ex65",
             "kind": "playChord",
             "prompt": "Play D minor seventh (Dm7).",
             "chord": {

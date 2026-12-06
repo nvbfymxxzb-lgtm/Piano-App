@@ -412,6 +412,50 @@ unit("P2", "pianoTechnique", 2, "Scales and fingering", "Even scales with the st
         play_scale("Play A harmonic minor, right hand. Listen for the wide step from F to G♯.", "A", "harmonicMinor", "right"),
         song("greensleeves", "Greensleeves is in A minor and uses both G and G♯."),
     ]),
+    # The fingering principles of docs/FINGERING.md, in the order a beginner meets them, each tied to a song.
+    lesson("p2.5", "Choosing fingers", "Seven rules behind the finger numbers in the music.", 8, ["p.scales"], [
+        text("The small numbers by the notes are suggested fingers: 1 is the thumb and 5 is the little finger, in both "
+             "hands. The app works them out from published fingering rules. No teacher has checked them yet, so treat "
+             "them as a good first choice, not a law. Seven rules sit behind them."),
+        text("1. Same notes, same fingers. Choose a fingering and keep it every time you play the passage. That is how "
+             "the hand learns it. When a passage comes back, the app gives it the fingers it had the first time."),
+        text("2. Five fingers, five keys. In an easy piece the hand rests over five neighbouring keys, one finger per key, "
+             "and stays there. Ode to Joy uses C D E F G with fingers 1 2 3 4 5 and moves only once."),
+        keyboard([60, 62, 64, 65, 67], ["1", "2", "3", "4", "5"], "Right hand in C position: one finger per key."),
+        song("ode-to-joy", "Ode to Joy stays in this position until the leap down to G."),
+        text("3. Long fingers on black keys. Fingers 2, 3 and 4 are longer and reach the black keys easily. The thumb and "
+             "the little finger are shorter and belong on white keys. Chopin showed his students this hand shape first: "
+             "E, F♯, G♯, A♯ and B, with the long fingers on the three black keys. Up to level 3 the app keeps the thumb "
+             "off black keys."),
+        keyboard([64, 66, 68, 70, 71], ["1", "2", "3", "4", "5"], "The hand's natural shape: long fingers on black keys."),
+        song("fur-elise", "Für Elise opens with fingers 5 and 4 on E and D♯, so the thumb never has to play the black key."),
+        text("4. The thumb is the pivot. To go further than five keys without jumping, the thumb passes under the hand "
+             "(right hand going up, left hand going down), or finger 3 or 4 crosses over the thumb the other way. The "
+             "thumb lands on a white key. The hint box over the music says where a pass comes."),
+        text("5. Move on the long note. When the hand has to move to a new place, move during a long note, a rest or a "
+             "leap, not in the middle of quick notes. The practice screen says \"Move your hand\" at those places."),
+        song("greensleeves", "In Greensleeves the leap up to the high G is a move: finger 5 takes the G."),
+        text("6. Move rather than stretch. Two neighbouring fingers comfortably cover about two keys. If an interval feels "
+             "like a stretch, the better fingering usually moves the hand instead, or uses fingers further apart."),
+        text("7. The music comes first. The best fingering is the one that lets the music sound as written: the slur "
+             "joined, the accent clear, the tempo steady. Printed fingers come from someone who does not know your hand. "
+             "If a passage feels impossible, try another fingering before practising harder, then keep the one that works."),
+        choice("Which fingers are best on black keys?",
+               ["The thumb and the little finger", "Fingers 2, 3 and 4", "Only the thumb", "It makes no difference"], 1,
+               "The three long fingers reach the black keys easily. The thumb and little finger are short, so they sit best on white keys."),
+        choice("Your hand has to move to a new place in the melody. When is the best moment?",
+               ["In the middle of quick notes", "During a long note, a rest or a leap", "Never: stretch instead", "Before the piece starts"], 1,
+               "A long note or a rest gives the hand time to get there early, so the next note is not late."),
+        choice("You have played a passage with one fingering for a week. Today you are tempted to try different fingers each time. What helps most?",
+               ["Change the fingers every time", "Keep one fingering, the same every time", "Play it without the thumb", "Look at your hands instead of the music"], 1,
+               "The same fingers every time is how the passage becomes automatic. Change a fingering only on purpose, then keep the new one."),
+    ], sources=[
+        "R. Parncutt, J. Sloboda, E. Clarke, M. Raekallio, P. Desain, An Ergonomic Model of Keyboard Fingering for Melodic Fragments, Music Perception 14(4), 1997.",
+        "C. P. E. Bach, Essay on the True Art of Playing Keyboard Instruments (1753), chapter 1, on fingering.",
+        "J.-J. Eigeldinger, Chopin: Pianist and Teacher (the natural hand position E, F♯, G♯, A♯, B).",
+        "G. Fitch, Practising the Piano: Top Tips for Choosing Piano Fingering.",
+        "The app's rules and sources are listed in docs/FINGERING.md.",
+    ]),
 ])
 
 C_, F_, G_ = chord("C"), chord("F"), chord("G")
@@ -427,7 +471,7 @@ unit("P3", "pianoTechnique", 3, "Chords on the keyboard", "Triad shapes, inversi
     lesson("p3.2", "Inversions", "The same three notes with a different one at the bottom.", 10, ["p.inversions", "m.triads"], [
         text("You can play the notes of a chord in any order. When the root is at the bottom the chord is in root position. Move the bottom note up an octave and you get the first inversion; do it again for the second inversion."),
         chords([chord("C", "major", 0), chord("C", "major", 1), chord("C", "major", 2)], ["root position", "first inversion", "second inversion"]),
-        text("Usual right-hand fingerings are 1 3 5 for root position, 1 2 5 for first inversion and 1 3 5 for second inversion. Let your hand choose what is comfortable; the app does not know which fingers you use."),
+        text("Usual right-hand fingerings are 1 3 5 for root position, 1 2 5 for first inversion and 1 3 5 for second inversion. In the left hand, from the lowest note up, they are 5 3 1, 5 3 1 and 5 2 1. The rule behind them: the wider gap of the chord goes between the fingers with more room, so the hand keeps its natural shape. Let your hand choose what is comfortable; the app does not know which fingers you use."),
         play_chord("Play C major in first inversion: E at the bottom.", chord("C", "major", 1), True),
         play_chord("Play C major in second inversion: G at the bottom.", chord("C", "major", 2), True),
         play_chord("Play F major in second inversion: C at the bottom.", chord("F", "major", 2), True),

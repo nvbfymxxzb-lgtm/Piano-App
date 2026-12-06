@@ -1178,8 +1178,9 @@ struct RememberSize: ViewModifier {
 }
 
 /// The hint box in the music's lower corner: the chord being played, what it does in the key, the chords of this
-/// line, and one tip for remembering them. Automated from the notes, not written by a teacher. It does not take taps,
-/// so the measures under it can still be tapped; Settings turns it off.
+/// line, one tip for remembering them, and one fingering tip (a hand move, a thumb pass, a chord's fingers).
+/// Automated from the notes, not written by a teacher. It does not take taps, so the measures under it can still be
+/// tapped; Settings turns it off.
 struct ChordHintBox: View, Equatable {
     let hint: HarmonyHint
 
@@ -1199,6 +1200,12 @@ struct ChordHintBox: View, Equatable {
             if let tip = hint.tip {
                 Text(tip).font(.footnote).foregroundStyle(.secondary)
             }
+            if let fingering = hint.fingering {
+                HStack(alignment: .firstTextBaseline, spacing: 5) {
+                    Image(systemName: "hand.raised").foregroundStyle(.tint).accessibilityHidden(true)
+                    Text(fingering).font(.footnote)
+                }
+            }
         }
         .lineLimit(2)
         .minimumScaleFactor(0.8)
@@ -1209,6 +1216,6 @@ struct ChordHintBox: View, Equatable {
         .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.secondary.opacity(0.3)))
         .allowsHitTesting(false)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Hint. \(hint.title). \(hint.role) \(hint.pattern.map { "This line: \($0)." } ?? "") \(hint.tip ?? "")")
+        .accessibilityLabel("Hint. \(hint.title). \(hint.role) \(hint.pattern.map { "This line: \($0)." } ?? "") \(hint.tip ?? "") \(hint.fingering ?? "")")
     }
 }

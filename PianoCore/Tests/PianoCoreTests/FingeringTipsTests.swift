@@ -1,0 +1,59 @@
+import XCTest
+@testable import MusicModel
+@testable import PracticeEngine
+@testable import Curriculum
+
+/// The hint box's fingering line (FingeringTips): automated tips from the suggested fingers.
+final class FingeringTipsTests: XCTestCase {
+    let pack = ContentPack.loadBundled()
+
+    func tips(_ id: String) throws -> (Score, [Int: String]) {
+        let song = try XCTUnwrap(pack.songs.first { $0.id == id })
+        return (song.score, FingeringTips.make(score: song.score))
+    }
+
+    func testOdeToJoyNamesTheOneMoveAndTheChordFingers() throws {
+        let (score, tips) = try tips("ode-to-joy")
+        // The leap down to G and the way back up are the only moves.
+        let move = tips.values.filter { $0.hasPrefix("Right hand moves") }.sorted()
+        XCTAssertEqual(move, ["Right hand moves: finger 1 to G. Get there early, on the note before.",
+                              "Right hand moves: finger 3 to E. Get there early, on the note before."])
+        XCTAssertEqual(tips[score.measures[0].index], "Left hand chord C E G: fingers 5 3 1 (root position).")
+        XCTAssertEqual(tips[score.measures[1].index], "Left hand chord B D G: fingers 5 3 1 (first inversion).")
+        // A chord already shown is not repeated.
+        XCTAssertNil(tips[score.measures[2].index])
+    }
+
+    func testThumbPassesAreNamed() {
+        let all = pack.songs.flatMap { FingeringTips.make(score: $0.score).values }
+        XCTAssertTrue(all.contains { $0.contains("the thumb passes under to") })
+        XCTAssertTrue(all.contains { $0.contains("crosses over the thumb to") })
+    }
+
+    func testTriadShapes() {
+        XCTAssertEqual(FingeringTips.triadShape([60, 64, 67]), "root position")
+        XCTAssertEqual(FingeringTips.triadShape([64, 67, 72]), "first inversion")
+        XCTAssertEqual(FingeringTips.triadShape([55, 60, 64]), "second inversion")
+        XCTAssertNil(FingeringTips.triadShape([60, 62, 64]))
+    }
+
+    func testEverySongGetsTipsQuicklyAndTheHintBoxCarriesThem() {
+        let start = Date()
+        var withTips = 0
+        for song in pack.songs {
+            let hints = HarmonyHints.make(score: song.score, chordNames: song.chordNames)
+            let tips = FingeringTips.make(score: song.score)
+            for (m, tip) in tips { XCTAssertEqual(hints[m]?.fingering, tip, "\(song.id) m\(m)") }
+            if !tips.isEmpty { withTips += 1 }
+        }
+        XCTAssertGreaterThanOrEqual(withTips, pack.songs.count - 2, "nearly every song has a fingering tip")
+        XCTAssertLessThan(Date().timeIntervalSince(start), 20)
+    }
+
+    func testPrintTips() throws {
+        for id in ["ode-to-joy", "fur-elise", "greensleeves", "prelude-in-c"] {
+            let (score, tips) = try tips(id)
+            for m in score.measures.prefix(12) { if let t = tips[m.index] { print("TIP \(id) m\(m.number): \(t)") } }
+        }
+    }
+}
