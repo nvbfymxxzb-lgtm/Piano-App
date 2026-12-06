@@ -107,3 +107,33 @@ final class HandShapeTests: XCTestCase {
         XCTAssertLessThan(Date().timeIntervalSince(start), 30, "building every song's hands")
     }
 }
+
+final class HandShapeChordTests: XCTestCase {
+    func note(_ midi: Int, finger: Int?, at beat: Int, hand: Hand) -> ExpectedAttack {
+        ExpectedAttack(id: "n\(midi)-\(beat)-\(hand.rawValue)@0", noteId: "n\(midi)-\(beat)", matchKey: "0:\(midi):\(beat)", midi: midi, hand: hand,
+                       occurrenceIndex: 0, measureIndex: 0, position: .zero, onsetInMeasure: .zero,
+                       timeUs: Int64(beat) * 500_000, durationUs: 500_000, unscored: false, finger: finger)
+    }
+
+    func testAnUnfingeredChordMovesTheHandWithSuggestedFingers() throws {
+        // Gymnopédie-like left hand: G2 with finger 1, then the chord B3 D4 F#4 with no fingering.
+        let notes = [note(43, finger: 1, at: 0, hand: .left),
+                     note(59, finger: nil, at: 1, hand: .left), note(62, finger: nil, at: 1, hand: .left), note(66, finger: nil, at: 1, hand: .left)]
+        let prepared = HandGuide.Prepared(attacks: notes)
+        let onChord = try XCTUnwrap(prepared.shapes(atUs: 500_000).first)
+        XCTAssertEqual(onChord.keys[0], 66, "left thumb on the top note")
+        XCTAssertEqual(onChord.keys[4], 59, "little finger on the bottom note")
+        XCTAssertFalse(onChord.isFromMusic(1), "a suggestion, not the score's number")
+        let onBass = try XCTUnwrap(prepared.shapes(atUs: 0).first)
+        XCTAssertEqual(onBass.keys[0], 43)
+        XCTAssertTrue(onBass.isFromMusic(1))
+    }
+
+    func testSuggestedChordFingers() {
+        XCTAssertEqual(HandShape.suggestedChordFingers([60, 64, 67], hand: .right), [1, 3, 5])
+        XCTAssertEqual(HandShape.suggestedChordFingers([60, 64, 67], hand: .left), [5, 3, 1])
+        XCTAssertEqual(HandShape.suggestedChordFingers([60, 72], hand: .right), [1, 5])
+        XCTAssertEqual(HandShape.suggestedChordFingers([60, 62], hand: .left), [2, 1])
+        XCTAssertNil(HandShape.suggestedChordFingers([60], hand: .right))
+    }
+}
