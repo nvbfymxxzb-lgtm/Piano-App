@@ -66,7 +66,7 @@ Right hand is a dotted tune over a wide span, so it changes place about ten time
 
 ### Brahms Lullaby
 
-Right hand has to move, which matches the song page: the left hand jumps and the tune sings. The left-hand bass notes (the single notes, not the chords) stay in one area, thumb or second finger, and do not announce a move. The chords above them have no fingers. Pedal is marked once per bar, which matches the lesson.
+Right hand has to move, which matches the song page: the left hand jumps and the tune sings. The left-hand bass notes (the single notes, not the chords) take finger 5, and the chords above them take the other fingers. The chords above them have no fingers. Pedal is marked once per bar, which matches the lesson.
 
 ### Greensleeves
 
@@ -92,7 +92,7 @@ Open: 4 3 or 5 4 on E and D♯; and 5 3 2 on E E G♯, which keeps the thumb off
 
 ### Gymnopédie No. 1 (opening)
 
-Right-hand melody is short and slow. One move. The left-hand bass alternates G (thumb) and D (finger 3) in one place, so it does not say "Move your hand". The chords in the upper left hand have no fingers. Pedal once per bass note matches the pedal lesson. Satie editions differ on the exact fingers for the melody. Not replaced with one edition's numbers.
+Right-hand melody is short and slow. One move. The left-hand bass notes G and D take finger 5, and the hand moves up to the chord on the second beat. (The draft used to play them with the thumb and finger 3, with the hand stretched out below the bass.) The chords in the upper left hand have no fingers. Pedal once per bass note matches the pedal lesson. Satie editions differ on the exact fingers for the melody. Not replaced with one edition's numbers.
 
 ### Morning Prayer, Old French Song, March of the Wooden Soldiers
 

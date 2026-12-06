@@ -6,11 +6,12 @@ Replace each section when it changes. Last updated 6 December 2026.
 
 - **Fingering (December 6, branch `claude/hopeful-fermat-3ppez5`):** built from the owner's research guide (corrected version) and the research it cites. Details in `docs/FINGERING.md`; song notes in `docs/TEACHER-AUDIT.md`.
   - Finger numbers: `tools/draft_fingerings.py` now uses Parncutt et al.'s 1997 model (span table and twelve rules) with a level policy. Levels 1–3: five-finger positions, one finger on a repeated note, no thumb on a black key. All hand-made overrides are removed. The search remembers the last two fingers and is checked against trying every fingering (`tools/test_draft_fingerings.py`, also in the cloud build).
+  - A left-hand bass note under a chord (waltz, stride, Gymnopédie) takes finger 5; the cloud build's Gymnopédie screenshot had shown the thumb on the bass.
   - Chord fingers for the drawn hand come from the same span table (`FingeringRules.swift`): 1 3 5 / 5 3 1 and the usual inversions in every key. They replace the old width rule.
   - Students: new lesson p2.5 "Choosing fingers" (seven rules, each tied to a song), left-hand inversion fingers in p3.2, and a fingering line in the hint box (where the hand moves, thumb passes, a chord's fingers the first time). Setting renamed "Show the hint box (chords and fingering) while practising".
   - Tests: every song passes the hard rules (`FingeringRulesTests`). `FingeringLockTests` keeps every song's finger numbers in `Fixtures/fingering-lock.txt`, so a change has to be made on purpose.
   - Also on this branch, merged to `main` earlier: the drawn thumb bends at a joint and joins the hand (`358d1b8`).
-  - Checked on Linux: 383 core tests, the search check, and the notation browser test on every song. All automated and teacher-unchecked. Not yet tried on the iPad.
+  - Checked on Linux: 384 core tests, the search check, and the notation browser test on every song. All automated and teacher-unchecked. Not yet tried on the iPad.
 
 - **December 6 changes, on `main`:**
   - Practice screen: the music follows a whole line, both staves, into view (it used to put the note at 30% of the screen, so on a sideways iPad the keyboard hid the left hand). Browser test `tools/notation-test/test.js` now checks every measure of every song: 15 songs failed before, none after.

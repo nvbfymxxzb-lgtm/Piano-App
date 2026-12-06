@@ -54,6 +54,7 @@ The app adds these rules on top:
 
 - **Five-finger positions.** Staying in one place costs nothing. Moving the hand costs something, and costs less on a long note, after a rest or at a leap of a fourth or more. So the hand moves where there is time to move.
 - **Leaps.** For a leap of a fifth or more, the whole hand moves. The span between the two fingers does not matter then. The hand still travels no further than it must: leaping down to a low bass note, the left hand lands on finger 5, not the thumb, unless the notes after it need the thumb there.
+- **A bass note under a chord.** When the left hand plays a bass note and then a chord above it (a waltz, stride or Gymnopédie bass), the bass note takes finger 5 and the hand moves in toward the chord. Between that bass note and the next note of the bass line the hand has left to play the chord, so no rule links the two: the next bass note can take finger 5 again. A chord in another voice of the same hand counts too.
 - **One finger on two different notes** only when the hand has time to move (a rest or a long note before it) and the notes are more than a step apart.
 - **Crossings.** The thumb passes under (rule 12). From level 4 a longer finger may also cross over a shorter one on a step (3 over 4, 4 over 5, 3 over 2), never a shorter one over a longer (5 over 4, 2 over 3).
 - **The same notes get the same fingers.** After the search, a repeated cell (2 to 4 notes) or a repeated passage (6 notes or more) takes the fingers of its first appearance, if that costs little.
@@ -78,6 +79,8 @@ The app adds these rules on top:
 2. Levels 1–3: a repeated note keeps its finger.
 3. One finger never plays two notes a step apart.
 4. Two fingers are never asked to play an interval beyond the table's practical limit, unless the interval is a fifth or more (the hand moves) or, from level 4, a longer finger crosses over a shorter one on a step.
+
+Two notes with a left-hand chord between them, struck after a bass note (the bass rule above), are not checked as a pair: the hand left to play the chord. `testBassNotesUnderChordsTakeTheOuterFinger` checks that bass notes under chords take finger 5 or 4: 293 of 317 do, and most of the rest are black keys taken by finger 3.
 
 All songs pass.
 
@@ -154,3 +157,4 @@ The hypotheses about Eliyahu HaNavi, Adon Olam, Hevenu Shalom and Shalom Aleiche
   - A leap lands on the finger that moves the hand least. In 14 songs this changed some numbers after a leap. For example, the Minuet in G now ends with finger 5 on the low G, not the thumb, and low bass notes in Glückes genug, the March of the Wooden Soldiers and Für Elise (complete) take finger 5. Broken octaves in the Turkish March are now 1–5, or 1–4 on black keys.
   - Only a longer finger crosses over a shorter one. This removed crossings such as 5 over 4 (Steel Horizon's bass), 2 over 3 (Old French Song) and 5 over 3 (Minuet in G, complete). They are now thumb passes or a finger crossing over the thumb. Seven songs changed.
   - The search was checked against trying every fingering (`tools/test_draft_fingerings.py`).
+- **6 December 2026, after the cloud build's screenshots:** the bass rule. The Gymnopédie's left hand played its bass notes with the thumb and finger 3, and Brahms Lullaby's with 2 and 3. A bass note under a chord now takes finger 5. This changed the left hand in Brahms Lullaby, Cypress Porch Shuffle, Gymnopédie No. 1, the Turkish March, The Entertainer and a few notes of Clair de Lune, Für Elise (complete), Glückes genug, Old French Song and Träumerei.

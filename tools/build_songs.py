@@ -516,7 +516,9 @@ for s in SONGS:
     for key in ("rh", "rh2", "lh", "lh2"):
         if "source" in s and key in s["source"]:
             direction = 1 if key.startswith("rh") else -1
-            s["source"][key] = draft_fingerings.draft(s["source"][key], direction, s["level"])
+            others = [s["source"][k] for k in (("rh", "rh2") if key.startswith("rh") else ("lh", "lh2"))
+                      if k != key and k in s["source"]]
+            s["source"][key] = draft_fingerings.draft(s["source"][key], direction, s["level"], others)
             overrides = FINGER_OVERRIDES.get(s["id"], {}).get(key)
             if overrides:
                 s["source"][key] = draft_fingerings.replace_fingers(s["source"][key], overrides)

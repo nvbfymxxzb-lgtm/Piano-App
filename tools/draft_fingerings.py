@@ -60,6 +60,10 @@ LENGTH = {1: 0, 2: 2, 3: 3, 4: 2, 5: 1}
 # The cost of breaking a hard rule. The search uses it only when nothing else fits (an owner's override, say).
 FORBIDDEN = 1000.0
 
+# A gap value: between two notes the hand left this line to play a chord above a bass note (a waltz or stride bass).
+# The two notes are then not played from one hand position, so no pair or three-note rule links them.
+RESET = "reset"
+
 
 def span_of(fa, pa, fb, pb, hand_dir):
     """The pair (lower finger, higher finger) and the interval between their notes, as the table measures it."""
@@ -72,8 +76,10 @@ class Policy:
     """Rule weights for one level. The paper's weights are 1; the beginner levels lean on the habits that are hardest
     to unlearn later (the guide's Part 5)."""
 
-    def __init__(self, level):
+    def __init__(self, level, bass=()):
         beginner = level <= 3
+        # Notes of this line that are a bass note under a chord the same hand plays next (see bass_under_chords).
+        self.bass = frozenset(bass)
         self.level = level
         # In a five-finger position every finger has its own key, so for a beginner the weak-finger rules count for
         # less than staying in place: C-D-E-F-G is 1-2-3-4-5, as in every method book.
@@ -115,6 +121,8 @@ def _frame(midi, finger, hand_dir):
 
 def _pair_cost(fa, pa, fb, pb, hand_dir, policy, gap):
     """Cost of two consecutive notes: rules 1, 2, 3, 8, 9 and 12, plus the app's same-finger and leap rules."""
+    if gap == RESET:
+        return 0.0
     if fa == fb:
         if pa == pb:
             return 0.0
@@ -177,11 +185,17 @@ def _unary_cost(i, finger, notes, policy):
             cost += FORBIDDEN                              # levels 1-3: the thumb stays on white keys
     if is_black(p) and finger == 5:                        # rule 11, Five-on-Black
         cost += (2.0 * prev_white + 2.0 * next_white) * policy.black
+    if i in policy.bass:
+        # The app's bass rule: a left-hand bass note with a chord above it next takes the little finger, so the hand
+        # moves in toward the chord (waltz and stride basses), not the thumb with the hand stretched out beyond it.
+        cost += 1.0 * (5 - finger)
     return cost
 
 
 def _triple_cost(f1, f2, f3, p1, p2, p3, hand_dir, policy, gap):
     """Rules 4, 5 and 7, over three notes in a row."""
+    if gap == RESET:
+        return 0.0
     cost = 0.0
     if {f1, f2, f3} == {3, 4, 5}:
         cost += 1.0 * policy.weak                          # rule 7, Three-Four-Five
@@ -205,17 +219,25 @@ def _triple_cost(f1, f2, f3, p1, p2, p3, hand_dir, policy, gap):
 def _move_moment(notes, gaps, i):
     """Whether the three notes ending at i give the hand a good moment to move: a rest or a long note, or a real leap
     (a fourth or more)."""
+    if RESET in (gaps[i - 1], gaps[i]):
+        return RESET
     return gaps[i - 1] or gaps[i] or abs(notes[i] - notes[i - 1]) >= 5 or abs(notes[i - 1] - notes[i - 2]) >= 5
 
 
-def draft_sequence(notes, hand_dir, level=3, gaps=None):
+def with_resets(gaps, bass):
+    """The gaps, with RESET after each bass note under a chord: the hand went up to the chord before the next note."""
+    return [RESET if g and (i - 1) in bass else g for i, g in enumerate(gaps)]
+
+
+def draft_sequence(notes, hand_dir, level=3, gaps=None, bass=()):
     """notes: list of midi numbers, one hand's line. gaps[i] is True when the hand has time to move before note i
-    (a rest, a chord or a long note before it). Returns a list of fingers 1...5, one per note."""
+    (a rest, a chord or a long note before it). bass: indexes of bass notes under a chord (bass_under_chords).
+    Returns a list of fingers 1...5, one per note."""
     n = len(notes)
     if n == 0:
         return []
-    policy = Policy(level)
-    gaps = gaps or [False] * n
+    policy = Policy(level, bass)
+    gaps = with_resets(gaps or [False] * n, policy.bass)
     fingers = range(1, 6)
     unary = [[_unary_cost(i, f, notes, policy) for f in range(6)] for i in range(n)]
     if n == 1:
@@ -395,8 +417,54 @@ def gaps_for(lengths, breaks):
     return out
 
 
-def draft(source, hand_dir, level=3):
-    """Returns the source string with suggested fingers added to single-note attacks of one hand."""
+def bass_under_chords(line, attacks_by_onset):
+    """Indexes of the notes in `line` (a left hand's single notes, as (onset, midi), in order) that are a bass note
+    under a chord: the next thing the same hand strikes, in any voice, is two or more notes, all at least a minor
+    third above it. attacks_by_onset: {onset: set of midis} for every attack of that hand."""
+    onsets = sorted(attacks_by_onset)
+    out = []
+    for k, (on, midi) in enumerate(line):
+        later = [t for t in onsets if t > on]
+        if not later:
+            continue
+        nxt = attacks_by_onset[later[0]]
+        if len(nxt) >= 2 and min(nxt) >= midi + 3:
+            out.append(k)
+    return out
+
+
+def timeline(source):
+    """Every attack of a hand-written line, in order: (token index, onset in quarter notes, midis, single).
+    Rests and tied continuations take time but strike nothing."""
+    out = []
+    t = 0.0
+    length = 1.0
+    prev = None
+    for i, tok in enumerate(TOKEN.findall(re.sub(r"/[1-5](?=\s|$)", "", source))):
+        code = re.search(r":([^~/\s]+)", tok)
+        if code:
+            length = _length(code.group(1))
+        if "|" in tok:
+            continue
+        if tok.startswith("["):
+            out.append((i, t, [midi_of(n) for n in re.findall(r"[A-G][#b]?\d", tok.split("]")[0])], False))
+            prev = None
+        else:
+            m = SINGLE.match(tok)
+            if m:
+                midi = midi_of(m.group(1))
+                if not (prev is not None and prev[0] == midi and prev[1]):
+                    out.append((i, t, [midi], True))
+                prev = (midi, bool(m.group(3)))
+            else:
+                prev = None
+        t += length
+    return out
+
+
+def draft(source, hand_dir, level=3, others=()):
+    """Returns the source string with suggested fingers added to single-note attacks of one hand.
+    others: the hand's other voices (hand-written sources), for the bass rule."""
     tokens = TOKEN.findall(source)
     attacks = []                     # (index in tokens, midi)
     lengths, breaks = [], []
@@ -428,7 +496,22 @@ def draft(source, hand_dir, level=3):
             breaks.append(broke)
         broke = False
         prev = (midi, bool(m.group(3)))
-    fingers = draft_sequence([m for _, m in attacks], hand_dir, level, gaps_for(lengths, breaks))
+    # The hand's other voices: a chord struck there between two of this line's notes is a break too (the hand
+    # left to play it), and the bass rule looks at what the hand strikes next.
+    groups = {}
+    mine = {}
+    for src in (source,) + tuple(others):
+        for i, on, midis, single in timeline(src):
+            groups.setdefault(on, set()).update(midis)
+            if src is source and single:
+                mine[i] = on
+    onsets = [mine[i] for i, _ in attacks]
+    chord_onsets = [t for t, ms in groups.items() if len(ms) >= 2]
+    for k in range(1, len(attacks)):
+        if any(onsets[k - 1] < t < onsets[k] for t in chord_onsets):
+            breaks[k] = True
+    bass = bass_under_chords(list(zip(onsets, [m for _, m in attacks])), groups) if hand_dir == -1 else ()
+    fingers = draft_sequence([m for _, m in attacks], hand_dir, level, gaps_for(lengths, breaks), bass)
     out = list(tokens)
     for (i, _), f in zip(attacks, fingers):
         out[i] = f"{tokens[i]}/{f}"
@@ -522,26 +605,34 @@ def annotate_musicxml(xml_text, level=3):
         note = members[0]
         by_voice.setdefault((note["staff"], note["voice"]), []).append(note)
 
+    # Every attack of each staff, all voices together, for the bass rule.
+    staff_attacks = {}
+    for note in notes:
+        if note["attack"]:
+            staff_attacks.setdefault(note["staff"], {}).setdefault(note["on"], set()).add(note["midi"])
+
     fingers_for_line = {}
     for (staff, voice), seq in by_voice.items():
         seq.sort(key=lambda n: (n["on"], n["midi"]))
         direction = 1 if staff == 1 else -1
-        chords = chord_times.get((staff, voice), [])
+        # A chord in this voice, or in another voice of the same hand, between two notes is a break: the hand left.
+        chords = chord_times.get((staff, voice), []) + [t for t, ms in staff_attacks[staff].items() if len(ms) >= 2]
         breaks = [i > 0 and (n["on"] > seq[i - 1]["on"] + seq[i - 1]["dur"]
                              or any(seq[i - 1]["on"] < t < n["on"] for t in chords))
                   for i, n in enumerate(seq)]
         gaps = gaps_for([n["dur"] for n in seq], breaks)
-        for note, finger in zip(seq, draft_sequence([n["midi"] for n in seq], direction, level, gaps)):
+        bass = bass_under_chords([(n["on"], n["midi"]) for n in seq], staff_attacks[staff]) if direction == -1 else ()
+        for note, finger in zip(seq, draft_sequence([n["midi"] for n in seq], direction, level, gaps, bass)):
             fingers_for_line[note["idx"]] = finger
 
     return "\n".join(_insert_finger(line, fingers_for_line[i]) if i in fingers_for_line else line
                      for i, line in enumerate(lines))
 
 
-def total_cost(notes, fingers, hand_dir, level=3, gaps=None):
+def total_cost(notes, fingers, hand_dir, level=3, gaps=None, bass=()):
     """The model's cost of one given fingering, for comparing alternatives by hand."""
-    policy = Policy(level)
-    gaps = gaps or [False] * len(notes)
+    policy = Policy(level, bass)
+    gaps = with_resets(gaps or [False] * len(notes), policy.bass)
     cost = sum(_unary_cost(i, f, notes, policy) for i, f in enumerate(fingers)) + 0.1 * abs(fingers[0] - 3)
     for i in range(1, len(notes)):
         cost += _pair_cost(fingers[i - 1], notes[i - 1], fingers[i], notes[i], hand_dir, policy, gaps[i])
