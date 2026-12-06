@@ -500,6 +500,14 @@ unit("P3", "pianoTechnique", 3, "Chords on the keyboard", "Triad shapes, inversi
              "in reverse. Finger 5 plays only the first or last note, never inside the run."),
         keyboard([48, 52, 55, 60, 64, 67, 72], ["1", "2", "3", "1", "2", "3", "5"], "Right hand, C major arpeggio, two octaves."),
         keyboard([36, 40, 43, 48, 52, 55, 60], ["5", "4", "2", "1", "4", "2", "1"], "Left hand, C major arpeggio, two octaves."),
+        text("G major, F major and A minor use exactly the same fingers as C: right hand 1 2 3, 1 2 3, 5; left hand "
+             "5 4 2 1, 4 2 1. In each of them the thumb lands on the root, a white key, in every octave."),
+        keyboard([55, 59, 62, 67, 71, 74, 79], ["1", "2", "3", "1", "2", "3", "5"], "Right hand, G major arpeggio: G B D."),
+        keyboard([53, 57, 60, 65, 69, 72, 77], ["1", "2", "3", "1", "2", "3", "5"], "Right hand, F major arpeggio: F A C."),
+        keyboard([57, 60, 64, 69, 72, 76, 81], ["1", "2", "3", "1", "2", "3", "5"], "Right hand, A minor arpeggio: A C E."),
+        text("D, E, A and B major have a black key in the middle. The right hand stays 1 2 3, 1 2 3, 5, but the left hand "
+             "uses finger 3 instead of 4 for that black key: 5 3 2 1, 3 2 1."),
+        keyboard([38, 42, 45, 50, 54, 57, 62], ["5", "3", "2", "1", "3", "2", "1"], "Left hand, D major arpeggio: D F♯ A."),
         text("The thumb jumps further here than in a scale. Let the wrist glide sideways, and if the joins cannot be smooth "
              "yet, a tiny gap after each thumb is fine. Never force a stretch that hurts."),
         text("Evenness matters more than speed. Start slowly with a steady beat. The app's timing spread figure tells you how even the notes were after a clean run."),
@@ -576,6 +584,26 @@ unit("P4", "pianoTechnique", 4, "Touch, balance and pedal", "Joining notes, keep
                "Lift as the new chord sounds and press again straight away. That clears the old harmony while the new one is held by your fingers."),
         song("gymnopedie-1", "Gymnopédie No. 1 needs one pedal change on each bass note."),
     ]),
+    lesson("p4.5", "Changing fingers on a repeated note", "Play the same key again with a different finger, to move the hand without a jump.", 8, ["p.legato"], [
+        text("Up to level 3 the music keeps one finger on a repeated note. From level 4 the finger numbers sometimes "
+             "change on a repeated key, for example 3 then 1. That is not a mistake: the second finger puts the hand "
+             "where the next notes need it, so the hand never has to jump."),
+        keyboard([64], ["3→1"], "The same E twice: first with finger 3, then with the thumb."),
+        text("To change fingers on a repeat, play the first note, let the key rise, and have the new finger ready right "
+             "above it. Move the hand while the key is coming up, not after."),
+        text("A second kind is a silent change. Hold the key down with one finger, slide another finger onto it, and "
+             "lift the first one, all without letting the key rise. The note keeps sounding and the hand is now free "
+             "to move. Pianists use it to join notes legato when no other fingering can."),
+        checklist([
+            "Practise slowly: say the new finger number out loud before you play the repeat.",
+            "Keep the wrist level. The change comes from the fingers and a small sideways move of the hand.",
+            "On a silent change, the key must not come up: listen for an unbroken note.",
+            "If a change feels awkward, ask a teacher. The app's finger numbers are drafts.",
+        ]),
+        song("old-french-song", "Tchaikovsky's Old French Song changes fingers on a repeated note four times."),
+        song("traumerei", "Träumerei's slow, joined-up melody is the place to try a silent change."),
+        song("fur-elise-complete", "Für Elise (complete) changes fingers on repeated notes in its quicker passages."),
+    ], sources=["Fingering guide (owner's research, corrected): planned finger substitution before Träumerei, a hypothesis to check with a teacher."]),
     lesson("p4.4", "How to practise", "Short loops, slow tempo, and stopping while it is still going well.", 6, ["p.practice"], [
         text("Most progress comes from playing a small passage correctly several times, not from playing a whole piece through with the same mistakes."),
         checklist([

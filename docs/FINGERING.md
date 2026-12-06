@@ -136,11 +136,11 @@ The hypotheses about Eliyahu HaNavi, Adon Olam, Hevenu Shalom and Shalom Aleiche
 
 - **Scale table check (a guard, not a fix).** `tools/test_scale_runs.py` fails if any song has a scale run of 8 or more in-key notes whose inner fingers differ from the standard table (the guide's Part 3). No song has such a run today. Runs of 6 or 7 notes (19 of them) often differ from the table, and that is expected: they start mid-scale or sit in a five-finger position. On its own the generator does not reproduce the table for black-key scales (F, B♭, E♭, A♭, D♭, G♭ major and their minors; at level 4 and up it may put the thumb on a black key in a run). A song with a long run in those keys would fail the guard; the planned fix is to apply the table as data for such runs.
 - **Tempo.** A fingering is chosen once, for the song as written. It is not re-checked when the student plays faster.
-- **Finger substitution lessons (level 4).** The guide suggests teaching planned substitution on repeated notes before Träumerei. There is no such lesson yet; the app keeps one finger.
+- **Finger substitution (level 4).** Lesson P4.5 "Changing fingers on a repeated note" explains changing fingers on a repeat and silent substitution, linked to Old French Song, Träumerei and Für Elise (complete), whose printed numbers already change finger on repeated notes. It is text only: the app does not check which finger was used.
 - **Composer's fingerings.** Debussy's first-edition fingerings for Clair de Lune, and other public-domain edition fingerings, are not in the app. The guide suggests offering them as the reference.
 - **Minuet in G staccato quarters** and **Clair de Lune bar 17 as a rolled chord:** these change what is graded, so they wait for the owner.
 - **Statistical check** against the PIG dataset of pianists' fingerings.
-- **Arpeggio fingerings.** Lesson P3.4 now shows the C major two-octave arpeggio fingering for each hand (right 1 2 3 1 2 3 5, left 5 4 2 1 4 2 1, from the corrected guide's two-octave strings). Other keys are not charted.
+- **Arpeggio fingerings.** Lesson P3.4 shows the two-octave arpeggio fingering from the corrected guide's strings: C major both hands, G major, F major and A minor right hand (the same fingers as C), and D major left hand (5 3 2 1 3 2 1, the group with a black middle note). The black-key groups (D♭, E♭, A♭, B♭ and the all-black triads) are not charted.
 
 ## Changing a fingering
 

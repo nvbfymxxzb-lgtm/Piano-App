@@ -18,6 +18,7 @@ Replace each section when it changes. Last updated 6 December 2026.
   - Lesson P3.4 shows the C major two-octave arpeggio fingering (right 1 2 3 1 2 3 5, left 5 4 2 1 4 2 1).
   - Scale check: `tools/test_scale_runs.py` (in the cloud build) fails if a song has a scale run of 8+ notes not fingered by the standard scale table. No song has one today. The generator alone does not match the table in black-key scales (`docs/FINGERING.md`).
   - Amazing Grace: its first phrase cannot share the later phrases' fingers (it dips to E); documented in `docs/TEACHER-AUDIT.md`.
+  - Later the same day: the hint strip's text is one size larger (strip 66 points high, 56 on smaller screens); lesson P3.4 adds G, F, A minor and D major arpeggios; new lesson P4.5 "Changing fingers on a repeated note" (34 lessons).
   - New setting "Hand size: Average / Smaller" (0.9 times the stretches). Changes chord fingers in the hint box and drawn hand (25 of about 2,400 song chords); printed numbers stay the same.
   - Checked on Linux: 388 core tests, the search check and the scale check. Cloud build of `92fbd16` passed: core tests, iPad build, scripted runs, screenshots (`04` Minuet and `46` Gymnopédie: the hint strip sits under the music and every bar is visible) and the speed check (verdict passed; The Entertainer 11 stutters over 50 ms, key to screen p95 41.0 ms; Clair de Lune 1 and 42.0 ms; back to the `b7ba61c` numbers, so the previous build's 52 stutters were simulator noise). Merged to `main`. Simulator only; not yet tried on the iPad.
 

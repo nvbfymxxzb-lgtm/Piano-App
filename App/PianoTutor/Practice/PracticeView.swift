@@ -72,7 +72,7 @@ struct PracticeView: View {
                 // the setting is on, empty when the measure has no hint, so the music's web view never resizes.
                 ChordHintBox(hint: model.harmonyHint)
                     .equatable()
-                    .frame(height: compact ? 46 : 54)
+                    .frame(height: compact ? 56 : 66)
             }
             ProgressView(value: model.progressFraction).tint(.blue).accessibilityLabel("Progress through the passage")
             // The feedback line and keyboard are always in the view tree, at a height that does not change at Start or
@@ -1191,27 +1191,27 @@ struct ChordHintBox: View, Equatable {
                 VStack(alignment: .leading, spacing: 1) {
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
                         Image(systemName: "lightbulb").foregroundStyle(.tint).accessibilityHidden(true)
-                        Text(hint.title).font(.subheadline.weight(.semibold))
+                        Text(hint.title).font(.body.weight(.semibold))
                         if let roman = hint.roman {
-                            Text(roman).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+                            Text(roman).font(.body.weight(.semibold)).foregroundStyle(.secondary)
                         }
                     }
-                    Text(hint.role).font(.footnote)
+                    Text(hint.role).font(.subheadline)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading, spacing: 1) {
                     if let pattern = hint.pattern {
-                        Text("This line: \(pattern)").font(.footnote.weight(.medium))
+                        Text("This line: \(pattern)").font(.subheadline.weight(.medium))
                     }
                     if let tip = hint.tip {
-                        Text(tip).font(.footnote).foregroundStyle(.secondary)
+                        Text(tip).font(.subheadline).foregroundStyle(.secondary)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 HStack(alignment: .firstTextBaseline, spacing: 5) {
                     if let fingering = hint.fingering {
                         Image(systemName: "hand.raised").foregroundStyle(.tint).accessibilityHidden(true)
-                        Text(fingering).font(.footnote)
+                        Text(fingering).font(.subheadline)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

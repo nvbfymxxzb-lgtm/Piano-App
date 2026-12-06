@@ -146,6 +146,67 @@
       ]
     },
     {
+      "id": "p4.5",
+      "title": "Changing fingers on a repeated note",
+      "summary": "Play the same key again with a different finger, to move the hand without a jump.",
+      "minutes": 8,
+      "skillIds": [
+        "p.legato"
+      ],
+      "reviewState": "draft",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Up to level 3 the music keeps one finger on a repeated note. From level 4 the finger numbers sometimes change on a repeated key, for example 3 then 1. That is not a mistake: the second finger puts the hand where the next notes need it, so the hand never has to jump."
+        },
+        {
+          "type": "keyboard",
+          "keys": [
+            64
+          ],
+          "labels": [
+            "3→1"
+          ],
+          "text": "The same E twice: first with finger 3, then with the thumb."
+        },
+        {
+          "type": "text",
+          "text": "To change fingers on a repeat, play the first note, let the key rise, and have the new finger ready right above it. Move the hand while the key is coming up, not after."
+        },
+        {
+          "type": "text",
+          "text": "A second kind is a silent change. Hold the key down with one finger, slide another finger onto it, and lift the first one, all without letting the key rise. The note keeps sounding and the hand is now free to move. Pianists use it to join notes legato when no other fingering can."
+        },
+        {
+          "type": "checklist",
+          "items": [
+            "Practise slowly: say the new finger number out loud before you play the repeat.",
+            "Keep the wrist level. The change comes from the fingers and a small sideways move of the hand.",
+            "On a silent change, the key must not come up: listen for an unbroken note.",
+            "If a change feels awkward, ask a teacher. The app's finger numbers are drafts."
+          ]
+        },
+        {
+          "type": "songLink",
+          "songId": "old-french-song",
+          "text": "Tchaikovsky's Old French Song changes fingers on a repeated note four times."
+        },
+        {
+          "type": "songLink",
+          "songId": "traumerei",
+          "text": "Träumerei's slow, joined-up melody is the place to try a silent change."
+        },
+        {
+          "type": "songLink",
+          "songId": "fur-elise-complete",
+          "text": "Für Elise (complete) changes fingers on repeated notes in its quicker passages."
+        }
+      ],
+      "sources": [
+        "Fingering guide (owner's research, corrected): planned finger substitution before Träumerei, a hypothesis to check with a teacher."
+      ]
+    },
+    {
       "id": "p4.4",
       "title": "How to practise",
       "summary": "Short loops, slow tempo, and stopping while it is still going well.",
