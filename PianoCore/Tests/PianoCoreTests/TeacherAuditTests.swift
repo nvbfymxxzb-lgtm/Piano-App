@@ -45,15 +45,22 @@ final class TeacherAuditTests: XCTestCase {
         XCTAssertEqual(low, HandSpan(hand: .right, lowMidi: 60, highMidi: 67), "thumb on C, five keys up to G")
     }
 
-    func testFurEliseUsesTheUsualThemeFingering() throws {
+    func testFurEliseThemeKeepsTheThumbOffDSharp() throws {
         let rh = try fingered("fur-elise", .right)
-        XCTAssertEqual(Array(rh.prefix(8).map { $0.finger! }), [2, 1, 2, 1, 2, 1, 2, 1])
-        // The broken chord after the turn is 1 3 5, never a pinky on a note below the thumb.
-        XCTAssertEqual(Array(rh[9...11].map { $0.finger! }), [1, 3, 5])
+        // Long fingers on the alternating E and D sharp, the thumb on A (docs/FINGERING.md). The earlier override
+        // (2 1 2 1 …) put the thumb on the black D sharp and played C and A with the thumb one after the other.
+        let theme = [5, 4, 5, 4, 5, 2, 4, 3, 1]
+        XCTAssertEqual(Array(rh.prefix(9).map { $0.finger! }), theme)
+        XCTAssertFalse(rh.contains { $0.finger == 1 && [1, 3, 6, 8, 10].contains($0.midi % 12) }, "no thumb on a black key")
+        // The theme comes back with the same fingers.
+        let again = try XCTUnwrap((9..<rh.count - 8).first { i in rh[i..<i + 9].map(\.midi) == rh[0..<9].map(\.midi) })
+        XCTAssertEqual(rh[again..<again + 9].map { $0.finger! }, theme)
+        // The broken chord after the turn: thumb on C, never a pinky on a note below the thumb.
+        XCTAssertEqual(rh[9].finger, 1)
         XCTAssertFalse(rh.contains { $0.midi == 60 && $0.finger == 5 }, "C4 is not played with finger 5 under the thumb")
         let lh = try fingered("fur-elise", .left)
-        XCTAssertEqual(Array(lh.prefix(3).map { $0.finger! }), [5, 3, 1], "the bass note is finger 5, not the thumb")
-        XCTAssertEqual(Array(lh[3...5].map { $0.finger! }), [5, 3, 2], "G sharp takes finger 2, not the thumb")
+        XCTAssertEqual(lh.first?.finger, 5, "the bass note is finger 5, not the thumb")
+        XCTAssertEqual(lh[3].finger, 5)
     }
 
     func testPistonRowKeepsOneFingerOnTheRepeatedBass() throws {

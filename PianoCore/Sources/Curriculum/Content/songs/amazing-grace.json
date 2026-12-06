@@ -43,7 +43,7 @@
     "time": "3/4",
     "tempo": 84,
     "pickup": true,
-    "rh": "D4:q/1 | G4:h/3 B4:e/5 G4/3 | B4:h/5 A4:q/4 | G4:h/3 E4:q/2 | D4:h/1 D4:q/1 | G4:h/3 B4:e/5 G4/3 | B4:h/5 A4:q/4 | D5:h.~/5 | D5:h/5 B4:q/3 | D5:q./5 B4:e/3 D5/5 B4/3 | G4:h/3 D4:q/1 | E4:q./2 G4:e/4 G4/4 E4/2 | D4:h/1 D4:q/1 | G4:h/3 B4:e/5 G4/3 | B4:h/5 A4:q/4 | G4:h.~/3 | G4:h/3",
+    "rh": "D4:q/1 | G4:h/3 B4:e/5 G4/3 | B4:h/5 A4:q/4 | G4:h/3 E4:q/2 | D4:h/1 D4:q/1 | G4:h/2 B4:e/4 G4/2 | B4:h/4 A4:q/2 | D5:h.~/5 | D5:h B4:q/3 | D5:q./5 B4:e/3 D5/5 B4/3 | G4:h/1 D4:q/1 | E4:q./2 G4:e/4 G4/4 E4/2 | D4:h/1 D4:q/1 | G4:h/2 B4:e/4 G4/2 | B4:h/4 A4:q/3 | G4:h.~/2 | G4:h",
     "lh": "r:q | [G2 D3]:h. | [G2 D3]:h. | [C3 G3]:h. | [G2 D3]:h. | [G2 D3]:h. | [G2 D3]:h. | [D3 A3]:h. | [D3 A3]:h. | [G2 D3]:h. | [G2 D3]:h. | [C3 G3]:h. | [G2 D3]:h. | [G2 D3]:h. | [G2 D3]:h [D3 A3]:q | [G2 D3]:h.~ | [G2 D3]:h"
   }
 }

@@ -208,10 +208,13 @@ public struct HandShape: Equatable, Hashable, Sendable {
     /// True where the music gives this finger's number and key.
     public func isFromMusic(_ finger: Int) -> Bool { (1...5).contains(finger) && fromMusic[finger - 1] }
 
-    /// Suggested fingers for a chord the score gives no fingering, lowest note first: the outer notes to the outer
-    /// fingers, closer to the thumb for a narrow chord. Nil for a single note (no way to tell) or more than five notes.
+    /// Suggested fingers for a chord the score gives no fingering, lowest note first. The span rules of
+    /// `FingeringRules.chordFingers` (the usual 1-3-5, 1-2-5, 5-3-1, 5-2-1 shapes for triads). A chord wider than
+    /// the hand gets the outer notes on the outer fingers, so it is still drawn. Nil for a single note (no way to
+    /// tell) or more than five notes.
     public static func suggestedChordFingers(_ midis: [Int], hand: Hand) -> [Int]? {
-        let notes = midis.sorted()
+        if let fingers = FingeringRules.chordFingers(midis, hand: hand) { return fingers }
+        let notes = Array(Set(midis)).sorted()
         guard notes.count >= 2, notes.count <= 5, let low = notes.first, let high = notes.last else { return nil }
         let span = high - low
         var upward: [Int]     // thumb-side first, as fingers for the right hand from the lowest note
