@@ -4,11 +4,19 @@ Replace each section when it changes. Last updated 6 December 2026.
 
 ## Where the code is
 
+- **Fingering (December 6, branch `claude/hopeful-fermat-3ppez5`):** built from the owner's research guide (corrected version) and the research it cites. Details in `docs/FINGERING.md`; song notes in `docs/TEACHER-AUDIT.md`.
+  - Finger numbers: `tools/draft_fingerings.py` now uses Parncutt et al.'s 1997 model (span table and twelve rules) with a level policy. Levels 1–3: five-finger positions, one finger on a repeated note, no thumb on a black key. All hand-made overrides are removed. The search remembers the last two fingers and is checked against trying every fingering (`tools/test_draft_fingerings.py`, also in the cloud build).
+  - Chord fingers for the drawn hand come from the same span table (`FingeringRules.swift`): 1 3 5 / 5 3 1 and the usual inversions in every key. They replace the old width rule.
+  - Students: new lesson p2.5 "Choosing fingers" (seven rules, each tied to a song), left-hand inversion fingers in p3.2, and a fingering line in the hint box (where the hand moves, thumb passes, a chord's fingers the first time). Setting renamed "Show the hint box (chords and fingering) while practising".
+  - Tests: every song passes the hard rules (`FingeringRulesTests`). `FingeringLockTests` keeps every song's finger numbers in `Fixtures/fingering-lock.txt`, so a change has to be made on purpose.
+  - Also on this branch, merged to `main` earlier: the drawn thumb bends at a joint and joins the hand (`358d1b8`).
+  - Checked on Linux: 383 core tests, the search check, and the notation browser test on every song. All automated and teacher-unchecked. Not yet tried on the iPad.
+
 - **December 6 changes, on `main`:**
   - Practice screen: the music follows a whole line, both staves, into view (it used to put the note at 30% of the screen, so on a sideways iPad the keyboard hid the left hand). Browser test `tools/notation-test/test.js` now checks every measure of every song: 15 songs failed before, none after.
   - Hand guide Full: a see-through hand shape (fingers, palm, thumb) instead of the dashed box; each fingertip sits on the key its finger number gives, so a stretch shows spread fingers. Unfingered chords get suggested fingers (drawn fainter) so the hand moves to the chord. Each expected key's dot has its hand's colour and an R or L.
   - Owner reported Gymnopédie's opening asked for four spread notes in the right hand. The data was right (bass and chord are both left hand); the screen made it look wrong. New `HandAuditTests` checks every song: no hand strikes more than 5 keys or wider than 16 semitones at once, and hands do not cross. Exceptions written that way in the editions (Clair de Lune bars 17, 26, 64–67; Träumerei inner voice) are listed in `docs/TEACHER-AUDIT.md`.
-  - Chord hint box (lower right of the music): the chord, its number in the key and role ("Pulls back home to C"), the line's chords ("Am → F → C → G") and a tip (shared notes with the next chord, or "same chords as bars 1–4"). Songs without chord names show the key. `HarmonyHints` in Curriculum, worked out once per song. Setting: "Show the chord hint box while practising", on.
+  - Chord hint box (lower right of the music): the chord, its number in the key and role ("Pulls back home to C"), the line's chords ("Am → F → C → G") and a tip (shared notes with the next chord, or "same chords as bars 1–4"). Songs without chord names show the key. `HarmonyHints` in Curriculum, worked out once per song. Setting: "Show the chord hint box while practising", on (now "Show the hint box (chords and fingering) while practising").
   - Songs: the eight Jewish songs are removed (written from memory; the owner found them wrong). New originals First Spark (L1), Night Drive (L2), Steel Horizon (L4). New converted *Für Elise (complete)* (L5, 104 measures) from Mutopia id 931, which the owner checked; the converter gained `cut` for a first ending shorter than a measure. 42 songs.
   - Fixed: the sideways-preview screenshot code did not compile on Xcode (`PianoTutorApp.swift`).
   - Checked: 371 core tests on Linux, the notation browser test on all songs. Cloud build of `b7ba61c` passed (core tests, iPad build, scripted runs, screenshots including `43`–`46` sideways, speed check). The Entertainer: stutters over 50 ms 11 (39 before), key to screen p95 47.8 ms; Clair de Lune: 1 stutter, 55.6 ms. Merged to `main` (`5f747a3`). Simulator and tests only; not yet tried on the iPad.
@@ -33,11 +41,13 @@ Replace each section when it changes. Last updated 6 December 2026.
 3. Turn Hand guide to Full (Settings) and play Gymnopédie No. 1 and Minuet in G: say whether the drawn hands and the coloured dots help.
 4. Look at the hint box in Night Drive or Ode to Joy and say whether it is useful or in the way.
 5. Try Für Elise (complete).
+6. Open the lesson "Choosing fingers" (Technique, unit P2). Then play Ode to Joy with Hand guide Full: say whether the fingering line in the hint box and the drawn hand's chord fingers (5 3 1) feel right.
+7. At the piano, try the Für Elise opening with 5 4 and with 4 3 on E and D♯, and say which feels better.
 
 ## Open checks
 
 - The new version still needs an iPad and Roland check. `docs/PIANO-SESSION.md` covers grading, pedals and reconnecting if those need investigation.
-- The fingerings and arrangements are teacher-unchecked drafts. Start with chord fingerings in `docs/TEACHER-AUDIT.md`. Chords the music does not finger are drawn with suggested fingers by a simple rule.
+- The fingerings and arrangements are teacher-unchecked drafts. The open fingering questions are gathered at the end of `docs/TEACHER-AUDIT.md`; the guide's hypotheses to try at a keyboard are in `docs/FINGERING.md`.
 - A simulator run once failed to save a result for `rhythm-pedal-held`. The same code passed before and after. Check the script timing if it recurs.
 - Future music candidates include more Tchaikovsky, Schumann, Joplin, Grieg and Debussy from public-domain sources.
 
@@ -54,4 +64,4 @@ Replace each section when it changes. Last updated 6 December 2026.
 
 ## Who owns what
 
-- No task is claimed. Start the next independent task from updated `main` and record its branch and file scope here.
+- `claude/hopeful-fermat-3ppez5`: fingering. Owns `tools/draft_fingerings.py`, `tools/test_draft_fingerings.py`, `tools/build_lessons.py` (lesson p2.5, p3.2), `PracticeEngine/FingeringRules.swift`, `HandGuide.swift` (chord fingers), `Curriculum/FingeringTips.swift`, `HarmonyHints.swift`, the generated songs and lessons, and `docs/FINGERING.md`, `docs/TEACHER-AUDIT.md`. Merging after the cloud build passes.

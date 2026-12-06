@@ -35,6 +35,8 @@ jobs:
           ../tools/crash-probes/run.sh .build/debug/pianotool
       - name: Speed check unit tests
         run: python3 -B -m unittest tools/perf/test_check.py
+      - name: Fingering search matches trying every fingering
+        run: python3 -B -m unittest tools/test_draft_fingerings.py
 
   ipad-app:
     name: iPad app build and screenshots

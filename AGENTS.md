@@ -29,7 +29,7 @@ Read this file and `docs/STATUS.md` first. Together they are enough to start; op
 | `tools/build_songs.py`, `beginner_classics.py`, `original_rock.py` | Song sources. Run `python3 -B tools/build_songs.py` after editing. |
 | `tools/build_lessons.py` | Lesson sources. |
 | `tools/midi_to_musicxml.py` | Converts Mutopia public-domain MIDI to MusicXML, checking every note. Sources listed in `tools/sources/mutopia/SOURCES.md`. |
-| `tools/draft_fingerings.py` | Drafts finger numbers (single notes only). |
+| `tools/draft_fingerings.py` | Drafts finger numbers for single notes (Parncutt et al.'s model with a level policy; `docs/FINGERING.md`). Chord fingers come from `PracticeEngine/FingeringRules.swift`, the same span table. |
 | `.github/workflows/build.yml` | Cloud build on macOS: core tests, crash probes, iPad simulator build, scripted runs, speed check, screenshots (to branch `ci-screenshots`). |
 | `tools/perf/` | Speed check: `check.py` compares the app's `-perfRun` timings with `baseline.json` (`App/PianoTutor/Services/PerfProbe.swift` measures). |
 
@@ -38,6 +38,7 @@ Read this file and `docs/STATUS.md` first. Together they are enough to start; op
 - Core tests: `cd PianoCore && swift test` (works on Linux with Swift 6.0).
 - Import crash probes: `cd PianoCore && swift build --product pianotool && ../tools/crash-probes/run.sh .build/debug/pianotool`
 - Check a score: `swift run pianotool check file.musicxml`
+- Fingering: `python3 -B -m unittest tools/test_draft_fingerings.py` checks the search against trying every fingering. `FingeringLockTests` fails when a song's finger numbers change; after a deliberate change run `UPDATE_FINGERING_LOCK=1 swift test --filter FingeringLockTests` and say why in `docs/FINGERING.md`.
 - Speed check unit tests: `python3 -B -m unittest tools/perf/test_check.py`. The cloud build's speed check compares the app's `-perfRun` measurements (score draw time, key press to the score update (the JavaScript call finishing), stutters over 50 ms) with `tools/perf/baseline.json`. Until that file is committed it runs in record mode: it prints the numbers and passes. Rules in `tools/perf/check.py` and `docs/UX-PLAN.md`, "Speed budget".
 - App files cannot be compiled on Linux; at least run `swiftc -parse` on edited app files. The cloud build compiles the iPad app.
 
@@ -48,7 +49,8 @@ Read this file and `docs/STATUS.md` first. Together they are enough to start; op
 | `docs/STATUS.md` | Current state, next action, open questions, wishlist. **Always read.** |
 | `docs/SONGS.md` | The song list with levels and where each comes from. |
 | `docs/GRADING.md` | Exact meanings of pass, error-free, later check, task credit, went back. |
-| `docs/TEACHER-AUDIT.md` | Automated fingering review and the open fingering questions. |
+| `docs/FINGERING.md` | How finger numbers and chord fingers are chosen, the sources, the tests, and the guide's open hypotheses. |
+| `docs/TEACHER-AUDIT.md` | Automated fingering review, song by song, and the open fingering questions. |
 | `docs/PIANO-SESSION.md` | The owner's checklist for the real piano. |
 | `docs/UX-PLAN.md` | Proposed UI and experience plan, with the speed budget any UI change must keep. **Read before changing screens.** |
 | `docs/archive/` | Old plans, reviews and reports. History only: **skip unless asked.** |

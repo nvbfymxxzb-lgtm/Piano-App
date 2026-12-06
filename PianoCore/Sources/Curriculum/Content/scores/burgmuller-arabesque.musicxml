@@ -134,7 +134,7 @@
 <note><rest/><duration>12</duration><voice>5</voice><type>eighth</type><staff>2</staff></note>
 </measure>
 <measure number="11">
-<note><pitch><step>E</step><octave>5</octave></pitch><duration>36</duration><voice>1</voice><type>quarter</type><dot/><staff>1</staff><notations><technical><fingering>4</fingering></technical></notations></note>
+<note><pitch><step>E</step><octave>5</octave></pitch><duration>36</duration><voice>1</voice><type>quarter</type><dot/><staff>1</staff><notations><technical><fingering>3</fingering></technical></notations></note>
 <note><pitch><step>B</step><octave>4</octave></pitch><duration>12</duration><voice>1</voice><type>eighth</type><staff>1</staff><notations><technical><fingering>1</fingering></technical></notations></note>
 <backup><duration>48</duration></backup>
 <note><pitch><step>G</step><alter>1</alter><octave>3</octave></pitch><duration>6</duration><voice>5</voice><type>16th</type><staff>2</staff><notations><technical><fingering>3</fingering></technical></notations></note>
@@ -156,7 +156,7 @@
 <note><rest/><duration>12</duration><voice>5</voice><type>eighth</type><staff>2</staff></note>
 </measure>
 <measure number="13">
-<note><pitch><step>E</step><octave>5</octave></pitch><duration>36</duration><voice>1</voice><type>quarter</type><dot/><staff>1</staff><notations><technical><fingering>4</fingering></technical></notations></note>
+<note><pitch><step>E</step><octave>5</octave></pitch><duration>36</duration><voice>1</voice><type>quarter</type><dot/><staff>1</staff><notations><technical><fingering>3</fingering></technical></notations></note>
 <note><pitch><step>B</step><octave>4</octave></pitch><duration>12</duration><voice>1</voice><type>eighth</type><staff>1</staff><notations><technical><fingering>1</fingering></technical></notations></note>
 <backup><duration>48</duration></backup>
 <note><pitch><step>G</step><alter>1</alter><octave>3</octave></pitch><duration>6</duration><voice>5</voice><type>16th</type><staff>2</staff><notations><technical><fingering>3</fingering></technical></notations></note>
@@ -217,7 +217,7 @@
 <note><pitch><step>E</step><octave>4</octave></pitch><duration>12</duration><voice>5</voice><type>eighth</type><staff>2</staff><notations><technical><fingering>1</fingering></technical></notations></note>
 <note><pitch><step>D</step><octave>4</octave></pitch><duration>12</duration><voice>5</voice><type>eighth</type><staff>2</staff><notations><technical><fingering>2</fingering></technical></notations></note>
 <note><pitch><step>C</step><octave>4</octave></pitch><duration>12</duration><voice>5</voice><type>eighth</type><staff>2</staff><notations><technical><fingering>3</fingering></technical></notations></note>
-<note><pitch><step>B</step><octave>3</octave></pitch><duration>12</duration><voice>5</voice><type>eighth</type><staff>2</staff><notations><technical><fingering>4</fingering></technical></notations></note>
+<note><pitch><step>B</step><octave>3</octave></pitch><duration>12</duration><voice>5</voice><type>eighth</type><staff>2</staff><notations><technical><fingering>1</fingering></technical></notations></note>
 </measure>
 <measure number="19">
 <note><pitch><step>A</step><octave>4</octave></pitch><duration>6</duration><voice>1</voice><type>16th</type><staff>1</staff><notations><technical><fingering>1</fingering></technical></notations></note>

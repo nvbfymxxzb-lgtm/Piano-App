@@ -1,0 +1,156 @@
+# Fingering: how the app chooses finger numbers and draws the hand
+
+**Automated, and a draft.** No piano teacher has checked these fingerings. The rules below come from published research and teaching material. The checks are automated tests, and the app shows every number as a suggestion.
+
+Finger 1 is the thumb and 5 the little finger, in both hands. In the right hand the thumb is the lowest finger; in the left hand it is the highest.
+
+## What uses these rules
+
+| Part | Where | What it does |
+|---|---|---|
+| Finger numbers for single notes | `tools/draft_fingerings.py`, run by `tools/build_songs.py` | Writes a finger on every single note of every song (hand-written and converted). |
+| Chord fingers | `PianoCore/Sources/PracticeEngine/FingeringRules.swift` | Chooses fingers for a chord the music leaves unfingered. The drawn hand (Hand guide: Full) uses it, drawn fainter. |
+| Fingering tips | `PianoCore/Sources/Curriculum/FingeringTips.swift` | One line per measure in the hint box: where a hand moves, where the thumb passes under, and a chord's fingers the first time it comes. |
+| Lesson | `tools/build_lessons.py`, lesson p2.5 "Choosing fingers" | Seven rules behind the numbers, each tied to a song. Lesson p3.2 gives the left-hand fingers for inversions. |
+| Tests | `FingeringRulesTests`, `FingeringTipsTests`, `FingeringLockTests`, `TeacherAuditTests`; `tools/test_draft_fingerings.py` | The hard rules on every song, the chord table in every key, the tips, the lock on the finger numbers, and the search checked against trying every fingering. |
+
+The generator and the app share one span table. A test reads the table from the Python file and checks it against the Swift one.
+
+## Sources
+
+The owner's research guide (December 2026, corrected 6 December 2026) was the starting point. It recommends Parncutt et al.'s ergonomic model, standard scale, arpeggio and chord tables, a level policy, and hypotheses for the open questions in `docs/TEACHER-AUDIT.md`. Each part was checked against the sources below before it went into the app. The corrected guide replaces the first one. The first version's arpeggio chart (its Part 3.3) was never used here; the app has no arpeggio fingering data. The guide's Part 6 answers are treated as hypotheses to try at a keyboard (see "The guide's hypotheses" below).
+
+| Source | What was used | Read in full? |
+|---|---|---|
+| R. Parncutt, J. Sloboda, E. Clarke, M. Raekallio, P. Desain, "An Ergonomic Model of Keyboard Fingering for Melodic Fragments", *Music Perception* 14(4), 1997 ([PDF](https://static.uni-graz.at/fileadmin/_Persoenliche_Webseite/parncutt_richard/Pdfs/PaSlClRaDe97_FingeringModel.pdf)) | The span table (Table A) and the twelve rules. The paper tested the model against fingerings written by pianists. | Yes |
+| D. Herremans, K. Sörensen, M. Balliauw, papers on piano fingering by local search ([preprint](https://dorienherremans.com/sites/default/files/ITOR_VNS_APF_preprint.pdf)) | Confirms the rules and the table. Their version has a wider table for large hands and extends the rules to chords. Not used: the app's student is an adult with an ordinary hand. | Preprint |
+| C. Jacobs, refinements to the Parncutt model, *Music Perception* 18(4), 2001 ([abstract](https://acnpsearch.tweb-dev.unibo.it/singlejournalindex/82968845)) | Reports a better match with pianists after changing some rules. | Abstract only. The details were not available, so they are not used. |
+| E. Nakamura, N. Ono, S. Sagayama, merged-output HMM for both hands, ISMIR 2014 ([PDF](https://eita-nakamura.github.io/articles/Nakamura_etal_MergedOutputHMMForPianoFingering_ISMIR2014.pdf)); E. Nakamura et al., the PIG dataset of pianists' fingerings ([arXiv:1904.10237](https://arxiv.org/abs/1904.10237)) | A statistical method learned from real pianists' fingerings. A possible later check of the rules. Not used yet. | Abstracts |
+| Teaching pages on chord inversions: [Pianote](https://www.pianote.com/blog/?p=1264), [Piano With Jonny](https://pianowithjonny.com/piano-lessons/top-piano-chord-inversion-exercise/), [MuseScore](https://musescore.com/articles/all-about-piano/chapter/chapter-12-more-chords-and-inversions) | The usual fingers for triads and their inversions, to check the chord model. | Yes |
+| [Skoove, Für Elise tutorial](https://www.skoove.com/blog/fur-elise-piano-tutorial) | A printed teaching fingering for the opening of Für Elise. | Yes |
+
+The guide also cites C.P.E. Bach, Neuhaus, Chopin's teaching, Cortot, Banowetz, Verbalis, Fitch and others for the principles. Those principles (long fingers on black keys, the thumb as pivot, few hand moves, the same notes on the same fingers, the music first) agree with the twelve rules and are what lesson p2.5 teaches.
+
+## The single-note generator
+
+For each line of single notes, the generator finds the fingering with the lowest cost. The search is exact: it remembers the fingers on the previous two notes, so the rules that look at three notes in a row (4, 5 and 7) are scored exactly. This is how the paper's own program works (its Figure 6). `tools/test_draft_fingerings.py` checks it against trying every fingering of short fragments of up to 8 notes, at every level and in both hands. The search must find the same lowest cost. A search that remembered only the previous finger fails that check. The cloud build runs it.
+
+The cost comes from the twelve rules of Parncutt et al.:
+
+1. **Stretch:** two fingers further apart than is comfortable.
+2. **Small span** and 3. **large span:** closer or further apart than relaxed.
+4. **Position-change count** and 5. **position-change size:** over three notes, the first and third are further apart (or closer) than comfortable for their fingers. A full change (2 points) needs the thumb on the middle note, the middle note between the other two, and the outer notes beyond the practical span. Any other change is a half change (1 point). The size is the number of semitones outside the comfortable span.
+6. **Weak finger:** fingers 4 and 5.
+7. **3-4-5:** fingers 3, 4 and 5 in a row.
+8. **3 to 4:** finger 3 followed by 4.
+9. **4 on black:** finger 4 on a black key next to 3 on a white key.
+10. **Thumb on black.**
+11. **5 on black.**
+12. **Thumb passing:** the thumb passes under, or a finger crosses over it.
+
+The table gives, for each pair of fingers, how far apart their notes can be: relaxed, comfortable and the practical limit. Two fingers are never asked to reach beyond the practical limit. Beyond it the hand has to move.
+
+The app adds these rules on top:
+
+- **Five-finger positions.** Staying in one place costs nothing. Moving the hand costs something, and costs less on a long note, after a rest or at a leap of a fourth or more. So the hand moves where there is time to move.
+- **Leaps.** For a leap of a fifth or more, the whole hand moves. The span between the two fingers does not matter then. The hand still travels no further than it must: leaping down to a low bass note, the left hand lands on finger 5, not the thumb, unless the notes after it need the thumb there.
+- **One finger on two different notes** only when the hand has time to move (a rest or a long note before it) and the notes are more than a step apart.
+- **Crossings.** The thumb passes under (rule 12). From level 4 a longer finger may also cross over a shorter one on a step (3 over 4, 4 over 5, 3 over 2), never a shorter one over a longer (5 over 4, 2 over 3).
+- **The same notes get the same fingers.** After the search, a repeated cell (2 to 4 notes) or a repeated passage (6 notes or more) takes the fingers of its first appearance, if that costs little.
+
+### Level policy
+
+| | Levels 1–3 | Level 4 and up |
+|---|---|---|
+| Repeated note | Always the same finger | A change is allowed, at a cost |
+| Thumb on a black key | Never | Allowed, at the paper's cost |
+| Thumb crossings | Fewer (higher cost) | Paper's cost |
+| Weak fingers, 3-4 | Half the paper's cost, so C D E F G is 1 2 3 4 5 | Paper's cost |
+| Moving the hand | Costs more, especially in a run of short notes | Paper's cost |
+| Stretches | Twice the cost: move rather than stretch | Paper's cost |
+| A longer finger crossing over a shorter one on a step | Never | Allowed, at a cost |
+
+### Hard rules (tested on every song)
+
+`FingeringRulesTests.testEverySongFollowsTheHardFingeringRules` checks every single note of all songs:
+
+1. Levels 1–3: no thumb on a black key.
+2. Levels 1–3: a repeated note keeps its finger.
+3. One finger never plays two notes a step apart.
+4. Two fingers are never asked to play an interval beyond the table's practical limit, unless the interval is a fifth or more (the hand moves) or, from level 4, a longer finger crosses over a shorter one on a step.
+
+All songs pass.
+
+## Chord fingers
+
+The music gives no fingers for chords. For the drawn hand and the tips, `FingeringRules.chordFingers` tries every way of putting the chord's notes on different fingers, in order, and keeps the cheapest. The cost uses the same table: every pair of fingers must be within reach, a stretch costs, neighbouring fingers outside their relaxed span cost, finger 4 and the thumb on a black key cost a little, and the fingers should be spread like the keys.
+
+That gives the usual fingers in all twelve keys (tested):
+
+| Chord | Right hand | Left hand |
+|---|---|---|
+| Triad, root position | 1 3 5 | 5 3 1 |
+| Triad, first inversion | 1 2 5 | 5 3 1 |
+| Triad, second inversion | 1 3 5 | 5 2 1 |
+| Seventh chord, root position | 1 2 3 5 | 5 3 2 1 |
+| Seventh chord, first inversion | 1 2 4 5 | 5 3 2 1 |
+| Seventh chord, second inversion | 1 2 3 5 | 5 3 2 1 |
+| Seventh chord, third inversion | 1 2 4 5 | 5 4 2 1 |
+| Octave, open fifth | 1 5 | 5 1 |
+
+A chord too wide for any fingering gets none. Only one chord in the library is in reach by the tenth rule but not by the table: Träumerei's right hand G4 A4 A5, which needs an octave between fingers 2 and 5. The drawn hand puts the outer notes on the outer fingers there, and a teacher may give the G to the left hand.
+
+## Where this differs from the owner's guide
+
+| Guide | App | Why |
+|---|---|---|
+| Left-hand triad, first inversion: 5 4 1 (piano.org) | 5 3 1 | Sources differ. The teaching pages above use 5 3 1, and in the span table 5 4 1 puts a fourth between fingers 1 and 4, narrower than they like. A teacher should decide. |
+| Seventh chords (piano.org): right hand third inversion 1 2 3 4; left hand second inversion 5 4 2 1, third inversion 5 4 3 2 | 1 2 4 5; 5 3 2 1; 5 4 2 1 | The app follows the span table, so the drawn hand and the finger numbers use one rule: the wider gap goes between the fingers with more room. A teacher should decide. |
+| Levels 1–3: raise the weak-finger rules (6–9) | Lowered, and a five-finger position cost added | With higher weights the model fingered Ode to Joy 2 2 3 5 and The Saints 1 2 3 4. Method books teach the five-finger position: C D E F G is 1 2 3 4 5. The black-key rules (10–12) are raised, as the guide says. |
+| Table A as printed (an average adult male hand) | As printed | The paper suggests about 0.9 times the spans for a smaller hand. Not done; it could become a setting. |
+| Für Elise: keep the old app's opening, 2 1 on E–D♯ | 5 4 5 4 5, then 2 4 3 1 | No printed source was found for 2 1, which puts the thumb on D♯. Skoove's tutorial uses 4 3 on E–D♯ with the thumb on A. The app's 5 4 also keeps the thumb off D♯. A teacher should choose between 4 3 and 5 4. |
+
+## The guide's hypotheses (Part 6)
+
+The corrected guide calls these hypotheses to try at a keyboard, not rulings. None is built in as a special case: the draft comes from the rules above. Where it happens to agree, that is still only a draft.
+
+| Hypothesis | What the draft does now | Try at the keyboard |
+|---|---|---|
+| Public-domain edition fingerings for Clair de Lune, Träumerei, the Turkish March, The Entertainer and the Album for the Young pieces | Not used. The draft is the app's own. | Compare with an edition. |
+| Repeated notes: one finger at levels 1–3; planned substitution from level 4, taught first | One finger at levels 1–3 (a hard rule). From level 4 a change is allowed at a cost. No substitution lesson yet. | Träumerei's repeated notes. |
+| Amazing Grace: A with 5, hop to the high D | A with 2, high D with 5: no hop and no 4–5 stretch | Both ways. |
+| Thumb on a black key: never in a stepwise line at levels 1–3 | Never at levels 1–3 (a hard rule). Dust and Diesel no longer has one. | |
+| Minuet in G: mark the detached quarters staccato | Not done: it changes what is graded | Owner's decision. |
+| Canon in D: keep the small cross (thumb, then 2 on the note below) | Kept | Whether it feels natural. |
+| Ember Hymn left hand 5 3 1 or 5 2 1; Iron Hooves without a 3–4 fourth | Both | |
+| Chord fingers from a table, drawn faintly | From the span table (above), drawn faintly | The chord table differences above. |
+| Clair de Lune bar 17 as a rolled chord | Not done: it changes what is graded | Owner's decision. |
+| Greensleeves: finger 5 on the high G, move the thumb | Finger 5 on the high G | |
+
+The hypotheses about Eliyahu HaNavi, Adon Olam, Hevenu Shalom and Shalom Aleichem no longer apply: those songs were removed.
+
+## Not done yet
+
+- **Scale table check.** Scale runs inside songs are not compared with the standard scale table. The scale lessons use the standard fingerings; the songs use the generator.
+- **Tempo.** A fingering is chosen once, for the song as written. It is not re-checked when the student plays faster.
+- **Finger substitution lessons (level 4).** The guide suggests teaching planned substitution on repeated notes before Träumerei. There is no such lesson yet; the app keeps one finger.
+- **Composer's fingerings.** Debussy's first-edition fingerings for Clair de Lune, and other public-domain edition fingerings, are not in the app. The guide suggests offering them as the reference.
+- **Minuet in G staccato quarters** and **Clair de Lune bar 17 as a rolled chord:** these change what is graded, so they wait for the owner.
+- **Statistical check** against the PIG dataset of pianists' fingerings.
+- **Arpeggio fingerings.** The arpeggio lesson teaches the hand shape, not a fingering chart. If a chart is added, use the corrected guide's two-octave strings (its Part 3.3), with their start, turnaround and final fingers, not the compact four-digit blocks.
+
+## Changing a fingering
+
+1. Change the rules in `tools/draft_fingerings.py`, or put a fixed fingering for one song in `FINGER_OVERRIDES` in `tools/build_songs.py`.
+2. Run `python3 -B tools/build_songs.py`.
+3. Run `cd PianoCore && swift test`. `FingeringLockTests` fails for every song whose numbers changed, from the first changed note. A student who has practised a fingering should not find it changed by accident.
+4. Check the changed songs. If the change is right, update the lock: `UPDATE_FINGERING_LOCK=1 swift test --filter FingeringLockTests`.
+5. Say what changed, and why, in this file or in `docs/TEACHER-AUDIT.md`.
+
+### Changes so far
+
+- **6 December 2026:** the generator was rebuilt on the Parncutt model; all hand-written overrides were removed; chord fingers come from the span table. The lock was created.
+- **6 December 2026, later:** two changes.
+  - A leap lands on the finger that moves the hand least. In 14 songs this changed some numbers after a leap. For example, the Minuet in G now ends with finger 5 on the low G, not the thumb, and low bass notes in Glückes genug, the March of the Wooden Soldiers and Für Elise (complete) take finger 5. Broken octaves in the Turkish March are now 1–5, or 1–4 on black keys.
+  - Only a longer finger crosses over a shorter one. This removed crossings such as 5 over 4 (Steel Horizon's bass), 2 over 3 (Old French Song) and 5 over 3 (Minuet in G, complete). They are now thumb passes or a finger crossing over the thumb. Seven songs changed.
+  - The search was checked against trying every fingering (`tools/test_draft_fingerings.py`).

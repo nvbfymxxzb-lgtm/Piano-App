@@ -418,7 +418,7 @@ unit("P2", "pianoTechnique", 2, "Scales and fingering", "Even scales with the st
              "hands. The app works them out from published fingering rules. No teacher has checked them yet, so treat "
              "them as a good first choice, not a law. Seven rules sit behind them."),
         text("1. Same notes, same fingers. Choose a fingering and keep it every time you play the passage. That is how "
-             "the hand learns it. When a passage comes back, the app gives it the fingers it had the first time."),
+             "the hand learns it. When a passage comes back, the app gives it the same fingers as the first time wherever they fit."),
         text("2. Five fingers, five keys. In an easy piece the hand rests over five neighbouring keys, one finger per key, "
              "and stays there. Ode to Joy uses C D E F G with fingers 1 2 3 4 5 and moves only once."),
         keyboard([60, 62, 64, 65, 67], ["1", "2", "3", "4", "5"], "Right hand in C position: one finger per key."),
@@ -431,7 +431,7 @@ unit("P2", "pianoTechnique", 2, "Scales and fingering", "Even scales with the st
         song("fur-elise", "Für Elise opens with fingers 5 and 4 on E and D♯, so the thumb never has to play the black key."),
         text("4. The thumb is the pivot. To go further than five keys without jumping, the thumb passes under the hand "
              "(right hand going up, left hand going down), or finger 3 or 4 crosses over the thumb the other way. The "
-             "thumb lands on a white key. The hint box over the music says where a pass comes."),
+             "thumb lands on a white key whenever it can. The hint box over the music says where a pass comes."),
         text("5. Move on the long note. When the hand has to move to a new place, move during a long note, a rest or a "
              "leap, not in the middle of quick notes. The practice screen says \"Move your hand\" at those places."),
         song("greensleeves", "In Greensleeves the leap up to the high G is a move: finger 5 takes the G."),

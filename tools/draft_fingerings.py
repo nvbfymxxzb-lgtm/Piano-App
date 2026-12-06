@@ -53,6 +53,10 @@ SPANS = {
 }
 MIN_PRAC, MIN_COMF, MIN_REL, MAX_REL, MAX_COMF, MAX_PRAC = range(6)
 
+# Rough finger lengths, for crossings: only a longer finger crosses over a shorter one (3 over 4, 4 over 5, 3 over 2),
+# never 5 over 4 or 2 over 3. The thumb passing under is rule 12.
+LENGTH = {1: 0, 2: 2, 3: 3, 4: 2, 5: 1}
+
 # The cost of breaking a hard rule. The search uses it only when nothing else fits (an owner's override, say).
 FORBIDDEN = 1000.0
 
@@ -116,7 +120,7 @@ def _pair_cost(fa, pa, fb, pb, hand_dir, policy, gap):
             return 0.0
         # The same finger on two different notes breaks the line: only for a leap, when the hand has time to move.
         moved = abs(_frame(pa, fa, hand_dir) - _frame(pb, fb, hand_dir))
-        return (6.0 if gap and abs(pb - pa) > 2 else FORBIDDEN) + policy.frame_cost(moved, True)
+        return (6.0 if gap and abs(pb - pa) > 2 else FORBIDDEN) + policy.frame_cost(moved, True) + 0.3 * moved
     if pa == pb:
         return policy.repeat_change
     pair, iv = span_of(fa, pa, fb, pb, hand_dir)
@@ -127,11 +131,13 @@ def _pair_cost(fa, pa, fb, pb, hand_dir, policy, gap):
     # A real leap (a fourth or more) is also a good moment to move.
     cost = policy.frame_cost(abs(_frame(pa, fa, hand_dir) - _frame(pb, fb, hand_dir)), gap or abs(pb - pa) >= 5)
     # A leap of a fifth or more: the whole hand can move there, easily after a rest or a long note. Then the span
-    # between the two fingers does not matter.
-    leap = cost + (4.0 if gap else 7.0 * policy.move_in_run) if abs(pb - pa) >= 7 else None
+    # between the two fingers does not matter, but the hand travels no further than it must: leaping down to a bass
+    # note, the left hand lands on finger 5, not the thumb, unless the notes after it need the thumb there.
+    moved = abs(_frame(pa, fa, hand_dir) - _frame(pb, fb, hand_dir))
+    leap = cost + (4.0 if gap else 7.0 * policy.move_in_run) + 0.3 * moved if abs(pb - pa) >= 7 else None
     if iv < lo_prac or iv > hi_prac:
-        if not thumb and abs(pb - pa) <= 2 and iv < 0 and policy.long_crossing:
-            return cost + 5.0                              # a long finger crossing a shorter one on a step
+        if not thumb and abs(pb - pa) <= 2 and iv < 0 and policy.long_crossing and LENGTH[fb] > LENGTH[fa]:
+            return cost + 5.0                              # a long finger crossing over a shorter one on a step
         return FORBIDDEN if leap is None else leap         # outside the hand on a small interval: never needed
     # Rule 1, Stretch. A beginner takes a hand move rather than a stretch.
     cost += policy.stretch * (2.0 * max(0, iv - hi_comf) + 2.0 * max(0, lo_comf - iv))
@@ -214,6 +220,15 @@ def draft_sequence(notes, hand_dir, level=3, gaps=None):
     unary = [[_unary_cost(i, f, notes, policy) for f in range(6)] for i in range(n)]
     if n == 1:
         return [min(fingers, key=lambda f: (unary[0][f], abs(f - 3)))]
+    return _same_notes_same_fingers(_optimal_sequence(notes, hand_dir, policy, gaps, unary), notes, hand_dir, policy, gaps)
+
+
+def _optimal_sequence(notes, hand_dir, policy, gaps, unary):
+    """The cheapest fingering by the model, exactly: a dynamic program whose state is the fingers on the last two notes,
+    so the three-note rules (4, 5 and 7) are scored exactly, as in the paper's own network (its Figure 6).
+    tools/test_draft_fingerings.py checks it against trying every fingering."""
+    n = len(notes)
+    fingers = range(1, 6)
     # State: the fingers on notes i-1 and i. A light preference for the middle of the hand on the first note.
     best = {}
     for a in fingers:
@@ -240,7 +255,7 @@ def draft_sequence(notes, hand_dir, level=3, gaps=None):
     path = [state[1], state[0]]
     for back in reversed(history):
         path.append(back[(path[-1], path[-2])])
-    return _same_notes_same_fingers(list(reversed(path)), notes, hand_dir, policy, gaps)
+    return list(reversed(path))
 
 
 def _local_cost(fingers, notes, hand_dir, policy, gaps, lo, hi):

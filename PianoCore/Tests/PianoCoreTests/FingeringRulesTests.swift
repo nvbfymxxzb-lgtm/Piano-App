@@ -111,7 +111,10 @@ final class FingeringRulesTests: XCTestCase {
                 } else if e == f {
                     if step <= 2 { out.append("\(at): one finger plays a step") }
                 } else if !FingeringRules.withinReach(finger: e, midi: p, finger: f, midi: n.midi, hand: line.hand) {
-                    let longCrossing = line.level >= 4 && e != 1 && f != 1 && step <= 2
+                    // From level 4 a longer finger may cross over a shorter one on a step (3 over 4, 4 over 5),
+                    // never a shorter over a longer (5 over 4).
+                    let length = [0, 0, 2, 3, 2, 1]
+                    let longCrossing = line.level >= 4 && e != 1 && f != 1 && step <= 2 && length[f] > length[e]
                     if step < 7 && !longCrossing { out.append("\(at): fingers \(e) and \(f) cannot reach \(step) semitones") }
                 }
             }
