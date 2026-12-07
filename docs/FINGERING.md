@@ -140,7 +140,7 @@ The hypotheses about Eliyahu HaNavi, Adon Olam, Hevenu Shalom and Shalom Aleiche
 - **Composer's fingerings.** Debussy's first-edition fingerings for Clair de Lune, and other public-domain edition fingerings, are not in the app. The guide suggests offering them as the reference.
 - **Minuet in G staccato quarters** and **Clair de Lune bar 17 as a rolled chord:** these change what is graded, so they wait for the owner.
 - **Statistical check** against the PIG dataset of pianists' fingerings.
-- **Arpeggio fingerings.** Lesson P3.4 shows the two-octave arpeggio fingering from the corrected guide's strings: C major both hands, G major, F major and A minor right hand (the same fingers as C), and D major left hand (5 3 2 1 3 2 1, the group with a black middle note). The black-key groups (D♭, E♭, A♭, B♭ and the all-black triads) are not charted.
+- **Arpeggio fingerings.** Lesson P3.4 shows the two-octave arpeggio fingering from the corrected guide's strings: C major both hands, G major, F major and A minor right hand (the same fingers as C), and D major left hand (5 3 2 1 3 2 1, the group with a black middle note). Then, marked "when you are ready", the black-key groups: E♭ major both hands (2 1 2 4 1 2 4 and 2 1 4 2 1 4 2, the pattern for E♭, A♭, D♭ major and C♯, F♯, G♯ minor), B♭ major both hands, B♭ minor in words, and the two all-black triads (F♯ major, E♭ minor), where the thumb has to take the black root. Strings copied from the guide's Part 3.3 table.
 
 ## Changing a fingering
 

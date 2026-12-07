@@ -508,6 +508,19 @@ unit("P3", "pianoTechnique", 3, "Chords on the keyboard", "Triad shapes, inversi
         text("D, E, A and B major have a black key in the middle. The right hand stays 1 2 3, 1 2 3, 5, but the left hand "
              "uses finger 3 instead of 4 for that black key: 5 3 2 1, 3 2 1."),
         keyboard([38, 42, 45, 50, 54, 57, 62], ["5", "3", "2", "1", "3", "2", "1"], "Left hand, D major arpeggio: D F♯ A."),
+        text("When you are ready: the keys with more black notes. The thumb still plays only white keys, so the fingers "
+             "change. E♭, A♭ and D♭ major, and C♯, F♯ and G♯ minor (black, white, black): right hand 2 1 2 4, 1 2 4; "
+             "left hand 2 1 4 2, 1 4 2. The thumb takes the one white note of the chord."),
+        keyboard([51, 55, 58, 63, 67, 70, 75], ["2", "1", "2", "4", "1", "2", "4"], "Right hand, E♭ major arpeggio: E♭ G B♭. The thumb plays G."),
+        keyboard([39, 43, 46, 51, 55, 58, 63], ["2", "1", "4", "2", "1", "4", "2"], "Left hand, E♭ major arpeggio."),
+        text("B♭ major: right hand 2 1 2 4, 1 2 4; left hand 3 2 1, 3 2 1, 3. B♭ minor: right hand 2 3 1, 2 3 1, 2; "
+             "left hand 3 2 1, 3 2 1, 3."),
+        keyboard([58, 62, 65, 70, 74, 77, 82], ["2", "1", "2", "4", "1", "2", "4"], "Right hand, B♭ major arpeggio: B♭ D F."),
+        keyboard([34, 38, 41, 46, 50, 53, 58], ["3", "2", "1", "3", "2", "1", "3"], "Left hand, B♭ major arpeggio."),
+        text("Two chords have no white key at all: F♯ major (F♯ A♯ C♯) and E♭ minor (E♭ G♭ B♭). There the thumb has to "
+             "play the black root, with the C major fingers: right hand 1 2 3, 1 2 3, 5. Left hand: F♯ major 5 3 2 1, "
+             "3 2 1; E♭ minor 5 4 2 1, 4 2 1."),
+        keyboard([54, 58, 61, 66, 70, 73, 78], ["1", "2", "3", "1", "2", "3", "5"], "Right hand, F♯ major arpeggio: the thumb on the black F♯."),
         text("The thumb jumps further here than in a scale. Let the wrist glide sideways, and if the joins cannot be smooth "
              "yet, a tiny gap after each thumb is fine. Never force a stretch that hurts."),
         text("Evenness matters more than speed. Start slowly with a steady beat. The app's timing spread figure tells you how even the notes were after a clean run."),
