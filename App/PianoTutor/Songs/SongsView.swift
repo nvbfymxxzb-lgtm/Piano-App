@@ -226,7 +226,14 @@ struct SongsView: View {
         Section {
             Button { open(today) } label: {
                 VStack(alignment: .leading, spacing: 6) {
-                    Label(today.title, systemImage: SongsView.icon(today.kind)).font(.title3.weight(.semibold))
+                    // The icon is drawn white like the text: as a Label it took the tint colour and vanished into the
+                    // blue button, leaving a gap before the title.
+                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+                        Image(systemName: SongsView.icon(today.kind)).accessibilityHidden(true)
+                        Text(today.title)
+                    }
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(.white)
                     Text(today.detail).font(.body)
                     Text(today.reason).font(.subheadline)
                 }
@@ -370,7 +377,7 @@ struct SongsView: View {
     }
 
     static func levelName(_ level: Int) -> String {
-        ["Consolidate", "Broken chords and dotted rhythms", "Independent hands begin", "Even figuration, melody on top", "Leaps and faster passages", "Early intermediate"][max(0, min(level - 1, 5))]
+        ["First pieces", "Broken chords and dotted rhythms", "Independent hands begin", "Even running notes, melody on top", "Leaps and faster passages", "Early intermediate"][max(0, min(level - 1, 5))]
     }
 
     static let ratingNames = ["", "too easy", "comfortable", "about right", "hard", "too hard"]
@@ -431,7 +438,7 @@ struct SongRow: View {
         var out: [Badge] = []
         if song.origin == .imported { out.append(Badge(text: "Imported", color: .blue)) }
         if let rating = progress.userRating, rating > 0 {
-            out.append(Badge(text: "You: \(SongsView.ratingNames[min(rating, 5)])", color: .purple))
+            out.append(Badge(text: "Your rating: \(SongsView.ratingNames[min(rating, 5)])", color: .purple))
         }
         if song.levelIsEstimated { out.append(Badge(text: "Level estimated", color: .orange)) }
         if !song.score.warnings.isEmpty { out.append(Badge(text: "Has import notes", color: .orange)) }

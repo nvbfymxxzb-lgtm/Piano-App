@@ -8,7 +8,12 @@ const path = require('path');
   const shots = process.argv[3];
   const page = path.resolve(__dirname, '../../App/PianoTutor/Resources/notation/notation.html');
   const browser = await chromium.launch();
-  const ctx = await browser.newContext({ viewport: { width: 1180, height: 560 }, deviceScaleFactor: 1 });
+  // The music area of an 11-inch iPad held sideways (estimated from the short layout: the screen minus the step strip,
+  // one-line hint strip, feedback lines, keyboard and controls), at the app's usual "Music stand" zoom, with the same fit
+  // the app asks for: a line taller than the window is drawn smaller, down to 0.9.
+  const ZOOM = 1.5, FIT = 0.9;
+  const WINDOWS = [{ name: '11-inch sideways', width: 1194, height: 380 }, { name: 'mini sideways', width: 1133, height: 300 }];
+  const ctx = await browser.newContext({ viewport: { width: WINDOWS[0].width, height: WINDOWS[0].height }, deviceScaleFactor: 1 });
   const p = await ctx.newPage();
   const errors = [];
   p.on('pageerror', e => errors.push(String(e)));
@@ -42,13 +47,13 @@ const path = require('path');
     const id = f.replace('.musicxml', '');
     const xml = fs.readFileSync(path.join(xmlDir, f), 'utf8');
     const keys = JSON.parse(fs.readFileSync(path.join(xmlDir, id + '.keys.json'), 'utf8'));
-    const info = await p.evaluate(([xml]) => window.notation.load(xml, 1.0), [xml]);
+    const info = await p.evaluate(([xml, z, f]) => window.notation.load(xml, z, f), [xml, ZOOM, FIT]);
     const missing = await p.evaluate(([keys]) => window.notation.hasKeys(keys), [keys]);
     const ok = info.type === 'loaded' && missing.length === 0;
     if (!ok) failed++;
     console.log(`${ok ? 'ok  ' : 'FAIL'} ${id}: ${info.measures} measures, ${keys.length} expected notes, ${missing.length} not found ${missing.slice(0, 5).join(' ')} ${info.message || ''}`);
     // Following the music: after the current note moves to any measure, its whole line (every staff, so both
-    // hands) is on screen whenever the line fits the window. The window is landscape-iPad sized.
+    // hands) is on screen. A line taller than the window is a failure, not skipped: the bass staff would be cut off.
     const view = await p.evaluate(([keys]) => {
       const n = window.notation;
       window.notationReducedMotion = true;
@@ -60,15 +65,16 @@ const path = require('path');
       for (const [m, key] of Object.entries(byMeasure)) {
         n.setCurrent([key]);
         const e = n.lineExtent(parseInt(m, 10));
-        if (!e || e.bottom - e.top > window.innerHeight) continue;
+        if (!e) continue;
         checked++;
+        if (e.bottom - e.top > window.innerHeight) { bad.push(m + '(too tall)'); continue; }
         if (e.top < window.scrollY - 1 || e.bottom > window.scrollY + window.innerHeight + 1) bad.push(m);
       }
       n.setCurrent([]);
       return { checked, bad };
     }, [keys]);
     if (view.bad.length) failed++;
-    console.log(`${view.bad.length ? 'FAIL' : 'ok  '} ${id}: whole line in view after following ${view.checked} measures${view.bad.length ? ', not for measures ' + view.bad.slice(0, 8).join(' ') : ''}`);
+    console.log(`${view.bad.length ? 'FAIL' : 'ok  '} ${id}: whole line in view (${WINDOWS[0].name}, zoom ${info.zoom}) after following ${view.checked} measures${view.bad.length ? ', not for measures ' + view.bad.slice(0, 8).join(' ') : ''}`);
     // Easier versions: every greyed note is found, drawn grey and lighter with no badge, and stays grey after clearMarks.
     const droppedFile = path.join(xmlDir, id + '.dropped.json');
     if (fs.existsSync(droppedFile)) {
@@ -102,6 +108,18 @@ const path = require('path');
     if (shots) {
       await p.evaluate(([keys]) => { window.notation.setRange(0, 3); window.notation.mark(keys.slice(0, 6), 'correct'); window.notation.mark(keys.slice(6, 8), 'wrong'); window.notation.setCurrent(keys.slice(8, 11), false); }, [keys]);
       await p.screenshot({ path: path.join(shots, id + '.png') });
+    }
+  }
+  // The smaller windows: only whether every line fits whole once drawn, and at what zoom.
+  for (const win of WINDOWS.slice(1)) {
+    await p.setViewportSize({ width: win.width, height: win.height });
+    for (const f of fs.readdirSync(xmlDir).filter(f => f.endsWith('.musicxml')).sort()) {
+      const id = f.replace('.musicxml', '');
+      const xml = fs.readFileSync(path.join(xmlDir, f), 'utf8');
+      const info = await p.evaluate(([xml, z, f]) => window.notation.load(xml, z, f), [xml, ZOOM, FIT]);
+      const ok = info.type === 'loaded' && info.tallestLine <= win.height;
+      if (!ok) failed++;
+      console.log(`${ok ? 'ok  ' : 'FAIL'} ${id}: tallest line ${info.tallestLine} in ${win.height} (${win.name}, zoom ${info.zoom})`);
     }
   }
   if (errors.length) { console.log('page errors:', errors.slice(0, 3)); failed++; }

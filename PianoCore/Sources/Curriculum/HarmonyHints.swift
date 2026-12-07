@@ -170,7 +170,19 @@ public enum HarmonyHints {
         /// Semitones from the key's home note to the chord's root.
         func degree(of c: ChordSpec) -> Int { (c.rootName.pitchClass - tonic.pitchClass + 12) % 12 }
 
+        /// The key's own notes: the major scale, or for a minor key the natural minor with its raised 7th (the 7th that
+        /// makes V a major chord).
+        var scale: Set<Int> {
+            let steps = minor ? [0, 2, 3, 5, 7, 8, 10, 11] : [0, 2, 4, 5, 7, 9, 11]
+            return Set(steps.map { (tonic.pitchClass + $0) % 12 })
+        }
+
+        /// Every note of the chord belongs to the key.
+        func isOwn(_ c: ChordSpec) -> Bool { c.pitchClasses.isSubset(of: scale) }
+
+        /// The chord's number, only for one of the key's own chords: a borrowed chord gets none.
         func roman(of c: ChordSpec) -> String? {
+            guard isOwn(c) else { return nil }
             let table: [Int: String] = minor
                 ? [0: "I", 2: "II", 3: "III", 5: "IV", 7: "V", 8: "VI", 10: "VII", 11: "VII"]
                 : [0: "I", 2: "II", 4: "III", 5: "IV", 7: "V", 9: "VI", 11: "VII", 10: "♭VII"]
@@ -182,17 +194,23 @@ public enum HarmonyHints {
             case .augmented: r += "+"
             case .major, .dominant7, .major7: break
             }
-            if c.quality.isSeventh { r += "7" }
+            // A major seventh is written "maj7", so it is not read as the dominant seventh "7".
+            if c.quality == .major7 { r += "maj7" } else if c.quality.isSeventh { r += "7" }
             return r
         }
 
         func role(of c: ChordSpec) -> String {
             let home = HarmonyHints.shortName(ChordSpec(root: tonic.ascii, quality: minor ? .minor : .major))
+            // A role only when the chord is the type the key gives that note: D7 in D major leads away, not home.
+            let isMinorType = [.minor, .minor7].contains(c.quality)
+            let isMajorType = [.major, .major7].contains(c.quality)
+            let homeType = minor ? isMinorType : isMajorType
             switch degree(of: c) {
-            case 0: return "Home chord of \(name)."
-            case 7: return "Pulls back home to \(home)."
-            case 5: return "Four steps up from home; it often leads back to \(home)."
-            case 9 where !minor, 3 where minor: return "Partner of the home chord \(home): they share two notes."
+            case 0 where homeType: return "Home chord of \(name)."
+            case 7 where c.quality == .major || c.quality == .dominant7: return "Pulls back home to \(home)."
+            case 5 where homeType: return "Built on the 4th note of the scale; it often leads back to \(home)."
+            case 9 where !minor && isMinorType, 3 where minor && isMajorType:
+                return "Partner of the home chord \(home): they share two notes."
             default:
                 if let r = roman(of: c) { return "Chord \(r) in \(name)." }
                 return "Borrowed from outside \(name)."

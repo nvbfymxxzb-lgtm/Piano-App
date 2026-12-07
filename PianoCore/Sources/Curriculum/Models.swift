@@ -330,6 +330,14 @@ public enum HelpLevel: String, Codable, Sendable, CaseIterable {
         case .little: return "Little help"
         }
     }
+    /// For the practice screen's "Hints: Some" button.
+    public var shortTitle: String {
+        switch self {
+        case .lots: return "Lots"
+        case .some: return "Some"
+        case .little: return "Little"
+        }
+    }
     public var explanation: String {
         switch self {
         case .lots: return "Note names appear after the first wrong note, with a message for each slip. Good for a new piece."
@@ -359,6 +367,14 @@ public enum HandGuideLevel: String, Codable, CaseIterable, Hashable, Sendable {
         case .off: return "Off"
         case .light: return "Light"
         case .full: return "Full"
+        }
+    }
+    /// The practice screen's Hands button says what each level shows: "Hands: Numbers".
+    public var practiceTitle: String {
+        switch self {
+        case .off: return "Off"
+        case .light: return "Numbers"
+        case .full: return "Drawn hands"
         }
     }
 
@@ -425,7 +441,7 @@ public enum MusicSize: String, Codable, CaseIterable, Hashable, Sendable {
 
     public var title: String {
         switch self {
-        case .smaller: return "Closer"
+        case .smaller: return "Smaller"
         case .stand: return "Music stand"
         case .larger: return "Larger"
         }

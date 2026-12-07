@@ -46,6 +46,16 @@ final class HarmonyHintsTests: XCTestCase {
         XCTAssertEqual(HarmonyHints.Key(fifths: 1, minor: false).signatureText, "Every F is played as F♯.")
         XCTAssertEqual(HarmonyHints.Key(fifths: -2, minor: false).signatureText, "Black keys from the key signature: B♭, E♭.")
         XCTAssertEqual(HarmonyHints.Key(fifths: 1, minor: true).name, "E minor")
+        // Audit B10: the role follows the chord's type, a major seventh is "maj7", a borrowed chord has no numeral.
+        let d = HarmonyHints.Key(fifths: 2, minor: false)
+        XCTAssertNotEqual(d.role(of: ChordSpec(root: "D", quality: .dominant7)), "Home chord of D major.")
+        XCTAssertEqual(d.roman(of: ChordSpec(root: "D", quality: .dominant7)), nil, "C natural is not in D major")
+        let g = HarmonyHints.Key(fifths: 1, minor: false)
+        XCTAssertEqual(g.roman(of: ChordSpec(root: "C", quality: .major7)), "IVmaj7")
+        XCTAssertEqual(g.roman(of: ChordSpec(root: "D", quality: .dominant7)), "V7")
+        XCTAssertEqual(key.role(of: ChordSpec(root: "C", quality: .minor)), "Borrowed from outside C major.")
+        XCTAssertEqual(key.role(of: ChordSpec(root: "F")), "Built on the 4th note of the scale; it often leads back to C.")
+        XCTAssertEqual(HarmonyHints.Key(fifths: 0, minor: true).roman(of: ChordSpec(root: "E")), "V", "raised 7th in minor")
     }
 
     func testASongWithoutChordNamesGetsItsKey() {

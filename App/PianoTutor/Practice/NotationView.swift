@@ -12,7 +12,7 @@ final class NotationController: NSObject, ObservableObject, WKNavigationDelegate
     private var pageReady = false
     private var motionObserver: NSObjectProtocol?
     private var scoreLoaded = false
-    private var pendingXML: (String, Double)?
+    private var pendingXML: (String, Double, Double?)?
     private var queued: [(String, [String: Any])] = []
     /// The MIDI time stamp (Clock µs) of the key press being handled, set by the practice screen while it handles one,
     /// so the repaint that key causes can be timed (`PerfSignpost`).
@@ -46,7 +46,7 @@ final class NotationController: NSObject, ObservableObject, WKNavigationDelegate
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         pageReady = true
         applyReducedMotion()
-        if let (xml, zoom) = pendingXML { pendingXML = nil; startLoad(xml: xml, zoom: zoom) }
+        if let (xml, zoom, fit) = pendingXML { pendingXML = nil; startLoad(xml: xml, zoom: zoom, fitFloor: fit) }
     }
 
     /// The page already scrolls without animation when this is set. It does not change taps on the music.
@@ -94,21 +94,25 @@ final class NotationController: NSObject, ObservableObject, WKNavigationDelegate
         if scoreLoaded { run(script, arguments) } else { queued.append((script, arguments)) }
     }
 
-    func load(xml: String, zoom: Double = 1.0) {
+    /// `fitFloor`: when a line of music is taller than the view, draw it smaller, down to this zoom, so both staves of
+    /// every line fit (an iPad held sideways). Nil keeps the zoom as given.
+    func load(xml: String, zoom: Double = 1.0, fitFloor: Double? = nil) {
         scoreLoaded = false
         queued = []
         // A redraw (Music size, text size, hand guide) keeps the outline around the measure to work on,
         // and an easier version's grey notes, painted once as soon as the drawing is done.
         if !droppedKeys.isEmpty { queued.append(("window.notation.setDropped(keys);", ["keys": droppedKeys])) }
         if let outlined { queued.append(("window.notation.outline(m);", ["m": outlined])) }
-        guard pageReady else { pendingXML = (xml, zoom); return }
-        startLoad(xml: xml, zoom: zoom)
+        guard pageReady else { pendingXML = (xml, zoom, fitFloor); return }
+        startLoad(xml: xml, zoom: zoom, fitFloor: fitFloor)
     }
 
     /// Draws the score; commands queued since `load` was called run once drawing finishes.
-    private func startLoad(xml: String, zoom: Double) {
+    private func startLoad(xml: String, zoom: Double, fitFloor: Double?) {
         drawSignpost = ScoreDrawSignpost()
-        run("window.notation.load(xml, zoom);", ["xml": xml, "zoom": zoom])
+        var arguments: [String: Any] = ["xml": xml, "zoom": zoom]
+        arguments["fit"] = fitFloor ?? NSNull()
+        run("window.notation.load(xml, zoom, fit);", arguments)
     }
 
     func setCurrent(_ keys: [String], scroll: Bool = true) {

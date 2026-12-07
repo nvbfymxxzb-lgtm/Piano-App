@@ -90,7 +90,7 @@ public struct EasierVersions: Sendable {
             let melody = kind == .melody
             let id = melody ? "easy.melody" : "easy.bass"
             let title = melody ? "Melody only" : "Melody + bass"
-            let grey = "Grey notes are left out: they are shown but not graded, and playing one is neither a mistake nor credit."
+            let grey = "Grey notes are left out and not graded."
             let detail = melody
                 ? "The tune alone: the right hand's top note at each moment, at your own pace. \(grey)"
                 : "The tune with one bass note per bar from the left hand, at your own pace. \(grey)"

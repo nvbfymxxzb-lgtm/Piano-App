@@ -14,6 +14,21 @@ struct PracticeView: View {
     /// A short screen (an iPad held sideways): the feedback keeps one line and the keyboard is a little shorter,
     /// so a whole line of music, both hands, has room above.
     private var compact: Bool { screenSize.height > 0 && screenSize.height < 900 }
+    /// One line of the hint strip, at the current text size.
+    @ScaledMetric(relativeTo: .subheadline) private var hintLine: CGFloat = 20
+    private var narrow: Bool { screenSize.width > 0 && screenSize.width < 700 }
+    private var hintLayout: ChordHintBox.Layout {
+        if compact { return .oneLine }
+        if narrow || dynamicTypeSize.isAccessibilitySize { return .stacked }
+        return .columns
+    }
+    private var hintHeight: CGFloat {
+        switch hintLayout {
+        case .oneLine: return hintLine + 10
+        case .stacked: return hintLine * 2 + 12
+        case .columns: return hintLine * 2 + 26
+        }
+    }
     /// Height of the feedback area's second line, at the current text size.
     @ScaledMetric(relativeTo: .subheadline) private var secondaryLineHeight: CGFloat = 22
     private let showsSteps: Bool
@@ -56,7 +71,7 @@ struct PracticeView: View {
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("Sheet music for \(model.song.title), \(passageText)")
                     .accessibilityHint("The keys with a dot on the keyboard are the ones to play.")
-                NotationErrorOverlay(controller: model.notation)
+                NotationErrorOverlay(controller: model.notation, retry: { model.reloadNotation() }, back: { dismiss() })
                 if let count = model.countInText {
                     Text(count)
                         .font(.system(size: 120, weight: .bold, design: .rounded))
@@ -73,9 +88,11 @@ struct PracticeView: View {
             if app.progress.settings.showChordHints && !model.unassisted && !model.hideHandGuide {
                 // Under the music, not over it (laid over the corner it hid the last bar). Always this height while
                 // the setting is on, empty when the measure has no hint, so the music's web view never resizes.
-                ChordHintBox(hint: model.harmonyHint)
+                // Sideways (short) it is one line, so the music has room for a whole line; in Split View or with large
+                // text the columns are stacked. The height follows the text size, so nothing is cut short.
+                ChordHintBox(hint: model.harmonyHint, layout: hintLayout)
                     .equatable()
-                    .frame(height: compact ? 56 : 66)
+                    .frame(height: hintHeight)
             }
             ProgressView(value: model.progressFraction).tint(.blue).accessibilityLabel("Progress through the passage")
             // The feedback line and keyboard are always in the view tree, at a height that does not change at Start or
@@ -89,10 +106,13 @@ struct PracticeView: View {
                     .padding(.horizontal, 6)
                 if app.progress.settings.handGuide == .full && !model.hideHandGuide {
                     // Kept in place (only hidden) while no hand shows, so the line does not come and go mid-run.
-                    Text("Hand shapes: where the music's finger numbers put each finger. The app cannot see your hands.")
-                        .font(.footnote)
+                    // Short, and allowed two lines, so the honest part is never the part cut off (Split View).
+                    Text("Suggested hand position, from the music. The app can't see your hands.")
+                        .font(.footnote.weight(.medium))
                         .foregroundStyle(.secondary)
-                        .lineLimit(1).minimumScaleFactor(0.8)
+                        .multilineTextAlignment(.center)
+                        .lineLimit(2).minimumScaleFactor(0.85)
+                        .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .center)
                         .padding(.bottom, 2)
                         .opacity(model.handShapes.isEmpty ? 0 : 1)
@@ -126,6 +146,14 @@ struct PracticeView: View {
         .onChange(of: app.progress.settings.handSize) { _, _ in model.handSizeChanged() }
         .onChange(of: app.progress.settings.musicSize) { _, _ in model.reloadNotation() }
         .onChange(of: dynamicTypeSize) { _, _ in model.reloadNotation() }
+        // Turned sideways or upright while idle: draw for the new width and height, so a whole line fits again.
+        // `screenSize` is not measured during a run, so this never redraws mid-run.
+        .onChange(of: screenSize) { old, new in
+            // The first measurement turns on the short layout when sideways, which gives the music a different height.
+            let firstShort = old == .zero && new.height > 0 && new.height < 900
+            let turned = old != .zero && (abs(old.width - new.width) > 40 || abs(old.height - new.height) > 40)
+            if firstShort || turned { model.reloadNotation() }
+        }
         // Once per change, here at the root: on the pickers it was attached once per layout alternative.
         .onChange(of: model.hand) { _, _ in model.passageChanged() }
         .onChange(of: model.mode) { _, _ in model.passageChanged() }
@@ -257,11 +285,30 @@ struct PracticeView: View {
     }
 }
 
+/// When the music cannot be drawn: a plain sentence and a way on, with the technical text behind Details.
 struct NotationErrorOverlay: View {
     @ObservedObject var controller: NotationController
+    var retry: () -> Void = {}
+    var back: () -> Void = {}
     var body: some View {
         if let error = controller.errorMessage {
-            Text(error).padding().background(.thinMaterial, in: RoundedRectangle(cornerRadius: 12)).padding()
+            VStack(alignment: .leading, spacing: 12) {
+                Label("This piece couldn't be shown.", systemImage: "exclamationmark.triangle")
+                    .font(.headline)
+                HStack(spacing: 12) {
+                    Button("Try again", action: retry).buttonStyle(.borderedProminent)
+                    Button("Back to songs", action: back).buttonStyle(.bordered)
+                }
+                DisclosureGroup("Details") {
+                    Text(error).font(.footnote).foregroundStyle(.secondary).textSelection(.enabled)
+                }
+                .font(.subheadline)
+            }
+            .padding()
+            .frame(maxWidth: 460)
+            .background(Color(.systemBackground), in: RoundedRectangle(cornerRadius: 12))
+            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.secondary.opacity(0.3)))
+            .padding()
         }
     }
 }
@@ -609,13 +656,13 @@ struct ResultPanel: View {
         }
         .buttonStyle(.borderedProminent)
         if offersTryAgain {
-            Button { model.passageChanged() } label: {
+            Button { model.tryAgain() } label: {
                 Label("Try again", systemImage: "arrow.counterclockwise")
                     .font(.title3.weight(.semibold))
                     .frame(minWidth: 130, minHeight: 50)
             }
             .buttonStyle(.bordered)
-            .accessibilityHint("Clears the marks, ready to play the same passage again.")
+            .accessibilityHint("Clears the marks and starts the same passage again.")
         }
     }
 
@@ -950,6 +997,9 @@ struct ControlsBar: View, Equatable {
     let helpLevel: HelpLevel
     /// A piano is there to grade against. Without one, Start becomes Connect piano.
     let canStart: Bool
+    let handGuide: HandGuideLevel
+    /// A step that hides the hand guide (a check without help): the Hands button is left out.
+    let handGuideHidden: Bool
     @State private var showLoop = false
     @State private var showConnection = false
 
@@ -966,12 +1016,15 @@ struct ControlsBar: View, Equatable {
         isFreePractice = model.phase.isRunning ? false : model.isFreePractice
         helpLevel = app.progress.settings.helpLevel
         canStart = model.canStart
+        handGuide = app.progress.settings.handGuide
+        handGuideHidden = model.hideHandGuide || model.unassisted
     }
 
     static func == (a: ControlsBar, b: ControlsBar) -> Bool {
         a.model === b.model && a.phase == b.phase && a.hand == b.hand && a.mode == b.mode && a.tempoPercent == b.tempoPercent
             && a.firstMeasure == b.firstMeasure && a.lastMeasure == b.lastMeasure && a.isFreePractice == b.isFreePractice
             && a.helpLevel == b.helpLevel && a.canStart == b.canStart
+            && a.handGuide == b.handGuide && a.handGuideHidden == b.handGuideHidden
     }
 
     private var isBusy: Bool { phase.isBusy }
@@ -1137,10 +1190,28 @@ struct ControlsBar: View, Equatable {
                 Text(helpLevel.explanation)
                 Text("Used in Wait for me. In time does not show note names while you play.")
             } label: {
-                Label(helpLevel.title, systemImage: "lifepreserver").frame(minHeight: 44)
+                // "Hints: Some", not "Some help": as a button title, "Some help" read like a request for help.
+                Label("Hints: \(helpLevel.shortTitle)", systemImage: "lightbulb").frame(minHeight: 44)
             }
             .buttonStyle(.bordered)
             .disabled(isRunning)
+            .accessibilityLabel("Note-name hints: \(helpLevel.title)")
+
+            if !handGuideHidden {
+                // The hand guide used to be only in Settings, nine rows down. Same setting, one tap away.
+                Menu {
+                    Picker("Hand guide", selection: Binding(get: { app.progress.settings.handGuide },
+                                                            set: { app.progress.settings.handGuide = $0 })) {
+                        ForEach(HandGuideLevel.allCases, id: \.self) { level in Text(level.practiceTitle).tag(level) }
+                    }
+                    Text(handGuide.explanation)
+                } label: {
+                    Label("Hands: \(handGuide.practiceTitle)", systemImage: "hand.raised").frame(minHeight: 44)
+                }
+                .buttonStyle(.bordered)
+                .disabled(isRunning)
+                .accessibilityLabel("Hand guide: \(handGuide.practiceTitle)")
+            }
 
             Button { showLoop = true } label: {
                 Label("Loop", systemImage: "repeat").frame(minHeight: 44)
@@ -1203,53 +1274,81 @@ struct RememberSize: ViewModifier {
 /// a fixed height, so it never covers notes and never changes the music's size. Automated from the notes, not written
 /// by a teacher. Settings turns it off.
 struct ChordHintBox: View, Equatable {
+    enum Layout: Equatable { case columns, stacked, oneLine }
     let hint: HarmonyHint?
+    var layout: Layout = .columns
 
     var body: some View {
-        HStack(alignment: .top, spacing: 14) {
-            if let hint {
-                VStack(alignment: .leading, spacing: 1) {
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Image(systemName: "lightbulb").foregroundStyle(.tint).accessibilityHidden(true)
-                        Text(hint.title).font(.body.weight(.semibold))
-                        if let roman = hint.roman {
-                            Text(roman).font(.body.weight(.semibold)).foregroundStyle(.secondary)
+        content
+            .padding(.horizontal, 12)
+            .padding(.vertical, 5)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(Color(.secondarySystemBackground))
+            .allowsHitTesting(false)
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(hint.map { h in
+                "Hint. \(h.title). \(h.role) \(h.pattern.map { "\(h.patternBars ?? "These bars"): \($0)." } ?? "") \(h.tip ?? "") \(h.fingering ?? "")"
+            } ?? "")
+            .accessibilityHidden(hint == nil)
+    }
+
+    @ViewBuilder private var content: some View {
+        if let hint {
+            switch layout {
+            case .columns:
+                HStack(alignment: .top, spacing: 14) {
+                    VStack(alignment: .leading, spacing: 1) {
+                        chordLine(hint)
+                        Text(hint.role).font(.subheadline)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    VStack(alignment: .leading, spacing: 1) {
+                        if let pattern = hint.pattern {
+                            Text("\(hint.patternBars ?? "These bars"): \(pattern)").font(.subheadline.weight(.medium))
                         }
+                        if let tip = hint.tip { Text(tip).font(.subheadline) }
                     }
-                    Text(hint.role).font(.subheadline)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    fingeringLine(hint).frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                VStack(alignment: .leading, spacing: 1) {
-                    if let pattern = hint.pattern {
-                        Text("\(hint.patternBars ?? "These bars"): \(pattern)").font(.subheadline.weight(.medium))
-                    }
-                    if let tip = hint.tip {
-                        Text(tip).font(.subheadline).foregroundStyle(.secondary)
-                    }
+                .lineLimit(2)
+                .minimumScaleFactor(0.75)
+            case .stacked:
+                // Narrow or large text: the chord on one line, the fingering on the next.
+                VStack(alignment: .leading, spacing: 2) {
+                    chordLine(hint)
+                    if hint.fingering != nil { fingeringLine(hint) } else { Text(hint.role).font(.subheadline) }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                HStack(alignment: .firstTextBaseline, spacing: 5) {
-                    if let fingering = hint.fingering {
-                        Image(systemName: "hand.raised").foregroundStyle(.tint).accessibilityHidden(true)
-                        Text(fingering).font(.subheadline)
-                    }
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            case .oneLine:
+                // Sideways: the fingering tip when there is one (it is what the hands need now), else the chord.
+                Group {
+                    if hint.fingering != nil { fingeringLine(hint) } else { chordLine(hint) }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            } else {
-                Spacer(minLength: 0)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            }
+        } else {
+            Spacer(minLength: 0)
+        }
+    }
+
+    private func chordLine(_ hint: HarmonyHint) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Image(systemName: "lightbulb").foregroundStyle(.tint).accessibilityHidden(true)
+            Text(hint.title).font(.body.weight(.semibold))
+            // Labelled, so the numeral does not look like a stray bar line.
+            if let roman = hint.roman { Text("chord \(roman)").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary) }
+        }
+    }
+
+    @ViewBuilder private func fingeringLine(_ hint: HarmonyHint) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 5) {
+            if let fingering = hint.fingering {
+                Image(systemName: "hand.raised").foregroundStyle(.tint).accessibilityHidden(true)
+                Text(fingering).font(.subheadline)
             }
         }
-        .lineLimit(2)
-        .minimumScaleFactor(0.75)
-        .padding(.horizontal, 12)
-        .padding(.vertical, 5)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Color(.secondarySystemBackground))
-        .allowsHitTesting(false)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(hint.map { h in
-            "Hint. \(h.title). \(h.role) \(h.pattern.map { "\(h.patternBars ?? "These bars"): \($0)." } ?? "") \(h.tip ?? "") \(h.fingering ?? "")"
-        } ?? "")
-        .accessibilityHidden(hint == nil)
     }
 }

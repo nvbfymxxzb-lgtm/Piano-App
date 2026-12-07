@@ -183,14 +183,27 @@
     }
   }
 
+  // #score's padding at the top (notation.html): room for a tempo mark above the first line, which was cut off.
+  var TOP = 16;
+
   // The whole line of music a measure is on (every staff: right hand and left hand), in page coordinates,
-  // with room for finger numbers above and below. #score has 4px of padding at the top.
+  // with room for finger numbers above and below. #score has TOP px of padding at the top.
   function lineExtent(m) {
     var boxes = measureBoxes[m];
     if (!boxes || !boxes.length) { return null; }
     var y0 = Infinity, y1 = -Infinity;
     for (var b = 0; b < boxes.length; b++) { y0 = Math.min(y0, boxes[b].y); y1 = Math.max(y1, boxes[b].y + boxes[b].h); }
-    return { top: y0 + 4 - 34, bottom: y1 + 4 + 30 };
+    return { top: y0 + TOP - 34, bottom: y1 + TOP + 30 };
+  }
+
+  // The tallest line of music, as lineExtent measures it.
+  function tallestLine() {
+    var most = 0;
+    for (var m = 0; m < measureBoxes.length; m++) {
+      var e = lineExtent(m);
+      if (e) { most = Math.max(most, e.bottom - e.top); }
+    }
+    return most;
   }
 
   // Keeps the line being played whole on screen, both staves, not only the top one. When it is not fully visible,
@@ -217,7 +230,7 @@
   }
 
   var api = {
-    load: function (xml, zoom) {
+    load: function (xml, zoom, fitFloor) {
       var container = document.getElementById("score");
       var message = document.getElementById("message");
       container.innerHTML = ""; message.style.display = "none";
@@ -234,7 +247,21 @@
         osmd.zoom = zoom || 1.0;
         osmd.render();
         buildMaps();
-        var info = { type: "loaded", measures: measureBoxes.length, notes: Object.keys(noteMap).length };
+        // A line taller than the window would lose its bass staff below the screen (an iPad held sideways, mostly).
+        // With a fit floor, draw again, smaller, so the tallest line fits whole. Height grows about in step with the
+        // zoom, but a smaller drawing can fit more bars on a line, so a second try may be needed; at most three, and
+        // never below the floor. Only when needed: a screen where the music fits draws once.
+        var tallest = tallestLine(), view = window.innerHeight;
+        for (var tries = 0; fitFloor && view > 0 && tallest > view && osmd.zoom > fitFloor && tries < 3; tries++) {
+          var fitted = Math.max(fitFloor, Math.floor(osmd.zoom * (view - 6) / tallest * (tries ? 0.96 : 0.98) * 100) / 100);
+          if (fitted >= osmd.zoom) { break; }
+          osmd.zoom = fitted;
+          osmd.render();
+          buildMaps();
+          tallest = tallestLine();
+        }
+        var info = { type: "loaded", measures: measureBoxes.length, notes: Object.keys(noteMap).length,
+                     zoom: osmd.zoom, tallestLine: Math.round(tallest), view: view };
         post(info);
         return info;
       }).catch(function (error) {
@@ -290,7 +317,7 @@
           var box = measureBoxes[m][b];
           var d = document.createElement("div");
           d.className = "dim";
-          d.style.left = (box.x + 8) + "px"; d.style.top = (box.y + 4 - 14) + "px";
+          d.style.left = (box.x + 8) + "px"; d.style.top = (box.y + TOP - 14) + "px";
           d.style.width = box.w + "px"; d.style.height = (box.h + 28) + "px";
           container.appendChild(d); dimmed.push(d);
         }
@@ -310,7 +337,7 @@
       }
       var d = document.createElement("div");
       d.className = "pt-outline";
-      d.style.left = (x0 + 8 - 6) + "px"; d.style.top = (y0 + 4 - 16) + "px";
+      d.style.left = (x0 + 8 - 6) + "px"; d.style.top = (y0 + TOP - 16) + "px";
       d.style.width = (x1 - x0 + 12) + "px"; d.style.height = (y1 - y0 + 32) + "px";
       document.getElementById("score").appendChild(d);
       outlined.push(d);
@@ -323,6 +350,7 @@
     },
     // For the browser test: the line a measure is on, in page coordinates.
     lineExtent: function (m) { return lineExtent(m); },
+    tallestLine: function () { return tallestLine(); },
     keys: function () { return Object.keys(noteMap); },
     // The drawn elements of one note, for the browser test.
     keyElements: function (key) { return noteMap[key] || []; },
@@ -377,7 +405,7 @@
     var g = gesture;
     gesture = null;
     if (g.moved || Date.now() - g.t > 600) { return; }
-    var m = measureAt(event.pageX - 8, event.pageY - 4, measureBoxes, 28);
+    var m = measureAt(event.pageX - 8, event.pageY - TOP, measureBoxes, 28);
     if (m === null || m === undefined) { return; }
     var now = Date.now();
     if (m === lastPosted.measure && now - lastPosted.at < 400) { return; }

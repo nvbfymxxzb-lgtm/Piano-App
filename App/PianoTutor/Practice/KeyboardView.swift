@@ -161,11 +161,17 @@ struct HandsLayer: View, Equatable {
                     // their dots stay readable underneath.
                     g.silhouette.fill(colour.opacity(0.14))
                     g.silhouette.stroke(colour.opacity(0.62), style: StrokeStyle(lineWidth: 2, lineJoin: .round))
+                    // The finger numbers sit on the key itself, below the black keys for a white key, so a finger on D does
+                    // not look as if it is on D sharp; large enough to read from the bench, on a light disc.
                     ForEach(0..<5, id: \.self) { i in
+                        let size = min(max(whiteWidth * 0.42, 15), 20)
                         Text("\(i + 1)")
-                            .font(.system(size: min(max(g.fingerWidth * 0.62, 10), 14), weight: .bold, design: .rounded))
-                            .foregroundStyle(colour.opacity(shape.isFromMusic(i + 1) ? 1 : 0.55))
-                            .position(g.tips[i].applying(CGAffineTransform(translationX: 0, y: g.fingerWidth * 0.55)))
+                            .font(.system(size: size, weight: .heavy, design: .rounded))
+                            .foregroundStyle(colour.opacity(shape.isFromMusic(i + 1) ? 1 : 0.6))
+                            .frame(width: size * 1.35, height: size * 1.35)
+                            .background(Circle().fill(Color.white.opacity(0.9)))
+                            .overlay(Circle().stroke(colour.opacity(shape.isFromMusic(i + 1) ? 0.9 : 0.45), lineWidth: 1.5))
+                            .position(g.numbers[i])
                     }
                     Text(shape.hand == .right ? "R" : "L")
                         .font(.system(size: 12, weight: .heavy, design: .rounded))
@@ -183,6 +189,8 @@ struct HandsLayer: View, Equatable {
     struct Geometry {
         var silhouette = Path()
         var tips: [CGPoint] = []
+        /// Where each finger's number is drawn: on its key, in the part of the key a player sees.
+        var numbers: [CGPoint] = []
         var fingerWidth: CGFloat = 10
         var palmLabel: CGPoint = .zero
     }
@@ -214,6 +222,9 @@ struct HandsLayer: View, Equatable {
         let whiteTip: [CGFloat] = [0.66, 0.30, 0.24, 0.28, 0.38]
         let blackTip: [CGFloat] = [0.50, 0.20, 0.15, 0.19, 0.27]
         g.tips = (0..<5).map { CGPoint(x: xs[$0], y: height * (onBlack[$0] ? blackTip[$0] : whiteTip[$0])) }
+        // A white key's number just below the black keys (they end at 62% of the height); a black key's on its lower part.
+        // Above the key dots, which sit at the front edge.
+        g.numbers = (0..<5).map { CGPoint(x: xs[$0], y: height * (onBlack[$0] ? 0.44 : 0.71)) }
         let d: CGFloat = shape.hand == .right ? 1 : -1      // the thumb side is the low side for the right hand
         let spacing = fw * 1.08
         let centre = (xs[1] + xs[2] + xs[3] + xs[4]) / 4

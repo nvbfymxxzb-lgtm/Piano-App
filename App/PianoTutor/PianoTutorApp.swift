@@ -40,6 +40,14 @@ enum LaunchScreen {
     /// Lays the screen out at the iPad's landscape size, scaled down to fit the portrait screen. The cloud simulator does
     /// not turn sideways for screenshots, and the practice screen is mostly used sideways on a music stand.
     static var landscapePreview: Bool { ProcessInfo.processInfo.arguments.contains("-uiLandscapePreview") }
+    /// `-uiPreviewSize 1194x834` lays the screen out at another iPad's size (an 11-inch or mini held sideways), scaled
+    /// to fit the simulator's screen, for screenshots of screens the cloud build has no simulator for.
+    static var previewSize: CGSize? {
+        let args = ProcessInfo.processInfo.arguments
+        guard let i = args.firstIndex(of: "-uiPreviewSize"), i + 1 < args.count else { return nil }
+        let parts = args[i + 1].split(separator: "x").compactMap { Double($0) }
+        return parts.count == 2 ? CGSize(width: parts[0], height: parts[1]) : nil
+    }
     /// Starts a run and leaves it waiting, so a screenshot can show the screen while playing.
     static var holdPlaying: Bool { ProcessInfo.processInfo.arguments.contains("-uiHoldPlaying") }
     static var sampleProgress: Bool { ProcessInfo.processInfo.arguments.contains("-uiSampleProgress") }
@@ -168,7 +176,15 @@ struct RootView: View {
     @ViewBuilder private func narrowChrome<V: View>(@ViewBuilder _ view: () -> V) -> some View {
         // Built once here: the geometry reader's closure escapes, and the builder closure may not.
         let content = view()
-        if LaunchScreen.landscapePreview {
+        if let size = LaunchScreen.previewSize {
+            GeometryReader { proxy in
+                content
+                    .frame(width: size.width, height: size.height)
+                    .scaleEffect(min(proxy.size.width / size.width, proxy.size.height / size.height))
+                    .frame(width: proxy.size.width, height: proxy.size.height)
+            }
+            .background(Color(white: 0.92))
+        } else if LaunchScreen.landscapePreview {
             GeometryReader { proxy in
                 let long = max(proxy.size.width, proxy.size.height), short = min(proxy.size.width, proxy.size.height)
                 content

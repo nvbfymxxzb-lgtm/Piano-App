@@ -224,7 +224,10 @@ final class PracticeViewModel: ObservableObject {
 
     /// Redraws the staff at the current music size, including the iPad's text size.
     func reloadNotation() {
-        notation.load(xml: notationXML, zoom: NotationScale.zoom(for: app.progress.settings.musicSize))
+        // A line taller than the music area is drawn smaller (not below 0.9) so both staves fit; "Larger" keeps its size
+        // and scrolls, as its explanation says.
+        let size = app.progress.settings.musicSize
+        notation.load(xml: notationXML, zoom: NotationScale.zoom(for: size), fitFloor: size == .larger ? nil : 0.9)
         showRange()
     }
 
@@ -391,7 +394,7 @@ final class PracticeViewModel: ObservableObject {
         if !app.isPianoConnected { return "Connect your piano to be graded. You can still listen to the demonstration." }
         if step?.kind == .listen { return "Press Listen to hear the piece." }
         if easier != nil {
-            return "Grey notes are left out: not graded, and playing one is neither a mistake nor credit. Listen plays only the notes in black. Press Start; the music waits for you."
+            return "Grey notes are left out and not graded. Press Start; the music waits for you."
         }
         return mode == .wait ? "Press Start. The music waits until you play the right notes." : "Press Start. After the count-in, play in time with the beat."
     }
@@ -954,7 +957,7 @@ final class PracticeViewModel: ObservableObject {
             phase = .paused
             expectedNow = []
             app.writeAutoPlayResult(["script": LaunchScreen.autoPlay ?? "", "state": "paused", "attempts": app.songProgress(song.id).attempts])
-            feedback = "The piano disconnected. Practice is paused and nothing is marked wrong. Reconnect and carry on where you stopped."
+            feedback = "Piano disconnected. Paused; nothing is marked wrong. Reconnect to carry on."
             refreshKeyboard()
         } else {
             // In time mode the beat cannot wait, so the run stops. It is not graded, so nothing counts against you.
@@ -1138,6 +1141,21 @@ final class PracticeViewModel: ObservableObject {
             passageChanged()
         }
         showSummary = false
+        // Another go at the same kind of run starts at once, with its count-in: no second tap on Start. Not a new step
+        // (its instructions are read first), a change of hand (the screen's hand observer restarts the passage), a
+        // mix (it moves on by itself) or after a disconnect.
+        let again: Bool
+        switch s.action {
+        case .repeatSame, .speedUp, .slowDown, .shortenLoop: again = true
+        case .nextStep, .oneHand, .checkConnection: again = false
+        }
+        if again && step?.kind != .mix && step?.kind != .listen && canStart { start() }
+    }
+
+    /// The result panel's plain "Try again": the same passage once more, starting at once.
+    func tryAgain() {
+        passageChanged()
+        if step?.kind != .listen && canStart { start() }
     }
 
     var suggestionButtonTitle: String {

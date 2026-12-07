@@ -160,6 +160,11 @@ jobs:
           shoot 44-follow-landscape "practice:the-entertainer@p2.both.wait" -uiLandscapePreview -uiHandGuide full -uiHoldPlaying
           shoot 45-hands-clair-landscape "practice:clair-de-lune@p1.both.wait" -uiLandscapePreview -uiHandGuide full -uiHoldPlaying
           shoot 46-hands-gymno-landscape "practice:gymnopedie-1@p1.both.wait" -uiLandscapePreview -uiHandGuide full -uiHoldPlaying
+          # 11-inch iPad and iPad mini held sideways (their sizes, scaled to fit): a whole line of music, both staves,
+          # must fit above the hint strip (audit B4). The music is drawn smaller when a line would not fit.
+          shoot 47-sideways-11in-clair "practice:clair-de-lune@p1.both.wait" -uiPreviewSize 1194x834 -uiHandGuide full -uiHoldPlaying
+          shoot 48-sideways-mini-gymno "practice:gymnopedie-1@p1.both.wait" -uiPreviewSize 1133x744 -uiHandGuide full -uiHoldPlaying
+          shoot 49-sideways-mini-idle practice:minuet-in-g -uiPreviewSize 1133x744
           shoot 39-settings-hand-full settings -uiHandGuide full
           # One-third width, while a run is waiting: the layout Split View uses. The simulator cannot open Split View itself.
           shoot 40-split-playing practice:ode-to-joy -uiLandscape -uiNarrow -uiHoldPlaying
