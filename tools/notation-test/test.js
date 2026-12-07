@@ -117,9 +117,15 @@ const path = require('path');
       const id = f.replace('.musicxml', '');
       const xml = fs.readFileSync(path.join(xmlDir, f), 'utf8');
       const info = await p.evaluate(([xml, z, f]) => window.notation.load(xml, z, f), [xml, ZOOM, FIT]);
-      const ok = info.type === 'loaded' && info.tallestLine <= win.height;
+      // As the app does after every drawing: the passage's first line scrolled into view, both staves whole.
+      const first = await p.evaluate(() => {
+        window.notation.scrollToMeasure(0);
+        const e = window.notation.lineExtent(0);
+        return e && e.top >= window.scrollY - 1 && e.bottom <= window.scrollY + window.innerHeight + 1;
+      });
+      const ok = info.type === 'loaded' && info.tallestLine <= win.height && first;
       if (!ok) failed++;
-      console.log(`${ok ? 'ok  ' : 'FAIL'} ${id}: tallest line ${info.tallestLine} in ${win.height} (${win.name}, zoom ${info.zoom})`);
+      console.log(`${ok ? 'ok  ' : 'FAIL'} ${id}: tallest line ${info.tallestLine} in ${win.height} (${win.name}, zoom ${info.zoom})${first ? '' : ', first line not whole after drawing'}`);
     }
   }
   if (errors.length) { console.log('page errors:', errors.slice(0, 3)); failed++; }

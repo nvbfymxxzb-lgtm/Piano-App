@@ -764,7 +764,9 @@ struct StepStrip: View, Equatable {
     private var row: some View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(spacing: 6) {
+                // A plain stack: a lazy one measured the chips' height wrongly with large text and cut the names
+                // top and bottom (audit B5). The strip is not in the screen during a run, so building every chip is cheap.
+                HStack(spacing: 6) {
                     if current == nil {
                         Label("Free practice", systemImage: "pianokeys")
                             .font(.subheadline.weight(.bold))
@@ -800,11 +802,13 @@ struct StepStrip: View, Equatable {
                 Text(label.title).font(isCurrent ? .subheadline.weight(.bold) : .subheadline)
             }
             .lineLimit(1)
+            .fixedSize(horizontal: false, vertical: true)
             if isDone {
                 Image(systemName: "checkmark.circle.fill").foregroundStyle(.green).accessibilityHidden(true)
             }
         }
         .padding(.horizontal, 10)
+        .padding(.vertical, 3)
         .frame(minHeight: 44)
         .background(isCurrent ? Color.accentColor.opacity(0.14) : Color(.systemBackground), in: RoundedRectangle(cornerRadius: 10))
         .overlay(RoundedRectangle(cornerRadius: 10)

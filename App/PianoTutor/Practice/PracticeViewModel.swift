@@ -207,7 +207,6 @@ final class PracticeViewModel: ObservableObject {
 
     func appear() {
         reloadNotation()
-        notation.scrollToMeasure(firstMeasure)
         app.practiceHandler = { [weak self] message, timeUs in self?.handle(message, timeUs: timeUs) }
         app.practiceConnectionHandler = { [weak self] connected in self?.connectionChanged(connected) }
         feedback = openingHint
@@ -229,6 +228,9 @@ final class PracticeViewModel: ObservableObject {
         let size = app.progress.settings.musicSize
         notation.load(xml: notationXML, zoom: NotationScale.zoom(for: size), fitFloor: size == .larger ? nil : 0.9)
         showRange()
+        // A fresh drawing starts at the top of the page, above the first line's tempo mark; bring the passage's first
+        // line back into view, or a redraw (turning the iPad, a settled layout) leaves its bass staff below the screen.
+        if !phase.isRunning { notation.scrollToMeasure(firstMeasure) }
     }
 
     /// Settings changed the hand guide while this screen is open: redraw the fingers and the outline.

@@ -164,7 +164,9 @@ struct HandsLayer: View, Equatable {
                     // The finger numbers sit on the key itself, below the black keys for a white key, so a finger on D does
                     // not look as if it is on D sharp; large enough to read from the bench, on a light disc.
                     ForEach(0..<5, id: \.self) { i in
-                        let size = min(max(whiteWidth * 0.42, 15), 20)
+                        // 20 points where the keys are wide (an iPad held sideways); smaller on narrow keys (Split View),
+                        // so the numbers of neighbouring fingers do not run into each other.
+                        let size = min(20, max(10, whiteWidth * 0.68))
                         Text("\(i + 1)")
                             .font(.system(size: size, weight: .heavy, design: .rounded))
                             .foregroundStyle(colour.opacity(shape.isFromMusic(i + 1) ? 1 : 0.6))
