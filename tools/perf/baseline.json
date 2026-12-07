@@ -1,15 +1,15 @@
 {
-  "about": "Speed budget baseline for tools/perf/check.py: for each measure, the median of three cloud builds of the same practice-screen code (090aaf0, 4b7fd8e, cfd4071, 2 December 2026), each itself a median of its runs. One build alone was not representative: The Entertainer's key-to-screen read 208, 242 and 264 ms across them. Replace only on purpose, from cloud builds of main, and note it in docs/STATUS.md.",
+  "about": "Speed budget baseline for tools/perf/check.py. Replaced 7 December 2026 from three cloud builds of the same practice-screen code (a695157, bea545c on the task branch, bea545c on main). Each number is the slowest of the three build medians, and never looser than the 2 December baseline (090aaf0, 4b7fd8e, cfd4071), because the same code measured very differently on different cloud machines: The Entertainer's key-to-screen read 60.7, 71.1 and 85.2 ms, and an earlier build of nearly the same code 41.0 ms. The Entertainer's draw time keeps the 2 December number (3371.1 ms), which was already the tighter one. Replace only on purpose, from cloud builds of main, and note it in docs/STATUS.md.",
   "songs": {
     "clair-de-lune": {
-      "drawMs": 2075.8,
-      "keyToScreenP95Ms": 130.42,
-      "stutters50": 58
+      "drawMs": 2057.1,
+      "keyToScreenP95Ms": 78.36,
+      "stutters50": 22
     },
     "the-entertainer": {
       "drawMs": 3371.1,
-      "keyToScreenP95Ms": 242.38,
-      "stutters50": 174
+      "keyToScreenP95Ms": 85.24,
+      "stutters50": 108
     }
   }
 }
