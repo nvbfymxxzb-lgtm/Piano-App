@@ -1,8 +1,20 @@
 # Status
 
-Replace each section when it changes. Last updated 6 December 2026.
+Replace each section when it changes. Last updated 7 December 2026.
 
 ## Where the code is
+
+- **UX audit fixes (December 7, branch `claude/hopeful-fermat-3ppez5`):** from the read-only audit in `docs/archive/UX-AUDIT-2026-12-07.md` (B = broken, C = could be better).
+  - A line of music taller than the music area is drawn smaller (never below zoom 0.9) so both staves fit; it is redrawn when the iPad turns while idle (B4). The audit's guess was right: at "Music stand" size, 34 of 61 scores had a line too tall for an 11-inch iPad held sideways and every score for a mini. `tools/notation-test/test.js` now draws at zoom 1.5 in 11-inch (1194×380) and mini (1133×300) sideways music areas, both estimated, and fails on a line that does not fit (it used to skip them): all pass, the tightest (Clair de Lune, Träumerei on the mini) at 0.9. New screenshots `47`–`49` lay the screen out at 11-inch and mini sizes.
+  - Hint strip: the hand-move tip and the cue line use one sentence ("Left hand: move so finger 5 is on G.") and agree: a move that is not a move in the passage, or a tip for the other hand, is left out (B1, C3). No fingering tip with Hand guide Off, and no strip on checks without help (B2). "Bars 5–8:" instead of "This line:" (B9). After a run it describes the outlined bar (C11). One line when sideways, stacked in Split View and with large text, height follows the text size (B5, B6). "chord I" labelled, tip text darker (C4). Settings says the hints are automated, not teacher-checked.
+  - No piano connected: Start becomes "Connect piano" and opens the connection steps; nothing is saved (B3).
+  - Note names follow the score's spelling (B♭ in a flat key) on keys, messages and the cue (B7). Hand size changes reach an open practice screen (B12).
+  - Hands button on the practice screen (Off / Numbers / Drawn hands) (C1); "Hints: Some" instead of "Some help" (C5). Drawn hands: larger finger numbers on the key itself, below the black keys (C2); shorter caption that may wrap, so "The app can't see your hands" is never cut (B6).
+  - Chord descriptions: a role only for the chord type the key gives that note (D7 in D major is no longer "home"), "maj7" written out, no numeral for borrowed chords, IV "built on the 4th note of the scale" (B10; key changes without a new key signature are still read in the old key).
+  - Results: a pass with slips no longer says "secure" (part of B11; the slip is still not drawn on the music). Try again, faster, slower and loop start the run at once (C7).
+  - Also: shorter disconnect and easier-version messages (B8), solid count-in background (C13), room for the tempo mark above the first line (C9), a music-load error with Try again / Back to songs / Details (C10), the Today card's icon shows (C15), plainer words: "Smaller" music, "First pieces", "Your rating" (part of C12).
+  - Not done: C6 (fewer, grouped steps), C8 (turning the page earlier), C14 (keyboard redraw speed work), drawing the slip on the music (B11), the rest of C12's wording.
+  - Checked on Linux: 390 core tests, the Python checks, crash probes, the notation browser test at the new sizes. Cloud build: pending.
 
 - **Fingering (December 6, on `main`, `8e3441a`):** built from the owner's research guide (corrected version) and the research it cites. Details in `docs/FINGERING.md`; song notes in `docs/TEACHER-AUDIT.md`.
   - Finger numbers: `tools/draft_fingerings.py` now uses Parncutt et al.'s 1997 model (span table and twelve rules) with a level policy. Levels 1–3: five-finger positions, one finger on a repeated note, no thumb on a black key. All hand-made overrides are removed. The search remembers the last two fingers and is checked against trying every fingering (`tools/test_draft_fingerings.py`, also in the cloud build).
@@ -47,13 +59,11 @@ Replace each section when it changes. Last updated 6 December 2026.
 ## Next action
 
 1. On the iPad, install the app from `main` (download the ZIP, run `./setup.sh`, choose the Team again in Xcode, then ⌘R).
-2. Open a song sideways and check that both staves stay above the keyboard while playing.
-3. Turn Hand guide to Full (Settings) and play Gymnopédie No. 1 and Minuet in G: say whether the drawn hands and the coloured dots help.
-4. Look at the hint box in Night Drive or Ode to Joy and say whether it is useful or in the way.
-5. Try Für Elise (complete).
-6. In Settings, try Hand size: Smaller, and say whether the chord fingers in the hint box suit your hand.
-7. Open the lesson "Choosing fingers" (Technique, unit P2). Then play Ode to Joy with Hand guide Full: say whether the fingering line in the hint box and the drawn hand's chord fingers (5 3 1) feel right.
-8. At the piano, try the Für Elise opening with 5 4 and with 4 3 on E and D♯, and say which feels better.
+2. With the piano off, open a song: the big button should say "Connect piano". Turn the piano on: it should change to Start.
+3. Hold the iPad sideways at "Music stand" size and play Gymnopédie (bar 5 on) and Clair de Lune (bar 5 on): say whether both staves, including the lowest bass notes, stay in view, and whether the music is still large enough to read.
+4. Press the new "Hands" button and choose "Drawn hands". Play Ode to Joy: can you read the finger numbers from the bench? Do the move tip in the strip and the line above the keyboard say the same thing?
+5. Say whether the hint strip helps during In time or pulls your eyes off the music.
+6. In Settings, try Hand size: Smaller, and say whether the chord fingers suit your hand.
 
 ## Open checks
 
@@ -75,4 +85,4 @@ Replace each section when it changes. Last updated 6 December 2026.
 
 ## Who owns what
 
-- No task is claimed. Start the next independent task from updated `main` and record its branch and file scope here. The fingering work (branch `claude/hopeful-fermat-3ppez5`) is merged; the owner can delete the branch on GitHub's Branches page.
+- Branch `claude/hopeful-fermat-3ppez5`: the UX audit fixes above (practice screen, notation page, hint strip, `HarmonyHints`, `FingeringTips`, notation test, workflow screenshots). Merged to `main` once its cloud build passes; then no task is claimed. The owner can delete the branch on GitHub's Branches page.
