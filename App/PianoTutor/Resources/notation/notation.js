@@ -1,7 +1,7 @@
 // Draws a score with OpenSheetMusicDisplay and lets the app colour notes by "measure:midi:onset" keys.
 (function () {
   "use strict";
-  var COLORS = { current: "#1565c0", correct: "#2e7d32", wrong: "#c62828", missed: "#c62828", late: "#ef6c00", early: "#ef6c00", plain: "#000000", dropped: "#a8a8a8" };
+  var COLORS = { current: "#1565c0", correct: "#2e7d32", wrong: "#c62828", missed: "#c62828", late: "#ef6c00", early: "#ef6c00", slip: "#c62828", plain: "#000000", dropped: "#a8a8a8" };
   var osmd = null;
   var noteMap = {};      // key -> [svg elements]
   var measureBoxes = []; // per measure: [{x, y, w, h}] one per staff line it appears on
@@ -128,7 +128,7 @@
   // A shape next to the notehead, so a mark is not colour alone. Left out of the tap target.
   function glyph(state) {
     if (state === "correct") { return "✓"; }
-    if (state === "wrong") { return "×"; }
+    if (state === "wrong" || state === "slip") { return "×"; }
     if (state === "missed") { return "–"; }
     if (state === "late") { return "›"; }
     if (state === "early") { return "‹"; }
@@ -196,6 +196,14 @@
     return { top: y0 + TOP - 34, bottom: y1 + TOP + 30 };
   }
 
+  // Where to scroll to show a line from its top. The first line of the piece shows as much of the page above it as
+  // fits with its bass staff, so the tempo mark over it is not cut off (audit C9).
+  function lineTarget(e) {
+    var first = lineExtent(0);
+    if (first && Math.abs(e.top - first.top) < 1) { return Math.max(0, Math.min(e.top, e.bottom - window.innerHeight)); }
+    return Math.max(0, e.top);
+  }
+
   // The tallest line of music, as lineExtent measures it.
   function tallestLine() {
     var most = 0;
@@ -213,8 +221,17 @@
     var view = window.innerHeight;
     var e = lineExtent(m);
     if (!e) { return; }
-    if (e.top >= window.scrollY && e.bottom <= window.scrollY + view) { return; }
-    var target = e.top;
+    var visible = e.top >= window.scrollY && e.bottom <= window.scrollY + view;
+    // Reading ahead (audit C8): in the last bar of a line, when the next line is not in view but fits on the screen
+    // together with this one, turn now, putting this line at the top with the next under it. When only one line fits
+    // (a short sideways screen), nothing changes: the current line is never pushed off for the next.
+    var next = lineExtent(m + 1);
+    if (visible && next && next.top > (e.top + e.bottom) / 2 && next.bottom > window.scrollY + view && next.bottom - e.top <= view) {
+      window.scrollTo({ top: Math.max(0, e.top), behavior: smooth && !window.notationReducedMotion ? "smooth" : "auto" });
+      return;
+    }
+    if (visible) { return; }
+    var target = lineTarget(e);
     if (e.bottom - e.top > view && el) {
       var r = el.getBoundingClientRect();
       var noteBottom = r.bottom + window.scrollY + 30;
@@ -346,7 +363,7 @@
     },
     scrollToMeasure: function (m) {
       var e = lineExtent(m);
-      if (e) { window.scrollTo({ top: Math.max(0, e.top), behavior: "auto" }); }
+      if (e) { window.scrollTo({ top: lineTarget(e), behavior: "auto" }); }
     },
     // For the browser test: the line a measure is on, in page coordinates.
     lineExtent: function (m) { return lineExtent(m); },

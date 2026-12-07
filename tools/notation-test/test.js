@@ -12,7 +12,8 @@ const path = require('path');
   // one-line hint strip, feedback lines, keyboard and controls), at the app's usual "Music stand" zoom, with the same fit
   // the app asks for: a line taller than the window is drawn smaller, down to 0.9.
   const ZOOM = 1.5, FIT = 0.9;
-  const WINDOWS = [{ name: '11-inch sideways', width: 1194, height: 380 }, { name: 'mini sideways', width: 1133, height: 300 }];
+  const WINDOWS = [{ name: '11-inch sideways', width: 1194, height: 380 }, { name: 'mini sideways', width: 1133, height: 300 },
+                   { name: '13-inch upright', width: 1032, height: 700 }];
   const ctx = await browser.newContext({ viewport: { width: WINDOWS[0].width, height: WINDOWS[0].height }, deviceScaleFactor: 1 });
   const p = await ctx.newPage();
   const errors = [];
@@ -123,7 +124,26 @@ const path = require('path');
         const e = window.notation.lineExtent(0);
         return e && e.top >= window.scrollY - 1 && e.bottom <= window.scrollY + window.innerHeight + 1;
       });
-      const ok = info.type === 'loaded' && info.tallestLine <= win.height && first;
+      // Reading ahead: in the last bar of a line, the next line is in view too whenever both fit on the screen.
+      const keys = JSON.parse(fs.readFileSync(path.join(xmlDir, id + '.keys.json'), 'utf8'));
+      const ahead = await p.evaluate(([keys]) => {
+        const n = window.notation;
+        window.notationReducedMotion = true;
+        window.scrollTo(0, 0);
+        const byMeasure = {};
+        for (const k of keys) { const m = parseInt(k, 10); if (!(m in byMeasure)) byMeasure[m] = k; }
+        const bad = [];
+        for (const [ms, key] of Object.entries(byMeasure)) {
+          const m = parseInt(ms, 10), e = n.lineExtent(m), next = n.lineExtent(m + 1);
+          n.setCurrent([key]);
+          if (!e || !next || next.top <= (e.top + e.bottom) / 2 || next.bottom - e.top > window.innerHeight) continue;
+          if (next.bottom > window.scrollY + window.innerHeight + 1 || e.top < window.scrollY - 1) bad.push(m);
+        }
+        n.setCurrent([]);
+        return bad;
+      }, [keys]);
+      const ok = info.type === 'loaded' && info.tallestLine <= win.height && first && ahead.length === 0;
+      if (ahead.length) console.log(`     ${id}: next line not in view from the last bar of measures ${ahead.slice(0, 8).join(' ')}`);
       if (!ok) failed++;
       console.log(`${ok ? 'ok  ' : 'FAIL'} ${id}: tallest line ${info.tallestLine} in ${win.height} (${win.name}, zoom ${info.zoom})${first ? '' : ', first line not whole after drawing'}`);
     }

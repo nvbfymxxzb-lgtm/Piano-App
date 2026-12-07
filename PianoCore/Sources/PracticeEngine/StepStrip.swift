@@ -35,6 +35,13 @@ public struct StepStripLabel: Equatable, Sendable {
         guard let stepId, let index = steps.firstIndex(where: { $0.id == stepId }) else { return nil }
         return "Step \(index + 1) of \(steps.count)"
     }
+
+    /// "Step 4 of 29 · Phrase 1, hands together": the place and the title on one line with one kind of separator
+    /// (it read "Step 4 of 29: Phrase 1: hands together"). Nil when the step is not one of the song's steps.
+    public static func line(of step: LearningStep?, in steps: [LearningStep]) -> String? {
+        guard let step, let position = position(of: step.id, in: steps) else { return nil }
+        return "\(position) · \(step.title.replacingOccurrences(of: ": ", with: ", "))"
+    }
 }
 
 /// The short "well done" after a run (docs/UX-PLAN.md step 3.3): one line, or nothing.
@@ -53,4 +60,34 @@ public enum StepCelebration {
         let allBefore = steps.allSatisfy { doneBefore.contains($0.id) }
         return allAfter && !allBefore ? songFinished : stepDone
     }
+}
+
+/// The step strip's phrases (audit C6: Clair de Lune has 106 steps, and the strip showed about 8 at a time). Steps next
+/// to each other with the same heading ("Phrase 2") form one group; a step without a heading ("Listen") is a group of
+/// its own. The strip shows the steps of the group being practised and one chip for every other group.
+public struct StepGroup: Equatable, Sendable {
+    public let heading: String?
+    public let steps: [LearningStep]
+
+    public static func make(_ steps: [LearningStep]) -> [StepGroup] {
+        var out: [StepGroup] = []
+        for step in steps {
+            let heading = StepStripLabel(step).heading
+            if let last = out.last, heading != nil, last.heading == heading {
+                out[out.count - 1] = StepGroup(heading: heading, steps: last.steps + [step])
+            } else {
+                out.append(StepGroup(heading: heading, steps: [step]))
+            }
+        }
+        return out
+    }
+
+    /// "Phrase 2 · 3 of 6 done", for a folded group.
+    public func summary(done: Set<String>) -> String {
+        let n = steps.filter { done.contains($0.id) }.count
+        return "\(heading ?? steps.first?.title ?? "") · \(n) of \(steps.count) done"
+    }
+
+    /// The step a tap on the folded group opens: its first one not yet done, or its first.
+    public func entry(done: Set<String>) -> LearningStep? { steps.first { !done.contains($0.id) } ?? steps.first }
 }

@@ -90,7 +90,9 @@ public enum HarmonyHints {
         for m in score.measures {
             let here = chords(in: m.index)
             guard let first = here.first else { out[m.index] = keyHint(fifths: m.keyFifths, minor: m.minor); continue }
-            let key = Key(fifths: m.keyFifths, minor: m.minor)
+            let written = Key(fifths: m.keyFifths, minor: m.minor)
+            let lineChords = score.measures.filter { line(of: $0.index) == line(of: m.index) }.flatMap { chords(in: $0.index) }
+            let key = localKey(written: written, chords: lineChords)
             var titles: [String] = []
             for c in here where titles.last != c.title { titles.append(c.title) }
             let numerals = here.compactMap { key.roman(of: $0) }
@@ -106,13 +108,28 @@ public enum HarmonyHints {
             }
             out[m.index] = HarmonyHint(title: titles.joined(separator: ", then "),
                                        roman: romans.isEmpty ? nil : romans.joined(separator: " – "),
-                                       role: key.role(of: first), pattern: pattern,
+                                       role: (key.fifths != written.fifths ? "The music has moved to \(key.name). " : "") + key.role(of: first),
+                                       pattern: pattern,
                                        patternBars: pattern == nil ? nil : capitalized(measureNumbers(ofLine: l)), tip: tip)
         }
         return out
     }
 
     // MARK: Pieces
+
+    /// The key a four-bar line is in. Usually the key signature's; but when at least half of the line's chords (three or more in all) fall outside it
+    /// and every one of them belongs to a key one sharp or flat away (same major or minor), the music has moved there
+    /// without a new key signature (audit B10), and the numbers and roles follow that key.
+    static func localKey(written: Key, chords: [ChordSpec]) -> Key {
+        guard chords.count >= 3 else { return written }
+        let outside = chords.filter { !written.isOwn($0) }.count
+        guard outside * 2 >= chords.count else { return written }
+        for f in [written.fifths + 1, written.fifths - 1] where (-7...7).contains(f) {
+            let k = Key(fifths: f, minor: written.minor)
+            if chords.allSatisfy(k.isOwn) { return k }
+        }
+        return written
+    }
 
     static func capitalized(_ s: String) -> String? { s.isEmpty ? nil : s.prefix(1).uppercased() + s.dropFirst() }
 

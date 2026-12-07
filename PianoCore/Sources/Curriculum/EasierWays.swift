@@ -94,7 +94,7 @@ public struct EasierVersions: Sendable {
             let detail = melody
                 ? "The tune alone: the right hand's top note at each moment, at your own pace. \(grey)"
                 : "The tune with one bass note per bar from the left hand, at your own pace. \(grey)"
-            let step = LearningStep(id: id, kind: .easier, title: "Easier way in: \(title)", detail: detail, firstMeasure: 0, lastMeasure: last,
+            let step = LearningStep(id: id, kind: .easier, title: "Easier version: \(title)", detail: detail, firstMeasure: 0, lastMeasure: last,
                                     hand: melody ? (hand == .right ? HandSelection.right : .left) : .both, mode: .wait, tempoPercent: 100)
             let n = part.droppedCount
             let what = part.droppedDescription(melodyHand: hand, bassKept: !melody)

@@ -78,6 +78,8 @@ final class PracticeViewModel: ObservableObject {
     @Published private(set) var reviewNote: String?
     /// One thing to listen for next time, after a clean run.
     @Published private(set) var cue: MusicalCue?
+    /// The first wrong key of a Wait for me run, named for the result panel: "You played F where E was due, bar 1."
+    @Published private(set) var slipLine: String?
     /// "Move your hand" for the notes about to be played, when the hand guide is on (wishlist item 0).
     @Published private(set) var handHint: String?
     /// The five keys each hand covers, when the hand guide is Full. Empty otherwise.
@@ -732,7 +734,7 @@ final class PracticeViewModel: ObservableObject {
         notation.clearMarks()
         notation.runStarted()
         events = []; seq = 0; litAttacks = []; wrongHeld = []; correctHeld = []; pendingResult = nil; pedalDownNow = false
-        report = nil; suggestion = nil; technique = nil; pedalReport = nil; pedalUnused = false; reviewNote = nil; cue = nil
+        report = nil; suggestion = nil; technique = nil; pedalReport = nil; pedalUnused = false; reviewNote = nil; cue = nil; slipLine = nil
         attemptBegan = Date()
         // Freeze what this attempt is and which task it can earn (review R1).
         startedAssignment = assignment
@@ -1028,6 +1030,20 @@ final class PracticeViewModel: ObservableObject {
         countInText = nil
         expectedNow = []
         notation.setCurrent([], scroll: false)
+        // Wait for me: a wrong key is shown on the note that was due (a × badge), once, when the result opens. In time
+        // marks wrong notes already. A few elements recoloured, no redraw.
+        if result.mode == .wait {
+            let slips = SlipMarks.make(result)
+            if !slips.isEmpty { notation.mark(Array(Set(slips.map(\.matchKey))), state: "slip") }
+            slipLine = slips.first.map { slip in
+                let bar = score.measures.indices.contains(slip.measureIndex) ? score.measures[slip.measureIndex].number : "\(slip.measureIndex + 1)"
+                let due = slip.expectedMidi.map { " where \(noteName($0, octave: false)) was due" } ?? ""
+                let more = slips.count > 1 ? " (\(slips.count) wrong keys, each marked × on the music)" : ", marked × on the music"
+                return "You played \(noteName(slip.playedMidi, octave: false))\(due), bar \(bar)\(more)."
+            }
+        } else {
+            slipLine = nil
+        }
         report = result
         progressFraction = 1
         pendingResult = (result, t)

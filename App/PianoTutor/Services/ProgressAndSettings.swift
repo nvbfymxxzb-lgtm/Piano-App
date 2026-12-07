@@ -23,7 +23,7 @@ struct ProgressScreen: View {
                             if p.totalRetentionChecks > 0 {
                                 Text(ProgressScreen.laterCheckLead(passes: p.totalRetentionPasses, checks: p.totalRetentionChecks))
                                     .font(.title2.weight(.bold))
-                                Text("Later checks: \(p.totalRetentionPasses) of \(p.totalRetentionChecks) passed").font(.headline)
+                                Text("Reviews on a later day: \(p.totalRetentionPasses) of \(p.totalRetentionChecks) held up").font(.headline)
                                 Text("A check is a run without help, on a later day than the last time you played that passage the same way.")
                                     .foregroundStyle(.secondary)
                                 LaterChecksChartView(data: summary.laterChecks).equatable()
@@ -214,7 +214,7 @@ struct SettingsView: View {
                 Text("Worked out by the app from the notes, not checked by a teacher.")
                     .font(.footnote).foregroundStyle(.secondary)
                 Toggle("Play demonstrations on the piano", isOn: $app.progress.settings.demoThroughPiano)
-                Toggle("Easier ways in", isOn: $app.progress.settings.easierWaysIn)
+                Toggle("Melody first (easier versions)", isOn: $app.progress.settings.easierWaysIn)
                 Text("Some song pages offer the melody alone, then the melody with one bass note per bar, before the full piece. Off hides them.")
                     .font(.footnote).foregroundStyle(.secondary)
             }

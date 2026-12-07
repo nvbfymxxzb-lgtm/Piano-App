@@ -1,88 +1,52 @@
 # Status
 
-Replace each section when it changes. Last updated 7 December 2026.
+Replace each section when it changes; keep this file to about 60 lines. Last updated 7 December 2026.
+Older detail is in `git log` and `docs/archive/`.
 
 ## Where the code is
 
-- **UX audit fixes (December 7, branch `claude/hopeful-fermat-3ppez5`):** from the read-only audit in `docs/archive/UX-AUDIT-2026-12-07.md` (B = broken, C = could be better).
-  - A line of music taller than the music area is drawn smaller (never below zoom 0.9) so both staves fit; it is redrawn when the iPad turns while idle (B4). The audit's guess was right: at "Music stand" size, 34 of 61 scores had a line too tall for an 11-inch iPad held sideways and every score for a mini. `tools/notation-test/test.js` now draws at zoom 1.5 in 11-inch (1194×380) and mini (1133×300) sideways music areas, both estimated, and fails on a line that does not fit (it used to skip them): all pass, the tightest (Clair de Lune, Träumerei on the mini) at 0.9. New screenshots `47`–`49` lay the screen out at 11-inch and mini sizes.
-  - Hint strip: the hand-move tip and the cue line use one sentence ("Left hand: move so finger 5 is on G.") and agree: a move that is not a move in the passage, or a tip for the other hand, is left out (B1, C3). No fingering tip with Hand guide Off, and no strip on checks without help (B2). "Bars 5–8:" instead of "This line:" (B9). After a run it describes the outlined bar (C11). One line when sideways, stacked in Split View and with large text, height follows the text size (B5, B6). "chord I" labelled, tip text darker (C4). Settings says the hints are automated, not teacher-checked.
-  - No piano connected: Start becomes "Connect piano" and opens the connection steps; nothing is saved (B3).
-  - Note names follow the score's spelling (B♭ in a flat key) on keys, messages and the cue (B7). Hand size changes reach an open practice screen (B12).
-  - Hands button on the practice screen (Off / Numbers / Drawn hands) (C1); "Hints: Some" instead of "Some help" (C5). Drawn hands: larger finger numbers on the key itself, below the black keys (C2); shorter caption that may wrap, so "The app can't see your hands" is never cut (B6).
-  - Chord descriptions: a role only for the chord type the key gives that note (D7 in D major is no longer "home"), "maj7" written out, no numeral for borrowed chords, IV "built on the 4th note of the scale" (B10; key changes without a new key signature are still read in the old key).
-  - Results: a pass with slips no longer says "secure" (part of B11; the slip is still not drawn on the music). Try again, faster, slower and loop start the run at once (C7).
-  - Also: shorter disconnect and easier-version messages (B8), solid count-in background (C13), room for the tempo mark above the first line (C9), a music-load error with Try again / Back to songs / Details (C10), the Today card's icon shows (C15), plainer words: "Smaller" music, "First pieces", "Your rating" (part of C12).
-  - Not done: C6 (fewer, grouped steps), C8 (turning the page earlier), C14 (keyboard redraw speed work), drawing the slip on the music (B11), the rest of C12's wording.
-  - Checked on Linux: 390 core tests, the Python checks, crash probes, the notation browser test at the new sizes (it also checks that the first line is whole after each drawing). Cloud build of `f1ef99e` passed (core tests, iPad build, scripted runs, speed check: The Entertainer key to screen p95 79.8 ms, 120 stutters over 50 ms (limit 135), draw 3.6 s; Clair de Lune 85.5 ms, 22 stutters, draw 2.1 s) and was merged to `main` (pull request #9). Its screenshots showed three faults, fixed in the next commit: after a redraw the music stayed at the top of the page, so on the mini (`49`) and with large text (`28`) the bass staff of the first line was below the music area; step names were still cut with large text; finger numbers overlapped in Split View (`40`). Cloud build of `1c4b5ac` (iPad build, scripted runs, speed check passed: The Entertainer 67.4 ms, Clair de Lune 76.9 ms and 8 stutters; its core-test job got no cloud Mac, and that commit changed no core code) shows all three fixed: `49` (mini, idle) has the whole first line; the tempo mark above it is still cut when the page scrolls to the line (minor). Screenshots `47` (11-inch, Clair de Lune) and `48` (mini, Gymnopédie) show a whole line, both staves, while playing. Simulator only; not yet tried on the iPad.
-
-- **Fingering (December 6, on `main`, `8e3441a`):** built from the owner's research guide (corrected version) and the research it cites. Details in `docs/FINGERING.md`; song notes in `docs/TEACHER-AUDIT.md`.
-  - Finger numbers: `tools/draft_fingerings.py` now uses Parncutt et al.'s 1997 model (span table and twelve rules) with a level policy. Levels 1–3: five-finger positions, one finger on a repeated note, no thumb on a black key. All hand-made overrides are removed. The search remembers the last two fingers and is checked against trying every fingering (`tools/test_draft_fingerings.py`, also in the cloud build).
-  - A left-hand bass note under a chord (waltz, stride, Gymnopédie) takes finger 5; the cloud build's Gymnopédie screenshot had shown the thumb on the bass.
-  - Chord fingers for the drawn hand come from the same span table (`FingeringRules.swift`): 1 3 5 / 5 3 1 and the usual inversions in every key. They replace the old width rule.
-  - Students: new lesson p2.5 "Choosing fingers" (seven rules, each tied to a song), left-hand inversion fingers in p3.2, and a fingering line in the hint box (where the hand moves, thumb passes, a chord's fingers the first time). Setting renamed "Show the hint box (chords and fingering) while practising".
-  - Tests: every song passes the hard rules (`FingeringRulesTests`). `FingeringLockTests` keeps every song's finger numbers in `Fixtures/fingering-lock.txt`, so a change has to be made on purpose.
-  - Also on this branch, merged to `main` earlier: the drawn thumb bends at a joint and joins the hand (`358d1b8`).
-  - Checked on Linux: 384 core tests, the search check, and the notation browser test on every song. Cloud build of `8e3441a` passed: core tests, iPad build, scripted runs, screenshots (`04` and `37` show the fingering line in the hint box; `46` the Gymnopédie bass on finger 5) and the speed check (verdict passed; medians: The Entertainer 52 stutters over 50 ms, key to screen p95 65.6 ms; Clair de Lune 15 and 76.3 ms; more stutters than the `b7ba61c` build, within the baseline; the only app change is the hint box's fingering line, worked out once per song). All automated and teacher-unchecked. Not yet tried on the iPad.
-
-- **Fingering follow-ups (December 6, on `main`):**
-  - Hint box moved from over the music's lower right corner (it hid the last bar) to a fixed strip under the music. The music no longer changes size for it.
-  - Lesson P3.4 shows the C major two-octave arpeggio fingering (right 1 2 3 1 2 3 5, left 5 4 2 1 4 2 1).
-  - Scale check: `tools/test_scale_runs.py` (in the cloud build) fails if a song has a scale run of 8+ notes not fingered by the standard scale table. No song has one today. The generator alone does not match the table in black-key scales (`docs/FINGERING.md`).
-  - Amazing Grace: its first phrase cannot share the later phrases' fingers (it dips to E); documented in `docs/TEACHER-AUDIT.md`.
-  - Later the same day: the hint strip's text is one size larger (strip 66 points high, 56 on smaller screens); lesson P3.4 adds G, F, A minor and D major arpeggios; new lesson P4.5 "Changing fingers on a repeated note" (34 lessons). Then lesson P3.4 gained the black-key arpeggio groups (E♭, B♭ major and minor, F♯ major, E♭ minor), and the speed check's baseline was tightened (below). Cloud build of `a695157` passed (screenshot `04` shows the larger strip; speed verdict passed: The Entertainer 84 stutters, p95 71.1 ms, draw 3.3 s; Clair de Lune 15, 72.7 ms. Draw time doubled although nothing that draws the music changed, so this build ran on a slower machine; all still well under the baseline.) Merged to `main`.
-  - New setting "Hand size: Average / Smaller" (0.9 times the stretches). Changes chord fingers in the hint box and drawn hand (25 of about 2,400 song chords); printed numbers stay the same.
-  - Checked on Linux: 388 core tests, the search check and the scale check. Cloud build of `92fbd16` passed: core tests, iPad build, scripted runs, screenshots (`04` Minuet and `46` Gymnopédie: the hint strip sits under the music and every bar is visible) and the speed check (verdict passed; The Entertainer 11 stutters over 50 ms, key to screen p95 41.0 ms; Clair de Lune 1 and 42.0 ms; back to the `b7ba61c` numbers, so the previous build's 52 stutters were simulator noise). Merged to `main`. Simulator only; not yet tried on the iPad.
-
-- **December 6 changes, on `main`:**
-  - Practice screen: the music follows a whole line, both staves, into view (it used to put the note at 30% of the screen, so on a sideways iPad the keyboard hid the left hand). Browser test `tools/notation-test/test.js` now checks every measure of every song: 15 songs failed before, none after.
-  - Hand guide Full: a see-through hand shape (fingers, palm, thumb) instead of the dashed box; each fingertip sits on the key its finger number gives, so a stretch shows spread fingers. Unfingered chords get suggested fingers (drawn fainter) so the hand moves to the chord. Each expected key's dot has its hand's colour and an R or L.
-  - Owner reported Gymnopédie's opening asked for four spread notes in the right hand. The data was right (bass and chord are both left hand); the screen made it look wrong. New `HandAuditTests` checks every song: no hand strikes more than 5 keys or wider than 16 semitones at once, and hands do not cross. Exceptions written that way in the editions (Clair de Lune bars 17, 26, 64–67; Träumerei inner voice) are listed in `docs/TEACHER-AUDIT.md`.
-  - Chord hint box (a fixed strip under the music, so it covers no notes): the chord, its number in the key and role ("Pulls back home to C"), the line's chords ("Am → F → C → G") and a tip (shared notes with the next chord, or "same chords as bars 1–4"). Songs without chord names show the key. `HarmonyHints` in Curriculum, worked out once per song. Setting: "Show the chord hint box while practising", on (now "Show the hint box (chords and fingering) while practising").
-  - Songs: the eight Jewish songs are removed (written from memory; the owner found them wrong). New originals First Spark (L1), Night Drive (L2), Steel Horizon (L4). New converted *Für Elise (complete)* (L5, 104 measures) from Mutopia id 931, which the owner checked; the converter gained `cut` for a first ending shorter than a measure. 42 songs.
-  - Fixed: the sideways-preview screenshot code did not compile on Xcode (`PianoTutorApp.swift`).
-  - Checked: 371 core tests on Linux, the notation browser test on all songs. Cloud build of `b7ba61c` passed (core tests, iPad build, scripted runs, screenshots including `43`–`46` sideways, speed check). The Entertainer: stutters over 50 ms 11 (39 before), key to screen p95 47.8 ms; Clair de Lune: 1 stutter, 55.6 ms. Merged to `main` (`5f747a3`). Simulator and tests only; not yet tried on the iPad.
-
-- `main` now includes **Continue practice**, the level 2 Schumann theme and the level 3 Grieg theme (commit `e2253b6`). See `docs/SONGS.md` for editions and arrangement changes.
-- Cloud build of `e2253b6`: 280 core tests passed on macOS, the damaged-file probes ran, and the iPad simulator build, scripted runs and screenshots passed.
-- `main` also has three level 3 pieces: the original *Cold Iron Signal* and short arrangements of Holst's *Mars* and Chopin's *Prelude in E minor* (commit `42f3de1`). See `docs/SONGS.md` for the editions and changes.
-- Cloud build of `42f3de1`: 280 core tests passed on macOS, and the iPad simulator build, scripted runs and screenshots passed. Earlier, on Linux, the notation browser test matched every expected note for the three new pieces.
-- The owner reports smooth Bluetooth MIDI playback and scrolling with the iPad and Roland FRP-1 on the version before Continue practice (`780bde0` or earlier; the exact installed commit is unconfirmed).
-- **UI plan, Phase 0 and Phase 1 (`docs/UX-PLAN.md`) are on `main`.** Cloud build of `f12732f` passed: iPad simulator build, scripted runs, screenshots and the speed check. Checked in the simulator only, not yet on the iPad.
-  - Phase 0, speed check: with `-perfRun` the app plays the opening of *The Entertainer* and *Clair de Lune* (In time, Hand guide Full) with a simulated piano, five times each. `tools/perf/check.py` compares the medians with `tools/perf/baseline.json`. Replaced 7 December from three builds of the current practice screen (slowest of the three per measure): The Entertainer 85 ms key to screen (was 242), 108 stutters (was 174); Clair de Lune 78 ms (was 130), 22 stutters (was 58). A change now fails if it makes key to screen more than 20% slower than that. First build against it (`66819b0`) passed: The Entertainer 76.7 ms, 100 stutters; Clair de Lune 89.7 ms (limit 94), 21 stutters. The margin is small on a slow cloud machine: if the check fails with no practice-screen change, re-run the build once before treating it as a real slowdown. Budgets are in `docs/UX-PLAN.md`.
-  - Phase 1: a Today card on Songs, song rows with "N of M steps" and short tags, search, a song page that starts with the steps, "New in this piece", Progress with a practice calendar (minutes per day from now on, saved in a new `practiceLog` field that older files load without), steps per song and a chart of later checks, and a three-page welcome with a live "Press any key" check.
-- **Phase 2 (practice screen) and step 3.3 are on `main`.** The result sits under the music with the measure to work on outlined, the song's steps run along the top, hand/mode/speed are larger, measure numbers no longer overlap finger numbers, and a short "well done" follows a finished step. Cloud build of `3029b3d` passed. Its first version stuttered more and was held back; with the step strip and hidden controls kept out of the screen during a run, the speed check measured key press to score update 58 ms (baseline 242, The Entertainer) and 58 ms (130, Clair de Lune), and stutters over 50 ms 40 (174) and 11 (58). The simulator is not the iPad: the owner's check decides.
-- Nine old `claude/…` and `cursor/…` branches are fully contained in `main`. Agent sessions can't delete branches (GitHub returns HTTP 403), so the owner deletes them on GitHub's Branches page. Keep `main` and `ci-screenshots`.
-
-- **Chord fix (Wait for me):** after "play the notes of the chord together", the keyboard showed only some of the chord's keys (the late key lost its dot), and replaying the chord starting with that key counted it as a wrong note ("wrong octave"). Both reproduced in `WaitModeTests` and fixed: with strict chords every key of the chord keeps its dot, and striking an already-counted key of the current chord is never a mistake. The message now reads "Play all the notes of the chord at once: every key with a dot." Simulator and tests only; not yet tried on the piano.
+- **Audit leftovers (December 7, branch `claude/audit-leftovers`):** the open items of `docs/archive/UX-AUDIT-2026-12-07.md`.
+  - B11: after a Wait for me run, each wrong key is a red × on the note that was due (`SlipMarks` in PracticeEngine, read from the report; grading unchanged), and the result names the first: "You played F where E was due, bar 1".
+  - C8: in the last bar of a line the page turns early when the next line fits on screen with it; never when only one line fits (short sideways screens).
+  - C6: the step strip shows the current phrase's steps and folds every other phrase into one chip ("Phrase 2 · 3 of 6 done"; a tap opens its first unfinished step). `StepGroup` in StepStrip.swift.
+  - B10: a four-bar line is read in a key one sharp or flat away when at least half of its chords (three or more) fall outside the written key and all fit that key; the hint says "The music has moved to D major."
+  - C9: scrolling to the first line keeps the tempo mark above it in view when it fits.
+  - C12: "Step 4 of 29 · Phrase 1, hands together"; "Melody first (easier versions)"; "Easier version: Melody only"; "Reviews on a later day: 3 of 4 held up"; skills "still being learned".
+  - Not done: C14 (keyboard redraw work; speed is within budget), the next enhancements below.
+  - Checked on Linux: 395 core tests, the Python checks, the notation browser test (also checks reading ahead in an upright 13-inch window). Cloud build: see the pull request.
+- **UX audit fixes (December 7, merged, `8947372`):** whole line of music fits sideways on 11-inch and mini (drawn smaller, never below zoom 0.9; notation test at zoom 1.5 in those sizes; screenshots `47`–`49`); hint strip agrees with the move cue, respects Hand guide Off, real bar numbers, one line sideways; Connect piano instead of Start without a piano; Hands button; larger finger numbers; score spelling for note names; chord description fixes; Try again starts at once. Speed: The Entertainer 67 ms key to screen, Clair de Lune 77 ms (budget 85/78 +20%).
+- **Fingering (December 6):** Parncutt-based generator (`tools/draft_fingerings.py`, `docs/FINGERING.md`), chord fingers from the same span table, hard-rule and lock tests, lessons p2.5 and P4.5, arpeggio fingerings in P3.4, Hand size setting. All automated and teacher-unchecked.
+- **Earlier (on `main`):** UX plan phases 0–2 and 3.1/3.3/3.4 (speed check, Today card, Progress, practice screen layout, result under the music); Easier versions on five songs; 42 songs (public domain or original; editions in `docs/SONGS.md`); drawn hands and hint strip; Continue practice.
+- Speed baseline: `tools/perf/baseline.json` (replaced 7 December). If the speed check fails with no practice-screen change, re-run once: cloud machines vary.
+- Cloud builds: GitHub sometimes has no Mac free ("job was not acquired by Runner"); a job cancelled that way ran nothing. Pull-request builds do not publish screenshots; push builds of `claude/**` and `main` do.
 
 ## Next action
 
-1. On the iPad, install the app from `main` (download the ZIP, run `./setup.sh`, choose the Team again in Xcode, then ⌘R).
-2. With the piano off, open a song: the big button should say "Connect piano". Turn the piano on: it should change to Start.
-3. Hold the iPad sideways at "Music stand" size and play Gymnopédie (bar 5 on) and Clair de Lune (bar 5 on): say whether both staves, including the lowest bass notes, stay in view, and whether the music is still large enough to read.
-4. Press the new "Hands" button and choose "Drawn hands". Play Ode to Joy: can you read the finger numbers from the bench? Do the move tip in the strip and the line above the keyboard say the same thing?
-5. Say whether the hint strip helps during In time or pulls your eyes off the music.
-6. In Settings, try Hand size: Smaller, and say whether the chord fingers suit your hand.
+1. On the iPad, install from `main` (download the ZIP, run `./setup.sh`, set the Team under Signing & Capabilities with **All** selected, ⌘R). Xcode 16 or newer is needed for the PianoCore package.
+2. With the piano off, the big button should say "Connect piano"; with it on, "Start".
+3. Sideways at "Music stand": play Gymnopédie and Clair de Lune from bar 5. Both staves in view? Music still readable?
+4. "Hands" button → "Drawn hands", Ode to Joy: are the finger numbers readable from the bench?
+5. Play a wrong key in Wait for me: is the × on the right note, and is the result line clear?
+6. The Entertainer, In time: does it feel as smooth as before?
+
+## Next enhancements (from the Grok handoff, in order)
+
+1. One-tap "Practise bar N" from the result (Wait for me on the trouble bar).
+2. "Hear me" / "Hear the model" after a run, replaying the recorded keys (never a microphone).
+3. Session plan warm-up in the song's key and one "New in this piece" drill.
+4. Pedal cue ("Lift" / "Press"), Wait for me first; a tiny separate view; check speed.
+5. "How this piece is built" on the song page (automated, labelled so).
+6. Style filter and more public-domain ragtime/jazz and original pieces (provenance for each).
+7. Daily 8-bar sight-reading card. 8. Left-hand pattern lessons.
 
 ## Open checks
 
-- The new version still needs an iPad and Roland check. `docs/PIANO-SESSION.md` covers grading, pedals and reconnecting if those need investigation.
-- The fingerings and arrangements are teacher-unchecked drafts. The open fingering questions are gathered at the end of `docs/TEACHER-AUDIT.md`; the guide's hypotheses to try at a keyboard are in `docs/FINGERING.md`.
-- A simulator run once failed to save a result for `rhythm-pedal-held`. The same code passed before and after. Check the script timing if it recurs.
-- Future music candidates include more Tchaikovsky, Schumann, Joplin, Grieg and Debussy from public-domain sources.
-
-- **Step 3.1 and 3.4 are on `main`:** a calm blue accent (`AccentColor` in `App/PianoTutor/Assets.xcassets`) and the app icon from the illustration the owner chose (`AppIcon`), plus a "This week" row at the top of Songs, from `ProgressCharts.thisWeek` (the same practised-day rule as Progress).
-
-- **Eight new songs (December 2):** Mutopia conversions Glückes genug (id 372, L6), Burgmüller Arabesque (203, L5), Musette in D (79, L5, da capo written out) and Minuet in G (complete) (75, L4), all cleared as public domain by the owner; originals Neon Pinwheel Boogie, Cypress Porch Shuffle, Rusted Weathervane Blues (L3) and Tidewater Lantern (L2). The converter gained per-piece `skip`, `grace_ticks` and `da_capo` options. Cloud build of `124ad76` passed. Add no other converted song until the owner checks it (Mutopia 931 was checked on December 6). Originals were asked for by the owner.
-- Dark mode (UX plan 3.2) is dropped: the owner does not want it.
-- **Easier ways in (UX plan Phase 4) is on `main`.** On six song pages a section offers 1 Melody only, 2 Melody + bass (one left-hand bass note per bar, at its written length) and 3 Full version. They are made automatically from the existing score; tempo, key and finger numbers stay the same, and no song, level or rating changed.
-  - Songs: Für Elise (theme), Minuet in G (complete), In the Hall of the Mountain King, Greensleeves, Brahms Lullaby (Hava Nagila was removed with the Jewish songs). The Entertainer and Gymnopédie No. 1 failed the melody check (`EasierWaysTests`: inner-voice notes over 5%, and left-hand-only bars over 5%) and are left out rather than shipped with a wrong tune.
-  - Left-out notes stay on the score in grey and are not graded: playing one is neither a mistake nor credit. Some drawn in one chord with a kept note may stay black (Greensleeves step 2: 16, Minuet in G up to 4, Brahms 2); the song page says so. Easier ticks are saved separately and change nothing else. Ordinary grading is unchanged (pinned report hashes from before the feature still match).
-  - Setting: Settings → Practice → "Easier ways in", on by default. Off hides the section and nothing is worked out.
-  - Cloud build of `6869bb3` passed: 355 core tests, iPad build, scripted runs (including `wait-easier-grey` on Für Elise), screenshots `41-song-easier`, `41b-practice-easier-melody`, `42-easier-grey-played`, and the speed check. The Entertainer, stutters over 50 ms: 39 (before: 35 and 109 on the two previous passing builds of the same practice code); key to screen p95 54.8 ms. Clair de Lune: 12 stutters, 65.2 ms. Simulator only; arrangements and finger numbers remain teacher-unchecked drafts.
-  - Known, not fixed (it would change existing grades): in Wait for me, a wrong note exactly between two notes of a chord can be matched to either, so a replayed recording can save a slightly different report; pass or fail does not change.
+- Nothing here is checked on the real iPad and Roland yet (`docs/PIANO-SESSION.md` for grading, pedals, reconnecting).
+- Fingerings and arrangements are teacher-unchecked drafts; open questions at the end of `docs/TEACHER-AUDIT.md`.
+- Known, not fixed (would change existing grades): in Wait for me a wrong note exactly between two chord notes can match either.
+- Dark mode is dropped (owner's choice). Add no converted song until the owner checks it against the source.
 
 ## Who owns what
 
-- No task is claimed. The UX audit fixes (branch `claude/hopeful-fermat-3ppez5`) are merged to `main`; the owner can delete the branch on GitHub's Branches page.
+- Branch `claude/audit-leftovers`: notation page, practice screen, step strip, `HarmonyHints`, `SlipMarks`, notation test. Merged to `main` once its cloud build passes. Then the app icon.
+- The owner deletes merged branches on GitHub's Branches page (agents get HTTP 403). Keep `main` and `ci-screenshots`.

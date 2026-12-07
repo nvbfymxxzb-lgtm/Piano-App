@@ -178,7 +178,7 @@ struct PracticeView: View {
     /// strip's measured height, so the music does not move at Start.
     private var runningHeader: some View {
         HStack(spacing: 12) {
-            Label(StepStripLabel.position(of: model.step?.id, in: model.song.steps).map { "\($0): \(model.step?.title ?? "")" }
+            Label(StepStripLabel.line(of: model.step, in: model.song.steps)
                     ?? model.freePracticeTitle,
                   systemImage: model.step == nil ? "pianokeys" : "figure.walk")
                 .font(.subheadline.weight(.semibold))
@@ -607,6 +607,11 @@ struct ResultPanel: View {
                         Text(message).font(.body).foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
+                    if let slip = model.slipLine {
+                        Label(slip, systemImage: "xmark.circle")
+                            .font(.subheadline)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                     if let troubleText {
                         Label(troubleText, systemImage: "scope")
                             .font(.subheadline.weight(.semibold))
@@ -773,8 +778,15 @@ struct StepStrip: View, Equatable {
                             .padding(.horizontal, 8)
                             .frame(minHeight: 44)
                     }
-                    ForEach(Array(steps.enumerated()), id: \.element.id) { index, step in
-                        chip(step, index: index).id(step.id)
+                    // The phrase being practised shows its steps; every other phrase is one chip (audit C6).
+                    ForEach(Array(StepGroup.make(steps).enumerated()), id: \.offset) { _, group in
+                        if group.steps.count == 1 || group.steps.contains(where: { $0.id == currentId }) {
+                            ForEach(group.steps, id: \.id) { step in
+                                chip(step, index: steps.firstIndex(where: { $0.id == step.id }) ?? 0).id(step.id)
+                            }
+                        } else {
+                            groupChip(group)
+                        }
                     }
                 }
                 .padding(.vertical, 2)
@@ -816,10 +828,34 @@ struct StepStrip: View, Equatable {
         .foregroundStyle(.primary)
     }
 
+    /// A folded phrase: its name and how many of its steps are done. A tap opens its first step not yet done.
+    @ViewBuilder private func groupChip(_ group: StepGroup) -> some View {
+        let allDone = group.steps.allSatisfy { done.contains($0.id) }
+        let face = HStack(spacing: 6) {
+            Text(group.summary(done: done)).font(.subheadline).lineLimit(1)
+            if allDone { Image(systemName: "checkmark.circle.fill").foregroundStyle(.green).accessibilityHidden(true) }
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 3)
+        .frame(minHeight: 44)
+        .background(Color(.systemBackground), in: RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.secondary.opacity(0.3), style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
+        .foregroundStyle(.primary)
+        if switchable, let entry = group.entry(done: done) {
+            Button { choose(entry) } label: { face }
+                .buttonStyle(.plain)
+                .disabled(!canSwitch)
+                .accessibilityLabel(group.summary(done: done))
+                .accessibilityHint(canSwitch ? "Opens this phrase's first step not yet done." : "Steps can be changed when you stop.")
+        } else {
+            face.accessibilityElement(children: .combine)
+        }
+    }
+
     @ViewBuilder private func chip(_ step: LearningStep, index: Int) -> some View {
         let isCurrent = step.id == currentId
         let isDone = done.contains(step.id)
-        let spoken = "Step \(index + 1) of \(steps.count): \(step.title)" + (isDone ? ", done" : "") + (isCurrent ? ", the step you are on" : "")
+        let spoken = "Step \(index + 1) of \(steps.count), \(step.title)" + (isDone ? ", done" : "") + (isCurrent ? ", the step you are on" : "")
         if switchable {
             Button { choose(step) } label: { chipFace(step, isCurrent: isCurrent, isDone: isDone) }
                 .buttonStyle(.plain)
@@ -840,8 +876,7 @@ struct StepStrip: View, Equatable {
     // MARK: Narrow: one line and a menu
 
     private var compactTitle: String {
-        guard let current, let position = StepStripLabel.position(of: current.id, in: steps) else { return "Free practice" }
-        return "\(position): \(current.title)"
+        StepStripLabel.line(of: current, in: steps) ?? "Free practice"
     }
 
     private var compactText: some View {

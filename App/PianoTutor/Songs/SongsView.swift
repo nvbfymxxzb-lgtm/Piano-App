@@ -681,7 +681,7 @@ struct SongDetailView: View {
                               lines: ["Every note, with the steps below.", "Level \(song.level)\(song.levelIsEstimated ? ", the app's estimate" : "")"])
             }
             .accessibilityHint("Scrolls to the steps of the full piece.")
-        } header: { Text("Easier ways in") } footer: {
+        } header: { Text("Melody first (easier versions)") } footer: {
             Text("The same music, key, speed and finger numbers as the full piece, with some notes left out. Left-out notes are not graded, and playing one is neither a mistake nor credit. They are grey on the music, except some that are drawn in one chord with a kept note, which may stay black. Finger numbers are the same unchecked draft. These ticks are separate from the steps below and do not change the song's level, steps or reviews.")
         }
     }
@@ -705,7 +705,7 @@ struct SongDetailView: View {
                     .accessibilityHint("Opens the lesson.")
                 }
             } header: { Text("New in this piece") } footer: {
-                Text("Skills this piece uses that are not yet secure on your Progress page.")
+                Text("Skills this piece uses that your Progress page shows as still being learned.")
             }
         }
     }

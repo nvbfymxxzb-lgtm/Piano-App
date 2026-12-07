@@ -37,6 +37,18 @@ final class HarmonyHintsTests: XCTestCase {
         XCTAssertFalse(song("night-drive").score.prefersFlats)
     }
 
+    func testALineThatMovesToANeighbouringKeyIsReadInIt() {
+        let g = HarmonyHints.Key(fifths: 1, minor: false)
+        // D, A7, D, A7: two chords with C sharp. They all belong to D major, one sharp more than G.
+        let moved = HarmonyHints.localKey(written: g, chords: [ChordSpec(root: "D"), ChordSpec(root: "A", quality: .dominant7),
+                                                               ChordSpec(root: "D"), ChordSpec(root: "A", quality: .dominant7)])
+        XCTAssertEqual(moved.name, "D major")
+        XCTAssertEqual(moved.roman(of: ChordSpec(root: "A", quality: .dominant7)), "V7")
+        // One borrowed chord among the key's own is not a change of key.
+        let stays = HarmonyHints.localKey(written: g, chords: [ChordSpec(root: "G"), ChordSpec(root: "C"), ChordSpec(root: "A"), ChordSpec(root: "D")])
+        XCTAssertEqual(stays.name, "G major")
+    }
+
     func testCMajorRolesAndNumerals() {
         let key = HarmonyHints.Key(fifths: 0, minor: false)
         XCTAssertEqual(key.roman(of: ChordSpec(root: "G", quality: .dominant7)), "V7")
