@@ -48,5 +48,5 @@ Older detail is in `git log` and `docs/archive/`.
 
 ## Who owns what
 
-- Branch `claude/audit-leftovers`: notation page, practice screen, step strip, `HarmonyHints`, `SlipMarks`, notation test. Merged to `main` once its cloud build passes. Then the app icon.
+- Branch `claude/audit-leftovers`: notation page, practice screen, step strip, `HarmonyHints`, `SlipMarks`, notation test, and the new app icon (flat white keys and two notes on the app blue, an original drawing; `tools/icon/draw_icon.py` redraws it). Merged to `main` once its cloud build passes.
 - The owner deletes merged branches on GitHub's Branches page (agents get HTTP 403). Keep `main` and `ci-screenshots`.
