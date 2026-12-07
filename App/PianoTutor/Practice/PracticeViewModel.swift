@@ -442,7 +442,8 @@ final class PracticeViewModel: ObservableObject {
         guard hintMeasure != measure else { return }
         hintMeasure = measure
         var hint = harmonyHints[measure]
-        hint?.fingering = fingeringTip(in: hint)
+        let tip = fingeringTip(in: hint)
+        hint?.fingering = tip
         if harmonyHint != hint { harmonyHint = hint }
     }
 
