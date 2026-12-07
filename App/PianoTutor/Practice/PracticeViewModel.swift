@@ -35,9 +35,22 @@ final class PracticeViewModel: ObservableObject {
     @Published private(set) var keyMarks: [Int: KeyMark] = [:]
     /// The hint box: the chord at the current measure, what it does in the key, and a memory tip.
     @Published private(set) var harmonyHint: HarmonyHint?
-    /// Worked out once, on first use: a lookup per measure after that.
-    private lazy var harmonyHints: [Int: HarmonyHint] = HarmonyHints.make(score: song.score, chordNames: song.chordNames,
-                                                                                                   handSize: app.progress.settings.handSize)
+    /// Worked out once, on first use: a lookup per measure after that. Cleared when the hand size setting changes.
+    private var harmonyHintsCache: [Int: HarmonyHint]?
+    private var harmonyHints: [Int: HarmonyHint] {
+        if let harmonyHintsCache { return harmonyHintsCache }
+        let made = HarmonyHints.make(score: song.score, chordNames: song.chordNames, handSize: app.progress.settings.handSize)
+        harmonyHintsCache = made
+        return made
+    }
+    /// Each pitch as the score spells it (B♭, not A♯), for the key labels and the messages.
+    private lazy var spellings: [Int: SpelledPitch] = score.spellings()
+    private lazy var noteSpellings: [String: SpelledPitch] = Dictionary(score.notes.map { ($0.id, $0.pitch) }, uniquingKeysWith: { a, _ in a })
+    /// A note's name as the score writes it; `octave` adds the octave number ("B♭4").
+    func noteName(_ midi: Int, octave: Bool = true) -> String {
+        let p = spellings[midi] ?? SpelledPitch.from(midi: midi, preferFlats: score.prefersFlats)
+        return octave ? p.description : p.name
+    }
     private var hintMeasure: Int?
     /// The hand of each dotted key (right wins a key both hands play).
     @Published private(set) var keyHands: [Int: Hand] = [:]
@@ -219,6 +232,22 @@ final class PracticeViewModel: ObservableObject {
     func handGuideChanged() {
         refreshHandPosition(atUs: nil)
         reloadNotation()
+        refreshHint()
+    }
+
+    /// Settings changed the hand size: chord fingers, the drawn hands and the moves all follow it.
+    func handSizeChanged() {
+        harmonyHintsCache = nil
+        handGuideCache = nil
+        refreshHandPosition(atUs: nil)
+        refreshHint()
+    }
+
+    /// Shows the current measure's hint again, after something it depends on changed.
+    private func refreshHint() {
+        let measure = hintMeasure ?? firstMeasure
+        hintMeasure = nil
+        showHarmonyHint(measure: measure)
     }
 
     // MARK: Simulated piano (cloud build screenshots only)
@@ -401,6 +430,7 @@ final class PracticeViewModel: ObservableObject {
         timeline = nil
         refreshHandPosition(atUs: nil)
         refreshKeyboard()
+        hintMeasure = nil   // a new hand or passage can change which fingering tip applies
         showHarmonyHint(measure: firstMeasure)
     }
 
@@ -408,8 +438,20 @@ final class PracticeViewModel: ObservableObject {
     private func showHarmonyHint(measure: Int) {
         guard hintMeasure != measure else { return }
         hintMeasure = measure
-        let hint = harmonyHints[measure]
+        var hint = harmonyHints[measure]
+        hint?.fingering = fingeringTip(in: hint)
         if harmonyHint != hint { harmonyHint = hint }
+    }
+
+    /// The fingering line for the strip: nothing when the hand guide is off; otherwise the first tip for the hand
+    /// being practised, leaving out a hand move that is not a move in this passage (its first note, for one), so the
+    /// strip and the "Move your hand" line never disagree.
+    private func fingeringTip(in hint: HarmonyHint?) -> String? {
+        guard let hint, handGuideLevel != .off else { return nil }
+        let moves = Set(handShifts.map { String($0.split(separator: "@").first ?? "") })
+        return hint.fingeringTips.first { tip in
+            (hand == .both || (hand == .right) == (tip.hand == .right)) && (tip.moveNoteId.map(moves.contains) ?? true)
+        }?.text
     }
 
     private func measureTapped(_ measure: Int) {
@@ -559,7 +601,8 @@ final class PracticeViewModel: ObservableObject {
             handHint = nil
             return
         }
-        handHint = "Move your hand: finger \(finger) on \(MIDINote.name(attack.midi))."
+        let name = noteSpellings[attack.noteId]?.name ?? noteName(attack.midi, octave: false)
+        handHint = FingeringTips.moveText(hand: attack.hand, finger: finger, name: name)
     }
 
     /// The passage the music shows undimmed, as last sent to the page.
@@ -668,7 +711,15 @@ final class PracticeViewModel: ObservableObject {
 
     // MARK: Start an attempt
 
+    /// A piano is there to grade against (or the cloud build's simulated one).
+    var canStart: Bool { app.isPianoConnected || LaunchScreen.simulatedPiano || LaunchScreen.holdPlaying }
+
     func start() {
+        // Without a piano a run could only end as all mistakes, saved to the song's history. Listen still works.
+        guard canStart else {
+            feedback = "Connect your piano first: press Connect piano. You can still press Listen."
+            return
+        }
         stop()
         hideResult()
         syncRange()
@@ -846,11 +897,11 @@ final class PracticeViewModel: ObservableObject {
             if session.isFinished { finishWait() }
         case .wrong(_, let octave):
             wrongHeld.insert(pitch)
-            let wanted = session.remainingPitches.sorted().map { MIDINote.name($0) }.joined(separator: ", ")
+            let wanted = session.remainingPitches.sorted().map { noteName($0) }.joined(separator: ", ")
             if !helpLevel.describesEachSlip { feedback = ""; break }
             if octave { feedback = "Right note, wrong octave. Look for the key with the dot." }
-            else if session.needsHint { feedback = "Not \(MIDINote.name(pitch)). The note\(session.remainingPitches.count == 1 ? " is" : "s are") \(wanted)." }
-            else { feedback = "Not \(MIDINote.name(pitch)). Find the key with the dot." }
+            else if session.needsHint { feedback = "Not \(noteName(pitch)). The note\(session.remainingPitches.count == 1 ? " is" : "s are") \(wanted)." }
+            else { feedback = "Not \(noteName(pitch)). Find the key with the dot." }
         case .chordTooSpread:
             correctHeld.insert(pitch)
             feedback = "Play all the notes of the chord at once: every key with a dot."
@@ -877,6 +928,8 @@ final class PracticeViewModel: ObservableObject {
     }
 
     private func connectionChanged(_ connected: Bool) {
+        // Before a run, the opening line says whether Start can be used.
+        if phase == .idle && !showSummary { feedback = openingHint }
         if !connected && phase == .observing { held = []; pedalDownNow = false; endTail(); return }
         if connected {
             // Wait mode carries on exactly where it stopped. The reconnect is recorded so a replay grades the same way.
@@ -1053,6 +1106,8 @@ final class PracticeViewModel: ObservableObject {
         refreshKeyboard()
         // The measure the result names to work on, outlined on the music. The next run's clearMarks removes it.
         notation.outlineMeasure(result.troubleMeasures.first)
+        // The strip shows the hint for that measure, so its tip is about the bar to work on.
+        if let trouble = result.troubleMeasures.first { showHarmonyHint(measure: trouble) }
         wellDone = celebration
         refreshDoneSteps()
         showSummary = true
@@ -1106,7 +1161,7 @@ final class PracticeViewModel: ObservableObject {
         var labels: [Int: String] = [:]
         let showNames = !unassisted && (app.progress.settings.showNoteNames || (wait?.needsHint ?? false))
         if phase == .playing || phase == .countIn {
-            for note in expectedNow { marks[note] = .expected; if showNames { labels[note] = SpelledPitch.from(midi: note).name } }
+            for note in expectedNow { marks[note] = .expected; if showNames { labels[note] = noteName(note, octave: false) } }
         }
         for note in soundingDemo { marks[note] = .shown }
         for note in held {

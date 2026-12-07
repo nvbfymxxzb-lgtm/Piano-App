@@ -4,10 +4,27 @@ import PracticeEngine
 /// One fingering tip per measure for the hint box: where the hand moves, where the thumb passes under or a finger
 /// crosses over it, and the fingers for a chord. Worked out once per song from the score's suggested fingers and
 /// `FingeringRules`; automated, like the finger numbers themselves (docs/FINGERING.md).
+/// One fingering tip: its text, the hand it is about, and for a hand move the note the hand moves to, so the
+/// practice screen can drop a move that is not a move in the passage being practised (its first note, for one).
+public struct FingeringTip: Equatable, Sendable {
+    public var text: String
+    public var hand: Hand
+    public var moveNoteId: String?
+
+    public init(text: String, hand: Hand, moveNoteId: String? = nil) {
+        self.text = text; self.hand = hand; self.moveNoteId = moveNoteId
+    }
+}
+
 public enum FingeringTips {
     /// Tips by measure index. A measure with nothing to say about fingering has no entry. Chord fingers follow the
     /// hand size setting.
     public static func make(score: Score, handSize: HandSize = .average) -> [Int: String] {
+        all(score: score, handSize: handSize).compactMapValues { $0.first?.text }
+    }
+
+    /// Every tip for each measure, best first. The practice screen takes the first one that suits the passage and hand.
+    public static func all(score: Score, handSize: HandSize = .average) -> [Int: [FingeringTip]] {
         let attacks = score.timeline(passage: score.wholePassage).attacks
         guard !attacks.isEmpty else { return [:] }
         var names: [String: String] = [:]
@@ -16,7 +33,7 @@ public enum FingeringTips {
         let shifts = HandGuide.shiftIds(attacks)
 
         // Candidates per measure: (priority, hand order, text). Lower priority wins.
-        var found: [Int: [(Int, Int, String)]] = [:]
+        var found: [Int: [(Int, Int, FingeringTip)]] = [:]
         for (order, hand) in [Hand.right, .left].enumerated() {
             let who = hand == .right ? "Right hand" : "Left hand"
             let mine = attacks.filter { $0.hand == hand }
@@ -27,9 +44,11 @@ public enum FingeringTips {
                 let measure = group[0].measureIndex
                 if midis.count == 1, let a = group.first, let f = a.finger {
                     if shifts.contains(a.id) {
-                        found[measure, default: []].append((0, order, "\(who) moves: finger \(f) to \(name(a)). Get there early, on the note before."))
+                        found[measure, default: []].append((0, order, FingeringTip(
+                            text: moveText(hand: hand, finger: f, name: name(a)) + " Get there on the note before.",
+                            hand: hand, moveNoteId: a.noteId)))
                     } else if let p = previous, let e = p.finger, let text = crossing(from: e, p.midi, to: f, a, name: name(a), hand: hand) {
-                        found[measure, default: []].append((1, order, "\(who): \(text)"))
+                        found[measure, default: []].append((1, order, FingeringTip(text: "\(who): \(text)", hand: hand)))
                     }
                     previous = a
                 } else if midis.count >= 2 {
@@ -41,15 +60,23 @@ public enum FingeringTips {
                     if let shape = triadShape(midis) { text += " (\(shape))" }
                     text += "."
                     // Each chord's fingers once per song: the first time it comes.
-                    if shownChords.insert(text).inserted { found[measure, default: []].append((2, order, text)) }
+                    if shownChords.insert(text).inserted { found[measure, default: []].append((2, order, FingeringTip(text: text, hand: hand))) }
                 }
             }
         }
-        var out: [Int: String] = [:]
+        var out: [Int: [FingeringTip]] = [:]
         for (measure, items) in found {
-            out[measure] = items.min { ($0.0, $0.1) < ($1.0, $1.1) }?.2
+            // Ties keep the order the tips were found in, as the single-tip version did.
+            out[measure] = items.enumerated().sorted { ($0.element.0, $0.element.1, $0.offset) < ($1.element.0, $1.element.1, $1.offset) }
+                .map(\.element.2)
         }
         return out
+    }
+
+    /// The one sentence for a hand move, used by the hint strip and the cue line alike:
+    /// "Left hand: move so finger 5 is on G."
+    public static func moveText(hand: Hand, finger: Int, name: String) -> String {
+        "\(hand == .right ? "Right" : "Left") hand: move so finger \(finger) is on \(name)."
     }
 
     /// "the thumb passes under to F." or "finger 3 crosses over the thumb to B." Nil when the two notes do not cross.

@@ -63,11 +63,14 @@ struct PracticeView: View {
                         .foregroundStyle(.primary)
                         .padding(.horizontal, 28)
                         .padding(.vertical, 4)
-                        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 24))
+                        // Solid, not frosted: a blur over the music's web view costs frames, and the number reads better.
+                        .background(Color(.systemBackground).opacity(0.94), in: RoundedRectangle(cornerRadius: 24))
+                        .overlay(RoundedRectangle(cornerRadius: 24).stroke(Color.secondary.opacity(0.4), lineWidth: 1))
                         .accessibilityLabel("Count in \(count)")
                 }
             }
-            if app.progress.settings.showChordHints {
+            // Not on a test or a "no hand guide" step: the strip names chords and fingers, which those steps leave out.
+            if app.progress.settings.showChordHints && !model.unassisted && !model.hideHandGuide {
                 // Under the music, not over it (laid over the corner it hid the last bar). Always this height while
                 // the setting is on, empty when the measure has no hint, so the music's web view never resizes.
                 ChordHintBox(hint: model.harmonyHint)
@@ -120,6 +123,7 @@ struct PracticeView: View {
         .onAppear { model.appear() }
         .onDisappear { model.disappear() }
         .onChange(of: app.progress.settings.handGuide) { _, _ in model.handGuideChanged() }
+        .onChange(of: app.progress.settings.handSize) { _, _ in model.handSizeChanged() }
         .onChange(of: app.progress.settings.musicSize) { _, _ in model.reloadNotation() }
         .onChange(of: dynamicTypeSize) { _, _ in model.reloadNotation() }
         // Once per change, here at the root: on the pickers it was attached once per layout alternative.
@@ -234,7 +238,7 @@ struct PracticeView: View {
             // colour-only), otherwise during a run the reminder that tapping goes back. It used to come and go.
             Group {
                 if let hint = model.handHint {
-                    Label(hint, systemImage: "arrow.up.and.down.circle")
+                    Label(hint, systemImage: "arrow.left.and.right.circle")
                         .font(.subheadline.weight(.semibold))
                         .accessibilityLabel(hint)
                 } else if model.phase == .playing || model.phase == .countIn {
@@ -944,7 +948,10 @@ struct ControlsBar: View, Equatable {
     let lastMeasure: Int
     let isFreePractice: Bool
     let helpLevel: HelpLevel
+    /// A piano is there to grade against. Without one, Start becomes Connect piano.
+    let canStart: Bool
     @State private var showLoop = false
+    @State private var showConnection = false
 
     init(model: PracticeViewModel, app: AppModel) {
         self.model = model
@@ -958,12 +965,13 @@ struct ControlsBar: View, Equatable {
         // Shown only before and after a run, so not worked out on every key press during one.
         isFreePractice = model.phase.isRunning ? false : model.isFreePractice
         helpLevel = app.progress.settings.helpLevel
+        canStart = model.canStart
     }
 
     static func == (a: ControlsBar, b: ControlsBar) -> Bool {
         a.model === b.model && a.phase == b.phase && a.hand == b.hand && a.mode == b.mode && a.tempoPercent == b.tempoPercent
             && a.firstMeasure == b.firstMeasure && a.lastMeasure == b.lastMeasure && a.isFreePractice == b.isFreePractice
-            && a.helpLevel == b.helpLevel
+            && a.helpLevel == b.helpLevel && a.canStart == b.canStart
     }
 
     private var isBusy: Bool { phase.isBusy }
@@ -1053,13 +1061,25 @@ struct ControlsBar: View, Equatable {
         .buttonStyle(.bordered)
         .disabled(isRunning || phase == .observing)
 
-        Button { isRunning ? model.stop() : model.start() } label: {
-            Label(isRunning ? "Stop" : "Start", systemImage: isRunning ? "stop.fill" : "play.fill")
-                .font(.title3.weight(.bold)).frame(minWidth: 130, minHeight: 50)
+        if !isRunning && !canStart {
+            // No piano: a run could only be graded as all mistakes, so the big button goes to the connection steps.
+            Button { showConnection = true } label: {
+                Label("Connect piano", systemImage: "cable.connector")
+                    .font(.title3.weight(.bold)).frame(minWidth: 130, minHeight: 50)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(.orange)
+            .accessibilityHint("No piano is connected. Opens the connection steps. Listen works without one.")
+            .sheet(isPresented: $showConnection) { NavigationStack { ConnectionView() } }
+        } else {
+            Button { isRunning ? model.stop() : model.start() } label: {
+                Label(isRunning ? "Stop" : "Start", systemImage: isRunning ? "stop.fill" : "play.fill")
+                    .font(.title3.weight(.bold)).frame(minWidth: 130, minHeight: 50)
+            }
+            .buttonStyle(.borderedProminent)
+            // During the short release tail the result is being finished: nothing to start or stop.
+            .disabled(phase == .demo || phase == .observing)
         }
-        .buttonStyle(.borderedProminent)
-        // During the short release tail the result is being finished: nothing to start or stop.
-        .disabled(phase == .demo || phase == .observing)
     }
 
     private var playingSummary: some View {
@@ -1201,7 +1221,7 @@ struct ChordHintBox: View, Equatable {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading, spacing: 1) {
                     if let pattern = hint.pattern {
-                        Text("This line: \(pattern)").font(.subheadline.weight(.medium))
+                        Text("\(hint.patternBars ?? "These bars"): \(pattern)").font(.subheadline.weight(.medium))
                     }
                     if let tip = hint.tip {
                         Text(tip).font(.subheadline).foregroundStyle(.secondary)
@@ -1227,7 +1247,9 @@ struct ChordHintBox: View, Equatable {
         .background(Color(.secondarySystemBackground))
         .allowsHitTesting(false)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(hint.map { "Hint. \($0.title). \($0.role) \($0.pattern.map { "This line: \($0)." } ?? "") \($0.tip ?? "") \($0.fingering ?? "")" } ?? "")
+        .accessibilityLabel(hint.map { h in
+            "Hint. \(h.title). \(h.role) \(h.pattern.map { "\(h.patternBars ?? "These bars"): \($0)." } ?? "") \(h.tip ?? "") \(h.fingering ?? "")"
+        } ?? "")
         .accessibilityHidden(hint == nil)
     }
 }

@@ -17,12 +17,24 @@ final class HarmonyHintsTests: XCTestCase {
         XCTAssertEqual(h[0]?.roman, "i")
         XCTAssertEqual(h[0]?.role, "Home chord of A minor.")
         XCTAssertEqual(h[0]?.pattern, "Am → F → C → G")
+        XCTAssertEqual(h[0]?.patternBars, "Bars 1–4", "the label names the bars, not \"this line\"")
+        XCTAssertEqual(h[4]?.patternBars, "Bars 5–8")
         XCTAssertEqual(h[0]?.tip, "Next: F major. Keep A and C; only the other note moves.")
         XCTAssertEqual(h[1]?.roman, "VI")
         XCTAssertEqual(h[3]?.title, "G major")
         XCTAssertEqual(h[3]?.tip, "Next: A minor. No notes are shared, so the whole hand moves.")
         // The second line has the same chords as the first.
         XCTAssertEqual(h[4]?.tip, "Same chords as bars 1–4: play this line the same way.")
+    }
+
+    func testTheScoreSpellsItsOwnNotes() {
+        // A flat key names its black keys as flats; the score's own spelling wins over the sharp default.
+        let flats = Self.pack.songs.first { ($0.score.measures.first?.keyFifths ?? 0) < 0 }
+        if let s = flats {
+            XCTAssertTrue(s.score.prefersFlats)
+            for (midi, p) in s.score.spellings() { XCTAssertEqual(p.midi, midi) }
+        }
+        XCTAssertFalse(song("night-drive").score.prefersFlats)
     }
 
     func testCMajorRolesAndNumerals() {

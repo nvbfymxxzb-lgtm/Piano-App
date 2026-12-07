@@ -15,15 +15,20 @@ public struct HarmonyHint: Equatable, Sendable {
     public var role: String
     /// The chords of the four-measure line, repeats run together: "C → G → C → F".
     public var pattern: String?
+    /// The bars that line covers, for the label before the pattern: "Bars 5–8".
+    public var patternBars: String?
     /// One memory tip: a line that repeats an earlier one, or which notes stay for the next chord.
     public var tip: String?
     /// One fingering tip for the measure (`FingeringTips`): a hand move, a thumb passing under, or a chord's fingers.
+    /// The practice screen replaces it with the first of `fingeringTips` that suits the passage and hand.
     public var fingering: String?
+    /// Every fingering tip for the measure, best first.
+    public var fingeringTips: [FingeringTip]
 
-    public init(title: String, roman: String? = nil, role: String, pattern: String? = nil, tip: String? = nil,
-                fingering: String? = nil) {
-        self.title = title; self.roman = roman; self.role = role; self.pattern = pattern; self.tip = tip
-        self.fingering = fingering
+    public init(title: String, roman: String? = nil, role: String, pattern: String? = nil, patternBars: String? = nil,
+                tip: String? = nil, fingering: String? = nil, fingeringTips: [FingeringTip] = []) {
+        self.title = title; self.roman = roman; self.role = role; self.pattern = pattern; self.patternBars = patternBars
+        self.tip = tip; self.fingering = fingering; self.fingeringTips = fingeringTips
     }
 }
 
@@ -35,7 +40,10 @@ public enum HarmonyHints {
     public static func make(score: Score, chordNames: [(position: ScorePosition, chord: ChordSpec)],
                             handSize: HandSize = .average) -> [Int: HarmonyHint] {
         var out = harmony(score: score, chordNames: chordNames)
-        for (measure, tip) in FingeringTips.make(score: score, handSize: handSize) { out[measure]?.fingering = tip }
+        for (measure, tips) in FingeringTips.all(score: score, handSize: handSize) {
+            out[measure]?.fingeringTips = tips
+            out[measure]?.fingering = tips.first?.text
+        }
         return out
     }
 
@@ -98,12 +106,15 @@ public enum HarmonyHints {
             }
             out[m.index] = HarmonyHint(title: titles.joined(separator: ", then "),
                                        roman: romans.isEmpty ? nil : romans.joined(separator: " – "),
-                                       role: key.role(of: first), pattern: pattern, tip: tip)
+                                       role: key.role(of: first), pattern: pattern,
+                                       patternBars: pattern == nil ? nil : capitalized(measureNumbers(ofLine: l)), tip: tip)
         }
         return out
     }
 
     // MARK: Pieces
+
+    static func capitalized(_ s: String) -> String? { s.isEmpty ? nil : s.prefix(1).uppercased() + s.dropFirst() }
 
     static func shortName(_ c: ChordSpec) -> String { c.rootName.description + c.quality.symbolSuffix }
 

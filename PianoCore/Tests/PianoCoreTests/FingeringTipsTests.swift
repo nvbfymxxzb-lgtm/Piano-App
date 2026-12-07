@@ -15,13 +15,30 @@ final class FingeringTipsTests: XCTestCase {
     func testOdeToJoyNamesTheOneMoveAndTheChordFingers() throws {
         let (score, tips) = try tips("ode-to-joy")
         // The leap down to G and the way back up are the only moves.
-        let move = tips.values.filter { $0.hasPrefix("Right hand moves") }.sorted()
-        XCTAssertEqual(move, ["Right hand moves: finger 1 to G. Get there early, on the note before.",
-                              "Right hand moves: finger 3 to E. Get there early, on the note before."])
+        let move = tips.values.filter { $0.contains("move so finger") }.sorted()
+        XCTAssertEqual(move, ["Right hand: move so finger 1 is on G. Get there on the note before.",
+                              "Right hand: move so finger 3 is on E. Get there on the note before."])
         XCTAssertEqual(tips[score.measures[0].index], "Left hand chord C E G: fingers 5 3 1 (root position).")
         XCTAssertEqual(tips[score.measures[1].index], "Left hand chord B D G: fingers 5 3 1 (first inversion).")
         // A chord already shown is not repeated.
         XCTAssertNil(tips[score.measures[2].index])
+    }
+
+    func testMoveTipsCarryTheirNoteAndTheCueSentence() throws {
+        let song = try XCTUnwrap(pack.songs.first { $0.id == "ode-to-joy" })
+        let all = FingeringTips.all(score: song.score)
+        let moves = all.values.flatMap { $0 }.filter { $0.moveNoteId != nil }
+        XCTAssertEqual(moves.count, 2)
+        let ids = Set(song.score.notes.map(\.id))
+        for m in moves {
+            XCTAssertTrue(ids.contains(m.moveNoteId!), "the move names a score note")
+            XCTAssertEqual(m.hand, .right)
+        }
+        // The strip and the cue line share one sentence.
+        XCTAssertEqual(FingeringTips.moveText(hand: .left, finger: 5, name: "G"), "Left hand: move so finger 5 is on G.")
+        // Every measure's list starts with the single tip.
+        let single = FingeringTips.make(score: song.score)
+        for (m, list) in all { XCTAssertEqual(list.first?.text, single[m]) }
     }
 
     func testThumbPassesAreNamed() {
