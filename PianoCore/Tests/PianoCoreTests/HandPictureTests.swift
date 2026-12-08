@@ -4,7 +4,7 @@ import XCTest
 
 /// The drawn hands (Hand guide, Drawn hands): every fingertip and finger number sits on the key that finger plays.
 final class HandPictureTests: XCTestCase {
-    let w = 32.0, h = 112.0, rest = 30.0
+    let w = 32.0, h = 112.0, rest = 46.0
     let lowestWhite = HandShape.centre(of: 48) - 0.5
 
     private func picture(_ hand: Hand, _ keys: [Int]) -> HandPicture {
@@ -54,6 +54,26 @@ final class HandPictureTests: XCTestCase {
         XCTAssertGreaterThan(right.tips[0].y, right.tips[2].y)
     }
 
+    /// The thumb's articulation, as in a real hand: it leaves the palm low down (its joint is well below the knuckles
+    /// of the fingers), slants out to its key, and its tip is nearer the front of the keys than the fingertips.
+    func testTheThumbComesFromLowOnThePalmAtASlant() {
+        for (hand, keys) in [(Hand.right, [60, 62, 64, 65, 67]), (.left, [55, 53, 52, 50, 48])] {
+            let pic = picture(hand, keys)
+            XCTAssertGreaterThan(pic.knuckles[0].y, pic.knuckles[1].y + pic.fingerWidth * 0.5, "\(hand): thumb joint below the index knuckle")
+            XCTAssertGreaterThan(pic.tips[0].y, pic.tips[1].y, "\(hand): thumb tip nearer the front than the index tip")
+            let slant = abs(pic.tips[0].x - pic.knuckles[0].x)
+            XCTAssertGreaterThan(slant, pic.fingerWidth * 0.5, "\(hand): the thumb slants out to its key")
+            XCTAssertFalse(pic.thumbUnder)
+        }
+    }
+
+    /// A thumb passing under the hand (a scale: thumb on F while fingers 2 and 3 are still on D and E) is drawn under.
+    func testAThumbPassingUnderIsDrawnUnder() {
+        XCTAssertTrue(picture(.right, [65, 62, 64, 67, 69]).thumbUnder)
+        XCTAssertTrue(picture(.left, [55, 59, 57, 53, 52]).thumbUnder)
+        XCTAssertFalse(picture(.right, [60, 62, 64, 65, 67]).thumbUnder)
+    }
+
     func testABlackKeyIsReachedFurtherIn() {
         let white = picture(.right, [60, 62, 64, 65, 67]), black = picture(.right, [60, 63, 64, 65, 67])
         XCTAssertLessThan(black.tips[1].y, white.tips[1].y)
@@ -62,9 +82,10 @@ final class HandPictureTests: XCTestCase {
 
     func testEveryShapeIsClosedAndFinite() {
         let pic = picture(.left, [60, 55, 52, 50, 48])
-        XCTAssertEqual(pic.skin.count, 8, "back of the hand, four fingers, two thumb parts, web")
+        XCTAssertEqual(pic.skin.count, 5, "the palm and four fingers")
+        XCTAssertEqual(pic.thumb.count, 2, "the thumb to its joint, and from the joint to the tip")
         XCTAssertEqual(pic.nails.count, 5)
-        for shape in pic.skin + pic.nails {
+        for shape in pic.skin + pic.thumb + pic.nails {
             XCTAssertEqual(shape.last, .close)
             for segment in shape {
                 let points: [HandPicture.Point]

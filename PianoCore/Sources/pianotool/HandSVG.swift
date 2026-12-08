@@ -6,11 +6,12 @@ import PracticeEngine
 /// hand drawing without an iPad. Three keyboards: five-finger positions, a chord with black keys, a wide stretch.
 enum HandPreview {
     static func svg(whiteWidth w: Double = 32, keyHeight h: Double = 112) -> String {
-        let rest = 30.0, low = 48, high = 84
+        let rest = HandPicture.restHeight(compact: false), low = 48, high = 84
         let examples: [[(Hand, [Int])]] = [
             [(.left, [55, 53, 52, 50, 48]), (.right, [60, 62, 64, 65, 67])],     // C position, both hands
             [(.left, [62, 61, 59, 57, 55]), (.right, [62, 66, 69, 71, 74])],     // D major: F sharp and C sharp
             [(.left, [60, 55, 52, 50, 48]), (.right, [64, 67, 70, 72, 76])],     // spread and a black key
+            [(.left, [55, 59, 57, 53, 52]), (.right, [65, 62, 64, 67, 69])],     // thumbs passing under the hand (scales)
         ]
         let lowestWhite = HandShape.centre(of: low) - 0.5
         let whites = (low...high).filter { !isBlack($0) }
@@ -63,11 +64,14 @@ enum HandPreview {
         let c = colours(pic.hand)
         var out = "<defs><linearGradient id='g\(id)' x1='0' y1='0' x2='0' y2='\(h + rest)' gradientUnits='userSpaceOnUse'>"
         out += "<stop offset='0' stop-color='\(c.light)'/><stop offset='\(h / (h + rest))' stop-color='\(c.light)'/><stop offset='1' stop-color='\(c.deep)'/></linearGradient>"
-        out += "<linearGradient id='f\(id)' x1='0' y1='0' x2='0' y2='\(h + rest)' gradientUnits='userSpaceOnUse'><stop offset='0' stop-color='white'/><stop offset='\((h + rest * 0.35) / (h + rest))' stop-color='white'/><stop offset='1' stop-color='white' stop-opacity='0.15'/></linearGradient>"
+        out += "<linearGradient id='f\(id)' x1='0' y1='0' x2='0' y2='\(h + rest)' gradientUnits='userSpaceOnUse'><stop offset='0' stop-color='white'/><stop offset='\((h + rest * HandPicture.fadeFrom) / (h + rest))' stop-color='white'/><stop offset='1' stop-color='white' stop-opacity='0.15'/></linearGradient>"
         out += "<mask id='m\(id)'><rect x='-100' y='-10' width='5000' height='\(h + rest + 20)' fill='url(#f\(id))'/></mask></defs>\n"
         out += "<g mask='url(#m\(id))'>\n"
-        for s in pic.skin { out += "<path d='\(path(s))' fill='none' stroke='\(c.ink)' stroke-opacity='0.75' stroke-width='3.2' stroke-linejoin='round'/>\n" }
-        for s in pic.skin { out += "<path d='\(path(s))' fill='url(#g\(id))'/>\n" }
+        // The thumb first, as one shape, then the palm and fingers over it.
+        for part in [pic.thumb, pic.skin] {
+            for s in part { out += "<path d='\(path(s))' fill='none' stroke='\(c.ink)' stroke-opacity='0.75' stroke-width='3.2' stroke-linejoin='round'/>\n" }
+            for s in part { out += "<path d='\(path(s))' fill='url(#g\(id))'/>\n" }
+        }
         for s in pic.creases { out += "<path d='\(path(s))' fill='none' stroke='\(c.ink)' stroke-opacity='0.28' stroke-width='1.2' stroke-linecap='round'/>\n" }
         for s in pic.nails { out += "<path d='\(path(s))' fill='white' fill-opacity='0.75' stroke='\(c.ink)' stroke-opacity='0.35' stroke-width='1'/>\n" }
         out += "</g>\n"

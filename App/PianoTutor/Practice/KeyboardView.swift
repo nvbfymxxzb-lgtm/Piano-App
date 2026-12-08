@@ -142,8 +142,8 @@ struct KeyboardView: View {
 }
 
 /// The suggested hands (Hand guide, Drawn hands), seen from above as a player sees their own: fingertips on the keys
-/// the music's finger numbers give, knuckles at the front edge of the keys, and the back of the hand coming toward the
-/// player into a short strip below the keys, where it fades out. The shapes come from `HandPicture` (PracticeEngine),
+/// the music's finger numbers give, knuckles just in front of the keys, the thumb coming from low on the palm at a
+/// slant, and the palm coming toward the player into a strip below the keys, where it fades out. The shapes come from `HandPicture` (PracticeEngine),
 /// which `pianotool hand-svg` also draws for checking without an iPad. Redrawn only when the hands move, not for a key
 /// press (Equatable). The finger numbers are a separate, lighter layer, so the finger that plays next can light up.
 struct HandsLayer: View, Equatable {
@@ -181,8 +181,13 @@ struct HandsLayer: View, Equatable {
                 let fill = LinearGradient(stops: [.init(color: tint.light, location: 0), .init(color: tint.light, location: keysShare),
                                                   .init(color: tint.deep, location: 1)], startPoint: .top, endPoint: .bottom)
                 ZStack(alignment: .topLeading) {
-                    // The outline of every part first, then every part filled on top: only the outer edge shows, so
-                    // the fingers, thumb and back of the hand read as one hand.
+                    // The thumb first, then the palm and fingers over it, so a thumb passing under the hand shows going
+                    // under. Within each, the outline of every part first, then every part filled on top: only the outer
+                    // edge shows, so the parts read as one.
+                    ForEach(pic.thumb.indices, id: \.self) { i in
+                        Path(pic.thumb[i]).stroke(ink.opacity(0.75), style: StrokeStyle(lineWidth: 3.2, lineJoin: .round))
+                    }
+                    ForEach(pic.thumb.indices, id: \.self) { i in Path(pic.thumb[i]).fill(fill) }
                     ForEach(pic.skin.indices, id: \.self) { i in
                         Path(pic.skin[i]).stroke(ink.opacity(0.75), style: StrokeStyle(lineWidth: 3.2, lineJoin: .round))
                     }
@@ -197,7 +202,7 @@ struct HandsLayer: View, Equatable {
                 }
                 // The back of the hand fades out toward the player, so it reads as a hand coming from below.
                 .mask(LinearGradient(stops: [.init(color: .white, location: 0),
-                                             .init(color: .white, location: total > 0 ? (keyHeight + rest * 0.35) / total : 1),
+                                             .init(color: .white, location: total > 0 ? (keyHeight + rest * HandPicture.fadeFrom) / total : 1),
                                              .init(color: .white.opacity(0.15), location: 1)], startPoint: .top, endPoint: .bottom))
                 Text(shape.hand == .right ? "R" : "L")
                     .font(.system(size: 12, weight: .heavy, design: .rounded))

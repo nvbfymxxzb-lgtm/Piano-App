@@ -104,7 +104,7 @@ struct PracticeView: View {
             VStack(spacing: 0) {
                 feedbackLine
                 // With drawn hands, a strip below the keys holds the backs of the hands (they fade out toward you).
-                let handRoom: CGFloat = drawsHands ? (compact ? 24 : 30) : 0
+                let handRoom: CGFloat = drawsHands ? CGFloat(HandPicture.restHeight(compact: compact)) : 0
                 KeyboardView(lowest: model.keyboardRange.lowerBound, highest: model.keyboardRange.upperBound,
                              marks: model.keyMarks, labels: model.keyLabels, keyHands: model.keyHands, hands: model.handShapes,
                              handRoom: handRoom)
