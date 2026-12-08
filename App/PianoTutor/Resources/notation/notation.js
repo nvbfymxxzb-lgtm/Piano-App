@@ -10,6 +10,9 @@
   var dimmed = [];
   var outlined = []; // the outline around the measure to work on, after a run
   var dropped = {};  // key -> true: notes an easier version leaves out. Set once after a load, never during a run.
+  var lines = [];       // per line of music (system): {top, bottom} of everything drawn on it, in page coordinates
+  var lineOfMeasure = []; // measure index -> index into lines
+  var loadSeq = 0;      // a newer load makes an older one stop before drawing again
 
   function post(message) {
     try {
@@ -98,6 +101,57 @@
       }
       measureBoxes.push(boxes);
     }
+    measureLines(list, unit);
+  }
+
+  // Each line of music measured from what is actually drawn on it: notes far above or below the staff, their ledger
+  // lines, beams, finger numbers stacked under chords, tempo marks. OSMD's measure boxes cover only the five staff
+  // lines, and its sky and bottom lines leave out stacked finger numbers (up to 100 px at Music stand), so a line
+  // fitted from those was cut off. Every drawn shape goes to the line whose staves are nearest to its middle.
+  // Once per drawing (about 13 ms for The Entertainer in a desktop browser), never during a run.
+  function measureLines(list, unit) {
+    lines = []; lineOfMeasure = [];
+    var systems = [];
+    for (var m = 0; m < list.length; m++) {
+      var sys = null;
+      for (var s = 0; s < list[m].length && !sys; s++) {
+        var gm = list[m][s];
+        var sl = gm && (gm.ParentStaffLine || gm.parentStaffLine);
+        sys = sl ? (sl.ParentMusicSystem || sl.parentMusicSystem) : null;
+      }
+      var index = sys ? systems.indexOf(sys) : -1;
+      if (sys && index < 0) { systems.push(sys); index = systems.length - 1; lines.push({ staffTop: Infinity, staffBottom: -Infinity }); }
+      lineOfMeasure.push(index);
+      if (index < 0) { continue; }
+      var boxes = measureBoxes[m];
+      for (var b = 0; b < boxes.length; b++) {
+        lines[index].staffTop = Math.min(lines[index].staffTop, boxes[b].y + TOP);
+        lines[index].staffBottom = Math.max(lines[index].staffBottom, boxes[b].y + boxes[b].h + TOP);
+      }
+    }
+    for (var i = 0; i < lines.length; i++) { lines[i].top = lines[i].staffTop; lines[i].bottom = lines[i].staffBottom; }
+    if (!lines.length) { return; }
+    var score = document.getElementById("score");
+    var origin = score.getBoundingClientRect();
+    var shapes = score.querySelectorAll("svg path, svg text, svg rect");
+    for (var k = 0; k < shapes.length; k++) {
+      var r = shapes[k].getBoundingClientRect();
+      if (r.width === 0 && r.height === 0) { continue; }
+      var top = r.top - origin.top, bottom = r.bottom - origin.top, mid = (top + bottom) / 2;
+      var best = -1, bestDistance = Infinity;
+      for (var j = 0; j < lines.length; j++) {
+        var L = lines[j];
+        var d = mid < L.staffTop ? L.staffTop - mid : (mid > L.staffBottom ? mid - L.staffBottom : 0);
+        if (d < bestDistance) { bestDistance = d; best = j; }
+      }
+      if (best >= 0) {
+        lines[best].top = Math.min(lines[best].top, top);
+        lines[best].bottom = Math.max(lines[best].bottom, bottom);
+      }
+    }
+    // Page coordinates: #score starts at the top of the page.
+    var shift = origin.top + window.scrollY;
+    for (var q = 0; q < lines.length; q++) { lines[q].top += shift; lines[q].bottom += shift; lines[q].staffTop += shift; lines[q].staffBottom += shift; }
   }
 
   function paint(el, color, faded) {
@@ -186,14 +240,13 @@
   // #score's padding at the top (notation.html): room for a tempo mark above the first line, which was cut off.
   var TOP = 16;
 
-  // The whole line of music a measure is on (every staff: right hand and left hand), in page coordinates,
-  // with room for finger numbers above and below. #score has TOP px of padding at the top.
+  // The whole line of music a measure is on (every staff: right hand and left hand, and everything drawn above and
+  // below them), in page coordinates, with a few pixels to spare. #score has TOP px of padding at the top.
+  var SPARE = 6;
   function lineExtent(m) {
-    var boxes = measureBoxes[m];
-    if (!boxes || !boxes.length) { return null; }
-    var y0 = Infinity, y1 = -Infinity;
-    for (var b = 0; b < boxes.length; b++) { y0 = Math.min(y0, boxes[b].y); y1 = Math.max(y1, boxes[b].y + boxes[b].h); }
-    return { top: y0 + TOP - 34, bottom: y1 + TOP + 30 };
+    var i = lineOfMeasure[m];
+    if (i === undefined || i < 0 || !lines[i]) { return null; }
+    return { top: Math.max(0, lines[i].top - SPARE), bottom: lines[i].bottom + SPARE };
   }
 
   // Where to scroll to show a line from its top. The first line of the piece shows as much of the page above it as
@@ -207,10 +260,7 @@
   // The tallest line of music, as lineExtent measures it.
   function tallestLine() {
     var most = 0;
-    for (var m = 0; m < measureBoxes.length; m++) {
-      var e = lineExtent(m);
-      if (e) { most = Math.max(most, e.bottom - e.top); }
-    }
+    for (var i = 0; i < lines.length; i++) { most = Math.max(most, lines[i].bottom - lines[i].top + 2 * SPARE); }
     return most;
   }
 
@@ -252,7 +302,12 @@
       var message = document.getElementById("message");
       container.innerHTML = ""; message.style.display = "none";
       marked = {}; current = []; dimmed = []; outlined = []; dropped = {};
-      osmd = new opensheetmusicdisplay.OpenSheetMusicDisplay(container, {
+      lines = []; lineOfMeasure = []; measureBoxes = []; noteMap = {};
+      // The practice screen can ask again before a long piece has finished drawing (it opens, then measures its
+      // size). The older load then stops: it draws nothing more and reports nothing, so only the newest drawing counts.
+      var seq = ++loadSeq;
+      var superseded = { type: "superseded" };
+      var mine = osmd = new opensheetmusicdisplay.OpenSheetMusicDisplay(container, {
         backend: "svg", autoResize: false, drawTitle: false, drawSubtitle: false, drawComposer: false, drawLyricist: false,
         // Measure numbers only at the start of each line (EngravingRules.RenderMeasureNumbersOnlyAtSystemStart),
         // so they no longer sit on top of finger numbers in the middle of a line.
@@ -260,28 +315,31 @@
         autoBeam: true, followCursor: false,
         drawFingerings: true, newSystemFromXML: false, pageFormat: "Endless"
       });
-      return osmd.load(xml).then(function () {
-        osmd.zoom = zoom || 1.0;
-        osmd.render();
+      return mine.load(xml).then(function () {
+        if (seq !== loadSeq) { return superseded; }
+        mine.zoom = zoom || 1.0;
+        mine.render();
         buildMaps();
-        // A line taller than the window would lose its bass staff below the screen (an iPad held sideways, mostly).
-        // With a fit floor, draw again, smaller, so the tallest line fits whole. Height grows about in step with the
-        // zoom, but a smaller drawing can fit more bars on a line, so a second try may be needed; at most three, and
+        // A line taller than the window would lose its bass staff (or its highest notes) off the screen: an iPad held
+        // sideways, mostly, or a piece that reaches far above or below the staves. With a fit floor, draw again,
+        // smaller, so the tallest line fits whole, measured from what is drawn. Height grows about in step with the
+        // zoom, but a smaller drawing can fit more bars on a line, so another try may be needed; at most four, and
         // never below the floor. Only when needed: a screen where the music fits draws once.
         var tallest = tallestLine(), view = window.innerHeight;
-        for (var tries = 0; fitFloor && view > 0 && tallest > view && osmd.zoom > fitFloor && tries < 3; tries++) {
-          var fitted = Math.max(fitFloor, Math.floor(osmd.zoom * (view - 6) / tallest * (tries ? 0.96 : 0.98) * 100) / 100);
-          if (fitted >= osmd.zoom) { break; }
-          osmd.zoom = fitted;
-          osmd.render();
+        for (var tries = 0; fitFloor && view > 0 && tallest > view && mine.zoom > fitFloor && tries < 4; tries++) {
+          var fitted = Math.max(fitFloor, Math.floor(mine.zoom * (view - 4) / tallest * (tries ? 0.95 : 0.99) * 100) / 100);
+          if (fitted >= mine.zoom) { break; }
+          mine.zoom = fitted;
+          mine.render();
           buildMaps();
           tallest = tallestLine();
         }
         var info = { type: "loaded", measures: measureBoxes.length, notes: Object.keys(noteMap).length,
-                     zoom: osmd.zoom, tallestLine: Math.round(tallest), view: view };
+                     zoom: mine.zoom, tallestLine: Math.round(tallest), view: view };
         post(info);
         return info;
       }).catch(function (error) {
+        if (seq !== loadSeq) { return superseded; }
         message.textContent = "This score could not be drawn: " + (error && error.message ? error.message : error);
         message.style.display = "block";
         var info = { type: "error", message: String(error && error.message ? error.message : error) };
@@ -368,6 +426,8 @@
     // For the browser test: the line a measure is on, in page coordinates.
     lineExtent: function (m) { return lineExtent(m); },
     tallestLine: function () { return tallestLine(); },
+    // For the browser test: every line as measured, and which line each measure is on.
+    lines: function () { return { lines: lines, lineOfMeasure: lineOfMeasure }; },
     keys: function () { return Object.keys(noteMap); },
     // The drawn elements of one note, for the browser test.
     keyElements: function (key) { return noteMap[key] || []; },

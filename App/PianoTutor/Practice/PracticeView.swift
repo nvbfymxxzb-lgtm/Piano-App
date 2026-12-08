@@ -14,6 +14,8 @@ struct PracticeView: View {
     /// A short screen (an iPad held sideways): the feedback keeps one line and the keyboard is a little shorter,
     /// so a whole line of music, both hands, has room above.
     private var compact: Bool { screenSize.height > 0 && screenSize.height < 900 }
+    /// Hand guide set to Drawn hands, and this screen shows the guide.
+    private var drawsHands: Bool { app.progress.settings.handGuide == .full && !model.hideHandGuide }
     /// One line of the hint strip, at the current text size.
     @ScaledMetric(relativeTo: .subheadline) private var hintLine: CGFloat = 20
     private var narrow: Bool { screenSize.width > 0 && screenSize.width < 700 }
@@ -71,6 +73,7 @@ struct PracticeView: View {
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("Sheet music for \(model.song.title), \(passageText)")
                     .accessibilityHint("The keys with a dot on the keyboard are the ones to play.")
+                NotationDrawingOverlay(controller: model.notation)
                 NotationErrorOverlay(controller: model.notation, retry: { model.reloadNotation() }, back: { dismiss() })
                 if let count = model.countInText {
                     Text(count)
@@ -100,11 +103,14 @@ struct PracticeView: View {
             // this region (and scrolls inside it if it needs more room), so the music stays fully visible and undimmed.
             VStack(spacing: 0) {
                 feedbackLine
+                // With drawn hands, a strip below the keys holds the backs of the hands (they fade out toward you).
+                let handRoom: CGFloat = drawsHands ? CGFloat(HandPicture.restHeight(compact: compact)) : 0
                 KeyboardView(lowest: model.keyboardRange.lowerBound, highest: model.keyboardRange.upperBound,
-                             marks: model.keyMarks, labels: model.keyLabels, keyHands: model.keyHands, hands: model.handShapes)
-                    .frame(height: compact ? 112 : 128)
+                             marks: model.keyMarks, labels: model.keyLabels, keyHands: model.keyHands, hands: model.handShapes,
+                             handRoom: handRoom)
+                    .frame(height: (compact ? 112 : 128) + handRoom)
                     .padding(.horizontal, 6)
-                if app.progress.settings.handGuide == .full && !model.hideHandGuide {
+                if drawsHands {
                     // Kept in place (only hidden) while no hand shows, so the line does not come and go mid-run.
                     // Short, and allowed two lines, so the honest part is never the part cut off (Split View).
                     Text("Suggested hand position, from the music. The app can't see your hands.")
@@ -262,13 +268,12 @@ struct PracticeView: View {
                 .lineLimit(compact ? 1 : 2, reservesSpace: true).minimumScaleFactor(0.7)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity, alignment: .center)
-            // One line that is always there: the hand guide's cue when there is one (with an icon, so it isn't
-            // colour-only), otherwise during a run the reminder that tapping goes back. It used to come and go.
+            // One line that is always there: the hand guide's cue when there is one, drawn (the hand, an arrow the
+            // way it goes, the finger and the note) so it is taken in at a glance; otherwise during a run the
+            // reminder that tapping goes back. It used to come and go.
             Group {
                 if let hint = model.handHint {
-                    Label(hint, systemImage: "arrow.left.and.right.circle")
-                        .font(.subheadline.weight(.semibold))
-                        .accessibilityLabel(hint)
+                    FingeringGlyph(tip: hint, disc: secondaryLineHeight).equatable()
                 } else if model.phase == .playing || model.phase == .countIn {
                     Text("Tap an earlier measure to go back to its start.")
                         .font(.caption).foregroundStyle(.secondary)
@@ -286,6 +291,24 @@ struct PracticeView: View {
 }
 
 /// When the music cannot be drawn: a plain sentence and a way on, with the technical text behind Details.
+/// While a score is being drawn (seconds for a long piece on an iPad), a quiet message instead of a blank page.
+/// Drawing never happens during a run, so this never shows while playing.
+struct NotationDrawingOverlay: View {
+    @ObservedObject var controller: NotationController
+    var body: some View {
+        if controller.isDrawing && controller.errorMessage == nil {
+            ZStack {
+                Color(.systemBackground)
+                VStack(spacing: 10) {
+                    ProgressView().controlSize(.large)
+                    Text("Drawing the music…").font(.headline).foregroundStyle(.secondary)
+                }
+            }
+            .accessibilityElement(children: .combine)
+        }
+    }
+}
+
 struct NotationErrorOverlay: View {
     @ObservedObject var controller: NotationController
     var retry: () -> Void = {}
@@ -1324,78 +1347,308 @@ struct ChordHintBox: View, Equatable {
     enum Layout: Equatable { case columns, stacked, oneLine }
     let hint: HarmonyHint?
     var layout: Layout = .columns
+    /// One line of the strip at the current text size; the pictures are sized from it so they fit the strip's height.
+    @ScaledMetric(relativeTo: .subheadline) private var line: CGFloat = 20
+
+    init(hint: HarmonyHint?, layout: Layout = .columns) { self.hint = hint; self.layout = layout }
+
+    /// Redrawn only when the measure's hint or the layout changes, never for a key press.
+    static func == (a: ChordHintBox, b: ChordHintBox) -> Bool { a.hint == b.hint && a.layout == b.layout }
 
     var body: some View {
         content
             .padding(.horizontal, 12)
             .padding(.vertical, 5)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
             .background(Color(.secondarySystemBackground))
             .allowsHitTesting(false)
-            .accessibilityElement(children: .combine)
+            .accessibilityElement(children: .ignore)
             .accessibilityLabel(hint.map { h in
                 "Hint. \(h.title). \(h.role) \(h.pattern.map { "\(h.patternBars ?? "These bars"): \($0)." } ?? "") \(h.tip ?? "") \(h.fingering ?? "")"
             } ?? "")
             .accessibilityHidden(hint == nil)
     }
 
+    // Pictures first, words short: the chord's notes on a small keyboard, an icon for what the chord does, the line's
+    // chords as chips with this measure's filled in, and fingering as finger numbers in the hand's colour. The full
+    // sentences are read by VoiceOver.
     @ViewBuilder private var content: some View {
         if let hint {
             switch layout {
             case .columns:
-                HStack(alignment: .top, spacing: 14) {
-                    VStack(alignment: .leading, spacing: 1) {
-                        chordLine(hint)
-                        Text(hint.role).font(.subheadline)
+                HStack(alignment: .center, spacing: 14) {
+                    chordBlock(hint, keyboard: line * 2)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    VStack(alignment: .leading, spacing: 4) {
+                        lineChips(hint)
+                        NextChordView(picture: hint.picture, fallback: hint.picture.role == .key ? hint.role : nil)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    VStack(alignment: .leading, spacing: 1) {
-                        if let pattern = hint.pattern {
-                            Text("\(hint.patternBars ?? "These bars"): \(pattern)").font(.subheadline.weight(.medium))
-                        }
-                        if let tip = hint.tip { Text(tip).font(.subheadline) }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    fingeringLine(hint).frame(maxWidth: .infinity, alignment: .leading)
+                    FingeringGlyph(tip: hint.fingeringTip, disc: line * 1.1)
+                        .equatable()
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .lineLimit(2)
-                .minimumScaleFactor(0.75)
             case .stacked:
-                // Narrow or large text: the chord on one line, the fingering on the next.
-                VStack(alignment: .leading, spacing: 2) {
-                    chordLine(hint)
-                    if hint.fingering != nil { fingeringLine(hint) } else { Text(hint.role).font(.subheadline) }
+                // Narrow or large text: the chord on one line; the fingering (or the line's chords) on the next.
+                VStack(alignment: .leading, spacing: 3) {
+                    chordBlock(hint, keyboard: line * 0.95, oneRow: true)
+                    if hint.fingeringTip?.picture != nil {
+                        FingeringGlyph(tip: hint.fingeringTip, disc: line).equatable()
+                    } else if !hint.picture.line.isEmpty {
+                        lineChips(hint)
+                    } else {
+                        NextChordView(picture: hint.picture, fallback: hint.role)
+                    }
                 }
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
             case .oneLine:
-                // Sideways: the fingering tip when there is one (it is what the hands need now), else the chord.
-                Group {
-                    if hint.fingering != nil { fingeringLine(hint) } else { chordLine(hint) }
+                // Sideways: one row, as much as fits from the left: the chord, the fingering, the line's chords.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 16) {
+                        chordBlock(hint, keyboard: line, oneRow: true)
+                        FingeringGlyph(tip: hint.fingeringTip, disc: line * 0.95).equatable()
+                        lineChips(hint)
+                    }
+                    HStack(spacing: 16) {
+                        chordBlock(hint, keyboard: line, oneRow: true)
+                        FingeringGlyph(tip: hint.fingeringTip, disc: line * 0.95).equatable()
+                    }
+                    if hint.fingeringTip?.picture != nil {
+                        FingeringGlyph(tip: hint.fingeringTip, disc: line * 0.95).equatable()
+                    } else {
+                        chordBlock(hint, keyboard: line, oneRow: true)
+                    }
                 }
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
         } else {
             Spacer(minLength: 0)
         }
     }
 
-    private func chordLine(_ hint: HarmonyHint) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 6) {
-            Image(systemName: "lightbulb").foregroundStyle(.tint).accessibilityHidden(true)
-            Text(hint.title).font(.body.weight(.semibold))
-            // Labelled, so the numeral does not look like a stray bar line.
-            if let roman = hint.roman { Text("chord \(roman)").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary) }
+    /// The small keyboard, the chord's name, and its job.
+    @ViewBuilder private func chordBlock(_ hint: HarmonyHint, keyboard height: CGFloat, oneRow: Bool = false) -> some View {
+        HStack(alignment: .center, spacing: 8) {
+            MiniKeyboard(marked: hint.picture.marked, root: hint.picture.root)
+                .frame(width: height * 1.75, height: height)
+            if oneRow {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(hint.title).font(.body.weight(.semibold))
+                    RoleChip(role: hint.picture.role, roman: hint.roman)
+                }
+                .lineLimit(1).minimumScaleFactor(0.7)
+            } else {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(hint.title).font(.body.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
+                    RoleChip(role: hint.picture.role, roman: hint.roman)
+                }
+            }
         }
     }
 
-    @ViewBuilder private func fingeringLine(_ hint: HarmonyHint) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 5) {
-            if let fingering = hint.fingering {
-                Image(systemName: "hand.raised").foregroundStyle(.tint).accessibilityHidden(true)
-                Text(fingering).font(.subheadline)
+    @ViewBuilder private func lineChips(_ hint: HarmonyHint) -> some View {
+        if !hint.picture.line.isEmpty {
+            ViewThatFits(in: .horizontal) {
+                ChordChips(line: hint.picture.line, now: hint.picture.now, small: false)
+                ChordChips(line: hint.picture.line, now: hint.picture.now, small: true)
+                Text(hint.pattern ?? "").font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.6)
             }
         }
+    }
+}
+
+/// One octave, C to B, with the chord's notes dotted (the root's dot larger), or a key signature's sharps or flats.
+/// Changes once a measure at most, so a Canvas (one drawing, no views per key) is enough.
+struct MiniKeyboard: View {
+    let marked: [Int]
+    let root: Int?
+
+    var body: some View {
+        Canvas { context, size in
+            let w = size.width / 7
+            let whites = [0, 2, 4, 5, 7, 9, 11]
+            // A black key's centre, in white keys from the left edge.
+            let blacks: [Int: CGFloat] = [1: 1, 3: 2, 6: 4, 8: 5, 10: 6]
+            for i in 0..<7 {
+                let r = CGRect(x: CGFloat(i) * w, y: 0, width: w, height: size.height).insetBy(dx: 0.5, dy: 0.5)
+                context.fill(Path(roundedRect: r, cornerRadius: 2), with: .color(.white))
+                context.stroke(Path(roundedRect: r, cornerRadius: 2), with: .color(.black.opacity(0.45)), lineWidth: 1)
+            }
+            for (_, centre) in blacks {
+                let r = CGRect(x: centre * w - w * 0.3, y: 0, width: w * 0.6, height: size.height * 0.6)
+                context.fill(Path(roundedRect: r, cornerRadius: 1.5), with: .color(.black))
+            }
+            for pc in marked {
+                let isRoot = pc == root
+                let d = min(w * (isRoot ? 0.82 : 0.6), size.height * (isRoot ? 0.36 : 0.28))
+                let centre: CGPoint
+                if let b = blacks[pc] { centre = CGPoint(x: b * w, y: size.height * 0.4) }
+                else { centre = CGPoint(x: (CGFloat(whites.firstIndex(of: pc) ?? 0) + 0.5) * w, y: size.height * 0.78) }
+                let dot = Path(ellipseIn: CGRect(x: centre.x - d / 2, y: centre.y - d / 2, width: d, height: d))
+                context.fill(dot, with: .color(.accentColor))
+                if isRoot { context.stroke(dot, with: .color(.white), lineWidth: 1.5) }
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// What the chord does, as an icon and a word or two (the sentence is in the strip's VoiceOver label).
+struct RoleChip: View {
+    let role: ChordRole
+    let roman: String?
+
+    private var look: (icon: String, word: String)? {
+        switch role {
+        case .home: return ("house.fill", "Home")
+        case .leadsHome: return ("arrow.uturn.backward", "Leads home")
+        case .four: return ("arrow.up.right", "Away")
+        case .partner: return ("link", "Partner")
+        case .borrowed: return ("sparkles", "Borrowed")
+        case .other, .key: return nil
+        }
+    }
+
+    var body: some View {
+        HStack(spacing: 6) {
+            if let look {
+                Label(look.word, systemImage: look.icon)
+                    .font(.caption.weight(.semibold))
+                    .padding(.horizontal, 7).padding(.vertical, 2)
+                    .background(Capsule().fill(Color.accentColor.opacity(0.15)))
+            }
+            // Labelled, so the numeral does not look like a stray bar line.
+            if let roman { Text("chord \(roman)").font(.caption.weight(.semibold)).foregroundStyle(.secondary) }
+        }
+        .lineLimit(1)
+    }
+}
+
+/// The four-bar line's chords as chips; the ones in this measure are filled (a shape change, not only a colour).
+struct ChordChips: View {
+    let line: [String]
+    let now: [Int]
+    let small: Bool
+
+    var body: some View {
+        HStack(spacing: small ? 1 : 3) {
+            ForEach(Array(line.enumerated()), id: \.offset) { i, name in
+                if i > 0 { Image(systemName: "chevron.compact.right").font(.caption2).foregroundStyle(.tertiary) }
+                let lit = now.contains(i)
+                Text(name)
+                    .font((small ? Font.caption : Font.subheadline).weight(.bold))
+                    .padding(.horizontal, small ? 4 : 7).padding(.vertical, 2)
+                    .foregroundStyle(lit ? Color.white : Color.primary)
+                    .background(Capsule().fill(lit ? Color.accentColor : Color(.tertiarySystemFill)))
+            }
+        }
+        .lineLimit(1)
+        .fixedSize()
+    }
+}
+
+/// The next chord and the notes the hand keeps for it, or "same as bars 1–4" for a line that repeats.
+struct NextChordView: View {
+    let picture: HintPicture
+    /// Words to show when there is no picture to draw.
+    var fallback: String?
+
+    var body: some View {
+        Group {
+            if let same = picture.sameAs {
+                Label("Same as \(same.lowercased())", systemImage: "repeat")
+            } else if let next = picture.next {
+                HStack(spacing: 5) {
+                    Image(systemName: "arrow.right").foregroundStyle(.secondary)
+                    Text(next).fontWeight(.bold)
+                        .padding(.horizontal, 6).padding(.vertical, 1)
+                        .overlay(Capsule().strokeBorder(Color.accentColor.opacity(0.7), style: StrokeStyle(lineWidth: 1.2, dash: [3, 2])))
+                    if picture.keep.isEmpty {
+                        Label("all move", systemImage: "arrow.left.and.right").foregroundStyle(.secondary)
+                    } else {
+                        Label("keep \(picture.keep.joined(separator: " "))", systemImage: "pin.fill")
+                    }
+                }
+            } else if let fallback {
+                Text(fallback)
+            }
+        }
+        .font(.subheadline.weight(.medium))
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+    }
+}
+
+/// A fingering tip drawn: the hand (R or L in its colour), finger numbers in discs, an arrow the way the hand goes,
+/// and the note. The same discs and colours as the drawn hands on the keyboard. Used in the hint strip and the
+/// "move your hand" line; redrawn only when the tip changes.
+struct FingeringGlyph: View, Equatable {
+    let tip: FingeringTip?
+    var disc: CGFloat = 22
+
+    var body: some View {
+        if let tip, let picture = tip.picture {
+            let ink = HandsLayer.colour(tip.hand)
+            HStack(spacing: 5) {
+                Text(tip.hand == .right ? "R" : "L")
+                    .font(.system(size: disc * 0.62, weight: .heavy, design: .rounded))
+                    .foregroundStyle(.white)
+                    .frame(minWidth: disc * 0.95, minHeight: disc * 0.95)
+                    .background(RoundedRectangle(cornerRadius: disc * 0.25).fill(ink))
+                switch picture {
+                case let .move(finger, note, direction):
+                    Image(systemName: direction < 0 ? "arrow.left" : direction > 0 ? "arrow.right" : "arrow.left.and.right")
+                        .font(.system(size: disc * 0.7, weight: .bold)).foregroundStyle(ink)
+                    Text("Move").font(.subheadline.weight(.semibold))
+                    FingerDisc(finger: finger, ink: ink, size: disc)
+                    Text("to").font(.subheadline)
+                    noteName(note)
+                case let .thumbUnder(after, note):
+                    FingerDisc(finger: after, ink: ink, size: disc)
+                    Image(systemName: "arrow.right").font(.system(size: disc * 0.55, weight: .bold)).foregroundStyle(.secondary)
+                    FingerDisc(finger: 1, ink: ink, size: disc)
+                    Text("under to").font(.subheadline)
+                    noteName(note)
+                case let .crossOver(finger, note):
+                    FingerDisc(finger: 1, ink: ink, size: disc)
+                    Image(systemName: "arrow.right").font(.system(size: disc * 0.55, weight: .bold)).foregroundStyle(.secondary)
+                    FingerDisc(finger: finger, ink: ink, size: disc)
+                    Text("over to").font(.subheadline)
+                    noteName(note)
+                case let .chord(notes, fingers):
+                    ForEach(Array(zip(notes, fingers).enumerated()), id: \.offset) { _, pair in
+                        HStack(spacing: 2) {
+                            noteName(pair.0)
+                            FingerDisc(finger: pair.1, ink: ink, size: disc)
+                        }
+                    }
+                }
+            }
+            .lineLimit(1)
+            .fixedSize()
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(tip.text)
+        } else if let tip {
+            Text(tip.text).font(.subheadline).lineLimit(2).minimumScaleFactor(0.75)
+        }
+    }
+
+    private func noteName(_ name: String) -> some View {
+        Text(name).font(.body.weight(.bold))
+    }
+}
+
+/// A finger number in a disc, as on the drawn hands.
+struct FingerDisc: View {
+    let finger: Int
+    let ink: Color
+    let size: CGFloat
+
+    var body: some View {
+        Text("\(finger)")
+            .font(.system(size: size * 0.66, weight: .heavy, design: .rounded))
+            .foregroundStyle(ink)
+            .frame(width: size, height: size)
+            .background(Circle().fill(Color.white))
+            .overlay(Circle().stroke(ink, lineWidth: 1.5))
     }
 }

@@ -83,8 +83,9 @@ final class PracticeViewModel: ObservableObject {
     @Published private(set) var cue: MusicalCue?
     /// The first wrong key of a Wait for me run, named for the result panel: "You played F where E was due, bar 1."
     @Published private(set) var slipLine: String?
-    /// "Move your hand" for the notes about to be played, when the hand guide is on (wishlist item 0).
-    @Published private(set) var handHint: String?
+    /// "Move your hand" for the notes about to be played, when the hand guide is on (wishlist item 0): the sentence,
+    /// and the picture the cue line draws (hand, arrow, finger, note).
+    @Published private(set) var handHint: FingeringTip?
     /// The five keys each hand covers, when the hand guide is Full. Empty otherwise.
     /// The drawn hands for Full: where each finger goes, from the score's finger numbers.
     @Published private(set) var handShapes: [HandShape] = []
@@ -229,10 +230,11 @@ final class PracticeViewModel: ObservableObject {
 
     /// Redraws the staff at the current music size, including the iPad's text size.
     func reloadNotation() {
-        // A line taller than the music area is drawn smaller (not below 0.9) so both staves fit; "Larger" keeps its size
-        // and scrolls, as its explanation says.
+        // A line taller than the music area is drawn smaller (not below 0.75) so the whole line fits, measured from
+        // what is drawn: both staves, notes far above or below them, and finger numbers. "Larger" keeps its size and
+        // scrolls, as its explanation says. The notation browser test checks every piece in five iPad window sizes.
         let size = app.progress.settings.musicSize
-        notation.load(xml: notationXML, zoom: NotationScale.zoom(for: size), fitFloor: size == .larger ? nil : 0.9)
+        notation.load(xml: notationXML, zoom: NotationScale.zoom(for: size), fitFloor: size == .larger ? nil : 0.75)
         showRange()
         // A fresh drawing starts at the top of the page, above the first line's tempo mark; bring the passage's first
         // line back into view, or a redraw (turning the iPad, a settled layout) leaves its bass staff below the screen.
@@ -452,19 +454,19 @@ final class PracticeViewModel: ObservableObject {
         hintMeasure = measure
         var hint = harmonyHints[measure]
         let tip = fingeringTip(in: hint)
-        hint?.fingering = tip
+        hint?.showFingering(tip)
         if harmonyHint != hint { harmonyHint = hint }
     }
 
     /// The fingering line for the strip: nothing when the hand guide is off; otherwise the first tip for the hand
     /// being practised, leaving out a hand move that is not a move in this passage (its first note, for one), so the
     /// strip and the "Move your hand" line never disagree.
-    private func fingeringTip(in hint: HarmonyHint?) -> String? {
+    private func fingeringTip(in hint: HarmonyHint?) -> FingeringTip? {
         guard let hint, handGuideLevel != .off else { return nil }
         let moves = Set(handShifts.map { String($0.split(separator: "@").first ?? "") })
         return hint.fingeringTips.first { tip in
             (hand == .both || (hand == .right) == (tip.hand == .right)) && (tip.moveNoteId.map(moves.contains) ?? true)
-        }?.text
+        }
     }
 
     private func measureTapped(_ measure: Int) {
@@ -605,17 +607,22 @@ final class PracticeViewModel: ObservableObject {
     /// Full also moves the drawn hands to the keys the notes now due use.
     private func showHandHint(for due: [ExpectedAttack]) {
         refreshHandPosition(atUs: due.map(\.timeUs).min())
+        // Published only when it changes: every set redraws the screen's observers, and this runs on every note.
         guard handGuideLevel != .off else {
-            handHint = nil
+            if handHint != nil { handHint = nil }
             return
         }
         guard let attack = guidePrepared().announcedShift(among: due),
               let finger = attack.finger else {
-            handHint = nil
+            if handHint != nil { handHint = nil }
             return
         }
         let name = noteSpellings[attack.noteId]?.name ?? noteName(attack.midi, octave: false)
-        handHint = FingeringTips.moveText(hand: attack.hand, finger: finger, name: name)
+        // Only on a new move: the arrow's direction is a search, and an unchanged cue publishes nothing.
+        guard handHint?.moveNoteId != attack.noteId else { return }
+        handHint = FingeringTip(text: FingeringTips.moveText(hand: attack.hand, finger: finger, name: name), hand: attack.hand,
+                                moveNoteId: attack.noteId,
+                                picture: .move(finger: finger, note: name, direction: guidePrepared().moveDirection(to: attack)))
     }
 
     /// The passage the music shows undimmed, as last sent to the page.

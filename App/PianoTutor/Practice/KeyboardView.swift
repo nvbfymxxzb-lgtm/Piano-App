@@ -19,7 +19,12 @@ struct KeyboardView: View {
     var keyHands: [Int: Hand] = [:]
     /// Drawn hands from the hand guide (Full). Advice from the score's finger numbers, not a reading of the learner's hands.
     var hands: [HandShape] = []
+    /// A strip below the keys where the drawn hands' backs show. Kept whenever the hand guide draws hands, even while
+    /// no hand shows, so the keys do not move.
+    var handRoom: CGFloat = 0
     var onTap: ((Int) -> Void)? = nil
+    /// The drawn hands' geometry, built only when the hands or the keyboard's size change, not on every key press.
+    @State private var handPictures = HandPictureMemo()
 
     private static let blackClasses: Set<Int> = [1, 3, 6, 8, 10]
     private func isBlack(_ note: Int) -> Bool { KeyboardView.blackClasses.contains(((note % 12) + 12) % 12) }
@@ -49,7 +54,7 @@ struct KeyboardView: View {
         GeometryReader { geometry in
             let whites = range.filter { !isBlack($0) }
             let whiteWidth = geometry.size.width / CGFloat(max(whites.count, 1))
-            let height = geometry.size.height
+            let height = max(geometry.size.height - handRoom, 20)
             ZStack(alignment: .topLeading) {
                 ForEach(Array(whites.enumerated()), id: \.element) { index, note in
                     keyShape(note: note, black: false, width: whiteWidth, height: height)
@@ -62,10 +67,14 @@ struct KeyboardView: View {
                     }
                 }
                 if !hands.isEmpty, let lowestWhite = whites.first {
+                    let left = HandShape.centre(of: lowestWhite) - 0.5
+                    let drawn = handPictures.pictures(for: hands, lowestWhite: left, whiteWidth: Double(whiteWidth),
+                                                      keyHeight: Double(height), rest: Double(handRoom))
                     // Equatable: a key press changes the marks but not the hands, so the hands are not redrawn for it.
-                    HandsLayer(hands: hands, lowestWhite: HandShape.centre(of: lowestWhite) - 0.5,
-                               whiteWidth: whiteWidth, height: height)
+                    HandsLayer(pictures: drawn, keyHeight: height, rest: handRoom)
                         .equatable()
+                    FingerNumbersLayer(hands: hands, pictures: drawn, whiteWidth: whiteWidth, keyHeight: height, rest: handRoom,
+                                       pressing: Set(marks.compactMap { $0.value == .expected ? $0.key : nil }))
                 }
             }
         }
@@ -136,153 +145,150 @@ struct KeyboardView: View {
     }
 }
 
-/// The suggested hands, drawn light and see-through over the keys (Hand guide, Full). Each fingertip sits on the key the
-/// music's finger numbers give, so a stretch shows as spread fingers and a five-key position as a closed hand. The palm
-/// is at the front edge of the keys, where the player sits. Fingers the music does not number nearby are filled in
-/// between and drawn with a fainter number. Nothing animates.
+/// The suggested hands (Hand guide, Drawn hands), seen from above as a player sees their own: fingertips on the keys
+/// the music's finger numbers give, knuckles just in front of the keys, the thumb coming from low on the palm at a
+/// slant, and the palm coming toward the player into a strip below the keys, where it fades out. The shapes come from `HandPicture` (PracticeEngine),
+/// which `pianotool hand-svg` also draws for checking without an iPad. Redrawn only when the hands move, not for a key
+/// press (Equatable). The finger numbers are a separate, lighter layer, so the finger that plays next can light up.
 struct HandsLayer: View, Equatable {
-    let hands: [HandShape]
-    /// The white-key scale position of the keyboard's left edge.
-    let lowestWhite: Double
-    let whiteWidth: CGFloat
-    let height: CGFloat
+    /// One picture per hand, from `HandPictureMemo` (built when the hands change).
+    let pictures: [HandPicture]
+    /// The keys' length; the hands' strip is below it.
+    let keyHeight: CGFloat
+    let rest: CGFloat
 
     static func colour(_ hand: Hand) -> Color {
         hand == .right ? Color(red: 0.36, green: 0.27, blue: 0.78) : Color(red: 0.78, green: 0.42, blue: 0.08)
     }
+    /// The skin: a light tint of the hand's colour, a little deeper toward the wrist.
+    static func skin(_ hand: Hand) -> (light: Color, deep: Color) {
+        hand == .right
+            ? (Color(red: 0.914, green: 0.898, blue: 0.98), Color(red: 0.81, green: 0.776, blue: 0.95))
+            : (Color(red: 0.984, green: 0.918, blue: 0.859), Color(red: 0.945, green: 0.812, blue: 0.682))
+    }
 
     var body: some View {
+        let total = keyHeight + rest
+        let keysShare = total > 0 ? keyHeight / total : 1
         ZStack(alignment: .topLeading) {
-            ForEach(hands, id: \.hand) { shape in
-                let g = geometry(shape)
-                let colour = HandsLayer.colour(shape.hand)
+            ForEach(pictures.indices, id: \.self) { index in
+                let pic = pictures[index]
+                let ink = HandsLayer.colour(pic.hand)
+                let tint = HandsLayer.skin(pic.hand)
+                let fill = LinearGradient(stops: [.init(color: tint.light, location: 0), .init(color: tint.light, location: keysShare),
+                                                  .init(color: tint.deep, location: 1)], startPoint: .top, endPoint: .bottom)
                 ZStack(alignment: .topLeading) {
-                    // One silhouette (fingers, thumb and palm joined), a faint tint with a thin rim, so the keys and
-                    // their dots stay readable underneath.
-                    g.silhouette.fill(colour.opacity(0.14))
-                    g.silhouette.stroke(colour.opacity(0.62), style: StrokeStyle(lineWidth: 2, lineJoin: .round))
-                    // The finger numbers sit on the key itself, below the black keys for a white key, so a finger on D does
-                    // not look as if it is on D sharp; large enough to read from the bench, on a light disc.
-                    ForEach(0..<5, id: \.self) { i in
-                        // 20 points where the keys are wide (an iPad held sideways); smaller on narrow keys (Split View),
-                        // so the numbers of neighbouring fingers do not run into each other.
-                        let size = min(20, max(10, whiteWidth * 0.68))
-                        Text("\(i + 1)")
-                            .font(.system(size: size, weight: .heavy, design: .rounded))
-                            .foregroundStyle(colour.opacity(shape.isFromMusic(i + 1) ? 1 : 0.6))
-                            .frame(width: size * 1.35, height: size * 1.35)
-                            .background(Circle().fill(Color.white.opacity(0.9)))
-                            .overlay(Circle().stroke(colour.opacity(shape.isFromMusic(i + 1) ? 0.9 : 0.45), lineWidth: 1.5))
-                            .position(g.numbers[i])
+                    // The thumb first, then the palm and fingers over it, so a thumb passing under the hand shows going
+                    // under. Within each, the outline of every part first, then every part filled on top: only the outer
+                    // edge shows, so the parts read as one.
+                    ForEach(pic.thumb.indices, id: \.self) { i in
+                        Path(pic.thumb[i]).stroke(ink.opacity(0.75), style: StrokeStyle(lineWidth: 3.2, lineJoin: .round))
                     }
-                    Text(shape.hand == .right ? "R" : "L")
-                        .font(.system(size: 12, weight: .heavy, design: .rounded))
-                        .foregroundStyle(colour)
-                        .position(g.palmLabel)
+                    ForEach(pic.thumb.indices, id: \.self) { i in Path(pic.thumb[i]).fill(fill) }
+                    ForEach(pic.skin.indices, id: \.self) { i in
+                        Path(pic.skin[i]).stroke(ink.opacity(0.75), style: StrokeStyle(lineWidth: 3.2, lineJoin: .round))
+                    }
+                    ForEach(pic.skin.indices, id: \.self) { i in Path(pic.skin[i]).fill(fill) }
+                    ForEach(pic.creases.indices, id: \.self) { i in
+                        Path(pic.creases[i]).stroke(ink.opacity(0.28), style: StrokeStyle(lineWidth: 1.2, lineCap: .round))
+                    }
+                    ForEach(pic.nails.indices, id: \.self) { i in
+                        Path(pic.nails[i]).fill(Color.white.opacity(0.75))
+                        Path(pic.nails[i]).stroke(ink.opacity(0.35), lineWidth: 1)
+                    }
                 }
+                // The back of the hand fades out toward the player, so it reads as a hand coming from below.
+                .mask(LinearGradient(stops: [.init(color: .white, location: 0),
+                                             .init(color: .white, location: total > 0 ? (keyHeight + rest * HandPicture.fadeFrom) / total : 1),
+                                             .init(color: .white.opacity(0.15), location: 1)], startPoint: .top, endPoint: .bottom))
+                Text(pic.hand == .right ? "R" : "L")
+                    .font(.system(size: 12, weight: .heavy, design: .rounded))
+                    .foregroundStyle(ink)
+                    .position(CGPoint(x: pic.label.x, y: pic.label.y))
             }
         }
-        .frame(width: nil, height: height, alignment: .topLeading)
+        .frame(width: nil, height: total, alignment: .topLeading)
         .clipped()
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
+}
 
-    struct Geometry {
-        var silhouette = Path()
-        var tips: [CGPoint] = []
-        /// Where each finger's number is drawn: on its key, in the part of the key a player sees.
-        var numbers: [CGPoint] = []
-        var fingerWidth: CGFloat = 10
-        var palmLabel: CGPoint = .zero
-    }
+/// The finger numbers on the drawn hands: on each finger, over the key it plays, large enough to read from the bench.
+/// The finger that plays next is filled in the hand's colour, so a glance at the hand shows which finger goes down.
+/// A finger the music does not number (filled in between) has a fainter number.
+struct FingerNumbersLayer: View {
+    let hands: [HandShape]
+    /// The same pictures as `HandsLayer`, in the same order as `hands`.
+    let pictures: [HandPicture]
+    let whiteWidth: CGFloat
+    let keyHeight: CGFloat
+    let rest: CGFloat
+    /// Keys to press now.
+    let pressing: Set<Int>
 
-    /// A tapered finger from its base to a rounded tip.
-    static func finger(from base: CGPoint, to tip: CGPoint, baseWidth: CGFloat, tipWidth: CGFloat) -> Path {
-        let dx = tip.x - base.x, dy = tip.y - base.y
-        let length = max(hypot(dx, dy), 0.001)
-        let n = CGPoint(x: -dy / length, y: dx / length)
-        var p = Path()
-        p.move(to: CGPoint(x: base.x + n.x * baseWidth / 2, y: base.y + n.y * baseWidth / 2))
-        p.addLine(to: CGPoint(x: tip.x + n.x * tipWidth / 2, y: tip.y + n.y * tipWidth / 2))
-        p.addLine(to: CGPoint(x: tip.x - n.x * tipWidth / 2, y: tip.y - n.y * tipWidth / 2))
-        p.addLine(to: CGPoint(x: base.x - n.x * baseWidth / 2, y: base.y - n.y * baseWidth / 2))
-        p.closeSubpath()
-        p.addEllipse(in: CGRect(x: tip.x - tipWidth / 2, y: tip.y - tipWidth / 2, width: tipWidth, height: tipWidth))
-        return p
-    }
-
-    /// Fingers lean from knuckles that keep roughly a hand's width toward the keys their tips are on. The middle finger
-    /// reaches furthest and the little finger least; a fingertip on a black key reaches further back, as a real finger
-    /// does. The thumb is thicker, bends at a joint, and grows from the side of the palm with a web of skin.
-    func geometry(_ shape: HandShape) -> Geometry {
-        var g = Geometry()
-        let fw = min(max(whiteWidth * 0.6, 8), 24)
-        g.fingerWidth = fw
-        let xs = shape.positions.map { CGFloat($0 - lowestWhite) * whiteWidth }
-        let onBlack = shape.positions.map { abs($0 - $0.rounded()) < 0.01 }
-        let whiteTip: [CGFloat] = [0.66, 0.30, 0.24, 0.28, 0.38]
-        let blackTip: [CGFloat] = [0.50, 0.20, 0.15, 0.19, 0.27]
-        g.tips = (0..<5).map { CGPoint(x: xs[$0], y: height * (onBlack[$0] ? blackTip[$0] : whiteTip[$0])) }
-        // A white key's number just below the black keys (they end at 62% of the height); a black key's on its lower part.
-        // Above the key dots, which sit at the front edge.
-        g.numbers = (0..<5).map { CGPoint(x: xs[$0], y: height * (onBlack[$0] ? 0.44 : 0.71)) }
-        let d: CGFloat = shape.hand == .right ? 1 : -1      // the thumb side is the low side for the right hand
-        let spacing = fw * 1.08
-        let centre = (xs[1] + xs[2] + xs[3] + xs[4]) / 4
-        let knuckleY = height * 0.74
-        let knuckleRise: [CGFloat] = [0, -0.01, -0.03, -0.02, 0.03]
-        var knuckles: [CGPoint] = [.zero]
-        for i in 1...4 {
-            let natural = d * spacing * (CGFloat(i) - 2.5)
-            knuckles.append(CGPoint(x: centre + natural + 0.3 * ((xs[i] - centre) - natural),
-                                    y: knuckleY + knuckleRise[i] * height))
+    var body: some View {
+        // 18 points where the keys are wide (an iPad held sideways); smaller on narrow keys (Split View), so the
+        // numbers of neighbouring fingers do not run into each other.
+        let size = CGFloat(HandPicture.numberSize(whiteWidth: Double(whiteWidth)))
+        ZStack(alignment: .topLeading) {
+            ForEach(pictures.indices, id: \.self) { index in
+                let pic = pictures[index]
+                let shape = hands[index]
+                let ink = HandsLayer.colour(shape.hand)
+                ForEach(0..<5, id: \.self) { i in
+                    let now = shape.keys[i].map { pressing.contains($0) } ?? false
+                    let fromMusic = shape.isFromMusic(i + 1)
+                    Text("\(i + 1)")
+                        .font(.system(size: size, weight: .heavy, design: .rounded))
+                        .foregroundStyle(now ? Color.white : ink.opacity(fromMusic ? 1 : 0.6))
+                        .frame(width: size * HandPicture.discScale, height: size * HandPicture.discScale)
+                        .background(Circle().fill(now ? ink : Color.white.opacity(0.92)))
+                        .overlay(Circle().stroke(ink.opacity(now || fromMusic ? 0.9 : 0.45), lineWidth: 1.5))
+                        .overlay(Circle().stroke(ink.opacity(now ? 0.3 : 0), lineWidth: 5).padding(-3))
+                        .position(CGPoint(x: pic.numbers[i].x, y: pic.numbers[i].y))
+                }
+            }
         }
-        let widths: [(CGFloat, CGFloat)] = [(1.35, 1.05), (1.0, 0.82), (1.02, 0.84), (0.98, 0.8), (0.86, 0.7)]
-        var parts: [Path] = []
-        for i in 1...4 {
-            parts.append(Self.finger(from: CGPoint(x: knuckles[i].x, y: knuckles[i].y + fw * 0.6), to: g.tips[i],
-                                     baseWidth: fw * widths[i].0, tipWidth: fw * widths[i].1))
+        .frame(width: nil, height: keyHeight + rest, alignment: .topLeading)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+extension Path {
+    /// One of `HandPicture`'s shapes.
+    init(_ shape: HandPicture.Shape) {
+        self.init()
+        for segment in shape {
+            switch segment {
+            case .move(let p): move(to: CGPoint(x: p.x, y: p.y))
+            case .line(let p): addLine(to: CGPoint(x: p.x, y: p.y))
+            case .quad(let p, let c): addQuadCurve(to: CGPoint(x: p.x, y: p.y), control: CGPoint(x: c.x, y: c.y))
+            case .cubic(let p, let c1, let c2):
+                addCurve(to: CGPoint(x: p.x, y: p.y), control1: CGPoint(x: c1.x, y: c1.y), control2: CGPoint(x: c2.x, y: c2.y))
+            case .close: closeSubpath()
+            }
         }
-        // The palm: a curved top through the knuckles, the little-finger side down past the front edge, and the
-        // thumb side bulging out a little at the ball of the thumb.
-        let index = knuckles[1], little = knuckles[4]
-        let thumbSide = index.x - d * fw * 0.62, littleSide = little.x + d * fw * 0.55
-        let bottom = height + 12
-        var palm = Path()
-        palm.move(to: CGPoint(x: thumbSide, y: index.y + fw * 0.35))
-        palm.addQuadCurve(to: CGPoint(x: littleSide, y: little.y + fw * 0.3),
-                          control: CGPoint(x: (index.x + little.x) / 2, y: min(index.y, little.y) - fw * 0.55))
-        palm.addQuadCurve(to: CGPoint(x: littleSide, y: bottom),
-                          control: CGPoint(x: littleSide + d * fw * 0.25, y: (little.y + bottom) / 2))
-        palm.addLine(to: CGPoint(x: thumbSide - d * fw * 0.7, y: bottom))
-        palm.addQuadCurve(to: CGPoint(x: thumbSide, y: index.y + fw * 0.35),
-                          control: CGPoint(x: thumbSide - d * fw * 0.75, y: index.y + fw * 0.9))
-        palm.closeSubpath()
-        parts.append(palm)
-        // The thumb: a thick base low on the palm's thumb side, a joint that bows away from the fingers, then a shorter
-        // segment leaning to its key, with the web of skin between thumb and index finger so it grows out of the hand.
-        let tip = g.tips[0]
-        let base = CGPoint(x: index.x - d * fw * 0.95, y: height)
-        let vx = tip.x - base.x, vy = tip.y - base.y
-        let length = max(hypot(vx, vy), 0.001)
-        var normal = CGPoint(x: -vy / length, y: vx / length)
-        if normal.x * d > 0 { normal = CGPoint(x: -normal.x, y: -normal.y) }
-        let joint = CGPoint(x: base.x + vx * 0.5 + normal.x * fw * 0.35, y: base.y + vy * 0.5 + normal.y * fw * 0.35)
-        parts.append(Self.finger(from: base, to: joint, baseWidth: fw * 1.5, tipWidth: fw * 1.25))
-        parts.append(Self.finger(from: joint, to: tip, baseWidth: fw * 1.25, tipWidth: fw * widths[0].1))
-        parts.append(Path(ellipseIn: CGRect(x: joint.x - fw * 0.62, y: joint.y - fw * 0.62, width: fw * 1.24, height: fw * 1.24)))
-        let indexBase = CGPoint(x: index.x - d * fw * 0.45, y: index.y + fw * 0.9)
-        var web = Path()
-        web.move(to: indexBase)
-        web.addQuadCurve(to: joint, control: CGPoint(x: (indexBase.x + joint.x) / 2 + d * fw * 0.15,
-                                                     y: (indexBase.y + joint.y) / 2 + fw * 0.35))
-        web.addLine(to: base)
-        web.addLine(to: CGPoint(x: index.x, y: bottom))
-        web.closeSubpath()
-        parts.append(web)
-        g.silhouette = parts.dropFirst().reduce(parts[0]) { $0.union($1) }
-        g.palmLabel = CGPoint(x: centre, y: min(height - 8, knuckleY + fw * 0.9))
-        return g
+    }
+}
+
+/// Keeps the drawn hands' geometry between key presses. A key press redraws the keyboard, but the hands only move when
+/// the music's hand positions do, so the pictures are rebuilt only when the hands or the keyboard's size change.
+final class HandPictureMemo {
+    private var hands: [HandShape]?
+    private var geometry: [Double] = []
+    private var pictures: [HandPicture] = []
+
+    func pictures(for hands: [HandShape], lowestWhite: Double, whiteWidth: Double, keyHeight: Double, rest: Double) -> [HandPicture] {
+        let geometry = [lowestWhite, whiteWidth, keyHeight, rest]
+        if hands == self.hands, geometry == self.geometry { return pictures }
+        self.hands = hands
+        self.geometry = geometry
+        pictures = hands.map {
+            HandPicture(hand: $0.hand, positions: $0.positions, lowestWhite: lowestWhite, whiteWidth: whiteWidth,
+                        keyHeight: keyHeight, rest: rest)
+        }
+        return pictures
     }
 }

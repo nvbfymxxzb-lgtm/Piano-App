@@ -7,12 +7,20 @@ import PianoCore
 final class NotationController: NSObject, ObservableObject, WKNavigationDelegate, WKScriptMessageHandler {
     let webView: WKWebView
     @Published private(set) var errorMessage: String?
+    /// True from a load until the score is drawn (or fails). A long piece can take seconds on an iPad; the practice
+    /// screen shows "Drawing the music…" meanwhile instead of a blank page.
+    @Published private(set) var isDrawing = false
     var onMeasureTapped: ((Int) -> Void)?
 
     private var pageReady = false
     private var motionObserver: NSObjectProtocol?
     private var scoreLoaded = false
     private var pendingXML: (String, Double, Double?)?
+    /// The practice screen asks to draw when it opens and again once it has measured its size; drawing The Entertainer
+    /// twice took seconds of blank page. Requests that close together become one drawing, the newest.
+    private var loadWork: DispatchWorkItem?
+    /// The last score asked for, so it can be drawn again if iOS stops the page's process.
+    private var lastLoad: (String, Double, Double?)?
     private var queued: [(String, [String: Any])] = []
     /// The MIDI time stamp (Clock µs) of the key press being handled, set by the practice screen while it handles one,
     /// so the repaint that key causes can be timed (`PerfSignpost`).
@@ -49,6 +57,16 @@ final class NotationController: NSObject, ObservableObject, WKNavigationDelegate
         if let (xml, zoom, fit) = pendingXML { pendingXML = nil; startLoad(xml: xml, zoom: zoom, fitFloor: fit) }
     }
 
+    /// iOS can stop the page's process (to free memory, mostly), which leaves a blank white page: load the page
+    /// again and redraw the last score, with its grey notes and outline queued as before.
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        loadWork?.cancel()
+        pageReady = false
+        scoreLoaded = false
+        if let (xml, zoom, fit) = lastLoad { load(xml: xml, zoom: zoom, fitFloor: fit) }
+        webView.reload()
+    }
+
     /// The page already scrolls without animation when this is set. It does not change taps on the music.
     private func applyReducedMotion() {
         let flag = UIAccessibility.isReduceMotionEnabled ? "true" : "false"
@@ -64,6 +82,7 @@ final class NotationController: NSObject, ObservableObject, WKNavigationDelegate
         switch type {
         case "loaded":
             scoreLoaded = true
+            isDrawing = false
             errorMessage = nil
             drawSignpost?.drawn()
             drawSignpost = nil
@@ -71,6 +90,7 @@ final class NotationController: NSObject, ObservableObject, WKNavigationDelegate
             queued = []
             for (script, arguments) in calls { run(script, arguments) }
         case "error":
+            isDrawing = false
             drawSignpost?.failed(body["message"] as? String ?? "")
             drawSignpost = nil
             errorMessage = (body["message"] as? String).map { "This score could not be drawn: \($0)" } ?? "This score could not be drawn."
@@ -103,8 +123,13 @@ final class NotationController: NSObject, ObservableObject, WKNavigationDelegate
         // and an easier version's grey notes, painted once as soon as the drawing is done.
         if !droppedKeys.isEmpty { queued.append(("window.notation.setDropped(keys);", ["keys": droppedKeys])) }
         if let outlined { queued.append(("window.notation.outline(m);", ["m": outlined])) }
+        if !isDrawing { isDrawing = true }
+        lastLoad = (xml, zoom, fitFloor)
         guard pageReady else { pendingXML = (xml, zoom, fitFloor); return }
-        startLoad(xml: xml, zoom: zoom, fitFloor: fitFloor)
+        loadWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in self?.startLoad(xml: xml, zoom: zoom, fitFloor: fitFloor) }
+        loadWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.12, execute: work)
     }
 
     /// Draws the score; commands queued since `load` was called run once drawing finishes.

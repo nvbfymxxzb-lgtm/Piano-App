@@ -41,6 +41,34 @@ final class FingeringTipsTests: XCTestCase {
         for (m, list) in all { XCTAssertEqual(list.first?.text, single[m]) }
     }
 
+    /// The hint strip draws each tip: finger discs, and an arrow the way the hand moves.
+    func testEveryTipHasAPictureThatSaysTheSame() throws {
+        let song = try XCTUnwrap(pack.songs.first { $0.id == "ode-to-joy" })
+        let all = FingeringTips.all(score: song.score).values.flatMap { $0 }
+        let moves = all.compactMap { tip -> (Int, String, Int)? in
+            if case let .move(finger, note, direction) = tip.picture { return (finger, note, direction) }
+            return nil
+        }.sorted { $0.0 < $1.0 }
+        XCTAssertEqual(moves.map(\.0), [1, 3])
+        XCTAssertEqual(moves[0].1, "G")
+        XCTAssertEqual(moves[0].2, -1, "the leap down to G: the hand moves down (left)")
+        XCTAssertEqual(moves[1].2, 1, "and back up")
+        XCTAssertTrue(all.contains { $0.picture == .chord(notes: ["C", "E", "G"], fingers: [5, 3, 1]) })
+        for song in pack.songs {
+            for tip in FingeringTips.all(score: song.score).values.flatMap({ $0 }) {
+                let picture = try XCTUnwrap(tip.picture, "\(song.id): \(tip.text)")
+                switch picture {
+                case let .move(finger, note, _): XCTAssertTrue(tip.text.contains("move so finger \(finger) is on \(note).") )
+                case let .thumbUnder(after, note): XCTAssertTrue(tip.text.contains("the thumb passes under to \(note) after finger \(after)."))
+                case let .crossOver(finger, note): XCTAssertTrue(tip.text.contains("finger \(finger) crosses over the thumb to \(note)."))
+                case let .chord(notes, fingers):
+                    XCTAssertEqual(notes.count, fingers.count)
+                    XCTAssertTrue(tip.text.contains("chord \(notes.joined(separator: " ")): fingers \(fingers.map(String.init).joined(separator: " "))"))
+                }
+            }
+        }
+    }
+
     func testThumbPassesAreNamed() {
         let all = pack.songs.flatMap { FingeringTips.make(score: $0.score).values }
         XCTAssertTrue(all.contains { $0.contains("the thumb passes under to") })

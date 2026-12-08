@@ -146,6 +146,17 @@ public enum HandGuide {
             return nil
         }
 
+        /// Which way the hand goes for a hand move to `attack`: -1 down the keyboard (to the left), +1 up, 0 when the
+        /// hand has no earlier place in the passage or does not change it. For the arrow on the move cue.
+        public func moveDirection(to attack: ExpectedAttack) -> Int {
+            guard let finger = attack.finger, let new = HandGuide.span(midi: attack.midi, finger: finger, hand: attack.hand) else { return 0 }
+            let notes = attack.hand == .right ? rightSingles : leftSingles
+            let before = Prepared.firstIndex(in: notes, after: attack.timeUs - 1)
+            guard before > 0, let finger0 = notes[before - 1].finger,
+                  let old = HandGuide.span(midi: notes[before - 1].midi, finger: finger0, hand: attack.hand) else { return 0 }
+            return new.lowMidi == old.lowMidi ? 0 : (new.lowMidi > old.lowMidi ? 1 : -1)
+        }
+
         private func span(in notes: [ExpectedAttack], atUs time: Int64) -> HandSpan? {
             guard !notes.isEmpty else { return nil }
             let next = Prepared.firstIndex(in: notes, after: time)
