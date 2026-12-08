@@ -394,6 +394,16 @@ final class PracticeViewModel: ObservableObject {
         return MusicXMLWriter.write(song.score, showFingering: false, harmonies: harmonies)
     }
 
+    /// The app went to the background (home screen, another app). iOS pauses it, so an in-time run or Listen cannot
+    /// keep the beat: stop it like the Stop button, which records nothing. Without this, the paused stretch came back
+    /// as a burst of clicks and notes and was graded as missed notes and saved. Wait for me simply waits.
+    func appLeft() {
+        let inTime = mode == .rhythm && (phase == .countIn || phase == .playing)
+        guard inTime || phase == .demo else { return }
+        stop()
+        feedback = inTime ? "Stopped when you left the app. Nothing was saved. Press Start to play again." : "Listening stopped when you left the app."
+    }
+
     func disappear() {
         stop()
         app.practiceHandler = nil
@@ -692,7 +702,7 @@ final class PracticeViewModel: ObservableObject {
         }
         for a in attacks {
             let velocity = a.hand == .right ? 78 : 62
-            items.append(.init(timeUs: a.timeUs) { [weak self] in self?.demoNote(a.midi, on: true, velocity: velocity) })
+            items.append(.init(timeUs: a.timeUs, skippableWhenLate: true) { [weak self] in self?.demoNote(a.midi, on: true, velocity: velocity) })
             items.append(.init(timeUs: a.timeUs + max(a.durationUs - 30_000, 40_000)) { [weak self] in self?.demoNote(a.midi, on: false, velocity: 0) })
         }
         items.append(.init(timeUs: t.totalUs + 200_000) { [weak self] in self?.demoFinished() })
@@ -808,16 +818,14 @@ final class PracticeViewModel: ObservableObject {
         for i in 0..<countBeats {
             let time = fromUs - Int64(countBeats - i) * beatUs
             let number = i + 1
-            items.append(.init(timeUs: time) { [weak self] in
-                self?.countInText = "\(number)"
-                self?.app.sound.click(accent: number == 1)
-            })
+            items.append(.init(timeUs: time) { [weak self] in self?.countInText = "\(number)" })
+            items.append(.init(timeUs: time, skippableWhenLate: true) { [weak self] in self?.app.sound.click(accent: number == 1) })
         }
         items.append(.init(timeUs: fromUs) { [weak self] in self?.countInText = nil; self?.phase = .playing })
         if app.progress.settings.metronomeOn {
             for beat in t.beatTimesUs where beat >= fromUs {
                 let accent = t.downbeatTimesUs.contains(beat)
-                items.append(.init(timeUs: beat) { [weak self] in self?.app.sound.click(accent: accent) })
+                items.append(.init(timeUs: beat, skippableWhenLate: true) { [weak self] in self?.app.sound.click(accent: accent) })
             }
         }
         let mine = t.attacks(for: hand)
@@ -838,7 +846,7 @@ final class PracticeViewModel: ObservableObject {
         }
         if app.progress.settings.accompanyOtherHand {
             for a in t.otherHandAttacks(for: hand) where a.timeUs >= fromUs {
-                items.append(.init(timeUs: a.timeUs) { [weak self] in self?.demoNote(a.midi, on: true, velocity: 55) })
+                items.append(.init(timeUs: a.timeUs, skippableWhenLate: true) { [weak self] in self?.demoNote(a.midi, on: true, velocity: 55) })
                 items.append(.init(timeUs: a.timeUs + max(a.durationUs - 30_000, 40_000)) { [weak self] in self?.demoNote(a.midi, on: false, velocity: 0) })
             }
         }
