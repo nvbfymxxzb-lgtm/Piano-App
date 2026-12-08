@@ -5,7 +5,7 @@ Older detail is in `git log` and `docs/archive/`.
 
 ## Where the code is
 
-- **Practise bar N (December 8, branch `claude/practise-bar`):** the result panel offers "Practise bar 3" for the bar it names to work on: one tap loops that bar in Wait for me and starts at once (free practice, the step is left, as with a loop tapped on the music). Not shown when the run already was that bar in Wait for me, or when the main button already loops it. `PractiseBar` in PracticeEngine; 399 core tests pass on Linux. Cloud build: see the pull request.
+- **Practise bar N (December 8, merged, PR #11):** the result panel offers "Practise bar 3" for the bar it names to work on: one tap loops that bar in Wait for me and starts at once (free practice, the step is left, as with a loop tapped on the music). Not shown when the run already was that bar in Wait for me, or when the main button already loops it. `PractiseBar` in PracticeEngine; 399 core tests, cloud build and speed check pass; screenshots `14` and `17` show the button. The tap itself is not in a scripted run yet.
 - **Audit leftovers and new app icon (December 8, merged, `4a47f8a`, PR #10):** the open items of `docs/archive/UX-AUDIT-2026-12-07.md`, plus a flat original app icon (`tools/icon/draw_icon.py`).
   - B11: after a Wait for me run, each wrong key is a red × on the note that was due (`SlipMarks` in PracticeEngine, read from the report; grading unchanged), and the result names the first: "You played F where E was due, bar 1".
   - C8: in the last bar of a line the page turns early when the next line fits on screen with it; never when only one line fits (short sideways screens).
@@ -27,12 +27,12 @@ Older detail is in `git log` and `docs/archive/`.
 2. With the piano off, the big button should say "Connect piano"; with it on, "Start".
 3. Sideways at "Music stand": play Gymnopédie and Clair de Lune from bar 5. Both staves in view? Music still readable?
 4. "Hands" button → "Drawn hands", Ode to Joy: are the finger numbers readable from the bench?
-5. Play a wrong key in Wait for me: is the × on the right note, and is the result line clear?
+5. Play a wrong key in Wait for me: is the × on the right note, is the result line clear, and does "Practise bar N" start that bar?
 6. The Entertainer, In time: does it feel as smooth as before?
 
 ## Next enhancements (from the Grok handoff, in order)
 
-1. One-tap "Practise bar N" from the result: in progress (see above).
+1. One-tap "Practise bar N" from the result: done (see above).
 2. "Hear me" / "Hear the model" after a run, replaying the recorded keys (never a microphone).
 3. Session plan warm-up in the song's key and one "New in this piece" drill.
 4. Pedal cue ("Lift" / "Press"), Wait for me first; a tiny separate view; check speed.
@@ -49,5 +49,5 @@ Older detail is in `git log` and `docs/archive/`.
 
 ## Who owns what
 
-- Branch `claude/practise-bar`: enhancement 1, `PractiseBar` in PracticeEngine, the result panel and its view model. Merged to `main` once its cloud build passes.
+- No branch in progress. Next: enhancement 2 ("Hear me" / "Hear the model") on its own branch. Merged branches can be deleted.
 - The owner deletes merged branches on GitHub's Branches page (agents get HTTP 403). Keep `main` and `ci-screenshots`.
