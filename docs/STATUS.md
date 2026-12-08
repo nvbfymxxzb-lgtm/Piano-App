@@ -7,7 +7,7 @@ Older detail is in `git log` and `docs/archive/`.
 
 - **Pre-audit fixes (December 8, merged, PR #14):** from the owner's pre-audit (report in the session, not in the repo). (1) Leaving the app during an In time run or Listen now stops it like Stop: nothing saved, "Stopped when you left the app". Before, iOS paused the app, and on return the paused stretch played as a burst of clicks and notes and was graded as missed notes and saved. Wait for me still simply waits. (2) Clicks and accompaniment note-ons more than 100 ms late (main thread held up) are skipped, not played in a burst; note-offs always run. (3) First Spark's left hand: G keeps the thumb, F finger 2 (`docs/FINGERING.md`). (4) The Rondo's provenance no longer claims measures with grace notes are ungraded (the converted file has none; every measure is graded). Checked: 408 core tests (Linux and cloud Mac), fingering unit tests, iPad simulator build, 13 scripted runs, speed check (push build: Clair de Lune 78.5 ms, The Entertainer 86.8 ms key to screen; the pull-request build's Clair read 115 ms, runs 76–170 ms, cloud machine variance). Not checked on the iPad: leaving the app mid-run.
 - **Music sheet, hands and glance cues (December 8, merged, PR #12):** music never cut off (each line measured from what is drawn; drawn smaller down to 0.75); The Entertainer start (one drawing on opening, "Drawing the music…", reload if iOS stops the page; cause on the iPad not confirmed); human-looking hands from `HandPicture` (thumb drawn under the palm, `pianotool hand-svg`); glance cues in the hint strip (small keyboard, chord-job icon, chord chips, next chord, finger discs). 408 core tests, notation browser test, cloud build and speed check passed.
-- **Hand-position lessons (December 8, PR #13 open, branch `claude/hand-lessons`):** unit P6 (positions, shifting, chord patterns from the song list), `pianotool positions`. Waiting for the owner to merge.
+- **Hand-position lessons (December 8, merged, PR #13):** unit P6 (positions, shifting, chord patterns, with phrases from the song list), `pianotool positions`. 412 core tests on main after merging; cloud build passed. Not tried on the iPad.
 - **Practise bar N (December 8, merged, PR #11):** the result panel offers "Practise bar 3" for the bar it names to work on: one tap loops that bar in Wait for me and starts at once (free practice, the step is left, as with a loop tapped on the music). Not shown when the run already was that bar in Wait for me, or when the main button already loops it. `PractiseBar` in PracticeEngine; 399 core tests, cloud build and speed check pass; screenshots `14` and `17` show the button. The tap itself is not in a scripted run yet.
 - **Audit leftovers and new app icon (December 8, merged, `4a47f8a`, PR #10):** the open items of `docs/archive/UX-AUDIT-2026-12-07.md`, plus a flat original app icon (`tools/icon/draw_icon.py`).
   - B11: after a Wait for me run, each wrong key is a red × on the note that was due (`SlipMarks` in PracticeEngine, read from the report; grading unchanged), and the result names the first: "You played F where E was due, bar 1".
@@ -34,6 +34,7 @@ Older detail is in `git log` and `docs/archive/`.
 6. Play a wrong key in Wait for me: is the × on the right note, is the result line clear, and does "Practise bar N" start that bar?
 7. The Entertainer, In time: does it feel as smooth as before?
 8. Start an In time run, press the Home button for a few seconds, come back: the run should be stopped with "Nothing was saved", and no burst of clicks.
+9. Lessons: open the new hand-position lessons (P6, near the start of the list). Are the shifts and chord patterns clear, and do the song phrases start?
 
 ## Next enhancements (from the Grok handoff, in order)
 
@@ -55,5 +56,4 @@ Older detail is in `git log` and `docs/archive/`.
 ## Who owns what
 
 - Nobody owns the practice screen now. Next from the pre-audit, if the owner picks them: timing advice that says how to fix it, "Hear my run", the In time slip rule (changes grades), coming back after a break, best speed on Progress.
-- `claude/hand-lessons` (PR #13): `tools/build_lessons.py`, lessons P6, `pianotool positions`.
 - The owner deletes merged branches on GitHub's Branches page (agents get HTTP 403). Keep `main` and `ci-screenshots`.
