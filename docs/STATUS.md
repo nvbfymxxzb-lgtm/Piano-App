@@ -5,6 +5,7 @@ Older detail is in `git log` and `docs/archive/`.
 
 ## Where the code is
 
+- **Practise bar N (December 8, branch `claude/practise-bar`):** the result panel offers "Practise bar 3" for the bar it names to work on: one tap loops that bar in Wait for me and starts at once (free practice, the step is left, as with a loop tapped on the music). Not shown when the run already was that bar in Wait for me, or when the main button already loops it. `PractiseBar` in PracticeEngine; 399 core tests pass on Linux. Cloud build: see the pull request.
 - **Audit leftovers and new app icon (December 8, merged, `4a47f8a`, PR #10):** the open items of `docs/archive/UX-AUDIT-2026-12-07.md`, plus a flat original app icon (`tools/icon/draw_icon.py`).
   - B11: after a Wait for me run, each wrong key is a red × on the note that was due (`SlipMarks` in PracticeEngine, read from the report; grading unchanged), and the result names the first: "You played F where E was due, bar 1".
   - C8: in the last bar of a line the page turns early when the next line fits on screen with it; never when only one line fits (short sideways screens).
@@ -31,7 +32,7 @@ Older detail is in `git log` and `docs/archive/`.
 
 ## Next enhancements (from the Grok handoff, in order)
 
-1. One-tap "Practise bar N" from the result (Wait for me on the trouble bar).
+1. One-tap "Practise bar N" from the result: in progress (see above).
 2. "Hear me" / "Hear the model" after a run, replaying the recorded keys (never a microphone).
 3. Session plan warm-up in the song's key and one "New in this piece" drill.
 4. Pedal cue ("Lift" / "Press"), Wait for me first; a tiny separate view; check speed.
@@ -48,5 +49,5 @@ Older detail is in `git log` and `docs/archive/`.
 
 ## Who owns what
 
-- No branch in progress. Next: enhancement 1 ("Practise bar N") on its own branch. `claude/audit-leftovers` is merged and can be deleted.
+- Branch `claude/practise-bar`: enhancement 1, `PractiseBar` in PracticeEngine, the result panel and its view model. Merged to `main` once its cloud build passes.
 - The owner deletes merged branches on GitHub's Branches page (agents get HTTP 403). Keep `main` and `ci-screenshots`.

@@ -156,7 +156,7 @@ struct PracticeView: View {
         }
         // Once per change, here at the root: on the pickers it was attached once per layout alternative.
         .onChange(of: model.hand) { _, _ in model.passageChanged() }
-        .onChange(of: model.mode) { _, _ in model.passageChanged() }
+        .onChange(of: model.mode) { _, _ in model.modeChanged() }
         // The full result, only on request from the panel.
         .sheet(isPresented: $showResultDetails) { SummaryView(model: model, showsSteps: showsSteps, close: { dismiss() }) }
         .onChange(of: model.showSummary) { _, shown in if !shown { showResultDetails = false } }
@@ -672,6 +672,14 @@ struct ResultPanel: View {
     }
 
     @ViewBuilder private var smallButtons: some View {
+        if let bar = model.practiseBarMeasure {
+            let number = model.score.measures.indices.contains(bar) ? model.score.measures[bar].number : "\(bar + 1)"
+            Button { model.practiseBar() } label: {
+                Label("Practise bar \(number)", systemImage: "scope").frame(minHeight: 44)
+            }
+            .buttonStyle(.bordered)
+            .accessibilityHint("Plays just this bar in Wait for me, starting now. Free practice: it does not finish the step.")
+        }
         Button(action: showDetails) {
             Label("Details", systemImage: "list.bullet.rectangle").frame(minHeight: 44)
         }

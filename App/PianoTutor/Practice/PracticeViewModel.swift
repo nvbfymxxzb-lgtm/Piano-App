@@ -30,6 +30,9 @@ final class PracticeViewModel: ObservableObject {
     @Published var lastMeasure: Int
     @Published var hand: HandSelection
     @Published var mode: PracticeMode
+    /// The mode the passage was last set up for. The screen resets the passage when the mode changes, but not when
+    /// the model changed it and set the passage up itself (Practise bar N starts its run at once).
+    private(set) var passageMode: PracticeMode = .wait
     @Published var tempoPercent: Int
     @Published private(set) var phase: Phase = .idle
     @Published private(set) var keyMarks: [Int: KeyMark] = [:]
@@ -157,6 +160,7 @@ final class PracticeViewModel: ObservableObject {
         lastMeasure = opened?.lastMeasure ?? last
         hand = opened?.hand ?? .both
         mode = opened?.mode ?? .wait
+        passageMode = mode
         tempoPercent = opened?.tempoPercent ?? 100
         // Greyed once, after each drawing of the score (see NotationController.load), never during a run.
         notation.droppedKeys = easier?.part.droppedMatchKeys ?? []
@@ -428,6 +432,7 @@ final class PracticeViewModel: ObservableObject {
         if isBusy { stop() }
         life.cancel()
         if lastMeasure < firstMeasure { lastMeasure = firstMeasure }
+        passageMode = mode
         hideResult()
         notation.clearMarks()
         showRange()
@@ -1169,6 +1174,32 @@ final class PracticeViewModel: ObservableObject {
         case .nextStep, .oneHand, .checkConnection: again = false
         }
         if again && step?.kind != .mix && step?.kind != .listen && canStart { start() }
+    }
+
+    /// The screen's mode observer: a mode chosen on screen resets the passage; one the model set up already did.
+    func modeChanged() {
+        guard mode != passageMode else { return }
+        passageChanged()
+    }
+
+    /// "Practise bar N" in the result: the bar the result names to work on, offered while the result shows. Not when the
+    /// main button already loops that bar in Wait for me, or after a Listen step.
+    var practiseBarMeasure: Int? {
+        guard showSummary, let report, step?.kind != .listen, canStart else { return nil }
+        guard let bar = PractiseBar.target(report, loop: min(firstMeasure, lastMeasure)...max(firstMeasure, lastMeasure)) else { return nil }
+        if mode == .wait, suggestion?.action == .shortenLoop, suggestion?.firstMeasure == bar, suggestion?.lastMeasure == bar { return nil }
+        return bar
+    }
+
+    /// Loops that one bar in Wait for me and starts at once. Free practice, like a loop tapped on the music: the step
+    /// is left, so the run does not count towards it.
+    func practiseBar() {
+        guard let bar = practiseBarMeasure else { return }
+        step = nil
+        mode = .wait
+        firstMeasure = bar; lastMeasure = bar
+        passageChanged()
+        start()
     }
 
     /// The result panel's plain "Try again": the same passage once more, starting at once.
