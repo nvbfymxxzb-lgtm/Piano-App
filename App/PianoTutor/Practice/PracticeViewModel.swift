@@ -160,7 +160,7 @@ final class PracticeViewModel: ObservableObject {
         lastMeasure = opened?.lastMeasure ?? last
         hand = opened?.hand ?? .both
         mode = opened?.mode ?? .wait
-        passageMode = mode
+        passageMode = opened?.mode ?? .wait
         tempoPercent = opened?.tempoPercent ?? 100
         // Greyed once, after each drawing of the score (see NotationController.load), never during a run.
         notation.droppedKeys = easier?.part.droppedMatchKeys ?? []
