@@ -86,6 +86,14 @@
     "prerequisites": []
   },
   {
+    "id": "p.handPositions",
+    "track": "pianoTechnique",
+    "title": "Hand positions and moving the hand",
+    "prerequisites": [
+      "p.posture"
+    ]
+  },
+  {
     "id": "p.leadSheet",
     "track": "pianoTechnique",
     "title": "Playing from chord symbols",

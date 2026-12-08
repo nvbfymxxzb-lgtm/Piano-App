@@ -22,6 +22,7 @@ SKILLS = [
     ("p.pedal", "pianoTechnique", "Pedaling", ["p.legato"]),
     ("p.handIndependence", "pianoTechnique", "Independent hands", ["p.scales"]),
     ("p.practice", "pianoTechnique", "How to practise", []),
+    ("p.handPositions", "pianoTechnique", "Hand positions and moving the hand", ["p.posture"]),
     ("p.leadSheet", "pianoTechnique", "Playing from chord symbols", ["p.inversions", "m.roman"]),
     ("p.arpeggios", "pianoTechnique", "Arpeggios", ["p.brokenChords", "p.scales"]),
     ("m.rhythm", "musicTheory", "Note values and meter", []),
@@ -76,6 +77,12 @@ def progression(prompt, specs, labels, explanation=None):
     kw = dict(chords=specs, labels=labels)
     if explanation: kw["explanation"] = explanation
     return ex("playProgression", prompt, **kw)
+
+def phrase(song_id, first, last, hand, mode="wait", tempo=None):
+    """Play measures first..last (indexes; a pickup is index 0) of a bundled song, one hand or both."""
+    b = {"type": "phrase", "songId": song_id, "measures": [first, last], "phraseMode": mode, "hand": hand}
+    if tempo: b["tempoPercent"] = tempo
+    return b
 
 HEARS = "The app listens to which keys you press, how hard and when. It cannot see your hands, so the points in this lesson are for you to check yourself."
 
@@ -367,7 +374,7 @@ unit("P1", "pianoTechnique", 1, "Setting up", "How to sit, how to hold your hand
     ]),
 ])
 
-unit("P2", "pianoTechnique", 2, "Scales and fingering", "Even scales with the standard fingerings, starting with the thumb crossing.", [
+unit("P2", "pianoTechnique", 3, "Scales and fingering", "Even scales with the standard fingerings, starting with the thumb crossing.", [
     lesson("p2.1", "C major and the thumb crossing", "Eight notes with five fingers: where the thumb passes under.", 10, ["p.scales"], [
         text("A scale has eight notes but you have five fingers, so the thumb has to pass under. Going up in the right hand, the thumb passes under after finger 3. The fingering is 1 2 3, then 1 2 3 4 5. That pass keeps the hand moving along the keys. It is not the same as picking the hand up and putting it down in a new place. The practice screen says \"Move your hand\" only for that second kind."),
         scale("C", "major", "right", "C major, right hand, with fingering."),
@@ -459,7 +466,7 @@ unit("P2", "pianoTechnique", 2, "Scales and fingering", "Even scales with the st
 ])
 
 C_, F_, G_ = chord("C"), chord("F"), chord("G")
-unit("P3", "pianoTechnique", 3, "Chords on the keyboard", "Triad shapes, inversions, and moving between chords with the least motion.", [
+unit("P3", "pianoTechnique", 4, "Chords on the keyboard", "Triad shapes, inversions, and moving between chords with the least motion.", [
     lesson("p3.1", "Triad shapes", "Major and minor triads under the hand.", 8, ["p.blockChords", "m.triads"], [
         text("A triad is a three-note chord built by skipping every other note of the scale: play one, skip one, play one, skip one, play one. With the notes this close together it sits under fingers 1, 3 and 5 of the right hand, or 5, 3 and 1 of the left."),
         chords([chord("C"), chord("C", "minor")], ["C major", "C minor"], "The middle note decides major or minor."),
@@ -530,7 +537,7 @@ unit("P3", "pianoTechnique", 3, "Chords on the keyboard", "Triad shapes, inversi
 ])
 
 C_ = chord("C")
-unit("P5", "pianoTechnique", 5, "Playing from chord symbols", "Turn a melody and a few chord letters into a full piano part.", [
+unit("P5", "pianoTechnique", 7, "Playing from chord symbols", "Turn a melody and a few chord letters into a full piano part.", [
     lesson("p5.1", "Reading chord symbols", "What C, Am, G7 and F/C mean on a lead sheet.", 8, ["p.leadSheet", "m.triads"], [
         text("Pop songs, hymns and jazz standards are often written as a lead sheet: just the melody, with chord symbols above it. The pianist makes up the accompaniment from the symbols."),
         text("A capital letter alone means a major chord (G). A small m means minor (Am). A 7 adds the dominant seventh (G7). A slash names the bass note: F/C means an F chord with C at the bottom."),
@@ -569,7 +576,7 @@ unit("P5", "pianoTechnique", 5, "Playing from chord symbols", "Turn a melody and
     ]),
 ])
 
-unit("P4", "pianoTechnique", 4, "Touch, balance and pedal", "Joining notes, keeping the melody on top, and using the right pedal cleanly.", [
+unit("P4", "pianoTechnique", 5, "Touch, balance and pedal", "Joining notes, keeping the melody on top, and using the right pedal cleanly.", [
     lesson("p4.1", "Legato: joining the notes", "Release each key as the next one goes down.", 8, ["p.legato"], [
         text("Legato means smoothly connected. On the piano you get it by releasing each key at the moment the next key goes down, so the sounds join with no gap and no blur."),
         text("The app measures this directly: for each pair of notes it compares when you released the first with when you pressed the second. A small overlap is legato. A gap means the notes were detached. A long overlap means two notes were sounding at once."),
@@ -752,6 +759,107 @@ unit("M4", "musicTheory", 4, "Chords", "How chords are built, how they belong to
         gen("chordSpell", 5, keys=["C", "G", "D", "F", "A"], qualities=["dominant7", "major7", "minor7"]),
         song("prelude-in-c", "Bach's Prelude in C spells out one chord per measure. The second measure is a D minor seventh chord over C."),
         song("gymnopedie-1", "The opening of Gymnopédie No. 1 rocks between two major seventh chords."),
+    ]),
+])
+
+# The owner asked for a tutorial on hand positions, moving the hand and playing common chord patterns, with
+# examples from the songs. Every example bar was checked with `pianotool positions <song>`: the five keys each hand
+# covers, where the music's finger numbers make it move, and the chord fingers the hint strip shows.
+unit("P6", "pianoTechnique", 2, "Hand positions and moving the hand",
+     "Five fingers over five keys, moving the whole hand to a new place, and changing chords with the least motion, all in songs from the list.", [
+    lesson("p6.1", "Five fingers, five keys", "A hand position: one finger over each of five neighbouring keys.", 7, ["p.handPositions", "p.keyboard"], [
+        text("Most easy pieces keep each hand over five neighbouring white keys, one finger per key, and leave it there. "
+             "That is a hand position. The fingers are numbered the same way in both hands: 1 is the thumb, 5 the little finger."),
+        keyboard([60, 62, 64, 65, 67], ["1", "2", "3", "4", "5"], "Right hand in C position: thumb on middle C."),
+        keyboard([48, 50, 52, 53, 55], ["5", "4", "3", "2", "1"], "Left hand in C position, an octave lower: little finger on C, thumb on G."),
+        text("A position is named after its lowest key. In the right hand the thumb plays it; in the left hand the little finger does."),
+        checklist([
+            "Rest every fingertip on its key, even the fingers that are not playing yet.",
+            "Curve the fingers a little, as if holding a small ball. The thumb rests on its side corner.",
+            "Keep the wrist level with the back of the hand, not sagging and not arched.",
+            "Play from the key's surface: let each finger fall, then let the key come back up under it.",
+        ], "At the piano, put your right hand in C position and check:"),
+        text(HEARS),
+        text("In the app, choose Hands, then Drawn hands, and the practice screen draws each hand where the music's finger numbers put it. "
+             "The numbers sit on the keys, and the finger that plays next is filled in. It is advice from the music, not a picture of your hands."),
+        song("first-spark", "First Spark keeps the right hand in C position for the whole song, and the left hand holds one note or a fifth each bar."),
+        text("Play the first four bars of First Spark with the right hand. Find the position before you start, then keep it: every note is under a finger already."),
+        phrase("first-spark", 0, 3, "right"),
+        text("Now the left hand: a fifth, C and G together, with fingers 5 and 1, then single notes. Then both hands together, still at your own pace."),
+        phrase("first-spark", 0, 3, "left"),
+        phrase("first-spark", 0, 3, "both"),
+        choice("Your right hand is in C position. Which finger plays E?", ["Finger 2", "Finger 3", "Finger 4", "The thumb"], 1,
+               "C D E F G under fingers 1 2 3 4 5: E is the third key, so finger 3."),
+        choice("Your left hand is in C position, from C up to G. Which finger plays G?", ["Finger 5", "Finger 3", "Finger 1, the thumb", "Finger 2"], 2,
+               "In the left hand the little finger is on the lowest key, C, so the thumb is on the highest, G."),
+        song("when-the-saints", "When the Saints keeps the right hand in C position all the way through."),
+    ]),
+    lesson("p6.2", "Moving to a new position", "When the tune leaves the five keys, move the whole hand early and land on the right finger.", 8, ["p.handPositions"], [
+        text("Tunes do not stay on five keys for ever. There are three ways to reach a key outside the position: move the whole hand "
+             "(this lesson), pass the thumb under or cross a finger over it, as in a scale (lesson \"C major and the thumb crossing\"), "
+             "or change fingers on a repeated note (lesson \"Changing fingers on a repeated note\")."),
+        text("A move has three parts. Know where: which finger goes on which key. Know when: on the note before, a long note or a rest, "
+             "not in the middle of quick notes. Then move the whole hand at once, keeping its shape, so the named finger lands on its key "
+             "and the others fall over the next keys. Do not reach for the note with one finger stretched out."),
+        text("The practice screen shows each move one note early, under the music: the hand (R or L), an arrow the way it goes, "
+             "and the finger on its key, for example \"R ← Move ① to G\". The hint strip shows the same picture for the bar."),
+        text("Ode to Joy has one move away and one back. In bar 12 the melody drops to the G below middle C: the right hand moves down so "
+             "the thumb plays it. In bar 13 the tune starts again on E, and the hand moves back to C position, finger 3 on E."),
+        keyboard([55, 57, 59, 60, 62], ["1", "2", "3", "4", "5"], "Bar 12: the right hand moved down, thumb on G."),
+        keyboard([60, 62, 64, 65, 67], ["1", "2", "3", "4", "5"], "Bar 13: back in C position, finger 3 on E."),
+        text("Play bars 11 to 13 with the right hand at your own pace. Move during the half note G, so you are ready for E."),
+        phrase("ode-to-joy", 10, 12, "right"),
+        text("Now the same bars in time, a little slower than the song. The move has to happen during the long note, not after it."),
+        phrase("ode-to-joy", 10, 12, "right", "rhythm", 70),
+        text("Amazing Grace moves at the start of bar 5: the tune leaps up from D to G, and finger 2 takes the G. Move on the D before, "
+             "which lasts a whole bar."),
+        phrase("amazing-grace", 4, 5, "right"),
+        choice("The screen shows \"R ← Move ⑤ to G\". What do you do?",
+               ["Stretch the little finger out to G and leave the hand where it is",
+                "Move the whole right hand to the left so the little finger lands on G",
+                "Play G with whichever finger is nearest",
+                "Wait until the G is due, then look for it"], 1,
+               "Move the whole hand, keeping its shape, so finger 5 lands on G and the other fingers are over the next keys. The arrow shows the way."),
+        choice("When is the best moment to move the hand?",
+               ["In the middle of quick notes", "On the note before, a long note or a rest", "After the new note is due", "Only at the start of a bar"], 1,
+               "Moving early, during a note that gives you time, means the next note is not late."),
+        text("Looking ahead helps: a big leap in the notes, or finger numbers that jump (3 followed by 1 on a lower note, say), mark a move "
+             "in the music before you get there."),
+    ]),
+    lesson("p6.3", "Common chord patterns in the left hand", "Play a chord well, and change chords keeping the notes that stay.", 10, ["p.handPositions", "p.blockChords", "p.inversions"], [
+        text("In many songs from the list the left hand plays a chord or a fifth each bar while the right hand plays the tune. Playing a chord well:"),
+        checklist([
+            "Find the shape before the beat: the fingers hover over their keys.",
+            "Drop with the arm so every note sounds at the same moment.",
+            "Hold it for its full length, and let it go as the next chord goes down.",
+            "Keep it softer than the tune.",
+        ]),
+        text("The simplest chord is the open fifth: a root and the note five keys up, with fingers 5 and 1. Changing fifths is a whole-hand move: keep the shape "
+             "and move it as one, little finger to the new root."),
+        keyboard([43, 50], ["5", "1"], "G and D, fingers 5 and 1."),
+        keyboard([48, 55], ["5", "1"], "C and G: the same shape, four keys higher."),
+        song("amazing-grace", "Amazing Grace's left hand plays open fifths: G and D, then C and G, then D and A."),
+        phrase("amazing-grace", 2, 4, "left"),
+        text("Three-note chords sit closer together when the hand keeps the notes two chords share. When the Saints uses three shapes in the left hand. "
+             "C with fingers 5 3 1. G with B at the bottom (B D G), also 5 3 1. F with C at the bottom (C F A), 5 2 1."),
+        chords([chord("C"), chord("G", "major", 1), chord("F", "major", 2)], ["C (5 3 1)", "G with B at the bottom (5 3 1)", "F with C at the bottom (5 2 1)"],
+               "The three chords of When the Saints, as the left hand plays them."),
+        text("From C to G: the thumb stays on G, finger 3 steps down from E to D, finger 5 steps down from C to B. From C to F: finger 5 stays on C, "
+             "and the other two fingers step up, E to F with finger 2 and G to A with the thumb. Before each change, find the note that stays and keep that finger down."),
+        progression("Play the left hand's chords of When the Saints in order: C, G with B at the bottom, C, F with C at the bottom, C.",
+                    [chord("C"), chord("G", "major", 1), chord("C"), chord("F", "major", 2), chord("C")], ["C", "G/B", "C", "F/C", "C"],
+                    "These are the three main chords of C major, I, V and IV, with the hand hardly moving."),
+        phrase("when-the-saints", 6, 9, "left"),
+        phrase("when-the-saints", 10, 13, "left"),
+        text("Now bars 6 to 9 with both hands, at your own pace. The right hand stays in C position; only the left hand changes chord."),
+        phrase("when-the-saints", 6, 9, "both"),
+        choice("From C (C E G) to G with B at the bottom (B D G), which note stays?", ["C", "E", "G", "None"], 2,
+               "G is in both chords, so the thumb stays on it while the other two fingers step down."),
+        choice("Which finger plays the lowest note of a left-hand chord?", ["The thumb", "Finger 2", "Finger 3", "Finger 5"], 3,
+               "The little finger is on the left of the left hand, so it plays the lowest note."),
+        song("ode-to-joy", "Ode to Joy's left hand changes between the same C and G shapes."),
+        text("The hint strip above the music shows each bar's chord on a small keyboard, the chord's fingers, the next chord and the notes to keep, "
+             "so you can see the change coming without reading."),
     ]),
 ])
 

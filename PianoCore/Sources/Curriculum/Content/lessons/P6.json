@@ -1,0 +1,529 @@
+{
+  "id": "P6",
+  "track": "pianoTechnique",
+  "order": 2,
+  "title": "Hand positions and moving the hand",
+  "summary": "Five fingers over five keys, moving the whole hand to a new place, and changing chords with the least motion, all in songs from the list.",
+  "lessons": [
+    {
+      "id": "p6.1",
+      "title": "Five fingers, five keys",
+      "summary": "A hand position: one finger over each of five neighbouring keys.",
+      "minutes": 7,
+      "skillIds": [
+        "p.handPositions",
+        "p.keyboard"
+      ],
+      "reviewState": "draft",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Most easy pieces keep each hand over five neighbouring white keys, one finger per key, and leave it there. That is a hand position. The fingers are numbered the same way in both hands: 1 is the thumb, 5 the little finger."
+        },
+        {
+          "type": "keyboard",
+          "keys": [
+            60,
+            62,
+            64,
+            65,
+            67
+          ],
+          "labels": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "text": "Right hand in C position: thumb on middle C."
+        },
+        {
+          "type": "keyboard",
+          "keys": [
+            48,
+            50,
+            52,
+            53,
+            55
+          ],
+          "labels": [
+            "5",
+            "4",
+            "3",
+            "2",
+            "1"
+          ],
+          "text": "Left hand in C position, an octave lower: little finger on C, thumb on G."
+        },
+        {
+          "type": "text",
+          "text": "A position is named after its lowest key. In the right hand the thumb plays it; in the left hand the little finger does."
+        },
+        {
+          "type": "checklist",
+          "items": [
+            "Rest every fingertip on its key, even the fingers that are not playing yet.",
+            "Curve the fingers a little, as if holding a small ball. The thumb rests on its side corner.",
+            "Keep the wrist level with the back of the hand, not sagging and not arched.",
+            "Play from the key's surface: let each finger fall, then let the key come back up under it."
+          ],
+          "text": "At the piano, put your right hand in C position and check:"
+        },
+        {
+          "type": "text",
+          "text": "The app listens to which keys you press, how hard and when. It cannot see your hands, so the points in this lesson are for you to check yourself."
+        },
+        {
+          "type": "text",
+          "text": "In the app, choose Hands, then Drawn hands, and the practice screen draws each hand where the music's finger numbers put it. The numbers sit on the keys, and the finger that plays next is filled in. It is advice from the music, not a picture of your hands."
+        },
+        {
+          "type": "songLink",
+          "songId": "first-spark",
+          "text": "First Spark keeps the right hand in C position for the whole song, and the left hand holds one note or a fifth each bar."
+        },
+        {
+          "type": "text",
+          "text": "Play the first four bars of First Spark with the right hand. Find the position before you start, then keep it: every note is under a finger already."
+        },
+        {
+          "type": "phrase",
+          "songId": "first-spark",
+          "measures": [
+            0,
+            3
+          ],
+          "phraseMode": "wait",
+          "hand": "right"
+        },
+        {
+          "type": "text",
+          "text": "Now the left hand: a fifth, C and G together, with fingers 5 and 1, then single notes. Then both hands together, still at your own pace."
+        },
+        {
+          "type": "phrase",
+          "songId": "first-spark",
+          "measures": [
+            0,
+            3
+          ],
+          "phraseMode": "wait",
+          "hand": "left"
+        },
+        {
+          "type": "phrase",
+          "songId": "first-spark",
+          "measures": [
+            0,
+            3
+          ],
+          "phraseMode": "wait",
+          "hand": "both"
+        },
+        {
+          "type": "exercise",
+          "exercise": {
+            "id": "ex66",
+            "kind": "choice",
+            "prompt": "Your right hand is in C position. Which finger plays E?",
+            "options": [
+              "Finger 2",
+              "Finger 3",
+              "Finger 4",
+              "The thumb"
+            ],
+            "answer": 1,
+            "explanation": "C D E F G under fingers 1 2 3 4 5: E is the third key, so finger 3."
+          }
+        },
+        {
+          "type": "exercise",
+          "exercise": {
+            "id": "ex67",
+            "kind": "choice",
+            "prompt": "Your left hand is in C position, from C up to G. Which finger plays G?",
+            "options": [
+              "Finger 5",
+              "Finger 3",
+              "Finger 1, the thumb",
+              "Finger 2"
+            ],
+            "answer": 2,
+            "explanation": "In the left hand the little finger is on the lowest key, C, so the thumb is on the highest, G."
+          }
+        },
+        {
+          "type": "songLink",
+          "songId": "when-the-saints",
+          "text": "When the Saints keeps the right hand in C position all the way through."
+        }
+      ]
+    },
+    {
+      "id": "p6.2",
+      "title": "Moving to a new position",
+      "summary": "When the tune leaves the five keys, move the whole hand early and land on the right finger.",
+      "minutes": 8,
+      "skillIds": [
+        "p.handPositions"
+      ],
+      "reviewState": "draft",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Tunes do not stay on five keys for ever. There are three ways to reach a key outside the position: move the whole hand (this lesson), pass the thumb under or cross a finger over it, as in a scale (lesson \"C major and the thumb crossing\"), or change fingers on a repeated note (lesson \"Changing fingers on a repeated note\")."
+        },
+        {
+          "type": "text",
+          "text": "A move has three parts. Know where: which finger goes on which key. Know when: on the note before, a long note or a rest, not in the middle of quick notes. Then move the whole hand at once, keeping its shape, so the named finger lands on its key and the others fall over the next keys. Do not reach for the note with one finger stretched out."
+        },
+        {
+          "type": "text",
+          "text": "The practice screen shows each move one note early, under the music: the hand (R or L), an arrow the way it goes, and the finger on its key, for example \"R ← Move ① to G\". The hint strip shows the same picture for the bar."
+        },
+        {
+          "type": "text",
+          "text": "Ode to Joy has one move away and one back. In bar 12 the melody drops to the G below middle C: the right hand moves down so the thumb plays it. In bar 13 the tune starts again on E, and the hand moves back to C position, finger 3 on E."
+        },
+        {
+          "type": "keyboard",
+          "keys": [
+            55,
+            57,
+            59,
+            60,
+            62
+          ],
+          "labels": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "text": "Bar 12: the right hand moved down, thumb on G."
+        },
+        {
+          "type": "keyboard",
+          "keys": [
+            60,
+            62,
+            64,
+            65,
+            67
+          ],
+          "labels": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "text": "Bar 13: back in C position, finger 3 on E."
+        },
+        {
+          "type": "text",
+          "text": "Play bars 11 to 13 with the right hand at your own pace. Move during the half note G, so you are ready for E."
+        },
+        {
+          "type": "phrase",
+          "songId": "ode-to-joy",
+          "measures": [
+            10,
+            12
+          ],
+          "phraseMode": "wait",
+          "hand": "right"
+        },
+        {
+          "type": "text",
+          "text": "Now the same bars in time, a little slower than the song. The move has to happen during the long note, not after it."
+        },
+        {
+          "type": "phrase",
+          "songId": "ode-to-joy",
+          "measures": [
+            10,
+            12
+          ],
+          "phraseMode": "rhythm",
+          "hand": "right",
+          "tempoPercent": 70
+        },
+        {
+          "type": "text",
+          "text": "Amazing Grace moves at the start of bar 5: the tune leaps up from D to G, and finger 2 takes the G. Move on the D before, which lasts a whole bar."
+        },
+        {
+          "type": "phrase",
+          "songId": "amazing-grace",
+          "measures": [
+            4,
+            5
+          ],
+          "phraseMode": "wait",
+          "hand": "right"
+        },
+        {
+          "type": "exercise",
+          "exercise": {
+            "id": "ex68",
+            "kind": "choice",
+            "prompt": "The screen shows \"R ← Move ⑤ to G\". What do you do?",
+            "options": [
+              "Stretch the little finger out to G and leave the hand where it is",
+              "Move the whole right hand to the left so the little finger lands on G",
+              "Play G with whichever finger is nearest",
+              "Wait until the G is due, then look for it"
+            ],
+            "answer": 1,
+            "explanation": "Move the whole hand, keeping its shape, so finger 5 lands on G and the other fingers are over the next keys. The arrow shows the way."
+          }
+        },
+        {
+          "type": "exercise",
+          "exercise": {
+            "id": "ex69",
+            "kind": "choice",
+            "prompt": "When is the best moment to move the hand?",
+            "options": [
+              "In the middle of quick notes",
+              "On the note before, a long note or a rest",
+              "After the new note is due",
+              "Only at the start of a bar"
+            ],
+            "answer": 1,
+            "explanation": "Moving early, during a note that gives you time, means the next note is not late."
+          }
+        },
+        {
+          "type": "text",
+          "text": "Looking ahead helps: a big leap in the notes, or finger numbers that jump (3 followed by 1 on a lower note, say), mark a move in the music before you get there."
+        }
+      ]
+    },
+    {
+      "id": "p6.3",
+      "title": "Common chord patterns in the left hand",
+      "summary": "Play a chord well, and change chords keeping the notes that stay.",
+      "minutes": 10,
+      "skillIds": [
+        "p.handPositions",
+        "p.blockChords",
+        "p.inversions"
+      ],
+      "reviewState": "draft",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "In many songs from the list the left hand plays a chord or a fifth each bar while the right hand plays the tune. Playing a chord well:"
+        },
+        {
+          "type": "checklist",
+          "items": [
+            "Find the shape before the beat: the fingers hover over their keys.",
+            "Drop with the arm so every note sounds at the same moment.",
+            "Hold it for its full length, and let it go as the next chord goes down.",
+            "Keep it softer than the tune."
+          ]
+        },
+        {
+          "type": "text",
+          "text": "The simplest chord is the open fifth: a root and the note five keys up, with fingers 5 and 1. Changing fifths is a whole-hand move: keep the shape and move it as one, little finger to the new root."
+        },
+        {
+          "type": "keyboard",
+          "keys": [
+            43,
+            50
+          ],
+          "labels": [
+            "5",
+            "1"
+          ],
+          "text": "G and D, fingers 5 and 1."
+        },
+        {
+          "type": "keyboard",
+          "keys": [
+            48,
+            55
+          ],
+          "labels": [
+            "5",
+            "1"
+          ],
+          "text": "C and G: the same shape, four keys higher."
+        },
+        {
+          "type": "songLink",
+          "songId": "amazing-grace",
+          "text": "Amazing Grace's left hand plays open fifths: G and D, then C and G, then D and A."
+        },
+        {
+          "type": "phrase",
+          "songId": "amazing-grace",
+          "measures": [
+            2,
+            4
+          ],
+          "phraseMode": "wait",
+          "hand": "left"
+        },
+        {
+          "type": "text",
+          "text": "Three-note chords sit closer together when the hand keeps the notes two chords share. When the Saints uses three shapes in the left hand. C with fingers 5 3 1. G with B at the bottom (B D G), also 5 3 1. F with C at the bottom (C F A), 5 2 1."
+        },
+        {
+          "type": "chords",
+          "chords": [
+            {
+              "root": "C",
+              "quality": "major",
+              "inversion": 0
+            },
+            {
+              "root": "G",
+              "quality": "major",
+              "inversion": 1
+            },
+            {
+              "root": "F",
+              "quality": "major",
+              "inversion": 2
+            }
+          ],
+          "chordLabels": [
+            "C (5 3 1)",
+            "G with B at the bottom (5 3 1)",
+            "F with C at the bottom (5 2 1)"
+          ],
+          "text": "The three chords of When the Saints, as the left hand plays them."
+        },
+        {
+          "type": "text",
+          "text": "From C to G: the thumb stays on G, finger 3 steps down from E to D, finger 5 steps down from C to B. From C to F: finger 5 stays on C, and the other two fingers step up, E to F with finger 2 and G to A with the thumb. Before each change, find the note that stays and keep that finger down."
+        },
+        {
+          "type": "exercise",
+          "exercise": {
+            "id": "ex70",
+            "kind": "playProgression",
+            "prompt": "Play the left hand's chords of When the Saints in order: C, G with B at the bottom, C, F with C at the bottom, C.",
+            "chords": [
+              {
+                "root": "C",
+                "quality": "major",
+                "inversion": 0
+              },
+              {
+                "root": "G",
+                "quality": "major",
+                "inversion": 1
+              },
+              {
+                "root": "C",
+                "quality": "major",
+                "inversion": 0
+              },
+              {
+                "root": "F",
+                "quality": "major",
+                "inversion": 2
+              },
+              {
+                "root": "C",
+                "quality": "major",
+                "inversion": 0
+              }
+            ],
+            "labels": [
+              "C",
+              "G/B",
+              "C",
+              "F/C",
+              "C"
+            ],
+            "explanation": "These are the three main chords of C major, I, V and IV, with the hand hardly moving."
+          }
+        },
+        {
+          "type": "phrase",
+          "songId": "when-the-saints",
+          "measures": [
+            6,
+            9
+          ],
+          "phraseMode": "wait",
+          "hand": "left"
+        },
+        {
+          "type": "phrase",
+          "songId": "when-the-saints",
+          "measures": [
+            10,
+            13
+          ],
+          "phraseMode": "wait",
+          "hand": "left"
+        },
+        {
+          "type": "text",
+          "text": "Now bars 6 to 9 with both hands, at your own pace. The right hand stays in C position; only the left hand changes chord."
+        },
+        {
+          "type": "phrase",
+          "songId": "when-the-saints",
+          "measures": [
+            6,
+            9
+          ],
+          "phraseMode": "wait",
+          "hand": "both"
+        },
+        {
+          "type": "exercise",
+          "exercise": {
+            "id": "ex71",
+            "kind": "choice",
+            "prompt": "From C (C E G) to G with B at the bottom (B D G), which note stays?",
+            "options": [
+              "C",
+              "E",
+              "G",
+              "None"
+            ],
+            "answer": 2,
+            "explanation": "G is in both chords, so the thumb stays on it while the other two fingers step down."
+          }
+        },
+        {
+          "type": "exercise",
+          "exercise": {
+            "id": "ex72",
+            "kind": "choice",
+            "prompt": "Which finger plays the lowest note of a left-hand chord?",
+            "options": [
+              "The thumb",
+              "Finger 2",
+              "Finger 3",
+              "Finger 5"
+            ],
+            "answer": 3,
+            "explanation": "The little finger is on the left of the left hand, so it plays the lowest note."
+          }
+        },
+        {
+          "type": "songLink",
+          "songId": "ode-to-joy",
+          "text": "Ode to Joy's left hand changes between the same C and G shapes."
+        },
+        {
+          "type": "text",
+          "text": "The hint strip above the music shows each bar's chord on a small keyboard, the chord's fingers, the next chord and the notes to keep, so you can see the change coming without reading."
+        }
+      ]
+    }
+  ]
+}
