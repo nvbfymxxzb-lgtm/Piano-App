@@ -76,6 +76,46 @@ final class HarmonyHintsTests: XCTestCase {
         let h = HarmonyHints.make(score: s.score, chordNames: s.chordNames)
         XCTAssertEqual(h[0]?.title, "Key of G major")
         XCTAssertEqual(h[0]?.role, "Every F is played as F♯.")
+        XCTAssertEqual(h[0]?.picture, HintPicture(marked: [6], role: .key), "the small keyboard marks F sharp")
+    }
+
+    /// The hint strip's pictures say what the sentences say: the chord's notes, its job, the line's chords with this
+    /// measure's lit, and the next chord with the notes kept.
+    func testThePicturesMatchTheWords() {
+        let h = hints("night-drive")
+        let first = h[0]!.picture
+        XCTAssertEqual(first.marked, [9, 0, 4], "A minor: A, C, E, root first")
+        XCTAssertEqual(first.root, 9)
+        XCTAssertEqual(first.role, .home)
+        XCTAssertEqual(first.line, ["Am", "F", "C", "G"])
+        XCTAssertEqual(first.now, [0])
+        XCTAssertEqual(first.next, "F")
+        XCTAssertEqual(first.keep, ["A", "C"])
+        XCTAssertNil(first.sameAs)
+        XCTAssertEqual(h[3]!.picture.now, [3])
+        XCTAssertEqual(h[3]!.picture.role, .other, "G in A minor is chord VII: no icon, as its sentence has no job")
+        XCTAssertEqual(h[3]!.picture.keep, [], "no notes shared with A minor")
+        XCTAssertEqual(h[4]!.picture.sameAs, "Bars 1–4")
+        XCTAssertNil(h[4]!.picture.next)
+        let g = HarmonyHints.Key(fifths: 1, minor: false)
+        XCTAssertEqual(g.describe(ChordSpec(root: "D", quality: .dominant7)).0, .leadsHome)
+        XCTAssertEqual(g.describe(ChordSpec(root: "E", quality: .minor)).0, .partner)
+        XCTAssertEqual(g.describe(ChordSpec(root: "C")).0, .four)
+        XCTAssertEqual(g.describe(ChordSpec(root: "B", quality: .minor)).0, .other)
+        XCTAssertEqual(g.describe(ChordSpec(root: "F")).0, .borrowed)
+        XCTAssertEqual(HarmonyHints.Key(fifths: -3, minor: false).signatureNotes, [10, 3, 8], "B flat, E flat, A flat")
+    }
+
+    func testEveryLitChipIsInItsLine() {
+        for s in Self.pack.songs {
+            for (m, hint) in HarmonyHints.make(score: s.score, chordNames: s.chordNames) {
+                let p = hint.picture
+                for i in p.now { XCTAssertTrue(p.line.indices.contains(i), "\(s.id) m\(m)") }
+                XCTAssertEqual(p.line.isEmpty, hint.pattern == nil, "\(s.id) m\(m): chips exactly when the pattern is written")
+                if !p.line.isEmpty { XCTAssertEqual(p.line.joined(separator: " → "), hint.pattern) }
+                XCTAssertEqual(hint.fingering, hint.fingeringTip?.text)
+            }
+        }
     }
 
     func testEverySongHasAHintForEveryMeasureQuickly() {

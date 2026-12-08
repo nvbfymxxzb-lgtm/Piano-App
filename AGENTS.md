@@ -38,6 +38,7 @@ Read this file and `docs/STATUS.md` first. Together they are enough to start; op
 - Core tests: `cd PianoCore && swift test` (works on Linux with Swift 6.0).
 - Import crash probes: `cd PianoCore && swift build --product pianotool && ../tools/crash-probes/run.sh .build/debug/pianotool`
 - Check a score: `swift run pianotool check file.musicxml`
+- See the drawn hands without an iPad: `swift run pianotool hand-svg out.svg [white key width] [key height]` (an SVG of the same shapes the app draws).
 - Fingering: `python3 -B -m unittest tools/test_draft_fingerings.py` checks the search against trying every fingering. `FingeringLockTests` fails when a song's finger numbers change; after a deliberate change run `UPDATE_FINGERING_LOCK=1 swift test --filter FingeringLockTests` and say why in `docs/FINGERING.md`.
 - Speed check unit tests: `python3 -B -m unittest tools/perf/test_check.py`. The cloud build's speed check compares the app's `-perfRun` measurements (score draw time, key press to the score update (the JavaScript call finishing), stutters over 50 ms) with `tools/perf/baseline.json`. Until that file is committed it runs in record mode: it prints the numbers and passes. Rules in `tools/perf/check.py` and `docs/UX-PLAN.md`, "Speed budget".
 - App files cannot be compiled on Linux; at least run `swiftc -parse` on edited app files. The cloud build compiles the iPad app.

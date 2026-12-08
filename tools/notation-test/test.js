@@ -1,24 +1,98 @@
-// Checks the notation page in a real browser: every note the app expects must be found in the drawing.
+// Checks the notation page in a real browser: every note the app expects must be found in the drawing, and every
+// line of music must be whole on screen while it is played.
 // Run: node tools/notation-test/test.js <folder of exported xml> [screenshot folder]
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
+
+// Music areas (estimated from the practice screen: the screen minus the step strip, hint strip, feedback lines,
+// keyboard and controls) at the app's usual "Music stand" zoom, with the same fit the app asks for: a line taller than
+// the window is drawn smaller, down to FIT. The first window gets every check; the others check the fit, the first
+// line after drawing, following the music, and reading ahead.
+const ZOOM = 1.5, FIT = 0.7;
+const WINDOWS = [{ name: '11-inch sideways', width: 1194, height: 380 }, { name: 'mini sideways', width: 1133, height: 300 },
+                 { name: '13-inch upright', width: 1032, height: 700 }, { name: '11-inch upright', width: 834, height: 560 },
+                 { name: 'mini upright', width: 744, height: 470 }];
+
+// Run inside the page. Every notehead on the line of measure m, and the line as measured, are inside the window.
+// Noteheads are read from the drawing itself, so this does not only trust the page's own measurement.
+function lineOnScreen(m, keys) {
+  const n = window.notation, e = n.lineExtent(m);
+  if (!e) return true;
+  const { lineOfMeasure } = n.lines();
+  const top = window.scrollY - 1, bottom = window.scrollY + window.innerHeight + 1;
+  if (e.top < top || e.bottom > bottom) return false;
+  for (const k of keys) {
+    if (lineOfMeasure[parseInt(k, 10)] !== lineOfMeasure[m]) continue;
+    for (const el of n.keyElements(k)) {
+      const r = el.getBoundingClientRect();
+      if (r.height === 0) continue;
+      if (r.top + window.scrollY < top || r.bottom + window.scrollY > bottom) return false;
+    }
+  }
+  return true;
+}
+
+function firstKeyPerMeasure(keys) {
+  const byMeasure = {};
+  for (const k of keys) { const m = parseInt(k, 10); if (!(m in byMeasure)) byMeasure[m] = k; }
+  return byMeasure;
+}
+
+// Following the music: after the current note moves to any measure, its whole line (both hands, and everything drawn
+// above and below the staves) is on screen. A line taller than the window is a failure, not skipped.
+function follow([keys, byMeasure]) {
+  const n = window.notation;
+  window.notationReducedMotion = true;
+  window.scrollTo(0, 0);
+  const bad = [];
+  let checked = 0;
+  for (const [ms, key] of Object.entries(byMeasure)) {
+    const m = parseInt(ms, 10);
+    n.setCurrent([key]);
+    const e = n.lineExtent(m);
+    if (!e) continue;
+    checked++;
+    if (e.bottom - e.top > window.innerHeight) { bad.push(m + '(too tall)'); continue; }
+    if (!window.lineOnScreen(m, keys)) bad.push(m);
+  }
+  n.setCurrent([]);
+  return { checked, bad };
+}
+
+// As the app does after every drawing: the passage's first line scrolled into view, whole.
+function firstLine([keys]) {
+  window.notation.scrollToMeasure(0);
+  return window.lineOnScreen(0, keys);
+}
+
+// Reading ahead: in the last bar of a line, the next line is in view too whenever both fit on the screen.
+function readAhead([keys, byMeasure]) {
+  const n = window.notation;
+  window.notationReducedMotion = true;
+  window.scrollTo(0, 0);
+  const bad = [];
+  for (const [ms, key] of Object.entries(byMeasure)) {
+    const m = parseInt(ms, 10), e = n.lineExtent(m), next = n.lineExtent(m + 1);
+    n.setCurrent([key]);
+    if (!e || !next || next.top <= (e.top + e.bottom) / 2 || next.bottom - e.top > window.innerHeight) continue;
+    if (next.bottom > window.scrollY + window.innerHeight + 1 || e.top < window.scrollY - 1) bad.push(m);
+  }
+  n.setCurrent([]);
+  return bad;
+}
+
 (async () => {
   const xmlDir = process.argv[2];
   const shots = process.argv[3];
   const page = path.resolve(__dirname, '../../App/PianoTutor/Resources/notation/notation.html');
   const browser = await chromium.launch();
-  // The music area of an 11-inch iPad held sideways (estimated from the short layout: the screen minus the step strip,
-  // one-line hint strip, feedback lines, keyboard and controls), at the app's usual "Music stand" zoom, with the same fit
-  // the app asks for: a line taller than the window is drawn smaller, down to 0.9.
-  const ZOOM = 1.5, FIT = 0.9;
-  const WINDOWS = [{ name: '11-inch sideways', width: 1194, height: 380 }, { name: 'mini sideways', width: 1133, height: 300 },
-                   { name: '13-inch upright', width: 1032, height: 700 }];
   const ctx = await browser.newContext({ viewport: { width: WINDOWS[0].width, height: WINDOWS[0].height }, deviceScaleFactor: 1 });
   const p = await ctx.newPage();
   const errors = [];
   p.on('pageerror', e => errors.push(String(e)));
   await p.goto('file://' + page);
+  await p.addScriptTag({ content: lineOnScreen.toString() + '; window.lineOnScreen = lineOnScreen;' });
   let failed = 0;
   // A tap a little outside a bar still hits it. A tap in empty space does not. Scrolling is not a tap; that is checked by the gesture, not here.
   const hit = await p.evaluate(() => {
@@ -44,38 +118,41 @@ const path = require('path');
     await browser.close();
     process.exit(failed ? 1 : 0);
   }
-  for (const f of fs.readdirSync(xmlDir).filter(f => f.endsWith('.musicxml')).sort()) {
+  const files = fs.readdirSync(xmlDir).filter(f => f.endsWith('.musicxml')).sort();
+  const read = f => {
     const id = f.replace('.musicxml', '');
-    const xml = fs.readFileSync(path.join(xmlDir, f), 'utf8');
     const keys = JSON.parse(fs.readFileSync(path.join(xmlDir, id + '.keys.json'), 'utf8'));
+    return { id, xml: fs.readFileSync(path.join(xmlDir, f), 'utf8'), keys, byMeasure: firstKeyPerMeasure(keys) };
+  };
+
+  // Two loads in quick succession (the practice screen opens, then measures its size): only the newest one draws and
+  // reports, and the page ends with one drawing, not an error.
+  {
+    const { xml } = read(files.find(f => f.startsWith('the-entertainer')) || files[0]);
+    const race = await p.evaluate(async ([xml, z, f]) => {
+      const a = window.notation.load(xml, z, f);
+      const b = window.notation.load(xml, z, f);
+      const [ra, rb] = await Promise.all([a, b]);
+      return { a: ra.type, b: rb.type, svgs: document.querySelectorAll('#score svg').length,
+               message: document.getElementById('message').style.display };
+    }, [xml, ZOOM, FIT]);
+    const ok = race.a === 'superseded' && race.b === 'loaded' && race.svgs === 1 && race.message !== 'block';
+    if (!ok) failed++;
+    console.log(`${ok ? 'ok  ' : 'FAIL'} two loads at once: first ${race.a}, second ${race.b}, ${race.svgs} drawing(s)`);
+  }
+
+  for (const f of files) {
+    const { id, xml, keys, byMeasure } = read(f);
     const info = await p.evaluate(([xml, z, f]) => window.notation.load(xml, z, f), [xml, ZOOM, FIT]);
     const missing = await p.evaluate(([keys]) => window.notation.hasKeys(keys), [keys]);
     const ok = info.type === 'loaded' && missing.length === 0;
     if (!ok) failed++;
     console.log(`${ok ? 'ok  ' : 'FAIL'} ${id}: ${info.measures} measures, ${keys.length} expected notes, ${missing.length} not found ${missing.slice(0, 5).join(' ')} ${info.message || ''}`);
-    // Following the music: after the current note moves to any measure, its whole line (every staff, so both
-    // hands) is on screen. A line taller than the window is a failure, not skipped: the bass staff would be cut off.
-    const view = await p.evaluate(([keys]) => {
-      const n = window.notation;
-      window.notationReducedMotion = true;
-      window.scrollTo(0, 0);
-      const byMeasure = {};
-      for (const k of keys) { const m = parseInt(k, 10); if (!(m in byMeasure)) byMeasure[m] = k; }
-      const bad = [];
-      let checked = 0;
-      for (const [m, key] of Object.entries(byMeasure)) {
-        n.setCurrent([key]);
-        const e = n.lineExtent(parseInt(m, 10));
-        if (!e) continue;
-        checked++;
-        if (e.bottom - e.top > window.innerHeight) { bad.push(m + '(too tall)'); continue; }
-        if (e.top < window.scrollY - 1 || e.bottom > window.scrollY + window.innerHeight + 1) bad.push(m);
-      }
-      n.setCurrent([]);
-      return { checked, bad };
-    }, [keys]);
+    const first = await p.evaluate(firstLine, [keys]);
+    if (!first) { failed++; console.log(`FAIL ${id}: first line not whole after drawing (${WINDOWS[0].name})`); }
+    const view = await p.evaluate(follow, [keys, byMeasure]);
     if (view.bad.length) failed++;
-    console.log(`${view.bad.length ? 'FAIL' : 'ok  '} ${id}: whole line in view (${WINDOWS[0].name}, zoom ${info.zoom}) after following ${view.checked} measures${view.bad.length ? ', not for measures ' + view.bad.slice(0, 8).join(' ') : ''}`);
+    console.log(`${view.bad.length ? 'FAIL' : 'ok  '} ${id}: whole line and its notes in view (${WINDOWS[0].name}, zoom ${info.zoom}) after following ${view.checked} measures${view.bad.length ? ', not for measures ' + view.bad.slice(0, 8).join(' ') : ''}`);
     // Easier versions: every greyed note is found, drawn grey and lighter with no badge, and stays grey after clearMarks.
     const droppedFile = path.join(xmlDir, id + '.dropped.json');
     if (fs.existsSync(droppedFile)) {
@@ -107,48 +184,29 @@ const path = require('path');
       }
     }
     if (shots) {
-      await p.evaluate(([keys]) => { window.notation.setRange(0, 3); window.notation.mark(keys.slice(0, 6), 'correct'); window.notation.mark(keys.slice(6, 8), 'wrong'); window.notation.setCurrent(keys.slice(8, 11), false); }, [keys]);
+      await p.evaluate(([keys]) => { window.notation.scrollToMeasure(0); window.notation.setRange(0, 3); window.notation.mark(keys.slice(0, 6), 'correct'); window.notation.mark(keys.slice(6, 8), 'wrong'); window.notation.setCurrent(keys.slice(8, 11), false); }, [keys]);
       await p.screenshot({ path: path.join(shots, id + '.png') });
     }
   }
-  // The smaller windows: only whether every line fits whole once drawn, and at what zoom.
+
+  // The other windows: the fit, the first line after drawing, following the music, and reading ahead.
   for (const win of WINDOWS.slice(1)) {
     await p.setViewportSize({ width: win.width, height: win.height });
-    for (const f of fs.readdirSync(xmlDir).filter(f => f.endsWith('.musicxml')).sort()) {
-      const id = f.replace('.musicxml', '');
-      const xml = fs.readFileSync(path.join(xmlDir, f), 'utf8');
+    for (const f of files) {
+      const { id, xml, keys, byMeasure } = read(f);
       const info = await p.evaluate(([xml, z, f]) => window.notation.load(xml, z, f), [xml, ZOOM, FIT]);
-      // As the app does after every drawing: the passage's first line scrolled into view, both staves whole.
-      const first = await p.evaluate(() => {
-        window.notation.scrollToMeasure(0);
-        const e = window.notation.lineExtent(0);
-        return e && e.top >= window.scrollY - 1 && e.bottom <= window.scrollY + window.innerHeight + 1;
-      });
-      // Reading ahead: in the last bar of a line, the next line is in view too whenever both fit on the screen.
-      const keys = JSON.parse(fs.readFileSync(path.join(xmlDir, id + '.keys.json'), 'utf8'));
-      const ahead = await p.evaluate(([keys]) => {
-        const n = window.notation;
-        window.notationReducedMotion = true;
-        window.scrollTo(0, 0);
-        const byMeasure = {};
-        for (const k of keys) { const m = parseInt(k, 10); if (!(m in byMeasure)) byMeasure[m] = k; }
-        const bad = [];
-        for (const [ms, key] of Object.entries(byMeasure)) {
-          const m = parseInt(ms, 10), e = n.lineExtent(m), next = n.lineExtent(m + 1);
-          n.setCurrent([key]);
-          if (!e || !next || next.top <= (e.top + e.bottom) / 2 || next.bottom - e.top > window.innerHeight) continue;
-          if (next.bottom > window.scrollY + window.innerHeight + 1 || e.top < window.scrollY - 1) bad.push(m);
-        }
-        n.setCurrent([]);
-        return bad;
-      }, [keys]);
-      const ok = info.type === 'loaded' && info.tallestLine <= win.height && first && ahead.length === 0;
+      const first = await p.evaluate(firstLine, [keys]);
+      const view = await p.evaluate(follow, [keys, byMeasure]);
+      const ahead = await p.evaluate(readAhead, [keys, byMeasure]);
+      const ok = info.type === 'loaded' && info.tallestLine <= win.height && first && view.bad.length === 0 && ahead.length === 0;
       if (ahead.length) console.log(`     ${id}: next line not in view from the last bar of measures ${ahead.slice(0, 8).join(' ')}`);
+      if (view.bad.length) console.log(`     ${id}: line or notes not in view for measures ${view.bad.slice(0, 8).join(' ')}`);
       if (!ok) failed++;
       console.log(`${ok ? 'ok  ' : 'FAIL'} ${id}: tallest line ${info.tallestLine} in ${win.height} (${win.name}, zoom ${info.zoom})${first ? '' : ', first line not whole after drawing'}`);
     }
   }
   if (errors.length) { console.log('page errors:', errors.slice(0, 3)); failed++; }
+  console.log(failed ? `${failed} failed` : 'all passed');
   await browser.close();
   process.exit(failed ? 1 : 0);
 })();

@@ -24,11 +24,66 @@ public struct HarmonyHint: Equatable, Sendable {
     public var fingering: String?
     /// Every fingering tip for the measure, best first.
     public var fingeringTips: [FingeringTip]
+    /// The tip `fingering` gives, with its hand and picture. Set and replaced together with `fingering`.
+    public var fingeringTip: FingeringTip?
+    /// The hint as pictures, for a glance from the bench; the sentences above stay for VoiceOver.
+    public var picture: HintPicture
 
     public init(title: String, roman: String? = nil, role: String, pattern: String? = nil, patternBars: String? = nil,
-                tip: String? = nil, fingering: String? = nil, fingeringTips: [FingeringTip] = []) {
+                tip: String? = nil, fingering: String? = nil, fingeringTips: [FingeringTip] = [],
+                picture: HintPicture = HintPicture()) {
         self.title = title; self.roman = roman; self.role = role; self.pattern = pattern; self.patternBars = patternBars
-        self.tip = tip; self.fingering = fingering; self.fingeringTips = fingeringTips
+        self.tip = tip; self.fingering = fingering; self.fingeringTips = fingeringTips; self.picture = picture
+    }
+
+    /// Shows `tip` (or none) as the measure's fingering, words and picture together.
+    public mutating func showFingering(_ tip: FingeringTip?) {
+        fingeringTip = tip
+        fingering = tip?.text
+    }
+}
+
+/// What a chord does in its key, as an icon on the hint strip (the words are `HarmonyHint.role`).
+public enum ChordRole: String, Equatable, Sendable {
+    /// The key's home chord (I, or i in a minor key).
+    case home
+    /// V or V7: pulls back home.
+    case leadsHome
+    /// IV (iv in minor).
+    case four
+    /// vi in a major key, III in a minor key: shares two notes with home.
+    case partner
+    /// Another of the key's own chords.
+    case other
+    /// A chord from outside the key.
+    case borrowed
+    /// No chord names: the hint is about the key.
+    case key
+}
+
+/// A harmony hint as pictures: a small keyboard with the chord's notes, an icon for what the chord does, the line's
+/// chords as chips with this measure's lit, and the next chord with the notes the hand keeps. Changes per measure only.
+public struct HintPicture: Equatable, Sendable {
+    /// Notes to mark on a one-octave keyboard, as pitch classes (0 is C): the chord's notes, root first, or for a song
+    /// without chord names the key signature's sharps or flats.
+    public var marked: [Int]
+    /// The chord's root, drawn stronger. Nil for a key.
+    public var root: Int?
+    public var role: ChordRole
+    /// The four-bar line's chords as short names ("C", "G7", "Am"), when it has more than one.
+    public var line: [String]
+    /// Which of `line` sound in this measure.
+    public var now: [Int]
+    /// The next different chord ("G7"), and the notes the hand keeps for it ("G").
+    public var next: String?
+    public var keep: [String]
+    /// The earlier bars ("Bars 1–4") this line's chords repeat.
+    public var sameAs: String?
+
+    public init(marked: [Int] = [], root: Int? = nil, role: ChordRole = .key, line: [String] = [], now: [Int] = [],
+                next: String? = nil, keep: [String] = [], sameAs: String? = nil) {
+        self.marked = marked; self.root = root; self.role = role; self.line = line; self.now = now
+        self.next = next; self.keep = keep; self.sameAs = sameAs
     }
 }
 
@@ -42,7 +97,7 @@ public enum HarmonyHints {
         var out = harmony(score: score, chordNames: chordNames)
         for (measure, tips) in FingeringTips.all(score: score, handSize: handSize) {
             out[measure]?.fingeringTips = tips
-            out[measure]?.fingering = tips.first?.text
+            out[measure]?.showFingering(tips.first)
         }
         return out
     }
@@ -69,10 +124,15 @@ public enum HarmonyHints {
         let firstFull = score.measures.first { !$0.isPickup }?.index ?? 0
         func line(of m: Int) -> Int { max(0, m - firstFull) / lineLength }
         var lines: [Int: [String]] = [:]
+        // Which of its line's chords each measure plays, for the lit chip.
+        var nowIndex: [Int: [Int]] = [:]
         for m in score.measures {
+            let l = line(of: m.index)
             for c in chords(in: m.index) {
                 let s = shortName(c)
-                if lines[line(of: m.index)]?.last != s { lines[line(of: m.index), default: []].append(s) }
+                if lines[l]?.last != s { lines[l, default: []].append(s) }
+                let i = (lines[l]?.count ?? 1) - 1
+                if nowIndex[m.index]?.last != i { nowIndex[m.index, default: []].append(i) }
             }
         }
         // The first earlier line with the same chords, for "same as bars …".
@@ -101,16 +161,23 @@ public enum HarmonyHints {
             let l = line(of: m.index)
             let pattern = (lines[l]?.count ?? 0) > 1 ? lines[l]!.joined(separator: " → ") : nil
             var tip: String?
+            let (role, roleText) = key.describe(first)
+            var picture = HintPicture(marked: first.tones.map(\.pitchClass), root: first.rootName.pitchClass, role: role,
+                                      line: pattern == nil ? [] : lines[l] ?? [], now: pattern == nil ? [] : nowIndex[m.index] ?? [])
             if let earlier = sameAs[l] {
                 tip = "Same chords as \(measureNumbers(ofLine: earlier)): play this line the same way."
+                picture.sameAs = capitalized(measureNumbers(ofLine: earlier))
             } else if let next = nextChord(after: m.index, current: here.last!, score: score, chords: chords) {
                 tip = commonToneTip(from: here.last!, to: next)
+                picture.next = shortName(next)
+                picture.keep = keptNotes(from: here.last!, to: next)
             }
             out[m.index] = HarmonyHint(title: titles.joined(separator: ", then "),
                                        roman: romans.isEmpty ? nil : romans.joined(separator: " – "),
-                                       role: (key.fifths != written.fifths ? "The music has moved to \(key.name). " : "") + key.role(of: first),
+                                       role: (key.fifths != written.fifths ? "The music has moved to \(key.name). " : "") + roleText,
                                        pattern: pattern,
-                                       patternBars: pattern == nil ? nil : capitalized(measureNumbers(ofLine: l)), tip: tip)
+                                       patternBars: pattern == nil ? nil : capitalized(measureNumbers(ofLine: l)), tip: tip,
+                                       picture: picture)
         }
         return out
     }
@@ -143,8 +210,12 @@ public enum HarmonyHints {
     }
 
     /// Which notes the hand can keep for the next chord: the easiest way to remember a change.
+    static func keptNotes(from a: ChordSpec, to b: ChordSpec) -> [String] {
+        a.tones.filter { b.pitchClasses.contains($0.pitchClass) }.map { $0.description }
+    }
+
     static func commonToneTip(from a: ChordSpec, to b: ChordSpec) -> String {
-        let kept = a.tones.filter { b.pitchClasses.contains($0.pitchClass) }.map { $0.description }
+        let kept = keptNotes(from: a, to: b)
         let names = kept.count == 2 ? "\(kept[0]) and \(kept[1])" : kept.joined(separator: ", ")
         switch kept.count {
         case 0: return "Next: \(b.title). No notes are shared, so the whole hand moves."
@@ -156,7 +227,8 @@ public enum HarmonyHints {
     static func keyHint(fifths: Int, minor: Bool) -> HarmonyHint {
         let key = Key(fifths: fifths, minor: minor)
         return HarmonyHint(title: "Key of \(key.name)", role: key.signatureText,
-                           tip: "Listen for where the tune comes home to \(key.tonic.description).")
+                           tip: "Listen for where the tune comes home to \(key.tonic.description).",
+                           picture: HintPicture(marked: key.signatureNotes, role: .key))
     }
 
     /// A key from its signature.
@@ -182,6 +254,11 @@ public enum HarmonyHints {
             let list = fifths > 0 ? sharps.prefix(fifths).map { $0 + "♯" } : flats.prefix(-fifths).map { $0 + "♭" }
             if list.count == 1 { return "Every \(list[0].dropLast()) is played as \(list[0])." }
             return "Black keys from the key signature: \(list.joined(separator: ", "))."
+        }
+
+        /// The notes the key signature changes, as pitch classes (F sharp is 6), in signature order.
+        var signatureNotes: [Int] {
+            fifths > 0 ? Array([6, 1, 8, 3, 10, 5, 0].prefix(fifths)) : Array([10, 3, 8, 1, 6, 11, 4].prefix(-fifths))
         }
 
         /// Semitones from the key's home note to the chord's root.
@@ -216,21 +293,24 @@ public enum HarmonyHints {
             return r
         }
 
-        func role(of c: ChordSpec) -> String {
+        func role(of c: ChordSpec) -> String { describe(c).1 }
+
+        /// What the chord does in the key: the icon and the sentence.
+        func describe(_ c: ChordSpec) -> (ChordRole, String) {
             let home = HarmonyHints.shortName(ChordSpec(root: tonic.ascii, quality: minor ? .minor : .major))
             // A role only when the chord is the type the key gives that note: D7 in D major leads away, not home.
             let isMinorType = [.minor, .minor7].contains(c.quality)
             let isMajorType = [.major, .major7].contains(c.quality)
             let homeType = minor ? isMinorType : isMajorType
             switch degree(of: c) {
-            case 0 where homeType: return "Home chord of \(name)."
-            case 7 where c.quality == .major || c.quality == .dominant7: return "Pulls back home to \(home)."
-            case 5 where homeType: return "Built on the 4th note of the scale; it often leads back to \(home)."
+            case 0 where homeType: return (.home, "Home chord of \(name).")
+            case 7 where c.quality == .major || c.quality == .dominant7: return (.leadsHome, "Pulls back home to \(home).")
+            case 5 where homeType: return (.four, "Built on the 4th note of the scale; it often leads back to \(home).")
             case 9 where !minor && isMinorType, 3 where minor && isMajorType:
-                return "Partner of the home chord \(home): they share two notes."
+                return (.partner, "Partner of the home chord \(home): they share two notes.")
             default:
-                if let r = roman(of: c) { return "Chord \(r) in \(name)." }
-                return "Borrowed from outside \(name)."
+                if let r = roman(of: c) { return (.other, "Chord \(r) in \(name).") }
+                return (.borrowed, "Borrowed from outside \(name).")
             }
         }
     }

@@ -9,6 +9,7 @@ import TheoryKit
 // A small command-line helper for checking content without the iPad.
 //   pianotool rank                 list bundled songs in learning order with their difficulty
 //   pianotool export-xml <folder>  write each bundled song as MusicXML
+//   pianotool hand-svg <file.svg>  draw the suggested hands over a keyboard, as the app does
 //   pianotool check <file>         import a MusicXML/MXL file and report what the app makes of it
 //   pianotool grade <song-id> <trace.jsonl>   grade a recorded performance
 //   pianotool chords                           list the chord names worked out for each song
@@ -48,6 +49,11 @@ case "export-xml":
         }
     }
     print("wrote \(pack.songs.count) songs to \(folder.path)")
+case "hand-svg":
+    guard args.count > 1 else { print("usage: pianotool hand-svg <file.svg> [white key width] [key height]"); exit(2) }
+    let svg = HandPreview.svg(whiteWidth: args.count > 2 ? Double(args[2]) ?? 32 : 32, keyHeight: args.count > 3 ? Double(args[3]) ?? 112 : 112)
+    try Data(svg.utf8).write(to: URL(fileURLWithPath: args[1]))
+    print("wrote \(args[1])")
 case "check":
     guard args.count > 1 else { print("usage: pianotool check <file>"); exit(2) }
     let url = URL(fileURLWithPath: args[1])

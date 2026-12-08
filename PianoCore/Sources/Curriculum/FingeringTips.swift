@@ -10,10 +10,25 @@ public struct FingeringTip: Equatable, Sendable {
     public var text: String
     public var hand: Hand
     public var moveNoteId: String?
+    /// The same tip as a picture (finger numbers, an arrow), for the hint strip.
+    public var picture: FingeringPicture?
 
-    public init(text: String, hand: Hand, moveNoteId: String? = nil) {
-        self.text = text; self.hand = hand; self.moveNoteId = moveNoteId
+    public init(text: String, hand: Hand, moveNoteId: String? = nil, picture: FingeringPicture? = nil) {
+        self.text = text; self.hand = hand; self.moveNoteId = moveNoteId; self.picture = picture
     }
+}
+
+/// A fingering tip drawn rather than written: the practice screen shows finger numbers in discs in the hand's colour,
+/// so it can be read at a glance from the bench. The sentence stays for VoiceOver.
+public enum FingeringPicture: Equatable, Sendable {
+    /// The hand moves so `finger` is on `note`. `direction`: -1 down the keyboard (left), +1 up (right), 0 not known.
+    case move(finger: Int, note: String, direction: Int)
+    /// The thumb passes under to `note` after `after`.
+    case thumbUnder(after: Int, note: String)
+    /// `finger` crosses over the thumb to `note`.
+    case crossOver(finger: Int, note: String)
+    /// A chord's notes, low to high, and the finger on each.
+    case chord(notes: [String], fingers: [Int])
 }
 
 public enum FingeringTips {
@@ -38,18 +53,24 @@ public enum FingeringTips {
             let who = hand == .right ? "Right hand" : "Left hand"
             let mine = attacks.filter { $0.hand == hand }
             var previous: ExpectedAttack?
+            // Where the hand was last (the lowest key of its five), for the move arrow.
+            var lastLow: Int?
             var shownChords = Set<String>()
             for (_, group) in Dictionary(grouping: mine, by: \.timeUs).sorted(by: { $0.key < $1.key }) {
                 let midis = Array(Set(group.map(\.midi))).sorted()
                 let measure = group[0].measureIndex
                 if midis.count == 1, let a = group.first, let f = a.finger {
+                    let low = HandGuide.span(midi: a.midi, finger: f, hand: hand)?.lowMidi
                     if shifts.contains(a.id) {
+                        let direction = lastLow.flatMap { old in low.map { $0 == old ? 0 : ($0 > old ? 1 : -1) } } ?? 0
                         found[measure, default: []].append((0, order, FingeringTip(
                             text: moveText(hand: hand, finger: f, name: name(a)) + " Get there on the note before.",
-                            hand: hand, moveNoteId: a.noteId)))
+                            hand: hand, moveNoteId: a.noteId, picture: .move(finger: f, note: name(a), direction: direction))))
                     } else if let p = previous, let e = p.finger, let text = crossing(from: e, p.midi, to: f, a, name: name(a), hand: hand) {
-                        found[measure, default: []].append((1, order, FingeringTip(text: "\(who): \(text)", hand: hand)))
+                        let picture: FingeringPicture = f == 1 ? .thumbUnder(after: e, note: name(a)) : .crossOver(finger: f, note: name(a))
+                        found[measure, default: []].append((1, order, FingeringTip(text: "\(who): \(text)", hand: hand, picture: picture)))
                     }
+                    if let low { lastLow = low }
                     previous = a
                 } else if midis.count >= 2 {
                     previous = nil
@@ -60,7 +81,9 @@ public enum FingeringTips {
                     if let shape = triadShape(midis) { text += " (\(shape))" }
                     text += "."
                     // Each chord's fingers once per song: the first time it comes.
-                    if shownChords.insert(text).inserted { found[measure, default: []].append((2, order, FingeringTip(text: text, hand: hand))) }
+                    if shownChords.insert(text).inserted {
+                        found[measure, default: []].append((2, order, FingeringTip(text: text, hand: hand, picture: .chord(notes: notes, fingers: fingers))))
+                    }
                 }
             }
         }
