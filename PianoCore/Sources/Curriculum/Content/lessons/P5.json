@@ -1,7 +1,7 @@
 {
   "id": "P5",
   "track": "pianoTechnique",
-  "order": 5,
+  "order": 7,
   "title": "Playing from chord symbols",
   "summary": "Turn a melody and a few chord letters into a full piano part.",
   "lessons": [

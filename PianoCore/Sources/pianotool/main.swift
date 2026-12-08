@@ -11,6 +11,7 @@ import TheoryKit
 //   pianotool export-xml <folder>  write each bundled song as MusicXML
 //   pianotool hand-svg <file.svg>  draw the suggested hands over a keyboard, as the app does
 //   pianotool check <file>         import a MusicXML/MXL file and report what the app makes of it
+//   pianotool positions <song-id>  per bar: each hand's five-key position, hand moves and chord fingers (for lessons)
 //   pianotool grade <song-id> <trace.jsonl>   grade a recorded performance
 //   pianotool chords                           list the chord names worked out for each song
 //   pianotool ratings <progress.json>          compare "how did it feel" ratings with the computed levels
@@ -54,6 +55,25 @@ case "hand-svg":
     let svg = HandPreview.svg(whiteWidth: args.count > 2 ? Double(args[2]) ?? 32 : 32, keyHeight: args.count > 3 ? Double(args[3]) ?? 112 : 112)
     try Data(svg.utf8).write(to: URL(fileURLWithPath: args[1]))
     print("wrote \(args[1])")
+case "positions":
+    guard args.count > 1, let song = pack.songs.first(where: { $0.id == args[1] }) else { print("usage: pianotool positions <song-id>"); exit(2) }
+    let attacks = song.score.timeline(passage: song.score.wholePassage).attacks
+    let prepared = HandGuide.Prepared(attacks: attacks)
+    let tips = FingeringTips.all(score: song.score)
+    for m in song.score.measures {
+        let mine = attacks.filter { $0.measureIndex == m.index }
+        guard let start = mine.map(\.timeUs).min() else { continue }
+        let spans = prepared.spans(atUs: start).map { s in
+            "\(s.hand == .right ? "R" : "L") \(MIDINote.name(s.lowMidi))–\(MIDINote.name(s.highMidi))"
+        }
+        var line = "m\(m.index) (bar \(m.number))  " + spans.joined(separator: ", ")
+        let moves = mine.filter { prepared.shifts.contains($0.id) }.compactMap { a in
+            a.finger.map { "\(a.hand == .right ? "R" : "L") move \($0)→\(MIDINote.name(a.midi))" }
+        }
+        if !moves.isEmpty { line += "  | " + moves.joined(separator: ", ") }
+        for tip in tips[m.index] ?? [] where tip.moveNoteId == nil { line += "  | " + tip.text }
+        print(line)
+    }
 case "check":
     guard args.count > 1 else { print("usage: pianotool check <file>"); exit(2) }
     let url = URL(fileURLWithPath: args[1])
