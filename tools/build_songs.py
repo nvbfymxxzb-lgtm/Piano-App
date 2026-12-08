@@ -372,7 +372,7 @@ CONVERTED = [
          edition="Mutopia Project typeset edition (Rune Zedeler and Chris Sawer), from an IMSLP source",
          measure_map="Repeats are played out in full, so the measures run on (128 in all) and may not match the printed edition's numbers.",
          changes=["Notes, timing, key and time signature are read from the Mutopia edition's MIDI file; the converter checks every note against it.",
-                  "The grace notes (the small ornamental notes before many main notes) are left out. The app does not grade measures with grace notes, and the main notes keep their printed lengths.",
+                  "The grace notes (the small ornamental notes before many main notes) are left out. The main notes are graded at their printed lengths.",
                   "The MIDI file carries only a default tempo, so the tempo is set to 100 beats a minute, a moderate Allegretto for learning.",
                   "Accidentals are spelled by the key signature. Phrasing, dynamics, articulation and pedal marks are not included."]),
     # Added 2 December 2026, from the owner's verified list (docs/NOTES-2026-12-02.md). Mutopia ids 372, 203, 75 and 79.
@@ -503,6 +503,9 @@ for spec in CONVERTED:
 # These are the places a teacher would change the draft. See docs/TEACHER-AUDIT.md.
 # Converted scores are fingered in the loop above, on the MusicXML itself.
 FINGER_OVERRIDES = {
+    # First Spark, left hand: the lone G and F sit in the same place as the C-G fifth (fingers 5 and 1), so G keeps
+    # the thumb and F takes finger 2. The draft gave G finger 2 and F finger 3, a needless move every other bar.
+    "first-spark": {"lh": {0: 1, 1: 1, 2: 2, 3: 1, 4: 1, 5: 2, 6: 1, 7: 1, 8: 1}},
 }
 
 # Original pieces live in their own modules. Each module is one line, so a parallel batch

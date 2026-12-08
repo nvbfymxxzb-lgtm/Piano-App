@@ -19,7 +19,7 @@
     "measureMap": "Repeats are played out in full, so the measures run on (128 in all) and may not match the printed edition's numbers.",
     "arrangementChanges": [
       "Notes, timing, key and time signature are read from the Mutopia edition's MIDI file; the converter checks every note against it.",
-      "The grace notes (the small ornamental notes before many main notes) are left out. The app does not grade measures with grace notes, and the main notes keep their printed lengths.",
+      "The grace notes (the small ornamental notes before many main notes) are left out. The main notes are graded at their printed lengths.",
       "The MIDI file carries only a default tempo, so the tempo is set to 100 beats a minute, a moderate Allegretto for learning.",
       "Accidentals are spelled by the key signature. Phrasing, dynamics, articulation and pedal marks are not included.",
       "Suggested finger numbers are an unchecked draft made by a program. They are not the printed edition's fingering, and no musician has checked them."

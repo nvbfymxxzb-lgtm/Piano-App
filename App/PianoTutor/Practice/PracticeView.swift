@@ -6,6 +6,7 @@ struct PracticeView: View {
     @StateObject private var model: PracticeViewModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.scenePhase) private var scenePhase
     @State private var showResultDetails = false
     /// The step strip's height, measured while no run is going, for the plain line that replaces it during a run.
     @State private var headerSize: CGSize = .zero
@@ -148,6 +149,8 @@ struct PracticeView: View {
         }
         .onAppear { model.appear() }
         .onDisappear { model.disappear() }
+        // Leaving the app during an in-time run stops it without saving (a paused run must not be graded).
+        .onChange(of: scenePhase) { _, phase in if phase == .background { model.appLeft() } }
         .onChange(of: app.progress.settings.handGuide) { _, _ in model.handGuideChanged() }
         .onChange(of: app.progress.settings.handSize) { _, _ in model.handSizeChanged() }
         .onChange(of: app.progress.settings.musicSize) { _, _ in model.reloadNotation() }

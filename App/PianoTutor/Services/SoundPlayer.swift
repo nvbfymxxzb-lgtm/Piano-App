@@ -57,8 +57,18 @@ final class SoundPlayer {
 final class Sequencer {
     struct Item {
         let timeUs: Int64
+        /// A sound that starts (a click, a note-on). If it comes due long after its moment, because the main thread
+        /// was held up, it is skipped rather than played late in a burst. Note-offs and screen updates always run.
+        var skippableWhenLate = false
         let action: () -> Void
+
+        init(timeUs: Int64, skippableWhenLate: Bool = false, action: @escaping () -> Void) {
+            self.timeUs = timeUs; self.skippableWhenLate = skippableWhenLate; self.action = action
+        }
     }
+
+    /// A sound that comes due later than this is skipped.
+    static let lateLimitUs: Int64 = 100_000
 
     private var timer: DispatchSourceTimer?
     private var items: [Item] = []
@@ -84,6 +94,7 @@ final class Sequencer {
         while next < items.count, items[next].timeUs <= now {
             let item = items[next]
             next += 1
+            if item.skippableWhenLate && now - item.timeUs > Sequencer.lateLimitUs { continue }
             item.action()
         }
         if next >= items.count { stop() }
