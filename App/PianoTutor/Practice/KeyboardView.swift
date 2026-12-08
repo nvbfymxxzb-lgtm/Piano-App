@@ -23,6 +23,8 @@ struct KeyboardView: View {
     /// no hand shows, so the keys do not move.
     var handRoom: CGFloat = 0
     var onTap: ((Int) -> Void)? = nil
+    /// The drawn hands' geometry, built only when the hands or the keyboard's size change, not on every key press.
+    @State private var handPictures = HandPictureMemo()
 
     private static let blackClasses: Set<Int> = [1, 3, 6, 8, 10]
     private func isBlack(_ note: Int) -> Bool { KeyboardView.blackClasses.contains(((note % 12) + 12) % 12) }
@@ -66,10 +68,12 @@ struct KeyboardView: View {
                 }
                 if !hands.isEmpty, let lowestWhite = whites.first {
                     let left = HandShape.centre(of: lowestWhite) - 0.5
+                    let drawn = handPictures.pictures(for: hands, lowestWhite: left, whiteWidth: Double(whiteWidth),
+                                                      keyHeight: Double(height), rest: Double(handRoom))
                     // Equatable: a key press changes the marks but not the hands, so the hands are not redrawn for it.
-                    HandsLayer(hands: hands, lowestWhite: left, whiteWidth: whiteWidth, keyHeight: height, rest: handRoom)
+                    HandsLayer(pictures: drawn, keyHeight: height, rest: handRoom)
                         .equatable()
-                    FingerNumbersLayer(hands: hands, lowestWhite: left, whiteWidth: whiteWidth, keyHeight: height, rest: handRoom,
+                    FingerNumbersLayer(hands: hands, pictures: drawn, whiteWidth: whiteWidth, keyHeight: height, rest: handRoom,
                                        pressing: Set(marks.compactMap { $0.value == .expected ? $0.key : nil }))
                 }
             }
@@ -147,10 +151,8 @@ struct KeyboardView: View {
 /// which `pianotool hand-svg` also draws for checking without an iPad. Redrawn only when the hands move, not for a key
 /// press (Equatable). The finger numbers are a separate, lighter layer, so the finger that plays next can light up.
 struct HandsLayer: View, Equatable {
-    let hands: [HandShape]
-    /// The white-key scale position of the keyboard's left edge.
-    let lowestWhite: Double
-    let whiteWidth: CGFloat
+    /// One picture per hand, from `HandPictureMemo` (built when the hands change).
+    let pictures: [HandPicture]
     /// The keys' length; the hands' strip is below it.
     let keyHeight: CGFloat
     let rest: CGFloat
@@ -165,19 +167,14 @@ struct HandsLayer: View, Equatable {
             : (Color(red: 0.984, green: 0.918, blue: 0.859), Color(red: 0.945, green: 0.812, blue: 0.682))
     }
 
-    func picture(_ shape: HandShape) -> HandPicture {
-        HandPicture(hand: shape.hand, positions: shape.positions, lowestWhite: lowestWhite, whiteWidth: Double(whiteWidth),
-                    keyHeight: Double(keyHeight), rest: Double(rest))
-    }
-
     var body: some View {
         let total = keyHeight + rest
         let keysShare = total > 0 ? keyHeight / total : 1
         ZStack(alignment: .topLeading) {
-            ForEach(hands, id: \.hand) { shape in
-                let pic = picture(shape)
-                let ink = HandsLayer.colour(shape.hand)
-                let tint = HandsLayer.skin(shape.hand)
+            ForEach(pictures.indices, id: \.self) { index in
+                let pic = pictures[index]
+                let ink = HandsLayer.colour(pic.hand)
+                let tint = HandsLayer.skin(pic.hand)
                 let fill = LinearGradient(stops: [.init(color: tint.light, location: 0), .init(color: tint.light, location: keysShare),
                                                   .init(color: tint.deep, location: 1)], startPoint: .top, endPoint: .bottom)
                 ZStack(alignment: .topLeading) {
@@ -204,7 +201,7 @@ struct HandsLayer: View, Equatable {
                 .mask(LinearGradient(stops: [.init(color: .white, location: 0),
                                              .init(color: .white, location: total > 0 ? (keyHeight + rest * HandPicture.fadeFrom) / total : 1),
                                              .init(color: .white.opacity(0.15), location: 1)], startPoint: .top, endPoint: .bottom))
-                Text(shape.hand == .right ? "R" : "L")
+                Text(pic.hand == .right ? "R" : "L")
                     .font(.system(size: 12, weight: .heavy, design: .rounded))
                     .foregroundStyle(ink)
                     .position(CGPoint(x: pic.label.x, y: pic.label.y))
@@ -222,7 +219,8 @@ struct HandsLayer: View, Equatable {
 /// A finger the music does not number (filled in between) has a fainter number.
 struct FingerNumbersLayer: View {
     let hands: [HandShape]
-    let lowestWhite: Double
+    /// The same pictures as `HandsLayer`, in the same order as `hands`.
+    let pictures: [HandPicture]
     let whiteWidth: CGFloat
     let keyHeight: CGFloat
     let rest: CGFloat
@@ -234,9 +232,9 @@ struct FingerNumbersLayer: View {
         // numbers of neighbouring fingers do not run into each other.
         let size = CGFloat(HandPicture.numberSize(whiteWidth: Double(whiteWidth)))
         ZStack(alignment: .topLeading) {
-            ForEach(hands, id: \.hand) { shape in
-                let pic = HandPicture(hand: shape.hand, positions: shape.positions, lowestWhite: lowestWhite,
-                                      whiteWidth: Double(whiteWidth), keyHeight: Double(keyHeight), rest: Double(rest))
+            ForEach(pictures.indices, id: \.self) { index in
+                let pic = pictures[index]
+                let shape = hands[index]
                 let ink = HandsLayer.colour(shape.hand)
                 ForEach(0..<5, id: \.self) { i in
                     let now = shape.keys[i].map { pressing.contains($0) } ?? false
@@ -272,5 +270,25 @@ extension Path {
             case .close: closeSubpath()
             }
         }
+    }
+}
+
+/// Keeps the drawn hands' geometry between key presses. A key press redraws the keyboard, but the hands only move when
+/// the music's hand positions do, so the pictures are rebuilt only when the hands or the keyboard's size change.
+final class HandPictureMemo {
+    private var hands: [HandShape]?
+    private var geometry: [Double] = []
+    private var pictures: [HandPicture] = []
+
+    func pictures(for hands: [HandShape], lowestWhite: Double, whiteWidth: Double, keyHeight: Double, rest: Double) -> [HandPicture] {
+        let geometry = [lowestWhite, whiteWidth, keyHeight, rest]
+        if hands == self.hands, geometry == self.geometry { return pictures }
+        self.hands = hands
+        self.geometry = geometry
+        pictures = hands.map {
+            HandPicture(hand: $0.hand, positions: $0.positions, lowestWhite: lowestWhite, whiteWidth: whiteWidth,
+                        keyHeight: keyHeight, rest: rest)
+        }
+        return pictures
     }
 }
