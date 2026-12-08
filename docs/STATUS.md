@@ -1,11 +1,11 @@
 # Status
 
-Replace each section when it changes; keep this file to about 60 lines. Last updated 7 December 2026.
+Replace each section when it changes; keep this file to about 60 lines. Last updated 8 December 2026.
 Older detail is in `git log` and `docs/archive/`.
 
 ## Where the code is
 
-- **Audit leftovers (December 7, branch `claude/audit-leftovers`):** the open items of `docs/archive/UX-AUDIT-2026-12-07.md`.
+- **Audit leftovers and new app icon (December 8, merged, `4a47f8a`, PR #10):** the open items of `docs/archive/UX-AUDIT-2026-12-07.md`, plus a flat original app icon (`tools/icon/draw_icon.py`).
   - B11: after a Wait for me run, each wrong key is a red × on the note that was due (`SlipMarks` in PracticeEngine, read from the report; grading unchanged), and the result names the first: "You played F where E was due, bar 1".
   - C8: in the last bar of a line the page turns early when the next line fits on screen with it; never when only one line fits (short sideways screens).
   - C6: the step strip shows the current phrase's steps and folds every other phrase into one chip ("Phrase 2 · 3 of 6 done"; a tap opens its first unfinished step). `StepGroup` in StepStrip.swift.
@@ -13,7 +13,7 @@ Older detail is in `git log` and `docs/archive/`.
   - C9: scrolling to the first line keeps the tempo mark above it in view when it fits.
   - C12: "Step 4 of 29 · Phrase 1, hands together"; "Melody first (easier versions)"; "Easier version: Melody only"; "Reviews on a later day: 3 of 4 held up"; skills "still being learned".
   - Not done: C14 (keyboard redraw work; speed is within budget), the next enhancements below.
-  - Checked on Linux: 395 core tests, the Python checks, the notation browser test (also checks reading ahead in an upright 13-inch window). Cloud build: see the pull request.
+  - Checked: 395 core tests (Linux and cloud Mac), the Python checks, the notation browser test (also reading ahead in an upright 13-inch window), iPad simulator build and scripted runs; screenshots `14` (× on the due note) and `36` (folded phrase chip, tempo mark in view). Speed: The Entertainer 42 ms key to screen, Clair de Lune 38 ms.
 - **UX audit fixes (December 7, merged, `8947372`):** whole line of music fits sideways on 11-inch and mini (drawn smaller, never below zoom 0.9; notation test at zoom 1.5 in those sizes; screenshots `47`–`49`); hint strip agrees with the move cue, respects Hand guide Off, real bar numbers, one line sideways; Connect piano instead of Start without a piano; Hands button; larger finger numbers; score spelling for note names; chord description fixes; Try again starts at once. Speed: The Entertainer 67 ms key to screen, Clair de Lune 77 ms (budget 85/78 +20%).
 - **Fingering (December 6):** Parncutt-based generator (`tools/draft_fingerings.py`, `docs/FINGERING.md`), chord fingers from the same span table, hard-rule and lock tests, lessons p2.5 and P4.5, arpeggio fingerings in P3.4, Hand size setting. All automated and teacher-unchecked.
 - **Earlier (on `main`):** UX plan phases 0–2 and 3.1/3.3/3.4 (speed check, Today card, Progress, practice screen layout, result under the music); Easier versions on five songs; 42 songs (public domain or original; editions in `docs/SONGS.md`); drawn hands and hint strip; Continue practice.
@@ -48,5 +48,5 @@ Older detail is in `git log` and `docs/archive/`.
 
 ## Who owns what
 
-- Branch `claude/audit-leftovers`: notation page, practice screen, step strip, `HarmonyHints`, `SlipMarks`, notation test, and the new app icon (flat white keys and two notes on the app blue, an original drawing; `tools/icon/draw_icon.py` redraws it). Merged to `main` once its cloud build passes.
+- No branch in progress. Next: enhancement 1 ("Practise bar N") on its own branch. `claude/audit-leftovers` is merged and can be deleted.
 - The owner deletes merged branches on GitHub's Branches page (agents get HTTP 403). Keep `main` and `ci-screenshots`.
