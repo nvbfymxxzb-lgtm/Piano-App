@@ -58,12 +58,14 @@ public struct ContentPack: Sendable {
                 let file = try decoder.decode(SongFile.self, from: Data(contentsOf: url))
                 let score: Score
                 var drawnFromFile: String?
+                var noteElements: [String: Int] = [:]
                 if let name = file.scoreFile {
                     // A converted published score: read through the same importer as a learner's own files.
                     let data = try Data(contentsOf: root.appendingPathComponent("scores").appendingPathComponent(name))
                     let imported = try ScoreImporter.importXML(data, fallbackTitle: file.id)
                     score = imported.score
                     drawnFromFile = imported.displayXML
+                    noteElements = imported.noteElementIndex
                 } else if let source = file.source {
                     score = try TinyNotation.parse(source)
                 } else {
@@ -91,7 +93,7 @@ public struct ContentPack: Sendable {
                 pack.songs.append(SongEntry(id: file.id, origin: .bundled, level: file.level, about: file.about, skillIds: file.skillIds,
                                             reviewState: file.reviewState, score: score, displayXML: drawnFromFile, phrases: phrases, chordChanges: changes,
                                             pedalTasks: tasks, intent: file.intent ?? .unknown,
-                                            provenance: file.provenance, rights: file.rights))
+                                            provenance: file.provenance, rights: file.rights, noteElementIndex: noteElements))
             } catch { pack.problems.append(ContentProblem(file: url.lastPathComponent, message: "\(error)")) }
         }
         pack.songs = ContentPack.ranked(pack.songs)

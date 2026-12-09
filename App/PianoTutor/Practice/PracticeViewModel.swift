@@ -214,8 +214,7 @@ final class PracticeViewModel: ObservableObject {
 
     func appear() {
         reloadNotation()
-        app.practiceHandler = { [weak self] message, timeUs in self?.handle(message, timeUs: timeUs) }
-        app.practiceConnectionHandler = { [weak self] connected in self?.connectionChanged(connected) }
+        attachInput()
         feedback = openingHint
         refreshDoneSteps()
         refreshHandPosition(atUs: nil)
@@ -254,6 +253,7 @@ final class PracticeViewModel: ObservableObject {
         handGuideCache = nil
         refreshHandPosition(atUs: nil)
         refreshHint()
+        reloadNotation()   // the chord finger numbers on the music follow the hand size too
     }
 
     /// Shows the current measure's hint again, after something it depends on changed.
@@ -383,17 +383,14 @@ final class PracticeViewModel: ObservableObject {
         }
     }
 
-    /// The notation to draw. With the hand guide off, the app's own suggested fingering is left out of bundled songs.
-    /// Imported files keep the fingering they came with.
+    /// The notation to draw. Bundled songs show their draft finger numbers, with the hand guide's suggested fingers on
+    /// chords (at the chosen hand size); with the hand guide off, the app's own fingering is left out. Imported files
+    /// keep the fingering they came with.
     private var notationXML: String {
         let names = app.progress.settings.showChordNames
-        // Bundled songs, including converted scores, carry the app's draft fingering. Off hides it.
-        guard handGuideLevel == .off, hideHandGuide || song.origin == .bundled, song.score.notes.contains(where: { $0.finger != nil }) else {
-            return names ? song.displayXMLWithChords : song.displayXML
-        }
-        let harmonies: [ScorePosition: HarmonyLabel] = names
-            ? Dictionary(uniqueKeysWithValues: song.chordNames.map { ($0.position, $0.chord.harmonyLabel) }) : [:]
-        return MusicXMLWriter.write(song.score, showFingering: false, harmonies: harmonies)
+        let hideFingers = handGuideLevel == .off
+            && (song.origin == .bundled || (hideHandGuide && song.score.notes.contains(where: { $0.finger != nil })))
+        return song.notation(chordNames: names, fingering: !hideFingers, handSize: app.progress.settings.handSize)
     }
 
     /// The app went to the background (home screen, another app). iOS pauses it, so an in-time run or Listen cannot
@@ -404,6 +401,12 @@ final class PracticeViewModel: ObservableObject {
         guard inTime || phase == .demo else { return }
         stop()
         feedback = inTime ? "Stopped when you left the app. Nothing was saved. Press Start to play again." : "Listening stopped when you left the app."
+    }
+
+    /// Piano keys and the connection come to this screen.
+    private func attachInput() {
+        app.practiceHandler = { [weak self] message, timeUs in self?.handle(message, timeUs: timeUs) }
+        app.practiceConnectionHandler = { [weak self] connected in self?.connectionChanged(connected) }
     }
 
     func disappear() {
@@ -1204,7 +1207,7 @@ final class PracticeViewModel: ObservableObject {
     /// "Practise bar N" in the result: the bar the result names to work on, offered while the result shows. Not when the
     /// main button already loops that bar in Wait for me, or after a Listen step.
     var practiseBarMeasure: Int? {
-        guard showSummary, let report, step?.kind != .listen, canStart else { return nil }
+        guard showSummary, let report, step?.kind != .listen, canStart, suggestion?.tapFirstMeasure == nil else { return nil }
         guard let bar = PractiseBar.target(report, loop: min(firstMeasure, lastMeasure)...max(firstMeasure, lastMeasure)) else { return nil }
         if mode == .wait, suggestion?.action == .shortenLoop, suggestion?.firstMeasure == bar, suggestion?.lastMeasure == bar { return nil }
         return bar
@@ -1220,6 +1223,23 @@ final class PracticeViewModel: ObservableObject {
         passageChanged()
         start()
     }
+
+    /// Measures to tap the rhythm of, after a run whose trouble was timing.
+    struct TapRhythm: Identifiable, Hashable { let first: Int; let last: Int; var id: String { "\(first)-\(last)" } }
+    @Published var tapRhythm: TapRhythm?
+
+    /// "Tap the rhythm of measure N" in the result, when the advice is about timing.
+    var tapRhythmOffer: TapRhythm? {
+        guard showSummary, let s = suggestion, let a = s.tapFirstMeasure, let b = s.tapLastMeasure, canStart else { return nil }
+        return TapRhythm(first: min(a, b), last: max(a, b))
+    }
+
+    /// Opens rhythm-only tapping for those measures, at this speed, for this hand. Free practice: it saves no run.
+    func openTapRhythm() { tapRhythm = tapRhythmOffer }
+
+    /// The tapping sheet took the piano's keys; give them back to this screen. On the next turn of the main loop: the
+    /// sheet's own disappear step lets go of the keys, and it can run after this.
+    func tapRhythmClosed() { DispatchQueue.main.async { [weak self] in self?.attachInput() } }
 
     /// The result panel's plain "Try again": the same passage once more, starting at once.
     func tryAgain() {

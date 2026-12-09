@@ -61,6 +61,19 @@ public enum MusicXMLWriter {
     }
 
     /// `clef` ("treble" or "bass") fixes the clef of a single staff; otherwise it follows the lowest note.
+    /// One chord name, printed above the upper staff at the current position.
+    public static func harmonyElement(_ h: HarmonyLabel) -> String {
+        var x = "<harmony placement=\"above\"><root><root-step>\(h.rootStep.letter)</root-step>"
+        if h.rootAlter != 0 { x += "<root-alter>\(h.rootAlter)</root-alter>" }
+        x += "</root><kind text=\"\(escape(h.text))\">\(h.kind)</kind>"
+        if let b = h.bassStep {
+            x += "<bass><bass-step>\(b.letter)</bass-step>"
+            if h.bassAlter != 0 { x += "<bass-alter>\(h.bassAlter)</bass-alter>" }
+            x += "</bass>"
+        }
+        return x + "<staff>1</staff></harmony>"
+    }
+
     public static func write(_ score: Score, showFingering: Bool = true, singleStaff: Bool = false, showTempo: Bool = true,
                              harmonies: [ScorePosition: HarmonyLabel] = [:], clef: String? = nil) -> String {
         var x = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<score-partwise version=\"4.0\">\n"
@@ -158,15 +171,7 @@ public enum MusicXMLWriter {
                 var cursor = Rational.zero
                 for (pos, h) in labels where pos.onset < m.length {
                     if pos.onset > cursor { x += "<forward><duration>\(units(pos.onset - cursor))</duration></forward>\n"; cursor = pos.onset }
-                    x += "<harmony placement=\"above\"><root><root-step>\(h.rootStep.letter)</root-step>"
-                    if h.rootAlter != 0 { x += "<root-alter>\(h.rootAlter)</root-alter>" }
-                    x += "</root><kind text=\"\(escape(h.text))\">\(h.kind)</kind>"
-                    if let b = h.bassStep {
-                        x += "<bass><bass-step>\(b.letter)</bass-step>"
-                        if h.bassAlter != 0 { x += "<bass-alter>\(h.bassAlter)</bass-alter>" }
-                        x += "</bass>"
-                    }
-                    x += "<staff>1</staff></harmony>\n"
+                    x += harmonyElement(h) + "\n"
                 }
                 if cursor < m.length { x += "<forward><duration>\(units(m.length - cursor))</duration></forward>\n" }
             }

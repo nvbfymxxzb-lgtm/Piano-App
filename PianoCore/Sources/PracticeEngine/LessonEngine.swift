@@ -114,10 +114,15 @@ public struct Suggestion: Codable, Hashable, Sendable {
     public var firstMeasure: Int?
     public var lastMeasure: Int?
     public var hand: HandSelection?
+    /// Measures to tap the rhythm of, offered beside the main button when the trouble was timing.
+    public var tapFirstMeasure: Int?
+    public var tapLastMeasure: Int?
 
-    public init(action: Action, message: String, tempoPercent: Int? = nil, firstMeasure: Int? = nil, lastMeasure: Int? = nil, hand: HandSelection? = nil) {
+    public init(action: Action, message: String, tempoPercent: Int? = nil, firstMeasure: Int? = nil, lastMeasure: Int? = nil, hand: HandSelection? = nil,
+                tapFirstMeasure: Int? = nil, tapLastMeasure: Int? = nil) {
         self.action = action; self.message = message; self.tempoPercent = tempoPercent
         self.firstMeasure = firstMeasure; self.lastMeasure = lastMeasure; self.hand = hand
+        self.tapFirstMeasure = tapFirstMeasure; self.tapLastMeasure = tapLastMeasure
     }
 }
 
@@ -186,10 +191,14 @@ public struct Coach: Codable, Hashable, Sendable {
                         : "In measure \(name(worst)) the \(MIDINote.name(midi)) was missed."
                     return Suggestion(action: .repeatSame, message: text + " Try again.")
                 }
-                let timing = report.evaluations.filter { $0.measureIndex == worst && ($0.classification == .late || $0.classification == .early) }
-                if !timing.isEmpty {
-                    let late = timing.filter { $0.classification == .late }.count * 2 >= timing.count
-                    return Suggestion(action: .repeatSame, message: "The notes were right but \(late ? "late" : "early") in measure \(name(worst)). Listen to the beat and try again.")
+                if let advice = TimingAdvice.advise(report: report, firstMeasure: firstMeasure, lastMeasure: lastMeasure,
+                                                    tempoPercent: tempoPercent, measure: worst) {
+                    let text = TimingAdvice.message(advice, name: name)
+                    if let slower = advice.slowerPercent {
+                        return Suggestion(action: .slowDown, message: text, tempoPercent: slower,
+                                          tapFirstMeasure: advice.tapFirst, tapLastMeasure: advice.tapLast)
+                    }
+                    return Suggestion(action: .repeatSame, message: text, tapFirstMeasure: advice.tapFirst, tapLastMeasure: advice.tapLast)
                 }
                 if report.extraCount > 0 {
                     return Suggestion(action: .repeatSame, message: "There were \(report.extraCount) extra notes, most around measure \(name(worst)). Try again and play only what is written.")
