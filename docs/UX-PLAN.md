@@ -155,12 +155,16 @@ What is fast today, and must stay fast:
 - **No animation runs during a run**, apart from the existing scroll. Celebrations and transitions happen after Stop or after the result.
 - **No material or blur over the music** during a run. They are costly to draw and lower contrast at bench distance.
 
-**Budgets** (baseline in `tools/perf/baseline.json`, replaced 7 December 2026: for each measure, the slowest of three cloud builds of the same practice-screen code, `a695157`, `bea545c` on the task branch and `bea545c` on `main`, and never looser than the 2 December baseline; each build takes the median of up to five runs per song and needs at least three usable). The slowest, not the median, because cloud machines differ: The Entertainer's key-to-screen time read 60.7, 71.1 and 85.2 ms in those three builds, and 41.0 ms in a build of nearly the same code. The 2 December baseline was 242 ms (The Entertainer) and 130 ms (Clair de Lune), from before the practice screen got faster.
+**Budgets, compared with main on the same machine** (since 9 December 2026). The cloud build also builds `main` (a pull request's base; for a push to `main`, `main` before the push) as a second app and runs both, four times per song each, taking turns. Each change is judged against `main`'s medians from that same job, so a slow cloud machine no longer fails a change: the same code had read 52 ms on one machine and 74 to 109 ms on others. When `main`'s app cannot be built or measured, the check uses the fixed baseline below instead and says so; otherwise the fixed baseline is printed for information only.
+
+**Fixed baseline** (the fallback, in `tools/perf/baseline.json`, replaced 7 December 2026: for each measure, the slowest of three cloud builds of the same practice-screen code, `a695157`, `bea545c` on the task branch and `bea545c` on `main`, and never looser than the 2 December baseline; each build takes the median of up to five runs per song and needs at least three usable). The slowest, not the median, because cloud machines differ: The Entertainer's key-to-screen time read 60.7, 71.1 and 85.2 ms in those three builds, and 41.0 ms in a build of nearly the same code. The 2 December baseline was 242 ms (The Entertainer) and 130 ms (Clair de Lune), from before the practice screen got faster.
 
 | Song | Score drawn | Key press to score update, 95th percentile | Stutters over 50 ms |
 |---|---|---|---|
 | The Entertainer | 3.37 s | 85 ms | 108 |
 | Clair de Lune | 2.06 s | 78 ms | 22 |
+
+The limits below apply to whichever is used, `main` from the same job or the fixed baseline ("the baseline" below).
 
 1. Key press to the score update (the JavaScript call finishing), 95th percentile: no more than 20% slower than the baseline.
 2. Longest score drawn: no more than 50% slower. On the shared cloud simulator the same code drew Clair de Lune in 1.4, 2.1 and 2.8 seconds, so a tighter limit would fail by chance. Redrawing the score during a run would be far slower than that.

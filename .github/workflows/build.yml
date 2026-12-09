@@ -44,8 +44,9 @@ jobs:
   ipad-app:
     name: iPad app build and screenshots
     runs-on: macos-15
-    # The speed check adds about six minutes (six launches of about a minute each), more if a run hangs.
-    timeout-minutes: 60
+    # The speed check adds about twenty minutes (a second app build, then sixteen launches of about a minute each:
+    # four per song for this change and four for main), more if a run hangs.
+    timeout-minutes: 80
     permissions:
       contents: write
     steps:
@@ -237,36 +238,78 @@ jobs:
           json.dump({s: json.load(open(f"results/{s}.json")) for s in expect}, open("screenshots/results.json", "w"), indent=1, sort_keys=True)
           sys.exit(1 if failures else 0)
           PY
-      - name: Speed check (performance run against tools/perf/baseline.json)
+      - name: Build main's app to compare speed with, on this same machine
+        # Cloud machines differ a lot: the same code measured 52 ms on one build and 74 ms on another. So the speed
+        # check times main's app in this job too, taking turns with this change's runs (tools/perf/check.py).
+        # Installed beside this change's app under its own app ID, so neither run disturbs the other's saved data.
+        # If anything here fails, the speed check falls back to tools/perf/baseline.json and says so.
+        continue-on-error: true
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -o pipefail
+          # The commit to compare with: a pull request's base; for a push to main, main before the push;
+          # for any other branch, main as it is now.
+          if [ "$EVENT" = "pull_request" ]; then REF="$PR_BASE"
+          elif [ "$GITHUB_REF" = "refs/heads/main" ] && [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ]; then REF="$BEFORE"
+          else REF=main; fi
+          git fetch --no-tags --depth=1 origin "$REF"
+          echo "Speed reference: $REF = $(git rev-parse FETCH_HEAD)"
+          git worktree add --detach ../speed-reference FETCH_HEAD
+          cd ../speed-reference
+          xcodegen generate
+          xcodebuild -project PianoTutor.xcodeproj -scheme PianoTutor -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO PRODUCT_BUNDLE_IDENTIFIER=org.example.pianotutor.speedreference build 2>&1 \
+            | tee build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          grep -q "BUILD SUCCEEDED" build.log
+      - name: Speed check (performance run, compared with main on this machine)
         run: |
           # The speed budget in docs/UX-PLAN.md. With -perfRun the app measures itself (App/PianoTutor/Services/PerfProbe.swift):
           # the opening 40 seconds of The Entertainer and Clair de Lune, both hands, In time, full speed, Hand guide Full,
-          # played by the simulated piano through the same path real MIDI uses. Three launches of each, alternating.
+          # played by the simulated piano through the same path real MIDI uses. Four launches of each song for this
+          # change and four for main, taking turns (which goes first alternates), so both meet the same machine.
           # Portrait, so no rotation lands in the middle of a measurement.
           BUNDLE_ID=$(awk '/PRODUCT_BUNDLE_IDENTIFIER:/ {print $2}' project.yml)
+          REF_ID=org.example.pianotutor.speedreference
           # A launch that fails is recorded as a missing run, never an abort, so check.py still runs and labels it.
           DEVICE=$(xcrun simctl list devices booted -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for r in d for x in d[r] if x.get('state') == 'Booted'))") || DEVICE=""
-          mkdir -p results/perf
-          for rep in 1 2 3 4 5; do
+          REF_APP=$(find ../speed-reference/build/Build/Products -name "PianoTutor.app" -maxdepth 3 2>/dev/null | head -1) || REF_APP=""
+          SIDES="change"
+          if [ -n "$REF_APP" ] && [ -n "$DEVICE" ] && xcrun simctl install "$DEVICE" "$REF_APP"; then SIDES="change main"
+          else echo "SPEED CHECK: main's app is not available, so only this change is measured"; fi
+          mkdir -p results/perf results/perf-main
+          perf() {
+            side=$1; song=$2; rep=$3
+            if [ "$side" = "main" ]; then id=$REF_ID; dir=results/perf-main; else id=$BUNDLE_ID; dir=results/perf; fi
+            out="$dir/perf-$song-$rep.json"
+            echo "{\"song\": \"$song\", \"missing\": true}" > "$out"
+            xcrun simctl terminate "$DEVICE" "$BUNDLE_ID" || true
+            xcrun simctl terminate "$DEVICE" "$REF_ID" || true
+            DATA=$(xcrun simctl get_app_container "$DEVICE" "$id" data) || DATA=""
+            if [ -z "$DATA" ]; then echo "SPEED CHECK: no app container for $side $song run $rep"; return; fi
+            rm -f "$DATA/Documents/perf-result.json"
+            if ! xcrun simctl launch "$DEVICE" "$id" -uiScreen "practice:$song" -uiHandGuide full -perfRun; then
+              echo "SPEED CHECK: launch failed for $side $song run $rep"; return
+            fi
+            # The app writes its result when the run ends (about a minute after launch), or with an error once its
+            # 180-second timer runs out. That timer starts only after launch and the first draw, so wait up to 240 s.
+            for i in $(seq 1 240); do [ -f "$DATA/Documents/perf-result.json" ] && break; sleep 1; done
+            cp "$DATA/Documents/perf-result.json" "$out" 2>/dev/null || true
+            python3 -c "import json,sys; d=json.load(open(sys.argv[1])); print(sys.argv[1], {k: d[k] for k in ('drawMs','keyToScreenP95Ms','keysSent','stutters50','longestFrameGapMs','result','error','missing') if k in d})" "$out" || true
+          }
+          for rep in 1 2 3 4; do
             for song in the-entertainer clair-de-lune; do
-              out="results/perf/perf-$song-$rep.json"
-              echo "{\"song\": \"$song\", \"missing\": true}" > "$out"
-              xcrun simctl terminate "$DEVICE" "$BUNDLE_ID" || true
-              DATA=$(xcrun simctl get_app_container "$DEVICE" "$BUNDLE_ID" data) || DATA=""
-              if [ -z "$DATA" ]; then echo "SPEED CHECK: no app container for $song run $rep"; continue; fi
-              rm -f "$DATA/Documents/perf-result.json"
-              if ! xcrun simctl launch "$DEVICE" "$BUNDLE_ID" -uiScreen "practice:$song" -uiHandGuide full -perfRun; then
-                echo "SPEED CHECK: launch failed for $song run $rep"; continue
-              fi
-              # The app writes its result when the run ends (about a minute after launch), or with an error once its
-              # 180-second timer runs out. That timer starts only after launch and the first draw, so wait up to 240 s.
-              for i in $(seq 1 240); do [ -f "$DATA/Documents/perf-result.json" ] && break; sleep 1; done
-              cp "$DATA/Documents/perf-result.json" "$out" 2>/dev/null || true
-              python3 -c "import json,sys; d=json.load(open(sys.argv[1])); print(sys.argv[1], {k: d[k] for k in ('drawMs','keyToScreenP95Ms','keysSent','stutters50','longestFrameGapMs','result','error','missing') if k in d})" "$out" || true
+              if [ $((rep % 2)) -eq 1 ]; then order="$SIDES"; else order=$(echo $SIDES | awk '{for (i = NF; i > 0; i--) printf "%s ", $i}'); fi
+              for side in $order; do perf "$side" "$song" "$rep"; done
             done
           done
           xcrun simctl terminate "$DEVICE" "$BUNDLE_ID" || true
-          python3 -B tools/perf/check.py results/perf --baseline tools/perf/baseline.json --merge-into screenshots/results.json
+          xcrun simctl terminate "$DEVICE" "$REF_ID" || true
+          python3 -B tools/perf/check.py results/perf --reference results/perf-main --baseline tools/perf/baseline.json \
+            --merge-into screenshots/results.json
       - name: Upload screenshots
         if: always()
         uses: actions/upload-artifact@v4
