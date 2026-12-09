@@ -1,0 +1,51 @@
+{
+  "id": "velvet-hour",
+  "level": 3,
+  "about": "An original slow jazz ballad in C. The left hand holds four-note seventh chords (C major 7, A minor 7, D minor 7, G7 and others) while the right hand sings a long-note tune over them. A good piece for learning how seventh chords sound and feel under the hand: turn on chord names to see each one named. It does not copy an existing song.",
+  "skillIds": [
+    "m.seventhChords",
+    "p.blockChords",
+    "p.legato"
+  ],
+  "reviewState": "draft",
+  "rights": "Original composition written for this app. In the style of a genre only: no existing song, tune or title is copied.",
+  "intent": {
+    "melody": "right",
+    "touch": "legato",
+    "dynamics": "shaped"
+  },
+  "provenance": {
+    "melodySource": "Original composition written for this app, in the style of a jazz ballad. It does not quote or paraphrase any existing song, tune or title.",
+    "referenceEdition": null,
+    "measureMap": null,
+    "arrangementChanges": [
+      "Sixteen bars in C major, in four-four time, slow.",
+      "Every chord is a seventh chord, in close position in the left hand: C major 7, A minor 7, D minor 7, G7, E minor 7, A7 and F major 7, often in the order ii-V-I.",
+      "Right hand plays a tune of chord notes, with the major seventh and ninth for colour.",
+      "Suggested finger numbers are an unchecked draft."
+    ],
+    "checks": {
+      "pitches": "pending",
+      "rhythm": "pending",
+      "bass": "pending",
+      "accidentals": "pending",
+      "repeats": "pending",
+      "ties": "pending",
+      "phrases": "pending",
+      "physicalSpans": "pending"
+    },
+    "signedOffBy": null,
+    "signedOffOn": null
+  },
+  "source": {
+    "title": "Velvet Hour",
+    "composer": "Original",
+    "keyFifths": 0,
+    "minor": false,
+    "time": "4/4",
+    "tempo": 66,
+    "pickup": false,
+    "rh": "E5:q./4 D5:e/3 B4:h/1 | C5:q/2 E5/4 G5/5 E5/4 | F5:q./5 E5:e/4 D5:q/3 C5/2 | B4:h./1 G4:q/1 | G4:q/1 B4/2 C#5/3 E5/4 | F5:q/5 D5/3 F5:q./5 E5:e/4 | E5:w/4 | D5:q/3 F5/5 B4/1 D5/2 | C5:q./1 E5:e/2 A5:h/4 | G5:q/3 E5/1 E5/1 C#5/2 | D5:q./3 F5:e/3 A5:q/5 F5/3 | D5:h./2 B4:q/1 | B4:q/1 E5/4 A4/1 C5/2 | D5:q/3 F5/4 G5/5 F5/4 | E5:h./3 D5:q/2 | C5:w/1",
+    "lh": "[C3 E3 G3 B3]:w | [A2 C3 E3 G3]:w | [D3 F3 A3 C4]:w | [G2 B2 D3 F3]:w | [E3 G3 B3 D4]:h [A2 C#3 E3 G3] | [D3 F3 A3 C4]:h [G2 B2 D3 F3] | [C3 E3 G3 B3]:w | [D3 F3 A3 C4]:h [G2 B2 D3 F3] | [F2 A2 C3 E3]:w | [E3 G3 B3 D4]:h [A2 C#3 E3 G3] | [D3 F3 A3 C4]:w | [G2 B2 D3 F3]:w | [C3 E3 G3 B3]:h [A2 C3 E3 G3] | [D3 F3 A3 C4]:h [G2 B2 D3 F3] | [C3 E3 G3 B3]:w | [C3 E3 G3 B3]:w"
+  }
+}

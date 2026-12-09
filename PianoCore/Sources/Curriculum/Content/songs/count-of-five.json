@@ -1,0 +1,51 @@
+{
+  "id": "count-of-five",
+  "level": 3,
+  "about": "An original cool-jazz piece in D minor with five beats in every bar. Feel them as \"one-two, one-two-three\": the left hand plays the root and a chord, takes a breath, then holds the chord for the last three beats. Odd meters feel strange at first; count out loud until five feels natural. It does not copy an existing song.",
+  "skillIds": [
+    "m.rhythm",
+    "m.seventhChords",
+    "p.handIndependence"
+  ],
+  "reviewState": "draft",
+  "rights": "Original composition written for this app. In the style of a genre only: no existing song, tune or title is copied.",
+  "intent": {
+    "melody": "right",
+    "touch": "mixed",
+    "dynamics": "shaped"
+  },
+  "provenance": {
+    "melodySource": "Original composition written for this app, in the style of cool jazz in five-four. It does not quote or paraphrase any existing song, tune or title.",
+    "referenceEdition": null,
+    "measureMap": null,
+    "arrangementChanges": [
+      "Sixteen bars in D minor, in five-four time, played straight (not swung).",
+      "Chords are D minor 7, G minor 7, A7 and B flat major 7.",
+      "Written in the style of five-four cool jazz. No existing tune, bass pattern or beat grouping is used.",
+      "Suggested finger numbers are an unchecked draft."
+    ],
+    "checks": {
+      "pitches": "pending",
+      "rhythm": "pending",
+      "bass": "pending",
+      "accidentals": "pending",
+      "repeats": "pending",
+      "ties": "pending",
+      "phrases": "pending",
+      "physicalSpans": "pending"
+    },
+    "signedOffBy": null,
+    "signedOffOn": null
+  },
+  "source": {
+    "title": "Count of Five",
+    "composer": "Original",
+    "keyFifths": -1,
+    "minor": true,
+    "time": "5/4",
+    "tempo": 132,
+    "pickup": false,
+    "rh": "A4:q/1 D5/2 F5:h/4 E5:q/3 | D5:h./2 r:h | Bb4:q/2 D5/1 G5:h/4 F5:q/3 | D5:h./1 r:h | F5:q/5 E5/4 D5/3 C5/2 A4/1 | C5:h/2 D5:h./3 | E5:q/5 C#5/4 A4:h/2 G4:q/1 | A4:h./2 r:h | D5:q/2 F5/3 A5:h/5 F5:q/3 | D5:h./1 r:h | G5:q/5 F5/4 D5/3 Bb4/2 G4/1 | A4:h/2 Bb4:h./3 | A4:q/1 D5/2 F5:h/4 E5:q/3 | E5:q/3 G5/5 E5:h/3 C#5:q/2 | F5:q/5 E5/4 D5:h/3 C#5:q/2 | D5:w/3 r:q",
+    "lh": "D3:q/5 [F3 A3 C4]:q r:q [F3 A3 C4]:h | D3:q/5 [F3 A3 C4]:q r:q [F3 A3 C4]:h | G2:q/5 [Bb2 D3 F3]:q r:q [Bb2 D3 F3]:h | G2:q/5 [Bb2 D3 F3]:q r:q [Bb2 D3 F3]:h | D3:q/5 [F3 A3 C4]:q r:q [F3 A3 C4]:h | D3:q/5 [F3 A3 C4]:q r:q [F3 A3 C4]:h | A2:q/5 [C#3 E3 G3]:q r:q [C#3 E3 G3]:h | A2:q/5 [C#3 E3 G3]:q r:q [C#3 E3 G3]:h | Bb2:q/4 [D3 F3 A3]:q r:q [D3 F3 A3]:h | Bb2:q/4 [D3 F3 A3]:q r:q [D3 F3 A3]:h | G2:q/5 [Bb2 D3 F3]:q r:q [Bb2 D3 F3]:h | G2:q/5 [Bb2 D3 F3]:q r:q [Bb2 D3 F3]:h | D3:q/5 [F3 A3 C4]:q r:q [F3 A3 C4]:h | A2:q/5 [C#3 E3 G3]:q r:q [C#3 E3 G3]:h | D3:q/5 [F3 A3 C4]:q r:q [F3 A3 C4]:h | D3:q/5 [F3 A3 C4]:w"
+  }
+}

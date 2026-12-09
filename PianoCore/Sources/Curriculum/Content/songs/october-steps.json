@@ -1,0 +1,51 @@
+{
+  "id": "october-steps",
+  "level": 3,
+  "about": "An original jazz ballad in E minor. The chords step round the circle of fifths, each one a fifth below the last: A minor 7, D7, G major 7, C major 7, F sharp half-diminished, B7, E minor 7. Many jazz standards use this sequence; learn it here and you will hear it everywhere. Turn on chord names to follow it. The tune is new: it does not copy an existing song.",
+  "skillIds": [
+    "m.seventhChords",
+    "p.blockChords",
+    "m.minorKeys"
+  ],
+  "reviewState": "draft",
+  "rights": "Original composition written for this app. In the style of a genre only: no existing song, tune or title is copied.",
+  "intent": {
+    "melody": "right",
+    "touch": "legato",
+    "dynamics": "shaped"
+  },
+  "provenance": {
+    "melodySource": "Original composition written for this app, in the style of a minor-key jazz ballad. It does not quote or paraphrase any existing song, tune or title.",
+    "referenceEdition": null,
+    "measureMap": null,
+    "arrangementChanges": [
+      "Sixteen bars in E minor, in four-four time, slow: the same eight-bar chord round played twice.",
+      "The chord sequence (two-five-one in G major, then two-five-one in E minor) is common stock shared by many jazz standards. The melody is original.",
+      "Left hand plays each four-note seventh chord twice, in half notes.",
+      "Suggested finger numbers are an unchecked draft."
+    ],
+    "checks": {
+      "pitches": "pending",
+      "rhythm": "pending",
+      "bass": "pending",
+      "accidentals": "pending",
+      "repeats": "pending",
+      "ties": "pending",
+      "phrases": "pending",
+      "physicalSpans": "pending"
+    },
+    "signedOffBy": null,
+    "signedOffOn": null
+  },
+  "source": {
+    "title": "October Steps",
+    "composer": "Original",
+    "keyFifths": 1,
+    "minor": true,
+    "time": "4/4",
+    "tempo": 72,
+    "pickup": false,
+    "rh": "r:q E5/5 C5/3 A4/1 | F#4:h/2 A4:q/1 C5/3 | B4:h./2 D5:q/4 | E5:q/5 D5/4 B4:h/2 | r:q A4/1 C5/3 E5/5 | D#5:h/4 B4/2 | G4:h./1 B4:q/2 | E4:w/1 | r:q G5/5 E5/4 C5/2 | D5:q/3 C5/2 A4/1 F#4/2 | G4:q/1 B4/2 D5/3 F#5/5 | E5:h./4 r:q | A4:q/1 C5/2 E5:h/4 | D#5:q/3 C5/1 B4/3 A4/2 | G4:q/1 B4/3 E5:h/5 | E5:w/5",
+    "lh": "[A2 C3 E3 G3]:h [A2 C3 E3 G3] | [D3 F#3 A3 C4]:h [D3 F#3 A3 C4] | [G2 B2 D3 F#3]:h [G2 B2 D3 F#3] | [C3 E3 G3 B3]:h [C3 E3 G3 B3] | [F#2 A2 C3 E3]:h [F#2 A2 C3 E3] | [B2 D#3 F#3 A3]:h [B2 D#3 F#3 A3] | [E3 G3 B3 D4]:h [E3 G3 B3 D4] | [E3 G3 B3 D4]:h [E3 G3 B3 D4] | [A2 C3 E3 G3]:h [A2 C3 E3 G3] | [D3 F#3 A3 C4]:h [D3 F#3 A3 C4] | [G2 B2 D3 F#3]:h [G2 B2 D3 F#3] | [C3 E3 G3 B3]:h [C3 E3 G3 B3] | [F#2 A2 C3 E3]:h [F#2 A2 C3 E3] | [B2 D#3 F#3 A3]:h [B2 D#3 F#3 A3] | [E3 G3 B3 D4]:h [E3 G3 B3 D4] | [E3 G3 B3 D4]:w"
+  }
+}

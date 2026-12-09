@@ -57,13 +57,14 @@ final class HandSizeTests: XCTestCase {
     func testEverySongWorksWithTheSmallerHand() {
         // In the songs, only wide two-note chords change: a tritone with 2 and 5 becomes 1 and 3 (2 to 5 is relaxed
         // up to 6 semitones for an average hand, 5 for a smaller one). Every chord still gets fingers.
-        var changed = 0
+        var changed = 0, chords = 0
         for song in pack.songs {
             let attacks = song.score.timeline(passage: song.score.wholePassage).attacks
             for (_, group) in Dictionary(grouping: attacks, by: { "\($0.timeUs) \($0.hand)" })
             where group.count >= 2 && group.allSatisfy({ $0.finger == nil }) {
                 let midis = Array(Set(group.map(\.midi))).sorted()
                 guard midis.count >= 2, midis.count <= 5 else { continue }
+                chords += 1
                 let average = HandShape.suggestedChordFingers(midis, hand: group[0].hand)
                 let smaller = HandShape.suggestedChordFingers(midis, hand: group[0].hand, size: .smaller)
                 XCTAssertNotNil(smaller, "\(song.id) \(midis)")
@@ -74,6 +75,7 @@ final class HandSizeTests: XCTestCase {
             _ = HandGuide.Prepared(attacks: attacks, handSize: .smaller).shapes(atUs: 0)
         }
         XCTAssertGreaterThan(changed, 0)
-        XCTAssertLessThan(changed, 60)
+        // Only wide chords change (the ragtime left hand's tenths, mostly): a small share of all chords.
+        XCTAssertLessThan(changed * 10, chords, "\(changed) of \(chords) chords")
     }
 }

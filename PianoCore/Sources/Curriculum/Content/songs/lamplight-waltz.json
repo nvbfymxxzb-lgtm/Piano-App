@@ -1,0 +1,51 @@
+{
+  "id": "lamplight-waltz",
+  "level": 3,
+  "about": "An original jazz waltz in F: three beats in a bar, and seventh chords instead of plain ones. The left hand plays the root on beat one, then holds the rest of the chord: its third, fifth and seventh. The tune walks through G minor 7 to C7 to F, the move jazz musicians call \"two-five-one\". It does not copy an existing song.",
+  "skillIds": [
+    "m.seventhChords",
+    "p.handIndependence",
+    "m.rhythm"
+  ],
+  "reviewState": "draft",
+  "rights": "Original composition written for this app. In the style of a genre only: no existing song, tune or title is copied.",
+  "intent": {
+    "melody": "right",
+    "touch": "legato",
+    "dynamics": "shaped"
+  },
+  "provenance": {
+    "melodySource": "Original composition written for this app, in the style of a jazz waltz. It does not quote or paraphrase any existing song, tune or title.",
+    "referenceEdition": null,
+    "measureMap": null,
+    "arrangementChanges": [
+      "Sixteen bars in F major, in three-four time.",
+      "Chords are F major 7, D minor 7, G minor 7, C7, D7, A minor 7 and B flat major 7.",
+      "Left hand: the root on beat one, then the third, fifth and seventh held together on beats two and three.",
+      "Suggested finger numbers are an unchecked draft."
+    ],
+    "checks": {
+      "pitches": "pending",
+      "rhythm": "pending",
+      "bass": "pending",
+      "accidentals": "pending",
+      "repeats": "pending",
+      "ties": "pending",
+      "phrases": "pending",
+      "physicalSpans": "pending"
+    },
+    "signedOffBy": null,
+    "signedOffOn": null
+  },
+  "source": {
+    "title": "Lamplight Waltz",
+    "composer": "Original",
+    "keyFifths": -1,
+    "minor": false,
+    "time": "3/4",
+    "tempo": 120,
+    "pickup": false,
+    "rh": "A4:q/1 C5/3 E5/5 | D5:h/4 C5:q/3 | Bb4:q/2 D5/4 F5/5 | E5:h./4 | F5:q/5 E5/4 C5/2 | A4:h/1 F#4:q/2 | G4:q/1 Bb4/3 D5/5 | C5:h./1 | C5:q/1 E5/2 G5/4 | F#5:h/3 D5:q/1 | F5:q/5 D5/4 Bb4/2 | G4:h/1 Bb4:q/2 | A4:q/1 D5/3 F5/5 | E5:q/4 D5/3 Bb4/2 | A4:h./1 | F4:h./1",
+    "lh": "F2:q/5 [A2 C3 E3]:h | D3:q/5 [F3 A3 C4]:h | G2:q/5 [Bb2 D3 F3]:h | C3:q/5 [E3 G3 Bb3]:h | F2:q/5 [A2 C3 E3]:h | D3:q/5 [F#3 A3 C4]:h | G2:q/5 [Bb2 D3 F3]:h | C3:q/5 [E3 G3 Bb3]:h | A2:q/5 [C3 E3 G3]:h | D3:q/5 [F#3 A3 C4]:h | G2:q/5 [Bb2 D3 F3]:h | C3:q/5 [E3 G3 Bb3]:h | Bb2:q/4 [D3 F3 A3]:h | C3:q/5 [E3 G3 Bb3]:h | F2:q/5 [A2 C3 E3]:h | [F2 A2 E3]:h."
+  }
+}

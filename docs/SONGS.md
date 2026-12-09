@@ -1,8 +1,8 @@
 # Songs
 
-42 songs, levels 1–6. Levels follow the app's difficulty score and are kept within one step of it. The arrangements, fingerings and levels are teacher-unchecked drafts.
+52 songs, levels 1–6. Levels follow the app's difficulty score and are kept within one step of it. The arrangements, fingerings and levels are teacher-unchecked drafts.
 
-Where they are made: starter arrangements in `tools/build_songs.py`, beginner classics in `tools/beginner_classics.py`, originals in `tools/original_rock.py`, converted pieces by `tools/midi_to_musicxml.py` from the files in `tools/sources/mutopia/` (sources in its `SOURCES.md`). Each song's JSON carries its full provenance and rights note.
+Where they are made: starter arrangements in `tools/build_songs.py`, beginner classics in `tools/beginner_classics.py`, originals in `tools/original_rock.py` and `tools/original_jazz.py`, converted pieces by `tools/midi_to_musicxml.py` from the files in `tools/sources/mutopia/` (sources in its `SOURCES.md`). Each song's JSON carries its full provenance and rights note.
 
 | Level | Song | Composer or source | Kind |
 |---|---|---|---|
@@ -16,26 +16,33 @@ Where they are made: starter arrangements in `tools/build_songs.py`, beginner cl
 | 2 | Gravel Road | Original (driving rock) | Original |
 | 2 | Night Drive | Original (driving rock) | Original |
 | 2 | Of Foreign Lands and Peoples (theme) | Schumann | Beginner classic |
+| 2 | Penny Rag | Original (easy ragtime, 2/4) | Original |
 | 2 | Piston Row | Original (palm-muted rock) | Original |
 | 2 | Tidewater Lantern | Original (power-chord ballad) | Original |
 | 3 | Cold Iron Signal | Original (metal) | Original |
+| 3 | Count of Five | Original (cool jazz, 5/4) | Original |
 | 3 | Cypress Porch Shuffle | Original (Southern rock shuffle, 12/8) | Original |
 | 3 | Foundation Fire | Original (heavy rock) | Original |
 | 3 | Greensleeves | Traditional | Starter arrangement |
 | 3 | In the Hall of the Mountain King (theme) | Grieg | Beginner classic |
+| 3 | Lamplight Waltz | Original (jazz waltz) | Original |
+| 3 | Late Bus Swing | Original (swing blues, 12/8) | Original |
 | 3 | Lullaby (Wiegenlied) | Brahms | Starter arrangement |
 | 3 | Mars, the Bringer of War (opening) | Holst | Beginner classic |
 | 3 | Minuet in G (first half) | Petzold | Starter arrangement |
 | 3 | Morning Prayer | Tchaikovsky | Converted |
 | 3 | Neon Pinwheel Boogie | Original (rock-and-roll boogie, 12-bar blues) | Original |
+| 3 | October Steps | Original (minor-key jazz ballad) | Original |
 | 3 | Prelude in E minor (opening) | Chopin | Beginner classic |
 | 3 | Rusted Weathervane Blues | Original (slow minor blues) | Original |
+| 3 | Velvet Hour | Original (jazz ballad, seventh chords) | Original |
 | 4 | Dust and Diesel | Original (blues-rock, 12/8) | Original |
 | 4 | Gymnopédie No. 1 (opening) | Satie | Starter arrangement |
 | 4 | March of the Wooden Soldiers | Tchaikovsky | Converted |
 | 4 | Minuet in G (complete) | Petzold (BWV Anh. 114) | Converted |
 | 4 | Old French Song | Tchaikovsky | Converted |
 | 4 | Prelude in C (opening) | Bach | Starter arrangement |
+| 4 | Rooftop Strut | Original (funk) | Original |
 | 4 | Steel Horizon | Original (hard rock) | Original |
 | 5 | Arabesque | Burgmüller | Converted |
 | 5 | Für Elise (complete) | Beethoven | Converted |
@@ -45,7 +52,10 @@ Where they are made: starter arrangements in `tools/build_songs.py`, beginner cl
 | 5 | Träumerei | Schumann | Converted |
 | 6 | Clair de Lune | Debussy | Converted |
 | 6 | Glückes genug | Schumann | Converted |
+| 6 | Maple Leaf Rag | Joplin | Converted |
 | 6 | Rondo alla Turca (Turkish March) | Mozart | Converted |
+| 6 | Solace | Joplin | Converted |
+| 6 | The Easy Winners | Joplin | Converted |
 | 6 | The Entertainer | Joplin | Converted |
 | 6 | Uneven Ground | Original (progressive rock, 7/8) | Original |
 
@@ -61,6 +71,11 @@ Added from the owner's verified list (December 2026), each from its Mutopia edit
 
 Added 6 December 2026, after the owner checked the piece page:
 - **Für Elise (complete)**, Beethoven, WoO 59: Mutopia id 931 (Stelios Samelis, from Breitkopf & Härtel, 1888). Each section is played once, through its second ending; the three grace notes are left out. The short *Für Elise (theme)* stays in the library.
+
+Added 9 December 2026 (owner: "more ragtime"), each Mutopia piece page and LilyPond header saying Public Domain:
+- **Maple Leaf Rag**, Joplin (1899): Mutopia id 23 (Chris Sawer, from the original edition). Repeats written out: 144 measures.
+- **The Easy Winners**, Joplin (1901): Mutopia id 352 (Tom Harke, from the original edition). Repeats written out: 152 measures.
+- **Solace** ("A Mexican Serenade"), Joplin (1909): Mutopia id 482 (Magnus Lewis-Smith, from the original manuscript). Repeats written out: 148 measures.
 
 Skipped: Mozart K. 545 (the Mutopia edition is Creative Commons Share-Alike). The full *In the Hall of the Mountain King* score remains unconverted because the Mutopia MIDI changes the written rhythms.
 
@@ -78,3 +93,5 @@ The eight Jewish songs (Hineh Ma Tov, Hevenu Shalom Aleichem, Eliyahu HaNavi, Ma
 ## Original pieces
 
 Written for this app in the style of a genre, not of a named band. None quotes an existing song, riff or title.
+
+Ragtime, jazz and funk originals (`tools/original_jazz.py`, December 9, 2026). The owner's favourite jazz (Take Five, Autumn Leaves) and Uptown Funk are still in copyright, so these are new pieces in those styles: *Count of Five* is in five-four time, *October Steps* uses the circle-of-fifths chord sequence many standards share, and *Rooftop Strut* is a funk groove. None uses those songs' tunes, riffs, bass lines or titles. Swing is written out in twelve-eight so the grader expects what a swing player plays. All of them show chord names.
