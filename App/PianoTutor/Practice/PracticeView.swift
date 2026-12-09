@@ -99,32 +99,37 @@ struct PracticeView: View {
                     .frame(height: hintHeight)
             }
             ProgressView(value: model.progressFraction).tint(.blue).accessibilityLabel("Progress through the passage")
-            // The feedback line and keyboard are always in the view tree, at a height that does not change at Start or
-            // during a run, so the web view with the music never resizes. After a run the result panel is laid over
-            // this region (and scrolls inside it if it needs more room), so the music stays fully visible and undimmed.
+            // The feedback line, keyboard and controls are always in the view tree, at a height that does not change at
+            // Start or during a run, so the web view with the music never resizes. After a run the result card is laid
+            // over this whole region (and scrolls inside it if it needs more room), so the music stays fully visible
+            // and undimmed (UX plan 5.1).
             VStack(spacing: 0) {
-                feedbackLine
-                // With drawn hands, a strip below the keys holds the backs of the hands (they fade out toward you).
-                let handRoom: CGFloat = drawsHands ? CGFloat(HandPicture.restHeight(compact: compact)) : 0
-                KeyboardView(lowest: model.keyboardRange.lowerBound, highest: model.keyboardRange.upperBound,
-                             marks: model.keyMarks, labels: model.keyLabels, keyHands: model.keyHands, hands: model.handShapes,
-                             handRoom: handRoom)
-                    .frame(height: (compact ? 112 : 128) + handRoom)
-                    .padding(.horizontal, 6)
-                if drawsHands {
-                    // Kept in place (only hidden) while no hand shows, so the line does not come and go mid-run.
-                    // Short, and allowed two lines, so the honest part is never the part cut off (Split View).
-                    Text("Suggested hand position, from the music. The app can't see your hands.")
-                        .font(.footnote.weight(.medium))
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                        .lineLimit(2).minimumScaleFactor(0.85)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, alignment: .center)
-                        .padding(.bottom, 2)
-                        .opacity(model.handShapes.isEmpty ? 0 : 1)
-                        .accessibilityHidden(model.handShapes.isEmpty)
+                VStack(spacing: 0) {
+                    feedbackLine
+                    // With drawn hands, a strip below the keys holds the backs of the hands (they fade out toward you).
+                    let handRoom: CGFloat = drawsHands ? CGFloat(HandPicture.restHeight(compact: compact)) : 0
+                    KeyboardView(lowest: model.keyboardRange.lowerBound, highest: model.keyboardRange.upperBound,
+                                 marks: model.keyMarks, labels: model.keyLabels, keyHands: model.keyHands, hands: model.handShapes,
+                                 handRoom: handRoom)
+                        .frame(height: (compact ? 112 : 128) + handRoom)
+                        .padding(.horizontal, 6)
+                    if drawsHands {
+                        // Kept in place (only hidden) while no hand shows, so the line does not come and go mid-run.
+                        // Short, and allowed two lines, so the honest part is never the part cut off (Split View).
+                        Text("Suggested hand position, from the music. The app can't see your hands.")
+                            .font(.footnote.weight(.medium))
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                            .lineLimit(2).minimumScaleFactor(0.85)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .center)
+                            .padding(.bottom, 2)
+                            .opacity(model.handShapes.isEmpty ? 0 : 1)
+                            .accessibilityHidden(model.handShapes.isEmpty)
+                    }
                 }
+                ControlsBar(model: model, app: app)
+                    .equatable()
             }
             .accessibilityHidden(model.showSummary)
             .overlay {
@@ -138,8 +143,6 @@ struct PracticeView: View {
             .overlay(alignment: .top) {
                 if let line = model.wellDone { WellDoneFlash(text: line).offset(y: -26) }
             }
-            ControlsBar(model: model, app: app)
-                .equatable()
         }
         .modifier(RememberSize(size: $screenSize, measuring: !model.isRunning))
         .navigationTitle(model.song.title)
@@ -567,16 +570,22 @@ struct GradeFlagButton: View {
     }
 }
 
-/// The result after a run, docked under the music instead of a sheet over it, so the marks on the notes and the
-/// outlined measure stay readable. It exists only after a run has ended (`showSummary`), never while one is going.
-/// The full details (note counts, pedal, how it sounded, the review note) open in a sheet on request.
+/// The result card after a run (docs/UX-PLAN.md 5.1). It covers the keyboard and the controls, never the music, so
+/// the marks on the notes and the outlined measure stay readable. It exists only after a run has ended (`showSummary`),
+/// never while one is going, and it is laid over space that is already there, so the music is never resized.
+/// The headline once, in large type, with one line of advice and the bar to work on; one big button for what to do
+/// next with Try again beside it; Hear my run and the bar to practise as smaller buttons; Details and "This grade
+/// seems wrong" under More; × brings the keyboard and the controls back. The full details open in a sheet.
 struct ResultPanel: View {
+    @EnvironmentObject private var app: AppModel
     @ObservedObject var model: PracticeViewModel
     let report: AttemptReport
     let showsSteps: Bool
     /// Leaves the practice screen (the last step is done, or the screen is a lesson exercise).
     let close: () -> Void
     let showDetails: () -> Void
+    @State private var flagging = false
+    @State private var flagNote = ""
 
     init(model: PracticeViewModel, report: AttemptReport, showsSteps: Bool, close: @escaping () -> Void, showDetails: @escaping () -> Void) {
         self.model = model
@@ -588,11 +597,18 @@ struct ResultPanel: View {
 
     private var headline: String { RunLabel(report).title }
     private var message: String { model.suggestion?.message ?? "" }
+    /// The advice without the headline said again in front of it.
+    private var line: String { ResultCardText.line(headline: headline, message: message) }
+    private var isDisconnect: Bool { model.suggestion?.action == .checkConnection }
+
+    private func measureName(_ index: Int) -> String {
+        model.score.measures.indices.contains(index) ? model.score.measures[index].number : "\(index + 1)"
+    }
 
     /// The measure the result names to work on, and the others after it (at most three, as in the details).
     private var troubleText: String? {
         guard !report.troubleMeasures.isEmpty else { return nil }
-        let numbers = report.troubleMeasures.prefix(3).map { model.score.measures.indices.contains($0) ? model.score.measures[$0].number : "\($0 + 1)" }
+        let numbers = report.troubleMeasures.prefix(3).map(measureName)
         return numbers.count == 1
             ? "Measure to work on: \(numbers[0]), outlined on the music"
             : "Measures to work on: \(numbers.joined(separator: ", ")). The first is outlined on the music"
@@ -606,82 +622,126 @@ struct ResultPanel: View {
         return action != .repeatSame && action != .checkConnection
     }
 
+    /// This run's recording, when the grade can be flagged (a graded run of this song).
+    private var flaggableFile: String? {
+        guard report.result.isGraded, let last = app.lastRecording, last.songId == model.song.id else { return nil }
+        return last.file
+    }
+
     var body: some View {
-        // Laid over the feedback line and keyboard, at their height: it never pushes the music up. When it needs more
-        // room (large text, a narrow window, a long suggestion) it scrolls inside that region.
-        ScrollView {
-            content
+        // Laid over the feedback line, the keyboard and the controls, at their height: it never pushes the music up.
+        // When it needs more room (large text, a narrow window, a long suggestion) it scrolls inside that region.
+        // Centred in that region when it fits, so no empty band is left under it; otherwise it scrolls.
+        ViewThatFits(in: .vertical) {
+            card.padding(.horizontal, 12).padding(.vertical, 10)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            ScrollView {
+                card.padding(.horizontal, 12).padding(.vertical, 10)
+            }
+            .scrollBounceBehavior(.basedOnSize)
         }
-        .scrollBounceBehavior(.basedOnSize)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(.secondarySystemBackground))
+        .alert("What seemed wrong?", isPresented: $flagging) {
+            TextField("Optional, for example: I played the last chord", text: $flagNote)
+            Button("Save with the recording") { app.flagLastGrade(note: flagNote) }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("The recording of this run is kept so the grading can be checked. Nothing is sent anywhere.")
+        }
         .onAppear {
-            // VoiceOver: say the result once the panel is on screen (a sheet used to move the focus to it).
-            var text = message.isEmpty ? "Result: \(headline)." : "Result: \(headline). \(message)"
-            if let line = model.wellDone { text = "\(line). " + text }
+            // VoiceOver: say the result once the card is on screen (a sheet used to move the focus to it).
+            var text = line.isEmpty ? "Result: \(headline)." : "Result: \(headline). \(line)"
+            if let done = model.wellDone { text = "\(done). " + text }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [model] in
-                // Not if the panel was already closed (Start pressed straight away): it would talk over the run.
+                // Not if the card was already closed (Try again pressed straight away): it would talk over the run.
                 guard model.showSummary else { return }
                 UIAccessibility.post(notification: .announcement, argument: text)
             }
         }
     }
 
-    private var summary: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .top, spacing: 12) {
-                Image(systemName: SummaryView.icon(report))
-                    .font(.system(size: 34))
-                    .foregroundStyle(SummaryView.color(report))
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(headline).font(.title2.weight(.bold))
-                        .accessibilityAddTraits(.isHeader)
-                    if !message.isEmpty {
-                        Text(message).font(.body).foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
+    private var card: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            titleRow
+            ViewThatFits(in: .horizontal) {
+                // Wide: what happened on the left, what to do on the right.
+                HStack(alignment: .top, spacing: 20) {
+                    details.frame(minWidth: 300, maxWidth: .infinity, alignment: .leading)
+                    VStack(alignment: .trailing, spacing: 10) {
+                        HStack(spacing: 10) { mainButtons }
+                        HStack(spacing: 8) { smallButtons }
                     }
-                    if let slip = model.slipLine {
-                        Label(slip, systemImage: "xmark.circle")
-                            .font(.subheadline)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    if let troubleText {
-                        Label(troubleText, systemImage: "scope")
-                            .font(.subheadline.weight(.semibold))
-                            .fixedSize(horizontal: false, vertical: true)
+                    .fixedSize()
+                }
+                // Narrower: what happened, then the buttons.
+                VStack(alignment: .leading, spacing: 12) {
+                    details
+                    ViewThatFits(in: .horizontal) {
+                        VStack(alignment: .leading, spacing: 10) {
+                            HStack(spacing: 10) { mainButtons }
+                            HStack(spacing: 8) { smallButtons }
+                        }
+                        VStack(alignment: .leading, spacing: 10) { mainButtons; smallButtons }
                     }
                 }
             }
-            GradeFlagButton(songId: model.song.id, report: report)
+        }
+        .padding(.horizontal, 20).padding(.vertical, 14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        // Plain fill and a hairline, no shadow: it is drawn once, after the run.
+        .background(Color(.systemBackground), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Color.primary.opacity(0.1), lineWidth: 1))
+    }
+
+    private var titleRow: some View {
+        HStack(alignment: .center, spacing: 12) {
+            Image(systemName: SummaryView.icon(report))
+                .font(.system(size: 36))
+                .foregroundStyle(SummaryView.color(report))
+                .accessibilityHidden(true)
+            Text(headline)
+                .font(.title.weight(.bold))
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 8)
+            // After a disconnect "OK" closes the card already; a second way to close it was one too many.
+            if !isDisconnect {
+                Button { model.showSummary = false } label: {
+                    Image(systemName: "xmark")
+                        .font(.title3.weight(.semibold))
+                        .frame(width: 44, height: 44)
+                }
+                .buttonStyle(.bordered)
+                .buttonBorderShape(.circle)
+                .accessibilityLabel("Close the result")
+                .accessibilityHint("Shows the keyboard and the controls again. The marks stay on the music until you start.")
+            }
         }
     }
 
-    private var content: some View {
-        ViewThatFits(in: .horizontal) {
-            // Wide: the result on the left, the buttons in a column on the right, so it fits the keyboard's height.
-            HStack(alignment: .top, spacing: 16) {
-                summary.frame(minWidth: 320, idealWidth: 320, maxWidth: .infinity, alignment: .leading)
-                VStack(alignment: .trailing, spacing: 8) {
-                    mainButtons
-                    HStack(spacing: 8) { smallButtons }
-                }
-                .fixedSize()
+    private var details: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if !line.isEmpty {
+                Text(line).font(.title3).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            // Narrower: the result, then the buttons.
-            VStack(alignment: .leading, spacing: 10) {
-                summary
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 12) { mainButtons; Spacer(minLength: 0); smallButtons }
-                    VStack(alignment: .leading, spacing: 10) {
-                        HStack(spacing: 12) { mainButtons }
-                        HStack(spacing: 12) { smallButtons }
-                    }
-                    VStack(alignment: .leading, spacing: 10) { mainButtons; smallButtons }
-                }
+            if let slip = model.slipLine {
+                Label(slip, systemImage: "xmark.circle")
+                    .font(.body)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if let troubleText {
+                Label(troubleText, systemImage: "scope")
+                    .font(.body.weight(.semibold))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if let file = flaggableFile, app.isFlagged(file) {
+                Label("Grade noted, with this run's recording. It stays on this iPad.", systemImage: "flag.fill")
+                    .font(.footnote).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(.horizontal, 16).padding(.vertical, 10)
     }
 
     @ViewBuilder private var mainButtons: some View {
@@ -690,15 +750,15 @@ struct ResultPanel: View {
             else { model.applySuggestion() }
         } label: {
             Text(model.suggestionButtonTitle)
-                .font(.title3.weight(.bold))
-                .frame(minWidth: 150, minHeight: 50)
+                .font(.title2.weight(.bold))
+                .frame(minWidth: 170, minHeight: 56)
         }
         .buttonStyle(.borderedProminent)
         if offersTryAgain {
             Button { model.tryAgain() } label: {
                 Label("Try again", systemImage: "arrow.counterclockwise")
                     .font(.title3.weight(.semibold))
-                    .frame(minWidth: 130, minHeight: 50)
+                    .frame(minWidth: 140, minHeight: 56)
             }
             .buttonStyle(.bordered)
             .accessibilityHint("Clears the marks and starts the same passage again.")
@@ -714,33 +774,35 @@ struct ResultPanel: View {
             .accessibilityHint("Plays back the keys you just pressed, as you pressed them, with the music following. Press Stop to come back here.")
         }
         if let tap = model.tapRhythmOffer {
-            let name: (Int) -> String = { model.score.measures.indices.contains($0) ? model.score.measures[$0].number : "\($0 + 1)" }
             Button { model.openTapRhythm() } label: {
-                Label(tap.first == tap.last ? "Tap the rhythm of bar \(name(tap.first))" : "Tap the rhythm of bars \(name(tap.first))–\(name(tap.last))",
+                Label(tap.first == tap.last ? "Tap the rhythm of bar \(measureName(tap.first))"
+                                            : "Tap the rhythm of bars \(measureName(tap.first))–\(measureName(tap.last))",
                       systemImage: "metronome").frame(minHeight: 44)
             }
             .buttonStyle(.bordered)
             .accessibilityHint("Tap the timing on any key with the clicks, before playing the notes again. Free practice: nothing is saved.")
         }
         if let bar = model.practiseBarMeasure {
-            let number = model.score.measures.indices.contains(bar) ? model.score.measures[bar].number : "\(bar + 1)"
             Button { model.practiseBar() } label: {
-                Label("Practise bar \(number)", systemImage: "scope").frame(minHeight: 44)
+                Label("Practise bar \(measureName(bar))", systemImage: "scope").frame(minHeight: 44)
             }
             .buttonStyle(.bordered)
             .accessibilityHint("Plays just this bar in Wait for me, starting now. Free practice: it does not finish the step.")
         }
-        Button(action: showDetails) {
-            Label("Details", systemImage: "list.bullet.rectangle").frame(minHeight: 44)
+        Menu {
+            Button(action: showDetails) {
+                Label("Details: notes, timing, pedal", systemImage: "list.bullet.rectangle")
+            }
+            if let file = flaggableFile, !app.isFlagged(file) {
+                Button { flagNote = ""; flagging = true } label: {
+                    Label("This grade seems wrong", systemImage: "flag")
+                }
+            }
+        } label: {
+            Label("More", systemImage: "ellipsis.circle").frame(minHeight: 44)
         }
         .buttonStyle(.bordered)
-        .accessibilityHint("Note counts, timing, pedal and how it sounded.")
-        Button { model.showSummary = false } label: {
-            Label("Close", systemImage: "xmark").frame(minHeight: 44)
-        }
-        .buttonStyle(.bordered)
-        .accessibilityLabel("Close the result")
-        .accessibilityHint("Shows the keyboard again. The marks stay on the music until you start.")
+        .accessibilityHint("Details of the run, and a way to say the grade seems wrong.")
     }
 }
 

@@ -106,6 +106,13 @@ jobs:
             name=$1; step=$2; script=$3
             WAIT=$4 shoot "$name" "practice:ode-to-joy@$step" -uiAutoPlay "$script"
             DATA=$(xcrun simctl get_app_container "$DEVICE" "$BUNDLE_ID" data)
+            # A slow cold launch can push a run past its fixed wait (stop-in-tail failed that way on main). The app
+            # deletes the old result at launch, so wait for this run's own (up to 20 s more), then take the screenshot again.
+            if [ ! -f "$DATA/Documents/autoplay-result.json" ]; then
+              for _ in $(seq 1 20); do [ -f "$DATA/Documents/autoplay-result.json" ] && break; sleep 1; done
+              sleep 1
+              xcrun simctl io "$DEVICE" screenshot "screenshots/$name.png"
+            fi
             cp "$DATA/Documents/autoplay-result.json" "results/$script.json" 2>/dev/null || echo '{"missing": true}' > "results/$script.json"
             echo "$script: $(cat results/$script.json)"
           }

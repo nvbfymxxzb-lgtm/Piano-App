@@ -1,16 +1,115 @@
 # UI and experience plan
 
-Proposed 1 December 2026. **Built so far (2 December):** Phase 0 (speed check), Phase 1 (Today card, song list and page, Progress pictures, shorter welcome), Phase 2 (result under the music, step strip, larger controls, measure numbers) and step 3.3 ("well done") are on `main`, checked in the cloud simulator only. Step 3.1 (calm blue accent and the app icon), step 3.4 (the "this week" row) and Phase 4's easier versions ("Easier ways in") are on `main` too. Step 3.2 (dark mode) is dropped at the owner's request; the rest of Phase 4 is not started. It is a plan to make the app clearer and more pleasant to use, based on what other piano apps do well, without making practice any less smooth than it is now.
+**Where this stands (9 December 2026):** phases 0 to 4 of the first plan (1 December) are built and on `main`, checked in the cloud simulator only (list under **Built so far**); dark mode was dropped at the owner's request. **Phase 5**, from a review of every screen on 9 December, is being built in the order the owner chose (below). Every change must keep the **Speed budget** further down.
 
-## The short version
+## Phase 5: look and ease of use (review of 9 December 2026)
 
-1. **Measure first.** Before changing anything, the cloud build starts recording how fast the app responds: from a key press to the note changing colour, how long a score takes to draw, and whether scrolling stutters. Every later change must keep those numbers where they are. You have already said playback and scrolling feel smooth on your iPad and Roland. That is the standard to keep.
-2. **Then the screens around practice**, where the risk is low: one clear "what to do today" card, a cleaner song list, a song page that starts with the steps, a Progress page with pictures instead of only numbers, and a shorter welcome.
-3. **Then the practice screen itself, carefully:** see your marks on the music while reading the result, see the song's steps along the top, and get bigger controls you can reach from the bench. Each change is checked for speed in the cloud and on your iPad before the next one.
-4. **Then a look of its own:** one calm colour, an app icon, and a short "well done" when you finish a step.
-5. **Bigger ideas last**, only if they still seem worth it: drag on the music to choose a loop, a moving marker while you listen, easier and harder versions of the same song.
+**What was reviewed:** all 60 cloud screenshots of build `87ab62e` on the `ci-screenshots` branch, every screen, after the sight-reading card, "How this piece is built", the warm-up, the style chips and Hear my run were added. The owner's note: "it doesn't look as good as the paid apps".
 
-Three decisions are yours. They are at the end.
+**The gap, in short.** In their store screenshots (`docs/research/app-store-screenshots/`), flowkey, Simply Piano and Skoove show their songs and lessons as picture cards, give each screen one obvious button, and keep the playing screen to the music, the keyboard and a few controls. This app shows everything at once: most screens are grey lists that look like Settings, the song list has four boxes before the first song, and after a run there are 19 things to tap. **What already works and stays:** the music itself (large, black on white), the calm blue, the kind plain wording, and marks that do not rely on colour alone.
+
+Sizes as before: **S** about a day of agent work, **M** a few days, **L** a week or more. Screenshot numbers are the file names on `ci-screenshots` (14 is `14-play-wait-one-slip.jpg`).
+
+| # | Change | Screenshots | Size | Risk to smooth practice |
+|---|---|---|---|---|
+| 5.1 | A result card after a run, in place of the keyboard and the controls | 14, 14b, 17, 17b, 19, 29, 42 | M | Low |
+| 5.2 | Song covers, and a song page that opens with a header | 02, 03, 34, 41 | M–L | None |
+| 5.3 | A calmer Songs page: one Today card, the songs on the first screen | 02, 02b, 26 | M | None |
+| 5.4 | Lighter ticks on the music; bar numbers that do not look like finger numbers | 04, 14, 17, 29, 35, 36, 42 | S | Low (the music page: speed check) |
+| 5.5 | Practice screen tidy-up: step strip, buttons during a run, narrow windows | 04, 15, 25, 28, 40, 40b, 44–48 | S–M | Low |
+| 5.6 | Progress: number tiles first, fewer words, one total | 09, 09b, 26c | S–M | None |
+| 5.7 | Finishing touches: lesson music, rhythm tapping, connection, welcome | 01, 05, 06, 07, 10, 22, 24, 31–33 | S | None |
+
+### 5.1 A result card after a run (M)
+
+**Now** (14, 17, 29, 42): the result panel covers the keyboard, but both rows of controls stay under it, so there are 19 things to tap: Next step, Try again, Hear my run, Practise bar 1, Details, Close and "This grade seems wrong", then Listen, Start, Hints, Hands, Loop, Left, Both, Right, Wait for me, In time, minus and plus. Start does what Try again does; after a disconnect, OK and Close both close (19). The headline is said twice ("Passed, with 1 slip" over "Passed, with 1 slip. Move on, or…"), and an empty band sits under the buttons.
+
+**Change:** after a run, one card covers the keyboard and the controls, never the music. It holds the result in large type, one short line and the bar to work on; one big button for what to do next, with Try again beside it; Hear my run and Practise bar N as smaller buttons; Details and "This grade seems wrong" under More; and × to bring the keyboard and controls back. The line under the headline no longer repeats it. The cost: changing hand, mode or speed straight after a run takes one tap more (× first).
+
+**Risk: low.** The card appears only after a run has ended and is laid over space that is already there, so the music is never resized or redrawn, and nothing changes while you play. Cloud speed check and scripted runs, then the owner's check on the iPad.
+
+### 5.2 Song covers and a song page header (M–L)
+
+**Now** (02, 03, 34, 41): songs have no picture, and the "L1" square looks like a form box. The song page starts with a plain list row ("Continue: Phrase 1: in time, slowly"); its top does not say who wrote the piece, its key, or how far you are. The Entertainer's 216 steps are one long list, and "How this piece is built" comes after all of them.
+
+**Change:**
+- A cover for every song, drawn by the app (no pictures to license): a colour for its style (Classical, Folk & hymns, Ragtime & jazz, Rock & blues), a simple shape from music, and the level. Used in the song list, on the Today card and on the song page.
+- The song page opens with a header: cover, title, composer, level, key and time signature, a ring for the steps done ("4 of 29"), a large Continue button that names the step, and Listen and Warm up as two smaller buttons.
+- The steps folded by phrase, as the step strip already does (`StepGroup`): the current phrase open, every other phrase one row ("Phrase 2 · 0 of 5 done"). "How this piece is built" moves up the page.
+- One shared card style for these new parts (corners, spacing, type sizes, the blue and the four style colours, song titles in the iPad's built-in serif type, like a printed score): the start of a look of its own instead of Settings lists.
+
+**Risk: none.** The covers are plain shapes and colours drawn by SwiftUI, with no images. Neither screen is on screen while you play, and neither is redrawn by key presses.
+
+### 5.3 A calmer Songs page (M)
+
+**Now** (02, 02b, 26): four boxes come before the first song: This week, Today (the big button, the practice plan, a Continue row and a footnote), Sight-reading (a four-line paragraph, Another one and a footnote) and Style. Four ways to start compete: the review, the plan, Continue and sight-reading. With large text no song shows on the first screen (26); in a narrow window the first song is at the very bottom (02b).
+
+**Change:** one Today card with the week's seven dots in its top corner, the big button and one line on why; the Continue line stays in it as one slim line. Beside it (under it when narrow) two small tiles: Practice plan (5, 10 or 20 minutes) and Sight-reading (key and time, a tick when done, Another one as a small button). The long explanations move onto the plan and sight-reading screens. The style chips become a slim row just above the list. The first songs show on the first screen.
+
+**Risk: none.** Not on screen while you play, and not redrawn by key presses (held keys are published separately); nothing new is worked out in `body`.
+
+### 5.4 Lighter ticks, clearer bar numbers (S)
+
+**Now** (14, 17, 29, 42; 04, 35, 36): every correct note gets a ✓ in a white disc with a black ring above it. In busy bars the discs cover finger numbers (42, Für Elise). Bar numbers at the start of each line are in the same type as finger numbers, so the "5" at the start of the second line (04, 14) reads like finger 5.
+
+**Change:** the ✓ for a correct note becomes small and light, with no white disc, so a finger number under it stays readable; the × for a mistake keeps its disc. It is still a shape as well as a colour. Bar numbers are drawn smaller and grey (italic too, if the music library allows), so they read as bar numbers.
+
+**Risk: low, but this is the music page, so the cloud speed check matters most here.** The tick is a different style on the same single mark per note: no extra work per note. Bar numbers are styled once when the music is drawn, never during a run. Notation browser test (`tools/notation-test`), speed check, then the owner's look on the iPad.
+
+### 5.5 Practice screen tidy-up (S–M)
+
+**Now:** the step strip's last chip is cut off under "Measures 1–4" (04, 25, 35, 36), worse with large text (28). During a run, greyed-out Listen, Hints, Hands and Loop buttons stay on screen (15, 40, 44–48). In a narrow window or with large text, the controls stack into six rows and leave room for one bar of music (40b) or one line (28).
+
+**Change:** the strip fades out before "Measures 1–4", which keeps its own space; during a run only Stop and the one-line summary show, at the same height, so nothing moves; in narrow windows and with large text, hand, mode and speed sit behind one button showing the current choice ("Both hands · Wait for me · 100%"), which opens the same three large choices (one tap more, in those layouts only).
+
+**Risk: low.** During a run the screen then lays out fewer buttons, not more, at the same height, so the music does not move at Start. The rest applies only while no run is going. Speed check.
+
+### 5.6 Progress: number tiles first, fewer words (S–M)
+
+**Now** (09, 09b): the first box says the same thing twice ("You came back to 7 passages. 5 of them held up." and "Reviews on a later day: 5 of 7 held up"). Two practice totals disagree at a glance: 2 h 56 min since November 19, and Time practising 3 h 25 min. The calendar uses only the left third of the width, and its darkest squares are a brighter blue than the rest of the app. Song rows read like a lab report: "Mistakes per run, measures 0–3, right hand, In time: 1.7 at first, 0.3 lately (improving)".
+
+**Change:** three or four number tiles at the top (days practised this month, minutes this week, passages that held up, songs started); one practice total with its "since" date; a wider calendar in the app's own blue; song rows in plain words with an up or down arrow ("When the Saints, bars 1–4, right hand: fewer mistakes lately").
+
+**Check first:** the large-text Progress screenshot (26c) shows the iPad home screen. The app was not on screen nine seconds after opening Progress at the largest text size: a crash or a slow start, not yet known.
+
+**Risk: none.**
+
+### 5.7 Finishing touches (S)
+
+- Lesson music examples are small and sit at the left of wide empty boxes (06, 07, 22). The rhythm-tapping screen has tiny music, a small Start button and an empty page below (24, 31–33). Centre and enlarge them; one large Start or Try again button.
+- The Theory list says "Builds on: Sitting and hand shape" under most lessons (05). Show it only where it tells you something.
+- A drill's own count ("Question 1 of 6") sits near the lesson's count ("Questions answered: 0 of 4") and reads as a contradiction (06). Name the drill's count after what it counts ("Chord 1 of 6").
+- The connection page's "Pair Bluetooth MIDI" button has a blank space where its icon should be (10): the icon takes the button's own blue, the fault already fixed on the Today card.
+- The first welcome page is three lines of text on an empty screen (01). Give it a picture (a keyboard and notes in the app's colours) and larger type.
+
+**Risk: none.**
+
+### Also found while reviewing (not about looks)
+
+- **The cloud build of `main` failed after PR #20 merged.** The scripted run `stop-in-tail` wrote no result within its fixed 14-second wait (screenshot 30 still shows the run going); every other check passed. It is the slow-launch problem PR #18 fixed for the tap check. The same fix (wait up to 20 seconds more for the run's own result) goes into the first Phase 5 pull request, so builds can pass again.
+- The large-text Progress screenshot (26c, under 5.6).
+
+### Suggested order
+
+5.1 first (the screen you see after every run), then 5.2 and 5.3 (the biggest change in look; 5.3 uses 5.2's covers), then 5.4, 5.5, 5.6 and 5.7. Each is its own pull request with before and after screenshots, merged once the cloud build passes. 5.1, 5.4 and 5.5 change the practice screen, so each also needs the owner's five-minute check on the iPad.
+
+**Not proposed:** a fancier on-screen keyboard (shading or shadows on the keys). It redraws on every key press, so it would add work during a run.
+
+**Owner's choice (9 December):** 5.1 first, then 5.2 and 5.3, then 5.4. 5.5 to 5.7 not chosen yet.
+
+**5.1 as built:** the card covers the feedback line, the keyboard and both rows of controls. Title row: the result's icon, the headline in large type, × (left out after a disconnect, where OK closes it). Then the advice without the headline said again (`ResultCardText`), the first wrong key, and the measure to work on; the next-step button and Try again; Hear my run, Tap the rhythm or Practise bar; More (Details, This grade seems wrong).
+
+## Built so far (first plan, phases 0 to 4)
+
+| Phase | On `main` |
+|---|---|
+| 0 | Speed check in the cloud build (`tools/perf/`, budgets below) |
+| 1 | Today card, song list rows and search, song page order, "New in this piece", Progress pictures, shorter welcome with "Press any key" |
+| 2 | Result under the music instead of over it, step strip, larger hand, mode and speed controls, bar numbers only at the start of a line |
+| 3 | The calm blue and the app icon, a short "well done", the "this week" row. Dark mode (3.2) dropped by the owner |
+| 4 | Easier versions of five songs; Listen colours the notes as they play. Not built: dragging across bars to set a loop (tapping a bar, then a later one, does it) |
+
+The owner's decisions on the first plan: phases 0 and 1 first, then phase 2 one step at a time; the "this week" row, yes; the colour, a calm blue.
 
 ## What other apps do well, and what we would take
 
@@ -25,12 +124,13 @@ The detail and sources are in `docs/research/app-comparative-study.md` (five app
 | The result is the graded sheet music, green and red on the notes | Piano Marvel | Keep the music visible and readable while the result shows. Outline the measure to work on |
 | A long-term chart of how you are doing | Piano Marvel (sight-reading score over time) | A Progress page with your practice days and how each song is coming along |
 | Days in a row | Simply Piano (flame), Piano Marvel (days counter) | Optional: a gentle **this week** row of practice days, with no penalty for a missed day |
-| Drag brackets over the bars you want to loop | Tomplay | Phase 4: drag across measures on the music to set the loop |
-| The score scrolls at your tempo while you listen | Tomplay | Phase 4: a marker that follows the music during Listen |
-| The same song at several difficulty levels | flowkey | Phase 4, as content work: an easier version of some harder songs |
+| Drag brackets over the bars you want to loop | Tomplay | Not built: tapping a bar, then a later one, sets the loop |
+| The score scrolls at your tempo while you listen | Tomplay | Built: Listen colours the notes as they play |
+| The same song at several difficulty levels | flowkey | Built: easier versions of five songs |
 | Theory shown at the moment it comes up in a piece | Skoove | A "New in this piece" row near the top of the song page that links to the lesson |
 | A kind tone after a mistake | (Counter-example: Musiah's booing audience made a child cry) | Keep "Not yet" and plain coaching. Never punish |
 | One calm brand colour, sheet music first, no game look | flowkey (orange), Skoove (green), Piano Marvel (blue) | One colour of our own, an app icon, and keep the music the centre |
+| Songs and lessons as picture cards, one obvious button per screen | flowkey, Simply Piano, Skoove (store screenshots in `docs/research/app-store-screenshots/`) | Phase 5: drawn song covers, a song page header, a calmer Songs page |
 
 **What we would not take, and why:**
 
@@ -40,90 +140,12 @@ The detail and sources are in `docs/research/app-comparative-study.md` (five app
 - **Backing tracks** (Tomplay). They need recorded audio and rights checks for every piece. Not now.
 - **Family profiles** (Simply Piano). They would need a profile switcher and separate progress files. Not now.
 
-## Where the app is today
-
-Taken from the cloud build of `42f3de1` (1 December 2026), saved on the `ci-screenshots` branch. The earlier usability audit (`docs/archive/UX-AUDIT.md`) already fixed wording, colour-only signals, tap sizes and large text. Those fixes stay.
-
-**Already good, so keep it:** four tabs, plain wording, results in words plus a symbol, marks on the notes that do not rely on colour, the Music size setting, controls that hide during a run, the honest "this grade seems wrong" link, and calm "Not yet" coaching.
-
-**What gets in the way now:**
-
-1. **The result covers the music** (`14-play-wait-one-slip.jpg`, `17-play-rhythm-mistake.jpg`). The result sheet greys out the score, so the red note you need to see is hidden behind it. The sheet opens at half height, so most of its own details are below the fold.
-2. **No single "what now" place.** Review, Continue, Continue practice, Start here and the practice plan are separate sections of the Songs list (`02-songs.jpg`). A new player has to choose between them.
-3. **The song list is a wall of text** (`02-songs.jpg`). Every row repeats a long "What makes it hard" line, and a row does not show how far you are through that song.
-4. **The song page puts reading before playing** (`03-song-detail.jpg`). Seven rows of arrangement notes sit above Today's focus and the steps.
-5. **The practice controls are small at bench distance** (`04-practice.jpg`). Left / Both / Right, Wait for me / In time and Speed are small segmented controls in the bottom corner. The step you are on is small grey text at the top.
-6. **Finger numbers and measure numbers overlap** on the music (`04-practice.jpg`: "7" against "2", "10" against "5").
-7. **Progress is only numbers** (`09-progress.jpg`). There is no picture of your days or of how a song has improved, and it is mostly empty space.
-8. **The welcome is a page of text** (`01-welcome.jpg`) before you have touched a key.
-9. **No identity.** There is no app icon or accent colour, so the app uses the system blue and grey throughout.
-
-## The plan
-
-Sizes are rough: **S** is about a day of agent work, **M** a few days, **L** a week or more.
-
-### Phase 0: measure first (no visible change)
-
-The goal is to give "don't break performance" a number, so it can be checked on every build instead of by feel.
-
-| Step | What | Size |
-|---|---|---|
-| 0.1 | Add timing points (`os_signpost`) for: key press to note recoloured, score load to drawn, and Start to first note shown | S |
-| 0.2 | Add a scripted performance run to the cloud build: The Entertainer and Clair de Lune (the longest scores), In time, Hand guide Full. It writes the timings, plus a count of screen stutters over 50 ms, into `results.json` | M |
-| 0.3 | Take the baseline: three cloud runs of the current `main`, recorded in `docs/STATUS.md` | S |
-| 0.4 | Make the build fail if a later change is clearly slower (see **Speed budget** below) | S |
-
-**Done when:** the baseline numbers are in `docs/STATUS.md` and the build fails on a test change that adds a deliberate delay.
-
-### Phase 1: the screens around practice (low risk)
-
-None of these screens is on screen while you play, so they cannot slow a run if they follow the rules below.
-
-| Step | What | Learned from | Size |
-|---|---|---|---|
-| 1.1 | **Today card** at the top of Songs: one big button that picks, in order, Continue practice, a review that is due, or the next step of your current song. The 5 / 10 / 20 minute plan sits under it. The separate Review, Continue and Start here sections fold into it | Simply Piano, flowkey | M |
-| 1.2 | **Song list rows:** title, composer, level, a small "4 of 9 steps" bar, and at most two short difficulty tags. The full "What makes it hard" moves to the song page. Add a search field | flowkey's library | S |
-| 1.3 | **Song page order:** Continue button, Today's focus, the steps as a vertical path with ticks, then "About this arrangement" folded closed (the "not checked by a musician" note stays in it) | Skoove, flowkey | S |
-| 1.4 | **"New in this piece"** near the top of the song page: only the skills you have not yet secured, each linking to its lesson. The existing "Lessons that help with this piece" list stays at the bottom | Skoove | S |
-| 1.5 | **Progress with pictures:** a calendar of practice days and minutes, a bar per song showing steps done, and "passages that held up on a later day" over time. Words stay beside every chart for VoiceOver | Piano Marvel, Simply Piano | M |
-| 1.6 | **Shorter welcome:** three short screens (what the app does, connect, where to start). The connect screen says "Press any key" and lights the key it heard, as the first small win. "Continue without the piano" stays | Simply Piano, Duolingo music course | M |
-
-**Done when:** the cloud screenshots show each screen, large text and the narrow window still work, and the speed numbers are unchanged.
-
-### Phase 2: the practice screen (careful, one change at a time)
-
-This is the screen you already use and find smooth. Each step is its own change. Each gets a cloud speed check and then your check on the iPad before the next one starts.
-
-| Step | What | Learned from | Size |
-|---|---|---|---|
-| 2.1 | **Result that leaves the music visible.** A result panel at the bottom or side instead of a sheet that greys the score. Your green and red marks stay readable. The measure to work on gets an outline. **Try again** and **Next step** are large buttons. The full details open only if you ask | Piano Marvel | M |
-| 2.2 | **Step strip** along the top: the song's steps as a row, the current one highlighted, ticks on finished ones. Tapping one goes to that step when no run is going | Skoove | M |
-| 2.3 | **Larger controls:** hand, mode and speed become larger buttons that you can read and tap from the bench. They still hide during a run | flowkey | S |
-| 2.4 | **Finger and measure numbers stop overlapping:** move measure numbers to the start of each line, or above the staff. This must not change how long a score takes to draw | (our own screenshots) | S |
-
-**Done when:** each step passes the speed budget in the cloud, then on your iPad The Entertainer, In time with Hand guide Full, plays and scrolls as smoothly as before.
-
-### Phase 3: a look of its own
-
-| Step | What | Size |
-|---|---|---|
-| 3.1 | **One brand colour** for buttons, ticks and the step strip, plus an **app icon**. Calm, "instrument" style. The sheet music stays black on white | S |
-| 3.2 | **Dark mode** checked on every screen except the music, which stays white for contrast | S |
-| 3.3 | **A short "well done"** when a step or a song is finished: a tick and one line, under a second, shown only after the run has ended. With Reduce Motion on it appears without animation | S |
-| 3.4 | Optional (your decision): **this week**, a row of seven days on the Today card with a dot for each day you practised. No streak counter that resets, and no reminder notifications | S |
-
-### Phase 4: bigger ideas, only if still wanted
-
-- **Drag to loop** on the music (Tomplay). It touches the tap code on the score, so it needs its own speed and tap tests.
-- **A following marker during Listen** (Tomplay).
-- **Easier versions of some harder songs** (flowkey). This is content work in `tools/`, and each version needs its own provenance.
-
 ## Speed budget (rules for agents)
 
 What is fast today, and must stay fast:
 
 - **Grades do not depend on screen speed.** Key presses are timed on the MIDI thread from Core MIDI host time (`MIDIManager.receive`). Never move that time stamp to the main thread, and never grade from a screen timer. The scripted runs in the cloud build must save the same grades as before.
-- **Every key press updates `AppModel.heldNotes`** and the MIDI status text on the main thread. Every view that observes `AppModel` is re-evaluated on each key. New screens must not do heavy work in a view that observes `AppModel` (no sorting the song list or building charts in `body`). Compute it once in the model. If Phase 0 shows this costs time during a run, the first fix is to move `heldNotes` into its own small object that only the keyboard observes.
+- **Every key press updates the held keys** on the main thread. They are published by `HeldKeys` (`AppModel.held`), a small object of their own, so a key press redraws only the views that show held keys (the welcome check, the connection test, theory exercises), not every screen that observes `AppModel`. Keep it that way: never publish anything from `AppModel` on each key. New screens must not do heavy work in `body` (no sorting the song list or building charts there). Compute it once in the model.
 - **The score is drawn once** (OpenSheetMusicDisplay, SVG in a web view) on load, when the Music size changes and when the iPad turns while no run is going. Where a line of music is taller than the music area (an iPad held sideways, or notes and finger numbers far above or below the staves), the page draws it again smaller, at most four more times and never below zoom 0.75, before the screen is used; a screen where the music fits draws once. Requests to draw that come within 0.12 s of each other (opening the screen, then its size settling) become one drawing. During a run, each note only recolours a few SVG elements and places a small badge. Never redraw the score during a run. Never add CSS transitions, filters, shadows or blur to the score. Never add more DOM work per note.
 - **The practice screen's model** publishes some values on every note (key marks, feedback, progress, hand hint). New practice-screen UI that changes during a run must be a small separate view that reads only what it needs, so the whole screen is not rebuilt on every key.
 - **No animation runs during a run**, apart from the existing scroll. Celebrations and transitions happen after Stop or after the result.
@@ -141,7 +163,7 @@ What is fast today, and must stay fast:
 3. Stutters over 50 ms during the scripted In time run: no more than 25% above the baseline (counts varied about 15% between identical runs). Work added to every note stalls many more frames than that.
 4. Grades saved by the scripted runs: identical.
 
-The simulator is not the iPad, so the cloud check catches large slowdowns, not small ones. For anything in Phase 2, the real check is yours: the same Entertainer run you already found smooth.
+The simulator is not the iPad, so the cloud check catches large slowdowns, not small ones. For anything on the practice screen (in Phase 5: 5.1, 5.4 and 5.5), the real check is the owner's: the same Entertainer run they already found smooth.
 
 ## How each change is checked
 
@@ -149,13 +171,7 @@ The simulator is not the iPad, so the cloud check catches large slowdowns, not s
 2. The cloud build passes, including the scripted runs (same grades) and the speed budget.
 3. Before and after screenshots of the changed screens, including large text and the narrow practice window.
 4. VoiceOver labels on anything new. No colour-only signals (the earlier audit's rules).
-5. For practice-screen changes: your five-minute check on the iPad and Roland.
-
-## Decisions for you
-
-1. **Order.** Recommended: Phase 0 and Phase 1 first, then Phase 2 one step at a time. Alternatively, start with 2.1 (results that leave the music visible), since that is the biggest everyday improvement, once Phase 0 is in place.
-2. **The "this week" row** (3.4): yes or no.
-3. **Brand colour** (3.1): a calm blue, green, teal or warm orange. An agent can show you two or three versions on the Songs and practice screens before anything is final.
+5. For practice-screen changes: the owner's five-minute check on the iPad and Roland.
 
 ## Sources added for this plan
 
