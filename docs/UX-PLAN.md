@@ -1,6 +1,6 @@
 # UI and experience plan
 
-**Where this stands (9 December 2026):** phases 0 to 4 of the first plan (1 December) are built and on `main`, checked in the cloud simulator only (list under **Built so far**); dark mode was dropped at the owner's request. **Next is Phase 5**, from a review of every screen on 9 December. It waits for the owner to choose which changes to build. Every change must keep the **Speed budget** further down.
+**Where this stands (9 December 2026):** phases 0 to 4 of the first plan (1 December) are built and on `main`, checked in the cloud simulator only (list under **Built so far**); dark mode was dropped at the owner's request. **Phase 5**, from a review of every screen on 9 December, is being built in the order the owner chose (below). Every change must keep the **Speed budget** further down.
 
 ## Phase 5: look and ease of use (review of 9 December 2026)
 
@@ -95,7 +95,9 @@ Sizes as before: **S** about a day of agent work, **M** a few days, **L** a week
 
 **Not proposed:** a fancier on-screen keyboard (shading or shadows on the keys). It redraws on every key press, so it would add work during a run.
 
-**Owner's choice:** not made yet.
+**Owner's choice (9 December):** 5.1 first, then 5.2 and 5.3, then 5.4. 5.5 to 5.7 not chosen yet.
+
+**5.1 as built:** the card covers the feedback line, the keyboard and both rows of controls. Title row: the result's icon, the headline in large type, × (left out after a disconnect, where OK closes it). Then the advice without the headline said again (`ResultCardText`), the first wrong key, and the measure to work on; the next-step button and Try again; Hear my run, Tap the rhythm or Practise bar; More (Details, This grade seems wrong).
 
 ## Built so far (first plan, phases 0 to 4)
 
