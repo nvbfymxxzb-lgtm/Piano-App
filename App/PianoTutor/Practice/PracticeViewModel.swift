@@ -801,6 +801,7 @@ final class PracticeViewModel: ObservableObject {
     private func startRhythm() {
         let t = makeTimeline(tempo: tempoPercent)
         timeline = t
+        liveMatch = LiveMatch(timeline: t, hand: hand)
         gradingTolerances = app.tolerances
         gradingTolerances.hintAfterWrongNotes = helpLevel.hintAfterWrongNotes
         wait = nil
@@ -912,10 +913,10 @@ final class PracticeViewModel: ObservableObject {
     }
 
     private func handleWait(_ event: PerformanceEvent, pitch: Int) {
-        guard var session = wait else { return }
-        let groupBefore = session.currentGroup
-        let result = session.handle(event)
-        wait = session
+        // Graded in place: copying the session out and back copied its growing list of results on every chord (S3).
+        guard wait != nil else { return }
+        let groupBefore = wait?.currentGroup
+        guard let result = wait?.handle(event), let session = wait else { return }
         switch result {
         case .correct(_, let complete):
             correctHeld.insert(pitch)
@@ -942,20 +943,21 @@ final class PracticeViewModel: ObservableObject {
     }
 
     private func handleRhythmLive(_ event: PerformanceEvent, pitch: Int) {
-        guard let t = timeline else { return }
+        guard let live = liveMatch else { return }
         let tolerances = gradingTolerances
         let time = event.timeUs - tolerances.calibrationOffsetUs
-        let candidates = t.attacks(for: hand).filter { $0.midi == pitch && !litAttacks.contains($0.id) && abs($0.timeUs - time) <= tolerances.acceptUs }
-        if let best = candidates.min(by: { abs($0.timeUs - time) < abs($1.timeUs - time) }) {
+        if let best = live.nearest(pitch: pitch, timeUs: time, windowUs: tolerances.acceptUs, excluding: litAttacks) {
             litAttacks.insert(best.id)
             correctHeld.insert(pitch)
             notation.mark([best.matchKey], state: abs(best.timeUs - time) <= tolerances.onTimeUs ? "correct" : "late")
-        } else if !t.otherHandAttacks(for: hand).contains(where: { $0.midi == pitch && abs($0.timeUs - time) <= tolerances.acceptUs }),
-                  !t.droppedAttacks.contains(where: { $0.midi == pitch && abs($0.timeUs - time) <= tolerances.acceptUs }) {
-            // A greyed note of an easier version is not wrong either. `droppedAttacks` is empty on every ordinary screen.
+        } else if !live.isSetAside(pitch: pitch, timeUs: time, windowUs: tolerances.acceptUs) {
+            // A note of the other hand, or a greyed note of an easier version, is not wrong either.
             wrongHeld.insert(pitch)
         }
     }
+
+    /// The In time run's notes indexed by pitch, built once when the run starts (pre-audit S3).
+    private var liveMatch: LiveMatch?
 
     private func connectionChanged(_ connected: Bool) {
         // Before a run, the opening line says whether Start can be used.

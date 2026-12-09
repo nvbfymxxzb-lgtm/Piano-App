@@ -307,11 +307,12 @@ private struct WelcomePlacementNote: View {
 /// This is the only part of the welcome that watches the keys.
 private struct WelcomeKeyCheck: View {
     @EnvironmentObject private var app: AppModel
+    @EnvironmentObject private var keys: HeldKeys
     /// The last keys pressed. Kept after they are let go, so the line does not disappear.
     @State private var lastHeard: [Int] = []
 
     var body: some View {
-        let held = app.heldNotes
+        let held = keys.notes
         let range = Self.range(for: Array(held) + lastHeard)
         VStack(alignment: .leading, spacing: 12) {
             KeyboardView(lowest: range.lowerBound, highest: range.upperBound,
@@ -323,7 +324,7 @@ private struct WelcomeKeyCheck: View {
                 .accessibilityHidden(true)
             status
         }
-        .onChange(of: app.heldNotes) { old, new in
+        .onChange(of: keys.notes) { old, new in
             // Only a newly pressed key changes the line, not letting go.
             guard !new.subtracting(old).isEmpty else { return }
             let first = lastHeard.isEmpty

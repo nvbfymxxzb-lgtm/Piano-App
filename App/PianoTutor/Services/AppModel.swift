@@ -23,7 +23,10 @@ final class AppModel: ObservableObject {
 
     @Published private(set) var songs: [SongEntry] = []
     @Published var progress: AppProgress { didSet { saveSoon() } }
-    @Published private(set) var heldNotes: Set<Int> = []
+    /// The keys held down right now. In their own small object, so a key press redraws only the few views that show
+    /// held keys (welcome check, connection test, theory exercises), not every screen that observes the app (pre-audit S3).
+    let held = HeldKeys()
+    var heldNotes: Set<Int> { held.notes }
     @Published private(set) var isPianoConnected = false
     @Published var importError: String?
     /// A short confirmation, such as a song that was just imported.
@@ -86,7 +89,7 @@ final class AppModel: ObservableObject {
     /// Every message from the piano arrives here, whether from Core MIDI or the simulated piano used by the cloud build.
     func receive(_ message: MIDIDecoder.Message, timeUs: Int64) {
         active.apply(PerformanceEvent(seq: 0, type: message.type, pitch: message.pitch, velocity: message.velocity, pedalValue: message.pedalValue, timeUs: timeUs))
-        heldNotes = active.held
+        if held.notes != active.held { held.notes = active.held }
         practiceHandler?(message, timeUs)
     }
 
@@ -94,7 +97,7 @@ final class AppModel: ObservableObject {
         isPianoConnected = connected
         if !connected {
             active.apply(PerformanceEvent(seq: 0, type: .disconnect, timeUs: Clock.nowUs))
-            heldNotes = []
+            held.notes = []
         }
         practiceConnectionHandler?(connected)
     }
@@ -405,4 +408,9 @@ final class AppModel: ObservableObject {
         t.hintAfterWrongNotes = progress.settings.helpLevel.hintAfterWrongNotes
         return t
     }
+}
+
+/// The keys held down right now, published on their own (see `AppModel.held`).
+final class HeldKeys: ObservableObject {
+    @Published fileprivate(set) var notes: Set<Int> = []
 }
