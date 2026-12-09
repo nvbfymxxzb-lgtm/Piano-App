@@ -4,20 +4,22 @@ Read this file and `docs/STATUS.md` first. Together they are enough to start; op
 
 ## Rules from the owner
 
-1. **Pushing is allowed without asking** (the repository is public, so cloud builds cost nothing). `main` is the one complete version. Do larger work on a branch, run the core tests, and merge into `main` once the cloud build passes. Don't leave branches or pull requests lying around after they are merged.
+1. **Pushing is allowed without asking** (the repository is public, so cloud builds cost nothing). `main` is the one complete version. Do larger work on a branch, run the core tests, and merge into `main` once the cloud build passes. Don't leave pull requests lying around after they are merged. Agents cannot delete branches on GitHub (cloud agents get refused), so tell the owner which merged branches to delete on GitHub's Branches page.
 2. **Update `docs/STATUS.md` in place** when the state changes (replace the text, don't append a log). It is the one shared hand-off between agents.
-3. **Public domain or original music only.** Never write out a copyrighted song from memory. Record where each song comes from in its provenance.
-4. **No false claims.** Record exactly what the owner tried on the real piano. Say "automated", "draft" or "simulator" for those checks. The arrangements and fingerings are still teacher-unchecked drafts.
-5. **Privacy.** Keep the owner's name and email out of commits, docs and web requests.
-6. **Don't rewrite history or change GitHub settings** without the owner asking.
-7. **Out of scope on purpose:** microphone listening, photo/PDF recognition, free-tempo following, cloud sync, payments.
-8. The owner is not a programmer. Instructions for them are short numbered steps in plain words.
+3. **Public domain or original music only.** Never write out a copyrighted song from memory. Record where each song comes from in its provenance. When the owner asks for a copyrighted song (Take Five, Autumn Leaves, Uptown Funk), write a new piece in that style, using none of its tune, riffs or title, and say so.
+4. **Add no converted song until the owner checks it against the source.** A piece converted from a public-domain edition (`tools/midi_to_musicxml.py`) waits for the owner to compare it with that edition.
+5. **No false claims.** Record exactly what the owner tried on the real piano. Say "automated", "draft" or "simulator" for those checks. The arrangements and fingerings are still teacher-unchecked drafts.
+6. **Privacy and secrets.** Keep the owner's name and email out of commits, docs and web requests. Never write a password, key or other secret anywhere; if the owner shares one by accident (in a photo, say), don't repeat it, use it or record it.
+7. **Never commit the owner's own app ID.** `project.yml` keeps the placeholder `bundleIdPrefix: com.yourname`; the owner sets their own on their Mac only.
+8. **Don't rewrite history or change GitHub settings** without the owner asking.
+9. **Out of scope on purpose:** microphone listening, photo/PDF recognition, free-tempo following, cloud sync, payments, dark mode (dropped by the owner).
+10. The owner is not a programmer. Instructions for them are short numbered steps in plain words.
 
 ## When several agents are working
 
 1. Start from current `main` and use one branch and checkout per task. Record the branch and the files it owns under **Who owns what** in `docs/STATUS.md`. Coordinate with the current owner before editing the same files.
 2. Reuse the existing commands below. Keep generated song files with their source changes, and count only the tests that actually ran.
-3. Open one pull request for the task so the iPad build runs. After it passes, merge and delete the task branch. Verify old branches are contained in `main` before deleting them. Keep `ci-screenshots`.
+3. Open one pull request for the task so the iPad build runs. After it passes, merge it, and list the merged branch for the owner to delete (rule 1). Before suggesting an old branch for deletion, verify it is contained in `main`. Keep `main` and `ci-screenshots`.
 
 ## Map
 
