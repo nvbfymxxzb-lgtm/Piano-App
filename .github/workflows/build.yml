@@ -186,6 +186,8 @@ jobs:
           shoot 40-split-playing practice:ode-to-joy -uiLandscape -uiNarrow -uiHoldPlaying
           # The same width before Start: the step menu and the large hand, mode and speed controls, stacked.
           shoot 40b-split-idle practice:ode-to-joy -uiLandscape -uiNarrow
+          # The one button that holds hand, mode and speed in narrow layouts, opened (UX plan 5.5).
+          shoot 40c-split-choices practice:ode-to-joy -uiLandscape -uiNarrow -uiOpenChoices
           # Large text: the same screens at an accessibility text size.
           xcrun simctl ui "$DEVICE" content_size accessibility-large || true
           shoot 26b-large-text-welcome welcome -uiWelcomePage connect

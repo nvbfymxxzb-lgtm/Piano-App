@@ -52,6 +52,8 @@ enum LaunchScreen {
     }
     /// Starts a run and leaves it waiting, so a screenshot can show the screen while playing.
     static var holdPlaying: Bool { ProcessInfo.processInfo.arguments.contains("-uiHoldPlaying") }
+    /// Opens the practice screen's hand, mode and speed panel (narrow and large-text layouts), for a screenshot.
+    static var openChoices: Bool { ProcessInfo.processInfo.arguments.contains("-uiOpenChoices") }
     static var sampleProgress: Bool { ProcessInfo.processInfo.arguments.contains("-uiSampleProgress") }
 
     /// `-uiAutoPlay <script>` plays a scripted performance into the practice screen through the same path real MIDI uses.
