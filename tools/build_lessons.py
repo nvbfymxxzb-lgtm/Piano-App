@@ -84,6 +84,18 @@ def phrase(song_id, first, last, hand, mode="wait", tempo=None):
     if tempo: b["tempoPercent"] = tempo
     return b
 
+def pattern(title, lh, rh=None, hand="left", time="4/4", tempo=72, mode="wait", tempo_percent=None, caption=None):
+    """A few measures written into the lesson itself (a left-hand pattern), practised like a song's phrase.
+    Original exercises on I, IV and V; with no right hand, the right hand rests."""
+    bars = lh.count("|") + 1
+    rest = {"4/4": "r:w", "3/4": "r:h."}[time]
+    b = {"type": "phrase", "measures": [0, bars - 1], "phraseMode": mode, "hand": hand,
+         "notation": dict(title=title, composer="A pattern for this lesson", keyFifths=0, minor=False, time=time,
+                          tempo=tempo, pickup=False, rh=rh or " | ".join([rest] * bars), lh=lh)}
+    if tempo_percent: b["tempoPercent"] = tempo_percent
+    if caption: b["text"] = caption
+    return b
+
 HEARS = "The app listens to which keys you press, how hard and when. It cannot see your hands, so the points in this lesson are for you to check yourself."
 
 def lesson(id, title, summary, minutes, skills, blocks, sources=None):
@@ -559,6 +571,7 @@ unit("P5", "pianoTechnique", 7, "Playing from chord symbols", "Turn a melody and
                     "The app checks block chords. The other three patterns use the same notes, spread out in time."),
         song("brahms-lullaby", "The Lullaby uses root-then-chord in three-time."),
         song("auld-lang-syne", "Auld Lang Syne uses the broken-chord pattern."),
+        text("Lesson P5.4 has each of these patterns written out to play, and P5.5 adds Alberti, stride and boogie basses."),
     ]),
     lesson("p5.3", "The four-chord song in any key", "I–V–vi–IV with smooth inversions, in C, G and F.", 12, ["p.leadSheet", "p.inversions", "m.roman"], [
         text("Many popular songs use the same four chords: I, V, vi and IV. Learn them in a few keys with smooth inversions and you can accompany a great many tunes."),
@@ -574,6 +587,36 @@ unit("P5", "pianoTechnique", 7, "Playing from chord symbols", "Turn a melody and
                     [chord("F"), chord("C", "major", 1), chord("D", "minor"), chord("Bb", "major", 2)], ["F", "C/E", "Dm", "B♭/F"]),
         gen("romanPlay", 6, "Play the chord for each numeral. Any position is fine.", keys=["C", "G", "F", "D"], degrees=[1, 4, 5, 6]),
     ]),
+    lesson("p5.4", "Left-hand patterns to play", "Block chords, root and fifth, broken chords and the waltz bass, each on C, F, G, C.", 15, ["p.leadSheet", "p.brokenChords"], [
+        text("Here are the four patterns from P5.2, written out on the same chords: C, F, G and back to C. The F and G chords are the inversions nearest to C (F with C at the bottom, G with B at the bottom), so the hand hardly moves and you can watch the music, not your hand."),
+        text("Play each one at your own pace first: the music waits for every note. The finger numbers are a suggestion; a teacher has not checked them."),
+        pattern("Block chords on C, F, G, C", "[C3 E3 G3]:w | [C3 F3 A3]:w | [B2 D3 G3]:w | [C3 E3 G3]:w",
+                caption="1. Block chords: all three notes together, held for the measure."),
+        pattern("Root and fifth on C, F, G, C", "[C3 G3]:w | [F2 C3]:w | [G2 D3]:w | [C3 G3]:w",
+                caption="2. Root and fifth: the two outer notes of each chord, with the root at the bottom. The hand moves a little for F and G."),
+        pattern("Broken chords on C, F, G, C", "C3:q/5 E3/3 G3/1 E3/3 | C3/5 F3/2 A3/1 F3/2 | B2/5 D3/3 G3/1 D3/3 | [C3 E3 G3]:w",
+                caption="3. Broken chord: the chord's notes one at a time, up and back down. Keep the notes joined, like a soft harp."),
+        pattern("Waltz bass on C, F, G, C", "C3:q/5 [E3 G3]:q [E3 G3]:q | C3:q/5 [F3 A3]:q [F3 A3]:q | B2:q/5 [D3 G3]:q [D3 G3]:q | C3:q/5 [E3 G3]:h",
+                time="3/4", caption="4. Root then chord, in three-time: the bass note on beat 1, a lighter chord on beats 2 and 3. Oom-pah-pah."),
+        text("Now put a tune over the broken chords. The right hand stays in the C position (thumb on middle C). Keep the left hand softer than the tune."),
+        pattern("A tune over broken chords", "C3:q/5 E3/3 G3/1 E3/3 | C3/5 F3/2 A3/1 F3/2 | B2/5 D3/3 G3/1 D3/3 | [C3 E3 G3]:w", rh="E4:q/3 F4/4 G4:h/5 | F4:q/4 G4/5 F4:h/4 | D4:q/2 E4/3 F4/4 D4/2 | C4:w/1", hand="both",
+                caption="Both hands, at your own pace."),
+        pattern("Broken chords in time", "C3:q/5 E3/3 G3/1 E3/3 | C3/5 F3/2 A3/1 F3/2 | B2/5 D3/3 G3/1 D3/3 | [C3 E3 G3]:w", mode="rhythm", tempo=72, tempo_percent=80,
+                caption="Last, the broken chords with the metronome. Count yourself in during the clicks."),
+    ]),
+    lesson("p5.5", "Alberti, stride and boogie", "Three classic left-hand patterns: the Alberti bass, the stride bass of ragtime, and the boogie-woogie walking bass.", 15, ["p.leadSheet", "p.brokenChords"], [
+        text("Three more ways to play the same chords, each with its own style. They are harder than the patterns in P5.4: take them slowly, at your own pace first."),
+        text("Alberti bass: lowest note, highest, middle, highest, in even eighth notes. Mozart and Haydn used it all the time. The thumb plays every other note, so keep it light, and let the lowest note of each group sound a little more."),
+        pattern("Alberti bass on C, F, G, C", "C3:e/5 G3/1 E3/3 G3/1 C3/5 G3/1 E3/3 G3/1 | C3/5 A3/1 F3/2 A3/1 C3/5 A3/1 F3/2 A3/1 | B2/5 G3/1 D3/3 G3/1 B2/5 G3/1 D3/3 G3/1 | C3:e/5 G3/1 E3/3 G3/1 [C3 E3 G3]:h"),
+        pattern("Alberti bass in time", "C3:e/5 G3/1 E3/3 G3/1 C3/5 G3/1 E3/3 G3/1 | C3/5 A3/1 F3/2 A3/1 C3/5 A3/1 F3/2 A3/1 | B2/5 G3/1 D3/3 G3/1 B2/5 G3/1 D3/3 G3/1 | C3:e/5 G3/1 E3/3 G3/1 [C3 E3 G3]:h",
+                mode="rhythm", tempo=72, tempo_percent=70, caption="The same, with the metronome: even eighth notes, no bumps."),
+        text("Stride bass: a low bass note on beats 1 and 3 and a chord in the middle of the keyboard on beats 2 and 4. The hand jumps every beat. Look at the next note before you leave the last one, and move during the chord, not after it. Ragtime is built on this pattern."),
+        pattern("Stride bass on C, F, G7, C", "C2:q/5 [E3 G3 C4]:q G2:q/5 [E3 G3 C4]:q | F2:q/5 [F3 A3 C4]:q C2:q/5 [F3 A3 C4]:q | G2:q/5 [F3 G3 B3]:q D2:q/5 [F3 G3 B3]:q | C2:q/5 [E3 G3 C4]:q C2:h/5"),
+        song("penny-rag", "Penny Rag uses a gentle stride bass."),
+        text("Boogie-woogie bass: the chord's notes walking up and back in eighth notes: root, third, fifth, sixth, flat seventh, and down again. It is the left hand of countless blues pieces. Keep the eighths even here, as the app checks them; once it is easy, try them long-short (swung) on your own."),
+        pattern("Boogie bass on C, F, G, C", "C3:e/5 E3/4 G3/3 A3/2 Bb3/1 A3/2 G3/3 E3/4 | F2/5 A2/4 C3/3 D3/2 Eb3/1 D3/2 C3/3 A2/4 | G2/5 B2/4 D3/3 E3/2 F3/1 E3/2 D3/3 B2/4 | C3:e/5 E3/4 G3/3 A3/2 [C3 G3]:h"),
+        song("neon-pinwheel-boogie", "Neon Pinwheel Boogie has a boogie left hand under a twelve-bar blues."),
+    ], sources=["Pattern names and descriptions: standard accompaniment patterns (Alberti bass, stride, boogie-woogie bass); the exercises here are written for this app."]),
 ])
 
 unit("P4", "pianoTechnique", 5, "Touch, balance and pedal", "Joining notes, keeping the melody on top, and using the right pedal cleanly.", [

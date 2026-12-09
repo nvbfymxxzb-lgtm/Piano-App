@@ -1,8 +1,8 @@
 import SwiftUI
 import PianoCore
 
-/// A short passage of a real song inside a lesson (review T11): played in wait or in-time practice, or tapped
-/// for rhythm only. Counts as a lesson task: right on the first graded try scores 1, right later scores 0.5.
+/// A short passage of a real song inside a lesson (review T11), or a few measures written into the lesson itself (a
+/// left-hand pattern): played in wait or in-time practice, or tapped for rhythm only. Counts as a lesson task: right on the first graded try scores 1, right later scores 0.5.
 struct PhraseBlockView: View {
     @EnvironmentObject private var app: AppModel
     let block: LessonBlock
@@ -16,7 +16,7 @@ struct PhraseBlockView: View {
     private var hand: HandSelection { block.hand ?? .right }
 
     var body: some View {
-        if let song = app.song(block.songId ?? ""), let m = block.measures, m.count == 2 {
+        if let song = block.inlineSong ?? app.song(block.songId ?? ""), let m = block.measures, m.count == 2 {
             VStack(alignment: .leading, spacing: 6) {
                 if let shown = done ?? saved { SavedAnswerBadge(result: shown) }
                 Button { open = true } label: {
@@ -43,6 +43,8 @@ struct PhraseBlockView: View {
         let a = song.score.measures[m[0]].number, b = song.score.measures[m[1]].number
         let span = a == b ? "measure \(a)" : "measures \(a)–\(b)"
         let who = hand == .both ? "both hands" : (hand == .right ? "right hand" : "left hand")
+        // A pattern written into the lesson is played whole, so its measures need no numbers.
+        if block.notation != nil { return mode == .rhythmOnly ? "Tap the rhythm: \(song.title)" : "Play \(song.title), \(who)" }
         return mode == .rhythmOnly ? "Tap the rhythm: \(song.title), \(span)" : "Play \(song.title), \(span), \(who)"
     }
 

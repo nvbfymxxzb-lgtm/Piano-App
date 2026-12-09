@@ -52,6 +52,16 @@ public struct LessonBlock: Codable, Hashable, Sendable {
     public var measures: [Int]?
     public var phraseMode: PhraseMode?
     public var tempoPercent: Int?
+    /// For a phrase block with its own few measures to play (a left-hand pattern, say) in place of a song's.
+    public var notation: SongSource?
+
+    /// A phrase block's own measures as a song to practise, or nil for a block that plays a song's measures.
+    public var inlineSong: SongEntry? {
+        guard let notation, let score = try? TinyNotation.parse(notation) else { return nil }
+        let slug = notation.title.lowercased().map { $0.isLetter || $0.isNumber ? String($0) : "-" }.joined()
+        return SongEntry(id: "lesson-pattern-\(slug)", origin: .bundled, level: 1, score: score,
+                         intent: MusicalIntent(melody: hand == .left ? .left : .right, touch: .legato, dynamics: .even))
+    }
 }
 
 public struct Lesson: Codable, Hashable, Identifiable, Sendable {
@@ -544,12 +554,14 @@ public struct AppProgress: Codable, Hashable, Sendable {
     /// Easier steps passed, per song (`EasierStep.id`). Kept apart from `songs`: they never change a song's steps,
     /// level, rating, review schedule, skills or the Today card.
     public var easierStepsDone: [String: Set<String>] = [:]
+    /// Days (`PracticeLog.dayKey`) with a graded run of that day's sight-reading piece, newest kept.
+    public var sightReadingDays: Set<String> = []
     public static let sessionHistoryLength = 30
     public static let feedbackLength = 50
 
     public init() {}
 
-    enum CodingKeys: String, CodingKey { case schemaVersion, songs, lessons, skills, settings, practiceSeconds, techniqueHistory, placement, sessions, gradeFeedback, practiceLog, easierStepsDone }
+    enum CodingKeys: String, CodingKey { case schemaVersion, songs, lessons, skills, settings, practiceSeconds, techniqueHistory, placement, sessions, gradeFeedback, practiceLog, easierStepsDone, sightReadingDays }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -568,6 +580,13 @@ public struct AppProgress: Codable, Hashable, Sendable {
         practiceLog = (try? c.decodeIfPresent(PracticeLog.self, forKey: .practiceLog)) ?? PracticeLog()
         // Older files have none; a damaged entry is dropped rather than losing the rest of the progress.
         easierStepsDone = (try? c.decodeIfPresent([String: Set<String>].self, forKey: .easierStepsDone)) ?? [:]
+        sightReadingDays = (try? c.decodeIfPresent(Set<String>.self, forKey: .sightReadingDays)) ?? []
+    }
+
+    /// Ticks today's sight-reading. Only the last 400 days are kept.
+    public mutating func markSightReadingDone(day: String) {
+        sightReadingDays.insert(day)
+        if sightReadingDays.count > 400 { sightReadingDays = Set(sightReadingDays.sorted().suffix(400)) }
     }
 
     /// Ticks an easier step of a song. Nothing else changes: not the song's progress, practice log, skills or reviews.
