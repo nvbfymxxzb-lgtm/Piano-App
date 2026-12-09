@@ -190,6 +190,27 @@
     return "";
   }
 
+  // Bar numbers grey and italic: once per drawing, a handful of labels (one per line), never during a run.
+  function styleBarNumbers(o) {
+    var pages = (o.GraphicSheet && o.GraphicSheet.MusicPages) || [];
+    for (var p = 0; p < pages.length; p++) {
+      var systems = pages[p].MusicSystems || [];
+      for (var s = 0; s < systems.length; s++) {
+        var labels = systems[s].MeasureNumberLabels || [];
+        for (var l = 0; l < labels.length; l++) {
+          var node = labels[l].SVGNode;
+          if (!node) { continue; }
+          var texts = node.tagName && node.tagName.toLowerCase() === "text" ? [node] : node.querySelectorAll("text");
+          for (var t = 0; t < texts.length; t++) {
+            texts[t].setAttribute("fill", "#767676");
+            texts[t].setAttribute("font-style", "italic");
+            texts[t].classList.add("pt-bar-number");
+          }
+        }
+      }
+    }
+  }
+
   function clearBadge(el) {
     if (el._ptMark && el._ptMark.parentNode) { el._ptMark.parentNode.removeChild(el._ptMark); }
     el._ptMark = null;
@@ -210,10 +231,13 @@
     var score = document.getElementById("score");
     var origin = score.getBoundingClientRect();
     var badge = document.createElement("div");
-    badge.className = "pt-mark";
+    // A correct note's tick is small and light, with no disc, so a finger number under it stays readable (UX plan
+    // 5.4). Every other mark keeps its disc. Still one element per note, as before.
+    var light = state === "correct";
+    badge.className = light ? "pt-mark pt-ok" : "pt-mark";
     badge.textContent = mark;
-    badge.style.left = Math.max(0, rect.left - origin.left + rect.width - 8) + "px";
-    badge.style.top = Math.max(0, rect.top - origin.top - 10) + "px";
+    badge.style.left = Math.max(0, rect.left - origin.left + rect.width - (light ? 3 : 8)) + "px";
+    badge.style.top = Math.max(0, rect.top - origin.top - (light ? 8 : 10)) + "px";
     score.appendChild(badge);
     el._ptMark = badge;
   }
@@ -315,10 +339,14 @@
         autoBeam: true, followCursor: false,
         drawFingerings: true, newSystemFromXML: false, pageFormat: "Endless"
       });
+      // Bar numbers smaller than finger numbers (and grey and italic once drawn, in styleBarNumbers), so the number
+      // at the start of a line no longer reads as a finger number (UX plan 5.4).
+      if (mine.EngravingRules) { mine.EngravingRules.MeasureNumberLabelHeight *= 0.75; }
       return mine.load(xml).then(function () {
         if (seq !== loadSeq) { return superseded; }
         mine.zoom = zoom || 1.0;
         mine.render();
+        styleBarNumbers(mine);
         buildMaps();
         // A line taller than the window would lose its bass staff (or its highest notes) off the screen: an iPad held
         // sideways, mostly, or a piece that reaches far above or below the staves. With a fit floor, draw again,
@@ -331,6 +359,7 @@
           if (fitted >= mine.zoom) { break; }
           mine.zoom = fitted;
           mine.render();
+          styleBarNumbers(mine);
           buildMaps();
           tallest = tallestLine();
         }
