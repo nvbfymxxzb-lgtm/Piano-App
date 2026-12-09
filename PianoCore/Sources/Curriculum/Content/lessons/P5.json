@@ -214,6 +214,10 @@
           "type": "songLink",
           "songId": "auld-lang-syne",
           "text": "Auld Lang Syne uses the broken-chord pattern."
+        },
+        {
+          "type": "text",
+          "text": "Lesson P5.4 has each of these patterns written out to play, and P5.5 adds Alberti, stride and boogie basses."
         }
       ]
     },
@@ -404,6 +408,282 @@
           },
           "text": "Play the chord for each numeral. Any position is fine."
         }
+      ]
+    },
+    {
+      "id": "p5.4",
+      "title": "Left-hand patterns to play",
+      "summary": "Block chords, root and fifth, broken chords and the waltz bass, each on C, F, G, C.",
+      "minutes": 15,
+      "skillIds": [
+        "p.leadSheet",
+        "p.brokenChords"
+      ],
+      "reviewState": "draft",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Here are the four patterns from P5.2, written out on the same chords: C, F, G and back to C. The F and G chords are the inversions nearest to C (F with C at the bottom, G with B at the bottom), so the hand hardly moves and you can watch the music, not your hand."
+        },
+        {
+          "type": "text",
+          "text": "Play each one at your own pace first: the music waits for every note. The finger numbers are a suggestion; a teacher has not checked them."
+        },
+        {
+          "type": "phrase",
+          "measures": [
+            0,
+            3
+          ],
+          "phraseMode": "wait",
+          "hand": "left",
+          "notation": {
+            "title": "Block chords on C, F, G, C",
+            "composer": "A pattern for this lesson",
+            "keyFifths": 0,
+            "minor": false,
+            "time": "4/4",
+            "tempo": 72,
+            "pickup": false,
+            "rh": "r:w | r:w | r:w | r:w",
+            "lh": "[C3 E3 G3]:w | [C3 F3 A3]:w | [B2 D3 G3]:w | [C3 E3 G3]:w"
+          },
+          "text": "1. Block chords: all three notes together, held for the measure."
+        },
+        {
+          "type": "phrase",
+          "measures": [
+            0,
+            3
+          ],
+          "phraseMode": "wait",
+          "hand": "left",
+          "notation": {
+            "title": "Root and fifth on C, F, G, C",
+            "composer": "A pattern for this lesson",
+            "keyFifths": 0,
+            "minor": false,
+            "time": "4/4",
+            "tempo": 72,
+            "pickup": false,
+            "rh": "r:w | r:w | r:w | r:w",
+            "lh": "[C3 G3]:w | [F2 C3]:w | [G2 D3]:w | [C3 G3]:w"
+          },
+          "text": "2. Root and fifth: the two outer notes of each chord, with the root at the bottom. The hand moves a little for F and G."
+        },
+        {
+          "type": "phrase",
+          "measures": [
+            0,
+            3
+          ],
+          "phraseMode": "wait",
+          "hand": "left",
+          "notation": {
+            "title": "Broken chords on C, F, G, C",
+            "composer": "A pattern for this lesson",
+            "keyFifths": 0,
+            "minor": false,
+            "time": "4/4",
+            "tempo": 72,
+            "pickup": false,
+            "rh": "r:w | r:w | r:w | r:w",
+            "lh": "C3:q/5 E3/3 G3/1 E3/3 | C3/5 F3/2 A3/1 F3/2 | B2/5 D3/3 G3/1 D3/3 | [C3 E3 G3]:w"
+          },
+          "text": "3. Broken chord: the chord's notes one at a time, up and back down. Keep the notes joined, like a soft harp."
+        },
+        {
+          "type": "phrase",
+          "measures": [
+            0,
+            3
+          ],
+          "phraseMode": "wait",
+          "hand": "left",
+          "notation": {
+            "title": "Waltz bass on C, F, G, C",
+            "composer": "A pattern for this lesson",
+            "keyFifths": 0,
+            "minor": false,
+            "time": "3/4",
+            "tempo": 72,
+            "pickup": false,
+            "rh": "r:h. | r:h. | r:h. | r:h.",
+            "lh": "C3:q/5 [E3 G3]:q [E3 G3]:q | C3:q/5 [F3 A3]:q [F3 A3]:q | B2:q/5 [D3 G3]:q [D3 G3]:q | C3:q/5 [E3 G3]:h"
+          },
+          "text": "4. Root then chord, in three-time: the bass note on beat 1, a lighter chord on beats 2 and 3. Oom-pah-pah."
+        },
+        {
+          "type": "text",
+          "text": "Now put a tune over the broken chords. The right hand stays in the C position (thumb on middle C). Keep the left hand softer than the tune."
+        },
+        {
+          "type": "phrase",
+          "measures": [
+            0,
+            3
+          ],
+          "phraseMode": "wait",
+          "hand": "both",
+          "notation": {
+            "title": "A tune over broken chords",
+            "composer": "A pattern for this lesson",
+            "keyFifths": 0,
+            "minor": false,
+            "time": "4/4",
+            "tempo": 72,
+            "pickup": false,
+            "rh": "E4:q/3 F4/4 G4:h/5 | F4:q/4 G4/5 F4:h/4 | D4:q/2 E4/3 F4/4 D4/2 | C4:w/1",
+            "lh": "C3:q/5 E3/3 G3/1 E3/3 | C3/5 F3/2 A3/1 F3/2 | B2/5 D3/3 G3/1 D3/3 | [C3 E3 G3]:w"
+          },
+          "text": "Both hands, at your own pace."
+        },
+        {
+          "type": "phrase",
+          "measures": [
+            0,
+            3
+          ],
+          "phraseMode": "rhythm",
+          "hand": "left",
+          "notation": {
+            "title": "Broken chords in time",
+            "composer": "A pattern for this lesson",
+            "keyFifths": 0,
+            "minor": false,
+            "time": "4/4",
+            "tempo": 72,
+            "pickup": false,
+            "rh": "r:w | r:w | r:w | r:w",
+            "lh": "C3:q/5 E3/3 G3/1 E3/3 | C3/5 F3/2 A3/1 F3/2 | B2/5 D3/3 G3/1 D3/3 | [C3 E3 G3]:w"
+          },
+          "tempoPercent": 80,
+          "text": "Last, the broken chords with the metronome. Count yourself in during the clicks."
+        }
+      ]
+    },
+    {
+      "id": "p5.5",
+      "title": "Alberti, stride and boogie",
+      "summary": "Three classic left-hand patterns: the Alberti bass, the stride bass of ragtime, and the boogie-woogie walking bass.",
+      "minutes": 15,
+      "skillIds": [
+        "p.leadSheet",
+        "p.brokenChords"
+      ],
+      "reviewState": "draft",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Three more ways to play the same chords, each with its own style. They are harder than the patterns in P5.4: take them slowly, at your own pace first."
+        },
+        {
+          "type": "text",
+          "text": "Alberti bass: lowest note, highest, middle, highest, in even eighth notes. Mozart and Haydn used it all the time. The thumb plays every other note, so keep it light, and let the lowest note of each group sound a little more."
+        },
+        {
+          "type": "phrase",
+          "measures": [
+            0,
+            3
+          ],
+          "phraseMode": "wait",
+          "hand": "left",
+          "notation": {
+            "title": "Alberti bass on C, F, G, C",
+            "composer": "A pattern for this lesson",
+            "keyFifths": 0,
+            "minor": false,
+            "time": "4/4",
+            "tempo": 72,
+            "pickup": false,
+            "rh": "r:w | r:w | r:w | r:w",
+            "lh": "C3:e/5 G3/1 E3/3 G3/1 C3/5 G3/1 E3/3 G3/1 | C3/5 A3/1 F3/2 A3/1 C3/5 A3/1 F3/2 A3/1 | B2/5 G3/1 D3/3 G3/1 B2/5 G3/1 D3/3 G3/1 | C3:e/5 G3/1 E3/3 G3/1 [C3 E3 G3]:h"
+          }
+        },
+        {
+          "type": "phrase",
+          "measures": [
+            0,
+            3
+          ],
+          "phraseMode": "rhythm",
+          "hand": "left",
+          "notation": {
+            "title": "Alberti bass in time",
+            "composer": "A pattern for this lesson",
+            "keyFifths": 0,
+            "minor": false,
+            "time": "4/4",
+            "tempo": 72,
+            "pickup": false,
+            "rh": "r:w | r:w | r:w | r:w",
+            "lh": "C3:e/5 G3/1 E3/3 G3/1 C3/5 G3/1 E3/3 G3/1 | C3/5 A3/1 F3/2 A3/1 C3/5 A3/1 F3/2 A3/1 | B2/5 G3/1 D3/3 G3/1 B2/5 G3/1 D3/3 G3/1 | C3:e/5 G3/1 E3/3 G3/1 [C3 E3 G3]:h"
+          },
+          "tempoPercent": 70,
+          "text": "The same, with the metronome: even eighth notes, no bumps."
+        },
+        {
+          "type": "text",
+          "text": "Stride bass: a low bass note on beats 1 and 3 and a chord in the middle of the keyboard on beats 2 and 4. The hand jumps every beat. Look at the next note before you leave the last one, and move during the chord, not after it. Ragtime is built on this pattern."
+        },
+        {
+          "type": "phrase",
+          "measures": [
+            0,
+            3
+          ],
+          "phraseMode": "wait",
+          "hand": "left",
+          "notation": {
+            "title": "Stride bass on C, F, G7, C",
+            "composer": "A pattern for this lesson",
+            "keyFifths": 0,
+            "minor": false,
+            "time": "4/4",
+            "tempo": 72,
+            "pickup": false,
+            "rh": "r:w | r:w | r:w | r:w",
+            "lh": "C2:q/5 [E3 G3 C4]:q G2:q/5 [E3 G3 C4]:q | F2:q/5 [F3 A3 C4]:q C2:q/5 [F3 A3 C4]:q | G2:q/5 [F3 G3 B3]:q D2:q/5 [F3 G3 B3]:q | C2:q/5 [E3 G3 C4]:q C2:h/5"
+          }
+        },
+        {
+          "type": "songLink",
+          "songId": "penny-rag",
+          "text": "Penny Rag uses a gentle stride bass."
+        },
+        {
+          "type": "text",
+          "text": "Boogie-woogie bass: the chord's notes walking up and back in eighth notes: root, third, fifth, sixth, flat seventh, and down again. It is the left hand of countless blues pieces. Keep the eighths even here, as the app checks them; once it is easy, try them long-short (swung) on your own."
+        },
+        {
+          "type": "phrase",
+          "measures": [
+            0,
+            3
+          ],
+          "phraseMode": "wait",
+          "hand": "left",
+          "notation": {
+            "title": "Boogie bass on C, F, G, C",
+            "composer": "A pattern for this lesson",
+            "keyFifths": 0,
+            "minor": false,
+            "time": "4/4",
+            "tempo": 72,
+            "pickup": false,
+            "rh": "r:w | r:w | r:w | r:w",
+            "lh": "C3:e/5 E3/4 G3/3 A3/2 Bb3/1 A3/2 G3/3 E3/4 | F2/5 A2/4 C3/3 D3/2 Eb3/1 D3/2 C3/3 A2/4 | G2/5 B2/4 D3/3 E3/2 F3/1 E3/2 D3/3 B2/4 | C3:e/5 E3/4 G3/3 A3/2 [C3 G3]:h"
+          }
+        },
+        {
+          "type": "songLink",
+          "songId": "neon-pinwheel-boogie",
+          "text": "Neon Pinwheel Boogie has a boogie left hand under a twelve-bar blues."
+        }
+      ],
+      "sources": [
+        "Pattern names and descriptions: standard accompaniment patterns (Alberti bass, stride, boogie-woogie bass); the exercises here are written for this app."
       ]
     }
   ]

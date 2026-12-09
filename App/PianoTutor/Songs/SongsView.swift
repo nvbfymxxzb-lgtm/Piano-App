@@ -12,6 +12,9 @@ struct SongsView: View {
     @State private var showImporter = false
     @State private var skillFilter: String?
     @State private var styleFilter: SongStyle?
+    /// Today's sight-reading piece, made once per day, level and "Another one" count (not in `body`).
+    @State private var sight: SightReading.Piece?
+    @State private var sightVariant = 0
     @State private var searchText = ""
     @State private var planLength: SessionPlan.Length?
     @State private var planGoalId = ""
@@ -59,6 +62,7 @@ struct SongsView: View {
                 if query.isEmpty, let today = TodayChoice.make(songs: app.songs, progress: app.progress, lesson: { app.pack.lesson($0) }) {
                     todaySection(today)
                 }
+                if query.isEmpty { sightReadingSection }
                 styleSection
                 if shown.isEmpty && (!query.isEmpty || skillFilter != nil || styleFilter != nil) {
                     Section {
@@ -98,6 +102,11 @@ struct SongsView: View {
                 }
             }
             .searchable(text: $searchText, prompt: "Title or composer")
+            .task(id: sightKey) {
+                let parts = sightKey.split(separator: "|").map(String.init)
+                guard parts.count == 3, let level = Int(parts[1]), let variant = Int(parts[2]) else { return }
+                sight = await Task.detached(priority: .utility) { SightReading.piece(day: parts[0], level: level, variant: variant) }.value
+            }
             .navigationTitle("Songs")
             .navigationDestination(for: String.self) { id in
                 if let song = app.song(id) { SongDetailView(song: song) } else { Text("This song is no longer in the library.") }
@@ -191,6 +200,46 @@ struct SongsView: View {
                 Button("Cancel", role: .cancel) { pendingDelete = nil }
             } message: {
                 Text("\(pendingDelete?.title ?? "This song") and its practice record on this iPad will be removed. The original file you imported is left where it is.")
+            }
+        }
+    }
+
+    // MARK: Sight-reading
+
+    private var today: String { PracticeLog.dayKey(Date(), calendar: .autoupdatingCurrent) }
+    /// What today's piece depends on: the day, the reading level and how many times "Another one" was pressed.
+    private var sightKey: String { "\(today)|\(SightReading.level(progress: app.progress, songs: app.songs))|\(sightVariant)" }
+
+    @ViewBuilder private var sightReadingSection: some View {
+        if let piece = sight {
+            let day = today
+            let done = app.progress.sightReadingDays.contains(day)
+            Section {
+                NavigationLink {
+                    PracticeView(app: app, song: piece.entry,
+                                 step: LearningStep(id: "sight", kind: .perform, title: "Sight-reading",
+                                                    detail: "Play it once through, in time. Keep going after a slip.",
+                                                    firstMeasure: 0, lastMeasure: max(0, piece.entry.score.measures.count - 1),
+                                                    hand: .both, mode: .rhythm, tempoPercent: 100),
+                                 onExerciseFinished: { report, _, _ in
+                                     if report.result.isGraded { app.progress.markSightReadingDone(day: day) }
+                                 })
+                } label: {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Label(done ? "Today's sight-reading: done" : "Today's sight-reading", systemImage: done ? "checkmark.circle.fill" : "eye")
+                            .font(.headline)
+                        Text("Eight new bars in \(piece.keyName), \(piece.time) time. Look it over for a minute first: the key, the rhythm, and the bars that repeat. Then play it once, slowly and in time, and keep going after a slip.")
+                            .font(.subheadline).foregroundStyle(.secondary)
+                    }
+                    .frame(minHeight: 44, alignment: .leading)
+                }
+                .accessibilityHint("Opens a short new piece to play once at sight.")
+                Button { sightVariant += 1 } label: {
+                    Label("Another one", systemImage: "arrow.triangle.2.circlepath").frame(minHeight: 44, alignment: .leading)
+                }
+                .accessibilityHint("Makes a different eight-bar piece for today.")
+            } header: { Text("Sight-reading") } footer: {
+                Text("Made by the app for your reading level (level \(piece.level)), new each day. Nothing is saved but a tick for the day.")
             }
         }
     }

@@ -171,7 +171,12 @@ public struct ContentPack: Sendable {
                         if !songIds.contains(block.songId ?? "") { problems.append(ContentProblem(file: place, message: "unknown song \(block.songId ?? "")")) }
                     case .checklist: if (block.items ?? []).isEmpty { problems.append(ContentProblem(file: place, message: "empty checklist")) }
                     case .phrase:
-                        guard let song = songs.first(where: { $0.id == block.songId }) else { problems.append(ContentProblem(file: place, message: "unknown song \(block.songId ?? "")")); continue }
+                        if let notation = block.notation {
+                            do { _ = try TinyNotation.parse(notation) } catch {
+                                problems.append(ContentProblem(file: place, message: "phrase notation: \(error)")); continue
+                            }
+                        }
+                        guard let song = block.inlineSong ?? songs.first(where: { $0.id == block.songId }) else { problems.append(ContentProblem(file: place, message: "unknown song \(block.songId ?? "")")); continue }
                         guard let m = block.measures, m.count == 2, m[0] <= m[1], song.score.measures.indices.contains(m[0]), song.score.measures.indices.contains(m[1]) else {
                             problems.append(ContentProblem(file: place, message: "phrase needs [first, last] measures inside \(song.id)")); continue
                         }
