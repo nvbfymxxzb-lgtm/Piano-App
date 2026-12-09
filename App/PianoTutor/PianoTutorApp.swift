@@ -11,12 +11,14 @@ struct PianoTutorApp: App {
         WindowGroup {
             RootView()
                 .environmentObject(app)
+                .environmentObject(app.held)
                 .alert("Not saved", isPresented: Binding(get: { app.saveProblem != nil }, set: { if !$0 { app.saveProblem = nil } })) {
                     Button("OK", role: .cancel) {}
                 } message: { Text(app.saveProblem ?? "") }
                 .sheet(isPresented: Binding(get: { !didOnboard && LaunchScreen.requested == nil }, set: { if !$0 { didOnboard = true } })) {
                     WelcomeView { didOnboard = true }
                         .environmentObject(app)
+                        .environmentObject(app.held)
                         .presentationDetents([.large])
                         .presentationDragIndicator(.hidden)
                 }
@@ -53,7 +55,7 @@ enum LaunchScreen {
     static var sampleProgress: Bool { ProcessInfo.processInfo.arguments.contains("-uiSampleProgress") }
 
     /// `-uiAutoPlay <script>` plays a scripted performance into the practice screen through the same path real MIDI uses.
-    /// Scripts: `wait-one-slip`, `wait-no-mistakes`, `wait-disconnect`, `wait-reconnect`, `rhythm-mistake`, `rhythm-pedal-held`,
+    /// Scripts: `wait-one-slip`, `wait-no-mistakes`, `wait-disconnect`, `wait-reconnect`, `rhythm-mistake`, `rhythm-one-slip`, `rhythm-pedal-held`,
     /// `rhythm-late-disconnect`. Used only by the cloud build, which checks what each run saved.
     static var autoPlay: String? {
         let args = ProcessInfo.processInfo.arguments

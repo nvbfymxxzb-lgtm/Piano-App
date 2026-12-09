@@ -153,7 +153,10 @@ final class RhythmModeTests: XCTestCase {
         let wrong = r.evaluations.filter { $0.classification == .wrongPitch }
         XCTAssertEqual(wrong.count, 1); XCTAssertTrue(wrong[0].octaveError)
         XCTAssertEqual(wrong[0].measureIndex, 1)
-        XCTAssertEqual(r.result, .fail)
+        // eval-2: one wrong note is a slip; the run passes, named, and is not "No mistakes". eval-1 failed it.
+        XCTAssertEqual(r.result, .pass); XCTAssertFalse(r.isErrorFree)
+        XCTAssertEqual(RunLabel(r).title, "Passed, with 1 slip")
+        XCTAssertEqual(RhythmEvaluator.evaluate(timeline: timeline, hand: .right, events: events, grader: "eval-1").result, .fail)
     }
 
     func testSkippedMeasureDoesNotCascade() {

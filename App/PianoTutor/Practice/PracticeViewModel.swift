@@ -301,14 +301,16 @@ final class PracticeViewModel: ObservableObject {
                 // One wrong note early on, so the screenshot shows how a slip is handled.
                 press(61, at: 0.3 + 0.22 * 2 + 0.1)
             }
-        case "rhythm-mistake":
+        case "rhythm-mistake", "rhythm-one-slip":
             mode = .rhythm
             start()
-            // The run starts after the count-in; play every note on time except one wrong pitch in the second measure.
+            // The run starts after the count-in; play every note on time except wrong pitches in the second measure:
+            // three (more than a slip or two: "Not yet"), or one (a slip: "Passed, with 1 slip").
             let lead = Double(startUs - Clock.nowUs) / 1_000_000
-            let second = t.attacks(for: hand).first { $0.measureIndex == (score.measures.count > 1 ? 1 : 0) }?.id
+            let bar = score.measures.count > 1 ? 1 : 0
+            let wrong = Set(t.attacks(for: hand).filter { $0.measureIndex == bar }.prefix(script == "rhythm-mistake" ? 3 : 1).map { $0.id })
             for a in t.attacks(for: hand) {
-                let pitch = a.id == second ? a.midi + 1 : a.midi
+                let pitch = wrong.contains(a.id) ? a.midi + 1 : a.midi
                 press(pitch, at: lead + Double(a.timeUs) / 1_000_000, hold: max(0.08, Double(a.durationUs) / 1_000_000 * 0.9))
             }
         case "rhythm-pedal-held", "rhythm-late-disconnect":
@@ -799,6 +801,7 @@ final class PracticeViewModel: ObservableObject {
     private func startRhythm() {
         let t = makeTimeline(tempo: tempoPercent)
         timeline = t
+        liveMatch = LiveMatch(timeline: t, hand: hand)
         gradingTolerances = app.tolerances
         gradingTolerances.hintAfterWrongNotes = helpLevel.hintAfterWrongNotes
         wait = nil
@@ -910,10 +913,10 @@ final class PracticeViewModel: ObservableObject {
     }
 
     private func handleWait(_ event: PerformanceEvent, pitch: Int) {
-        guard var session = wait else { return }
-        let groupBefore = session.currentGroup
-        let result = session.handle(event)
-        wait = session
+        // Graded in place: copying the session out and back copied its growing list of results on every chord (S3).
+        guard wait != nil else { return }
+        let groupBefore = wait?.currentGroup
+        guard let result = wait?.handle(event), let session = wait else { return }
         switch result {
         case .correct(_, let complete):
             correctHeld.insert(pitch)
@@ -940,20 +943,21 @@ final class PracticeViewModel: ObservableObject {
     }
 
     private func handleRhythmLive(_ event: PerformanceEvent, pitch: Int) {
-        guard let t = timeline else { return }
+        guard let live = liveMatch else { return }
         let tolerances = gradingTolerances
         let time = event.timeUs - tolerances.calibrationOffsetUs
-        let candidates = t.attacks(for: hand).filter { $0.midi == pitch && !litAttacks.contains($0.id) && abs($0.timeUs - time) <= tolerances.acceptUs }
-        if let best = candidates.min(by: { abs($0.timeUs - time) < abs($1.timeUs - time) }) {
+        if let best = live.nearest(pitch: pitch, timeUs: time, windowUs: tolerances.acceptUs, excluding: litAttacks) {
             litAttacks.insert(best.id)
             correctHeld.insert(pitch)
             notation.mark([best.matchKey], state: abs(best.timeUs - time) <= tolerances.onTimeUs ? "correct" : "late")
-        } else if !t.otherHandAttacks(for: hand).contains(where: { $0.midi == pitch && abs($0.timeUs - time) <= tolerances.acceptUs }),
-                  !t.droppedAttacks.contains(where: { $0.midi == pitch && abs($0.timeUs - time) <= tolerances.acceptUs }) {
-            // A greyed note of an easier version is not wrong either. `droppedAttacks` is empty on every ordinary screen.
+        } else if !live.isSetAside(pitch: pitch, timeUs: time, windowUs: tolerances.acceptUs) {
+            // A note of the other hand, or a greyed note of an easier version, is not wrong either.
             wrongHeld.insert(pitch)
         }
     }
+
+    /// The In time run's notes indexed by pitch, built once when the run starts (pre-audit S3).
+    private var liveMatch: LiveMatch?
 
     private func connectionChanged(_ connected: Bool) {
         // Before a run, the opening line says whether Start can be used.

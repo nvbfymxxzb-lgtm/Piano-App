@@ -426,12 +426,13 @@ public struct SongProgress: Codable, Hashable, Sendable {
     }
 
     /// Records a full-speed play-through of the whole piece and schedules the next review.
-    /// The first pass schedules a check for tomorrow; each passed review spaces the next one further out;
-    /// a failed review brings it back to tomorrow-level spacing.
-    public mutating func recordFullRun(passed: Bool, now: Date = Date()) {
+    /// The first pass schedules a check for tomorrow; each review passed with no mistakes spaces the next one further
+    /// out; a review passed with a slip or two (`clean` false) comes back after the same gap; a failed review brings it
+    /// back to tomorrow-level spacing.
+    public mutating func recordFullRun(passed: Bool, clean: Bool = true, now: Date = Date()) {
         if passed {
             if reviewBox == 0 { reviewBox = 1 }
-            else if isReviewDue(now: now) { reviewBox = min(reviewBox + 1, SongProgress.reviewIntervalsInDays.count) }
+            else if isReviewDue(now: now) { if clean { reviewBox = min(reviewBox + 1, SongProgress.reviewIntervalsInDays.count) } }
             else { return }   // an extra run before the review is due does not move the schedule
         } else {
             guard reviewBox > 0 else { return }

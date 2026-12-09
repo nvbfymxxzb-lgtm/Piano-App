@@ -202,16 +202,17 @@ public enum Replay {
             tolerances = Tolerances(); tolerances.calibrationOffsetUs = h.calibrationOffsetUs
             limits.append("This recording does not store its grading settings, so today's defaults were used (only the timing correction was recorded).")
         }
-        if h.evaluatorVersion != Evaluator.version { limits.append("Recorded with grader \(h.evaluatorVersion); replayed with \(Evaluator.version).") }
+        // The pass rule of the recording's own grader version applies, so an old run keeps its grade.
         var timeline = score.timeline(passage: h.passage, tempoPercent: h.tempoPercent)
         if let kept = h.keptNoteIds { timeline = timeline.keeping(noteIds: Set(kept)) }
         let report: AttemptReport
         if h.mode == .wait {
             var session = WaitModeSession(timeline: timeline, hand: h.hand, tolerances: tolerances)
             for e in trace.events { _ = session.handle(e) }
-            report = session.report()
+            report = session.report(grader: h.evaluatorVersion)
         } else {
-            report = RhythmEvaluator.evaluate(timeline: timeline, hand: h.hand, events: trace.events, tolerances: tolerances)
+            report = RhythmEvaluator.evaluate(timeline: timeline, hand: h.hand, events: trace.events, tolerances: tolerances,
+                                              grader: h.evaluatorVersion)
         }
         let matches: Bool? = (overrides == nil && h.originalReportHash != nil) ? (hash(report) == h.originalReportHash) : nil
         return Outcome(report: report, usedRecordedScore: h.scoreSnapshot != nil, usedRecordedSettings: overrides == nil && h.tolerances != nil,

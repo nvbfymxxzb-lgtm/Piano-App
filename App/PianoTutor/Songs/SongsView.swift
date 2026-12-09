@@ -4,9 +4,9 @@ import PianoCore
 
 /// The song library, ranked from easiest to hardest, under a Today card with one next action.
 ///
-/// This view observes `AppModel`, which republishes on every key press, and stays in the navigation stack under the
-/// practice screen. So `body` does one pass over the library and one Today choice per update, nothing heavier, and never
-/// reads `heldNotes`.
+/// This view observes `AppModel` and stays in the navigation stack under the practice screen. Held keys are published
+/// separately (`HeldKeys`), so a key press no longer redraws it; `body` still stays light: one pass over the library and
+/// one Today choice per update.
 struct SongsView: View {
     @EnvironmentObject private var app: AppModel
     @State private var showImporter = false

@@ -114,6 +114,7 @@ jobs:
           play 15-play-disconnected p0.both.wait wait-disconnect 8
           play 16-play-reconnected p0.both.wait wait-reconnect 14
           play 17-play-rhythm-mistake p0.both.80 rhythm-mistake 26
+          play 17b-play-rhythm-one-slip p0.both.80 rhythm-one-slip 26
           play 18-play-pedal-held p0.both.80 rhythm-pedal-held 26
           play 19-play-late-disconnect p0.both.80 rhythm-late-disconnect 24
           # Correction brief: the real screens, driven by the simulated piano.
@@ -192,7 +193,10 @@ jobs:
             "wait-disconnect":       {"state": "paused", "attempts": 0},
             # Reconnected and finished: graded normally, nothing marked wrong for the gap.
             "wait-reconnect":        {"result": "pass", "errorFree": True, "mistakes": 0, "interruptedRuns": 0},
-            "rhythm-mistake":        {"result": "fail", "gradedRuns": 1, "passedRuns": 0, "errorFreeRuns": 0},
+            # Three wrong notes in 30 is more than a slip or two: "Not yet".
+            "rhythm-mistake":        {"result": "fail", "gradedRuns": 1, "passedRuns": 0, "errorFreeRuns": 0, "mistakes": 3},
+            # eval-2: one wrong note in time is a slip: passed, named, never "No mistakes".
+            "rhythm-one-slip":       {"result": "pass", "errorFree": False, "mistakes": 1, "gradedRuns": 1, "passedRuns": 1, "errorFreeRuns": 0, "label": "Passed, with 1 slip"},
             # Pedal held through the final note: no crash, the run reaches its result and saves a recording.
             "rhythm-pedal-held":     {"result": "pass", "recordings": 1},
             # Disconnect at 95%: interrupted, never graded, nothing advances.

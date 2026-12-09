@@ -384,6 +384,7 @@ struct GeneratedSet: View {
 /// One question, answered by tapping or on the piano.
 struct ExerciseCard: View {
     @EnvironmentObject private var app: AppModel
+    @EnvironmentObject private var keys: HeldKeys
     let exercise: Exercise
     let isActive: Bool
     /// Called once when the question is answered: whether the first answer was right, and whether the answer was revealed.
@@ -420,7 +421,7 @@ struct ExerciseCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 14))
         .overlay(RoundedRectangle(cornerRadius: 14).stroke(solved ? Color.green.opacity(0.6) : (isActive && exercise.usesPiano ? Color.blue.opacity(0.6) : Color.clear), lineWidth: 2))
-        .onChange(of: app.heldNotes) { _, held in pianoChanged(held) }
+        .onChange(of: keys.notes) { _, held in pianoChanged(held) }
         .sheet(isPresented: $showScale) { scaleSheet }
     }
 

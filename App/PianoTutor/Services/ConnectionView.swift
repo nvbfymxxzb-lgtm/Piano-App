@@ -75,6 +75,7 @@ struct MIDIStatusRows: View {
 
 struct ConnectionView: View {
     @EnvironmentObject private var app: AppModel
+    @EnvironmentObject private var keys: HeldKeys
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -83,7 +84,7 @@ struct ConnectionView: View {
             PianoChoiceSection(midi: app.midi)
             Section("Test") {
                 MIDIStatusRows(midi: app.midi)
-                KeyboardView(lowest: 21, highest: 108, marks: Dictionary(uniqueKeysWithValues: app.heldNotes.map { ($0, KeyMark.correct) }))
+                KeyboardView(lowest: 21, highest: 108, marks: Dictionary(uniqueKeysWithValues: keys.notes.map { ($0, KeyMark.correct) }))
                     .frame(height: 70)
                 Text("Play a few keys and press the pedal. Every key you press should light up above, and the pedal should change between Up and Down.")
                     .font(.footnote).foregroundStyle(.secondary)
