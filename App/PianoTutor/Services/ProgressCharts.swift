@@ -16,7 +16,9 @@ final class ProgressChartsCache {
         let id: String
         let title: String
         let counts: String
+        /// The practised passage in plain words, and which way its mistakes went (UX plan 5.6).
         let trend: String?
+        let trendKind: ProgressCharts.Trend?
     }
     struct DueSkill: Identifiable {
         let skill: Skill
@@ -38,6 +40,7 @@ final class ProgressChartsCache {
 
     struct Summary {
         var calendar: ProgressCharts.PracticeCalendar
+        var tiles: ProgressCharts.Tiles
         var laterChecks: ProgressCharts.LaterChecksOverTime
         var songSteps: [ProgressCharts.SongSteps]
         var songLines: [SongLine]
@@ -69,12 +72,14 @@ final class ProgressChartsCache {
         let lessons = pack.lessons
         let songLines: [SongLine] = songs.compactMap { song in
             guard let sp = progress.songs[song.id], sp.gradedRuns > 0 else { return nil }
-            let counts = "passed \(sp.passedRuns) of \(sp.gradedRuns)\(sp.errorFreeRatio != nil ? " · no mistakes \(sp.errorFreeRuns)" : "")"
+            let counts = "\(sp.passedRuns) of \(sp.gradedRuns) passed\(sp.errorFreeRatio != nil ? ", \(sp.errorFreeRuns) with no mistakes" : "")"
             var trend: String? = nil
+            var kind: ProgressCharts.Trend? = nil
             if let ctx = sp.mainContext, let t = sp.errorTrend(for: ctx) {
-                trend = ProgressScreen.trendText(t, context: ProgressScreen.contextText(ctx, song))
+                trend = ProgressCharts.trendLine(passage: ProgressScreen.contextText(ctx, song), earlier: t.earlier, recent: t.recent)
+                kind = ProgressCharts.trend(earlier: t.earlier, recent: t.recent)
             }
-            return SongLine(id: song.id, title: song.title, counts: counts, trend: trend)
+            return SongLine(id: song.id, title: song.title, counts: counts, trend: trend, trendKind: kind)
         }
         let dueSkills: [DueSkill] = pack.skills.filter { progress.skills[$0.id]?.isDue(now: now) ?? false }.map { skill in
             let lesson = lessons.first { $0.skillIds.contains(skill.id) }
@@ -95,7 +100,9 @@ final class ProgressChartsCache {
                                                legato: sample.legatoShare.map { String(format: "%.0f%% joined", $0 * 100) }))
             }
         }
-        let summary = Summary(calendar: ProgressCharts.practiceCalendar(progress, calendar: calendar, now: now),
+        let practice = ProgressCharts.practiceCalendar(progress, calendar: calendar, now: now)
+        let summary = Summary(calendar: practice,
+                              tiles: ProgressCharts.tiles(practice, calendar: calendar, now: now),
                               laterChecks: ProgressCharts.laterChecks(progress, calendar: calendar, now: now),
                               songSteps: ProgressCharts.songSteps(songs: songs, progress: progress),
                               songLines: songLines,
@@ -139,7 +146,9 @@ extension View {
 /// Equatable, and used with `.equatable()`, so a parent update with the same data (every key press) skips its body.
 struct PracticeCalendarView: View, Equatable {
     let calendar: ProgressCharts.PracticeCalendar
-    @ScaledMetric(relativeTo: .body) private var maxGridWidth: CGFloat = 340
+    /// Wider than before (340), so the calendar uses the screen (UX plan 5.6); the legend sits beside it when it fits.
+    @ScaledMetric(relativeTo: .body) private var maxGridWidth: CGFloat = 460
+    @ScaledMetric(relativeTo: .caption) private var legendWidth: CGFloat = 260
     @ScaledMetric(relativeTo: .caption) private var swatchSize: CGFloat = 20
 
     init(calendar: ProgressCharts.PracticeCalendar) { self.calendar = calendar }
@@ -184,15 +193,18 @@ struct PracticeCalendarView: View, Equatable {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
+            // The minutes are in the squares and the tiles; one practice total is below the calendar (UX plan 5.6).
             Text(summary).font(.headline)
-            if let minutes { Text(minutes).font(.subheadline).foregroundStyle(.secondary) }
-            grid
-            .frame(maxWidth: maxGridWidth)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Practice calendar, one square per day")
-            .accessibilityValue([summary, minutes ?? "", daysInWords, calendar.hasDaysMissingRuns ? missingRunsNote : ""]
-                .filter { !$0.isEmpty }.joined(separator: " "))
-            legend
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .top, spacing: 24) {
+                    grid.frame(width: maxGridWidth)
+                    legend.frame(width: legendWidth, alignment: .leading)
+                }
+                VStack(alignment: .leading, spacing: 10) {
+                    grid.frame(maxWidth: maxGridWidth)
+                    legend
+                }
+            }
             if calendar.hasDaysMissingRuns {
                 Text(missingRunsNote).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     .accessibilityHidden(true)   // part of the calendar's VoiceOver value
@@ -227,6 +239,10 @@ struct PracticeCalendarView: View, Equatable {
                 }
             }
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Practice calendar, one square per day")
+        .accessibilityValue([summary, minutes ?? "", daysInWords, calendar.hasDaysMissingRuns ? missingRunsNote : ""]
+            .filter { !$0.isEmpty }.joined(separator: " "))
     }
 
     private var legend: some View {
@@ -262,8 +278,9 @@ struct CalendarSwatch: View {
     let today: Bool
     let notKnown: Bool
 
-    /// The darkest shade: a deep blue (relative luminance about 0.10), so white text on it is about 7:1.
-    private static let darkest = Color(red: 0.0, green: 0.32, blue: 0.75)
+    /// The darkest shade: the app's own blue (the accent colour, relative luminance about 0.07), so the calendar matches
+    /// the rest of the app (UX plan 5.6) and white text on it is about 8:1.
+    private static let darkest = Color.accentColor
 
     private var fill: Color {
         switch level {

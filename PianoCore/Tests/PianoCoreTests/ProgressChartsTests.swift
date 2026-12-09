@@ -535,6 +535,54 @@ final class ProgressChartsTests: XCTestCase {
 
     // MARK: Later checks over time
 
+    // MARK: Number tiles (UX plan 5.6)
+
+    func testTilesCountDaysThisMonthAndMinutesInTheLastSevenDays() {
+        let cal = calendar("Europe/London")
+        var progress = AppProgress()
+        // Log days: 28 November (last month), 2 and 8 December; today is 9 December.
+        progress.recordPracticeTime(seconds: 600, gradedRun: true, now: at("2026-11-28T10:00:00Z"), calendar: cal)
+        progress.recordPracticeTime(seconds: 1200, gradedRun: true, now: at("2026-12-02T10:00:00Z"), calendar: cal)
+        progress.recordPracticeTime(seconds: 300, gradedRun: true, now: at("2026-12-08T10:00:00Z"), calendar: cal)
+        let now = at("2026-12-09T12:00:00Z")
+        let tiles = ProgressCharts.tiles(ProgressCharts.practiceCalendar(progress, calendar: cal, now: now), calendar: cal, now: now)
+        XCTAssertEqual(tiles.daysThisMonth, 2)
+        XCTAssertFalse(tiles.daysThisMonthAtLeast)
+        // The last seven days are 3 to 9 December: only the 8th.
+        XCTAssertEqual(tiles.weekSeconds, 300)
+        XCTAssertFalse(tiles.weekSecondsAtLeast)
+    }
+
+    func testTilesWithoutALogHaveNoMinutes() {
+        let cal = calendar("UTC")
+        var progress = AppProgress()
+        progress.songs["a"] = song("a", runs: ["2026-12-08T10:00:00Z"])
+        let now = at("2026-12-09T12:00:00Z")
+        let tiles = ProgressCharts.tiles(ProgressCharts.practiceCalendar(progress, calendar: cal, now: now), calendar: cal, now: now)
+        XCTAssertEqual(tiles.daysThisMonth, 1)
+        XCTAssertNil(tiles.weekSeconds)
+    }
+
+    func testTilesSayAtLeastWhenAPractisedDayHasNoMinutes() {
+        let cal = calendar("UTC")
+        var progress = AppProgress()
+        progress.recordPracticeTime(seconds: 600, gradedRun: true, now: at("2026-12-05T10:00:00Z"), calendar: cal)
+        // A run on the 7th that the log did not record (a song's run, no log entry that day).
+        progress.songs["a"] = song("a", runs: ["2026-12-07T10:00:00Z"])
+        let now = at("2026-12-09T12:00:00Z")
+        let tiles = ProgressCharts.tiles(ProgressCharts.practiceCalendar(progress, calendar: cal, now: now), calendar: cal, now: now)
+        XCTAssertEqual(tiles.daysThisMonth, 2)
+        XCTAssertTrue(tiles.weekSecondsAtLeast)
+    }
+
+    func testTrendLineInPlainWords() {
+        XCTAssertEqual(ProgressCharts.trendLine(passage: "Measures 1–4, right hand, In time", earlier: 1.7, recent: 0.3),
+                       "Measures 1–4, right hand, In time: fewer mistakes lately")
+        XCTAssertEqual(ProgressCharts.trend(earlier: 0.5, recent: 1.0), .more)
+        XCTAssertEqual(ProgressCharts.trend(earlier: 1.0, recent: 1.04), .same)
+        XCTAssertTrue(ProgressCharts.trendLine(passage: "Measure 3", earlier: 1, recent: 1).hasSuffix("about as many mistakes as at first"))
+    }
+
     func testLaterChecksAreCountedByWeek() {
         let cal = calendar("UTC")
         var s = SongProgress(songId: "a")
