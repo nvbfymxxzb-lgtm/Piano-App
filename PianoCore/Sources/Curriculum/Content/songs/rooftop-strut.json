@@ -1,0 +1,51 @@
+{
+  "id": "rooftop-strut",
+  "level": 4,
+  "about": "An original funk groove in E minor. The left hand plays a bass line in sixteenth notes that jumps up the octave; the right hand answers with short, crisp chords off the beat, then a quick riff. Funk lives on the rests: lift the hands exactly where the music is silent. It does not copy an existing song.",
+  "skillIds": [
+    "m.rhythm",
+    "p.handIndependence",
+    "p.blockChords"
+  ],
+  "reviewState": "draft",
+  "rights": "Original composition written for this app. In the style of a genre only: no existing song, tune or title is copied.",
+  "intent": {
+    "melody": "right",
+    "touch": "mixed",
+    "dynamics": "even"
+  },
+  "provenance": {
+    "melodySource": "Original composition written for this app, in the style of funk. It does not quote or paraphrase any existing song, tune or title.",
+    "referenceEdition": null,
+    "measureMap": null,
+    "arrangementChanges": [
+      "Sixteen bars in E minor, in four-four time, straight sixteenths.",
+      "Chords are E minor 7, A7 and B7. The right hand's chords leave out the root, which the bass plays.",
+      "Written in the style of funk. No existing song's bass line, riff or hook is used.",
+      "Suggested finger numbers are an unchecked draft."
+    ],
+    "checks": {
+      "pitches": "pending",
+      "rhythm": "pending",
+      "bass": "pending",
+      "accidentals": "pending",
+      "repeats": "pending",
+      "ties": "pending",
+      "phrases": "pending",
+      "physicalSpans": "pending"
+    },
+    "signedOffBy": null,
+    "signedOffOn": null
+  },
+  "source": {
+    "title": "Rooftop Strut",
+    "composer": "Original",
+    "keyFifths": 1,
+    "minor": true,
+    "time": "4/4",
+    "tempo": 92,
+    "pickup": false,
+    "rh": "r:e [E4 G4 D5]:s r:s r:q r:e [E4 G4 D5]:e r:q | r:e [E4 G4 D5]:s r:s r:q r:e [E4 G4 D5]:e r:q | r:e [E4 G4 D5]:s r:s r:q r:e [E4 G4 D5]:e r:q | r:e [E4 G4 D5]:s r:s r:q r:e [E4 G4 D5]:e r:q | r:e [E4 G4 C#5]:s r:s r:q r:e [E4 G4 C#5]:e r:q | r:e [E4 G4 C#5]:s r:s r:q r:e [E4 G4 C#5]:e r:q | r:e [E4 G4 D5]:s r:s r:q r:e [E4 G4 D5]:e r:q | r:e [E4 G4 D5]:s r:s r:q r:e [E4 G4 D5]:e r:q | E5:s/2 G5/4 r:e A5:e./5 G5:s/4 E5:e/2 D5:e/1 r:q | E5:s/2 G5/4 r:e A5:e./5 G5:s/4 E5:e/2 D5:e/1 r:q | C#5:s/2 E5/3 r:e G5:e./5 E5:s/3 C#5:e/2 A4:e/1 r:q | C#5:s/2 E5/3 r:e G5:e./5 E5:s/3 C#5:e/2 A4:e/1 r:q | E5:s/2 G5/4 r:e A5:e./5 G5:s/4 E5:e/2 D5:e/1 r:q | r:e [E4 G4 D5]:s r:s r:q r:e [E4 G4 D5]:e r:q | [D#4 A4 B4]:e r:e r:q [D#4 A4 B4]:e r:e r:q | [E4 G4 D5]:q r:q r:h",
+    "lh": "E2:e./5 E2:s/5 r:e E3:e/1 D3:e/2 B2:s/1 E2:s/5 r:e G2:e/3 | E2:e./5 E2:s/5 r:e E3:e/1 D3:e/2 B2:s/1 E2:s/5 r:e G2:e/3 | E2:e./5 E2:s/5 r:e E3:e/1 D3:e/2 B2:s/1 E2:s/5 r:e G2:e/3 | E2:e./5 E2:s/5 r:e E3:e/1 D3:e/2 B2:s/1 E2:s/5 r:e G2:e/3 | A2:e./2 A2:s/5 r:e A3:e/1 G3:e/2 E3:s/1 A2:s/5 r:e C#3:e/3 | A2:e./5 A2:s/5 r:e A3:e/1 G3:e/2 E3:s/4 A2:s/3 r:e C#3:e/1 | E2:e./5 E2:s/5 r:e E3:e/1 D3:e/2 B2:s/1 E2:s/5 r:e G2:e/3 | E2:e./5 E2:s/5 r:e E3:e/1 D3:e/2 B2:s/1 E2:s/5 r:e G2:e/3 | E2:e./5 E2:s/5 r:e E3:e/1 D3:e/2 B2:s/1 E2:s/5 r:e G2:e/3 | E2:e./5 E2:s/5 r:e E3:e/1 D3:e/2 B2:s/1 E2:s/5 r:e G2:e/3 | A2:e./2 A2:s/5 r:e A3:e/1 G3:e/2 E3:s/1 A2:s/5 r:e C#3:e/3 | A2:e./5 A2:s/5 r:e A3:e/1 G3:e/2 E3:s/4 A2:s/3 r:e C#3:e/1 | E2:e./5 E2:s/5 r:e E3:e/1 D3:e/2 B2:s/1 E2:s/5 r:e G2:e/3 | E2:e./5 E2:s/5 r:e E3:e/1 D3:e/2 B2:s/1 E2:s/5 r:e G2:e/3 | B2:e./2 B2:s/5 r:e B3:e/1 A3:e/2 F#3:s/3 B2:s/5 r:e D#3:e/3 | [E2 E3]:q r:q r:h"
+  }
+}

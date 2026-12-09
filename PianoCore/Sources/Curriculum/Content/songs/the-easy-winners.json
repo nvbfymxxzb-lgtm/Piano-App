@@ -1,0 +1,40 @@
+{
+  "id": "the-easy-winners",
+  "level": 6,
+  "about": "\"A Rag Time Two Step\": a sunny rag with a cheerful, bouncing tune. The edition's tempo is relaxed, as Joplin asked for in his rags: never play ragtime fast. Keep the left hand's bass-chord pattern even and let the tune lean on the notes that fall between the beats.",
+  "skillIds": [
+    "p.handIndependence",
+    "m.rhythm",
+    "p.blockChords"
+  ],
+  "reviewState": "draft",
+  "rights": "Composition by Scott Joplin (1901, he died in 1917), public domain. Notes taken from the Mutopia Project's typeset edition (Tom Harke, public domain, Mutopia id 352), which reproduces the original edition.",
+  "intent": {
+    "melody": "right",
+    "touch": "mixed"
+  },
+  "provenance": {
+    "melodySource": "Scott Joplin, The Easy Winners, original edition (1901), as typeset by the Mutopia Project (Tom Harke, public domain, Mutopia id 352).",
+    "referenceEdition": "Mutopia Project typeset edition (Tom Harke) of the original edition, Mutopia id 352",
+    "measureMap": "Repeats are played out in full, so the measures run on (152 in all) and do not match the printed edition's numbers.",
+    "arrangementChanges": [
+      "Notes, timing, key, time signature and tempo are read from the Mutopia edition's MIDI file; the converter checks every note against it.",
+      "Accidentals are spelled by the key signature, so a few may be spelled differently from the printed edition.",
+      "Repeat signs are written out in full. Phrasing, dynamics, articulation and pedal marks are not included.",
+      "Suggested finger numbers are an unchecked draft made by a program. They are not the printed edition's fingering, and no musician has checked them."
+    ],
+    "checks": {
+      "pitches": "pending",
+      "rhythm": "pending",
+      "bass": "pending",
+      "accidentals": "pending",
+      "repeats": "pending",
+      "ties": "pending",
+      "phrases": "pending",
+      "physicalSpans": "pending"
+    },
+    "signedOffBy": null,
+    "signedOffOn": null
+  },
+  "scoreFile": "the-easy-winners.musicxml"
+}

@@ -475,6 +475,46 @@ CONVERTED.append(
                   "The three grace notes (two before the F major section, one in its second measure) are left out.",
                   "Accidentals are spelled by the key signature, so a few may be spelled differently from the printed edition.",
                   "Phrasing, dynamics and pedal marks are not included. The edition marks the pedal in the opening theme."]))
+# Added 9 December 2026 (owner: "more ragtime"): three Joplin rags, Mutopia ids 23, 352 and 482. Each piece page and
+# LilyPond header says Public Domain (tools/sources/mutopia/SOURCES.md).
+CONVERTED.extend([
+    dict(id="maple-leaf-rag", midi="maple-leaf-rag.mid", title="Maple Leaf Rag", composer="Scott Joplin", level=6,
+         about="Joplin's first great hit and the model for a generation of rags: four sixteen-measure tunes over a marching left hand that jumps from a low bass note to a chord in the middle of the keyboard. Learn the left hand's jumps on their own first, slowly, until they land without looking; then add the right hand's syncopations on top.",
+         skills=["p.handIndependence", "m.rhythm", "p.blockChords"],
+         intent=dict(melody="right", touch="mixed"),
+         rights="Composition by Scott Joplin (1899, he died in 1917), public domain. Notes taken from the Mutopia Project's typeset "
+                "edition (Chris Sawer, public domain, Mutopia id 23), which reproduces the original edition.",
+         source="Scott Joplin, Maple Leaf Rag, original edition (1899), as typeset by the Mutopia Project (Chris Sawer, public domain, Mutopia id 23).",
+         edition="Mutopia Project typeset edition (Chris Sawer) of the original edition, Mutopia id 23",
+         measure_map="Repeats are played out in full, so the measures run on (144 in all) and do not match the printed edition's numbers.",
+         changes=["Notes, timing, key, time signature and tempo are read from the Mutopia edition's MIDI file; the converter checks every note against it.",
+                  "Accidentals are spelled by the key signature, so a few may be spelled differently from the printed edition.",
+                  "Repeat signs are written out in full. Phrasing, dynamics, articulation and pedal marks are not included."]),
+    dict(id="the-easy-winners", midi="the-easy-winners.mid", title="The Easy Winners", composer="Scott Joplin", level=6,
+         about='"A Rag Time Two Step": a sunny rag with a cheerful, bouncing tune. The edition\'s tempo is relaxed, as Joplin asked for in his rags: never play ragtime fast. Keep the left hand\'s bass-chord pattern even and let the tune lean on the notes that fall between the beats.',
+         skills=["p.handIndependence", "m.rhythm", "p.blockChords"],
+         intent=dict(melody="right", touch="mixed"),
+         rights="Composition by Scott Joplin (1901, he died in 1917), public domain. Notes taken from the Mutopia Project's typeset "
+                "edition (Tom Harke, public domain, Mutopia id 352), which reproduces the original edition.",
+         source="Scott Joplin, The Easy Winners, original edition (1901), as typeset by the Mutopia Project (Tom Harke, public domain, Mutopia id 352).",
+         edition="Mutopia Project typeset edition (Tom Harke) of the original edition, Mutopia id 352",
+         measure_map="Repeats are played out in full, so the measures run on (152 in all) and do not match the printed edition's numbers.",
+         changes=["Notes, timing, key, time signature and tempo are read from the Mutopia edition's MIDI file; the converter checks every note against it.",
+                  "Accidentals are spelled by the key signature, so a few may be spelled differently from the printed edition.",
+                  "Repeat signs are written out in full. Phrasing, dynamics, articulation and pedal marks are not included."]),
+    dict(id="solace", midi="solace.mid", title="Solace", composer="Scott Joplin", level=6,
+         about='"A Mexican Serenade": a slow, tender rag with a habanera lilt in the left hand (a long note, a short one, then two even ones). It is the gentlest of these rags, so a good one to start with. Let the melody sing over the left hand and do not rush.',
+         skills=["p.handIndependence", "m.rhythm", "p.blockChords"],
+         intent=dict(melody="right", touch="mixed"),
+         rights="Composition by Scott Joplin (1909, he died in 1917), public domain. Notes taken from the Mutopia Project's typeset "
+                "edition (Magnus Lewis-Smith, public domain, Mutopia id 482), which reproduces the original manuscript.",
+         source="Scott Joplin, Solace, original manuscript (1909), as typeset by the Mutopia Project (Magnus Lewis-Smith, public domain, Mutopia id 482).",
+         edition="Mutopia Project typeset edition (Magnus Lewis-Smith) of the original manuscript, Mutopia id 482",
+         measure_map="Repeats are played out in full, so the measures run on (148 in all) and do not match the printed edition's numbers.",
+         changes=["Notes, timing, key, time signature and tempo are read from the Mutopia edition's MIDI file; the converter checks every note against it.",
+                  "Accidentals are spelled by the key signature, so a few may be spelled differently from the printed edition.",
+                  "Repeat signs are written out in full. Phrasing, dynamics, articulation and pedal marks are not included."]),
+])
 os.makedirs(SCORES_OUT, exist_ok=True)
 for f in os.listdir(SCORES_OUT):
     if f.endswith(".musicxml"): os.remove(os.path.join(SCORES_OUT, f))
@@ -514,6 +554,11 @@ import original_rock
 original_rock.add(song)
 INTENT.update(original_rock.INTENT)
 PROVENANCE.update(original_rock.PROVENANCE)
+import original_jazz
+assert not original_jazz.validate(), original_jazz.validate()
+original_jazz.add(song)
+INTENT.update(original_jazz.INTENT)
+PROVENANCE.update(original_jazz.PROVENANCE)
 
 for s in SONGS:
     for key in ("rh", "rh2", "lh", "lh2"):

@@ -1,0 +1,51 @@
+{
+  "id": "late-bus-swing",
+  "level": 3,
+  "about": "An original twelve-bar blues in F with a swing feel. Swing is written out in twelve-eight: each beat is a long note and a short one. The left hand walks one note per beat through each chord, the way a jazz bass player does, and the right hand answers with a short riff using the blues notes A flat and E flat. It does not copy an existing song.",
+  "skillIds": [
+    "m.compoundMeter",
+    "m.rhythm",
+    "p.handIndependence"
+  ],
+  "reviewState": "draft",
+  "rights": "Original composition written for this app. In the style of a genre only: no existing song, tune or title is copied.",
+  "intent": {
+    "melody": "right",
+    "touch": "mixed",
+    "dynamics": "even"
+  },
+  "provenance": {
+    "melodySource": "Original composition written for this app, in the style of a swing blues. It does not quote or paraphrase any existing song, tune or title.",
+    "referenceEdition": null,
+    "measureMap": null,
+    "arrangementChanges": [
+      "Twelve-bar blues in F: F7, B flat 7 and C7, in a twelve-eight swing.",
+      "Left hand walks up and down each chord, one note per beat, ending on a three-note F7.",
+      "Right hand plays a two-bar riff from the F blues scale, with rests between its phrases, and ends on an F7 chord.",
+      "Suggested finger numbers are an unchecked draft."
+    ],
+    "checks": {
+      "pitches": "pending",
+      "rhythm": "pending",
+      "bass": "pending",
+      "accidentals": "pending",
+      "repeats": "pending",
+      "ties": "pending",
+      "phrases": "pending",
+      "physicalSpans": "pending"
+    },
+    "signedOffBy": null,
+    "signedOffOn": null
+  },
+  "source": {
+    "title": "Late Bus Swing",
+    "composer": "Original",
+    "keyFifths": -1,
+    "minor": false,
+    "time": "12/8",
+    "tempo": 80,
+    "pickup": false,
+    "rh": "C5:q/2 F5:e/5 Eb5:q/4 C5:e/2 r:h. | Ab4:q/2 A4:e/1 C5:q./3 r:h. | C5:q/3 F5:e/5 Eb5:q/4 C5:e/2 r:h. | F5:q/5 Eb5:e/4 C5:q/2 A4:e/1 Eb5:h./3 | D5:q/2 F5:e/4 Ab5:q/5 F5:e/4 r:h. | D5:q/4 C5:e/3 Bb4:q./2 r:h. | C5:q/3 F5:e/5 Eb5:q/4 C5:e/2 r:h. | Ab4:q/2 A4:e/3 F4:q./1 r:h. | G4:q/2 Bb4:e/3 C5:q/1 E5:e/3 G5:h./5 | F5:q/4 D5:e/1 Bb4:q/3 Ab4:e/2 F4:h./1 | A4:q/1 C5:e/2 Eb5:q/4 C5:e/2 A4:h./1 | r:h. [A4 C5 Eb5 F5]:h.",
+    "lh": "F2:q./5 A2/3 C3/1 Eb3/2 | F2:q./5 Eb3/2 C3/1 A2/3 | F2:q./5 A2/3 C3/1 Eb3/2 | F2:q./5 Eb3/2 C3/3 A2/5 | Bb2:q./4 D3/2 F3/1 Ab3/2 | Bb2:q./5 Ab3/2 F3/3 D3/1 | F2:q./5 A2/3 C3/1 Eb3/2 | F2:q./5 Eb3/2 C3/3 A2/5 | C3:q./4 E3/2 G3/1 Bb3/2 | Bb2:q./5 D3/3 F3/1 Ab3/2 | F2:q./5 A2/3 C3/1 A2/3 | F2:q./5 C3/1 [F2 A2 Eb3]:h."
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "id": "maple-leaf-rag",
+  "level": 6,
+  "about": "Joplin's first great hit and the model for a generation of rags: four sixteen-measure tunes over a marching left hand that jumps from a low bass note to a chord in the middle of the keyboard. Learn the left hand's jumps on their own first, slowly, until they land without looking; then add the right hand's syncopations on top.",
+  "skillIds": [
+    "p.handIndependence",
+    "m.rhythm",
+    "p.blockChords"
+  ],
+  "reviewState": "draft",
+  "rights": "Composition by Scott Joplin (1899, he died in 1917), public domain. Notes taken from the Mutopia Project's typeset edition (Chris Sawer, public domain, Mutopia id 23), which reproduces the original edition.",
+  "intent": {
+    "melody": "right",
+    "touch": "mixed"
+  },
+  "provenance": {
+    "melodySource": "Scott Joplin, Maple Leaf Rag, original edition (1899), as typeset by the Mutopia Project (Chris Sawer, public domain, Mutopia id 23).",
+    "referenceEdition": "Mutopia Project typeset edition (Chris Sawer) of the original edition, Mutopia id 23",
+    "measureMap": "Repeats are played out in full, so the measures run on (144 in all) and do not match the printed edition's numbers.",
+    "arrangementChanges": [
+      "Notes, timing, key, time signature and tempo are read from the Mutopia edition's MIDI file; the converter checks every note against it.",
+      "Accidentals are spelled by the key signature, so a few may be spelled differently from the printed edition.",
+      "Repeat signs are written out in full. Phrasing, dynamics, articulation and pedal marks are not included.",
+      "Suggested finger numbers are an unchecked draft made by a program. They are not the printed edition's fingering, and no musician has checked them."
+    ],
+    "checks": {
+      "pitches": "pending",
+      "rhythm": "pending",
+      "bass": "pending",
+      "accidentals": "pending",
+      "repeats": "pending",
+      "ties": "pending",
+      "phrases": "pending",
+      "physicalSpans": "pending"
+    },
+    "signedOffBy": null,
+    "signedOffOn": null
+  },
+  "scoreFile": "maple-leaf-rag.musicxml"
+}

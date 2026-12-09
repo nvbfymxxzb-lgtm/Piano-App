@@ -1,0 +1,40 @@
+{
+  "id": "solace",
+  "level": 6,
+  "about": "\"A Mexican Serenade\": a slow, tender rag with a habanera lilt in the left hand (a long note, a short one, then two even ones). It is the gentlest of these rags, so a good one to start with. Let the melody sing over the left hand and do not rush.",
+  "skillIds": [
+    "p.handIndependence",
+    "m.rhythm",
+    "p.blockChords"
+  ],
+  "reviewState": "draft",
+  "rights": "Composition by Scott Joplin (1909, he died in 1917), public domain. Notes taken from the Mutopia Project's typeset edition (Magnus Lewis-Smith, public domain, Mutopia id 482), which reproduces the original manuscript.",
+  "intent": {
+    "melody": "right",
+    "touch": "mixed"
+  },
+  "provenance": {
+    "melodySource": "Scott Joplin, Solace, original manuscript (1909), as typeset by the Mutopia Project (Magnus Lewis-Smith, public domain, Mutopia id 482).",
+    "referenceEdition": "Mutopia Project typeset edition (Magnus Lewis-Smith) of the original manuscript, Mutopia id 482",
+    "measureMap": "Repeats are played out in full, so the measures run on (148 in all) and do not match the printed edition's numbers.",
+    "arrangementChanges": [
+      "Notes, timing, key, time signature and tempo are read from the Mutopia edition's MIDI file; the converter checks every note against it.",
+      "Accidentals are spelled by the key signature, so a few may be spelled differently from the printed edition.",
+      "Repeat signs are written out in full. Phrasing, dynamics, articulation and pedal marks are not included.",
+      "Suggested finger numbers are an unchecked draft made by a program. They are not the printed edition's fingering, and no musician has checked them."
+    ],
+    "checks": {
+      "pitches": "pending",
+      "rhythm": "pending",
+      "bass": "pending",
+      "accidentals": "pending",
+      "repeats": "pending",
+      "ties": "pending",
+      "phrases": "pending",
+      "physicalSpans": "pending"
+    },
+    "signedOffBy": null,
+    "signedOffOn": null
+  },
+  "scoreFile": "solace.musicxml"
+}

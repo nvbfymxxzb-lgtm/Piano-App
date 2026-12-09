@@ -24,6 +24,9 @@ adds an unchecked draft fingering.
 | `minuet-in-g.mid` | Menuet in G, BWV Anh. 114, "attributed to Christian Petzold" (Mutopia id 75; listed under J. S. Bach) | Bach-Gesellschaft | Allen Garvin | Public Domain (`license`) |
 | `musette-in-d.mid` | Musette, BWV Anh. 126 (Mutopia id 79; listed under J. S. Bach) | Bach-Gesellschaft | Allen Garvin | Public Domain (`copyright`) |
 | `fur-elise.mid` | Beethoven, Bagatelle in A minor "Für Elise", WoO 59 (Mutopia id 931) | Breitkopf & Härtel, 1888 | Stelios Samelis | Public Domain (`license`) |
+| `maple-leaf-rag.mid` | Scott Joplin, Maple Leaf Rag (1899) (Mutopia id 23) | Reproduction of original edition (1899) | Chris Sawer | Public Domain (`copyright`) |
+| `the-easy-winners.mid` | Scott Joplin, The Easy Winners (1901) (Mutopia id 352) | Reproduction of original edition | Tom Harke | Public Domain (`copyright`) |
+| `solace.mid` | Scott Joplin, Solace, A Mexican Serenade (1909) (Mutopia id 482) | Original manuscript (1909) | Magnus Lewis-Smith | Public Domain (`license`) |
 
 Source pages (on https://www.mutopiaproject.org/ftp/):
 - `JoplinS/entertainer/`
@@ -36,6 +39,7 @@ Source pages (on https://www.mutopiaproject.org/ftp/):
 - `BachJS/BWVAnh114/anna-magdalena-04/` (file `anna-magdalena-04.mid`)
 - `BachJS/BWVAnh126/anna-magdalena-22/` (file `anna-magdalena-22.mid`)
 - `BeethovenLv/WoO59/fur_Elise_WoO59/` (file `fur_Elise_WoO59.mid`, saved as `fur-elise.mid`; downloaded unchanged on December 6, 2026, after the owner checked the piece page `piece-info.cgi?id=931`)
+- `JoplinS/maple/` (file `maple.mid`), `JoplinS/winners/` (file `winners.mid`), `JoplinS/solace/` (file `solace.mid`): downloaded unchanged on December 9, 2026, and saved as `maple-leaf-rag.mid`, `the-easy-winners.mid` and `solace.mid`. The LilyPond headers (`maple.ly`, `winners.ly`, and `header.ly` in `solace-lys.zip`) and the Joplin listing say Public Domain.
 
 ## What the conversion keeps and does not keep
 
