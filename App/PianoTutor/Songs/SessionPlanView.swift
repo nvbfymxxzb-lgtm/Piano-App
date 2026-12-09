@@ -33,8 +33,11 @@ struct SessionPlanView: View {
                     .disabled(finished != nil)
                 } footer: { Text("Your choice. Change it whenever you like; the plan follows.") }
                 if let plan {
-                    Section("Plan · about \(length.rawValue) minutes") {
+                    Section {
                         ForEach(plan.items) { item in row(item) }
+                    } header: { Text("Plan · about \(length.rawValue) minutes") } footer: {
+                        // Moved here from the Songs page's Today card (UX plan 5.3), which now keeps to one line.
+                        Text("The plan is optional: a review if one is due, a focus loop on your goal, a short check without help, and one tap on how it went.")
                     }
                 }
                 if let finished {

@@ -29,6 +29,8 @@ struct SongsView: View {
         case practice(songId: String, step: LearningStep?)
         case song(String)
         case lesson(String)
+        /// Today's sight-reading piece.
+        case sightReading
     }
 
     private var importTypes: [UTType] {
@@ -57,12 +59,11 @@ struct SongsView: View {
             let shown = shownSongs(query: query)
             let byLevel = Dictionary(grouping: shown, by: \.level)
             List {
-                // While searching, the results come first.
-                if query.isEmpty { weekSection }
-                if query.isEmpty, let today = TodayChoice.make(songs: app.songs, progress: app.progress, lesson: { app.pack.lesson($0) }) {
-                    todaySection(today)
+                // While searching, the results come first. Otherwise one Today card (UX plan 5.3): the week, one big
+                // button, and two small tiles for the plan and sight-reading; the songs follow on the first screen.
+                if query.isEmpty {
+                    todayCard(TodayChoice.make(songs: app.songs, progress: app.progress, lesson: { app.pack.lesson($0) }))
                 }
-                if query.isEmpty { sightReadingSection }
                 styleSection
                 if shown.isEmpty && (!query.isEmpty || skillFilter != nil || styleFilter != nil) {
                     Section {
@@ -130,6 +131,8 @@ struct SongsView: View {
                 case .lesson(let lessonId):
                     if let lesson = app.pack.lesson(lessonId) { LessonView(lesson: lesson) }
                     else { Text("This lesson is not in the app.") }
+                case .sightReading:
+                    if let piece = sight { sightReadingPractice(piece) } else { Text("Today's piece is still being made.") }
                 }
             }
             .sheet(item: $planLength) { length in SessionPlanView(length: length, goalId: planGoalId) }
@@ -210,38 +213,54 @@ struct SongsView: View {
     /// What today's piece depends on: the day, the reading level and how many times "Another one" was pressed.
     private var sightKey: String { "\(today)|\(SightReading.level(progress: app.progress, songs: app.songs))|\(sightVariant)" }
 
-    @ViewBuilder private var sightReadingSection: some View {
-        if let piece = sight {
-            let day = today
-            let done = app.progress.sightReadingDays.contains(day)
-            Section {
-                NavigationLink {
-                    PracticeView(app: app, song: piece.entry,
-                                 step: LearningStep(id: "sight", kind: .perform, title: "Sight-reading",
-                                                    detail: "Play it once through, in time. Keep going after a slip.",
-                                                    firstMeasure: 0, lastMeasure: max(0, piece.entry.score.measures.count - 1),
-                                                    hand: .both, mode: .rhythm, tempoPercent: 100),
-                                 onExerciseFinished: { report, _, _ in
-                                     if report.result.isGraded { app.progress.markSightReadingDone(day: day) }
-                                 })
-                } label: {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Label(done ? "Today's sight-reading: done" : "Today's sight-reading", systemImage: done ? "checkmark.circle.fill" : "eye")
-                            .font(.headline)
-                        Text("Eight new bars in \(piece.keyName), \(piece.time) time. Look it over for a minute first: the key, the rhythm, and the bars that repeat. Then play it once, slowly and in time, and keep going after a slip.")
-                            .font(.subheadline).foregroundStyle(.secondary)
-                    }
-                    .frame(minHeight: 44, alignment: .leading)
+    /// The practice screen for today's piece. It opens as an exercise (no song progress); a graded run ticks the day.
+    private func sightReadingPractice(_ piece: SightReading.Piece) -> some View {
+        let day = today
+        return PracticeView(app: app, song: piece.entry,
+                            step: LearningStep(id: "sight", kind: .perform, title: "Sight-reading",
+                                               detail: "Look it over for a minute first: the key, the rhythm, and the bars that repeat. Then play it once, slowly and in time, and keep going after a slip.",
+                                               firstMeasure: 0, lastMeasure: max(0, piece.entry.score.measures.count - 1),
+                                               hand: .both, mode: .rhythm, tempoPercent: 100),
+                            onExerciseFinished: { report, _, _ in
+                                if report.result.isGraded { app.progress.markSightReadingDone(day: day) }
+                            })
+    }
+
+    /// The sight-reading tile: the key and time, a tick when today's is done, Play and Another one.
+    private func sightTile(_ piece: SightReading.Piece) -> some View {
+        let done = app.progress.sightReadingDays.contains(today)
+        return VStack(alignment: .leading, spacing: 10) {
+            Label(done ? "Sight-reading: done" : "Sight-reading", systemImage: done ? "checkmark.circle.fill" : "eye")
+                .font(.headline)
+            Text("Eight new bars in \(piece.keyName), \(piece.time) time, made for your level. Look it over, then play it once in time.")
+                .font(.subheadline).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 8) {
+                Button { todayTarget = .sightReading } label: {
+                    Label(done ? "Play again" : "Play it", systemImage: "play.fill").frame(minHeight: 44)
                 }
-                .accessibilityHint("Opens a short new piece to play once at sight.")
+                .buttonStyle(.bordered)
+                .accessibilityHint("Opens a short new piece to play once at sight. Nothing is saved but a tick for the day.")
                 Button { sightVariant += 1 } label: {
-                    Label("Another one", systemImage: "arrow.triangle.2.circlepath").frame(minHeight: 44, alignment: .leading)
+                    Label("Another one", systemImage: "arrow.triangle.2.circlepath").frame(minHeight: 44)
                 }
+                .buttonStyle(.bordered)
                 .accessibilityHint("Makes a different eight-bar piece for today.")
-            } header: { Text("Sight-reading") } footer: {
-                Text("Made by the app for your reading level (level \(piece.level)), new each day. Nothing is saved but a tick for the day.")
             }
         }
+        .modifier(AppTile())
+    }
+
+    /// The practice plan tile: 5, 10 or 20 minutes. What the plan holds is explained on the plan itself.
+    private func planTile(goalId: String) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label("Practice plan", systemImage: "list.bullet.clipboard").font(.headline)
+            Text("A short session on your current song: review, focus, check.")
+                .font(.subheadline).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 8) { planButtons(goalId: goalId) }
+        }
+        .modifier(AppTile())
     }
 
     // MARK: Style
@@ -262,7 +281,8 @@ struct SongsView: View {
                     }
                     .padding(.vertical, 2)
                 }
-            } header: { Text("Style") }
+                .accessibilityLabel("Style")
+            }
         }
     }
 
@@ -284,133 +304,115 @@ struct SongsView: View {
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
-    // MARK: This week
+    // MARK: Today card
 
-    /// Seven days, oldest first: a filled circle for a day with practice, an outline for a day without. Shape as well as
-    /// colour, and VoiceOver reads the count. Same rule as the Progress calendar.
-    @ViewBuilder private var weekSection: some View {
+    /// Seven small dots in the card's corner, oldest first: filled for a day with practice, an outline for a day without.
+    /// Shape as well as colour, and VoiceOver reads the count. Same rule as the Progress calendar.
+    private var weekDots: some View {
         let calendar = Calendar.autoupdatingCurrent
         let week = ProgressCharts.thisWeek(app.progress, calendar: calendar, now: Date())
         let count = week.filter { $0.practised }.count
-        Section {
-            HStack(spacing: 8) {
-                ForEach(Array(week.enumerated()), id: \.offset) { _, entry in
-                    let index = max(0, min(6, calendar.component(.weekday, from: entry.day) - 1))
-                    VStack(spacing: 6) {
-                        Text(calendar.veryShortWeekdaySymbols[index])
-                            .font(.caption2).foregroundStyle(.secondary)
-                        Circle()
-                            .fill(entry.practised ? Color.accentColor : Color.clear)
-                            .overlay(Circle().stroke(entry.practised ? Color.accentColor : Color.secondary.opacity(0.5), lineWidth: 1.5))
-                            .frame(width: 22, height: 22)
-                    }
-                    .frame(maxWidth: .infinity)
+        return HStack(spacing: 6) {
+            ForEach(Array(week.enumerated()), id: \.offset) { _, entry in
+                let index = max(0, min(6, calendar.component(.weekday, from: entry.day) - 1))
+                VStack(spacing: 3) {
+                    Text(calendar.veryShortWeekdaySymbols[index]).font(.caption2).foregroundStyle(.secondary)
+                    Circle()
+                        .fill(entry.practised ? Color.accentColor : Color.clear)
+                        .overlay(Circle().stroke(entry.practised ? Color.accentColor : Color.secondary.opacity(0.5), lineWidth: 1.5))
+                        .frame(width: 14, height: 14)
                 }
             }
-            .padding(.vertical, 4)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(count == 1 ? "Practised on 1 of the last 7 days" : "Practised on \(count) of the last 7 days")
-        } header: { Text("This week") }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(count == 1 ? "This week: practised on 1 of the last 7 days" : "This week: practised on \(count) of the last 7 days")
     }
 
-    // MARK: Today card
-
-    /// One big button for today's choice and a line on why, the short practice plans under it, and anything else that is
-    /// due, so nothing the earlier Review, Continue and Start here sections offered is out of reach.
-    @ViewBuilder private func todaySection(_ today: TodayChoice) -> some View {
+    /// One card for today (UX plan 5.3): "Today" with the week's dots, one big button and a line on why, anything else
+    /// due as slim lines, then two small tiles, the practice plan and sight-reading. The longer explanations are on the
+    /// plan and practice screens. Nothing the earlier Review, Continue and Start here sections offered is out of reach.
+    @ViewBuilder private func todayCard(_ today: TodayChoice?) -> some View {
         Section {
-            Button { open(today) } label: {
-                VStack(alignment: .leading, spacing: 6) {
-                    // The icon is drawn white like the text: as a Label it took the tint colour and vanished into the
-                    // blue button, leaving a gap before the title.
-                    HStack(alignment: .firstTextBaseline, spacing: 10) {
-                        Image(systemName: SongsView.icon(today.kind)).accessibilityHidden(true)
-                        Text(today.title)
-                    }
-                    .font(.title3.weight(.semibold))
-                    .foregroundStyle(.white)
-                    Text(today.detail).font(.body)
-                    Text(today.reason).font(.subheadline)
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(alignment: .center, spacing: 12) {
+                    Text("Today").font(.title2.weight(.bold)).accessibilityAddTraits(.isHeader)
+                    Spacer(minLength: 8)
+                    weekDots
                 }
-                .multilineTextAlignment(.leading)
-                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                if let today {
+                    Button { open(today) } label: {
+                        VStack(alignment: .leading, spacing: 6) {
+                            // The icon is drawn white like the text: as a Label it took the tint colour and vanished
+                            // into the blue button, leaving a gap before the title.
+                            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                                Image(systemName: SongsView.icon(today.kind)).accessibilityHidden(true)
+                                Text(today.title)
+                            }
+                            .font(.title3.weight(.semibold))
+                            .foregroundStyle(.white)
+                            Text(today.detail).font(.body)
+                            Text(today.reason).font(.subheadline)
+                        }
+                        .multilineTextAlignment(.leading)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .padding(.vertical, 6)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
+                    .accessibilityHint(SongsView.hint(today))
+                }
+            }
+            .padding(.vertical, 6)
+
+            if let today {
+                ForEach(today.alsoDue, id: \.self) { id in
+                    if let song = app.song(id) {
+                        Button { todayTarget = .practice(songId: song.id, step: song.steps.first { $0.kind == .wholeFull }) } label: {
+                            Label("Also due: \(song.title), once through at full speed", systemImage: "arrow.clockwise")
+                                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Also due for review: \(song.title). Once through at full speed.")
+                    }
+                }
+                if let piece = today.piece {
+                    Button {
+                        if piece.started, let step = piece.step { todayTarget = .practice(songId: piece.songId, step: step) }
+                        else { todayTarget = .song(piece.songId) }
+                    } label: {
+                        Label(piece.label, systemImage: piece.started ? "play" : "music.note")
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint(piece.started && piece.step != nil ? "Opens the practice screen." : "Opens the song.")
+                }
+                if let start = today.startHere {
+                    Button { todayTarget = .lesson(start.lessonId) } label: {
+                        Label("Start here: \(start.title). \(start.reason)", systemImage: "book")
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Opens the lesson your answers on Where to start suggest. Every song and lesson stays open if you would rather choose.")
+                }
+            }
+
+            let goalId = today?.planGoalSongId
+            if goalId != nil || sight != nil {
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .top, spacing: 12) { tiles(goalId: goalId) }
+                    VStack(alignment: .leading, spacing: 12) { tiles(goalId: goalId) }
+                }
                 .padding(.vertical, 6)
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
-            .accessibilityHint(SongsView.hint(today))
-            .padding(.vertical, 4)
-
-            if let goalId = today.planGoalSongId {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Or follow a short practice plan").font(.subheadline).foregroundStyle(.secondary)
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: 10) { planButtons(goalId: goalId) }
-                        VStack(alignment: .leading, spacing: 8) { planButtons(goalId: goalId) }
-                    }
-                }
-                .padding(.vertical, 4)
-            }
-
-            ForEach(today.alsoDue, id: \.self) { id in
-                if let song = app.song(id) {
-                    NavigationLink {
-                        PracticeView(app: app, song: song, step: song.steps.first { $0.kind == .wholeFull })
-                    } label: {
-                        Label {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Also due: \(song.title)")
-                                Text("Once through at full speed.").font(.subheadline).foregroundStyle(.secondary)
-                            }
-                        } icon: { Image(systemName: "arrow.clockwise") }
-                    }
-                    .frame(minHeight: 44)
-                    .accessibilityLabel("Also due for review: \(song.title). Once through at full speed.")
-                }
-            }
-
-            if let piece = today.piece {
-                Button {
-                    if piece.started, let step = piece.step { todayTarget = .practice(songId: piece.songId, step: step) }
-                    else { todayTarget = .song(piece.songId) }
-                } label: {
-                    Label(piece.label, systemImage: piece.started ? "play" : "music.note")
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityHint(piece.started && piece.step != nil ? "Opens the practice screen." : "Opens the song.")
-            }
-
-            if let start = today.startHere {
-                Button { todayTarget = .lesson(start.lessonId) } label: {
-                    Label {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Start here: \(start.title)")
-                            Text(start.reason).font(.subheadline).foregroundStyle(.secondary)
-                        }
-                    } icon: { Image(systemName: "book") }
-                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityHint("Opens the lesson your answers on Where to start suggest.")
-            }
-        } header: { Text("Today") } footer: {
-            Text(SongsView.todayFooter(today))
         }
     }
 
-    /// The plan explanation when the plan is offered, and where Start here comes from when it is shown.
-    static func todayFooter(_ today: TodayChoice) -> String {
-        var parts: [String] = []
-        if today.planGoalSongId != nil {
-            parts.append("The practice plan is optional: a review if one is due, a focus loop on your goal, a short check without help, and one tap on how it went.")
-        }
-        if today.kind == .startHere || today.startHere != nil {
-            parts.append("Start here comes from your answers on Where to start. Every song and lesson stays open if you would rather choose.")
-        }
-        return parts.joined(separator: " ")
+    @ViewBuilder private func tiles(goalId: String?) -> some View {
+        if let goalId { planTile(goalId: goalId) }
+        if let piece = sight { sightTile(piece) }
     }
 
     @ViewBuilder private func planButtons(goalId: String) -> some View {
@@ -478,11 +480,11 @@ struct SongsView: View {
     static let ratingNames = ["", "too easy", "comfortable", "about right", "hard", "too hard"]
 }
 
-/// One song in the list: title, composer, level, how many steps are done, and up to two short difficulty tags.
+/// One song in the list: its cover, title, composer, how many steps are done, and up to two short difficulty tags.
 /// The full "What makes it hard" line is on the song page.
 struct SongRow: View {
     @EnvironmentObject private var app: AppModel
-    @ScaledMetric(relativeTo: .body) private var markSize: CGFloat = 44
+    @ScaledMetric(relativeTo: .body) private var markSize: CGFloat = 56
     let song: SongEntry
 
     init(song: SongEntry) { self.song = song }
@@ -494,13 +496,10 @@ struct SongRow: View {
         let finished = total > 0 && done == total
         let tags = DifficultyTags.tags(for: song.difficulty)
         HStack(alignment: .top, spacing: 14) {
-            Text("L\(song.level)")
-                .font(.footnote.weight(.semibold))
-                .frame(minWidth: markSize, minHeight: markSize)
-                .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.secondary.opacity(0.5), lineWidth: 1.5))
-                .accessibilityLabel("Level \(song.level)")
+            // The cover (style colour, music shape, level) in place of the plain "L1" box (UX plan 5.2).
+            SongCover(style: song.style, level: song.level, size: min(markSize, 84))
             VStack(alignment: .leading, spacing: 4) {
-                Text(song.title).font(.headline)
+                Text(song.title).font(.songTitle(.title3))
                 if !song.composer.isEmpty { Text(song.composer).font(.subheadline).foregroundStyle(.secondary) }
                 HStack(spacing: 8) {
                     ProgressView(value: Double(done), total: Double(max(total, 1)))
@@ -563,7 +562,8 @@ struct SongRow: View {
     }
 }
 
-/// One song: the next step first, then today's focus, what is new, the steps as a path, and the details folded away.
+/// One song: a header with its cover, facts, steps ring and one big Continue button (UX plan 5.2), then today's focus,
+/// what is new, how it is built, the steps as a path folded by phrase, and the details folded away.
 struct SongDetailView: View {
     @EnvironmentObject private var app: AppModel
     let song: SongEntry
@@ -573,6 +573,11 @@ struct SongDetailView: View {
     @State private var easier: EasierVersions?
     /// "How this piece is built", worked out once off the main thread when the page opens.
     @State private var outline: PieceOutline?
+    /// Where the header's buttons lead.
+    enum HeaderTarget: Hashable { case step(LearningStep), warmUp }
+    @State private var headerTarget: HeaderTarget?
+    /// Phrases opened on the steps list. The phrase with the next step is always open.
+    @State private var openGroups: Set<Int> = []
 
     init(song: SongEntry, scrollTarget: String? = nil) { self.song = song; self.scrollTarget = scrollTarget }
 
@@ -598,7 +603,15 @@ struct SongDetailView: View {
                 }
         }
         .navigationTitle(song.title)
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .topBarTrailing) { ConnectionBadge() } }
+        .navigationDestination(item: $headerTarget) { target in
+            switch target {
+            case .step(let step): PracticeView(app: app, song: song, step: step)
+            // Practised like a lesson's scale: the closure makes it an exercise, so nothing is saved to the song.
+            case .warmUp: PracticeView(app: app, song: WarmUp.entry(for: song), onExerciseFinished: { _, _, _ in })
+            }
+        }
     }
 
     /// Asks for the easier versions, worked out off the main thread the first time and cached after that.
@@ -613,17 +626,16 @@ struct SongDetailView: View {
         let progress = app.songProgress(song.id)
         let next = progress.nextStep(in: song.steps)
         return List {
-            nextSection(progress: progress, next: next)
-            warmUpSection
+            headerSection(progress: progress, next: next)
             focusSection(progress: progress)
             newInThisPiece
+            if let outline { outlineSection(outline) }
             if let easier { easierSection(easier, proxy: proxy) }
             stepsSection(progress: progress, next: next)
             Section {
                 NavigationLink { PracticeView(app: app, song: song) } label: { Label("Free practice", systemImage: "pianokeys") }
             }
             ratingSection(progress: progress)
-            if let outline { outlineSection(outline) }
             chordsSection
             warningsSection
             aboutSection
@@ -632,38 +644,77 @@ struct SongDetailView: View {
         }
     }
 
-    @ViewBuilder private func nextSection(progress: SongProgress, next: LearningStep?) -> some View {
-        if let next {
-            Section {
-                NavigationLink {
-                    PracticeView(app: app, song: song, step: next)
-                } label: {
-                    Label(progress.completedSteps.isEmpty ? "Start: \(next.title)" : "Continue: \(next.title)", systemImage: "play.fill")
-                        .font(.headline)
+    /// The page's header: cover, title, composer, level, key and time; the steps ring and one big button that names the
+    /// next step; Listen and Warm up beside each other. Buttons, not rows, so each is its own tap target.
+    private func headerSection(progress: SongProgress, next: LearningStep?) -> some View {
+        let total = song.steps.count
+        let done = progress.stepsDone(in: song.steps)
+        let first = song.score.measures.first
+        let key = Theory.keyName(fifths: first?.keyFifths ?? 0, minor: first?.minor ?? false)
+        let time = first.map { "\($0.time.beats)/\($0.time.beatType)" }
+        let facts = ["Level \(song.level)\(song.levelIsEstimated ? " (estimate)" : "")", key, time].compactMap { $0 }.joined(separator: " · ")
+        let listen = song.steps.first { $0.kind == .listen }
+        return Section {
+            VStack(alignment: .leading, spacing: 16) {
+                HStack(alignment: .top, spacing: 16) {
+                    SongCover(style: song.style, level: song.level, size: 104)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(song.title).font(.songTitle(.largeTitle))
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityAddTraits(.isHeader)
+                        if !song.composer.isEmpty { Text(song.composer).font(.title3).foregroundStyle(.secondary) }
+                        Text(facts).font(.subheadline).foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 0)
                 }
-            } footer: { Text(next.detail) }
+                HStack(spacing: 14) {
+                    if total > 0 { StepsRing(done: done, total: total, size: 60) }
+                    if let next {
+                        Button { headerTarget = .step(next) } label: {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(progress.completedSteps.isEmpty ? "Start" : "Continue").font(.title3.weight(.bold))
+                                Text(next.title).font(.body).multilineTextAlignment(.leading)
+                            }
+                            .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .controlSize(.large)
+                        .accessibilityHint(next.detail)
+                    } else if total > 0 {
+                        Label("Every step done. Play it through whenever you like.", systemImage: "checkmark.seal.fill")
+                            .font(.headline)
+                    }
+                }
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 10) { headerButtons(listen: listen, key: key) }
+                    VStack(alignment: .leading, spacing: 10) { headerButtons(listen: listen, key: key) }
+                }
+            }
+            .padding(.vertical, 8)
         }
     }
 
-    /// "Warm up in this key": the scale, then the chords the piece uses most. Practised like a lesson's scale: the
-    /// closure makes it an exercise, so nothing is saved to the song.
-    private var warmUpSection: some View {
+    @ViewBuilder private func headerButtons(listen: LearningStep?, key: String) -> some View {
+        if let listen {
+            Button { headerTarget = .step(listen) } label: {
+                Label("Listen", systemImage: "ear").font(.headline).frame(minWidth: 120, minHeight: 44)
+            }
+            .buttonStyle(.bordered)
+            .accessibilityHint("Opens the piece to hear it played.")
+        }
+        Button { headerTarget = .warmUp } label: {
+            Label("Warm up in \(key)", systemImage: "flame").font(.headline).frame(minHeight: 44)
+        }
+        .buttonStyle(.bordered)
+        .accessibilityHint(warmUpText)
+    }
+
+    /// "Warm up in this key": the scale, then the chords the piece uses most. About a minute; nothing is saved.
+    private var warmUpText: String {
         let chords = WarmUp.chords(for: song).map(\.symbol)
         let scale = WarmUp.scaleType(for: song)
-        let key = WarmUp.title(for: song).replacingOccurrences(of: " warm-up", with: "")
-        return Section {
-            NavigationLink {
-                PracticeView(app: app, song: WarmUp.entry(for: song), onExerciseFinished: { _, _, _ in })
-            } label: {
-                VStack(alignment: .leading, spacing: 3) {
-                    Label("Warm up in \(key)", systemImage: "flame").font(.headline)
-                    Text("The \(scale == .harmonicMinor ? "harmonic minor" : (scale == .naturalMinor ? "natural minor" : "major")) scale up and down, then \(chords.joined(separator: " · ")): \(song.chordNames.isEmpty ? "the main chords of the key" : "the chords this piece uses most"). About a minute; nothing is saved.")
-                        .font(.subheadline).foregroundStyle(.secondary)
-                }
-                .frame(minHeight: 44, alignment: .leading)
-            }
-            .accessibilityHint("Opens a short exercise to play before the piece.")
-        }
+        let kind = scale == .harmonicMinor ? "harmonic minor" : (scale == .naturalMinor ? "natural minor" : "major")
+        return "The \(kind) scale up and down, then \(chords.joined(separator: ", ")): \(song.chordNames.isEmpty ? "the main chords of the key" : "the chords this piece uses most"). About a minute; nothing is saved."
     }
 
     @ViewBuilder private func focusSection(progress: SongProgress) -> some View {
@@ -686,20 +737,39 @@ struct SongDetailView: View {
         }
     }
 
+    /// The steps as a path, folded by phrase (as the step strip does): the phrase with the next step open, every other
+    /// phrase one row ("Phrase 2 · 0 of 5 done") that opens on a tap. The Entertainer's 216 steps were one long list.
     private func stepsSection(progress: SongProgress, next: LearningStep?) -> some View {
-        Section {
-            ForEach(Array(song.steps.enumerated()), id: \.element.id) { index, step in
-                NavigationLink {
-                    PracticeView(app: app, song: song, step: step)
-                } label: {
-                    StepPathRow(step: step, done: progress.completedSteps.contains(step.id), isNext: next?.id == step.id,
-                                isFirst: index == 0, isLast: index == song.steps.count - 1)
+        let groups = StepGroup.make(song.steps)
+        let done = progress.completedSteps
+        let current = groups.firstIndex { group in group.steps.contains { $0.id == next?.id } } ?? 0
+        let firstId = song.steps.first?.id, lastId = song.steps.last?.id
+        return Section {
+            ForEach(Array(groups.enumerated()), id: \.offset) { index, group in
+                if group.steps.count == 1 || index == current || openGroups.contains(index) {
+                    ForEach(group.steps) { step in
+                        NavigationLink {
+                            PracticeView(app: app, song: song, step: step)
+                        } label: {
+                            StepPathRow(step: step, done: done.contains(step.id), isNext: next?.id == step.id,
+                                        isFirst: step.id == firstId, isLast: step.id == lastId)
+                        }
+                        .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
+                        .listRowSeparator(.hidden)
+                    }
+                } else {
+                    Button { openGroups.insert(index) } label: {
+                        FoldedPhraseRow(summary: group.summary(done: done),
+                                        allDone: group.steps.allSatisfy { done.contains($0.id) },
+                                        isLast: group.steps.last?.id == lastId)
+                    }
+                    .buttonStyle(.plain)
+                    .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
+                    .listRowSeparator(.hidden)
                 }
-                .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
-                .listRowSeparator(.hidden)
             }
         } header: { Text("Learn it step by step") } footer: {
-            Text("\(progress.stepsDone(in: song.steps)) of \(song.steps.count) steps done. A step is ticked when you pass it (a slip or two is allowed), or, for Listen, when you hear it through. You can open any step in any order.")
+            Text("\(progress.stepsDone(in: song.steps)) of \(song.steps.count) steps done. A step is ticked when you pass it (a slip or two is allowed), or, for Listen, when you hear it through. Tap a phrase to see its steps; you can open any step in any order.")
         }
     }
 
@@ -1017,6 +1087,43 @@ struct StepPathRow: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(done ? "Done" : "Not done")\(isNext ? ", next step" : ""). \(step.title). \(step.detail)")
+    }
+}
+
+/// A folded phrase on the song page's path: one row for its steps, with how many are done. A tap shows them.
+struct FoldedPhraseRow: View {
+    let summary: String
+    let allDone: Bool
+    let isLast: Bool
+    @ScaledMetric(relativeTo: .title3) private var markWidth: CGFloat = 30
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 12) {
+            Image(systemName: allDone ? "checkmark.circle.fill" : "circle.dashed")
+                .font(.title3)
+                .foregroundStyle(allDone ? Color.green : Color.secondary)
+                .frame(width: markWidth)
+                .accessibilityHidden(true)
+            Text(summary).font(.body.weight(.medium)).foregroundStyle(.primary)
+                .padding(.vertical, 12)
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+        }
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
+        .background(alignment: .leading) {
+            VStack(spacing: 0) {
+                Rectangle().fill(Color.secondary.opacity(0.35)).frame(width: 2)
+                Color.clear.frame(height: markWidth + 4)
+                Rectangle().fill(isLast ? Color.clear : Color.secondary.opacity(0.35)).frame(width: 2)
+            }
+            .frame(width: markWidth)
+            .accessibilityHidden(true)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(summary)
+        .accessibilityHint("Shows the steps of this phrase.")
     }
 }
 
