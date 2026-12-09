@@ -8,6 +8,9 @@ public struct ImportResult: Sendable {
     public var score: Score
     /// The MusicXML text to draw. For imported files this is the original file.
     public var displayXML: String
+    /// Each imported note's `<note>` element in `displayXML`, counted from 0 in document order, so marks can be
+    /// added to the drawn file (see `MusicXMLMarks`).
+    public var noteElementIndex: [String: Int] = [:]
 }
 
 public enum ScoreImportError: Error, Equatable, CustomStringConvertible {
@@ -90,7 +93,7 @@ public enum ScoreImporter {
             throw ScoreImportError.invalidValue("its note lengths are too fine, or the piece too long, to time exactly")
         }
         if !ok { score.warnings.append(ScoreWarning(code: "truncated", message: "The file ended unexpectedly; only the readable part was imported.")) }
-        return ImportResult(score: score, displayXML: text)
+        return ImportResult(score: score, displayXML: text, noteElementIndex: delegate.noteElementIndex)
     }
 }
 
@@ -141,6 +144,9 @@ final class MusicXMLParserDelegate: NSObject, XMLParserDelegate {
 
     var measures: [Measure] = []
     var notes: [ScoreNote] = []
+    /// `<note>` elements seen so far, and each imported note's element number.
+    var noteElements = 0
+    var noteElementIndex: [String: Int] = [:]
     var warnings: [ScoreWarning] = []
     var unscored: Set<Int> = []
     var warned: Set<String> = []
@@ -213,6 +219,7 @@ final class MusicXMLParserDelegate: NSObject, XMLParserDelegate {
             soundTempoInMeasure = false
         case "note":
             inNote = true
+            noteElements += 1
             nRest = false; nChord = false; nGrace = false; nCue = false; nOrnament = false
             nStep = nil; nAlter = 0; nOctave = 4; nDuration = 0; nVoice = "1"; nStaff = 1
             nTieStart = false; nTieStop = false; nFinger = nil
@@ -371,6 +378,7 @@ final class MusicXMLParserDelegate: NSObject, XMLParserDelegate {
             warn("grace", "The score has grace notes. Those measures are shown but not graded.", measure: m.index)
             if let step = nStep, !nRest {
                 let pitch = SpelledPitch(step: step, alter: nAlter, octave: nOctave)
+                noteElementIndex["m\(m.index).g\(notes.count)"] = noteElements - 1
                 notes.append(ScoreNote(id: "m\(m.index).g\(notes.count)", measureIndex: m.index, staff: nStaff, voice: 1, pitch: pitch,
                                        onset: cursor, duration: .zero, isGrace: true, hand: nStaff == 1 ? .right : .left))
             }
@@ -402,6 +410,7 @@ final class MusicXMLParserDelegate: NSObject, XMLParserDelegate {
         for (number, isStart) in nSlurNumbers { if isStart { open.insert(number) } else { open.remove(number) } }
         openSlurs[nStaff] = open
         let slur: SlurRole? = nSlurStart ? .start : (nSlurStop ? (open.isEmpty ? .end : .inside) : (wasInSlur ? .inside : nil))
+        noteElementIndex["m\(m.index).s\(nStaff).v\(voice).e\(eventCount).p\(chordIndex)"] = noteElements - 1
         notes.append(ScoreNote(id: "m\(m.index).s\(nStaff).v\(voice).e\(eventCount).p\(chordIndex)", measureIndex: m.index, staff: nStaff,
                                voice: voice, pitch: pitch, onset: onset, duration: duration, tie: tie,
                                hand: nStaff == 1 ? .right : .left, finger: nFinger,

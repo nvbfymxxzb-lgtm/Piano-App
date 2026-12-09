@@ -154,6 +154,7 @@ struct PracticeView: View {
         .onChange(of: app.progress.settings.handGuide) { _, _ in model.handGuideChanged() }
         .onChange(of: app.progress.settings.handSize) { _, _ in model.handSizeChanged() }
         .onChange(of: app.progress.settings.musicSize) { _, _ in model.reloadNotation() }
+        .onChange(of: app.progress.settings.showChordNames) { _, _ in model.reloadNotation() }
         .onChange(of: dynamicTypeSize) { _, _ in model.reloadNotation() }
         // Turned sideways or upright while idle: draw for the new width and height, so a whole line fits again.
         // `screenSize` is not measured during a run, so this never redraws mid-run.
@@ -168,6 +169,13 @@ struct PracticeView: View {
         .onChange(of: model.mode) { _, _ in model.modeChanged() }
         // The full result, only on request from the panel.
         .sheet(isPresented: $showResultDetails) { SummaryView(model: model, showsSteps: showsSteps, close: { dismiss() }) }
+        .sheet(item: $model.tapRhythm, onDismiss: { model.tapRhythmClosed() }) { tap in
+            NavigationStack {
+                RhythmTapView(song: model.song, first: tap.first, last: tap.last, hand: model.hand, tempoPercent: model.tempoPercent) { _ in }
+                    .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { model.tapRhythm = nil } } }
+            }
+            .environmentObject(app)
+        }
         .onChange(of: model.showSummary) { _, shown in if !shown { showResultDetails = false } }
     }
 
@@ -698,6 +706,15 @@ struct ResultPanel: View {
     }
 
     @ViewBuilder private var smallButtons: some View {
+        if let tap = model.tapRhythmOffer {
+            let name: (Int) -> String = { model.score.measures.indices.contains($0) ? model.score.measures[$0].number : "\($0 + 1)" }
+            Button { model.openTapRhythm() } label: {
+                Label(tap.first == tap.last ? "Tap the rhythm of bar \(name(tap.first))" : "Tap the rhythm of bars \(name(tap.first))–\(name(tap.last))",
+                      systemImage: "metronome").frame(minHeight: 44)
+            }
+            .buttonStyle(.bordered)
+            .accessibilityHint("Tap the timing on any key with the clicks, before playing the notes again. Free practice: nothing is saved.")
+        }
         if let bar = model.practiseBarMeasure {
             let number = model.score.measures.indices.contains(bar) ? model.score.measures[bar].number : "\(bar + 1)"
             Button { model.practiseBar() } label: {
@@ -1073,6 +1090,8 @@ struct ControlsBar: View, Equatable {
     let handGuide: HandGuideLevel
     /// A step that hides the hand guide (a check without help): the Hands button is left out.
     let handGuideHidden: Bool
+    /// Chord names printed above the music (the Hints menu's switch).
+    let chordNames: Bool
     @State private var showLoop = false
     @State private var showConnection = false
 
@@ -1091,13 +1110,14 @@ struct ControlsBar: View, Equatable {
         canStart = model.canStart
         handGuide = app.progress.settings.handGuide
         handGuideHidden = model.hideHandGuide || model.unassisted
+        chordNames = app.progress.settings.showChordNames
     }
 
     static func == (a: ControlsBar, b: ControlsBar) -> Bool {
         a.model === b.model && a.phase == b.phase && a.hand == b.hand && a.mode == b.mode && a.tempoPercent == b.tempoPercent
             && a.firstMeasure == b.firstMeasure && a.lastMeasure == b.lastMeasure && a.isFreePractice == b.isFreePractice
             && a.helpLevel == b.helpLevel && a.canStart == b.canStart
-            && a.handGuide == b.handGuide && a.handGuideHidden == b.handGuideHidden
+            && a.handGuide == b.handGuide && a.handGuideHidden == b.handGuideHidden && a.chordNames == b.chordNames
     }
 
     private var isBusy: Bool { phase.isBusy }
@@ -1262,6 +1282,14 @@ struct ControlsBar: View, Equatable {
                 }
                 Text(helpLevel.explanation)
                 Text("Used in Wait for me. In time does not show note names while you play.")
+                // Chord names were only in Settings. Same setting, one tap away, to learn the chords as you play.
+                Section {
+                    Toggle("Chord names above the music", isOn: Binding(get: { chordNames },
+                                                                         set: { app.progress.settings.showChordNames = $0 }))
+                    Text(model.song.chordNames.isEmpty
+                         ? "This piece has no chord names: too few of its measures are plain chords the app can name."
+                         : "Worked out by the app from the notes, not checked by a teacher.")
+                }
             } label: {
                 // "Hints: Some", not "Some help": as a button title, "Some help" read like a request for help.
                 Label("Hints: \(helpLevel.shortTitle)", systemImage: "lightbulb").frame(minHeight: 44)

@@ -27,7 +27,11 @@ final class AppModel: ObservableObject {
     /// held keys (welcome check, connection test, theory exercises), not every screen that observes the app (pre-audit S3).
     let held = HeldKeys()
     var heldNotes: Set<Int> { held.notes }
-    @Published private(set) var isPianoConnected = false
+    /// While a piano is connected the iPad does not dim and lock: the learner plays without touching the screen,
+    /// so the usual auto-lock would turn it off mid-piece. Unplugged, the normal auto-lock comes back.
+    @Published private(set) var isPianoConnected = false {
+        didSet { UIApplication.shared.isIdleTimerDisabled = isPianoConnected }
+    }
     @Published var importError: String?
     /// A short confirmation, such as a song that was just imported.
     @Published var notice: String?
@@ -67,6 +71,7 @@ final class AppModel: ObservableObject {
             try? FileManager.default.removeItem(at: root.appendingPathComponent("recordings", isDirectory: true))
             try? FileManager.default.removeItem(at: AppModel.autoPlayResultURL)
         }
+        UIApplication.shared.isIdleTimerDisabled = isPianoConnected   // didSet does not run inside init
         if let guide = LaunchScreen.handGuide {
             progress.settings.handGuide = guide
         }

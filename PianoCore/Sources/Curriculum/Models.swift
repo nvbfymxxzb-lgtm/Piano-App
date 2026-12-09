@@ -158,11 +158,13 @@ public struct SongEntry: Identifiable, Sendable {
     public static let chordNameCoverage = 0.75
     /// The notation with chord names printed above it.
     public var displayXMLWithChords: String
+    /// For a piece drawn from its own file: each note's `<note>` element in `displayXML` (empty otherwise).
+    public var noteElementIndex: [String: Int]
 
     public init(id: String, origin: SongOrigin, level: Int? = nil, about: String = "", skillIds: [String] = [],
                 reviewState: ReviewState = .draft, score: Score, displayXML: String? = nil, phrases: [ClosedRange<Int>]? = nil,
                 chordChanges: [ScorePosition] = [], pedalTasks: [PedalTask] = [], intent: MusicalIntent = .unknown,
-                provenance: SongProvenance? = nil, rights: String = "") {
+                provenance: SongProvenance? = nil, rights: String = "", noteElementIndex: [String: Int] = [:]) {
         let report = DifficultyAnalyzer.analyze(score)
         self.id = id; self.origin = origin; self.title = score.title; self.composer = score.composer
         self.level = level ?? report.estimatedLevel
@@ -177,6 +179,7 @@ public struct SongEntry: Identifiable, Sendable {
         self.intent = intent.merged(with: score.musicalIntent)
         self.provenance = provenance
         self.rights = rights
+        self.noteElementIndex = displayXML == nil ? [:] : noteElementIndex
         var found = ChordFinder.labels(for: score)
         // A few scattered names confuse more than they help: show them only when most measures can be named.
         let namedMeasures = Set(found.keys.map { $0.measureIndex }).count
@@ -187,6 +190,38 @@ public struct SongEntry: Identifiable, Sendable {
         self.displayXMLWithChords = origin == .bundled && displayXML == nil && !found.isEmpty
             ? MusicXMLWriter.write(score, harmonies: found.mapValues { $0.harmonyLabel })
             : self.displayXML
+    }
+}
+
+extension SongEntry {
+    /// The notation to draw in practice. A bundled song shows its finger numbers, with suggested ones on chords the
+    /// score leaves unfingered (`ChordFingers`, the fingers the drawn hands use at this hand size), and the chord names
+    /// when asked. `fingering: false` leaves every finger number out. An imported file is drawn as it came, with chord
+    /// names only where the app writes its own engraving.
+    public func notation(chordNames: Bool, fingering: Bool, handSize: HandSize = .average) -> String {
+        let names: [ScorePosition: HarmonyLabel] = chordNames
+            ? Dictionary(self.chordNames.map { ($0.position, $0.chord.harmonyLabel) }, uniquingKeysWith: { a, _ in a }) : [:]
+        guard fingering else { return MusicXMLWriter.write(score, showFingering: false, harmonies: names) }
+        guard origin == .bundled else { return chordNames ? displayXMLWithChords : displayXML }
+        let add = ChordFingers.suggested(for: score, size: handSize)
+        if noteElementIndex.isEmpty {
+            return MusicXMLWriter.write(ChordFingers.filled(score, size: handSize), harmonies: names)
+        }
+        // Drawn from its own converted file: mark that file. A chord name goes before the first note struck at its
+        // moment (the first of a chord, never one marked <chord/>), whichever staff that is.
+        var fingers: [Int: Int] = [:]
+        for (id, f) in add { if let e = noteElementIndex[id] { fingers[e] = f } }
+        var harmonies: [Int: HarmonyLabel] = [:]
+        if !names.isEmpty {
+            var first: [ScorePosition: Int] = [:]
+            for n in score.notes where !n.isGrace && n.id.hasSuffix(".p0") {
+                guard let e = noteElementIndex[n.id] else { continue }
+                let at = ScorePosition(measureIndex: n.measureIndex, onset: n.onset)
+                if names[at] != nil, first[at].map({ e < $0 }) ?? true { first[at] = e }
+            }
+            for (at, e) in first { harmonies[e] = names[at] }
+        }
+        return MusicXMLMarks.add(to: displayXML, fingers: fingers, harmonies: harmonies)
     }
 }
 

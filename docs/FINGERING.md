@@ -86,7 +86,7 @@ All songs pass.
 
 ## Chord fingers
 
-The music gives no fingers for chords. For the drawn hand and the tips, `FingeringRules.chordFingers` tries every way of putting the chord's notes on different fingers, in order, and keeps the cheapest. The cost uses the same table: every pair of fingers must be within reach, a stretch costs, neighbouring fingers outside their relaxed span cost, finger 4 and the thumb on a black key cost a little, and the fingers should be spread like the keys.
+The draft fingering gives no fingers for chords. Since December 9 the music shows the chord fingers below on every chord the score leaves unfingered (notes one hand strikes together, two or more keys), the same ones the drawn hand uses at the chosen hand size (`ChordFingers` in PracticeEngine; converted pieces get them added to their own file by `MusicXMLMarks`). They are shown, not stored, so the fingering lock does not hold them, and they turn off with the hand guide like the other draft fingers. For the drawn hand, the music and the tips, `FingeringRules.chordFingers` tries every way of putting the chord's notes on different fingers, in order, and keeps the cheapest. The cost uses the same table: every pair of fingers must be within reach, a stretch costs, neighbouring fingers outside their relaxed span cost, finger 4 and the thumb on a black key cost a little, and the fingers should be spread like the keys.
 
 That gives the usual fingers in all twelve keys (tested):
 
