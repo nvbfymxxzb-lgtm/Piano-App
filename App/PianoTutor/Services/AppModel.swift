@@ -211,11 +211,14 @@ final class AppModel: ObservableObject {
         if fullRun && report.result.isGraded {
             let wasDue = p.isReviewDue(now: now)
             let firstTime = p.reviewBox == 0
-            p.recordFullRun(passed: report.result == .pass, now: now)
+            p.recordFullRun(passed: report.result == .pass, clean: report.mistakeCount == 0, now: now)
             if report.result == .pass && firstTime {
                 note = "Come back tomorrow and play it once more. Pieces often feel easier after a night's sleep, and the app will remind you."
             } else if report.result == .pass && wasDue, let next = p.nextReview {
-                note = "Review done. The next check is \(next.formatted(.relative(presentation: .named)))."
+                let when = next.formatted(.relative(presentation: .named))
+                note = report.mistakeCount == 0
+                    ? "Review done. The next check is \(when)."
+                    : "Review passed, with \(report.mistakeCount) slip\(report.mistakeCount == 1 ? "" : "s"), so the gap stays the same: the next check is \(when). A run with no mistakes spaces it further out."
             } else if report.result == .fail && wasDue {
                 note = "This one slipped a little since last time, which is normal. It will come back for review tomorrow."
             }

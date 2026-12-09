@@ -183,6 +183,8 @@ final class EasierWaysTests: XCTestCase {
     }
 
     /// Reports of ordinary runs, pinned to the hashes the grader produced before easier versions existed (commit 6d3bd23).
+    /// Graded with the eval-1 pass rule those hashes were made with (eval-2 changed only the pass rule, so a slip or two
+    /// in In time now passes: `EvaluatorTests.SlipRuleTests`).
     func testOrdinaryReportsAreByteIdentical() throws {
         XCTAssertEqual(Self.ordinaryReportHashes(), Self.pinnedOrdinaryHashes)
     }
@@ -204,7 +206,7 @@ final class EasierWaysTests: XCTestCase {
                 if let i = events.firstIndex(where: { $0.type == .noteOn }) { events[i].pitch = 100 }
                 events.append(.noteOn(30, at: t.totalUs / 2))
                 events = renumber(events)
-                out.append(Replay.hash(RhythmEvaluator.evaluate(timeline: t, hand: hand, events: events)))
+                out.append(Replay.hash(RhythmEvaluator.evaluate(timeline: t, hand: hand, events: events, grader: "eval-1")))
                 // Wait mode: only the practised hand, so no wrong note is equally far from two chord notes
                 // (that tie is broken by Set order, which differs between runs, before and after this feature).
                 var mine = play(t, hand: hand)
@@ -212,7 +214,7 @@ final class EasierWaysTests: XCTestCase {
                 mine.append(.noteOn(30, at: t.totalUs / 2))
                 var w = WaitModeSession(timeline: t, hand: hand)
                 for e in renumber(mine) { _ = w.handle(e) }
-                out.append(Replay.hash(w.report()))
+                out.append(Replay.hash(w.report(grader: "eval-1")))
             }
         }
         return out

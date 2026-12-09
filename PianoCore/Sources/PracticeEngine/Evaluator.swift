@@ -177,12 +177,21 @@ public struct AttemptReport: Codable, Hashable, Sendable {
 }
 
 public enum Evaluator {
-    public static let version = "eval-1"
+    /// eval-2 (December 8, 2026): a slip or two passes in In time too (`slipAllowance`), and Wait for me allows two
+    /// stray keys from 20 notes up (was one). eval-1 recordings replay with the eval-1 rule, so they keep their grade.
+    public static let version = "eval-2"
+
+    /// Missed or wrong notes an In time run may have and still pass, and the least stray keys a Wait for me run may
+    /// have: one for a passage under 20 notes, else two, or one per 100 notes in a long piece. A pass with slips is
+    /// never "No mistakes", and a review passed with slips does not move further out (`SongProgress.recordFullRun`).
+    public static func slipAllowance(scoredNotes n: Int) -> Int { n < 20 ? 1 : max(2, n / 100) }
 
     /// Applies the pass rule to a set of evaluations.
     /// `rewound`: the learner tapped the music and resumed earlier. The notes after the jump are still listed,
     /// but the run is not graded. A straight play-through is the only run that can pass.
-    static func report(mode: PracticeMode, evaluations: [Evaluation], assisted: Bool, interrupted: Bool = false, rewound: Bool = false) -> AttemptReport {
+    /// `grader`: the version whose pass rule applies; a recording replays with the version it was made with.
+    static func report(mode: PracticeMode, evaluations: [Evaluation], assisted: Bool, interrupted: Bool = false, rewound: Bool = false,
+                       grader: String = Evaluator.version) -> AttemptReport {
         let expected = evaluations.filter { $0.expectedId != nil }
         let excluded = expected.filter { $0.classification == .excluded }.count
         let scored = expected.count - excluded
@@ -206,11 +215,22 @@ public enum Evaluator {
         } else if expected.isEmpty || Double(excluded) > 0.10 * Double(expected.count) {
             result = .inconclusive
         } else {
-            let extraLimit = max(1, Int((0.05 * Double(scored)).rounded(.down)))
-            // In wait mode wrong notes never advance the music, so they count against the extra-note allowance.
-            let stray = mode == .wait ? extra + wrong : extra
-            var ok = matched == scored && stray <= extraLimit
-            if mode == .rhythm { ok = ok && wrong == 0 && Double(onTime) >= 0.8 * Double(max(matched, 1)) }
+            let fivePercent = Int((0.05 * Double(scored)).rounded(.down))
+            let ok: Bool
+            if grader == "eval-1" {
+                // The rule recordings before eval-2 were graded with: In time allowed no missed or wrong note.
+                let extraLimit = max(1, fivePercent)
+                let stray = mode == .wait ? extra + wrong : extra
+                ok = matched == scored && stray <= extraLimit
+                    && (mode == .wait || (wrong == 0 && Double(onTime) >= 0.8 * Double(max(matched, 1))))
+            } else if mode == .wait {
+                // Wrong notes never advance the music, so they count with the extra keys.
+                ok = matched == scored && extra + wrong <= max(slipAllowance(scoredNotes: scored), fivePercent)
+            } else {
+                // In time: a slip or two (missed or wrong notes) still passes; extra keys keep their own 5% allowance.
+                ok = missed + wrong <= slipAllowance(scoredNotes: scored) && extra <= max(1, fivePercent)
+                    && Double(onTime) >= 0.8 * Double(max(matched, 1))
+            }
             result = ok ? .pass : .fail
         }
 
@@ -377,7 +397,7 @@ public struct WaitModeSession: Sendable {
     }
 
     /// The grade so far. Notes not yet reached count as missed. Notes before a jump back are set aside.
-    public func report() -> AttemptReport {
+    public func report(grader: String = Evaluator.version) -> AttemptReport {
         var all = evaluations
         if let resume = resumeAtUs {
             all.removeAll { ev in
@@ -400,7 +420,8 @@ public struct WaitModeSession: Sendable {
                 }
             }
         }
-        return Evaluator.report(mode: .wait, evaluations: all, assisted: assisted, interrupted: paused, rewound: resumeAtUs != nil && !paused)
+        return Evaluator.report(mode: .wait, evaluations: all, assisted: assisted, interrupted: paused, rewound: resumeAtUs != nil && !paused,
+                                grader: grader)
     }
 }
 
@@ -439,7 +460,7 @@ public enum RhythmEvaluator {
     }
 
     public static func evaluate(timeline: PassageTimeline, hand: HandSelection, events: [PerformanceEvent],
-                                tolerances: Tolerances = Tolerances()) -> AttemptReport {
+                                tolerances: Tolerances = Tolerances(), grader: String = Evaluator.version) -> AttemptReport {
         let mine = timeline.attacks(for: hand)
         var evaluations: [Evaluation] = []
 
@@ -564,6 +585,6 @@ public enum RhythmEvaluator {
         }
         let interrupted = events.contains { $0.type == .disconnect }
         return Evaluator.report(mode: .rhythm, evaluations: evaluations, assisted: false,
-                                interrupted: interrupted, rewound: seek != nil && !interrupted)
+                                interrupted: interrupted, rewound: seek != nil && !interrupted, grader: grader)
     }
 }

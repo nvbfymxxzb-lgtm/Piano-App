@@ -301,14 +301,16 @@ final class PracticeViewModel: ObservableObject {
                 // One wrong note early on, so the screenshot shows how a slip is handled.
                 press(61, at: 0.3 + 0.22 * 2 + 0.1)
             }
-        case "rhythm-mistake":
+        case "rhythm-mistake", "rhythm-one-slip":
             mode = .rhythm
             start()
-            // The run starts after the count-in; play every note on time except one wrong pitch in the second measure.
+            // The run starts after the count-in; play every note on time except wrong pitches in the second measure:
+            // three (more than a slip or two: "Not yet"), or one (a slip: "Passed, with 1 slip").
             let lead = Double(startUs - Clock.nowUs) / 1_000_000
-            let second = t.attacks(for: hand).first { $0.measureIndex == (score.measures.count > 1 ? 1 : 0) }?.id
+            let bar = score.measures.count > 1 ? 1 : 0
+            let wrong = Set(t.attacks(for: hand).filter { $0.measureIndex == bar }.prefix(script == "rhythm-mistake" ? 3 : 1).map { $0.id })
             for a in t.attacks(for: hand) {
-                let pitch = a.id == second ? a.midi + 1 : a.midi
+                let pitch = wrong.contains(a.id) ? a.midi + 1 : a.midi
                 press(pitch, at: lead + Double(a.timeUs) / 1_000_000, hold: max(0.08, Double(a.durationUs) / 1_000_000 * 0.9))
             }
         case "rhythm-pedal-held", "rhythm-late-disconnect":
