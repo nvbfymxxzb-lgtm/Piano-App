@@ -107,20 +107,21 @@ class SpeedCheckTests(unittest.TestCase):
 
     def test_fails_on_extra_stutters(self):
         self.write_baseline()
-        self.write_runs(lambda song, rep: run_file(song, stutters=2))
+        self.write_runs(lambda song, rep: run_file(song, stutters=6))
         code, out = self.check()
         self.assertEqual(code, 1, out)
         self.assertIn("stutters over 50 ms", out)
 
-    def test_one_extra_stutter_is_tolerated(self):
+    def test_a_few_extra_stutters_are_tolerated(self):
+        # Same code on one machine read 5, 8, 2 and 15 stutters (Clair de Lune, 9 December 2026).
         self.write_baseline()
-        self.write_runs(lambda song, rep: run_file(song, stutters=1))
+        self.write_runs(lambda song, rep: run_file(song, stutters=5))
         code, out = self.check()
         self.assertEqual(code, 0, out)
 
     def test_median_ignores_one_noisy_repetition(self):
         self.write_baseline()
-        self.write_runs(lambda song, rep: run_file(song, key_ms=40.0, stutters=5) if rep == 2 else run_file(song))
+        self.write_runs(lambda song, rep: run_file(song, key_ms=40.0, stutters=20) if rep == 2 else run_file(song))
         code, out = self.check()
         self.assertEqual(code, 0, out)
 

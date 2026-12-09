@@ -168,7 +168,7 @@ The limits below apply to whichever is used, `main` from the same job or the fix
 
 1. Key press to the score update (the JavaScript call finishing), 95th percentile: no more than 20% slower than the baseline.
 2. Longest score drawn: no more than 50% slower. On the shared cloud simulator the same code drew Clair de Lune in 1.4, 2.1 and 2.8 seconds, so a tighter limit would fail by chance. Redrawing the score during a run would be far slower than that.
-3. Stutters over 50 ms during the scripted In time run: no more than 25% above the baseline (counts varied about 15% between identical runs). Work added to every note stalls many more frames than that.
+3. Stutters over 50 ms during the scripted In time run: no more than 25% above the baseline, and always at least 5 more allowed. Large counts varied about 15% between identical runs; small ones vary far more (Clair de Lune on `main`, one machine, four runs: 5, 8, 2, 15). Work added to every note stalls dozens more frames than that.
 4. Grades saved by the scripted runs: identical.
 
 The simulator is not the iPad, so the cloud check catches large slowdowns, not small ones. For anything on the practice screen (in Phase 5: 5.1, 5.4 and 5.5), the real check is the owner's: the same Entertainer run they already found smooth.

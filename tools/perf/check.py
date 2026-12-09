@@ -47,8 +47,10 @@ DRAW_SLOWER_ALLOWED = 0.50 # score draw: 50% slower (draw time varies a lot on t
 STUTTERS_MORE_ALLOWED = 0.25  # stutters over 50 ms: 25% more (counts vary about 15% run to run)
 KEY_FLOOR_MS = 3.0         # key-to-screen limit is at least baseline + 3 ms
 DRAW_FLOOR_MS = 25.0       # draw limit is at least baseline + 25 ms
-# At least one extra stutter is always allowed, so a tiny baseline does not fail by chance.
-STUTTER_TOLERANCE = 1
+# At least five extra stutters are always allowed, so a small count does not fail by chance. Measured with main's app
+# on one machine (9 December 2026, four runs of the same code): Clair de Lune's count read 5, 8, 2 and 15. Work added
+# to every note stalls dozens of frames more, far above five.
+STUTTER_TOLERANCE = 5
 MIN_REPETITIONS = 3        # a song needs at least this many usable runs (of five) to be judged
 EXPECTED_SONGS = ("the-entertainer", "clair-de-lune")   # the songs the cloud build's performance run plays
 MIN_MEASURED_SHARE = 0.9   # at least this share of the keys sent must have a key-to-screen time
