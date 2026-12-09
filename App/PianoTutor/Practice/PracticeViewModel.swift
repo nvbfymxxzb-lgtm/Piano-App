@@ -115,6 +115,12 @@ final class PracticeViewModel: ObservableObject {
     private var expectedHands: [Int: Hand] = [:]
     private var litAttacks: Set<String> = []
     private var soundingDemo: Set<Int> = []
+    /// During "Hear my run": keys sounding from a press the grader counted wrong, shown red on the keyboard.
+    private var replayWrong: Set<Int> = []
+    /// The run just finished, kept for "Hear my run" until the next run or a change of passage.
+    private var heardRun: (events: [PerformanceEvent], report: AttemptReport, mode: PracticeMode)?
+    /// "Hear my run" is playing: when it ends or is stopped, the result comes back.
+    private var replayingRun = false
     /// Where an in-time count-in is heading. Nil means the count-in is the one at the start of the run.
     private var resumeAtUs: Int64?
     private var lastSeekMeasure: Int?
@@ -454,7 +460,7 @@ final class PracticeViewModel: ObservableObject {
         notation.clearMarks()
         showRange()
         notation.scrollToMeasure(firstMeasure)
-        report = nil; suggestion = nil; technique = nil
+        report = nil; suggestion = nil; technique = nil; heardRun = nil
         phase = .idle
         timeline = nil
         refreshHandPosition(atUs: nil)
@@ -677,12 +683,19 @@ final class PracticeViewModel: ObservableObject {
         sequencer.stop()
         for note in soundingDemo { app.noteOff(note) }
         soundingDemo = []
+        replayWrong = []
         app.silence()
         countInText = nil
         if phase != .finished || pendingResult != nil { phase = .idle }
         notation.setCurrent([], scroll: false)
         expectedNow = []
         refreshHandPosition(atUs: nil)
+        if replayingRun {
+            // Back to the result the replay came from, as if it had never closed.
+            replayingRun = false
+            if report != nil { phase = .finished; showSummary = true }
+            if let advice = suggestion?.message { feedback = advice }
+        }
         refreshKeyboard()
     }
 
@@ -716,9 +729,53 @@ final class PracticeViewModel: ObservableObject {
         sequencer.start(items: items, startUs: Clock.nowUs + 250_000)
     }
 
-    private func demoNote(_ note: Int, on: Bool, velocity: Int) {
+    private func demoNote(_ note: Int, on: Bool, velocity: Int, wrong: Bool = false) {
         if on { app.noteOn(note, velocity: velocity); soundingDemo.insert(note) } else { app.noteOff(note); soundingDemo.remove(note) }
+        if on && wrong { replayWrong.insert(note) } else { replayWrong.remove(note) }
         refreshKeyboard()
+    }
+
+    // MARK: Hear my run
+
+    /// "Hear my run" in the result: the run just finished can be played back.
+    var canHearRun: Bool { showSummary && heardRun != nil }
+
+    /// Plays back the keys of the run just finished, as they were pressed (with the pedal's held sound), the cursor
+    /// following the notes they counted as and wrong keys red on the keyboard. A Wait for me run's long waits are
+    /// shortened. Nothing is graded or saved; the marks stay on the music and the result comes back at the end.
+    func playMyRun() {
+        guard let run = heardRun else { return }
+        let items = RunReplay.items(events: run.events, report: run.report, shortenPauses: run.mode == .wait)
+        guard !items.isEmpty else { return }
+        stop()
+        hideResult()
+        var steps: [Sequencer.Item] = []
+        // Keys pressed together move the cursor together: a chord's notes arrive a few milliseconds apart.
+        var chordStart: Int64 = -1_000_000, chordKeys: [String] = []
+        for item in items {
+            let pitch = item.pitch
+            if item.isOn {
+                if !item.matchKeys.isEmpty {
+                    if item.timeUs - chordStart > 80_000 { chordStart = item.timeUs; chordKeys = [] }
+                    chordKeys += item.matchKeys
+                    let keys = chordKeys
+                    steps.append(.init(timeUs: item.timeUs) { [weak self] in self?.notation.setCurrent(keys) })
+                }
+                let velocity = item.velocity, wrong = item.verdict == .wrong
+                steps.append(.init(timeUs: item.timeUs, skippableWhenLate: true) { [weak self] in
+                    self?.demoNote(pitch, on: true, velocity: velocity, wrong: wrong)
+                })
+            } else {
+                steps.append(.init(timeUs: item.timeUs) { [weak self] in self?.demoNote(pitch, on: false, velocity: 0) })
+            }
+        }
+        steps.append(.init(timeUs: RunReplay.durationUs(items) + 300_000) { [weak self] in self?.stop() })
+        replayingRun = true
+        phase = .demo
+        let anyWrong = items.contains { $0.verdict == .wrong }
+        feedback = (run.mode == .wait ? "Your run as you played it, long waits shortened." : "Your run as you played it.")
+            + (anyWrong ? " Wrong keys show red." : "")
+        sequencer.start(items: steps, startUs: Clock.nowUs + 250_000)
     }
 
     private func demoFinished() {
@@ -762,6 +819,7 @@ final class PracticeViewModel: ObservableObject {
         notation.runStarted()
         events = []; seq = 0; litAttacks = []; wrongHeld = []; correctHeld = []; pendingResult = nil; pedalDownNow = false
         report = nil; suggestion = nil; technique = nil; pedalReport = nil; pedalUnused = false; reviewNote = nil; cue = nil; slipLine = nil
+        heardRun = nil
         attemptBegan = Date()
         // Freeze what this attempt is and which task it can earn (review R1).
         startedAssignment = assignment
@@ -1086,6 +1144,7 @@ final class PracticeViewModel: ObservableObject {
         let result = done.report, spec = done.spec
         pendingResult = nil
         phase = .finished
+        heardRun = events.contains { $0.type == .noteOn } ? (events, result, spec.mode) : nil
         // Credit only the task actually played, judged from what was frozen at Start (review R1).
         let credited = startedAssignment?.isSatisfied(by: spec) ?? false
         // Advice only where the music's intent is known (review T9): the song's stated melody hand, touch and dynamics.
@@ -1270,7 +1329,7 @@ final class PracticeViewModel: ObservableObject {
         if phase == .playing || phase == .countIn {
             for note in expectedNow { marks[note] = .expected; if showNames { labels[note] = noteName(note, octave: false) } }
         }
-        for note in soundingDemo { marks[note] = .shown }
+        for note in soundingDemo { marks[note] = replayWrong.contains(note) ? .wrong : .shown }
         for note in held {
             if wrongHeld.contains(note) { marks[note] = .wrong }
             else if correctHeld.contains(note) { marks[note] = .correct }

@@ -37,5 +37,6 @@
     "signedOffBy": null,
     "signedOffOn": null
   },
-  "scoreFile": "minuet-in-g-complete.musicxml"
+  "scoreFile": "minuet-in-g-complete.musicxml",
+  "style": "classical"
 }

@@ -11,6 +11,7 @@ struct SongsView: View {
     @EnvironmentObject private var app: AppModel
     @State private var showImporter = false
     @State private var skillFilter: String?
+    @State private var styleFilter: SongStyle?
     @State private var searchText = ""
     @State private var planLength: SessionPlan.Length?
     @State private var planGoalId = ""
@@ -36,9 +37,10 @@ struct SongsView: View {
 
     private var query: String { searchText.trimmingCharacters(in: .whitespacesAndNewlines) }
 
-    /// The library after the skill filter and the search, in library order.
+    /// The library after the style and skill filters and the search, in library order.
     private func shownSongs(query: String) -> [SongEntry] {
         var list = app.songs
+        if let styleFilter { list = list.filter { $0.style == styleFilter } }
         if let skillFilter { list = list.filter { $0.skillIds.contains(skillFilter) } }
         if !query.isEmpty {
             list = list.filter { $0.title.localizedStandardContains(query) || $0.composer.localizedStandardContains(query) }
@@ -57,18 +59,22 @@ struct SongsView: View {
                 if query.isEmpty, let today = TodayChoice.make(songs: app.songs, progress: app.progress, lesson: { app.pack.lesson($0) }) {
                     todaySection(today)
                 }
-                if shown.isEmpty && (!query.isEmpty || skillFilter != nil) {
+                styleSection
+                if shown.isEmpty && (!query.isEmpty || skillFilter != nil || styleFilter != nil) {
                     Section {
-                        let filterName = skillFilter.flatMap { app.pack.skill($0)?.title }
-                        if !query.isEmpty, let filterName {
-                            Text("No songs match \u{201C}\(query)\u{201D} in \(filterName).")
-                        } else if !query.isEmpty {
-                            Text("No songs match \u{201C}\(query)\u{201D}.")
-                        } else if let filterName {
-                            Text("No songs use \(filterName).")
+                        let filterNames = [styleFilter?.title, skillFilter.flatMap { app.pack.skill($0)?.title }].compactMap { $0 }
+                        let within = filterNames.isEmpty ? "" : " in \(filterNames.joined(separator: " and "))"
+                        if !query.isEmpty {
+                            Text("No songs match \u{201C}\(query)\u{201D}\(within).")
+                        } else if let styleFilter, let skill = skillFilter.flatMap({ app.pack.skill($0)?.title }) {
+                            Text("No \(styleFilter.title) songs use \(skill).")
+                        } else if let skill = skillFilter.flatMap({ app.pack.skill($0)?.title }) {
+                            Text("No songs use \(skill).")
+                        } else if let styleFilter {
+                            Text("No \(styleFilter.title) songs yet.")
                         }
-                        if skillFilter != nil {
-                            Button("Show all songs") { skillFilter = nil }.frame(minHeight: 44)
+                        if skillFilter != nil || styleFilter != nil {
+                            Button("Show all songs") { skillFilter = nil; styleFilter = nil }.frame(minHeight: 44)
                         }
                     }
                 }
@@ -187,6 +193,46 @@ struct SongsView: View {
                 Text("\(pendingDelete?.title ?? "This song") and its practice record on this iPad will be removed. The original file you imported is left where it is.")
             }
         }
+    }
+
+    // MARK: Style
+
+    /// One chip per kind of music, above the levels: tap one to see only those songs, tap it again (or All) for all.
+    @ViewBuilder private var styleSection: some View {
+        let counts = Dictionary(grouping: app.songs.compactMap(\.style), by: { $0 }).mapValues(\.count)
+        if counts.count > 1 {
+            Section {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        styleChip("All", count: nil, selected: styleFilter == nil) { styleFilter = nil }
+                        ForEach(SongStyle.allCases.filter { counts[$0] != nil }, id: \.self) { style in
+                            styleChip(style.title, count: counts[style], selected: styleFilter == style) {
+                                styleFilter = styleFilter == style ? nil : style
+                            }
+                        }
+                    }
+                    .padding(.vertical, 2)
+                }
+            } header: { Text("Style") }
+        }
+    }
+
+    private func styleChip(_ title: String, count: Int?, selected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                Text(title)
+                if let count { Text("\(count)").monospacedDigit().foregroundStyle(selected ? Color.white.opacity(0.85) : Color.secondary) }
+            }
+            .font(.subheadline.weight(selected ? .semibold : .regular))
+            .padding(.horizontal, 14)
+            .frame(minHeight: 44)
+            .background(Capsule().fill(selected ? Color.accentColor : Color(.tertiarySystemFill)))
+            .foregroundStyle(selected ? Color.white : Color.primary)
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(count.map { "\(title), \($0) songs" } ?? "All styles")
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     // MARK: This week

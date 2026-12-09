@@ -37,5 +37,6 @@
     "signedOffBy": null,
     "signedOffOn": null
   },
-  "scoreFile": "rondo-alla-turca.musicxml"
+  "scoreFile": "rondo-alla-turca.musicxml",
+  "style": "classical"
 }

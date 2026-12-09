@@ -36,5 +36,6 @@
     "signedOffBy": null,
     "signedOffOn": null
   },
-  "scoreFile": "solace.musicxml"
+  "scoreFile": "solace.musicxml",
+  "style": "jazz"
 }

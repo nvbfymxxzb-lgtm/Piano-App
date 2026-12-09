@@ -38,5 +38,6 @@
     "signedOffBy": null,
     "signedOffOn": null
   },
-  "scoreFile": "gluckes-genug.musicxml"
+  "scoreFile": "gluckes-genug.musicxml",
+  "style": "classical"
 }

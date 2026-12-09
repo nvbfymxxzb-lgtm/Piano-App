@@ -99,10 +99,27 @@ public struct SongProvenance: Codable, Hashable, Sendable {
     public var pendingChecks: [String] { SongProvenance.checkNames.filter { checks[$0] != .checked } }
 }
 
+/// The kind of music a bundled piece is, for the song list's style filter.
+public enum SongStyle: String, Codable, CaseIterable, Hashable, Sendable {
+    case classical, folk, jazz, rock
+
+    /// The filter's name for it.
+    public var title: String {
+        switch self {
+        case .classical: return "Classical"
+        case .folk: return "Folk & hymns"
+        case .jazz: return "Ragtime & jazz"
+        case .rock: return "Rock & blues"
+        }
+    }
+}
+
 /// A bundled song with what the app knows about it.
 public struct SongFile: Codable, Hashable, Identifiable, Sendable {
     public var id: String
     public var level: Int
+    /// The kind of music, for the style filter. Every bundled song has one (`ContentPack.validate`).
+    public var style: SongStyle?
     /// Where the level comes from, such as a published syllabus grade. Nil means the level is the author's estimate.
     public var levelAnchor: String?
     public var about: String
@@ -138,6 +155,8 @@ public struct SongEntry: Identifiable, Sendable {
     public var levelIsEstimated: Bool
     public var about: String
     public var skillIds: [String]
+    /// The kind of music, for the style filter. Nil for a learner's own file.
+    public var style: SongStyle?
     public var reviewState: ReviewState
     public var score: Score
     public var displayXML: String
@@ -164,8 +183,9 @@ public struct SongEntry: Identifiable, Sendable {
     public init(id: String, origin: SongOrigin, level: Int? = nil, about: String = "", skillIds: [String] = [],
                 reviewState: ReviewState = .draft, score: Score, displayXML: String? = nil, phrases: [ClosedRange<Int>]? = nil,
                 chordChanges: [ScorePosition] = [], pedalTasks: [PedalTask] = [], intent: MusicalIntent = .unknown,
-                provenance: SongProvenance? = nil, rights: String = "", noteElementIndex: [String: Int] = [:]) {
+                provenance: SongProvenance? = nil, rights: String = "", noteElementIndex: [String: Int] = [:], style: SongStyle? = nil) {
         let report = DifficultyAnalyzer.analyze(score)
+        self.style = style
         self.id = id; self.origin = origin; self.title = score.title; self.composer = score.composer
         self.level = level ?? report.estimatedLevel
         self.levelIsEstimated = level == nil

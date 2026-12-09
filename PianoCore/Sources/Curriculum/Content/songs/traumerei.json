@@ -38,5 +38,6 @@
     "signedOffBy": null,
     "signedOffOn": null
   },
-  "scoreFile": "traumerei.musicxml"
+  "scoreFile": "traumerei.musicxml",
+  "style": "classical"
 }
