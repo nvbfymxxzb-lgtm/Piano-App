@@ -95,13 +95,13 @@ Sizes as before: **S** about a day of agent work, **M** a few days, **L** a week
 
 **Not proposed:** a fancier on-screen keyboard (shading or shadows on the keys). It redraws on every key press, so it would add work during a run.
 
-**Owner's choice (9 December):** 5.1 first, then 5.2 and 5.3, then 5.4. 5.5 to 5.7 not chosen yet.
+**Owner's choice (9 December):** 5.1 first, then 5.2 and 5.3, then 5.4 (all four merged). 5.5 to 5.7 not chosen yet.
 
 **5.1 as built (merged, PR #21):** the card covers the feedback line, the keyboard and both rows of controls. Title row: the result's icon, the headline in large type, × (left out after a disconnect, where OK closes it). Then the advice without the headline said again (`ResultCardText`), the first wrong key, and the measure to work on; the next-step button and Try again; Hear my run, Tap the rhythm or Practise bar; More (Details, This grade seems wrong).
 
 **5.2 and 5.3 as built (merged, PR #22):** a cover per song (`Songs/SongCover.swift`: the style's colour, five faint staff lines, the style's music shape, the level in a white disc) on the song list and the song page. The song page opens with cover, title in serif type, composer, level, key and time, a steps ring, one big Start or Continue button naming the step, and Listen and Warm up buttons; "How this piece is built" comes before the steps, and the steps fold by phrase (`StepGroup`), the phrase with the next step open. The Songs page has one Today card (the week's dots in its corner, the big button, anything else due as slim lines) and two tiles, Practice plan and Sight-reading; the plan's explanation moved onto the plan screen; the style chips lost their heading.
 
-**5.4 as built:** a correct note's ✓ is small and green with no disc (`.pt-mark.pt-ok`), placed a little further right; every other mark keeps its disc. Bar numbers are drawn at three quarters of their size (`MeasureNumberLabelHeight`) and coloured grey and italic once per drawing (`styleBarNumbers`). Notation browser test passed on all 52 songs in five window sizes.
+**5.4 as built:** a correct note's ✓ is small and green with no disc (`.pt-mark.pt-ok`), placed a little further right; every other mark keeps its disc. Bar numbers are drawn at three quarters of their size (`MeasureNumberLabelHeight`) and coloured grey and italic once per drawing (`styleBarNumbers`). Notation browser test passed on all 52 songs in five window sizes. Merged (PR #23) after the same-machine speed check passed twice.
 
 ## Built so far (first plan, phases 0 to 4)
 
