@@ -198,6 +198,11 @@ jobs:
           xcrun simctl ui "$DEVICE" content_size large || true
           for f in screenshots/*.png; do sips -Z 1400 -s format jpeg -s formatOptions 70 "$f" --out "${f%.png}.jpg" >/dev/null && rm "$f"; done
           xcrun simctl spawn "$DEVICE" log show --last 3m --predicate 'process == "PianoTutor"' --style compact 2>/dev/null | grep -iE "error|fault|crash" | head -40 || true
+      - name: Crash reports from the app
+        # A screenshot that shows the home screen instead of the app (26c, large-text Progress) means the app closed:
+        # print any crash reports the simulator wrote, with the crashed thread's top frames.
+        if: always()
+        run: python3 -B tools/ci/crash_summary.py
       - name: Check what each scripted run saved
         run: |
           python3 - <<'PY'

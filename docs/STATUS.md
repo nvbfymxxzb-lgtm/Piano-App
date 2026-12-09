@@ -66,6 +66,6 @@ Older detail is in `git log` and `docs/archive/`.
 
 ## Who owns what
 
-- `claude/blissful-knuth-ec0ai3`: Phase 5.5, `Practice/PracticeView.swift` (`StepStrip`, `ControlsBar`), `-uiOpenChoices` in `PianoTutorApp.swift`, screenshot `40c` in `.github/workflows/build.yml`. Next on the same branch: 5.6 (`Progress/`).
+- `claude/blissful-knuth-ec0ai3`: Phase 5.5, `Practice/PracticeView.swift` (`StepStrip`, `ControlsBar`), `-uiOpenChoices` in `PianoTutorApp.swift`, screenshot `40c` and the "Crash reports from the app" step in `.github/workflows/build.yml`, `tools/ci/crash_summary.py` (to explain screenshot 26c, for 5.6). Next on the same branch: 5.6 (`Progress/`).
 - Last merged work: `Curriculum/SightReading.swift`, `AppProgress.sightReadingDays` and `LessonBlock.notation` in `Models.swift`, phrase checks in `ContentPack.swift`, the card in `SongsView.swift`, `Theory/BridgeViews.swift`, P5 in `tools/build_lessons.py`, their tests. Next, if the owner picks them: the warm-up in the session plan, a "New in this piece" drill, the pedal cue.
 - The owner deletes merged branches on GitHub's Branches page (agents get HTTP 403). Keep `main` and `ci-screenshots`.
