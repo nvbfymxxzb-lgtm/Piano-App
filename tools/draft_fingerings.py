@@ -542,7 +542,8 @@ def annotate_musicxml(xml_text, level=3):
     """Returns the MusicXML with a draft finger on every single-note attack.
 
     One sequence per staff and voice, so a held note in a second voice is fingered on its own.
-    A chord (two notes struck together in one voice) is left without fingers. A tie's later notes
+    A chord (two notes struck together in one voice) is left without fingers, and so are notes of two voices of one
+    hand struck together whose drafted fingers clash (same finger, or out of pitch order). A tie's later notes
     keep no new finger. The pitches and timing are not changed.
     """
     lines = xml_text.split("\n")
@@ -624,6 +625,23 @@ def annotate_musicxml(xml_text, level=3):
         bass = bass_under_chords([(n["on"], n["midi"]) for n in seq], staff_attacks[staff]) if direction == -1 else ()
         for note, finger in zip(seq, draft_sequence([n["midi"] for n in seq], direction, level, gaps, bass)):
             fingers_for_line[note["idx"]] = finger
+
+    # Each voice is fingered on its own, so two voices of one hand struck together could get the same finger, or
+    # fingers in the wrong order (a higher note on a lower finger in the right hand). Those notes are one chord in
+    # the hand: like a chord in one voice, they keep no printed finger (the drawn hand shows chord fingers).
+    struck = {}
+    for note in notes:
+        if note["attack"] and note["idx"] in fingers_for_line:
+            struck.setdefault((note["staff"], note["on"]), []).append(note)
+    for (staff, _), together in struck.items():
+        if len(together) < 2:
+            continue
+        together.sort(key=lambda n: n["midi"])
+        fingers = [fingers_for_line[n["idx"]] for n in together]
+        ordered = fingers if staff == 1 else fingers[::-1]
+        if any(a >= b for a, b in zip(ordered, ordered[1:])):
+            for n in together:
+                del fingers_for_line[n["idx"]]
 
     return "\n".join(_insert_finger(line, fingers_for_line[i]) if i in fingers_for_line else line
                      for i, line in enumerate(lines))
