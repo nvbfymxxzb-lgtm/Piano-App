@@ -6,7 +6,7 @@
 
 **What was reviewed:** all 60 cloud screenshots of build `87ab62e` on the `ci-screenshots` branch, every screen, after the sight-reading card, "How this piece is built", the warm-up, the style chips and Hear my run were added. The owner's note: "it doesn't look as good as the paid apps".
 
-**The gap, in short.** In their store screenshots (`docs/research/app-store-screenshots/`), flowkey, Simply Piano and Skoove show their songs and lessons as picture cards, give each screen one obvious button, and keep the playing screen to the music, the keyboard and a few controls. This app shows everything at once: most screens are grey lists that look like Settings, the song list has five boxes before the first song, and after a run there are 19 things to tap. **What already works and stays:** the music itself (large, black on white), the calm blue, the kind plain wording, and marks that do not rely on colour alone.
+**The gap, in short.** In their store screenshots (`docs/research/app-store-screenshots/`), flowkey, Simply Piano and Skoove show their songs and lessons as picture cards, give each screen one obvious button, and keep the playing screen to the music, the keyboard and a few controls. This app shows everything at once: most screens are grey lists that look like Settings, the song list has four boxes before the first song, and after a run there are 19 things to tap. **What already works and stays:** the music itself (large, black on white), the calm blue, the kind plain wording, and marks that do not rely on colour alone.
 
 Sizes as before: **S** about a day of agent work, **M** a few days, **L** a week or more. Screenshot numbers are the file names on `ci-screenshots` (14 is `14-play-wait-one-slip.jpg`).
 
@@ -42,7 +42,7 @@ Sizes as before: **S** about a day of agent work, **M** a few days, **L** a week
 
 ### 5.3 A calmer Songs page (M)
 
-**Now** (02, 02b, 26): five boxes come before the first song: This week, Today (the big button, the practice plan, a Continue row and a footnote), Sight-reading (a four-line paragraph, Another one and a footnote) and Style. Four ways to start compete: the review, the plan, Continue and sight-reading. With large text no song shows on the first screen (26); in a narrow window the first song is at the very bottom (02b).
+**Now** (02, 02b, 26): four boxes come before the first song: This week, Today (the big button, the practice plan, a Continue row and a footnote), Sight-reading (a four-line paragraph, Another one and a footnote) and Style. Four ways to start compete: the review, the plan, Continue and sight-reading. With large text no song shows on the first screen (26); in a narrow window the first song is at the very bottom (02b).
 
 **Change:** one Today card with the week's seven dots in its top corner, the big button and one line on why; the Continue line stays in it as one slim line. Beside it (under it when narrow) two small tiles: Practice plan (5, 10 or 20 minutes) and Sight-reading (key and time, a tick when done, Another one as a small button). The long explanations move onto the plan and sight-reading screens. The style chips become a slim row just above the list. The first songs show on the first screen.
 
