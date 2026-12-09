@@ -162,6 +162,8 @@ public struct SongEntry: Identifiable, Sendable {
     public var displayXML: String
     public var difficulty: DifficultyReport
     public var steps: [LearningStep]
+    /// The phrases the steps are built on, as measure ranges in order.
+    public var phrases: [ClosedRange<Int>]
     /// Where the harmony changes. Empty means no pedal feedback for this piece.
     public var chordChanges: [ScorePosition]
     /// What the pedal should do at each of `chordChanges` (same length).
@@ -193,6 +195,7 @@ public struct SongEntry: Identifiable, Sendable {
         self.score = score
         self.displayXML = displayXML ?? MusicXMLWriter.write(score)
         self.difficulty = report
+        self.phrases = phrases ?? LearningPath.autoPhrases(score)
         self.steps = LearningPath.generate(score: score, phrases: phrases, troubleSpots: report.hardestWindows)
         self.chordChanges = chordChanges
         self.pedalTasks = chordChanges.indices.map { $0 < pedalTasks.count ? pedalTasks[$0] : .clearAndRepedal }

@@ -522,6 +522,8 @@ struct SongDetailView: View {
     private let scrollTarget: String?
     /// The easier ways in, worked out once when the page opens (cached per song in AppModel), never in `body`.
     @State private var easier: EasierVersions?
+    /// "How this piece is built", worked out once off the main thread when the page opens.
+    @State private var outline: PieceOutline?
 
     init(song: SongEntry, scrollTarget: String? = nil) { self.song = song; self.scrollTarget = scrollTarget }
 
@@ -541,6 +543,10 @@ struct SongDetailView: View {
                     }
                 }
                 .onChange(of: app.progress.settings.easierWaysIn) { _, _ in loadEasier() }
+                .task(id: song.id) {
+                    let song = self.song
+                    outline = await Task.detached(priority: .userInitiated) { PieceOutline.make(song) }.value
+                }
         }
         .navigationTitle(song.title)
         .toolbar { ToolbarItem(placement: .topBarTrailing) { ConnectionBadge() } }
@@ -559,6 +565,7 @@ struct SongDetailView: View {
         let next = progress.nextStep(in: song.steps)
         return List {
             nextSection(progress: progress, next: next)
+            warmUpSection
             focusSection(progress: progress)
             newInThisPiece
             if let easier { easierSection(easier, proxy: proxy) }
@@ -567,6 +574,7 @@ struct SongDetailView: View {
                 NavigationLink { PracticeView(app: app, song: song) } label: { Label("Free practice", systemImage: "pianokeys") }
             }
             ratingSection(progress: progress)
+            if let outline { outlineSection(outline) }
             chordsSection
             warningsSection
             aboutSection
@@ -585,6 +593,27 @@ struct SongDetailView: View {
                         .font(.headline)
                 }
             } footer: { Text(next.detail) }
+        }
+    }
+
+    /// "Warm up in this key": the scale, then the chords the piece uses most. Practised like a lesson's scale: the
+    /// closure makes it an exercise, so nothing is saved to the song.
+    private var warmUpSection: some View {
+        let chords = WarmUp.chords(for: song).map(\.symbol)
+        let scale = WarmUp.scaleType(for: song)
+        let key = WarmUp.title(for: song).replacingOccurrences(of: " warm-up", with: "")
+        return Section {
+            NavigationLink {
+                PracticeView(app: app, song: WarmUp.entry(for: song), onExerciseFinished: { _, _, _ in })
+            } label: {
+                VStack(alignment: .leading, spacing: 3) {
+                    Label("Warm up in \(key)", systemImage: "flame").font(.headline)
+                    Text("The \(scale == .harmonicMinor ? "harmonic minor" : (scale == .naturalMinor ? "natural minor" : "major")) scale up and down, then \(chords.joined(separator: " · ")): \(song.chordNames.isEmpty ? "the main chords of the key" : "the chords this piece uses most"). About a minute; nothing is saved.")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                }
+                .frame(minHeight: 44, alignment: .leading)
+            }
+            .accessibilityHint("Opens a short exercise to play before the piece.")
         }
     }
 
@@ -632,6 +661,82 @@ struct SongDetailView: View {
                     Text("Not rated").tag(0); Text("Too easy").tag(1); Text("Comfortable").tag(2); Text("About right").tag(3); Text("Hard").tag(4); Text("Too hard").tag(5)
                 }
             }
+        }
+    }
+
+    // MARK: How this piece is built
+
+    private func bars(_ r: ClosedRange<Int>) -> String {
+        let a = song.score.measures[r.lowerBound].number, b = song.score.measures[r.upperBound].number
+        return a == b ? "Bar \(a)" : "Bars \(a)–\(b)"
+    }
+
+    private func handLine(_ name: String, _ moves: [Int]) -> String {
+        guard let first = moves.first else { return "\(name): stays in one place." }
+        let bar = song.score.measures.indices.contains(first) ? song.score.measures[first].number : "\(first + 1)"
+        return moves.count == 1 ? "\(name): moves to a new place once, in bar \(bar)."
+            : "\(name): moves to a new place \(moves.count) times, the first in bar \(bar)."
+    }
+
+    private func partLine(_ part: PieceOutline.Part, in outline: PieceOutline) -> String {
+        switch part.kind {
+        case .new:
+            if let i = part.sameLeftHandAs { return "New tune over the same left hand as \(bars(outline.parts[i].measures).lowercased())" }
+            return "New music"
+        case .same(let i): return "The same as \(bars(outline.parts[i].measures).lowercased())"
+        case .sameTune(let i): return "The same tune as \(bars(outline.parts[i].measures).lowercased()), with a different left hand"
+        case .nearly(let i, let changed):
+            return "Nearly the same as \(bars(outline.parts[i].measures).lowercased()): \(changed) note\(changed == 1 ? "" : "s") change"
+        }
+    }
+
+    private func outlineSection(_ outline: PieceOutline) -> some View {
+        let twoHands = song.score.notes.contains { $0.hand == .left } && song.score.notes.contains { $0.hand == .right }
+        return Section {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(outline.summary).font(.body)
+                if outline.parts.count > 1 && outline.parts.count <= 40 {
+                    Text(outline.form).font(.title3.weight(.semibold).monospaced())
+                        .accessibilityLabel("Parts in order: \(outline.form)")
+                }
+            }
+            .padding(.vertical, 2)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Key: \(outline.keyName)").font(.headline)
+                if let line = outline.keySignature { Text(line).font(.subheadline).foregroundStyle(.secondary) }
+            }
+            .padding(.vertical, 2)
+            .accessibilityElement(children: .combine)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Hand moves").font(.headline)
+                Text(handLine(twoHands ? "Right hand" : "The hand", outline.handMoves[.right] ?? [])).font(.subheadline)
+                if twoHands { Text(handLine("Left hand", outline.handMoves[.left] ?? [])).font(.subheadline) }
+            }
+            .padding(.vertical, 2)
+            .accessibilityElement(children: .combine)
+            if outline.parts.count > 1 {
+                DisclosureGroup {
+                    ForEach(Array(outline.parts.enumerated()), id: \.offset) { _, part in
+                        VStack(alignment: .leading, spacing: 3) {
+                            HStack(spacing: 8) {
+                                Text(part.letter).font(.headline.monospaced()).frame(minWidth: 34, alignment: .leading)
+                                Text(bars(part.measures)).font(.headline)
+                            }
+                            Text(partLine(part, in: outline)).font(.subheadline)
+                                .foregroundStyle(part.kind == .new ? Color.primary : Color.secondary)
+                            if !part.chords.isEmpty {
+                                Text(part.chords.joined(separator: "  ·  ")).font(.subheadline).foregroundStyle(.secondary)
+                            }
+                        }
+                        .padding(.vertical, 2)
+                        .accessibilityElement(children: .combine)
+                    }
+                } label: {
+                    Text("Part by part").frame(minHeight: 44, alignment: .leading)
+                }
+            }
+        } header: { Text("How this piece is built") } footer: {
+            Text("Worked out from the notes by the app, not by a teacher. A part you already know still needs a run or two, but much less work than new music. Hand moves follow the suggested finger numbers, which are an unchecked draft.")
         }
     }
 
