@@ -685,9 +685,11 @@ struct SongDetailView: View {
                             .font(.headline)
                     }
                 }
+                // When Listen is already the next step, the big button says so: no second Listen button.
+                let extraListen = listen?.id == next?.id ? nil : listen
                 ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 10) { headerButtons(listen: listen, key: key) }
-                    VStack(alignment: .leading, spacing: 10) { headerButtons(listen: listen, key: key) }
+                    HStack(spacing: 10) { headerButtons(listen: extraListen, key: key) }
+                    VStack(alignment: .leading, spacing: 10) { headerButtons(listen: extraListen, key: key) }
                 }
             }
             .padding(.vertical, 8)

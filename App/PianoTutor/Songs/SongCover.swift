@@ -13,7 +13,7 @@ struct SongStyleLook {
         case .classical: color = Color(red: 0.25, green: 0.28, blue: 0.56); symbol = "music.quarternote.3"; name = "Classical"
         case .folk: color = Color(red: 0.16, green: 0.43, blue: 0.32); symbol = "music.note"; name = "Folk and hymns"
         case .jazz: color = Color(red: 0.62, green: 0.34, blue: 0.08); symbol = "music.note.list"; name = "Ragtime and jazz"
-        case .rock: color = Color(red: 0.64, green: 0.17, blue: 0.20); symbol = "guitars"; name = "Rock and blues"
+        case .rock: color = Color(red: 0.64, green: 0.17, blue: 0.20); symbol = "bolt.fill"; name = "Rock and blues"
         case nil: color = Color(red: 0.38, green: 0.41, blue: 0.46); symbol = "doc.richtext"; name = "Imported"
         }
     }
