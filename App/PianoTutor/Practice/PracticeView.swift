@@ -631,10 +631,15 @@ struct ResultPanel: View {
     var body: some View {
         // Laid over the feedback line, the keyboard and the controls, at their height: it never pushes the music up.
         // When it needs more room (large text, a narrow window, a long suggestion) it scrolls inside that region.
-        ScrollView {
+        // Centred in that region when it fits, so no empty band is left under it; otherwise it scrolls.
+        ViewThatFits(in: .vertical) {
             card.padding(.horizontal, 12).padding(.vertical, 10)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            ScrollView {
+                card.padding(.horizontal, 12).padding(.vertical, 10)
+            }
+            .scrollBounceBehavior(.basedOnSize)
         }
-        .scrollBounceBehavior(.basedOnSize)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(.secondarySystemBackground))
         .alert("What seemed wrong?", isPresented: $flagging) {
