@@ -36,5 +36,6 @@
     "signedOffBy": null,
     "signedOffOn": null
   },
-  "scoreFile": "maple-leaf-rag.musicxml"
+  "scoreFile": "maple-leaf-rag.musicxml",
+  "style": "jazz"
 }

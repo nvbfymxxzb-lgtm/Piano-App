@@ -706,6 +706,13 @@ struct ResultPanel: View {
     }
 
     @ViewBuilder private var smallButtons: some View {
+        if model.canHearRun {
+            Button { model.playMyRun() } label: {
+                Label("Hear my run", systemImage: "waveform").frame(minHeight: 44)
+            }
+            .buttonStyle(.bordered)
+            .accessibilityHint("Plays back the keys you just pressed, as you pressed them, with the music following. Press Stop to come back here.")
+        }
         if let tap = model.tapRhythmOffer {
             let name: (Int) -> String = { model.score.measures.indices.contains($0) ? model.score.measures[$0].number : "\($0 + 1)" }
             Button { model.openTapRhythm() } label: {

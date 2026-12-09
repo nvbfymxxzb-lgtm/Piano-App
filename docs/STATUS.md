@@ -1,10 +1,11 @@
 # Status
 
-Replace each section when it changes; keep this file to about 60 lines. Last updated 8 December 2026.
+Replace each section when it changes; keep this file to about 60 lines. Last updated 9 December 2026.
 Older detail is in `git log` and `docs/archive/`.
 
 ## Where the code is
 
+- **Hear my run and the style filter (December 9, branch `claude/hear-my-run-1796790889`):** owner: "biggest value add for the effort". (1) The result panel has "Hear my run": it plays back the keys of the run just finished, exactly as pressed (from the recorded key presses, never a microphone), with the cursor following the notes they counted as and wrong keys red on the keyboard. Keys let go under the sustain pedal keep sounding until the pedal comes up. A Wait for me run's waits longer than 1.2 s are shortened; In time keeps every gap. Nothing is graded or saved; Stop or the end brings the result back. Logic in `PracticeEngine/RunReplay.swift` (8 tests). (2) The song list has style chips above the levels: Classical, Folk & hymns, Ragtime & jazz, Rock & blues, with counts; one tap shows only that style, and it combines with the skill filter and search. Each song's style is set in `tools/build_songs.py` (`STYLE`); the build and `ContentPack.validate` fail for a song without one. Best speed per song was left out: the saved best speed does not record whether both hands played. Checked: 449 core tests on Linux, the Python checks, crash probes, `swiftc -parse` on the app files. Not checked: the iPad build (cloud build pending), the real piano, how the replay sounds.
 - **Ragtime, jazz and funk (December 9, merged, PR #17):** owner: "more ragtime, jazz and original pieces". Ten songs, 52 in all. Three Joplin rags converted from Mutopia public-domain editions (Maple Leaf Rag id 23, The Easy Winners id 352, Solace id 482; level 6, repeats written out; sources in `tools/sources/mutopia/SOURCES.md`). Seven originals in `tools/original_jazz.py`: Penny Rag (easy rag, level 2), Lamplight Waltz (jazz waltz), Late Bus Swing (12/8 swing blues), Velvet Hour (ballad with seventh chords), Count of Five (cool jazz in 5/4), October Steps (circle-of-fifths ballad in E minor), all level 3, and Rooftop Strut (funk, level 4). The owner's examples (Take Five, Autumn Leaves, Uptown Funk) are in copyright, so the last three are new pieces in those styles, using none of their tunes, riffs or titles. Every original shows chord names. The rags' wide left-hand chords change finger for the smaller hand, so `HandSizeTests` now allows a tenth of all chords to change (was a fixed 60). The Easy Winners' opening A flat scale run uses the standard scale fingering (`finger_overrides`, `docs/FINGERING.md`). Fingering lock includes the new songs. Checked: 436 core tests (Linux and cloud Mac), scale and fingering checks, iPad simulator build. Not checked: the real piano, a teacher.
 - **Timing advice, chord fingers and names, screen stays on (December 9, merged, PR #16):** (1) After a failed In time run whose trouble was timing, the advice says what went wrong and how to fix it (`TimingAdvice`): fell behind or sped up through the run, only the first note of a bar late (hand arriving late after a move: move during the last note of the bar before), most notes late (finding keys after the click: slow down 10%, which the main button does), most notes early, or uneven. The result offers "Tap the rhythm of bar N" (rhythm-only tapping of that bar, or across the bar line for a late arrival; free practice, nothing saved) in place of "Practise bar N". (2) Chords now show finger numbers on the music, both hands, the same ones the drawn hands use (owner: "missing finger numbers for the left hand when it's a chord"); converted pieces get them added to their own file. (3) A "Chord names above the music" switch in the practice screen's Hints menu (it was only in Settings); chord names now also show on converted pieces (The Entertainer, Arabesque, Wooden Soldiers, Old French Song). 25 of 42 songs can show names; the rest have too few plain chords (the 75% rule) and the menu says so. (4) The iPad no longer dims and locks while a piano is connected. (5) Draft fingers that clashed on notes struck together across voices (75 chords in 7 converted pieces) are left off the files; the chord rule now fills those on the music. Checked: 436 core tests (Linux and cloud Mac), iPad simulator build, scripted runs and speed check in the cloud build. Not checked on the real piano or iPad: the tap-rhythm sheet, the chord fingers and names on the music, the screen staying on.
 - **Slip rule and per-key work (December 9, merged, PR #15):** owner's choice: "allow a slip or two but impact the grade". Grader eval-2 (`Evaluator.slipAllowance`): In time now passes with a slip or two (one under 20 notes, else two, or one per 100 notes); Wait for me allows two stray keys from 20 notes (was one). Slips show in the grade: "Passed, with N slips", never "No mistakes", and a review passed with slips keeps its gap. eval-1 recordings replay with their old rule. `docs/GRADING.md` updated. Scripted runs: `rhythm-mistake` now plays 3 wrong notes (still "Not yet"); new `rhythm-one-slip` (screenshot 17b) passes with 1 slip. S3, less work per key press: In time colours keys from a per-run pitch index (`LiveMatch`, tested against the old scan on The Entertainer), Wait for me grades in place (no copy of the growing results per chord), and held keys are published on their own (`HeldKeys`), so a key press no longer redraws the song list and the whole practice screen. Checked: 419 core tests (Linux), `swiftc -parse` on the app files; iPad build, scripted runs and speed check passed in the cloud build.
@@ -38,15 +39,17 @@ Older detail is in `git log` and `docs/archive/`.
 7. The Entertainer, In time: does it feel as smooth as before?
 8. Start an In time run, press the Home button for a few seconds, come back: the run should be stopped with "Nothing was saved", and no burst of clicks.
 9. Lessons: open the new hand-position lessons (P6, near the start of the list). Are the shifts and chord patterns clear, and do the song phrases start?
+10. After any run, press "Hear my run". Does it sound like what you played, pedal included? Does Stop bring the result back?
+11. Song list: tap "Ragtime & jazz". Only those songs should show; tap it again for all.
 
 ## Next enhancements (from the Grok handoff, in order)
 
-1. One-tap "Practise bar N" from the result: done (see above).
-2. "Hear me" / "Hear the model" after a run, replaying the recorded keys (never a microphone).
+1. One-tap "Practise bar N" from the result: done.
+2. "Hear my run" after a run, replaying the recorded keys: done (Listen already plays the model).
 3. Session plan warm-up in the song's key and one "New in this piece" drill.
 4. Pedal cue ("Lift" / "Press"), Wait for me first; a tiny separate view; check speed.
 5. "How this piece is built" on the song page (automated, labelled so).
-6. Style filter and more public-domain ragtime/jazz and original pieces (provenance for each).
+6. Style filter and more public-domain ragtime/jazz and original pieces: done (PR #17 and this branch).
 7. Daily 8-bar sight-reading card. 8. Left-hand pattern lessons.
 
 ## Open checks
@@ -55,8 +58,9 @@ Older detail is in `git log` and `docs/archive/`.
 - Fingerings and arrangements are teacher-unchecked drafts; open questions at the end of `docs/TEACHER-AUDIT.md`.
 - Known, not fixed (would change existing grades): in Wait for me a wrong note exactly between two chord notes can match either.
 - Dark mode is dropped (owner's choice). Add no converted song until the owner checks it against the source.
+- **Owner check still owed:** the three Joplin rags of PR #17 were added before that check. Compare Maple Leaf Rag, The Easy Winners and Solace with Mutopia pieces 23, 352 and 482 (links in `tools/sources/mutopia/SOURCES.md`); say if any should come out.
 
 ## Who owns what
 
-- No branch is in progress. Next, if the owner picks them: "Hear my run", coming back after a break, best speed on Progress.
+- `claude/hear-my-run-1796790889`: `RunReplay.swift`, `PracticeViewModel.swift`, `PracticeView.swift` (result buttons), `SongsView.swift`, `Models.swift`/`ContentPack.swift` (song style), `tools/build_songs.py` (`STYLE`) and the song files. Next, if the owner picks them: coming back after a break, the session warm-up.
 - The owner deletes merged branches on GitHub's Branches page (agents get HTTP 403). Keep `main` and `ci-screenshots`.

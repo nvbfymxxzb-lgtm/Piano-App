@@ -40,5 +40,6 @@
     "signedOffBy": null,
     "signedOffOn": null
   },
-  "scoreFile": "fur-elise-complete.musicxml"
+  "scoreFile": "fur-elise-complete.musicxml",
+  "style": "classical"
 }

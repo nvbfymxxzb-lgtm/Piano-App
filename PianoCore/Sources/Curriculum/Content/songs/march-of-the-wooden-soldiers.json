@@ -36,5 +36,6 @@
     "signedOffBy": null,
     "signedOffOn": null
   },
-  "scoreFile": "march-of-the-wooden-soldiers.musicxml"
+  "scoreFile": "march-of-the-wooden-soldiers.musicxml",
+  "style": "classical"
 }

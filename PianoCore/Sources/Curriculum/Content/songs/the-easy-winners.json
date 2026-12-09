@@ -36,5 +36,6 @@
     "signedOffBy": null,
     "signedOffOn": null
   },
-  "scoreFile": "the-easy-winners.musicxml"
+  "scoreFile": "the-easy-winners.musicxml",
+  "style": "jazz"
 }

@@ -37,5 +37,6 @@
     "signedOffBy": null,
     "signedOffOn": null
   },
-  "scoreFile": "old-french-song.musicxml"
+  "scoreFile": "old-french-song.musicxml",
+  "style": "classical"
 }

@@ -38,5 +38,6 @@
     "signedOffBy": null,
     "signedOffOn": null
   },
-  "scoreFile": "clair-de-lune.musicxml"
+  "scoreFile": "clair-de-lune.musicxml",
+  "style": "classical"
 }

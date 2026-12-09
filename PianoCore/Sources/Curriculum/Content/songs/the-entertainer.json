@@ -36,5 +36,6 @@
     "signedOffBy": null,
     "signedOffOn": null
   },
-  "scoreFile": "the-entertainer.musicxml"
+  "scoreFile": "the-entertainer.musicxml",
+  "style": "jazz"
 }

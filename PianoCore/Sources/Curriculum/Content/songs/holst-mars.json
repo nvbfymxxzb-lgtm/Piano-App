@@ -27,6 +27,7 @@
       15
     ]
   ],
+  "style": "classical",
   "intent": {
     "melody": "right",
     "dynamics": "shaped"

@@ -4,6 +4,8 @@
 
 Where they are made: starter arrangements in `tools/build_songs.py`, beginner classics in `tools/beginner_classics.py`, originals in `tools/original_rock.py` and `tools/original_jazz.py`, converted pieces by `tools/midi_to_musicxml.py` from the files in `tools/sources/mutopia/` (sources in its `SOURCES.md`). Each song's JSON carries its full provenance and rights note.
 
+The song list's style filter reads each song's `style` (classical, folk & hymns, ragtime & jazz, rock & blues), set in the `STYLE` table of `tools/build_songs.py`. A new song needs an entry there, or the build stops.
+
 | Level | Song | Composer or source | Kind |
 |---|---|---|---|
 | 1 | Amazing Grace | Traditional | Starter arrangement |

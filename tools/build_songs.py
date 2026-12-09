@@ -575,12 +575,34 @@ for s in SONGS:
             if overrides:
                 s["source"][key] = draft_fingerings.replace_fingers(s["source"][key], overrides)
 
+# The kind of music, for the song list's style filter: classical, folk (folk tunes and hymns), jazz (ragtime and
+# jazz) or rock (rock and blues). Every song needs one.
+STYLE = {
+    "classical": ["brahms-lullaby", "burgmuller-arabesque", "canon-in-d", "chopin-prelude-e-minor", "clair-de-lune",
+                  "fur-elise", "fur-elise-complete", "gluckes-genug", "grieg-mountain-king", "gymnopedie-1", "holst-mars",
+                  "march-of-the-wooden-soldiers", "minuet-in-g", "minuet-in-g-complete", "morning-prayer", "musette-in-d",
+                  "ode-to-joy", "old-french-song", "prelude-in-c", "rondo-alla-turca", "schumann-foreign-lands", "traumerei"],
+    "folk": ["amazing-grace", "auld-lang-syne", "greensleeves", "when-the-saints"],
+    "jazz": ["maple-leaf-rag", "solace", "the-easy-winners", "the-entertainer", "penny-rag", "lamplight-waltz",
+             "late-bus-swing", "velvet-hour", "count-of-five", "october-steps", "rooftop-strut"],
+    "rock": ["cold-iron-signal", "cypress-porch-shuffle", "dust-and-diesel", "ember-hymn", "first-spark", "foundation-fire",
+             "gravel-road", "iron-hooves", "neon-pinwheel-boogie", "night-drive", "piston-row", "rusted-weathervane-blues",
+             "steel-horizon", "tidewater-lantern", "uneven-ground"],
+}
+STYLE_OF = {song_id: style for style, ids in STYLE.items() for song_id in ids}
+assert len(STYLE_OF) == sum(len(ids) for ids in STYLE.values()), "a song is listed under two styles"
+missing = sorted(s["id"] for s in SONGS if s["id"] not in STYLE_OF)
+assert not missing, f"no style for {missing}: add them to STYLE"
+unknown = sorted(set(STYLE_OF) - {s["id"] for s in SONGS})
+assert not unknown, f"STYLE names songs that do not exist: {unknown}"
+
 os.makedirs(OUT, exist_ok=True)
 for f in os.listdir(OUT):
     if f.endswith(".json"): os.remove(os.path.join(OUT, f))
 for s in SONGS:
     # Keep "source" last, after the review fields.
     source = s.pop("source", None)
+    s["style"] = STYLE_OF[s["id"]]
     if s["id"] in INTENT: s["intent"] = INTENT[s["id"]]
     if s["id"] in PROVENANCE: s["provenance"] = PROVENANCE[s["id"]]
     if source is not None: s["source"] = source
