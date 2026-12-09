@@ -33,7 +33,7 @@ Read this file and `docs/STATUS.md` first. Together they are enough to start; op
 | `tools/midi_to_musicxml.py` | Converts Mutopia public-domain MIDI to MusicXML, checking every note. Sources listed in `tools/sources/mutopia/SOURCES.md`. |
 | `tools/draft_fingerings.py` | Drafts finger numbers for single notes (Parncutt et al.'s model with a level policy; `docs/FINGERING.md`). Chord fingers come from `PracticeEngine/FingeringRules.swift`, the same span table. |
 | `.github/workflows/build.yml` | Cloud build on macOS: core tests, crash probes, iPad simulator build, scripted runs, speed check, screenshots (to branch `ci-screenshots`). |
-| `tools/perf/` | Speed check: `check.py` compares the app's `-perfRun` timings with `baseline.json` (`App/PianoTutor/Services/PerfProbe.swift` measures). |
+| `tools/perf/` | Speed check: `check.py` compares the app's `-perfRun` timings with main's, measured on the same cloud machine (falls back to `baseline.json`) (`App/PianoTutor/Services/PerfProbe.swift` measures). |
 
 ## Commands
 
@@ -43,7 +43,7 @@ Read this file and `docs/STATUS.md` first. Together they are enough to start; op
 - Before writing a lesson from a song's bars: `swift run pianotool positions <song-id>` prints each bar's hand positions, hand moves and chord fingers, as the app works them out.
 - See the drawn hands without an iPad: `swift run pianotool hand-svg out.svg [white key width] [key height]` (an SVG of the same shapes the app draws).
 - Fingering: `python3 -B -m unittest tools/test_draft_fingerings.py` checks the search against trying every fingering. `FingeringLockTests` fails when a song's finger numbers change; after a deliberate change run `UPDATE_FINGERING_LOCK=1 swift test --filter FingeringLockTests` and say why in `docs/FINGERING.md`.
-- Speed check unit tests: `python3 -B -m unittest tools/perf/test_check.py`. The cloud build's speed check compares the app's `-perfRun` measurements (score draw time, key press to the score update (the JavaScript call finishing), stutters over 50 ms) with `tools/perf/baseline.json`. Until that file is committed it runs in record mode: it prints the numbers and passes. Rules in `tools/perf/check.py` and `docs/UX-PLAN.md`, "Speed budget".
+- Speed check unit tests: `python3 -B -m unittest tools/perf/test_check.py`. The cloud build's speed check compares the app's `-perfRun` measurements (score draw time, key press to the score update (the JavaScript call finishing), stutters over 50 ms) with main's app, built and run in the same job on the same machine, taking turns. If main's app cannot be built or measured, it compares with `tools/perf/baseline.json` instead and says so. Rules in `tools/perf/check.py` and `docs/UX-PLAN.md`, "Speed budget".
 - App files cannot be compiled on Linux; at least run `swiftc -parse` on edited app files. The cloud build compiles the iPad app.
 
 ## Docs, and what not to read

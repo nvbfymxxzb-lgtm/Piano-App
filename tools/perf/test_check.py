@@ -107,20 +107,21 @@ class SpeedCheckTests(unittest.TestCase):
 
     def test_fails_on_extra_stutters(self):
         self.write_baseline()
-        self.write_runs(lambda song, rep: run_file(song, stutters=2))
+        self.write_runs(lambda song, rep: run_file(song, stutters=6))
         code, out = self.check()
         self.assertEqual(code, 1, out)
         self.assertIn("stutters over 50 ms", out)
 
-    def test_one_extra_stutter_is_tolerated(self):
+    def test_a_few_extra_stutters_are_tolerated(self):
+        # Same code on one machine read 5, 8, 2 and 15 stutters (Clair de Lune, 9 December 2026).
         self.write_baseline()
-        self.write_runs(lambda song, rep: run_file(song, stutters=1))
+        self.write_runs(lambda song, rep: run_file(song, stutters=5))
         code, out = self.check()
         self.assertEqual(code, 0, out)
 
     def test_median_ignores_one_noisy_repetition(self):
         self.write_baseline()
-        self.write_runs(lambda song, rep: run_file(song, key_ms=40.0, stutters=5) if rep == 2 else run_file(song))
+        self.write_runs(lambda song, rep: run_file(song, key_ms=40.0, stutters=20) if rep == 2 else run_file(song))
         code, out = self.check()
         self.assertEqual(code, 0, out)
 
@@ -202,6 +203,63 @@ class SpeedCheckTests(unittest.TestCase):
     def test_run_with_unmeasured_keys_is_left_out(self):
         self.assertIsNotNone(check.run_problem(run_file("x", notes=100) | {"keyToScreenMs": [10.0] * 50}))
         self.assertIsNone(check.run_problem(run_file("x")))
+
+    def write_reference(self, make, reps=(1, 2, 3)):
+        """main's runs from the same job, in their own folder."""
+        ref = os.path.join(self.tmp.name, "main-runs")
+        os.makedirs(ref, exist_ok=True)
+        for rep in reps:
+            for song in SONGS:
+                with open(os.path.join(ref, f"perf-{song}-{rep}.json"), "w") as f:
+                    json.dump(make(song, rep), f)
+        return ref
+
+    def test_slow_machine_passes_when_main_is_as_slow_on_it(self):
+        # The fixed baseline was recorded on a fast machine; this machine runs everything twice as slowly.
+        self.write_baseline()
+        self.write_runs(lambda song, rep: run_file(song, key_ms=20.0, draw=3500.0, stutters=4))
+        ref = self.write_reference(lambda song, rep: run_file(song, key_ms=19.0, draw=3400.0, stutters=4))
+        code, out = self.check("--reference", ref)
+        self.assertEqual(code, 0, out)
+        self.assertIn("comparing with main, measured on this machine", out)
+        self.assertIn("main on this machine", out)
+        self.assertIn("for information only, the fixed baseline: over", out)
+        self.assertIn("SPEED CHECK passed", out)
+
+    def test_slower_than_main_on_the_same_machine_fails(self):
+        self.write_baseline()
+        self.write_runs(lambda song, rep: run_file(song, key_ms=15.0))
+        ref = self.write_reference(lambda song, rep: run_file(song))
+        code, out = self.check("--reference", ref)
+        self.assertEqual(code, 1, out)
+        self.assertIn("key to screen p95 22.5ms is over the limit of 18.0ms (main on this machine 15.0ms)", out)
+
+    def test_falls_back_to_the_fixed_baseline_when_main_has_too_few_runs(self):
+        self.write_baseline()
+        self.write_runs(lambda song, rep: run_file(song, key_ms=15.0))
+        ref = self.write_reference(lambda song, rep: run_file(song, key_ms=15.0), reps=(1, 2))
+        results = os.path.join(self.tmp.name, "results.json")
+        code, out = self.check("--reference", ref, "--merge-into", results)
+        self.assertEqual(code, 1, out)
+        self.assertIn("main's runs cannot be used", out)
+        self.assertIn("(baseline 15.0ms", out)
+        with open(results) as f:
+            merged = json.load(f)
+        self.assertFalse(merged["perf"]["reference"]["used"])
+
+    def test_missing_reference_folder_falls_back(self):
+        self.write_baseline()
+        code, out = self.check("--reference", os.path.join(self.tmp.name, "no-such-folder"))
+        self.assertEqual(code, 0, out)
+        self.assertIn("main's runs cannot be used", out)
+
+    def test_reference_works_without_a_fixed_baseline(self):
+        self.write_runs(lambda song, rep: run_file(song))
+        ref = self.write_reference(lambda song, rep: run_file(song))
+        code, out = self.check("--reference", ref)
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("Record mode", out)
+        self.assertIn("SPEED CHECK passed", out)
 
     def test_percentile_is_nearest_rank(self):
         self.assertEqual(check.percentile(list(range(1, 101)), 0.95), 95)

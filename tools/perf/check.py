@@ -2,7 +2,13 @@
 """Speed check for the cloud build (docs/UX-PLAN.md, "Speed budget").
 
 Reads the files the app's performance run wrote (one per song and repetition, see App/PianoTutor/Services/PerfProbe.swift),
-takes the median of the repetitions for each song, and compares it with tools/perf/baseline.json.
+takes the median of the repetitions for each song, and compares it with a reference.
+
+The reference: with --reference, the runs of main's app measured in the same cloud job, on the same simulator, taking
+turns with this change's runs. Cloud machines differ a lot (the same code read 52 ms on one build and 74 ms on another,
+9 December 2026), so a fixed number failed changes for running on a slow machine. When main's runs are missing or too
+few (main's app did not build, say), the check falls back to tools/perf/baseline.json and says so. With a reference,
+the fixed baseline is still printed for information, never failed on.
 
 Rules, per song:
   1. Key press to the score update (the JavaScript call finishing), 95th percentile: at most 20% slower than the baseline.
@@ -24,7 +30,7 @@ offered for committing.
 A run is usable only if it saved a draw time, timed at least 90% of its keys, and its grade was a pass (the simulated
 piano plays every note on time, so anything else means the run itself went wrong).
 
-Usage: check.py RUNS_DIR [--baseline tools/perf/baseline.json] [--merge-into screenshots/results.json]
+Usage: check.py RUNS_DIR [--reference MAIN_RUNS_DIR] [--baseline tools/perf/baseline.json] [--merge-into screenshots/results.json]
 Exit status: 0 passed (or record mode), 1 slower than the budget, 2 the measurements are missing or unusable.
 """
 
@@ -41,8 +47,10 @@ DRAW_SLOWER_ALLOWED = 0.50 # score draw: 50% slower (draw time varies a lot on t
 STUTTERS_MORE_ALLOWED = 0.25  # stutters over 50 ms: 25% more (counts vary about 15% run to run)
 KEY_FLOOR_MS = 3.0         # key-to-screen limit is at least baseline + 3 ms
 DRAW_FLOOR_MS = 25.0       # draw limit is at least baseline + 25 ms
-# At least one extra stutter is always allowed, so a tiny baseline does not fail by chance.
-STUTTER_TOLERANCE = 1
+# At least five extra stutters are always allowed, so a small count does not fail by chance. Measured with main's app
+# on one machine (9 December 2026, four runs of the same code): Clair de Lune's count read 5, 8, 2 and 15. Work added
+# to every note stalls dozens of frames more, far above five.
+STUTTER_TOLERANCE = 5
 MIN_REPETITIONS = 3        # a song needs at least this many usable runs (of five) to be judged
 EXPECTED_SONGS = ("the-entertainer", "clair-de-lune")   # the songs the cloud build's performance run plays
 MIN_MEASURED_SHARE = 0.9   # at least this share of the keys sent must have a key-to-screen time
@@ -132,11 +140,12 @@ def stutter_limit(base):
     return max(math.floor(base * (1 + STUTTERS_MORE_ALLOWED)), base + STUTTER_TOLERANCE)
 
 
-def compare(summary, baseline):
-    """Returns (lines, failures, missing): failures are slowdowns, missing are songs without enough usable runs."""
+def compare(summary, baseline, name="baseline"):
+    """Returns (lines, failures, missing): failures are slowdowns, missing are songs without enough usable runs.
+    `name` says what the numbers are compared with, in the printed lines."""
     lines, failures, missing = [], [], []
     for song in sorted(set(summary) - set(baseline.get("songs", {}))):
-        missing.append(f"{song}: measured, but not in the baseline (add it to the baseline on purpose)")
+        missing.append(f"{song}: measured, but not in the {name} (add it to the baseline on purpose)")
     for song, base in sorted(baseline.get("songs", {}).items()):
         got = summary.get(song)
         if not got or got["repetitions"] < MIN_REPETITIONS:
@@ -147,11 +156,11 @@ def compare(summary, baseline):
             ("score draw", got["drawMs"], base["drawMs"], time_limit(base["drawMs"], DRAW_FLOOR_MS, DRAW_SLOWER_ALLOWED), "ms"),
             ("stutters over 50 ms", got["stutters50"], base["stutters50"], stutter_limit(base["stutters50"]), ""),
         ]
-        for name, value, was, limit, unit in checks:
+        for what, value, was, limit, unit in checks:
             ok = value <= limit
-            lines.append(f"{'ok  ' if ok else 'FAIL'} {song}: {name} {value}{unit} (baseline {was}{unit}, limit {round(limit, 2)}{unit})")
+            lines.append(f"{'ok  ' if ok else 'FAIL'} {song}: {what} {value}{unit} ({name} {was}{unit}, limit {round(limit, 2)}{unit})")
             if not ok:
-                failures.append(f"{song}: {name} {value}{unit} is over the limit of {round(limit, 2)}{unit} (baseline {was}{unit})")
+                failures.append(f"{song}: {what} {value}{unit} is over the limit of {round(limit, 2)}{unit} ({name} {was}{unit})")
     return lines, failures, missing
 
 
@@ -164,7 +173,26 @@ def baseline_json(summary):
     }
 
 
-def merge(path, runs, summary, verdict):
+REFERENCE_NAME = "main on this machine"
+
+
+def reference_from(ref_dir):
+    """main's runs from the same job: (baseline-shaped dict or None, summary, why it cannot be used or None)."""
+    ref_runs = load_runs(ref_dir) if os.path.isdir(ref_dir) else []
+    ref_summary, ref_problems = summarize(ref_runs)
+    for p in ref_problems:
+        print(f"{LABEL}: main: left out {p}")
+    for song, s in ref_summary.items():
+        print(f"{LABEL}: main: {song}: {s['repetitions']} usable runs, draw {s['drawMs']} ms, key to screen p95 "
+              f"{s['keyToScreenP95Ms']} ms, stutters over 50 ms {s['stutters50']}")
+    short = [f"{song}: {ref_summary[song]['repetitions'] if song in ref_summary else 0} usable runs of main"
+             for song in EXPECTED_SONGS if song not in ref_summary or ref_summary[song]["repetitions"] < MIN_REPETITIONS]
+    if short:
+        return None, ref_summary, "; ".join(short)
+    return baseline_json(ref_summary), ref_summary, None
+
+
+def merge(path, runs, summary, verdict, reference=None):
     results = {}
     if os.path.exists(path):
         try:
@@ -174,6 +202,8 @@ def merge(path, runs, summary, verdict):
             results = {}
     results["perf"] = {"verdict": verdict, "summary": summary,
                        "runs": {r["_file"]: {k: v for k, v in r.items() if k != "_file"} for r in runs}}
+    if reference is not None:
+        results["perf"]["reference"] = reference
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
     with open(path, "w") as f:
         json.dump(results, f, indent=1, sort_keys=True)
@@ -183,6 +213,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("runs_dir")
     parser.add_argument("--baseline", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "baseline.json"))
+    parser.add_argument("--reference", help="main's runs, measured in the same job on the same machine")
     parser.add_argument("--merge-into", help="add the measurements to this results.json")
     args = parser.parse_args(argv)
 
@@ -194,19 +225,30 @@ def main(argv=None):
         print(f"{LABEL}: {song}: {s['repetitions']} usable runs, draw {s['drawMs']} ms, key to screen p95 {s['keyToScreenP95Ms']} ms, "
               f"stutters over 50 ms {s['stutters50']} (grades {', '.join(s['grades']) or 'none'})")
 
+    reference, ref_info = None, None
+    if args.reference:
+        reference, ref_summary, why = reference_from(args.reference)
+        ref_info = {"used": reference is not None, "summary": ref_summary}
+        if why:
+            ref_info["why not"] = why
+            print(f"{LABEL}: main's runs cannot be used ({why}), so this change is compared with the fixed baseline "
+                  f"in {os.path.basename(args.baseline)} instead.")
+        else:
+            print(f"{LABEL}: comparing with main, measured on this machine in the same job.")
+
     if not any(s["repetitions"] > 0 for s in summary.values()):
         verdict = "no measurements"
         if args.merge_into:
-            merge(args.merge_into, runs, summary, verdict)
+            merge(args.merge_into, runs, summary, verdict, ref_info)
         print(f"{LABEL} FAILED: the performance run saved no usable measurements.")
         return 2
 
-    if not os.path.exists(args.baseline):
+    if reference is None and not os.path.exists(args.baseline):
         short = [f"{song}: {summary[song]['repetitions'] if song in summary else 0} usable runs, need {MIN_REPETITIONS}"
                  for song in EXPECTED_SONGS if song not in summary or summary[song]["repetitions"] < MIN_REPETITIONS]
         verdict = "recorded (no baseline yet)" if not short else "incomplete (no baseline yet)"
         if args.merge_into:
-            merge(args.merge_into, runs, summary, verdict)
+            merge(args.merge_into, runs, summary, verdict, ref_info)
         if short:
             print(f"{LABEL} FAILED: record mode, but the performance run did not measure every song "
                   "(a problem with the run, not a slowdown). No baseline to commit from this run:")
@@ -217,14 +259,23 @@ def main(argv=None):
         print(json.dumps(baseline_json(summary), indent=2, sort_keys=True))
         return 0
 
-    with open(args.baseline) as f:
-        baseline = json.load(f)
-    lines, failures, missing = compare(summary, baseline)
+    if reference is not None:
+        if os.path.exists(args.baseline):
+            with open(args.baseline) as f:
+                fixed = json.load(f)
+            info, _, _ = compare(summary, fixed)
+            for line in info:
+                print(f"{LABEL}: for information only, the fixed baseline: {line.replace('FAIL', 'over', 1)}")
+        lines, failures, missing = compare(summary, reference, REFERENCE_NAME)
+    else:
+        with open(args.baseline) as f:
+            baseline = json.load(f)
+        lines, failures, missing = compare(summary, baseline)
     for line in lines:
         print(f"{LABEL}: {line}")
     verdict = "failed" if failures else ("incomplete" if missing else "passed")
     if args.merge_into:
-        merge(args.merge_into, runs, summary, verdict)
+        merge(args.merge_into, runs, summary, verdict, ref_info)
     if missing:
         print(f"{LABEL} FAILED: the performance run did not measure every song (a problem with the run, not a slowdown):")
         for m in missing:
