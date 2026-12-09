@@ -538,8 +538,11 @@ def _insert_finger(line, finger):
     return line.replace("</note>", f"<notations>{tag}</notations></note>", 1)
 
 
-def annotate_musicxml(xml_text, level=3):
+def annotate_musicxml(xml_text, level=3, overrides=None):
     """Returns the MusicXML with a draft finger on every single-note attack.
+
+    `overrides` replaces the draft for single notes, the way a teacher would:
+    {(staff, voice): {index among that voice's fingered single notes, from 0: finger}}.
 
     One sequence per staff and voice, so a held note in a second voice is fingered on its own.
     A chord (two notes struck together in one voice) is left without fingers, and so are notes of two voices of one
@@ -623,8 +626,9 @@ def annotate_musicxml(xml_text, level=3):
                   for i, n in enumerate(seq)]
         gaps = gaps_for([n["dur"] for n in seq], breaks)
         bass = bass_under_chords([(n["on"], n["midi"]) for n in seq], staff_attacks[staff]) if direction == -1 else ()
-        for note, finger in zip(seq, draft_sequence([n["midi"] for n in seq], direction, level, gaps, bass)):
-            fingers_for_line[note["idx"]] = finger
+        fixed = (overrides or {}).get((staff, voice), {})
+        for i, (note, finger) in enumerate(zip(seq, draft_sequence([n["midi"] for n in seq], direction, level, gaps, bass))):
+            fingers_for_line[note["idx"]] = fixed.get(i, finger)
 
     # Each voice is fingered on its own, so two voices of one hand struck together could get the same finger, or
     # fingers in the wrong order (a higher note on a lower finger in the right hand). Those notes are one chord in

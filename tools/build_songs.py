@@ -491,6 +491,10 @@ CONVERTED.extend([
                   "Accidentals are spelled by the key signature, so a few may be spelled differently from the printed edition.",
                   "Repeat signs are written out in full. Phrasing, dynamics, articulation and pedal marks are not included."]),
     dict(id="the-easy-winners", midi="the-easy-winners.mid", title="The Easy Winners", composer="Scott Joplin", level=6,
+         # The opening run down and back up the A flat major scale (right hand, notes 10-14 of its single notes): the
+         # standard scale fingering, Bb 4, Ab 3, G 2, Ab 3, Bb 4, as tools/test_scale_runs.py requires. The draft put
+         # the thumb on the low G.
+         finger_overrides={(1, "1"): {9: 4, 10: 3, 11: 2, 12: 3, 13: 4}},
          about='"A Rag Time Two Step": a sunny rag with a cheerful, bouncing tune. The edition\'s tempo is relaxed, as Joplin asked for in his rags: never play ragtime fast. Keep the left hand\'s bass-chord pattern even and let the tune lean on the notes that fall between the beats.',
          skills=["p.handIndependence", "m.rhythm", "p.blockChords"],
          intent=dict(melody="right", touch="mixed"),
@@ -525,7 +529,7 @@ for spec in CONVERTED:
         os.path.join(os.path.dirname(__file__), "sources", "mutopia", spec["midi"]), spec["title"], spec["composer"],
         pickup=spec.get("pickup"), tempo=spec.get("tempo"), skip=spec.get("skip"), grace_ticks=spec.get("grace_ticks"),
         da_capo=spec.get("da_capo"), cut=spec.get("cut"))
-    text = draft_fingerings.annotate_musicxml(text, spec["level"])
+    text = draft_fingerings.annotate_musicxml(text, spec["level"], spec.get("finger_overrides"))
     midi_to_musicxml.check(text, staves)
     with open(xml_path, "w", encoding="utf-8") as f: f.write(text)
     checks = {k: "pending" for k in ["pitches", "rhythm", "bass", "accidentals", "repeats", "ties", "phrases", "physicalSpans"]}
