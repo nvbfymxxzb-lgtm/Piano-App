@@ -45,12 +45,19 @@ struct LessonRow: View {
 
     init(lesson: Lesson) { self.lesson = lesson }
 
+    /// ", in Music theory" when the skill is taught on the other tab of the Theory page.
+    static func tab(_ track: Track?, besides lesson: Lesson, in pack: ContentPack) -> String {
+        guard let track, let home = pack.units.first(where: { $0.lessons.contains { $0.id == lesson.id } })?.track,
+              track != home else { return "" }
+        return track == .musicTheory ? ", in Music theory" : ", in At the piano"
+    }
+
     var body: some View {
         let saved = app.progress.lessons[lesson.id]
         let done = saved?.completed ?? false
         let started = !done && !(saved?.taskResults.isEmpty ?? true)
-        let missing = lesson.skillIds.flatMap { app.pack.skill($0)?.prerequisites ?? [] }
-            .filter { !(app.progress.skills[$0]?.correct ?? 0 > 0) && !lesson.skillIds.contains($0) }
+        // Only what the list does not already show above this lesson (UX plan 5.7), and not yet practised.
+        let missing = app.pack.prerequisitesWorthNaming(for: lesson).filter { !(app.progress.skills[$0]?.correct ?? 0 > 0) }
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: done ? "checkmark.circle.fill" : "circle")
                 .foregroundStyle(done ? Color.green : Color.secondary)
@@ -60,7 +67,8 @@ struct LessonRow: View {
                 Text(lesson.summary).font(.subheadline).foregroundStyle(.secondary)
                 if started { Text("In progress: your answers are saved").font(.subheadline) }
                 if !done, let first = missing.first, let skill = app.pack.skill(first) {
-                    Text("Builds on: \(skill.title)").font(.subheadline).foregroundStyle(.secondary)
+                    Text("Builds on: \(skill.title)\(Self.tab(app.pack.track(teaching: first), besides: lesson, in: app.pack))")
+                        .font(.subheadline).foregroundStyle(.secondary)
                 }
             }
             Spacer()
@@ -219,7 +227,7 @@ struct BlockView: View {
             let score = TheoryScores.scale(tonic: tonic, type: type, hand: block.hand ?? .right)
             VStack(alignment: .leading, spacing: 8) {
                 NotationSnippet(xml: MusicXMLWriter.write(score, singleStaff: (block.hand ?? .right) != .both, showTempo: false),
-                                height: (block.hand ?? .right) == .both ? 250 : 160)
+                                height: (block.hand ?? .right) == .both ? 270 : 170)
                 HStack {
                     Button { playLine(score) } label: { Label("Listen", systemImage: "speaker.wave.2") }.buttonStyle(.bordered)
                     Text(block.text ?? "\(tonic) \(type.title): \(Theory.scale(tonic, type).prefix(7).map { $0.description }.joined(separator: " "))")
@@ -229,7 +237,7 @@ struct BlockView: View {
         case .chords, .listen:
             let specs = block.chords ?? []
             VStack(alignment: .leading, spacing: 8) {
-                if !specs.isEmpty { NotationSnippet(xml: MusicXMLWriter.write(TheoryScores.chords(specs), showTempo: false), height: 230) }
+                if !specs.isEmpty { NotationSnippet(xml: MusicXMLWriter.write(TheoryScores.chords(specs), showTempo: false), height: 240) }
                 HStack(spacing: 10) {
                     Button { playChords(specs) } label: { Label("Listen", systemImage: "speaker.wave.2") }.buttonStyle(.bordered)
                     ForEach(Array(specs.enumerated()), id: \.offset) { i, spec in
@@ -353,7 +361,7 @@ struct GeneratedSet: View {
         VStack(alignment: .leading, spacing: 10) {
             if let caption { Text(caption).font(.headline) }
             if position < list.count {
-                Text("Question \(position + 1) of \(list.count)").font(.caption).foregroundStyle(.secondary)
+                Text(spec.kind.count(position + 1, of: list.count)).font(.caption).foregroundStyle(.secondary)
                 ExerciseCard(exercise: list[position], isActive: isActive) { firstTry, assisted in
                     if firstTry { firstTryCorrect += 1 }
                     if assisted { anyAssisted = true }

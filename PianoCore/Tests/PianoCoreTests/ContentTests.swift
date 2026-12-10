@@ -142,6 +142,24 @@ final class TheoryTests: XCTestCase {
             }
         }
     }
+
+    /// UX plan 5.7: a drill counts what it asks about, so its count is not read as the lesson's count of questions.
+    func testDrillCountNamesWhatItCounts() throws {
+        XCTAssertEqual(GeneratorSpec.Kind.chordPlay.count(1, of: 6), "Chord 1 of 6")
+        XCTAssertEqual(GeneratorSpec.Kind.staffNote.count(2, of: 4), "Note 2 of 4")
+        XCTAssertEqual(GeneratorSpec.Kind.earInterval.count(3, of: 8), "Interval 3 of 8")
+        // Every drill in the lessons gets a name, and none says "Question".
+        let kinds = Set(ContentPack.loadBundled().lessons.flatMap { $0.blocks.compactMap { $0.generator?.kind } })
+        XCTAssertFalse(kinds.isEmpty)
+        for kind in kinds {
+            XCTAssertFalse(kind.itemName.isEmpty, "\(kind)")
+            XCTAssertFalse(kind.itemName.contains("Question"), "\(kind)")
+        }
+        // The chords drill in Inversions (screenshot 06) reads "Chord 1 of 6".
+        let inversions = try XCTUnwrap(ContentPack.loadBundled().lesson("p3.2"))
+        let drill = try XCTUnwrap(inversions.blocks.compactMap { $0.generator }.first)
+        XCTAssertEqual(drill.kind.count(1, of: drill.count), "Chord 1 of \(drill.count)")
+    }
 }
 
 final class ContentTests: XCTestCase {
@@ -274,6 +292,34 @@ final class ContentTests: XCTestCase {
         XCTAssertEqual(all.count, 1); XCTAssertEqual(all[0].id, entry.id); XCTAssertEqual(all[0].score.notes.count, 4)
         store.delete(id: entry.id)
         XCTAssertTrue(store.loadAll().isEmpty)
+    }
+
+    /// UX plan 5.7: "Builds on" names only what the lesson list does not already show above the lesson.
+    func testBuildsOnNamesOnlyWhatTheListDoesNotShowAbove() throws {
+        let pack = Self.pack
+        func named(_ id: String) throws -> [String] { pack.prerequisitesWorthNaming(for: try XCTUnwrap(pack.lesson(id), id)) }
+        // Sitting and hand shape is the first lesson of At the piano: no lesson below it names it any more.
+        for unit in pack.units(in: .pianoTechnique) {
+            for lesson in unit.lessons { XCTAssertFalse(try named(lesson.id).contains("p.posture"), lesson.id) }
+        }
+        XCTAssertEqual(try named("p2.1"), [])
+        // Scales at the piano build on intervals, taught on the Music theory tab: worth naming, with that tab.
+        XCTAssertEqual(try named("p2.2"), ["m.intervals"])
+        XCTAssertEqual(pack.track(teaching: "m.intervals"), .musicTheory)
+        // Chord patterns in the left hand needs triads, taught on the other tab; Changing chords smoothly needs only
+        // what lessons above it teach (Triad shapes teaches triads at the piano).
+        XCTAssertEqual(try named("p6.3"), ["m.triads"])
+        XCTAssertEqual(try named("p3.3"), [])
+        // Within Music theory, intervals come before major scales in the list.
+        XCTAssertEqual(try named("m3.1"), [])
+        // Every name is a real skill that the lesson's own skills need.
+        for lesson in pack.lessons {
+            let needed = Set(lesson.skillIds.flatMap { pack.skill($0)?.prerequisites ?? [] })
+            for id in try named(lesson.id) {
+                XCTAssertNotNil(pack.skill(id), id)
+                XCTAssertTrue(needed.contains(id), "\(lesson.id) names \(id)")
+            }
+        }
     }
 }
 

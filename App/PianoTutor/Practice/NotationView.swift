@@ -137,7 +137,8 @@ final class NotationController: NSObject, ObservableObject, WKNavigationDelegate
         drawSignpost = ScoreDrawSignpost()
         var arguments: [String: Any] = ["xml": xml, "zoom": zoom]
         arguments["fit"] = fitFloor ?? NSNull()
-        run("window.notation.load(xml, zoom, fit);", arguments)
+        arguments["example"] = exampleFloor ?? NSNull()
+        run("window.notation.load(xml, zoom, fit, example);", arguments)
     }
 
     func setCurrent(_ keys: [String], scroll: Bool = true) {
@@ -163,6 +164,9 @@ final class NotationController: NSObject, ObservableObject, WKNavigationDelegate
     }
     /// The measure outlined now, so a redraw can put the outline back.
     private var outlined: Int?
+    /// A lesson example (UX plan 5.7): drawn in the middle of its box, and smaller, down to this zoom, when the zoom
+    /// asked for would put it on more lines. Set before `load`; nil on the practice screen.
+    var exampleFloor: Double?
     /// Notes an easier version leaves out, greyed after every load. Set before `load`; never changed during a run.
     var droppedKeys: [String] = []
     func setRange(first: Int, last: Int) { call("window.notation.setRange(first, last);", ["first": first, "last": last]) }
@@ -185,25 +189,34 @@ struct NotationView: UIViewRepresentable {
     func updateUIView(_ uiView: WKWebView, context: Context) {}
 }
 
-/// A short piece of notation inside a lesson.
+/// A short piece of notation inside a lesson, drawn in the middle of its box (UX plan 5.7).
 struct NotationSnippet: View {
     let xml: String
     var height: CGFloat = 190
+    /// How much larger than a lesson example to draw: the rhythm-tapping screen has the page to itself.
+    var scale: Double = 1
     @StateObject private var controller = NotationController()
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    init(xml: String, height: CGFloat = 190) { self.xml = xml; self.height = height }
+    init(xml: String, height: CGFloat = 190, scale: Double = 1) { self.xml = xml; self.height = height; self.scale = scale }
 
-    /// Lesson snippets follow the iPad's text size. The practice screen uses the Music size setting as well.
-    private var zoom: Double { min(0.9 * NotationScale.factor(for: dynamicTypeSize), 1.7) }
+    /// Lesson examples follow the iPad's text size. The practice screen uses the Music size setting as well.
+    /// They are drawn larger than before 5.7, but shrink back, never below the old size (the floor), when the larger
+    /// size would wrap them onto another line.
+    private func draw(_ size: DynamicTypeSize) {
+        let factor = NotationScale.factor(for: size)
+        let oldSize = min(0.9 * factor, 1.7)
+        controller.exampleFloor = oldSize
+        controller.load(xml: xml, zoom: max(oldSize, min(1.3 * scale * factor, 2.4)))
+    }
 
     var body: some View {
         NotationView(controller: controller)
             .frame(height: height * NotationScale.factor(for: dynamicTypeSize))
             .clipShape(RoundedRectangle(cornerRadius: 10))
             .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.secondary.opacity(0.25)))
-            .onAppear { controller.load(xml: xml, zoom: zoom) }
-            .onChange(of: dynamicTypeSize) { _, size in controller.load(xml: xml, zoom: min(0.9 * NotationScale.factor(for: size), 1.7)) }
+            .onAppear { draw(dynamicTypeSize) }
+            .onChange(of: dynamicTypeSize) { _, size in draw(size) }
             .accessibilityLabel("Music notation example")
     }
 }

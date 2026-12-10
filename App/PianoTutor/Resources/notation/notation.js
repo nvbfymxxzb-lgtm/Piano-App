@@ -211,6 +211,29 @@
     }
   }
 
+  // Lesson examples only (the page's body has the class pt-centered): a short example was drawn at the top left of a
+  // wide box. Trim the drawing to the music itself, with a small margin, so the page can put it in the middle of the
+  // box (UX plan 5.7). Once per drawing, after the note maps are built: an example has no taps, marks or outlines, which
+  // would need the maps to match the trimmed drawing. The practice screen never has the class.
+  function centerMusic() {
+    if (!document.body.classList.contains("pt-centered")) { return; }
+    var svg = document.querySelector("#score svg");
+    if (!svg || !svg.getBBox || !svg.viewBox || !svg.viewBox.baseVal) { return; }
+    var vb = svg.viewBox.baseVal, shown = svg.getBoundingClientRect().width;
+    if (!vb.width || !shown) { return; }
+    var box = svg.getBBox();
+    if (!box.width || !box.height) { return; }
+    var pad = 6, scale = shown / vb.width;
+    // Never wider than the drawing was: music that fills the box keeps its width.
+    var w = Math.min(box.width + 2 * pad, Math.max(vb.width, box.width));
+    var h = box.height + 2 * pad;
+    svg.setAttribute("viewBox", (box.x - (w - box.width) / 2) + " " + (box.y - pad) + " " + w + " " + h);
+    svg.setAttribute("width", String(Math.ceil(w * scale)));
+    svg.setAttribute("height", String(Math.ceil(h * scale)));
+    svg.style.display = "block";
+    svg.style.margin = "0 auto";
+  }
+
   function clearBadge(el) {
     if (el._ptMark && el._ptMark.parentNode) { el._ptMark.parentNode.removeChild(el._ptMark); }
     el._ptMark = null;
@@ -321,10 +344,13 @@
   }
 
   var api = {
-    load: function (xml, zoom, fitFloor) {
+    // `exampleFloor`, for a lesson example only: draw it in the middle of its box, and smaller, down to this zoom,
+    // when the zoom asked for would put it on more lines than at the floor.
+    load: function (xml, zoom, fitFloor, exampleFloor) {
       var container = document.getElementById("score");
       var message = document.getElementById("message");
       container.innerHTML = ""; message.style.display = "none";
+      document.body.classList.toggle("pt-centered", !!exampleFloor);
       marked = {}; current = []; dimmed = []; outlined = []; dropped = {};
       lines = []; lineOfMeasure = []; measureBoxes = []; noteMap = {};
       // The practice screen can ask again before a long piece has finished drawing (it opens, then measures its
@@ -363,6 +389,27 @@
           buildMaps();
           tallest = tallestLine();
         }
+        // A lesson example is drawn larger than it used to be, but never on more lines than at its floor (the size
+        // examples had before): a scale that fitted on one line still does. The largest zoom that keeps the floor's
+        // line count, in three halvings; an example that fits draws once.
+        if (exampleFloor && exampleFloor < mine.zoom && lines.length > 1) {
+          var wanted = mine.zoom, many = lines.length;
+          mine.zoom = exampleFloor; mine.render(); buildMaps();
+          var few = lines.length, lo = exampleFloor, hi = wanted;
+          if (few < many) {
+            for (var halving = 0; halving < 3; halving++) {
+              var mid = (lo + hi) / 2;
+              mine.zoom = mid; mine.render(); buildMaps();
+              if (lines.length <= few) { lo = mid; } else { hi = mid; }
+            }
+          } else {
+            lo = wanted;
+          }
+          if (mine.zoom !== lo) { mine.zoom = lo; mine.render(); buildMaps(); }
+          styleBarNumbers(mine);
+          tallest = tallestLine();
+        }
+        centerMusic();
         var info = { type: "loaded", measures: measureBoxes.length, notes: Object.keys(noteMap).length,
                      zoom: mine.zoom, tallestLine: Math.round(tallest), view: view };
         post(info);

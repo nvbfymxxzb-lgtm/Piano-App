@@ -117,23 +117,45 @@ struct RhythmTapView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                NotationSnippet(xml: MusicXMLWriter.write(excerpt, singleStaff: hand != .both, showTempo: false), height: hand == .both ? 250 : 160)
+            // The music large and in the middle, one large button (UX plan 5.7). The music stays put during a run:
+            // everything that changes is below it, and the count-in and tap count share one slot of fixed height,
+            // so the Stop button does not move either.
+            VStack(spacing: 20) {
+                NotationSnippet(xml: MusicXMLWriter.write(excerpt, singleStaff: hand != .both, showTempo: false),
+                                height: hand == .both ? 330 : 220, scale: 1.3)
                 Text("Tap the rhythm on any key, with the clicks. Count yourself in during the first measure of clicks.")
-                    .font(.body)
-                if let countIn { Text(countIn).font(.system(size: 56, weight: .bold, design: .rounded)).frame(maxWidth: .infinity) }
-                else if running { Text("\(taps) taps").font(.title2.monospacedDigit()).frame(maxWidth: .infinity) }
+                    .font(.title3).multilineTextAlignment(.center).frame(maxWidth: 600)
+                if running || report == nil {
+                    ZStack {
+                        if let countIn { Text(countIn).font(.system(size: 56, weight: .bold, design: .rounded)) }
+                        else if running { Text("\(taps) taps").font(.title2.monospacedDigit()) }
+                        else { Image(systemName: "metronome").font(.system(size: 40)).foregroundStyle(.tertiary).accessibilityHidden(true) }
+                    }
+                    .frame(height: 72)
+                }
                 if let report { resultView(report) }
-                Button(running ? "Stop" : (report == nil ? "Start" : "Try again")) { running ? stop() : start() }
-                    .buttonStyle(.borderedProminent).frame(maxWidth: .infinity, minHeight: 48)
-                    .disabled(!app.isPianoConnected && !running)
+                Button { running ? stop() : start() } label: {
+                    // Icon and title drawn white: a Label's icon can take the button's own blue and vanish. Grey when
+                    // the button is greyed out (no piano), where white would not show.
+                    HStack(spacing: 10) {
+                        Image(systemName: running ? "stop.fill" : (report == nil ? "play.fill" : "arrow.counterclockwise"))
+                            .accessibilityHidden(true)
+                        Text(running ? "Stop" : (report == nil ? "Start" : "Try again"))
+                    }
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(canPress ? Color.white : Color.secondary)
+                    .frame(maxWidth: .infinity, minHeight: 52)
+                }
+                .buttonStyle(.borderedProminent)
+                .frame(maxWidth: 420)
+                .disabled(!canPress)
                 if !app.isPianoConnected {
                     Label { Text("Connect the piano first.") } icon: { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
                         .foregroundStyle(.primary)
                 }
             }
             .padding(24)
-            .frame(maxWidth: 820, alignment: .leading)
+            .frame(maxWidth: 820)
             .frame(maxWidth: .infinity)
         }
         .navigationTitle("Rhythm only")
@@ -141,6 +163,9 @@ struct RhythmTapView: View {
         .onAppear { if let script = LaunchScreen.autoPlay, script.hasPrefix("tap-") { runAutoPlay(script) } }
         .onDisappear { stop() }
     }
+
+    /// Start needs the piano; Stop always works.
+    private var canPress: Bool { app.isPianoConnected || running }
 
     @ViewBuilder private func resultView(_ report: AttemptReport) -> some View {
         VStack(alignment: .leading, spacing: 6) {
