@@ -109,6 +109,30 @@ final class HandPictureTests: XCTestCase {
         XCTAssertLessThan(wideStrained, 200, "positions past a hand's reach: \(wideStrained) of \(wide)")
     }
 
+    /// The pose search's quick cost is the full fit's cost exactly, for hands near and far from their best pose.
+    func testTheSearchCostIsTheFitCost() {
+        let shapes: [(Hand, [Int])] = [(.right, [60, 62, 64, 65, 67]), (.right, [65, 62, 64, 67, 69]), (.left, [60, 55, 52, 50, 48]),
+                                       (.left, [55, 59, 57, 53, 52]), (.right, [60, 64, 67, 72, 76]), (.right, [61, 63, 66, 68, 70])]
+        var checked = 0
+        for (hand, keys) in shapes {
+            let positions = keys.map { HandShape.centre(of: $0) }
+            let xs = positions.map { ($0 - lowestWhite) * w }
+            let mm = w / HandPicture.Anatomy.keyMM * HandPicture.Anatomy.size
+            let d: Double = hand == .right ? 1 : -1
+            let tips = xs.map { HandPicture.Point($0, -60 + 10 * d) }
+            for thumbUnder in [false, true] {
+                let body = HandPicture.Body(d: d, mm: mm, tips: tips, thumbUnder: thumbUnder, thumbDepth: -40 ... -10)
+                let centre = body.solve()
+                for dx in [-20.0, 0, 15] { for dy in [-25.0, 0, 30] { for turn in [-0.4, 0, 0.2] { for spread in [0.85, 1, 1.2] {
+                    let p = HandPicture.Pose(x: centre.x + dx, y: centre.y + dy, turn: centre.turn + turn, spread: spread)
+                    XCTAssertEqual(body.searchCost(p), body.fit(p, fine: false).cost, "\(hand) \(keys) \(p)")
+                    checked += 1
+                } } } }
+            }
+        }
+        XCTAssertEqual(checked, 6 * 2 * 81)
+    }
+
     /// A thumb passing under the hand (a scale: thumb on F while fingers 2 and 3 are still on D and E) is drawn under.
     func testAThumbPassingUnderIsDrawnUnder() {
         XCTAssertTrue(picture(.right, [65, 62, 64, 67, 69]).thumbUnder)

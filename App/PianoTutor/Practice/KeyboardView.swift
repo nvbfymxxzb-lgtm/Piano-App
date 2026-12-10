@@ -19,11 +19,15 @@ struct KeyboardView: View {
     var keyHands: [Int: Hand] = [:]
     /// Drawn hands from the hand guide (Full). Advice from the score's finger numbers, not a reading of the learner's hands.
     var hands: [HandShape] = []
+    /// Every hand shape the passage will show (`HandGuide.Prepared.allShapes`): their pictures are worked out on another
+    /// thread as soon as the keyboard's size is known, so a run only looks them up.
+    var upcomingHands: [HandShape] = []
     /// A strip below the keys where the drawn hands' backs show. Kept whenever the hand guide draws hands, even while
     /// no hand shows, so the keys do not move.
     var handRoom: CGFloat = 0
     var onTap: ((Int) -> Void)? = nil
-    /// The drawn hands' geometry, built only when the hands or the keyboard's size change, not on every key press.
+    /// The drawn hands' geometry, worked out ahead (`upcomingHands`) and looked up only when the hands or the keyboard's
+    /// size change, not on every key press.
     @State private var handPictures = HandPictureMemo()
 
     private static let blackClasses: Set<Int> = [1, 3, 6, 8, 10]
@@ -55,6 +59,10 @@ struct KeyboardView: View {
             let whites = range.filter { !isBlack($0) }
             let whiteWidth = geometry.size.width / CGFloat(max(whites.count, 1))
             let height = max(geometry.size.height - handRoom, 20)
+            let handGeometry = whites.first.map {
+                HandPictureCache.Geometry(lowestWhite: HandShape.centre(of: $0) - 0.5, whiteWidth: Double(whiteWidth),
+                                          keyHeight: Double(height), rest: Double(handRoom))
+            }
             ZStack(alignment: .topLeading) {
                 ForEach(Array(whites.enumerated()), id: \.element) { index, note in
                     keyShape(note: note, black: false, width: whiteWidth, height: height)
@@ -66,16 +74,23 @@ struct KeyboardView: View {
                             .offset(x: CGFloat(index + 1) * whiteWidth - whiteWidth * 0.31)
                     }
                 }
-                if !hands.isEmpty, let lowestWhite = whites.first {
-                    let left = HandShape.centre(of: lowestWhite) - 0.5
-                    let drawn = handPictures.pictures(for: hands, lowestWhite: left, whiteWidth: Double(whiteWidth),
-                                                      keyHeight: Double(height), rest: Double(handRoom))
+                if !hands.isEmpty, let handGeometry {
+                    let drawn = handPictures.pictures(for: hands, in: handGeometry)
                     // Equatable: a key press changes the marks but not the hands, so the hands are not redrawn for it.
                     HandsLayer(pictures: drawn, keyHeight: height, rest: handRoom)
                         .equatable()
                     FingerNumbersLayer(hands: hands, pictures: drawn, whiteWidth: whiteWidth, keyHeight: height, rest: handRoom,
                                        pressing: Set(marks.compactMap { $0.value == .expected ? $0.key : nil }))
                 }
+            }
+            // The passage's drawn hands, worked out on another thread before the run reaches them, so the main thread
+            // only looks them up while the music plays (speed budget, docs/UX-PLAN.md). A new passage or keyboard size
+            // starts it again, and the older one stops (`HandPictureCache.prepare`).
+            .task(id: HandsAhead(shapes: upcomingHands, geometry: handGeometry)) {
+                guard !upcomingHands.isEmpty, let handGeometry, handGeometry.whiteWidth > 4 else { return }
+                let cache = handPictures.cache
+                let shapes = upcomingHands
+                await Task.detached(priority: .utility) { cache.prepare(shapes, in: handGeometry) }.value
             }
         }
         .accessibilityElement(children: .ignore)
@@ -151,7 +166,7 @@ struct KeyboardView: View {
 /// which `pianotool hand-svg` also draws for checking without an iPad. Redrawn only when the hands move, not for a key
 /// press (Equatable). The finger numbers are a separate, lighter layer, so the finger that plays next can light up.
 struct HandsLayer: View, Equatable {
-    /// One picture per hand, from `HandPictureMemo` (built when the hands change).
+    /// One picture per hand, from `HandPictureMemo` (looked up when the hands change).
     let pictures: [HandPicture]
     /// The keys' length; the hands' strip is below it.
     let keyHeight: CGFloat
@@ -274,33 +289,26 @@ extension Path {
 }
 
 /// Keeps the drawn hands' geometry between key presses. A key press redraws the keyboard, but the hands only move when
-/// the music's hand positions do, so the pictures are rebuilt only when the hands or the keyboard's size change. Each
-/// hand's picture takes about half a millisecond to work out (`HandPicture` fits a real hand's pose to the keys), and a
-/// piece comes back to the same hand positions again and again, so the last few dozen are kept and reused.
+/// the music's hand positions do, so the pictures are looked up only when the hands or the keyboard's size change. The
+/// pictures themselves come from `cache`, worked out ahead of the run on another thread (`KeyboardView.upcomingHands`);
+/// one not ready yet is worked out here, on the main thread, about half a millisecond.
 final class HandPictureMemo {
+    let cache = HandPictureCache()
     private var hands: [HandShape]?
-    private var geometry: [Double] = []
+    private var geometry: HandPictureCache.Geometry?
     private var pictures: [HandPicture] = []
-    private var kept: [[Double]: HandPicture] = [:]
-    private var order: [[Double]] = []
-    private static let keep = 64
 
-    func pictures(for hands: [HandShape], lowestWhite: Double, whiteWidth: Double, keyHeight: Double, rest: Double) -> [HandPicture] {
-        let geometry = [lowestWhite, whiteWidth, keyHeight, rest]
+    func pictures(for hands: [HandShape], in geometry: HandPictureCache.Geometry) -> [HandPicture] {
         if hands == self.hands, geometry == self.geometry { return pictures }
-        if geometry != self.geometry { kept = [:]; order = [] }
         self.hands = hands
         self.geometry = geometry
-        pictures = hands.map { shape in
-            let key = [shape.hand == .right ? 1 : 0] + shape.positions
-            if let picture = kept[key] { return picture }
-            let picture = HandPicture(hand: shape.hand, positions: shape.positions, lowestWhite: lowestWhite,
-                                      whiteWidth: whiteWidth, keyHeight: keyHeight, rest: rest)
-            kept[key] = picture
-            order.append(key)
-            if order.count > Self.keep { kept[order.removeFirst()] = nil }
-            return picture
-        }
+        pictures = hands.map { cache.picture(for: $0, in: geometry) }
         return pictures
     }
+}
+
+/// What the drawn hands are worked out ahead for: the passage's hand shapes on this keyboard.
+private struct HandsAhead: Equatable {
+    var shapes: [HandShape]
+    var geometry: HandPictureCache.Geometry?
 }

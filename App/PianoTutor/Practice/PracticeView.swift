@@ -110,7 +110,7 @@ struct PracticeView: View {
                     let handRoom: CGFloat = drawsHands ? CGFloat(HandPicture.restHeight(compact: compact)) : 0
                     KeyboardView(lowest: model.keyboardRange.lowerBound, highest: model.keyboardRange.upperBound,
                                  marks: model.keyMarks, labels: model.keyLabels, keyHands: model.keyHands, hands: model.handShapes,
-                                 handRoom: handRoom)
+                                 upcomingHands: model.upcomingHandShapes, handRoom: handRoom)
                         .frame(height: (compact ? 112 : 128) + handRoom)
                         .padding(.horizontal, 6)
                     if drawsHands {

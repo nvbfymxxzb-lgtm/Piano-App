@@ -515,19 +515,94 @@ extension HandPicture {
             return Fit(cost: cost, knuckles: knuckles, thumbBase: base, thumbKnuckle: best.knuckle, thumbTip: best.tip, strain: strain)
         }
 
+        /// What `limit` in `fit` adds for a value outside its range.
+        static func penalty(_ value: Double, _ lower: Double, _ upper: Double, scale: Double) -> Double {
+            let e = value < lower ? lower - value : value > upper ? value - upper : 0
+            return e > 0 ? 400 * (e / scale) * (e / scale) + 40 : 0
+        }
+
+        /// `fit(p, fine: false).cost`, the same sums in the same order, without the drawing's points or the strain's
+        /// words. The pose search calls it a hundred times or more a hand, so it keeps to plain numbers: an
+        /// unoptimised build (the cloud speed check, and the app run from Xcode) pays heavily for arrays and closures.
+        func searchCost(_ p: Pose) -> Double {
+            let f = frame(p)
+            var cost = 0.0
+            var swing1 = 0.0, swing2 = 0.0, swing3 = 0.0, swing4 = 0.0
+            for i in 1...4 {
+                let k = f.point(u: knuckleU(i, p), v: -Anatomy.arch[i] * mm)
+                let v = tips[i] - k
+                let reach = v.length / (Anatomy.length[i] * mm)
+                cost += pow((reach - 0.74) / 0.12, 2)
+                cost += Self.penalty(reach, Limits.reach.lowerBound, Limits.reach.upperBound, scale: 0.05)
+                let swing = degrees(f.forward, v) * d
+                switch i {
+                case 1: swing1 = swing
+                case 2: swing2 = swing
+                case 3: swing3 = swing
+                default: swing4 = swing
+                }
+                let most = Limits.swing[i]
+                cost += 0.6 * pow(swing / most, 2)
+                cost += Self.penalty(swing, -most, most, scale: 4)
+            }
+            cost += Self.penalty(swing2 - swing1, Limits.together, Limits.spread[0], scale: 4)
+            cost += Self.penalty(swing3 - swing2, Limits.together, Limits.spread[1], scale: 4)
+            cost += Self.penalty(swing4 - swing3, Limits.together, Limits.spread[2], scale: 4)
+            let base = f.point(u: knuckleU(1, p) - Anatomy.thumbBaseOut * mm, v: Anatomy.thumbBaseBack * mm)
+            let thumbLength = Anatomy.length[0] * mm
+            let angles = thumbUnder ? Limits.thumbBoneAngleUnder : Limits.thumbBoneAngle
+            let reachLimits = thumbUnder ? Limits.thumbReachUnder : Limits.thumbReach
+            let bendLimits = thumbUnder ? Limits.thumbBendUnder : Limits.thumbBend
+            let lower = thumbDepth.lowerBound, upper = thumbDepth.upperBound
+            let range = upper - lower
+            let want = thumbLength * (thumbUnder ? 0.78 : 0.9)
+            var best = Double.infinity
+            for step in 0...5 {
+                let angle = angles.lowerBound + Double(step) / Double(5) * (angles.upperBound - angles.lowerBound)
+                let a = angle * .pi / 180
+                let knuckle = base + (f.forward * cos(a) + f.outward * sin(a)) * (Anatomy.thumbBone * mm)
+                let dx = tips[0].x - knuckle.x
+                let straight = knuckle.y - (max(want * want - dx * dx, 0)).squareRoot()
+                for which in -1...1 {
+                    let offset = which == 0 ? 0 : Double(which) * 0.12 * range
+                    let y = min(max(straight + offset, lower), upper)
+                    let v = Point(tips[0].x, y) - knuckle
+                    let reach = v.length / thumbLength
+                    let lean = degrees(f.forward, v) * d
+                    let bend = -lean - angle
+                    var c = 0.0
+                    if thumbUnder {
+                        c += pow((reach - 0.78) / 0.1, 2) + 0.3 * pow((angle - 5) / 20, 2)
+                    } else {
+                        c += pow((reach - 0.9) / 0.08, 2) + 0.5 * pow((lean - Self.thumbLean) / 10, 2)
+                            + 0.2 * pow((angle - 30) / 20, 2) + 0.3 * pow(((y - lower) / (upper - lower) - 0.3) / 0.5, 2)
+                    }
+                    c += Self.penalty(reach, reachLimits.lowerBound, reachLimits.upperBound, scale: 0.05)
+                    c += Self.penalty(bend, bendLimits.lowerBound, bendLimits.upperBound, scale: 5)
+                    if c < best { best = c }
+                }
+            }
+            cost += best
+            let turn = p.turn * 180 / .pi
+            cost += pow(turn / 6, 2) + 0.5 * pow((p.spread - 1) / 0.05, 2)
+            cost += Self.penalty(turn, -Limits.turn, Limits.turn, scale: 3)
+            cost += Self.penalty(p.spread, Limits.knuckleSpread.lowerBound, Limits.knuckleSpread.upperBound, scale: 0.03)
+            return cost
+        }
+
         /// The pose that suits the fingertips best, improved by small moves from square to the keys (a pattern
-        /// search); when that pose still strains, from a turn either way too. About a millisecond, done only when the
-        /// hand moves.
+        /// search); when that pose still strains, from a turn either way too. Too slow for the main thread during a
+        /// run, so the app works the hands out ahead (`HandPictureCache`).
         func solve() -> Pose {
             let fingers = Array(tips[1...4])
             let x = fingers.map(\.x).reduce(0, +) / 4
             let y = (0..<4).map { fingers[$0].y + Anatomy.length[$0 + 1] * mm * 0.74 }.reduce(0, +) / 4
             var best = Pose(x: x, y: y, turn: 0, spread: 1)
-            var bestCost = fit(best, fine: false).cost
+            var bestCost = searchCost(best)
             for start in [0.0, -10, 10] {
                 if start != 0, bestCost < 20 { break }
                 var p = Pose(x: x, y: y, turn: start * .pi / 180, spread: 1)
-                var c = fit(p, fine: false).cost
+                var c = searchCost(p)
                 var steps = (x: mm * 12, y: mm * 12, turn: 4.0 * .pi / 180, spread: 0.04)
                 for _ in 0..<60 {
                     var moved = false
@@ -540,7 +615,7 @@ extension HandPicture {
                             case 2: q.turn += sign * steps.turn
                             default: q.spread += sign * steps.spread
                             }
-                            let qc = fit(q, fine: false).cost
+                            let qc = searchCost(q)
                             if qc < c - 1e-9 { p = q; c = qc; moved = true }
                         }
                     }
