@@ -1629,7 +1629,10 @@ struct ChordHintBox: View, Equatable {
             } else {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(hint.title).font(.body.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
+                    // At its full width: there is room in the wide strip, and "Home" was cut to "…" in the cloud
+                    // screenshots of 6.1 (`13`, `25`).
                     RoleChip(role: hint.picture.role, roman: hint.roman)
+                        .fixedSize()
                 }
             }
         }
@@ -1701,10 +1704,14 @@ struct RoleChip: View {
     var body: some View {
         HStack(spacing: 6) {
             if let look {
-                Label(look.word, systemImage: look.icon)
-                    .font(.footnote.weight(.semibold))
-                    .padding(.horizontal, 7).padding(.vertical, 2)
-                    .background(Capsule().fill(Color.accentColor.opacity(0.15)))
+                // An icon and a word (not a Label, whose word was cut to "…" beside a larger font).
+                HStack(spacing: 4) {
+                    Image(systemName: look.icon).imageScale(.small).accessibilityHidden(true)
+                    Text(look.word)
+                }
+                .font(.footnote.weight(.semibold))
+                .padding(.horizontal, 7).padding(.vertical, 2)
+                .background(Capsule().fill(Color.accentColor.opacity(0.15)))
             }
             // Labelled, so the numeral does not look like a stray bar line.
             if let roman { Text("chord \(roman)").font(.footnote.weight(.semibold)).foregroundStyle(.secondary) }
