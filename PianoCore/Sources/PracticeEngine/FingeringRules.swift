@@ -22,6 +22,14 @@ public enum HandSize: String, Codable, CaseIterable, Hashable, Sendable {
         case .smaller: return "About 90% of the stretches, for a smaller or young hand. Chords that need a wide stretch get other fingers in the hint box and the drawn hand. The finger numbers printed in the music stay the same."
         }
     }
+
+    /// One sentence under the setting's name in Settings (UX plan 6.2); `explanation` is the full text behind its ⓘ.
+    public var shortExplanation: String {
+        switch self {
+        case .average: return "Chord fingers and stretch hints for an average adult hand."
+        case .smaller: return "About 90% of the stretches, for a smaller or young hand."
+        }
+    }
 }
 
 public enum FingeringRules {

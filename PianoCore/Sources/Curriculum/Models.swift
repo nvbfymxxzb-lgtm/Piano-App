@@ -413,6 +413,14 @@ public enum HelpLevel: String, Codable, Sendable, CaseIterable {
         case .little: return "No note names and no message per slip: work it out, and read the summary at the end. Good once the notes are mostly known."
         }
     }
+    /// One sentence under the setting's name in Settings (UX plan 6.2); `explanation` is the full text behind its ⓘ.
+    public var shortExplanation: String {
+        switch self {
+        case .lots: return "Note names after the first wrong note, and a message for each slip."
+        case .some: return "Note names after three wrong notes on the same chord."
+        case .little: return "No note names or slip messages; read the summary at the end."
+        }
+    }
     /// Wrong notes on one chord before note names are shown. Never, for little help.
     public var hintAfterWrongNotes: Int {
         switch self {
@@ -451,6 +459,15 @@ public enum HandGuideLevel: String, Codable, CaseIterable, Hashable, Sendable {
         case .off: return "No finger numbers from the app, and no hand-move cues."
         case .light: return "Suggested finger numbers on the music, and a short note when the hand should move. It describes the music, not your hands."
         case .full: return "Finger numbers, a note when the hand should move, and a light drawing of each hand on the keyboard with every finger on its key: spread for a stretch, closed for five neighbouring keys. The drawing is advice from the music. The app cannot see your hands."
+        }
+    }
+
+    /// One sentence under the setting's name in Settings (UX plan 6.2); `explanation` is the full text behind its ⓘ.
+    public var shortExplanation: String {
+        switch self {
+        case .off: return "No finger numbers from the app, and no hand-move cues."
+        case .light: return "Finger numbers on the music, and a note when the hand should move."
+        case .full: return "Finger numbers, a note when the hand should move, and a drawing of each hand."
         }
     }
 }
@@ -529,6 +546,15 @@ public enum MusicSize: String, Codable, CaseIterable, Hashable, Sendable {
         case .smaller: return "More of the page at once. Comfortable when the iPad is in your lap."
         case .stand: return "Larger notes, for reading from the piano bench. This is the usual size."
         case .larger: return "The largest notes. You will scroll more."
+        }
+    }
+
+    /// One sentence under the setting's name in Settings (UX plan 6.2); `explanation` is the full text behind its ⓘ.
+    public var shortExplanation: String {
+        switch self {
+        case .smaller: return "More of the page at once, for an iPad in your lap."
+        case .stand: return "Larger notes, for reading from the piano bench."
+        case .larger: return "The largest notes; you will scroll more."
         }
     }
 }

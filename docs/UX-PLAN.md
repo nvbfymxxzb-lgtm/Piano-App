@@ -1,6 +1,51 @@
 # UI and experience plan
 
-**Where this stands (9 December 2026):** phases 0 to 4 of the first plan (1 December) are built and on `main`, checked in the cloud simulator only (list under **Built so far**); dark mode was dropped at the owner's request. **Phase 5**, from a review of every screen on 9 December, is being built in the order the owner chose (below). Every change must keep the **Speed budget** further down.
+**Where this stands (10 December 2026):** phases 0 to 4 of the first plan (1 December) and **Phase 5** (review of 9 December) are built and on `main`, checked in the cloud simulator only (lists under **Built so far** and in Phase 5); dark mode was dropped at the owner's request. **Phase 6**, from a second review of every screen on 10 December: 6.6 (the drawn hands, PR #28), 6.1 (the practice screen, PR #29), 6.2 (Settings, PR #30) and 6.3 (lesson headings, PR #32) are merged. Every change must keep the **Speed budget** further down.
+
+## Phase 6: the second look (review of 10 December 2026)
+
+**What was reviewed:** every cloud screenshot of build `5955b41` (after 5.6), and of build `da2a130` (5.7) for the screens 5.7 changed, as the owner asked once Phase 5 was done ("Do a review and then proceed with your top recommendation"). The song list, song page, result card and Progress page now look like an app, not a settings list. What still falls short is mostly the screen used most, the practice screen, seen from the bench.
+
+Sizes as before: **S** about a day of agent work, **M** a few days, **L** a week or more.
+
+### 6.1 The practice screen, read from the bench (M) — top recommendation, merged (PR #29)
+
+**Seen in:** `04`, `11`, `13`, `36`, `25`.
+
+**The problem:** the iPad stands on the music desk, an arm's length away. The hint strip splits into three equal columns, so its middle sentence is shrunk until it fits ("Black keys from the key signature: B♭, E♭, A♭, D♭, G♭." in `36` is drawn at well under half the size of the words beside it), and its chips and role tags are caption-sized ("Home", "chord I" in `13`). Below it, an empty band about 40 points tall (the feedback line keeps two lines and the hand-cue line a third, all empty before a run) separates the music from the keyboard. At the top, "Measures 1–4" sits on the end of the step row, so the last step fades into it ("Joi…", `04`, `13`).
+
+**The change (as built):**
+- The strip's chord (small keyboard, name, job) and its fingering picture keep their own width; the middle, the line's chords or the sentence about the key, has all the rest, so a long sentence wraps onto a second line instead of shrinking. The chips and role tags are one size larger.
+- The feedback line and the hand-cue line become one band of fixed height, with what there is centred in it. Before a run, when there is no cue, the message is no longer left above an empty line.
+- "Measures 1–4" moves under the song's title in the top bar, so the step row runs the full width.
+
+**Risk: low.** Every height stays fixed while the setting is on, so the music never resizes during a run. The strip is still redrawn once a measure at most (`ChordHintBox` is equatable).
+
+### 6.2 Settings, shorter (S) — merged, PR #30
+
+**Seen in:** `12`, `39`. Every switch has its explanation as a separate grey row below it, and two settings have two each. **Change:** the explanation goes under the switch's name in the same row, at most one sentence; the rest moves behind an ⓘ. **Risk: none** (not on screen during a run).
+
+**As built** (the owner saw a before/after mockup first, "i don't want to lose options", and chose three groups): every setting is one row, its name with at most one sentence under it and an ⓘ that opens a bubble with the full text; for a picker the bubble explains every choice and ticks the one in use. "Practice" became Playing, Music and hints, and Hands. No setting and no sentence was removed. At the largest text sizes, and for a picker or text field in a narrow row (Split View), the control goes under the words. Screenshots `12`, `12b` to `12d`, `26d`, `39`.
+
+### 6.3 Lesson pages with a heading block (M) — merged (PR #32)
+
+**Seen in:** `06`, `07`, `08`, `22`, `23`, `27`. The text column starts well in from the title, and the pages read like a document. **Change:** a heading block like the song page's (an icon for the track, the title, "Lesson 3 of 8 in Reading"), and the text column aligned with it. **Risk: none.**
+
+**6.3 as built (merged, PR #32):** every lesson page opens with a heading block as the first item of its text column: a square in the track's colour with its picture (piano keys on teal for At the piano, a book on plum for Music theory; a tick in a white disc once the lesson is finished), the title, where the lesson sits ("Lesson 1 of 3 in Reading and rhythm basics"), then the track, the minutes and "Finished" once done (`Theory/LessonHeading.swift`). The title in the bar is small now, as on the song page, so the heading and the text start at the same edge; a line under the heading separates it from the lesson. At the largest text sizes the square goes above the title, smaller. The count follows the Theory page's order, not the ids (Seventh chords, `m4.4`, is lesson 5 of 5): `ContentPack.place(of:)` in `Curriculum/LessonPlace.swift`, tested. Checked: core tests, iPad simulator build, scripted runs, the speed check against `main`, screenshots `06`, `07`, `08`, `11`, `22`, `23`, `27`. Not checked on the iPad.
+
+### 6.4 "How this piece is built" as blocks, not letters (S–M)
+
+**Seen in:** `34`. The Entertainer's 38 parts are two lines of letters (A B C B′ D …). **Change:** a row of small blocks, new parts in the song's colour and repeats in grey, the letter inside; "13 new, 25 repeat" beside it. **Risk: none.**
+
+### 6.5 Sideways on a small iPad, the music larger (M)
+
+**Seen in:** `47`, `48`. The music is drawn small sideways on an iPad mini. **Change:** draw one system across at a larger size when the screen is short, scrolling by line as now. **Risk: medium.** A larger drawing takes longer; check the draw time in the speed check.
+
+### 6.6 The drawn hands, rebuilt (M) — merged, PR #28
+
+**Seen in:** `37`, `38`, `43` to `48`. The owner asked for this separately: a thumb that looked like an index finger, and proportions a real hand could not hold. Rebuilt from measured hands; how, and the sources, in `docs/FINGERING.md`, "The drawn hands".
+
+**Suggested order:** 6.1 (merged), then 6.2 (merged), then 6.3 (merged) and 6.4, then 6.5.
 
 ## Phase 5: look and ease of use (review of 9 December 2026)
 
