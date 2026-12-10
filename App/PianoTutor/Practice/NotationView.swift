@@ -205,9 +205,9 @@ struct NotationSnippet: View {
     /// size would wrap them onto another line.
     private func draw(_ size: DynamicTypeSize) {
         let factor = NotationScale.factor(for: size)
-        let floor = min(0.9 * factor, 1.7)
-        controller.exampleFloor = floor
-        controller.load(xml: xml, zoom: max(floor, min(1.3 * scale * factor, 2.4)))
+        let oldSize = min(0.9 * factor, 1.7)
+        controller.exampleFloor = oldSize
+        controller.load(xml: xml, zoom: max(oldSize, min(1.3 * scale * factor, 2.4)))
     }
 
     var body: some View {
