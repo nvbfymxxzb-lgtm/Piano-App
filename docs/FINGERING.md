@@ -103,6 +103,55 @@ That gives the usual fingers in all twelve keys (tested):
 
 A chord too wide for any fingering gets none. Only one chord in the library is in reach by the tenth rule but not by the table: Träumerei's right hand G4 A4 A5, which needs an octave between fingers 2 and 5. The drawn hand puts the outer notes on the outer fingers there, and a teacher may give the G to the left hand.
 
+## The drawn hands
+
+Rebuilt on 10 December 2026 at the owner's request: in a screenshot the right thumb "looked like an index finger. Not normal", and the owner asked for the fingers and proportions to be redone from research, in poses a human hand can make. The shapes come from `PracticeEngine/HandPicture.swift`; the app (`Practice/KeyboardView.swift`) and `swift run pianotool hand-svg out.svg 37 130` draw the same shapes.
+
+**The hand** (`HandPicture.Anatomy`, millimetres, drawn at 0.95 of the figures below, between women's and men's averages):
+
+- Lengths from the knuckle to the tip, straight: thumb 59, index 80, middle 87, ring 81, little 69. These are measured lengths from the finger's crease (49.5, 63.9, 70.7, 65.5, 53.3) plus the knuckle behind the crease. The thumb is about three quarters of the index finger.
+- Widths from above where the digit leaves the hand, at its first joint and at the tip. The thumb is about a quarter thicker round than the index finger (19.7 against 15.4 mm across the last joint). It plays lying on its side, though, so from above it looks only a little wider than the index: 22, 19.5 and 18 mm against 19, 16.5 and 15.
+- Joints along each finger in the measured proportions of its three segments (about 2.6 : 1.3 : 1), not the golden ratio sometimes claimed.
+- Knuckles 20.5 mm apart (a hand about 82 mm across), in a gentle arch with the middle knuckle furthest forward.
+- The thumb has its long bone, 46 mm, from the wrist inside the ball of the thumb to the thumb's knuckle; past the knuckle it has two segments.
+
+**What a hand can do** (`HandPicture.Limits`):
+
+- Each finger swings sideways at its knuckle up to 22 to 34 degrees.
+- Neighbours spread at most 28 (index and middle), 26 (middle and ring) and 34 degrees (ring and little). They may lean together up to 18 degrees, as curled fingers do.
+- A finger seen from above is 40% (well curled) to 100% (flat) of its length.
+- The thumb is 72% to 100% of its length (55% to 95% passing under). Its long bone swings 12 to 62 degrees out from the palm, and past its knuckle it bends in up to 55 degrees.
+- The whole hand turns up to 16 degrees and the knuckles spread from 92% to 115% of their spacing.
+
+The measured active spreads are about 20 to 30 degrees a pair. The spread limits are a little wider, so the positions pianists hold in ordinary playing (a third between neighbouring fingers, a sixth from index to little finger) are in reach; a teacher should check them. A pose counts as one a hand cannot make when it goes past a limit by more than a small step (4 degrees, or 5% of a length), since hands vary.
+
+**How a pose is found:** the fingertips are on their keys (fingers 2 to 5 at set depths, nearer the black keys on black keys). The thumb plays near the front of its key, its tip where it reaches. The whole hand moves, turns and spreads its knuckles to suit them (`Body.solve`, a small search: about half a millisecond a hand, done only when the hand moves; the app keeps the last 64 pictures). Every finger keeps its length: it reaches its key by curling or straightening, never by growing.
+
+The thumb points a little in toward the fingers (15 degrees is its natural lean), nearly straight, its nail on its outer side. Teachers describe it as playing on the side of its tip, with the thumbnails of the two hands facing each other. It is drawn as one shape with the hand, except when it passes under the hand (a scale), when the palm's edge shows over it.
+
+**Tested** (`HandPictureTests`):
+
+- Every hand position the songs give that an average hand can hold, at two keyboard sizes, is drawn with no strain: 1,884 drawings. A position counts as one a hand can hold when:
+  - neighbouring fingertips are at most a third apart;
+  - the thumb is at most an octave from the little finger;
+  - the index finger is at most a sixth from the little finger and from the thumb.
+- Wider positions (spread chords and arpeggios, which the hand plays by moving) are drawn as the nearest stretch. 176 of the 742 such drawings go past what a hand can do held still; the test fails if that passes 200.
+- The thumb is built like a thumb.
+- Numbers and tips are on their keys.
+
+**Sources read for this** (10 December 2026):
+
+- Finger segment lengths: [PMC4349849](https://pmc.ncbi.nlm.nih.gov/articles/PMC4349849/).
+- Joint widths: [PMC5702813](https://pmc.ncbi.nlm.nih.gov/articles/PMC5702813/).
+- Hand length and breadth: [PMC9171874](https://pmc.ncbi.nlm.nih.gov/articles/PMC9171874/).
+- Finger spread (abduction) ranges: [PMC6436119](https://pmc.ncbi.nlm.nih.gov/articles/PMC6436119/), [PMC4372184](https://pmc.ncbi.nlm.nih.gov/articles/PMC4372184/).
+- The thumb against the index finger in length and thickness: [HealthPartners hand study](https://www.healthpartners.com/knowledgeexchange/display/document-rn49223).
+- The golden ratio not borne out in finger bones: [Northwestern](https://www.kellogg.northwestern.edu/academics-research/research/detail/2003/the-fibonacci-sequence-relationship-to-the-human-hand).
+- Pianists' hand spans (Wagner measured active spans for over 200 pianists): [PASK hand-span studies](https://paskpiano.org/earlier-hand-span-studies/), [measuring hand spans](https://paskpiano.org/measuring-hand-spans).
+- The piano hand shape and the thumb: [Piano Basics (Baylor)](https://openbooks.library.baylor.edu/pianobasics/?p=711), [Fundamentals of Piano Practice](https://fundamentals-of-piano-practice.readthedocs.io/chapter1/ch1_topics/III.4.html), [tonebase](https://tonebase.co/piano-blog-posts/how-to-find-your-piano-hand-shape-in-less-than-a-minute), [MuseScore](https://musescore.com/articles/materials/piano/piano-hand-position).
+
+Not checked: a teacher on the poses, or the owner on the real piano.
+
 ## Where this differs from the owner's guide
 
 | Guide | App | Why |

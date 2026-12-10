@@ -146,8 +146,8 @@ struct KeyboardView: View {
 }
 
 /// The suggested hands (Hand guide, Drawn hands), seen from above as a player sees their own: fingertips on the keys
-/// the music's finger numbers give, knuckles just in front of the keys, the thumb coming from low on the palm at a
-/// slant, and the palm coming toward the player into a strip below the keys, where it fades out. The shapes come from `HandPicture` (PracticeEngine),
+/// the music's finger numbers give, knuckles just in front of the keys, the thumb from low on the palm pointing a
+/// little in toward the fingers, and the palm coming toward the player into a strip below the keys, where it fades out. The shapes come from `HandPicture` (PracticeEngine),
 /// which `pianotool hand-svg` also draws for checking without an iPad. Redrawn only when the hands move, not for a key
 /// press (Equatable). The finger numbers are a separate, lighter layer, so the finger that plays next can light up.
 struct HandsLayer: View, Equatable {
@@ -178,17 +178,17 @@ struct HandsLayer: View, Equatable {
                 let fill = LinearGradient(stops: [.init(color: tint.light, location: 0), .init(color: tint.light, location: keysShare),
                                                   .init(color: tint.deep, location: 1)], startPoint: .top, endPoint: .bottom)
                 ZStack(alignment: .topLeading) {
-                    // The thumb first, then the palm and fingers over it, so a thumb passing under the hand shows going
-                    // under. Within each, the outline of every part first, then every part filled on top: only the outer
-                    // edge shows, so the parts read as one.
-                    ForEach(pic.thumb.indices, id: \.self) { i in
-                        Path(pic.thumb[i]).stroke(ink.opacity(0.75), style: StrokeStyle(lineWidth: 3.2, lineJoin: .round))
+                    // The thumb and hand as one shape, or the thumb first when it passes under the hand, so it shows
+                    // going under (`layers`). Within each, the outline of every part first, then every part filled on
+                    // top: only the outer edge shows, so the parts read as one.
+                    let layers = pic.layers
+                    ForEach(layers.indices, id: \.self) { layer in
+                        let shapes = layers[layer]
+                        ForEach(shapes.indices, id: \.self) { i in
+                            Path(shapes[i]).stroke(ink.opacity(0.55), style: StrokeStyle(lineWidth: 2.2, lineJoin: .round))
+                        }
+                        ForEach(shapes.indices, id: \.self) { i in Path(shapes[i]).fill(fill) }
                     }
-                    ForEach(pic.thumb.indices, id: \.self) { i in Path(pic.thumb[i]).fill(fill) }
-                    ForEach(pic.skin.indices, id: \.self) { i in
-                        Path(pic.skin[i]).stroke(ink.opacity(0.75), style: StrokeStyle(lineWidth: 3.2, lineJoin: .round))
-                    }
-                    ForEach(pic.skin.indices, id: \.self) { i in Path(pic.skin[i]).fill(fill) }
                     ForEach(pic.creases.indices, id: \.self) { i in
                         Path(pic.creases[i]).stroke(ink.opacity(0.28), style: StrokeStyle(lineWidth: 1.2, lineCap: .round))
                     }
@@ -274,20 +274,32 @@ extension Path {
 }
 
 /// Keeps the drawn hands' geometry between key presses. A key press redraws the keyboard, but the hands only move when
-/// the music's hand positions do, so the pictures are rebuilt only when the hands or the keyboard's size change.
+/// the music's hand positions do, so the pictures are rebuilt only when the hands or the keyboard's size change. Each
+/// hand's picture takes about half a millisecond to work out (`HandPicture` fits a real hand's pose to the keys), and a
+/// piece comes back to the same hand positions again and again, so the last few dozen are kept and reused.
 final class HandPictureMemo {
     private var hands: [HandShape]?
     private var geometry: [Double] = []
     private var pictures: [HandPicture] = []
+    private var kept: [[Double]: HandPicture] = [:]
+    private var order: [[Double]] = []
+    private static let keep = 64
 
     func pictures(for hands: [HandShape], lowestWhite: Double, whiteWidth: Double, keyHeight: Double, rest: Double) -> [HandPicture] {
         let geometry = [lowestWhite, whiteWidth, keyHeight, rest]
         if hands == self.hands, geometry == self.geometry { return pictures }
+        if geometry != self.geometry { kept = [:]; order = [] }
         self.hands = hands
         self.geometry = geometry
-        pictures = hands.map {
-            HandPicture(hand: $0.hand, positions: $0.positions, lowestWhite: lowestWhite, whiteWidth: whiteWidth,
-                        keyHeight: keyHeight, rest: rest)
+        pictures = hands.map { shape in
+            let key = [shape.hand == .right ? 1 : 0] + shape.positions
+            if let picture = kept[key] { return picture }
+            let picture = HandPicture(hand: shape.hand, positions: shape.positions, lowestWhite: lowestWhite,
+                                      whiteWidth: whiteWidth, keyHeight: keyHeight, rest: rest)
+            kept[key] = picture
+            order.append(key)
+            if order.count > Self.keep { kept[order.removeFirst()] = nil }
+            return picture
         }
         return pictures
     }

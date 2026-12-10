@@ -67,9 +67,9 @@ enum HandPreview {
         out += "<linearGradient id='f\(id)' x1='0' y1='0' x2='0' y2='\(h + rest)' gradientUnits='userSpaceOnUse'><stop offset='0' stop-color='white'/><stop offset='\((h + rest * HandPicture.fadeFrom) / (h + rest))' stop-color='white'/><stop offset='1' stop-color='white' stop-opacity='0.15'/></linearGradient>"
         out += "<mask id='m\(id)'><rect x='-100' y='-10' width='5000' height='\(h + rest + 20)' fill='url(#f\(id))'/></mask></defs>\n"
         out += "<g mask='url(#m\(id))'>\n"
-        // The thumb first, as one shape, then the palm and fingers over it.
-        for part in [pic.thumb, pic.skin] {
-            for s in part { out += "<path d='\(path(s))' fill='none' stroke='\(c.ink)' stroke-opacity='0.75' stroke-width='3.2' stroke-linejoin='round'/>\n" }
+        // The thumb and hand as one shape, or the thumb first when it passes under the hand (`layers`).
+        for part in pic.layers {
+            for s in part { out += "<path d='\(path(s))' fill='none' stroke='\(c.ink)' stroke-opacity='0.55' stroke-width='2.2' stroke-linejoin='round'/>\n" }
             for s in part { out += "<path d='\(path(s))' fill='url(#g\(id))'/>\n" }
         }
         for s in pic.creases { out += "<path d='\(path(s))' fill='none' stroke='\(c.ink)' stroke-opacity='0.28' stroke-width='1.2' stroke-linecap='round'/>\n" }
