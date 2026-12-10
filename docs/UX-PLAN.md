@@ -1,6 +1,49 @@
 # UI and experience plan
 
-**Where this stands (9 December 2026):** phases 0 to 4 of the first plan (1 December) are built and on `main`, checked in the cloud simulator only (list under **Built so far**); dark mode was dropped at the owner's request. **Phase 5**, from a review of every screen on 9 December, is being built in the order the owner chose (below). Every change must keep the **Speed budget** further down.
+**Where this stands (10 December 2026):** phases 0 to 4 of the first plan (1 December) and **Phase 5** (review of 9 December) are built and on `main`, checked in the cloud simulator only (lists under **Built so far** and in Phase 5); dark mode was dropped at the owner's request. **Phase 6**, from a second review of every screen on 10 December: 6.6 (the drawn hands, PR #28) and 6.1 (the practice screen, PR #29) are merged. Every change must keep the **Speed budget** further down.
+
+## Phase 6: the second look (review of 10 December 2026)
+
+**What was reviewed:** every cloud screenshot of build `5955b41` (after 5.6), and of build `da2a130` (5.7) for the screens 5.7 changed, as the owner asked once Phase 5 was done ("Do a review and then proceed with your top recommendation"). The song list, song page, result card and Progress page now look like an app, not a settings list. What still falls short is mostly the screen used most, the practice screen, seen from the bench.
+
+Sizes as before: **S** about a day of agent work, **M** a few days, **L** a week or more.
+
+### 6.1 The practice screen, read from the bench (M) — top recommendation, merged (PR #29)
+
+**Seen in:** `04`, `11`, `13`, `36`, `25`.
+
+**The problem:** the iPad stands on the music desk, an arm's length away. The hint strip splits into three equal columns, so its middle sentence is shrunk until it fits ("Black keys from the key signature: B♭, E♭, A♭, D♭, G♭." in `36` is drawn at well under half the size of the words beside it), and its chips and role tags are caption-sized ("Home", "chord I" in `13`). Below it, an empty band about 40 points tall (the feedback line keeps two lines and the hand-cue line a third, all empty before a run) separates the music from the keyboard. At the top, "Measures 1–4" sits on the end of the step row, so the last step fades into it ("Joi…", `04`, `13`).
+
+**The change (as built):**
+- The strip's chord (small keyboard, name, job) and its fingering picture keep their own width; the middle, the line's chords or the sentence about the key, has all the rest, so a long sentence wraps onto a second line instead of shrinking. The chips and role tags are one size larger.
+- The feedback line and the hand-cue line become one band of fixed height, with what there is centred in it. Before a run, when there is no cue, the message is no longer left above an empty line.
+- "Measures 1–4" moves under the song's title in the top bar, so the step row runs the full width.
+
+**Risk: low.** Every height stays fixed while the setting is on, so the music never resizes during a run. The strip is still redrawn once a measure at most (`ChordHintBox` is equatable).
+
+### 6.2 Settings, shorter (S)
+
+**Seen in:** `12`, `39`. Every switch has its explanation as a separate grey row below it, and two settings have two each. **Change:** the explanation goes under the switch's name in the same row, at most one sentence; the rest moves behind an ⓘ. **Risk: none** (not on screen during a run).
+
+### 6.3 Lesson pages with a heading block (M)
+
+**Seen in:** `06`, `07`, `08`, `22`, `23`, `27`. The text column starts well in from the title, and the pages read like a document. **Change:** a heading block like the song page's (an icon for the track, the title, "Lesson 3 of 8 in Reading"), and the text column aligned with it. **Risk: none.**
+
+### 6.4 "How this piece is built" as blocks, not letters (S–M)
+
+**Seen in:** `34`. The Entertainer's 38 parts are two lines of letters (A B C B′ D …). **Change:** a row of small blocks, new parts in the song's colour and repeats in grey, the letter inside; "13 new, 25 repeat" beside it. **Risk: none.**
+
+**6.4 as built (PR #31):** one block per part with its letter inside (`Songs/PartBlocks.swift`): new music filled in the song's cover colour with a white letter, a repeat or near repeat grey with a dark letter (about 6:1), so they differ in lightness as well as colour, and B′ still marks a near repeat. The count beside the row is also its key (a swatch by "13 new", a grey one by "25 repeat"; read as "13 new, 25 repeat"). The first layout that fits is used: the blocks on one line with the count after them (Ode to Joy), the blocks wrapping with the count stacked level with their lines (The Entertainer: two lines of 19), the count under the blocks (one-third width: five lines). Lines share the blocks out evenly, so a piece does not end on a short line. The wrapping is a plain layout, not a lazy grid (5.6). "Part by part" shows the same block on each row; its "The same as bars 5–8" lines and the VoiceOver labels ("Parts in order: A B C …") are unchanged, and `PieceOutline` is unchanged. Screenshots `03`, `34`, `34b` (Part by part open), `34c` (one-third width), `28b` (large text).
+
+### 6.5 Sideways on a small iPad, the music larger (M)
+
+**Seen in:** `47`, `48`. The music is drawn small sideways on an iPad mini. **Change:** draw one system across at a larger size when the screen is short, scrolling by line as now. **Risk: medium.** A larger drawing takes longer; check the draw time in the speed check.
+
+### 6.6 The drawn hands, rebuilt (M) — merged, PR #28
+
+**Seen in:** `37`, `38`, `43` to `48`. The owner asked for this separately: a thumb that looked like an index finger, and proportions a real hand could not hold. Rebuilt from measured hands; how, and the sources, in `docs/FINGERING.md`, "The drawn hands".
+
+**Suggested order:** 6.1 (merged), then 6.2, then 6.3 and 6.4, then 6.5.
 
 ## Phase 5: look and ease of use (review of 9 December 2026)
 
