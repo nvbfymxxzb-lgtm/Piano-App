@@ -106,6 +106,7 @@ final class PublicAPITests: XCTestCase {
 
         // Stage E additions used by the app.
         _ = HelpLevel.allCases.map { ($0.title, $0.explanation, $0.hintAfterWrongNotes, $0.describesEachSlip) }
+        _ = (HelpLevel.some.shortExplanation, MusicSize.stand.shortExplanation, HandGuideLevel.light.shortExplanation, HandSize.average.shortExplanation)
         progress.settings.helpLevel = .little
         tolerances.hintAfterWrongNotes = progress.settings.helpLevel.hintAfterWrongNotes
         _ = TechniqueMetrics.cue(for: technique, intent: MusicalIntent(melody: .right), bothHands: true)?.message

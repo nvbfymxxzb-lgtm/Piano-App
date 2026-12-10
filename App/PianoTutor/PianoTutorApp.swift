@@ -143,7 +143,8 @@ struct DirectScreen: View {
             case "theory": TheoryView()
             case "progress": ProgressScreen()
             case "connection": NavigationStack { ConnectionView() }
-            case "settings": NavigationStack { SettingsView() }
+            // settings:end scrolls to the last row; settings:info opens the Hand guide ⓘ (UX plan 6.2 screenshots).
+            case "settings": NavigationStack { SettingsView(launchOption: id.isEmpty ? nil : id) }
             case "welcome": WelcomeView {}
             case "placement": PlacementView()
             case "plan": SessionPlanView(length: .ten, goalId: id.isEmpty ? (app.songs.first?.id ?? "") : id)
