@@ -72,7 +72,7 @@ A scheduled task starts a fresh cloud session every night at 12am New York time 
 - Nothing here is checked on the real iPad and Roland yet (`docs/PIANO-SESSION.md` for grading, pedals, reconnecting).
 - Fingerings and arrangements are teacher-unchecked drafts; open questions at the end of `docs/TEACHER-AUDIT.md`.
 - Known, not fixed (would change existing grades): in Wait for me a wrong note exactly between two chord notes can match either.
-- Dark mode is dropped (owner's choice). Add no converted song until the owner checks it against the source.
+- Dark mode is dropped (owner's choice). UX plan 6.5 (larger music sideways on a small iPad) is dropped too: the owner's iPad is the 13-inch. Add no converted song until the owner checks it against the source.
 - **Owner check still owed:** the three Joplin rags of PR #17 were added before that check. Compare Maple Leaf Rag, The Easy Winners and Solace with Mutopia pieces 23, 352 and 482 (links in `tools/sources/mutopia/SOURCES.md`); say if any should come out.
 
 ## Who owns what
