@@ -124,10 +124,15 @@ struct LessonView: View {
     private var outcome: LessonScoring.Outcome { LessonScoring.evaluate(lesson, results: results, checklistsDone: checklistsDone) }
 
     var body: some View {
+        let finished = app.progress.lessons[lesson.id]?.completed == true
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
+                // The heading block is the column's first item, so the text lines up with it (UX plan 6.3); the title
+                // in the bar is small, and stays there once the heading scrolls away.
+                LessonHeading(lesson: lesson, place: app.pack.place(of: lesson), done: finished)
+                Divider()
                 Text(lesson.summary).font(.title3).foregroundStyle(.secondary)
-                if app.progress.lessons[lesson.id]?.completed == true && !LessonScoring.requiredTasks(lesson).isEmpty {
+                if finished && !LessonScoring.requiredTasks(lesson).isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
                         Text(reviewDue
                              ? "Time to review: answer the questions again. Saved answers from last time show what you did, but only new answers count."
@@ -176,7 +181,7 @@ struct LessonView: View {
             .frame(maxWidth: .infinity)
         }
         .navigationTitle(lesson.title)
-        .navigationBarTitleDisplayMode(.large)
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .topBarTrailing) { ConnectionBadge() } }
         .onAppear {
             guard !restored else { return }
