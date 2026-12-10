@@ -46,7 +46,7 @@ jobs:
     runs-on: macos-15
     # The speed check adds about twenty minutes (a second app build, then sixteen launches of about a minute each:
     # four per song for this change and four for main), more if a run hangs.
-    timeout-minutes: 80
+    timeout-minutes: 100
     permissions:
       contents: write
     steps:
@@ -279,7 +279,8 @@ jobs:
           # The speed budget in docs/UX-PLAN.md. With -perfRun the app measures itself (App/PianoTutor/Services/PerfProbe.swift):
           # the opening 40 seconds of The Entertainer and Clair de Lune, both hands, In time, full speed, Hand guide Full,
           # played by the simulated piano through the same path real MIDI uses. Four launches of each song for this
-          # change and four for main, taking turns (which goes first alternates), so both meet the same machine.
+          # change and four for main, taking turns (which goes first alternates), so both meet the same machine;
+          # eight of each when the first four put a measure over its limit (the second look, below).
           # Portrait, so no rotation lands in the middle of a measurement.
           BUNDLE_ID=$(awk '/PRODUCT_BUNDLE_IDENTIFIER:/ {print $2}' project.yml)
           REF_ID=org.example.pianotutor.speedreference
@@ -316,16 +317,35 @@ jobs:
             cp "$DATA/Documents/perf-result.json" "$out" 2>/dev/null || true
             python3 -c "import json,sys; d=json.load(open(sys.argv[1])); print(sys.argv[1], {k: d[k] for k in ('drawMs','keyToScreenP95Ms','keysSent','stutters50','longestFrameGapMs','result','error','missing') if k in d})" "$out" || true
           }
-          for rep in 1 2 3 4; do
-            for song in the-entertainer clair-de-lune; do
-              if [ $((rep % 2)) -eq 1 ]; then order="$SIDES"; else order=$(echo $SIDES | awk '{for (i = NF; i > 0; i--) printf "%s ", $i}'); fi
-              for side in $order; do perf "$side" "$song" "$rep"; done
+          measure() {
+            for rep in $(seq "$1" "$2"); do
+              for song in the-entertainer clair-de-lune; do
+                if [ $((rep % 2)) -eq 1 ]; then order="$SIDES"; else order=$(echo $SIDES | awk '{for (i = NF; i > 0; i--) printf "%s ", $i}'); fi
+                for side in $order; do perf "$side" "$song" "$rep"; done
+              done
             done
-          done
-          xcrun simctl terminate "$DEVICE" "$BUNDLE_ID" || true
-          xcrun simctl terminate "$DEVICE" "$REF_ID" || true
-          python3 -B tools/perf/check.py results/perf --reference results/perf-main --baseline tools/perf/baseline.json \
-            --merge-into screenshots/results.json
+            xcrun simctl terminate "$DEVICE" "$BUNDLE_ID" || true
+            xcrun simctl terminate "$DEVICE" "$REF_ID" || true
+          }
+          check() {
+            python3 -B tools/perf/check.py results/perf --reference results/perf-main --baseline tools/perf/baseline.json \
+              --merge-into screenshots/results.json
+          }
+          measure 1 4
+          # A second look: when a measure is over its limit after four runs each, four more runs of each app are
+          # measured and the check decides on all eight. Single runs of the same code vary far more than the limits
+          # (main against itself, one machine, 10 December 2026: Entertainer stutters 67, 40, 14, 38 against
+          # 67, 59, 37, 59), so a median of four can cross a limit by chance; a real slowdown stays over it in all eight.
+          # Only a slowdown (exit 1) gets a second look, not missing or unusable runs (exit 2).
+          status=0
+          check || status=$?
+          if [ "$status" -eq 1 ]; then
+            echo "SPEED CHECK: over a limit after four runs each. Second look: four more runs of each, then the check decides on all eight."
+            measure 5 8
+            check
+          else
+            exit "$status"
+          fi
       - name: Upload screenshots
         if: always()
         uses: actions/upload-artifact@v4

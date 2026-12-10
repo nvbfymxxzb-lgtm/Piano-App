@@ -18,6 +18,9 @@ Rules, per song:
 Why draw and stutters are looser: the first cloud runs (build of 090aaf0, 2 December 2026) measured Clair de Lune's
 draw at 1401, 2094 and 2770 ms and its stutters at 59, 70 and 74 for the same code, while key-to-screen stayed within
 about 10%. A real slowdown in those two (redrawing the score, or work added to every note) is far larger than that.
+Single stutter counts can swing much further (The Entertainer, main against itself on one machine, 10 December 2026:
+67, 40, 14, 38 against 67, 59, 37, 59). So when this check fails a slowdown (exit 1), the cloud build measures four more
+runs of each app and runs it again on all eight (the second look, .github/workflows/build.yml).
 
 Small baselines: a time limit is never tighter than the baseline plus a few milliseconds (KEY_FLOOR_MS, DRAW_FLOOR_MS).
 On a shared cloud simulator a key-to-screen time of 8 ms can read 10 ms on the next run for no reason in the app;
@@ -44,7 +47,7 @@ import sys
 
 SLOWER_ALLOWED = 0.20      # key to screen: 20% slower than the baseline
 DRAW_SLOWER_ALLOWED = 0.50 # score draw: 50% slower (draw time varies a lot on the shared simulator)
-STUTTERS_MORE_ALLOWED = 0.25  # stutters over 50 ms: 25% more (counts vary about 15% run to run)
+STUTTERS_MORE_ALLOWED = 0.25  # stutters over 50 ms: 25% more (single runs vary far more; see the second look in build.yml)
 KEY_FLOOR_MS = 3.0         # key-to-screen limit is at least baseline + 3 ms
 DRAW_FLOOR_MS = 25.0       # draw limit is at least baseline + 25 ms
 # At least five extra stutters are always allowed, so a small count does not fail by chance. Measured with main's app
