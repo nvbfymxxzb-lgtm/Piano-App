@@ -12,10 +12,10 @@ Sizes as before: **S** about a day of agent work, **M** a few days, **L** a week
 
 **Seen in:** `04`, `11`, `13`, `36`, `25`.
 
-**The problem:** the iPad stands on the music desk, an arm's length away. The hint strip splits into three equal columns, so its middle sentence is shrunk until it fits ("Black keys from the key signature: B♭, E♭, A♭, D♭, G♭." in `36` is drawn at well under half the size of the words beside it), and its chips and role tags are caption-sized ("Home", "chord I" in `13`). Below it, an empty band about 40 points tall (the feedback line keeps two lines and the hand-cue line a third, all empty before a run) separates the music from the keyboard. At the top, "Measures 1–4" sits on the end of the step row, so the last step fades into it ("Joi…", `04`, `13`).
+**The problem:** the iPad stands on the music desk, an arm's length away. The hint strip splits into three equal columns, so its middle sentence is shrunk until it fits ("Black keys from the key signature: B♭, E♭, A♭, D♭, G♭." in `36`, about nine-tenths of its size, beside a bold heading), and its role tags are caption-sized ("Home", "chord I" in `13`). (This review first said "well under half the size"; the screenshots measured after showed it was not.) Below it, an empty band about 40 points tall (the feedback line keeps two lines and the hand-cue line a third, all empty before a run) separates the music from the keyboard. At the top, "Measures 1–4" sits on the end of the step row, so the last step fades into it ("Joi…", `04`, `13`).
 
 **The change (as built):**
-- The strip's chord (small keyboard, name, job) and its fingering picture keep their own width; the middle, the line's chords or the sentence about the key, has all the rest, so a long sentence wraps onto a second line instead of shrinking. The chips and role tags are one size larger.
+- The strip's chord (small keyboard, name, job) and its fingering picture keep their own width; the middle, the line's chords or the sentence about the key, has all the rest, so a long sentence wraps onto a second line instead of shrinking. The role tags ("Home", "chord I") are one size larger.
 - The feedback line and the hand-cue line become one band of fixed height, with what there is centred in it. Before a run, when there is no cue, the message is no longer left above an empty line.
 - "Measures 1–4" moves under the song's title in the top bar, so the step row runs the full width.
 

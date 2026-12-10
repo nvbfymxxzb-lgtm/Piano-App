@@ -1701,7 +1701,9 @@ struct RoleChip: View {
     var body: some View {
         HStack(spacing: 6) {
             if let look {
-                Label(look.word, systemImage: look.icon)
+                // The icon inside the text: one Text, the least to lay out when the measure changes. (A Label's word
+                // was cut to "…" in the wide strip's cloud screenshots of 6.1, `13` and `25`.)
+                Text("\(Image(systemName: look.icon)) \(look.word)")
                     .font(.footnote.weight(.semibold))
                     .padding(.horizontal, 7).padding(.vertical, 2)
                     .background(Capsule().fill(Color.accentColor.opacity(0.15)))
