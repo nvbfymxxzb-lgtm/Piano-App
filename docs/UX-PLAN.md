@@ -72,7 +72,7 @@ Sizes as before: **S** about a day of agent work, **M** a few days, **L** a week
 
 **Change:** three or four number tiles at the top (days practised this month, minutes this week, passages that held up, songs started); one practice total with its "since" date; a wider calendar in the app's own blue; song rows in plain words with an up or down arrow ("When the Saints, bars 1–4, right hand: fewer mistakes lately").
 
-**Check first:** the large-text Progress screenshot (26c) shows the iPad home screen. The app was not on screen nine seconds after opening Progress at the largest text size: a crash or a slow start, not yet known.
+**Check first:** the large-text Progress screenshot (26c) showed the iPad home screen. The crash-report step added in PR #24 showed why: UIKit stopped the app for a layout loop in the Progress list (`UICollectionView _updateVisibleCellsNow`, again and again). The likely cause, the calendar's `LazyVGrid` inside a list row, became plain rows of seven in PR #24. The new number tiles must not use a lazy grid either.
 
 **Risk: none.**
 

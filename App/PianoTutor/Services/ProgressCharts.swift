@@ -186,17 +186,7 @@ struct PracticeCalendarView: View, Equatable {
         VStack(alignment: .leading, spacing: 10) {
             Text(summary).font(.headline)
             if let minutes { Text(minutes).font(.subheadline).foregroundStyle(.secondary) }
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 7), spacing: 4) {
-                ForEach(cells) { cell in
-                    if let header = cell.header {
-                        Text(header).font(.caption2.weight(.semibold)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.5)
-                    } else if let day = cell.day {
-                        CalendarSwatch(level: day.level, mark: day.mark, today: day.isToday, notKnown: day.mayBeMissing)
-                    } else {
-                        Color.clear.aspectRatio(1, contentMode: .fit)
-                    }
-                }
-            }
+            grid
             .frame(maxWidth: maxGridWidth)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Practice calendar, one square per day")
@@ -210,6 +200,33 @@ struct PracticeCalendarView: View, Equatable {
         }
         .padding(.vertical, 4)
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// Weeks as plain rows of seven, not a LazyVGrid: a lazy grid inside a List row can keep the list re-measuring its
+    /// rows, and at the largest text sizes UIKit stopped the app for it (cloud screenshot 26c, crash report of
+    /// 9 December: UICollectionView's layout loop). These rows measure once; there are at most 49 small cells.
+    private var grid: some View {
+        let all = cells
+        let padded = all + (0..<((7 - all.count % 7) % 7)).map { Cell(id: -200 - $0, header: nil, day: nil) }
+        let weeks = stride(from: 0, to: padded.count, by: 7).map { Array(padded[$0..<($0 + 7)]) }
+        return VStack(spacing: 4) {
+            ForEach(weeks.indices, id: \.self) { w in
+                HStack(spacing: 4) {
+                    ForEach(weeks[w]) { cell in
+                        Group {
+                            if let header = cell.header {
+                                Text(header).font(.caption2.weight(.semibold)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.5)
+                            } else if let day = cell.day {
+                                CalendarSwatch(level: day.level, mark: day.mark, today: day.isToday, notKnown: day.mayBeMissing)
+                            } else {
+                                Color.clear.aspectRatio(1, contentMode: .fit)
+                            }
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                }
+            }
+        }
     }
 
     private var legend: some View {
