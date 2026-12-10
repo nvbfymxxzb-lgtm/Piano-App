@@ -7,6 +7,10 @@
   html, body { margin: 0; padding: 0; background: #ffffff; -webkit-user-select: none; user-select: none; touch-action: pan-y; }
   #score { padding: 16px 8px 40px 8px; position: relative; }
   #score svg { overflow: visible; }
+  /* Lesson examples (UX plan 5.7): the music sits in the middle of its box, across and down. A margin of auto never
+     cuts off music taller than the box; the page scrolls as before. */
+  body.pt-centered { display: flex; flex-direction: column; min-height: 100vh; }
+  body.pt-centered #score { margin: auto 0; padding: 10px 8px; }
   #message { font: 15px -apple-system, system-ui, sans-serif; color: #555; padding: 24px; display: none; }
   .dim { position: absolute; background: rgba(255,255,255,0.62); pointer-events: none; }
   .pt-outline { position: absolute; z-index: 2; pointer-events: none; border: 3px dashed #6a1b9a; border-radius: 6px; }

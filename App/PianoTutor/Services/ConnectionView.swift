@@ -54,8 +54,17 @@ struct ConnectionSteps: View {
             Text("1. Turn the piano on. If its Bluetooth has a mode setting, choose MIDI (not page turn or audio).")
             Text("2. Close Roland's Piano Partner app or any other app that might already be connected to the piano.")
             Text("3. Tap Pair below, choose your piano in the list, and wait until it says Connected.")
-            Button { showPairing = true } label: { Label("Pair Bluetooth MIDI", systemImage: "dot.radiowaves.left.and.right").frame(minHeight: 44) }
-                .buttonStyle(.borderedProminent)
+            Button { showPairing = true } label: {
+                // The icon drawn white like the title: as a Label it took the button's own blue and vanished, leaving a
+                // gap (screenshot 10; the same fault as the Today card's).
+                HStack(spacing: 8) {
+                    Image(systemName: "dot.radiowaves.left.and.right").accessibilityHidden(true)
+                    Text("Pair Bluetooth MIDI")
+                }
+                .foregroundStyle(.white)
+                .frame(minHeight: 44)
+            }
+            .buttonStyle(.borderedProminent)
             Text("By cable").font(.subheadline.weight(.semibold)).padding(.top, 6)
             Text("Connect the piano's USB \"Computer\" port to the iPad with a USB-B to USB-C cable. It is found automatically.")
         }

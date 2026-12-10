@@ -96,14 +96,26 @@ struct WelcomeView: View {
         }
     }
 
+    /// A picture and larger type, so the first page is not three lines on an empty screen (UX plan 5.7).
     private var aboutPage: some View {
-        VStack(alignment: .leading, spacing: 22) {
-            heading("Learn pieces step by step on your own piano.")
-            Label("Songs in small steps: one hand, then both, slowly, then up to speed.", systemImage: "music.note.list")
-            Label("Theory is practised at the piano. Most answers are played, not typed.", systemImage: "book")
-            Label("The app hears your keys and the pedal. It cannot see your hands, so finger numbers and the hand guide are only suggestions.", systemImage: "ear")
+        VStack(alignment: .leading, spacing: 26) {
+            WelcomePicture(height: dynamicTypeSize.isAccessibilitySize ? 160 : 240)
+            heading("Learn pieces step by step on your own piano.", large: true)
+            VStack(alignment: .leading, spacing: 22) {
+                aboutLine("Songs in small steps: one hand, then both, slowly, then up to speed.", "music.note.list")
+                aboutLine("Theory is practised at the piano. Most answers are played, not typed.", "book")
+                aboutLine("The app hears your keys and the pedal. It cannot see your hands, so finger numbers and the hand guide are only suggestions.", "ear")
+            }
+            .font(.title2)
         }
-        .font(.title3)
+    }
+
+    private func aboutLine(_ text: String, _ symbol: String) -> some View {
+        Label {
+            Text(text).fixedSize(horizontal: false, vertical: true)
+        } icon: {
+            Image(systemName: symbol).foregroundStyle(Color.accentColor)
+        }
     }
 
     private var connectPage: some View {
@@ -143,9 +155,9 @@ struct WelcomeView: View {
         }
     }
 
-    private func heading(_ text: String) -> some View {
+    private func heading(_ text: String, large: Bool = false) -> some View {
         Text(text)
-            .font(.title.weight(.bold))
+            .font(large ? .largeTitle.weight(.bold) : .title.weight(.bold))
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityAddTraits(.isHeader)
             .accessibilityFocused($headingFocused)
@@ -364,5 +376,87 @@ private struct WelcomeKeyCheck: View {
         let names = notes.map { $0 == 60 ? "middle C (C4)" : MIDINote.name($0) }
         let list = names.count == 1 ? names[0] : names.dropLast().joined(separator: ", ") + " and " + names[names.count - 1]
         return "Heard \(list). Your piano is connected."
+    }
+}
+
+/// The first welcome page's picture (UX plan 5.7): a staff with a rising chord, C E G C, over a keyboard with the same
+/// four keys lit, in the app's blue. Drawn by the app, so there is no picture to license. Decoration only: VoiceOver
+/// skips it, and it is never on screen during a run.
+struct WelcomePicture: View {
+    var height: CGFloat = 240
+
+    /// Two octaves of white keys from C.
+    private static let whiteKeys = 15
+    /// The lit keys, as white-key indexes: C, E, G and the next C.
+    private static let lit: Set<Int> = [0, 2, 4, 7]
+    /// The same notes on a treble staff, in steps above its bottom line (E): C below the staff, E, G, C.
+    private static let steps: [CGFloat] = [-2, 0, 2, 5]
+    /// The app's accent blue (Assets AccentColor) and a darker shade of it.
+    private static let top = Color(red: 0.157, green: 0.345, blue: 0.56)
+    private static let bottom = Color(red: 0.11, green: 0.25, blue: 0.43)
+    private static let litKey = Color(red: 0.62, green: 0.80, blue: 1.0)
+    private static let blackKey = Color(red: 0.086, green: 0.106, blue: 0.176)
+
+    var body: some View {
+        Canvas { context, size in draw(&context, size) }
+            .frame(height: height)
+            .frame(maxWidth: .infinity)
+            .background(LinearGradient(colors: [Self.top, Self.bottom], startPoint: .top, endPoint: .bottom))
+            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .accessibilityHidden(true)
+    }
+
+    private func draw(_ context: inout GraphicsContext, _ size: CGSize) {
+        let pad: CGFloat = 24
+        // The keys run off the bottom edge, as if the keyboard went on.
+        let keysTop = size.height * 0.58
+        let keyWidth = (size.width - 2 * pad) / CGFloat(Self.whiteKeys)
+        for i in 0..<Self.whiteKeys {
+            let rect = CGRect(x: pad + CGFloat(i) * keyWidth + 1.5, y: keysTop, width: keyWidth - 3, height: size.height - keysTop + 12)
+            context.fill(Path(roundedRect: rect, cornerRadius: 4), with: .color(Self.lit.contains(i) ? Self.litKey : .white))
+        }
+        // Black keys after C, D, F, G and A.
+        let blackWidth = keyWidth * 0.58
+        for i in 0..<(Self.whiteKeys - 1) where [0, 1, 3, 4, 5].contains(i % 7) {
+            let rect = CGRect(x: pad + CGFloat(i + 1) * keyWidth - blackWidth / 2, y: keysTop,
+                              width: blackWidth, height: (size.height - keysTop) * 0.6)
+            context.fill(Path(roundedRect: rect, cornerRadius: 3), with: .color(Self.blackKey))
+        }
+        // Five staff lines above, with room below them for middle C's short line.
+        let limit = keysTop - 22
+        let space = min(16, (limit - pad) / 6)
+        let bottomLine = limit - space * 1.2
+        var lines = Path()
+        for k in 0..<5 {
+            let y = bottomLine - CGFloat(k) * space
+            lines.move(to: CGPoint(x: pad, y: y))
+            lines.addLine(to: CGPoint(x: size.width - pad, y: y))
+        }
+        context.stroke(lines, with: .color(.white.opacity(0.35)), lineWidth: 1.5)
+        let headWidth = space * 1.35, headHeight = space * 0.95
+        for (n, step) in Self.steps.enumerated() {
+            let x = pad + (size.width - 2 * pad) * (0.3 + 0.14 * CGFloat(n))
+            let y = bottomLine - step * space / 2
+            if step <= -2 {
+                var ledger = Path()
+                ledger.move(to: CGPoint(x: x - space * 1.1, y: y))
+                ledger.addLine(to: CGPoint(x: x + space * 1.1, y: y))
+                context.stroke(ledger, with: .color(.white), lineWidth: 1.5)
+            }
+            var head = context
+            head.translateBy(x: x, y: y)
+            head.rotate(by: .degrees(-20))
+            head.fill(Path(ellipseIn: CGRect(x: -headWidth / 2, y: -headHeight / 2, width: headWidth, height: headHeight)), with: .color(.white))
+            // Stems up on the right below the middle line, down on the left from it.
+            var stem = Path()
+            if step < 4 {
+                stem.move(to: CGPoint(x: x + headWidth / 2 - 1.2, y: y - space * 0.2))
+                stem.addLine(to: CGPoint(x: x + headWidth / 2 - 1.2, y: y - space * 3.5))
+            } else {
+                stem.move(to: CGPoint(x: x - headWidth / 2 + 1.2, y: y + space * 0.2))
+                stem.addLine(to: CGPoint(x: x - headWidth / 2 + 1.2, y: y + space * 3.5))
+            }
+            context.stroke(stem, with: .color(.white), lineWidth: 2)
+        }
     }
 }

@@ -112,6 +112,29 @@ public struct ContentPack: Sendable {
     public func lesson(_ id: String) -> Lesson? { lessons.first { $0.id == id } }
     public func skill(_ id: String) -> Skill? { skills.first { $0.id == id } }
 
+    /// The skills a lesson builds on that are worth naming in the lesson list (UX plan 5.7): those taught somewhere the
+    /// list does not already show above the lesson, so on the other tab or further down. A skill taught by an earlier
+    /// lesson of the same track is left out, because the list's order says it already ("Builds on: Sitting and hand
+    /// shape" was under eight lessons below that one). In the order the lesson's own skills give them.
+    public func prerequisitesWorthNaming(for lesson: Lesson) -> [String] {
+        guard let home = units.first(where: { $0.lessons.contains { $0.id == lesson.id } }) else { return [] }
+        let list = units(in: home.track).flatMap { $0.lessons }
+        let above = Set(list.prefix { $0.id != lesson.id }.flatMap { $0.skillIds })
+        var named: [String] = []
+        for id in lesson.skillIds {
+            for wanted in skill(id)?.prerequisites ?? []
+            where !lesson.skillIds.contains(wanted) && !above.contains(wanted) && !named.contains(wanted) {
+                named.append(wanted)
+            }
+        }
+        return named
+    }
+
+    /// The track whose lessons teach a skill, for "Builds on: Intervals, in Music theory".
+    public func track(teaching skillId: String) -> Track? {
+        units.first { $0.lessons.contains { $0.skillIds.contains(skillId) } }?.track
+    }
+
     /// Lessons that teach a skill a song uses.
     public func lessons(for song: SongEntry) -> [Lesson] {
         lessons.filter { !Set($0.skillIds).isDisjoint(with: song.skillIds) }

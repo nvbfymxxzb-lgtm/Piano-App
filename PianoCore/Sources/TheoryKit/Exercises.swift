@@ -390,3 +390,21 @@ struct IntervalType: Hashable {
         return nil
     }
 }
+
+extension GeneratorSpec.Kind {
+    /// What one question of a drill asks about, for the drill's own count: "Chord 2 of 6", not "Question 2 of 6",
+    /// which read as a contradiction beside the lesson's "Questions answered: 0 of 4" (UX plan 5.7).
+    public var itemName: String {
+        switch self {
+        case .chordPlay, .chordSpell, .earChord, .romanPlay, .romanName: return "Chord"
+        case .keySignature: return "Key signature"
+        case .intervalName, .intervalPlay, .earInterval: return "Interval"
+        case .scaleNotes: return "Scale note"
+        case .staffNote: return "Note"
+        case .stepSkip: return "Pair of notes"
+        }
+    }
+
+    /// "Chord 2 of 6".
+    public func count(_ position: Int, of total: Int) -> String { "\(itemName) \(position) of \(total)" }
+}
