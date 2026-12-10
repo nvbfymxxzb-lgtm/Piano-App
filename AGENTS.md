@@ -19,7 +19,7 @@ Read this file and `docs/STATUS.md` first. Together they are enough to start; op
 
 1. Start from current `main` and use one branch and checkout per task. Record the branch and the files it owns under **Who owns what** in `docs/STATUS.md`. Coordinate with the current owner before editing the same files.
 2. Reuse the existing commands below. Keep generated song files with their source changes, and count only the tests that actually ran.
-3. Open one pull request for the task so the iPad build runs. After it passes, merge it, and list the merged branch for the owner to delete (rule 1). Before suggesting an old branch for deletion, verify it is contained in `main`. Keep `main` and `ci-screenshots`.
+3. Every push to any branch starts one cloud build (Linux and one Mac); a pull request starts no second one, and shows the push build's checks. Open one pull request for the task. After its build passes, merge it, and list the merged branch for the owner to delete (rule 1). Before suggesting an old branch for deletion, verify it is contained in `main`. Keep `main` and `ci-screenshots`.
 
 ## Map
 
@@ -32,7 +32,7 @@ Read this file and `docs/STATUS.md` first. Together they are enough to start; op
 | `tools/build_lessons.py` | Lesson sources. |
 | `tools/midi_to_musicxml.py` | Converts Mutopia public-domain MIDI to MusicXML, checking every note. Sources listed in `tools/sources/mutopia/SOURCES.md`. |
 | `tools/draft_fingerings.py` | Drafts finger numbers for single notes (Parncutt et al.'s model with a level policy; `docs/FINGERING.md`). Chord fingers come from `PracticeEngine/FingeringRules.swift`, the same span table. |
-| `.github/workflows/build.yml` | Cloud build on macOS: core tests, crash probes, iPad simulator build, scripted runs, speed check, screenshots (to branch `ci-screenshots`). |
+| `.github/workflows/build.yml` | Cloud build, once per push to any branch. Linux: core tests, crash probes, Python checks, music display test. macOS: iPad simulator build, scripted runs, speed check, screenshots (to branch `ci-screenshots`), and on builds of `main` the core tests again. |
 | `tools/ci/crash_summary.py` | Prints the app's crash reports from the cloud Mac in the build log ("Crash reports from the app"); a crash fails the build in its last step. |
 | `tools/perf/` | Speed check: `check.py` compares the app's `-perfRun` timings with main's, measured on the same cloud machine (falls back to `baseline.json`) (`App/PianoTutor/Services/PerfProbe.swift` measures). |
 
@@ -40,6 +40,7 @@ Read this file and `docs/STATUS.md` first. Together they are enough to start; op
 
 - Core tests: `cd PianoCore && swift test` (works on Linux with Swift 6.0).
 - Import crash probes: `cd PianoCore && swift build --product pianotool && ../tools/crash-probes/run.sh .build/debug/pianotool`
+- Music display test (every song drawn in a browser in five iPad window sizes; needs Playwright with Chromium, as in cloud sessions): after the crash probes' build, `.build/debug/pianotool export-xml /tmp/xml && node ../tools/notation-test/test.js /tmp/xml`. The cloud build runs it.
 - Check a score: `swift run pianotool check file.musicxml`
 - Before writing a lesson from a song's bars: `swift run pianotool positions <song-id>` prints each bar's hand positions, hand moves and chord fingers, as the app works them out.
 - See the drawn hands without an iPad: `swift run pianotool hand-svg out.svg [white key width] [key height]` (an SVG of the same shapes the app draws).

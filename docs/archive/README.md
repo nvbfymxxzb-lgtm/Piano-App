@@ -10,3 +10,5 @@ History only. These are the earlier plans, review reports and working lists, kep
 | `UX-AUDIT.md` | Cursor's usability audit and fixes (30 November) |
 | `WISHLIST.md`, `WORKING-PLAN.md` | Earlier running lists, now merged into `docs/STATUS.md` and `docs/SONGS.md` |
 | `song-proof-sheets.pdf` | Older printout of the starter songs for checking against an edition |
+| `NOTES-2026-12-02.md` | The owner's notes of 2 December: rules, decisions, open items of that day, and the verified song list that `tools/build_songs.py` cites (Mutopia ids 372, 203, 75, 79, 335) |
+| `STATUS-2026-12-10.md` | The full "Where the code is" notes from `docs/STATUS.md` up to 10 December (what the owner asked for each change, how it was checked, speed numbers), moved here when the status file was shortened |
