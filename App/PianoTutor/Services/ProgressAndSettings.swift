@@ -300,76 +300,14 @@ struct SettingsView: View {
     @State private var pendingRestore: AppProgress?
     @State private var showPlacement = false
     @State private var confirmDiagnostics = false
+    /// For the cloud build's screenshots only: `end` scrolls to the last row, `info` opens the Hand guide ⓘ.
+    var launchOption: String? = nil
 
     var body: some View {
-        Form {
-            Section("Piano") {
-                NavigationLink { ConnectionView() } label: {
-                    LabeledContent("Connection", value: app.isPianoConnected ? "Piano connected" : "Not connected")
-                }
-                TextField("Key Touch setting on the piano (for your notes)", text: $app.progress.settings.keyTouchNote)
-                Text("Loudness figures depend on the piano's Key Touch setting. Keep it the same while you track your progress.")
-                    .font(.footnote).foregroundStyle(.secondary)
-            }
-            Section("Practice") {
-                Toggle("Chords must sound together", isOn: $app.progress.settings.strictChords)
-                Text("On: the notes of a chord have to land at nearly the same moment. Off: any order is fine, which is easier while a chord is new.")
-                    .font(.footnote).foregroundStyle(.secondary)
-                Toggle("Metronome in time mode", isOn: $app.progress.settings.metronomeOn)
-                Toggle("Play the other hand when practising one hand", isOn: $app.progress.settings.accompanyOtherHand)
-                Picker("Help while finding notes", selection: $app.progress.settings.helpLevel) {
-                    ForEach(HelpLevel.allCases, id: \.self) { Text($0.title).tag($0) }
-                }
-                Text(app.progress.settings.helpLevel.explanation).font(.footnote).foregroundStyle(.secondary)
-                Text("Used in Wait for me. In time does not show note names while you play.").font(.footnote).foregroundStyle(.secondary)
-                Picker("Music size", selection: $app.progress.settings.musicSize) {
-                    ForEach(MusicSize.allCases, id: \.self) { Text($0.title).tag($0) }
-                }
-                Text(app.progress.settings.musicSize.explanation).font(.footnote).foregroundStyle(.secondary)
-                Text("The iPad's text size also scales the music.").font(.footnote).foregroundStyle(.secondary)
-                Picker("Hand guide", selection: $app.progress.settings.handGuide) {
-                    ForEach(HandGuideLevel.allCases, id: \.self) { Text($0.title).tag($0) }
-                }
-                Text(app.progress.settings.handGuide.explanation).font(.footnote).foregroundStyle(.secondary)
-                Picker("Hand size", selection: $app.progress.settings.handSize) {
-                    ForEach(HandSize.allCases, id: \.self) { Text($0.title).tag($0) }
-                }
-                Text(app.progress.settings.handSize.explanation).font(.footnote).foregroundStyle(.secondary)
-                Toggle("Always show note names on the keyboard", isOn: $app.progress.settings.showNoteNames)
-                Toggle("Show chord names above the music", isOn: $app.progress.settings.showChordNames)
-                Toggle("Show the hint box (chords and fingering) while practising", isOn: $app.progress.settings.showChordHints)
-                Text("Worked out by the app from the notes, not checked by a teacher.")
-                    .font(.footnote).foregroundStyle(.secondary)
-                Toggle("Play demonstrations on the piano", isOn: $app.progress.settings.demoThroughPiano)
-                Toggle("Melody first (easier versions)", isOn: $app.progress.settings.easierWaysIn)
-                Text("Some song pages offer the melody alone, then the melody with one bass note per bar, before the full piece. Off hides them.")
-                    .font(.footnote).foregroundStyle(.secondary)
-            }
-            Section {
-                Stepper("Timing correction: \(app.progress.settings.calibrationOffsetMs) ms", value: $app.progress.settings.calibrationOffsetMs, in: -150...150, step: 5)
-                Button("Measure it") { calibrating = true }
-            } header: { Text("Timing") } footer: {
-                Text("If the app keeps saying you are late when you feel on time, measure the delay: tap along with the clicks and the app sets the correction.")
-            }
-            Section("Starting point") {
-                Button("Find my starting point again") { showPlacement = true }
-            }
-            Section {
-                Button("Save a backup of my progress") { share { try app.makeProgressBackup() } }
-                Button("Restore progress from a backup") { showRestorePicker = true }
-                Button("Reset all progress", role: .destructive) { confirmReset = true }
-            } header: { Text("Your progress") } footer: {
-                Text("Progress is stored only on this iPad, and deleting the app deletes it. Save a backup to Files or iCloud Drive now and then. The backup holds song steps, lesson answers, skill reviews and settings. Imported songs and recordings are not in it: keep your MusicXML files, and export diagnostics separately if you need the recordings.")
-            }
-            Section {
-                Button("Export diagnostics (\(app.recordingCount) recordings)") { confirmDiagnostics = true }
-                    .disabled(app.recordingCount == 0)
-            } header: { Text("Diagnostics") } footer: {
-                Text("A file with your recent runs so the grading can be tuned to your piano. You choose where it goes; the app never sends it anywhere by itself.")
-            }
-            Section("About") {
-                Text("Sheet music is drawn with OpenSheetMusicDisplay (BSD 3-Clause licence). Songs are public-domain compositions arranged for this app. Lessons are drafts that have not been reviewed by a teacher.")
-                    .font(.footnote).foregroundStyle(.secondary)
+        ScrollViewReader { proxy in
+            form.onAppear {
+                guard launchOption == "end" else { return }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { proxy.scrollTo("about", anchor: .bottom) }
             }
         }
         .navigationTitle("Settings")
@@ -422,11 +360,294 @@ struct SettingsView: View {
         } message: { Text(shareError ?? "") }
         .sheet(isPresented: $showPlacement) { PlacementView() }
     }
+
+    /// Each setting is one row: its name, at most one sentence under it, and an ⓘ for the rest (UX plan 6.2).
+    /// Every setting and every sentence of the page before 6.2 is still here, in a row or behind an ⓘ.
+    private var form: some View {
+        let settings = $app.progress.settings
+        let current = app.progress.settings
+        return Form {
+            Section("Piano") {
+                NavigationLink { ConnectionView() } label: {
+                    LabeledContent("Connection", value: app.isPianoConnected ? "Piano connected" : "Not connected")
+                }
+                SettingRow(title: "Key Touch setting on the piano",
+                           detail: "Loudness figures depend on it, so keep it the same while you track your progress.",
+                           stacksWhenNarrow: true) {
+                    TextField("For your notes", text: settings.keyTouchNote)
+                        .textFieldStyle(.roundedBorder)
+                        .frame(width: 240)
+                        .accessibilityLabel("Key Touch setting on the piano, for your notes")
+                }
+            }
+            Section("Playing") {
+                SettingRow(title: "Chords must sound together",
+                           detail: "Off lets a chord's notes come in any order, which is easier while it is new.",
+                           info: SettingInfo(title: "Chords must sound together", lines: [
+                               "On: the notes of a chord have to land at nearly the same moment. Off: any order is fine, which is easier while a chord is new.",
+                           ])) {
+                    Toggle("Chords must sound together", isOn: settings.strictChords).labelsHidden()
+                }
+                SettingRow(title: "Help while finding notes", detail: current.helpLevel.shortExplanation,
+                           info: SettingInfo(title: "Help while finding notes",
+                                             choices: HelpLevel.allCases.map { .init(name: $0.title, text: $0.explanation, chosen: $0 == current.helpLevel) },
+                                             note: "Used in Wait for me. In time does not show note names while you play."),
+                           stacksWhenNarrow: true) {
+                    Picker("Help while finding notes", selection: settings.helpLevel) {
+                        ForEach(HelpLevel.allCases, id: \.self) { Text($0.title).tag($0) }
+                    }
+                    .labelsHidden().tint(Color.secondary)
+                }
+                SettingRow(title: "Metronome in time mode") {
+                    Toggle("Metronome in time mode", isOn: settings.metronomeOn).labelsHidden()
+                }
+                SettingRow(title: "Play the other hand when practising one hand") {
+                    Toggle("Play the other hand when practising one hand", isOn: settings.accompanyOtherHand).labelsHidden()
+                }
+                SettingRow(title: "Play demonstrations on the piano") {
+                    Toggle("Play demonstrations on the piano", isOn: settings.demoThroughPiano).labelsHidden()
+                }
+                SettingRow(title: "Melody first (easier versions)",
+                           detail: "Song pages offer the melody alone, then with one bass note per bar, before the full piece.",
+                           info: SettingInfo(title: "Melody first (easier versions)", lines: [
+                               "Some song pages offer the melody alone, then the melody with one bass note per bar, before the full piece. Off hides them.",
+                           ])) {
+                    Toggle("Melody first (easier versions)", isOn: settings.easierWaysIn).labelsHidden()
+                }
+            }
+            Section("Music and hints") {
+                SettingRow(title: "Music size", detail: current.musicSize.shortExplanation,
+                           info: SettingInfo(title: "Music size",
+                                             choices: MusicSize.allCases.map { .init(name: $0.title, text: $0.explanation, chosen: $0 == current.musicSize) },
+                                             note: "The iPad's text size also scales the music."),
+                           stacksWhenNarrow: true) {
+                    Picker("Music size", selection: settings.musicSize) {
+                        ForEach(MusicSize.allCases, id: \.self) { Text($0.title).tag($0) }
+                    }
+                    .labelsHidden().tint(Color.secondary)
+                }
+                SettingRow(title: "Show chord names above the music") {
+                    Toggle("Show chord names above the music", isOn: settings.showChordNames).labelsHidden()
+                }
+                SettingRow(title: "Show the hint box (chords and fingering) while practising",
+                           detail: "Worked out by the app from the notes, not checked by a teacher.") {
+                    Toggle("Show the hint box (chords and fingering) while practising", isOn: settings.showChordHints).labelsHidden()
+                }
+                SettingRow(title: "Always show note names on the keyboard") {
+                    Toggle("Always show note names on the keyboard", isOn: settings.showNoteNames).labelsHidden()
+                }
+            }
+            Section("Hands") {
+                SettingRow(title: "Hand guide", detail: current.handGuide.shortExplanation,
+                           info: SettingInfo(title: "Hand guide",
+                                             choices: HandGuideLevel.allCases.map { .init(name: $0.title, text: $0.explanation, chosen: $0 == current.handGuide) }),
+                           openInfoAtLaunch: launchOption == "info", stacksWhenNarrow: true) {
+                    Picker("Hand guide", selection: settings.handGuide) {
+                        ForEach(HandGuideLevel.allCases, id: \.self) { Text($0.title).tag($0) }
+                    }
+                    .labelsHidden().tint(Color.secondary)
+                }
+                SettingRow(title: "Hand size", detail: current.handSize.shortExplanation,
+                           info: SettingInfo(title: "Hand size",
+                                             choices: HandSize.allCases.map { .init(name: $0.title, text: $0.explanation, chosen: $0 == current.handSize) }),
+                           stacksWhenNarrow: true) {
+                    Picker("Hand size", selection: settings.handSize) {
+                        ForEach(HandSize.allCases, id: \.self) { Text($0.title).tag($0) }
+                    }
+                    .labelsHidden().tint(Color.secondary)
+                }
+            }
+            Section {
+                Stepper("Timing correction: \(app.progress.settings.calibrationOffsetMs) ms", value: settings.calibrationOffsetMs, in: -150...150, step: 5)
+                Button("Measure it") { calibrating = true }
+            } header: { Text("Timing") } footer: {
+                Text("If the app keeps saying you are late when you feel on time, measure the delay: tap along with the clicks and the app sets the correction.")
+            }
+            Section("Starting point") {
+                Button("Find my starting point again") { showPlacement = true }
+            }
+            Section {
+                // Two buttons in one row: both borderless, or a tap anywhere in the row would press both.
+                HStack(spacing: 12) {
+                    Button { share { try app.makeProgressBackup() } } label: {
+                        Text("Save a backup of my progress").frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.borderless)
+                    InfoButton(info: SettingInfo(title: "What a backup holds", lines: [
+                        "The backup holds song steps, lesson answers, skill reviews and settings. Imported songs and recordings are not in it: keep your MusicXML files, and export diagnostics separately if you need the recordings.",
+                    ]))
+                }
+                Button("Restore progress from a backup") { showRestorePicker = true }
+                Button("Reset all progress", role: .destructive) { confirmReset = true }
+            } header: { Text("Your progress") } footer: {
+                Text("Progress is stored only on this iPad, and deleting the app deletes it, so save a backup to Files or iCloud Drive now and then.")
+            }
+            Section {
+                Button("Export diagnostics (\(app.recordingCount) recordings)") { confirmDiagnostics = true }
+                    .disabled(app.recordingCount == 0)
+            } header: { Text("Diagnostics") } footer: {
+                Text("A file with your recent runs so the grading can be tuned to your piano. You choose where it goes; the app never sends it anywhere by itself.")
+            }
+            Section("About") {
+                Text("Sheet music is drawn with OpenSheetMusicDisplay (BSD 3-Clause licence). Songs are public-domain compositions arranged for this app. Lessons are drafts that have not been reviewed by a teacher.")
+                    .font(.footnote).foregroundStyle(.secondary)
+                    .id("about")
+            }
+        }
+    }
 }
 
 extension SettingsView {
     fileprivate func share(_ make: () throws -> URL) {
         do { shareURL = try make() } catch { shareError = "The file could not be created: \(error.localizedDescription)" }
+    }
+}
+
+/// The full text behind a setting's ⓘ: what the Settings page said before it was made shorter (UX plan 6.2).
+/// For a picker, every choice is explained in full, the one in use ticked.
+struct SettingInfo {
+    struct Choice: Hashable {
+        let name: String
+        let text: String
+        let chosen: Bool
+    }
+    let title: String
+    var lines: [String] = []
+    var choices: [Choice] = []
+    var note: String? = nil
+}
+
+/// One setting in one row: its name, at most one sentence under it, an ⓘ with the full text, and its control.
+/// At the largest text sizes the control goes under the words, so the words keep the row's width. A wide control
+/// (a picker or a text field) also goes under them when the row is too narrow for both, as in Split View.
+private struct SettingRow<Control: View>: View {
+    let title: String
+    var detail: String? = nil
+    var info: SettingInfo? = nil
+    var openInfoAtLaunch = false
+    /// For a picker or a text field: under the words when the row cannot hold the words' line beside it.
+    var stacksWhenNarrow = false
+    @ViewBuilder var control: Control
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        if typeSize.isAccessibilitySize {
+            stacked
+        } else if stacksWhenNarrow {
+            // Side by side when the words fit on their line next to the control; otherwise stacked.
+            ViewThatFits(in: .horizontal) {
+                sideBySide
+                stacked
+            }
+        } else {
+            sideBySide
+        }
+    }
+
+    private var sideBySide: some View {
+        HStack(spacing: 12) {
+            words.frame(maxWidth: .infinity, alignment: .leading)
+            infoButton
+            labelledControl
+        }
+    }
+
+    private var stacked: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            words
+            HStack(spacing: 12) {
+                labelledControl
+                infoButton
+            }
+        }
+    }
+
+    private var words: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(title)
+            if let detail {
+                Text(detail).font(.subheadline).foregroundStyle(.secondary)
+            }
+        }
+        // VoiceOver reads the control instead: its own name, and the sentence as its hint.
+        .accessibilityHidden(true)
+    }
+
+    private var labelledControl: some View {
+        control.accessibilityHint(Text(detail ?? ""))
+    }
+
+    @ViewBuilder private var infoButton: some View {
+        if let info { InfoButton(info: info, openAtLaunch: openInfoAtLaunch) }
+    }
+}
+
+/// An ⓘ that opens a small bubble with a setting's full explanation; a tap outside closes it.
+private struct InfoButton: View {
+    let info: SettingInfo
+    var openAtLaunch = false
+    @State private var shown = false
+
+    var body: some View {
+        Button { shown = true } label: {
+            Image(systemName: "info.circle")
+                .imageScale(.large)
+                .frame(width: 32, height: 32)
+                // A 44-point target without making the row taller.
+                .contentShape(Rectangle().inset(by: -6))
+        }
+        .buttonStyle(.borderless)
+        .accessibilityLabel("More about \(info.title)")
+        .popover(isPresented: $shown) {
+            InfoCard(info: info).presentationCompactAdaptation(.popover)
+        }
+        .onAppear {
+            // Cloud screenshots only: open the bubble once the page has settled.
+            if openAtLaunch { DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { shown = true } }
+        }
+    }
+}
+
+private struct InfoCard: View {
+    let info: SettingInfo
+
+    var body: some View {
+        // Scrolls only when the text is taller than the space the bubble has (the largest text sizes).
+        ViewThatFits(in: .vertical) {
+            card
+            ScrollView { card }
+        }
+        .frame(idealWidth: 400, maxWidth: 400)
+    }
+
+    private var card: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(info.title).font(.headline)
+            ForEach(info.lines, id: \.self) { Text($0) }
+            ForEach(info.choices, id: \.self) { choice in
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(spacing: 6) {
+                        Text(choice.name).fontWeight(.semibold)
+                        if choice.chosen {
+                            Image(systemName: "checkmark").foregroundStyle(.tint).accessibilityLabel("in use")
+                        }
+                    }
+                    Text(choice.text)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, 6)
+                .padding(.horizontal, 8)
+                .background(choice.chosen ? Color.accentColor.opacity(0.08) : Color.clear, in: RoundedRectangle(cornerRadius: 8))
+                .padding(.horizontal, -8)
+                .accessibilityElement(children: .combine)
+            }
+            if let note = info.note {
+                Text(note).foregroundStyle(.secondary)
+            }
+        }
+        .font(.subheadline)
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(20)
     }
 }
 
