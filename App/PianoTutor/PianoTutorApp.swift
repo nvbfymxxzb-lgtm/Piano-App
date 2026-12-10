@@ -121,10 +121,12 @@ struct DirectScreen: View {
         Group {
             switch parts[0] {
             case "song":
-                // song:<id>, or song:<id>@easier to open scrolled to the "Easier ways in" section.
+                // song:<id>, or song:<id>@easier to open scrolled to the "Easier ways in" section; @outline to "How this
+                // piece is built", @parts the same with "Part by part" open.
                 let bits = id.split(separator: "@").map(String.init)
+                let target = bits.count > 1 ? ["easier": "easy.melody", "outline": "outline", "parts": "outline.parts"][bits[1]] : nil
                 if let song = app.song(bits.first ?? "") {
-                    NavigationStack { SongDetailView(song: song, scrollTarget: bits.count > 1 && bits[1] == "easier" ? "easy.melody" : nil) }
+                    NavigationStack { SongDetailView(song: song, scrollTarget: target) }
                 }
             case "practice":
                 let bits = id.split(separator: "@").map(String.init)

@@ -166,6 +166,9 @@ jobs:
           shoot 25-practice-portrait practice:ode-to-joy
           # Converted public-domain scores: a long piece drawn from a file, and a slow one with changing rhythms.
           shoot 34-song-entertainer song:the-entertainer -uiSampleProgress
+          # "How this piece is built" as blocks (UX plan 6.4): 38 parts, with Part by part open, and at one-third width.
+          shoot 34b-song-entertainer-parts song:the-entertainer@parts -uiSampleProgress
+          shoot 34c-song-entertainer-narrow song:the-entertainer@outline -uiSampleProgress -uiNarrow
           shoot 35-practice-entertainer practice:the-entertainer -uiLandscape
           shoot 36-practice-clair practice:clair-de-lune -uiLandscape
           # Easier ways in: the song page section, and a melody-only step before Start (grey notes left out).
@@ -200,6 +203,7 @@ jobs:
           shoot 26d-large-text-settings settings
           shoot 27-large-text-lesson lesson:b1.1
           shoot 28-large-text-practice practice:ode-to-joy -uiLandscape
+          shoot 28b-large-text-song-outline song:the-entertainer@outline -uiSampleProgress
           xcrun simctl ui "$DEVICE" content_size large || true
           for f in screenshots/*.png; do sips -Z 1400 -s format jpeg -s formatOptions 70 "$f" --out "${f%.png}.jpg" >/dev/null && rm "$f"; done
           xcrun simctl spawn "$DEVICE" log show --last 3m --predicate 'process == "PianoTutor"' --style compact 2>/dev/null | grep -iE "error|fault|crash" | head -40 || true
