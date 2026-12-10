@@ -1,10 +1,13 @@
 name: Build
 
+# Every push to any branch builds once (ci-screenshots only holds the pictures). A pull request starts no build of its
+# own: the push build's checks show on it. Building each commit twice, once for the push and once for the pull request,
+# doubled the Macs every change needed, and GitHub often has no Mac free ("The job was not acquired by Runner"). A pull
+# request from a fork therefore gets no build; agents push to branches of this repository. A build can also be started
+# by hand on the Actions page (workflow_dispatch).
 on:
   push:
-    branches: [main, "claude/**"]
-    paths-ignore: ["**.md", "**.pdf", "**.zip", "**.png", "**.jpg", "docs/**"]
-  pull_request:
+    branches: ["**", "!ci-screenshots"]
     paths-ignore: ["**.md", "**.pdf", "**.zip", "**.png", "**.jpg", "docs/**"]
   workflow_dispatch:
 
@@ -18,11 +21,16 @@ defaults:
 
 jobs:
   core-tests:
-    name: Core tests (macOS)
-    runs-on: macos-15
-    timeout-minutes: 20
+    name: Core tests (Linux)
+    # The core package needs no Mac (AGENTS.md: Swift 6.0 on Linux), and Linux machines are rarely short. After a
+    # merge, the build of main runs the core tests and crash probes on the Mac too (in the iPad job).
+    runs-on: ubuntu-latest
+    container: swift:6.0
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - name: Python for the tool checks
+        run: command -v python3 >/dev/null || { apt-get update -qq && apt-get install -y -qq python3 >/dev/null; }
       - name: Run core tests
         working-directory: PianoCore
         run: |
@@ -37,16 +45,45 @@ jobs:
         run: python3 -B -m unittest tools/perf/test_check.py
       - name: Fingering search matches trying every fingering
         run: python3 -B -m unittest tools/test_draft_fingerings.py
-
       - name: Scale runs in songs use the standard scale fingering
         run: python3 -B -m unittest tools/test_scale_runs.py
+      - name: Export every song for the music display test
+        working-directory: PianoCore
+        run: .build/debug/pianotool export-xml ../notation-xml
+      - uses: actions/upload-artifact@v4
+        with:
+          name: notation-xml
+          path: notation-xml/
+          retention-days: 3
+
+  music-display:
+    name: Music display test (Linux)
+    # tools/notation-test: every bundled song drawn in a real browser at the app's zoom, in five iPad window sizes.
+    # Every note the app expects must be found in the drawing, and every line of music must be whole on screen while
+    # it is played. Uses the songs the core-tests job exported, so it waits for that job.
+    needs: core-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: notation-xml
+          path: notation-xml
+      - name: Install Playwright and its Chromium
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - name: Draw every song in the browser
+        run: node tools/notation-test/test.js notation-xml
 
   ipad-app:
     name: iPad app build and screenshots
     runs-on: macos-15
     # The speed check adds about twenty minutes (a second app build, then sixteen launches of about a minute each:
-    # four per song for this change and four for main), more if a run hangs.
-    timeout-minutes: 100
+    # four per song for this change and four for main), more if a run hangs. Builds of main add about twelve for the
+    # core tests on the Mac.
+    timeout-minutes: 115
     permissions:
       contents: write
     steps:
@@ -263,15 +300,11 @@ jobs:
         # If anything here fails, the speed check falls back to tools/perf/baseline.json and says so.
         continue-on-error: true
         env:
-          EVENT: ${{ github.event_name }}
-          PR_BASE: ${{ github.event.pull_request.base.sha }}
           BEFORE: ${{ github.event.before }}
         run: |
           set -o pipefail
-          # The commit to compare with: a pull request's base; for a push to main, main before the push;
-          # for any other branch, main as it is now.
-          if [ "$EVENT" = "pull_request" ]; then REF="$PR_BASE"
-          elif [ "$GITHUB_REF" = "refs/heads/main" ] && [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ]; then REF="$BEFORE"
+          # The commit to compare with: for a push to main, main before the push; for any other branch, main as it is now.
+          if [ "$GITHUB_REF" = "refs/heads/main" ] && [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ]; then REF="$BEFORE"
           else REF=main; fi
           git fetch --no-tags --depth=1 origin "$REF"
           echo "Speed reference: $REF = $(git rev-parse FETCH_HEAD)"
@@ -355,6 +388,17 @@ jobs:
           else
             exit "$status"
           fi
+      - name: Core tests and crash probes on the Mac (builds of main only)
+        # The Linux job runs these on every build. On main they run here too, on Apple's own Foundation (reading XML,
+        # for one, is a different implementation on Linux), once per merge rather than on every push: about twelve
+        # minutes of Mac time. Late in the job, so a failure here still leaves the screenshots and speed results.
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+        working-directory: PianoCore
+        run: |
+          set -o pipefail
+          swift test 2>&1 | tee test.log | grep -E "error:|Executed [0-9]+ tests" | tail -20
+          swift build --product pianotool
+          ../tools/crash-probes/run.sh .build/debug/pianotool
       - name: Upload screenshots
         if: always()
         uses: actions/upload-artifact@v4

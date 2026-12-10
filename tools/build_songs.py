@@ -375,7 +375,7 @@ CONVERTED = [
                   "The grace notes (the small ornamental notes before many main notes) are left out. The main notes are graded at their printed lengths.",
                   "The MIDI file carries only a default tempo, so the tempo is set to 100 beats a minute, a moderate Allegretto for learning.",
                   "Accidentals are spelled by the key signature. Phrasing, dynamics, articulation and pedal marks are not included."]),
-    # Added 2 December 2026, from the owner's verified list (docs/NOTES-2026-12-02.md). Mutopia ids 372, 203, 75 and 79.
+    # Added 2 December 2026, from the owner's verified list (docs/archive/NOTES-2026-12-02.md). Mutopia ids 372, 203, 75 and 79.
     dict(id="gluckes-genug", midi="gluckes-genug.mid", title="Glückes genug", composer="Robert Schumann", level=6, pickup=12,
          # The two grace notes (a low A before measures 5 and 13 in the left hand) are played at full length by this file.
          grace_ticks={2: [3214, 9358]},

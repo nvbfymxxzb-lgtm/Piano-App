@@ -141,7 +141,7 @@ Sizes as before: **S** about a day of agent work, **M** a few days, **L** a week
 
 ### Also found while reviewing (not about looks)
 
-- **The cloud build of `main` failed after PR #20 merged.** The scripted run `stop-in-tail` wrote no result within its fixed 14-second wait (screenshot 30 still shows the run going); every other check passed. It is the slow-launch problem PR #18 fixed for the tap check. The same fix (wait up to 20 seconds more for the run's own result) goes into the first Phase 5 pull request, so builds can pass again.
+- **The cloud build of `main` failed after PR #20 merged.** The scripted run `stop-in-tail` wrote no result within its fixed 14-second wait (screenshot 30 still shows the run going); every other check passed. It is the slow-launch problem PR #18 fixed for the tap check. Fixed in PR #21 with the same fix (wait up to 20 seconds more for the run's own result).
 - The large-text Progress screenshot (26c, under 5.6): a crash, fixed in PR #24.
 
 ### Suggested order

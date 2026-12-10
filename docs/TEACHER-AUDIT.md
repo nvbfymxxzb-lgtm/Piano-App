@@ -6,7 +6,7 @@ Finger 1 means the thumb. In the right hand the thumb is the lowest of the five 
 
 **6 December 2026:** the finger numbers are now worked out from a published fingering model (Parncutt et al. 1997) with rules for each level. Every hand-made correction was removed, so every number below comes from the rules alone. `docs/FINGERING.md` has the rules, the sources, the tests and what differs from the owner's research guide. The song notes below were checked against the new numbers.
 
-Chords still have no finger numbers in the music. The drawn hand (Hand guide, Full) and the hint box take chord fingers from the same span table as the single notes. C major is 1 3 5 in the right hand and 5 3 1 in the left. The first inversion is 1 2 5 and 5 3 1, the second 1 3 5 and 5 2 1. Those finger numbers are drawn fainter, because the music doesn't give them. "Move your hand" still follows only notes with a finger number.
+The draft fingering gives no fingers for chords. Since 9 December the music shows chord fingers on every chord the score leaves unfingered, the same ones the drawn hand (Hand guide, Full) and the hint box use, from the same span table as the single notes (`docs/FINGERING.md`). C major is 1 3 5 in the right hand and 5 3 1 in the left. The first inversion is 1 2 5 and 5 3 1, the second 1 3 5 and 5 2 1. The drawn hand shows those fingers fainter, because the score doesn't give them. "Move your hand" still follows only the draft's finger numbers on single notes.
 
 ## Which hand plays each note
 
