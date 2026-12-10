@@ -4,17 +4,21 @@ import MusicModel
 /// The drawing of a suggested hand over the keyboard (Hand guide, Drawn hands), as plain shapes, so it can be tested
 /// and previewed without the app. The app turns each shape into a path; `pianotool hand-svg` draws the same shapes.
 ///
-/// The hand is seen from above, as a player sees their own hand, and follows the anatomy of a hand at the keys:
-/// - Fingers 2 to 5 come out of the palm at the knuckles, which sit in a gentle arch (middle highest) just in front of
-///   the keys. Each finger is curved, so from above it looks shorter than when flat: three segments with creases at
-///   the two joints and a nail at the tip, on the key the music's finger number gives. The middle finger reaches
-///   furthest in; the little finger is shortest.
-/// - The thumb does not grow from the knuckle line. It starts low, at the wrist, inside the ball of the thumb, comes out
-///   of the palm about halfway down, and angles out to its key, bending once at its joint. It plays nearer the front
-///   of the keys than the fingers, so its tip is lower. It is drawn as its own layer under the palm and fingers, so
-///   when it passes under the hand (a scale) it shows going under, and a finger crossing over it shows on top.
-/// - The palm is wider than the wrist, with the web of skin between thumb and index finger, and fades out toward the
-///   player in the strip below the keys.
+/// The hand is built from measured adult hands (`Anatomy`; sources in docs/FINGERING.md, "The drawn hands") and posed
+/// only in ways a real hand can be, then seen from the bench: the keyboard is drawn shorter than it is wide, as the
+/// player sees it at a slant, and the hand is shortened the same way (`slant`), so a hand that fits the keys in life
+/// fits the drawn keys too. Widths and distances across the keyboard are true to scale.
+/// - Every finger has a fixed length. It reaches its key by curling (it looks shorter from above) or straightening,
+///   never by growing. The fingers fan out no further than a hand can spread them, and never cross.
+/// - The knuckles are a fixed distance apart, in a gentle arch (middle furthest forward, little finger furthest back).
+///   To reach the keys the whole hand moves, turns a little, or spreads slightly (`Body.solve`), as a real hand does.
+/// - The thumb is built like a thumb: its long bone (inside the ball of the thumb) starts at the wrist and swings out
+///   from the palm; past its knuckle it has only two segments, shorter than a finger and thicker, and points forward
+///   and a little in toward the fingers, playing on the side of its tip, nearer the front of the keys than the
+///   fingers. It is one shape with the hand, except when it passes under the hand (a scale): then it is drawn first,
+///   so it shows going under (`layers`).
+/// - The palm is widest at the knuckles, with the ball of the thumb on one side, the web of skin from the thumb to the
+///   index finger, and a narrower wrist; it fades out toward the player in the strip below the keys.
 /// Advice from the music only: the app cannot see the hands.
 public struct HandPicture: Equatable, Sendable {
     public struct Point: Equatable, Sendable {
@@ -28,6 +32,8 @@ public struct HandPicture: Equatable, Sendable {
         var unit: Point { let l = max(length, 0.0001); return Point(x / l, y / l) }
         /// Turned a quarter: (x, y) becomes (-y, x).
         var normal: Point { Point(-y, x) }
+        func dot(_ b: Point) -> Double { x * b.x + y * b.y }
+        func cross(_ b: Point) -> Double { x * b.y - y * b.x }
     }
 
     public enum Segment: Equatable, Sendable {
@@ -50,6 +56,10 @@ public struct HandPicture: Equatable, Sendable {
     public var skin: [Shape]
     /// True when the thumb's key is on the fingers' side of the index finger's (the thumb passing under the hand).
     public var thumbUnder: Bool
+    /// The shapes in the order they are drawn, each group as one: the outline of every shape in it, then every shape
+    /// filled on top, so only the group's outer edge shows. The thumb is one with the hand, unless it passes under the
+    /// hand: then it is drawn first, on its own, so the palm's edge shows over it.
+    public var layers: [[Shape]] { thumbUnder ? [thumb, skin] : [thumb + skin] }
     /// One nail per finger, thumb first.
     public var nails: [Shape]
     /// Faint lines across the fingers at the joints, over the knuckles, and where the thumb leaves the palm.
@@ -58,19 +68,87 @@ public struct HandPicture: Equatable, Sendable {
     public var numbers: [Point]
     /// Where the "R" or "L" goes, on the back of the hand.
     public var label: Point
+    /// The index finger's width where it leaves the palm, in points.
     public var fingerWidth: Double
     /// The tip of each finger, thumb first.
     public var tips: [Point]
-    /// The knuckle of each finger, thumb first (the thumb's is where it leaves the palm, low on the thumb side).
+    /// The knuckle of each finger, thumb first (the thumb's is its knuckle at the edge of the palm, low on the thumb
+    /// side, where its two segments start).
     public var knuckles: [Point]
+    /// What a real hand could not do in this pose, if anything (a finger longer than it is, spread past a hand's
+    /// reach, fingers crossing). The tests check it is empty for every pose the songs' finger numbers give.
+    var strain: [String]
 
     /// Fingertip depth on a white key, as a share of the key's length from its back end, thumb first: the thumb plays
     /// nearest the front edge, the middle finger reaches furthest in.
-    static let whiteTip: [Double] = [0.84, 0.66, 0.62, 0.65, 0.72]
+    static let whiteTip: [Double] = [0.8, 0.58, 0.55, 0.58, 0.64]
     /// The same on a black key (black keys are 62% of the white key's length).
-    static let blackTip: [Double] = [0.56, 0.50, 0.46, 0.49, 0.54]
-    /// Finger widths at the knuckle and at the tip, as a share of `fingerWidth`, thumb first.
-    static let widths: [(base: Double, tip: Double)] = [(1.25, 0.98), (1.0, 0.86), (1.04, 0.9), (0.97, 0.84), (0.84, 0.74)]
+    static let blackTip: [Double] = [0.5, 0.44, 0.41, 0.43, 0.48]
+    /// Where along its key the thumb can play (shares of the key's length from the back): it lies on its side and
+    /// reaches as far as it does, usually nearer the front than the fingers.
+    static let whiteThumb = 0.63...0.9, blackThumb = 0.25...0.56
+
+    /// A measured adult hand, in millimetres, thumb first where a list has five entries. Sources and how each number
+    /// was chosen: docs/FINGERING.md, "The drawn hands".
+    enum Anatomy {
+        /// A white key's width.
+        static let keyMM = 23.5
+        /// The drawn hand's size against the measured hand (between the women's and men's averages).
+        static let size = 0.95
+        /// From each digit's knuckle (the joint where it leaves the hand) to the end of the tip, straight: digit
+        /// lengths from the crease, 49.5, 63.9, 70.7, 65.5 and 53.3 mm, plus the knuckle behind the crease (16 mm for
+        /// the fingers, 10 for the thumb). The thumb is about three quarters of the index finger.
+        static let length: [Double] = [59, 80, 87, 81, 69]
+        /// Widths where the digit leaves the hand, at its first joint, and at the tip, as seen from above. The thumb is
+        /// about a quarter thicker round than the index finger, but it plays lying on its side, so from above it shows
+        /// its depth, not its full width: a little wider than the index finger, widest where it joins the ball of the
+        /// thumb.
+        static let width: [(base: Double, joint: Double, tip: Double)] =
+            [(22, 19.5, 18), (19, 16.5, 15), (19.5, 17, 15.5), (18.5, 16, 14.5), (16.5, 14, 13)]
+        /// The finger joints along each finger, as a share of its straight length from the knuckle: the long segment
+        /// first, then two short ones (about 2.6 : 1.3 : 1).
+        static let joints: [(first: Double, second: Double)] = [(0.55, 0.55), (0.52, 0.79), (0.52, 0.80), (0.52, 0.80), (0.50, 0.78)]
+        /// Centre to centre of neighbouring knuckles (a hand about 82 mm across).
+        static let knuckleSpacing = 20.5
+        /// How far forward each knuckle sits from the index knuckle: the middle furthest, the little finger well back.
+        static let arch: [Double] = [0, 0, 4, 2, -9]
+        /// The thumb's long bone: where it starts (at the wrist, out from the index finger's line and behind its
+        /// knuckle, seen from above: the palm slopes down from the knuckles to the wrist) and its length to the
+        /// thumb's knuckle.
+        static let thumbBaseOut = 12.0, thumbBaseBack = 58.0, thumbBone = 46.0
+        /// The palm's length from the knuckles to the wrist, and the wrist's edges against the index and little knuckles.
+        static let palm = 98.0, wristThumbSide = 4.0, wristLittleSide = 2.0
+    }
+
+    /// What a hand can do, in degrees and as shares of a digit's length. Sources: docs/FINGERING.md, "The drawn hands".
+    enum Limits {
+        /// How far each finger can swing sideways from the hand's line at its knuckle: about 20 to 30 degrees, the
+        /// index and little fingers furthest.
+        static let swing: [Double] = [0, 28, 22, 24, 34]
+        /// How far apart neighbours can spread (index-middle, middle-ring, ring-little), and how far they may lean
+        /// together (curled fingers point toward each other a little) before they would cross. Measured active
+        /// spreads are about 20 to 30 degrees a pair; these are a little wider, so the positions pianists hold in
+        /// ordinary playing (a third between neighbouring fingers, a sixth from index to little finger) are in reach.
+        static let spread: [Double] = [28, 26, 34], together = -18.0
+        /// A finger's length seen from above: well curled (under half) to straight (playing flat).
+        static let reach = 0.4...1.0
+        /// The thumb from its knuckle: it bends at both joints, but plays nearly straight.
+        static let thumbReach = 0.72...1.0, thumbReachUnder = 0.55...0.95
+        /// The thumb's long bone swings out from the palm (in line with the hand is 0 degrees); tucked under the palm
+        /// (a scale) it comes across under the hand instead.
+        static let thumbBoneAngle = 12.0...62.0, thumbBoneAngleUnder = -20.0...35.0
+        /// The thumb past its knuckle, against its long bone: it can bend in toward the fingers, hardly out.
+        static let thumbBend = -55.0...12.0, thumbBendUnder = -100.0...0.0
+        /// The whole hand: how far it turns from square to the keys, and how much the knuckles spread or squeeze.
+        static let turn = 16.0, knuckleSpread = 0.92...1.15
+    }
+
+    /// How much shorter than life the hand is drawn from front to back: the slant at which the player sees the
+    /// keyboard (a white key is 6.4 times as long as it is wide, drawn about 3.5 times), the hand drawn 1.4 times
+    /// longer than that so the fingers keep a natural length. Across the keyboard the hand is true to scale.
+    static func slant(whiteWidth w: Double, keyHeight h: Double) -> Double {
+        return min(max(1.4 * h / w / (150 / Anatomy.keyMM), 0.55), 0.95)
+    }
 
     /// - Parameters:
     ///   - positions: each finger's place on the keyboard in white keys (thumb first), as `HandShape.positions`.
@@ -80,25 +158,45 @@ public struct HandPicture: Equatable, Sendable {
     ///   - rest: the strip below the keys where the palm shows.
     public init(hand: Hand, positions: [Double], lowestWhite: Double, whiteWidth w: Double, keyHeight h: Double, rest: Double) {
         self.hand = hand
-        let fw = min(max(w * 0.5, 8), 22)
-        fingerWidth = fw
+        // Away from the thumb is +x for the right hand.
+        let d: Double = hand == .right ? 1 : -1
+        let mm = w / Anatomy.keyMM * Anatomy.size
+        let c = Self.slant(whiteWidth: w, keyHeight: h)
+        // Real space: x as drawn, y stretched back to the keys' true length (0 at the white keys' front edge).
+        func screen(_ p: Point) -> Point { Point(p.x, h + p.y * c) }
+        func real(_ p: Point) -> Point { Point(p.x, (p.y - h) / c) }
+        func drawn(_ s: Shape) -> Shape {
+            s.map {
+                switch $0 {
+                case .move(let p): return .move(screen(p))
+                case .line(let p): return .line(screen(p))
+                case .quad(let p, let k): return .quad(screen(p), control: screen(k))
+                case .cubic(let p, let a, let b): return .cubic(screen(p), control1: screen(a), control2: screen(b))
+                case .close: return .close
+                }
+            }
+        }
+
         let xs = positions.prefix(5).map { ($0 - lowestWhite) * w }
         let onBlack = positions.prefix(5).map { abs($0 - $0.rounded()) < 0.01 }
-        tips = (0..<5).map { Point(xs[$0], h * (onBlack[$0] ? Self.blackTip[$0] : Self.whiteTip[$0])) }
-        // The thumb side is the low side for the right hand.
-        let d: Double = hand == .right ? 1 : -1
-        // Knuckles: a hand's width apart, leaning a third of the way toward the keys the fingertips are on, just in front
-        // of the keys in a gentle arch (middle highest). When fingers play black keys the hand moves in a little.
-        let blackShare = Double((1...4).filter { onBlack[$0] }.count) / 4
-        let knuckleY = h + rest * 0.3 - h * 0.06 * blackShare
-        let rise: [Double] = [0, -0.4, -0.6, -0.45, -0.05]
-        let spacing = w * 0.86
-        let centre = (xs[1] + xs[2] + xs[3] + xs[4]) / 4
-        var knuckles: [Point] = [Point(0, 0)]
-        for i in 1...4 {
-            let natural = d * spacing * (Double(i) - 2.5)
-            knuckles.append(Point(centre + natural + 0.35 * ((xs[i] - centre) - natural), knuckleY + rise[i] * fw))
-        }
+        let widths = Anatomy.width.map { (base: $0.base * mm, joint: $0.joint * mm, tip: $0.tip * mm) }
+        fingerWidth = widths[1].base
+        let thumbUnder = d * (xs[0] - xs[1]) > -widths[1].base * 0.2
+        self.thumbUnder = thumbUnder
+        var screenTips = (0..<5).map { Point(xs[$0], h * (onBlack[$0] ? Self.blackTip[$0] : Self.whiteTip[$0])) }
+        // The thumb's tip goes wherever along its key the thumb reaches, within the part of the key it plays.
+        let thumbDepth = onBlack[0] ? Self.blackThumb : Self.whiteThumb
+        let body = Body(d: d, mm: mm, tips: screenTips.map(real), thumbUnder: thumbUnder,
+                        thumbDepth: real(Point(0, h * thumbDepth.lowerBound)).y...real(Point(0, h * thumbDepth.upperBound)).y)
+        let pose = body.solve()
+        let fit = body.fit(pose)
+        strain = fit.strain
+        let frame = body.frame(pose)
+        screenTips[0] = screen(fit.thumbTip)
+        tips = screenTips
+        var realTips = screenTips.map(real)
+        realTips[0] = fit.thumbTip
+
         var skin: [Shape] = []
         var nails: [Shape] = []
         var creases: [Shape] = []
@@ -106,84 +204,112 @@ public struct HandPicture: Equatable, Sendable {
         // Numbers sit on the keys at the front edge, where the key's "press this" dot is, below the nail: the fingertip
         // stays in sight and the number is read on the key the finger plays.
         let numberY = h - Self.numberSize(whiteWidth: w) * Self.discScale / 2 - 1
-        let index = knuckles[1], little = knuckles[4]
-        let bottom = h + rest + fw * 3
-        // The thumb: where it leaves the palm (its middle joint, about halfway down the palm on the thumb side), then
-        // one bend at its joint, to the tip. Passing under the hand, it leaves the palm under the index finger instead.
-        let thumbUnder = d * (tips[0].x - tips[1].x) > -fw * 0.2
-        self.thumbUnder = thumbUnder
-        // It leaves the palm low on the thumb side, under the index finger, so it lies at a slant toward its key.
-        let thumbRoot = thumbUnder
-            ? Point(index.x + d * fw * 0.3, knuckleY + fw * 1.1)
-            : Point(index.x - d * fw * 0.2, knuckleY + max(rest * 0.62, fw * 1.4))
-        let thumbTip = tips[0]
-        let along = (thumbTip - thumbRoot).unit
-        var away = along.normal
-        if away.x * d > 0 { away = away * -1 }
-        let thumbJoint = thumbRoot + (thumbTip - thumbRoot) * 0.52 + away * (fw * 0.14)
-        let proximal = Self.finger(from: thumbRoot - along * (fw * 0.6), to: thumbJoint + (thumbJoint - thumbRoot).unit * (fw * 0.15),
-                                   baseWidth: fw * Self.widths[0].base, tipWidth: fw * 0.98, capped: false)
-        let distal = Self.finger(from: thumbJoint - (thumbJoint - thumbRoot).unit * (fw * 0.2), to: thumbTip,
-                                 baseWidth: fw * 1.1, tipWidth: fw * Self.widths[0].tip, nailWidth: 0.5)
-        thumb = [proximal.outline, distal.outline]
-        nails.append(distal.nail)
-        creases.append(Self.crease(at: thumbJoint, across: (thumbTip - thumbJoint).unit.normal, half: fw * 0.36,
-                                   bulge: (thumbTip - thumbJoint).unit * (fw * 0.1)))
-        numbers[0] = distal.at(min(max(distal.t(numberY), 0.3), 0.62))
-
-        // The palm: an arched top just behind the knuckles, the little-finger side running down with a slight bulge,
-        // a wrist narrower than the palm, and on the thumb side the ball of the thumb, which covers the thumb's base,
-        // and the web of skin from the thumb up to the index finger.
-        // The top follows the webs between the fingers (a dip between each pair), so the fingers read as separate.
-        // Under each finger the edge rises to the knuckle (hidden by the finger); between fingers it dips to the web.
-        let top = Point(index.x - d * fw * 0.8, index.y + fw * 1.6)
-        var palm: Shape = [.move(top), .line(Point(index.x, index.y + fw * 0.5))]
-        for i in 1...3 {
-            let a = knuckles[i], b = knuckles[i + 1]
-            let web = Point((a.x + b.x) / 2, (a.y + b.y) / 2 + fw * 1.3)
-            palm.append(.quad(web, control: Point(web.x - d * fw * 0.2, web.y - fw * 0.35)))
-            palm.append(.quad(Point(b.x, b.y + fw * 0.5), control: Point(web.x + d * fw * 0.2, web.y - fw * 0.35)))
+        func number(_ finger: Finger, at y: Double = numberY) -> Point {
+            let a = screen(finger.tip), b = screen(finger.base)
+            let rise = b.y - a.y
+            var t = min(max(abs(rise) > 0.001 ? (y - a.y) / rise : 0.5, 0.3), 0.62)
+            // A slanting finger: nearer the tip, so the number stays over the key it plays.
+            let sideways = abs(b.x - a.x)
+            if sideways * t > w * 0.3 { t = max(w * 0.3 / sideways, 0.15) }
+            return a + (b - a) * t
         }
-        palm.append(.line(Point(little.x + d * fw * 0.5, little.y + fw * 0.9)))
-        palm.append(.quad(Point(little.x + d * fw * 0.3, bottom), control: Point(little.x + d * fw * 0.75, (little.y + bottom) / 2)))
-        // The wrist is narrower than the palm.
-        let wristThumbSide = Point(index.x + d * fw * 0.35, bottom)
-        palm.append(.line(wristThumbSide))
+
+        // The thumb: its knuckle at the end of its long bone, one joint, a broad tip played on its side.
+        let thumbKnuckle = fit.thumbKnuckle
+        let thumbTip = realTips[0]
+        let along = (thumbTip - thumbKnuckle).unit
+        // Toward the thumb's outer edge (away from the fingers), across the thumb.
+        var outer = along.normal
+        if outer.dot(frame.outward) < 0 { outer = outer * -1 }
+        let thumbLength = (thumbTip - thumbKnuckle).length
+        // The tip turns in a little toward the fingers, so the joint sits slightly out from the straight line.
+        let thumbJoint = thumbKnuckle + along * (thumbLength * Anatomy.joints[0].first) + outer * (widths[0].joint * 0.12)
+        // Under the hand its knuckle is hidden by the ball of the thumb, so it starts there.
+        let proximal = Self.finger(from: thumbKnuckle - along * (widths[0].base * (thumbUnder ? 0 : 0.45)),
+                                   to: thumbJoint + (thumbJoint - thumbKnuckle).unit * (widths[0].joint * 0.2),
+                                   widths: (widths[0].base, widths[0].base * 0.98, widths[0].joint), joints: nil, capped: false)
+        let distal = Self.finger(from: thumbJoint - (thumbJoint - thumbKnuckle).unit * (widths[0].joint * 0.25), to: thumbTip,
+                                 widths: (widths[0].joint * 1.02, widths[0].joint, widths[0].tip), joints: nil,
+                                 nail: (width: 0.5, length: 0.95, side: 0.2), nailSide: outer)
+        thumb = [drawn(proximal.outline), drawn(distal.outline)]
+        nails.append(drawn(distal.nail))
+        creases.append(drawn(Self.crease(at: thumbJoint, across: (thumbTip - thumbJoint).unit.normal, half: widths[0].joint * 0.34,
+                                         bulge: (thumbTip - thumbJoint).unit * (widths[0].joint * 0.1))))
+        // The thumb plays near the front of its key, so its number goes a little lower than the others' when it must
+        // (still on the key), to leave the tip and its nail in sight.
+        let disc = Self.numberSize(whiteWidth: w) * Self.discScale / 2
+        numbers[0] = number(distal, at: min(h - 2, max(numberY, screenTips[0].y + disc + 4)))
+
+        // The palm. Across the top it follows the knuckles, dipping to the web of skin between each pair, so the
+        // fingers read as separate; the little-finger side runs down with a slight bulge to a narrower wrist; on the
+        // thumb side the ball of the thumb covers its long bone, then the web of skin runs up to the index finger.
+        let k = fit.knuckles
+        let index = k[1], little = k[4]
+        let up = frame.forward, out = frame.outward
+        let top = index + out * (widths[1].base * 0.62) - up * (widths[1].base * 0.35)
+        var palm: Shape = [.move(top), .line(index - up * (widths[1].base * 0.1) + out * (widths[1].base * 0.3))]
+        for i in 1...3 {
+            let a = k[i], b = k[i + 1]
+            let web = (a + b) * 0.5 - up * (mm * 9)
+            palm.append(.quad(web, control: web + up * (mm * 2.5) + out * (mm * 3)))
+            palm.append(.quad(b - up * (widths[i + 1].base * 0.1), control: web + up * (mm * 2.5) - out * (mm * 3)))
+        }
+        let littleEdge = little - out * (widths[4].base * 0.62) - up * (mm * 4)
+        palm.append(.line(littleEdge))
+        let wristLittle = frame.point(u: body.knuckleU(4, pose) + mm * Anatomy.wristLittleSide, v: mm * Anatomy.palm)
+        let wristThumb = frame.point(u: body.knuckleU(1, pose) - mm * Anatomy.wristThumbSide, v: mm * Anatomy.palm)
+        palm.append(.quad(wristLittle, control: (littleEdge + wristLittle) * 0.5 - out * (mm * 7)))
+        palm.append(.line(wristThumb))
+        let thumbBase = fit.thumbBase
         if thumbUnder {
-            // The thumb is under the hand: the palm's thumb side is a plain edge with the ball of the thumb.
-            palm.append(.quad(top, control: Point(index.x - d * fw * 1.1, (top.y + bottom) / 2)))
+            // The thumb is under the hand: the thumb side is the ball of the thumb, a plain rounded edge over the
+            // thumb's knuckle.
+            let ball = thumbKnuckle + out * (widths[0].base * 0.7)
+            palm.append(.quad(ball, control: (wristThumb + ball) * 0.5 + out * (mm * 6)))
+            palm.append(.quad(top, control: (ball + top) * 0.5 + out * (mm * 4)))
         } else {
-            // Out to the ball of the thumb below the thumb, across the thumb's base (a soft crease), then the web of
-            // skin, curving in, up to the index finger.
-            let lower = away.y > 0 ? away : away * -1
-            let outer = thumbRoot + lower * (fw * 0.62) + along * (fw * 0.2)
-            let inner = thumbRoot - lower * (fw * 0.58) + along * (fw * 0.15)
-            palm.append(.quad(outer, control: Point(outer.x - d * fw * 0.2, (outer.y + bottom) / 2 + fw * 0.2)))
-            palm.append(.quad(inner, control: thumbRoot - along * (fw * 0.3)))
-            palm.append(.quad(top, control: Point(inner.x + d * fw * 0.45, inner.y - fw * 0.05)))
+            // Up the ball of the thumb, which bulges out over the long bone, to the thumb's knuckle; across the base
+            // of the thumb (a soft crease); then the web of skin, curving in, up to the index finger.
+            let bone = thumbKnuckle - thumbBase
+            let boneOut = bone.unit.normal.dot(out) > 0 ? bone.unit.normal : bone.unit.normal * -1
+            let outerEdge = thumbKnuckle + outer * (widths[0].base * 0.55) + along * (widths[0].base * 0.25)
+            let innerEdge = thumbKnuckle - outer * (widths[0].joint * 0.5) + along * (thumbLength * 0.12)
+            // The ball of the thumb swells out just below the thumb's knuckle, then narrows to the wrist.
+            palm.append(.quad(outerEdge, control: thumbKnuckle - bone * 0.35 + boneOut * (mm * 13)))
+            palm.append(.quad(innerEdge, control: thumbKnuckle + along * (widths[0].base * 0.4)))
+            // The web sags toward the wrist, more the further the thumb is spread.
+            let span = (top - innerEdge).length
+            palm.append(.quad(top, control: innerEdge + (top - innerEdge) * 0.5 - up * (span * 0.12) - out * (span * 0.06)))
+            creases.append(drawn(Self.crease(at: thumbKnuckle + along * (widths[0].base * 0.3), across: outer, half: widths[0].base * 0.3,
+                                             bulge: along * (widths[0].base * 0.1))))
         }
         palm.append(.close)
-        skin.append(palm)
+        skin.append(drawn(palm))
 
-        // Fingers 2 to 5: from inside the palm to a rounded tip, slightly fuller at the middle joint.
+        // Fingers 2 to 5: from inside the palm to a rounded tip, swelling a little at the first joint.
         for i in 1...4 {
-            let base = knuckles[i] + Point(0, fw * 1.25)
-            let finger = Self.finger(from: base, to: tips[i], baseWidth: fw * Self.widths[i].base, tipWidth: fw * Self.widths[i].tip)
-            skin.append(finger.outline)
-            nails.append(finger.nail)
-            creases.append(contentsOf: finger.creases)
-            numbers[i] = finger.at(min(max(finger.t(numberY), 0.3), 0.62))
+            let reach = (realTips[i] - k[i]).length / (Anatomy.length[i] * mm)
+            // A curled finger's two short segments point down toward the key, so they look shorter from above.
+            let curl = min(max((reach - Limits.reach.lowerBound) / (Limits.reach.upperBound - Limits.reach.lowerBound), 0), 1)
+            let j = Anatomy.joints[i]
+            let joints = (first: j.first + (1 - curl) * (0.70 - j.first), second: j.second + (1 - curl) * (0.92 - j.second))
+            let base = k[i] - up * (widths[i].base * 0.55)
+            let finger = Self.finger(from: base, to: realTips[i], widths: (widths[i].base, widths[i].joint, widths[i].tip), joints: joints)
+            skin.append(drawn(finger.outline))
+            nails.append(drawn(finger.nail))
+            creases.append(contentsOf: finger.creases.map(drawn))
+            numbers[i] = number(finger)
             // The knuckle: a small arc on the back of the hand over the finger's base.
-            let k = knuckles[i]
-            creases.append([.move(Point(k.x - fw * 0.26, k.y + fw * 0.12)), .quad(Point(k.x + fw * 0.26, k.y + fw * 0.12), control: Point(k.x, k.y - fw * 0.12))])
+            creases.append(drawn([.move(k[i] + out * (widths[i].base * 0.3) - up * mm),
+                                  .quad(k[i] - out * (widths[i].base * 0.3) - up * mm, control: k[i] + up * (mm * 3))]))
         }
-        knuckles[0] = thumbRoot
-        self.knuckles = knuckles
+        self.knuckles = [screen(thumbKnuckle)] + (1...4).map { screen(k[$0]) }
         self.skin = skin
         self.nails = nails
         self.creases = creases
         self.numbers = numbers
-        label = Point(centre, min(h + rest - 8, knuckleY + max(fw * 1.3, rest * 0.5)))
+        let back = screen((k[2] + k[3]) * 0.5 - up * (mm * 30))
+        label = Point(back.x, min(h + rest - 8, back.y))
     }
 
     /// The finger numbers' font size for a white-key width (the app and the preview use the same).
@@ -205,37 +331,39 @@ public struct HandPicture: Equatable, Sendable {
         var outline: Shape
         var nail: Shape
         var creases: [Shape]
-        /// The point on the finger's middle line `t` of the way from the tip to the base.
-        var at: (Double) -> Point
-        /// The `t` whose point is at height `y`.
-        var t: (Double) -> Double
+        var base: Point
+        var tip: Point
     }
 
-    /// A finger from `base` to `tip` (the very end of the fingertip): straight-ish sides that swell a little at the
-    /// middle joint, a round end, a nail just behind the end, and creases at the two joints.
-    static func finger(from base: Point, to tip: Point, baseWidth: Double, tipWidth: Double, capped: Bool = true,
-                       nailWidth: Double = 0.62) -> Finger {
+    /// A digit from `base` to `tip` (the very end of the tip): sides that swell a little at the first joint, a round
+    /// end, a nail just behind the end, and creases at the joints (`joints`, shares of the length from the base).
+    /// The nail can sit toward one side (`nailSide`), as the thumb's does: it plays on its side.
+    static func finger(from base: Point, to tip: Point, widths: (base: Double, joint: Double, tip: Double),
+                       joints: (first: Double, second: Double)?, capped: Bool = true,
+                       nail nailShape: (width: Double, length: Double, side: Double) = (0.6, 0.72, 0),
+                       nailSide: Point? = nil) -> Finger {
         let u = (tip - base).unit, n = u.normal
-        let r = tipWidth / 2
+        let r = widths.tip / 2
         let capCentre = capped ? tip - u * r : tip
         let length = (capCentre - base).length
-        let mid = base + u * (length * 0.5)
-        let swell = (baseWidth + tipWidth) / 4 * 1.06
+        let jointAt = base + u * (length * (joints?.first ?? 0.5))
+        let swell = widths.joint / 2 * 1.04
         // Quarter-circle handles for a round end.
         let k = 0.5523 * r
-        var outline: Shape = [.move(base + n * (baseWidth / 2))]
-        outline.append(.quad(capCentre + n * r, control: mid + n * swell))
+        var outline: Shape = [.move(base + n * (widths.base / 2))]
+        outline.append(.quad(capCentre + n * r, control: jointAt + n * swell))
         if capped {
             outline.append(.cubic(tip, control1: capCentre + n * r + u * k, control2: tip + n * k))
             outline.append(.cubic(capCentre - n * r, control1: tip - n * k, control2: capCentre - n * r + u * k))
         } else {
             outline.append(.line(capCentre - n * r))
         }
-        outline.append(.quad(base - n * (baseWidth / 2), control: mid - n * swell))
+        outline.append(.quad(base - n * (widths.base / 2), control: jointAt - n * swell))
         outline.append(.close)
-        // The nail: a rounded oblong on the end of the finger.
-        let nailCentre = tip - u * (r * 0.95)
-        let nw = r * nailWidth, nl = r * 0.72
+        // The nail: a rounded oblong on the end of the digit, moved toward `nailSide` when given.
+        let sideways = nailSide.map { $0.dot(n) >= 0 ? n : n * -1 } ?? n
+        let nailCentre = tip - u * (r * 0.95) + sideways * (r * nailShape.side)
+        let nw = r * nailShape.width, nl = r * nailShape.length
         let a = nailCentre + u * nl, b = nailCentre - u * nl
         let nail: Shape = [.move(b + n * nw),
                            .quad(a + n * (nw * 0.9), control: nailCentre + n * (nw * 1.15)),
@@ -244,14 +372,261 @@ public struct HandPicture: Equatable, Sendable {
                            .quad(b + n * nw, control: b - u * (nl * 0.2)),
                            .close]
         let total = (tip - base).length
-        let at: (Double) -> Point = { t in tip - u * (total * t) }
-        func crease(_ t: Double) -> Shape {
-            let c = at(t)
-            let half = (tipWidth + (baseWidth - tipWidth) * t) * 0.28
+        func crease(_ share: Double) -> Shape {
+            let c = base + u * (total * share)
+            let half = (widths.joint + (widths.tip - widths.joint) * max(share - 0.5, 0) * 2) * 0.28
             return [.move(c + n * half), .quad(c - n * half, control: c + u * (half * 0.35))]
         }
-        let rise = base.y - tip.y
-        let t: (Double) -> Double = { y in abs(rise) > 0.001 ? (y - tip.y) / rise : 0.5 }
-        return Finger(outline: outline, nail: nail, creases: capped ? [crease(0.27), crease(0.68)] : [], at: at, t: t)
+        let creases = joints.map { [crease($0.first), crease($0.second)] } ?? []
+        return Finger(outline: outline, nail: nail, creases: creases, base: base, tip: tip)
+    }
+}
+
+extension HandPicture {
+    /// Where the hand is: the point between the index and little knuckles (real space), how far it is turned
+    /// (radians, clockwise on screen), and how far the knuckles are spread (1 is their natural spacing).
+    struct Pose: Equatable {
+        var x: Double, y: Double, turn: Double, spread: Double
+    }
+
+    /// The hand's own directions in a pose: `point(u:v:)` goes `u` across the knuckles away from the thumb and `v`
+    /// back toward the player.
+    struct Frame {
+        var origin: Point, forward: Point, outward: Point, across: Point
+        func point(u: Double, v: Double) -> Point { origin + across * u - forward * v }
+    }
+
+    /// A hand of a given size reaching for given fingertips (real space), and what each pose costs it.
+    struct Body {
+        let d: Double, mm: Double, tips: [Point], thumbUnder: Bool, thumbDepth: ClosedRange<Double>
+
+        func frame(_ p: Pose) -> Frame {
+            let cosT = cos(p.turn), sinT = sin(p.turn)
+            func turned(_ q: Point) -> Point { Point(q.x * cosT - q.y * sinT, q.x * sinT + q.y * cosT) }
+            return Frame(origin: Point(p.x, p.y), forward: turned(Point(0, -1)), outward: turned(Point(-d, 0)), across: turned(Point(d, 0)))
+        }
+
+        func knuckleU(_ i: Int, _ p: Pose) -> Double { (Double(i) - 2.5) * Anatomy.knuckleSpacing * mm * p.spread }
+
+        struct Fit {
+            var cost: Double
+            var knuckles: [Point]
+            var thumbBase: Point
+            var thumbKnuckle: Point
+            var thumbTip: Point
+            var strain: [String]
+        }
+
+        /// Degrees from `a` to `b`, positive clockwise on screen.
+        func degrees(_ a: Point, _ b: Point) -> Double { atan2(a.cross(b), a.dot(b)) * 180 / .pi }
+
+        /// A cost that grows with the distance outside `range`, steeply: past what a hand can do.
+        /// The thumb's natural lean in toward the fingers, in degrees.
+        static let thumbLean = 15.0
+
+        static func excess(_ value: Double, _ range: ClosedRange<Double>) -> Double {
+            value < range.lowerBound ? range.lowerBound - value : value > range.upperBound ? value - range.upperBound : 0
+        }
+
+        func fit(_ p: Pose, fine: Bool = true) -> Fit {
+            let f = frame(p)
+            var cost = 0.0
+            var strain: [String] = []
+            func limit(_ value: Double, _ range: ClosedRange<Double>, scale: Double, _ what: @autoclosure () -> String) {
+                let e = Self.excess(value, range)
+                if e > 0 {
+                    cost += 400 * (e / scale) * (e / scale) + 40
+                    if e > scale { strain.append(what()) }
+                }
+            }
+            var knuckles = [Point(0, 0)]
+            var swings = [0.0]
+            for i in 1...4 {
+                let k = f.point(u: knuckleU(i, p), v: -Anatomy.arch[i] * mm)
+                knuckles.append(k)
+                let v = tips[i] - k
+                let reach = v.length / (Anatomy.length[i] * mm)
+                cost += pow((reach - 0.74) / 0.12, 2)
+                limit(reach, Limits.reach, scale: 0.05, "finger \(i + 1) would need to be \(Int(reach * 100))% of its length")
+                // Positive when the finger swings away from the thumb.
+                let swing = degrees(f.forward, v) * d
+                swings.append(swing)
+                cost += 0.6 * pow(swing / Limits.swing[i], 2)
+                limit(swing, -Limits.swing[i]...Limits.swing[i], scale: 4, "finger \(i + 1) swings \(Int(swing)) degrees")
+            }
+            for i in 1...3 {
+                let gap = swings[i + 1] - swings[i]
+                limit(gap, Limits.together...Limits.spread[i - 1], scale: 4, "fingers \(i + 1) and \(i + 2) spread \(Int(gap)) degrees")
+            }
+            // The thumb: its long bone from the wrist, at the angle that suits its tip best.
+            let base = f.point(u: knuckleU(1, p) - Anatomy.thumbBaseOut * mm, v: Anatomy.thumbBaseBack * mm)
+            let thumbLength = Anatomy.length[0] * mm
+            var best: (cost: Double, knuckle: Point, tip: Point, strain: [String]) = (.infinity, base, tips[0], [])
+            let angles = thumbUnder ? Limits.thumbBoneAngleUnder : Limits.thumbBoneAngle
+            // The long bone's angle tried in even steps (finer for the final drawing than while searching); the tip
+            // where the thumb nearly straight would put it, and a little either side, within the part of its key the
+            // thumb plays.
+            let angleSteps = fine ? 20 : 5
+            let range = thumbDepth.upperBound - thumbDepth.lowerBound
+            let offsets = fine ? [-0.25, -0.12, 0, 0.12, 0.25].map { $0 * range } : [-0.12 * range, 0, 0.12 * range]
+            for step in 0...angleSteps {
+                let angle = angles.lowerBound + Double(step) / Double(angleSteps) * (angles.upperBound - angles.lowerBound)
+                let a = angle * .pi / 180
+                let knuckle = base + (f.forward * cos(a) + f.outward * sin(a)) * (Anatomy.thumbBone * mm)
+                let want = thumbLength * (thumbUnder ? 0.78 : 0.9)
+                let dx = tips[0].x - knuckle.x
+                let straight = knuckle.y - (max(want * want - dx * dx, 0)).squareRoot()
+                for offset in offsets {
+                    let y = min(max(straight + offset, thumbDepth.lowerBound), thumbDepth.upperBound)
+                    let tip = Point(tips[0].x, y)
+                    let v = tip - knuckle
+                    let reach = v.length / thumbLength
+                    // How far the thumb past its knuckle points in toward the fingers (degrees from the hand's forward),
+                    // and how far that is bent from its long bone's line (positive outward).
+                    let lean = degrees(f.forward, v) * d
+                    let bend = -lean - angle
+                    var c = 0.0
+                    var s: [String] = []
+                    func thumbLimit(_ value: Double, _ range: ClosedRange<Double>, scale: Double, _ what: @autoclosure () -> String) {
+                        let e = Self.excess(value, range)
+                        if e > 0 { c += 400 * (e / scale) * (e / scale) + 40; if e > scale { s.append(what()) } }
+                    }
+                    if thumbUnder {
+                        c += pow((reach - 0.78) / 0.1, 2) + 0.3 * pow((angle - 5) / 20, 2)
+                        thumbLimit(reach, Limits.thumbReachUnder, scale: 0.05, "the thumb would need to be \(Int(reach * 100))% of its length")
+                        thumbLimit(bend, Limits.thumbBendUnder, scale: 5, "the thumb bends \(Int(bend)) degrees")
+                    } else {
+                        // Nearly straight, pointing a little in toward the fingers, its long bone well out from the palm,
+                        // and its tip a little in from the front of the key.
+                        c += pow((reach - 0.9) / 0.08, 2) + 0.5 * pow((lean - Self.thumbLean) / 10, 2)
+                            + 0.2 * pow((angle - 30) / 20, 2) + 0.3 * pow(((y - thumbDepth.lowerBound) / (thumbDepth.upperBound - thumbDepth.lowerBound) - 0.3) / 0.5, 2)
+                        thumbLimit(reach, Limits.thumbReach, scale: 0.05, "the thumb would need to be \(Int(reach * 100))% of its length")
+                        thumbLimit(bend, Limits.thumbBend, scale: 5, "the thumb bends \(Int(bend)) degrees")
+                    }
+                    if c < best.cost { best = (c, knuckle, tip, s) }
+                }
+            }
+            cost += best.cost
+            strain += best.strain
+            let turn = p.turn * 180 / .pi
+            cost += pow(turn / 6, 2) + 0.5 * pow((p.spread - 1) / 0.05, 2)
+            limit(turn, -Limits.turn...Limits.turn, scale: 3, "the hand turns \(Int(turn)) degrees")
+            limit(p.spread, Limits.knuckleSpread, scale: 0.03, "the knuckles spread to \(Int(p.spread * 100))%")
+            return Fit(cost: cost, knuckles: knuckles, thumbBase: base, thumbKnuckle: best.knuckle, thumbTip: best.tip, strain: strain)
+        }
+
+        /// What `limit` in `fit` adds for a value outside its range.
+        static func penalty(_ value: Double, _ lower: Double, _ upper: Double, scale: Double) -> Double {
+            let e = value < lower ? lower - value : value > upper ? value - upper : 0
+            return e > 0 ? 400 * (e / scale) * (e / scale) + 40 : 0
+        }
+
+        /// `fit(p, fine: false).cost`, the same sums in the same order, without the drawing's points or the strain's
+        /// words. The pose search calls it a hundred times or more a hand, so it keeps to plain numbers: an
+        /// unoptimised build (the cloud speed check, and the app run from Xcode) pays heavily for arrays and closures.
+        func searchCost(_ p: Pose) -> Double {
+            let f = frame(p)
+            var cost = 0.0
+            var swing1 = 0.0, swing2 = 0.0, swing3 = 0.0, swing4 = 0.0
+            for i in 1...4 {
+                let k = f.point(u: knuckleU(i, p), v: -Anatomy.arch[i] * mm)
+                let v = tips[i] - k
+                let reach = v.length / (Anatomy.length[i] * mm)
+                cost += pow((reach - 0.74) / 0.12, 2)
+                cost += Self.penalty(reach, Limits.reach.lowerBound, Limits.reach.upperBound, scale: 0.05)
+                let swing = degrees(f.forward, v) * d
+                switch i {
+                case 1: swing1 = swing
+                case 2: swing2 = swing
+                case 3: swing3 = swing
+                default: swing4 = swing
+                }
+                let most = Limits.swing[i]
+                cost += 0.6 * pow(swing / most, 2)
+                cost += Self.penalty(swing, -most, most, scale: 4)
+            }
+            cost += Self.penalty(swing2 - swing1, Limits.together, Limits.spread[0], scale: 4)
+            cost += Self.penalty(swing3 - swing2, Limits.together, Limits.spread[1], scale: 4)
+            cost += Self.penalty(swing4 - swing3, Limits.together, Limits.spread[2], scale: 4)
+            let base = f.point(u: knuckleU(1, p) - Anatomy.thumbBaseOut * mm, v: Anatomy.thumbBaseBack * mm)
+            let thumbLength = Anatomy.length[0] * mm
+            let angles = thumbUnder ? Limits.thumbBoneAngleUnder : Limits.thumbBoneAngle
+            let reachLimits = thumbUnder ? Limits.thumbReachUnder : Limits.thumbReach
+            let bendLimits = thumbUnder ? Limits.thumbBendUnder : Limits.thumbBend
+            let lower = thumbDepth.lowerBound, upper = thumbDepth.upperBound
+            let range = upper - lower
+            let want = thumbLength * (thumbUnder ? 0.78 : 0.9)
+            var best = Double.infinity
+            for step in 0...5 {
+                let angle = angles.lowerBound + Double(step) / Double(5) * (angles.upperBound - angles.lowerBound)
+                let a = angle * .pi / 180
+                let knuckle = base + (f.forward * cos(a) + f.outward * sin(a)) * (Anatomy.thumbBone * mm)
+                let dx = tips[0].x - knuckle.x
+                let straight = knuckle.y - (max(want * want - dx * dx, 0)).squareRoot()
+                for which in -1...1 {
+                    let offset = which == 0 ? 0 : Double(which) * 0.12 * range
+                    let y = min(max(straight + offset, lower), upper)
+                    let v = Point(tips[0].x, y) - knuckle
+                    let reach = v.length / thumbLength
+                    let lean = degrees(f.forward, v) * d
+                    let bend = -lean - angle
+                    var c = 0.0
+                    if thumbUnder {
+                        c += pow((reach - 0.78) / 0.1, 2) + 0.3 * pow((angle - 5) / 20, 2)
+                    } else {
+                        c += pow((reach - 0.9) / 0.08, 2) + 0.5 * pow((lean - Self.thumbLean) / 10, 2)
+                            + 0.2 * pow((angle - 30) / 20, 2) + 0.3 * pow(((y - lower) / (upper - lower) - 0.3) / 0.5, 2)
+                    }
+                    c += Self.penalty(reach, reachLimits.lowerBound, reachLimits.upperBound, scale: 0.05)
+                    c += Self.penalty(bend, bendLimits.lowerBound, bendLimits.upperBound, scale: 5)
+                    if c < best { best = c }
+                }
+            }
+            cost += best
+            let turn = p.turn * 180 / .pi
+            cost += pow(turn / 6, 2) + 0.5 * pow((p.spread - 1) / 0.05, 2)
+            cost += Self.penalty(turn, -Limits.turn, Limits.turn, scale: 3)
+            cost += Self.penalty(p.spread, Limits.knuckleSpread.lowerBound, Limits.knuckleSpread.upperBound, scale: 0.03)
+            return cost
+        }
+
+        /// The pose that suits the fingertips best, improved by small moves from square to the keys (a pattern
+        /// search); when that pose still strains, from a turn either way too. Too slow for the main thread during a
+        /// run, so the app works the hands out ahead (`HandPictureCache`).
+        func solve() -> Pose {
+            let fingers = Array(tips[1...4])
+            let x = fingers.map(\.x).reduce(0, +) / 4
+            let y = (0..<4).map { fingers[$0].y + Anatomy.length[$0 + 1] * mm * 0.74 }.reduce(0, +) / 4
+            var best = Pose(x: x, y: y, turn: 0, spread: 1)
+            var bestCost = searchCost(best)
+            for start in [0.0, -10, 10] {
+                if start != 0, bestCost < 20 { break }
+                var p = Pose(x: x, y: y, turn: start * .pi / 180, spread: 1)
+                var c = searchCost(p)
+                var steps = (x: mm * 12, y: mm * 12, turn: 4.0 * .pi / 180, spread: 0.04)
+                for _ in 0..<60 {
+                    var moved = false
+                    for which in 0..<4 {
+                        for sign in [-1.0, 1.0] {
+                            var q = p
+                            switch which {
+                            case 0: q.x += sign * steps.x
+                            case 1: q.y += sign * steps.y
+                            case 2: q.turn += sign * steps.turn
+                            default: q.spread += sign * steps.spread
+                            }
+                            let qc = searchCost(q)
+                            if qc < c - 1e-9 { p = q; c = qc; moved = true }
+                        }
+                    }
+                    if !moved {
+                        steps = (steps.x / 2, steps.y / 2, steps.turn / 2, steps.spread / 2)
+                        if steps.x < mm * 0.6 { break }
+                    }
+                }
+                if c < bestCost { best = p; bestCost = c }
+            }
+            return best
+        }
     }
 }

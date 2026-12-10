@@ -1,6 +1,7 @@
 import XCTest
 @testable import MusicModel
 @testable import PracticeEngine
+@testable import Curriculum
 
 /// The drawn hands (Hand guide, Drawn hands): every fingertip and finger number sits on the key that finger plays.
 final class HandPictureTests: XCTestCase {
@@ -54,17 +55,82 @@ final class HandPictureTests: XCTestCase {
         XCTAssertGreaterThan(right.tips[0].y, right.tips[2].y)
     }
 
-    /// The thumb's articulation, as in a real hand: it leaves the palm low down (its joint is well below the knuckles
-    /// of the fingers), slants out to its key, and its tip is nearer the front of the keys than the fingertips.
-    func testTheThumbComesFromLowOnThePalmAtASlant() {
-        for (hand, keys) in [(Hand.right, [60, 62, 64, 65, 67]), (.left, [55, 53, 52, 50, 48])] {
+    /// The thumb is built like a thumb: its knuckle low on the palm and out to the side of the index finger's, its
+    /// tip nearer the front of the keys than the fingertips, pointing a little in toward the fingers (not out, like
+    /// a finger), and wider than the index finger.
+    func testTheThumbIsBuiltLikeAThumb() {
+        for (hand, keys) in [(Hand.right, [60, 62, 64, 65, 67]), (.left, [55, 53, 52, 50, 48]), (.right, [67, 69, 71, 72, 74])] {
             let pic = picture(hand, keys)
-            XCTAssertGreaterThan(pic.knuckles[0].y, pic.knuckles[1].y + pic.fingerWidth * 0.5, "\(hand): thumb joint below the index knuckle")
+            let inward: Double = hand == .right ? 1 : -1
+            XCTAssertGreaterThan(pic.knuckles[0].y, pic.knuckles[1].y + pic.fingerWidth * 0.5, "\(hand): thumb knuckle below the index knuckle")
+            XCTAssertGreaterThan((pic.knuckles[1].x - pic.knuckles[0].x) * inward, pic.fingerWidth, "\(hand): thumb knuckle out to the side")
             XCTAssertGreaterThan(pic.tips[0].y, pic.tips[1].y, "\(hand): thumb tip nearer the front than the index tip")
-            let slant = abs(pic.tips[0].x - pic.knuckles[0].x)
-            XCTAssertGreaterThan(slant, pic.fingerWidth * 0.5, "\(hand): the thumb slants out to its key")
+            XCTAssertGreaterThan((pic.tips[0].x - pic.knuckles[0].x) * inward, 0, "\(hand): the thumb points in toward the fingers")
+            XCTAssertGreaterThan(HandPicture.Anatomy.width[0].joint, HandPicture.Anatomy.width[1].joint * 1.1, "the thumb is wider than the index")
+            XCTAssertLessThan(HandPicture.Anatomy.length[0], HandPicture.Anatomy.length[1] * 0.8, "and about three quarters of its length")
             XCTAssertFalse(pic.thumbUnder)
+            XCTAssertEqual(pic.strain, [], "\(hand) \(keys)")
         }
+    }
+
+    /// Every hand position the songs' finger numbers give that an average adult hand can hold (fingertips of
+    /// neighbouring fingers at most a third apart, the thumb at most an octave from the little finger, the index at
+    /// most a sixth from the little finger and from the thumb) is drawn as a pose a real hand can make: no finger
+    /// longer than it is, spread or swung past what a hand can do, or crossing its neighbour. Wider positions (spread
+    /// chords and arpeggios, played by moving the hand) are drawn as the nearest stretch; they are counted here so a
+    /// change that adds many shows.
+    func testEveryHandPositionInTheSongsThatAHandCanHoldIsDrawnAsOne() {
+        var seen = Set<[Double]>(), held = 0, wide = 0, wideStrained = 0
+        for song in ContentPack.loadBundled().songs {
+            let prepared = HandGuide.Prepared(attacks: song.score.timeline(passage: song.score.wholePassage).attacks)
+            for shape in (prepared.shapeTable.right.shapes + prepared.shapeTable.left.shapes).compactMap({ $0 }) {
+                guard seen.insert(shape.positions + [shape.hand == .right ? 1 : 0]).inserted else { continue }
+                let p = shape.positions
+                func gap(_ a: Int, _ b: Int) -> Double { abs(p[a] - p[b]) }
+                let canHold = gap(0, 4) <= 7.01 && gap(1, 4) <= 4.01 && gap(0, 1) <= 5.01
+                    && (1...3).allSatisfy { gap($0, $0 + 1) <= 2.01 && gap($0, $0 + 1) >= 0.49 }
+                let low = (p.min() ?? 0).rounded(.down) - 3
+                // A tall keyboard (an iPad upright) and a short one (sideways): the slant differs.
+                for (w, h, rest) in [(37.0, 130.0, 46.0), (30.0, 96.0, 36.0)] {
+                    let pic = HandPicture(hand: shape.hand, positions: p, lowestWhite: low, whiteWidth: w, keyHeight: h, rest: rest)
+                    if canHold {
+                        held += 1
+                        XCTAssertEqual(pic.strain, [], "\(song.id) \(shape.hand) \(p) at \(Int(w))x\(Int(h))")
+                    } else {
+                        wide += 1
+                        if !pic.strain.isEmpty { wideStrained += 1 }
+                    }
+                }
+            }
+        }
+        XCTAssertGreaterThan(held, 1500, "most of the songs' positions are ones a hand can hold")
+        // 10 December 2026: 1884 drawings of positions a hand can hold, 742 of wider ones, 176 of those past what a
+        // hand can do held still (both keyboard sizes).
+        XCTAssertLessThan(wideStrained, 200, "positions past a hand's reach: \(wideStrained) of \(wide)")
+    }
+
+    /// The pose search's quick cost is the full fit's cost exactly, for hands near and far from their best pose.
+    func testTheSearchCostIsTheFitCost() {
+        let shapes: [(Hand, [Int])] = [(.right, [60, 62, 64, 65, 67]), (.right, [65, 62, 64, 67, 69]), (.left, [60, 55, 52, 50, 48]),
+                                       (.left, [55, 59, 57, 53, 52]), (.right, [60, 64, 67, 72, 76]), (.right, [61, 63, 66, 68, 70])]
+        var checked = 0
+        for (hand, keys) in shapes {
+            let positions = keys.map { HandShape.centre(of: $0) }
+            let xs = positions.map { ($0 - lowestWhite) * w }
+            let mm = w / HandPicture.Anatomy.keyMM * HandPicture.Anatomy.size
+            let d: Double = hand == .right ? 1 : -1
+            let tips = xs.map { HandPicture.Point($0, -60 + 10 * d) }
+            for thumbUnder in [false, true] {
+                let body = HandPicture.Body(d: d, mm: mm, tips: tips, thumbUnder: thumbUnder, thumbDepth: -40 ... -10)
+                let centre = body.solve()
+                for dx in [-20.0, 0, 15] { for dy in [-25.0, 0, 30] { for turn in [-0.4, 0, 0.2] { for spread in [0.85, 1, 1.2] {
+                    let p = HandPicture.Pose(x: centre.x + dx, y: centre.y + dy, turn: centre.turn + turn, spread: spread)
+                    XCTAssertEqual(body.searchCost(p), body.fit(p, fine: false).cost, "\(hand) \(keys) \(p)")
+                    checked += 1
+                } } } }
+            }
+        }
+        XCTAssertEqual(checked, 6 * 2 * 81)
     }
 
     /// A thumb passing under the hand (a scale: thumb on F while fingers 2 and 3 are still on D and E) is drawn under.
@@ -85,6 +151,10 @@ final class HandPictureTests: XCTestCase {
         XCTAssertEqual(pic.skin.count, 5, "the palm and four fingers")
         XCTAssertEqual(pic.thumb.count, 2, "the thumb to its joint, and from the joint to the tip")
         XCTAssertEqual(pic.nails.count, 5)
+        // Each starts its own outline, so the app can draw several as one path (`Path(joined:)`).
+        for shape in pic.skin + pic.thumb + pic.nails + pic.creases {
+            guard case .move = shape.first else { return XCTFail("a shape that does not start with a move") }
+        }
         for shape in pic.skin + pic.thumb + pic.nails {
             XCTAssertEqual(shape.last, .close)
             for segment in shape {

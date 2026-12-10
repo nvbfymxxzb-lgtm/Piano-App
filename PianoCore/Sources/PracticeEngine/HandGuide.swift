@@ -109,10 +109,15 @@ public enum HandGuide {
         private let fingeredByTime: [ExpectedAttack]
         /// The drawn hands (`shapes(atUs:)`), one table per hand.
         let shapeTable: HandShapeTable
+        /// Every hand shape the passage uses, once each, in the order they first come (both hands): the drawn hands to
+        /// work out before a run reaches them (`HandPictureCache.prepare`).
+        public let allShapes: [HandShape]
 
         public init(attacks: [ExpectedAttack], handSize: HandSize = .average) {
             shifts = HandGuide.shiftIds(attacks)
-            shapeTable = HandShapeTable(attacks: attacks, shifts: shifts, size: handSize)
+            let table = HandShapeTable(attacks: attacks, shifts: shifts, size: handSize)
+            shapeTable = table
+            allShapes = table.firstUses
             openingUs = attacks.map(\.timeUs).min() ?? 0
             var singles: [ExpectedAttack] = []
             var lastTime: [Hand: Int64] = [:]
@@ -331,6 +336,20 @@ struct HandShapeTable: Sendable {
     }
     var right = PerHand()
     var left = PerHand()
+
+    /// Each shape once, both hands, in the order they first come; at the same moment the right hand first.
+    var firstUses: [HandShape] {
+        var timed: [(time: Int64, order: Int, shape: HandShape)] = []
+        for (order, table) in [right, left].enumerated() {
+            for (time, shape) in zip(table.times, table.shapes) {
+                if let shape { timed.append((time, order, shape)) }
+            }
+        }
+        timed.sort { ($0.time, $0.order) < ($1.time, $1.order) }
+        var seen = Set<HandShape>()
+        return timed.compactMap { seen.insert($0.shape).inserted ? $0.shape : nil }
+    }
+
     /// How many notes either side of a moment can shape the hand.
     static let window = 16
 

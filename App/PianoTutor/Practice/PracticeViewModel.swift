@@ -89,6 +89,8 @@ final class PracticeViewModel: ObservableObject {
     /// The five keys each hand covers, when the hand guide is Full. Empty otherwise.
     /// The drawn hands for Full: where each finger goes, from the score's finger numbers.
     @Published private(set) var handShapes: [HandShape] = []
+    /// Every hand shape this passage will show, for Full: the keyboard works out their pictures ahead of the run.
+    @Published private(set) var upcomingHandShapes: [HandShape] = []
     /// The attacks, for this passage and hand, before which the hand has to move.
     private var handShifts: Set<String> = []
     /// Built once for the timeline now stored. Each note looks this up instead of sorting the passage again.
@@ -617,11 +619,14 @@ final class PracticeViewModel: ObservableObject {
         handShifts = prepared.shifts
         guard handGuideLevel == .full else {
             if !handShapes.isEmpty { handShapes = [] }
+            if !upcomingHandShapes.isEmpty { upcomingHandShapes = [] }
             return
         }
         // Published only when the hands change, so a note that keeps the same position redraws nothing.
         let shapes = prepared.shapes(atUs: time ?? prepared.openingUs)
         if shapes != handShapes { handShapes = shapes }
+        // The same list during a run (the guide is kept), so this comparison is of one list with itself.
+        if prepared.allShapes != upcomingHandShapes { upcomingHandShapes = prepared.allShapes }
     }
 
     /// Shows a hand-move cue early enough to use: on the note before a shift, and again as the shift note arrives.

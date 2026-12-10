@@ -19,11 +19,15 @@ struct KeyboardView: View {
     var keyHands: [Int: Hand] = [:]
     /// Drawn hands from the hand guide (Full). Advice from the score's finger numbers, not a reading of the learner's hands.
     var hands: [HandShape] = []
+    /// Every hand shape the passage will show (`HandGuide.Prepared.allShapes`): their pictures are worked out on another
+    /// thread as soon as the keyboard's size is known, so a run only looks them up.
+    var upcomingHands: [HandShape] = []
     /// A strip below the keys where the drawn hands' backs show. Kept whenever the hand guide draws hands, even while
     /// no hand shows, so the keys do not move.
     var handRoom: CGFloat = 0
     var onTap: ((Int) -> Void)? = nil
-    /// The drawn hands' geometry, built only when the hands or the keyboard's size change, not on every key press.
+    /// The drawn hands' geometry, worked out ahead (`upcomingHands`) and looked up only when the hands or the keyboard's
+    /// size change, not on every key press.
     @State private var handPictures = HandPictureMemo()
 
     private static let blackClasses: Set<Int> = [1, 3, 6, 8, 10]
@@ -55,6 +59,10 @@ struct KeyboardView: View {
             let whites = range.filter { !isBlack($0) }
             let whiteWidth = geometry.size.width / CGFloat(max(whites.count, 1))
             let height = max(geometry.size.height - handRoom, 20)
+            let handGeometry = whites.first.map {
+                HandPictureCache.Geometry(lowestWhite: HandShape.centre(of: $0) - 0.5, whiteWidth: Double(whiteWidth),
+                                          keyHeight: Double(height), rest: Double(handRoom))
+            }
             ZStack(alignment: .topLeading) {
                 ForEach(Array(whites.enumerated()), id: \.element) { index, note in
                     keyShape(note: note, black: false, width: whiteWidth, height: height)
@@ -66,16 +74,23 @@ struct KeyboardView: View {
                             .offset(x: CGFloat(index + 1) * whiteWidth - whiteWidth * 0.31)
                     }
                 }
-                if !hands.isEmpty, let lowestWhite = whites.first {
-                    let left = HandShape.centre(of: lowestWhite) - 0.5
-                    let drawn = handPictures.pictures(for: hands, lowestWhite: left, whiteWidth: Double(whiteWidth),
-                                                      keyHeight: Double(height), rest: Double(handRoom))
+                if !hands.isEmpty, let handGeometry {
+                    let drawn = handPictures.pictures(for: hands, in: handGeometry)
                     // Equatable: a key press changes the marks but not the hands, so the hands are not redrawn for it.
                     HandsLayer(pictures: drawn, keyHeight: height, rest: handRoom)
                         .equatable()
                     FingerNumbersLayer(hands: hands, pictures: drawn, whiteWidth: whiteWidth, keyHeight: height, rest: handRoom,
                                        pressing: Set(marks.compactMap { $0.value == .expected ? $0.key : nil }))
                 }
+            }
+            // The passage's drawn hands, worked out on another thread before the run reaches them, so the main thread
+            // only looks them up while the music plays (speed budget, docs/UX-PLAN.md). A new passage or keyboard size
+            // starts it again, and the older one stops (`HandPictureCache.prepare`).
+            .task(id: HandsAhead(shapes: upcomingHands, geometry: handGeometry)) {
+                guard !upcomingHands.isEmpty, let handGeometry, handGeometry.whiteWidth > 4 else { return }
+                let cache = handPictures.cache
+                let shapes = upcomingHands
+                await Task.detached(priority: .utility) { cache.prepare(shapes, in: handGeometry) }.value
             }
         }
         .accessibilityElement(children: .ignore)
@@ -146,12 +161,12 @@ struct KeyboardView: View {
 }
 
 /// The suggested hands (Hand guide, Drawn hands), seen from above as a player sees their own: fingertips on the keys
-/// the music's finger numbers give, knuckles just in front of the keys, the thumb coming from low on the palm at a
-/// slant, and the palm coming toward the player into a strip below the keys, where it fades out. The shapes come from `HandPicture` (PracticeEngine),
+/// the music's finger numbers give, knuckles just in front of the keys, the thumb from low on the palm pointing a
+/// little in toward the fingers, and the palm coming toward the player into a strip below the keys, where it fades out. The shapes come from `HandPicture` (PracticeEngine),
 /// which `pianotool hand-svg` also draws for checking without an iPad. Redrawn only when the hands move, not for a key
 /// press (Equatable). The finger numbers are a separate, lighter layer, so the finger that plays next can light up.
 struct HandsLayer: View, Equatable {
-    /// One picture per hand, from `HandPictureMemo` (built when the hands change).
+    /// One picture per hand, from `HandPictureMemo` (looked up when the hands change).
     let pictures: [HandPicture]
     /// The keys' length; the hands' strip is below it.
     let keyHeight: CGFloat
@@ -168,49 +183,60 @@ struct HandsLayer: View, Equatable {
     }
 
     var body: some View {
-        let total = keyHeight + rest
-        let keysShare = total > 0 ? keyHeight / total : 1
         ZStack(alignment: .topLeading) {
+            // Each hand its own Equatable view: when one hand moves, the other is not drawn again.
             ForEach(pictures.indices, id: \.self) { index in
-                let pic = pictures[index]
-                let ink = HandsLayer.colour(pic.hand)
-                let tint = HandsLayer.skin(pic.hand)
-                let fill = LinearGradient(stops: [.init(color: tint.light, location: 0), .init(color: tint.light, location: keysShare),
-                                                  .init(color: tint.deep, location: 1)], startPoint: .top, endPoint: .bottom)
-                ZStack(alignment: .topLeading) {
-                    // The thumb first, then the palm and fingers over it, so a thumb passing under the hand shows going
-                    // under. Within each, the outline of every part first, then every part filled on top: only the outer
-                    // edge shows, so the parts read as one.
-                    ForEach(pic.thumb.indices, id: \.self) { i in
-                        Path(pic.thumb[i]).stroke(ink.opacity(0.75), style: StrokeStyle(lineWidth: 3.2, lineJoin: .round))
-                    }
-                    ForEach(pic.thumb.indices, id: \.self) { i in Path(pic.thumb[i]).fill(fill) }
-                    ForEach(pic.skin.indices, id: \.self) { i in
-                        Path(pic.skin[i]).stroke(ink.opacity(0.75), style: StrokeStyle(lineWidth: 3.2, lineJoin: .round))
-                    }
-                    ForEach(pic.skin.indices, id: \.self) { i in Path(pic.skin[i]).fill(fill) }
-                    ForEach(pic.creases.indices, id: \.self) { i in
-                        Path(pic.creases[i]).stroke(ink.opacity(0.28), style: StrokeStyle(lineWidth: 1.2, lineCap: .round))
-                    }
-                    ForEach(pic.nails.indices, id: \.self) { i in
-                        Path(pic.nails[i]).fill(Color.white.opacity(0.75))
-                        Path(pic.nails[i]).stroke(ink.opacity(0.35), lineWidth: 1)
-                    }
-                }
-                // The back of the hand fades out toward the player, so it reads as a hand coming from below.
-                .mask(LinearGradient(stops: [.init(color: .white, location: 0),
-                                             .init(color: .white, location: total > 0 ? (keyHeight + rest * HandPicture.fadeFrom) / total : 1),
-                                             .init(color: .white.opacity(0.15), location: 1)], startPoint: .top, endPoint: .bottom))
-                Text(pic.hand == .right ? "R" : "L")
-                    .font(.system(size: 12, weight: .heavy, design: .rounded))
-                    .foregroundStyle(ink)
-                    .position(CGPoint(x: pic.label.x, y: pic.label.y))
+                DrawnHand(pic: pictures[index], keyHeight: keyHeight, rest: rest).equatable()
             }
         }
-        .frame(width: nil, height: total, alignment: .topLeading)
+        .frame(width: nil, height: keyHeight + rest, alignment: .topLeading)
         .clipped()
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+}
+
+/// One drawn hand of `HandsLayer`. Few views, so moving a hand is quick to draw (speed budget): all the outlines of a
+/// layer as one path, the fills, then the creases and the nails each as one path.
+struct DrawnHand: View, Equatable {
+    let pic: HandPicture
+    let keyHeight: CGFloat
+    let rest: CGFloat
+
+    var body: some View {
+        let total = keyHeight + rest
+        let keysShare = total > 0 ? keyHeight / total : 1
+        let ink = HandsLayer.colour(pic.hand)
+        let tint = HandsLayer.skin(pic.hand)
+        let fill = LinearGradient(stops: [.init(color: tint.light, location: 0), .init(color: tint.light, location: keysShare),
+                                          .init(color: tint.deep, location: 1)], startPoint: .top, endPoint: .bottom)
+        ZStack(alignment: .topLeading) {
+            ZStack(alignment: .topLeading) {
+                // The thumb and hand as one shape, or the thumb first when it passes under the hand, so it shows going
+                // under (`layers`). Within each, the outline of every part first, then every part filled on top: only
+                // the outer edge shows, so the parts read as one. (Each part is filled on its own: two parts drawn in
+                // opposite directions would leave a hole where they overlap if filled as one path.)
+                let layers = pic.layers
+                ForEach(layers.indices, id: \.self) { layer in
+                    let shapes = layers[layer]
+                    Path(joined: shapes).stroke(ink.opacity(0.55), style: StrokeStyle(lineWidth: 2.2, lineJoin: .round))
+                    ForEach(shapes.indices, id: \.self) { i in Path(shapes[i]).fill(fill) }
+                }
+                Path(joined: pic.creases).stroke(ink.opacity(0.28), style: StrokeStyle(lineWidth: 1.2, lineCap: .round))
+                // The nails do not overlap, so they fill as one path.
+                let nails = Path(joined: pic.nails)
+                nails.fill(Color.white.opacity(0.75))
+                nails.stroke(ink.opacity(0.35), lineWidth: 1)
+            }
+            // The back of the hand fades out toward the player, so it reads as a hand coming from below.
+            .mask(LinearGradient(stops: [.init(color: .white, location: 0),
+                                         .init(color: .white, location: total > 0 ? (keyHeight + rest * HandPicture.fadeFrom) / total : 1),
+                                         .init(color: .white.opacity(0.15), location: 1)], startPoint: .top, endPoint: .bottom))
+            Text(pic.hand == .right ? "R" : "L")
+                .font(.system(size: 12, weight: .heavy, design: .rounded))
+                .foregroundStyle(ink)
+                .position(CGPoint(x: pic.label.x, y: pic.label.y))
+        }
     }
 }
 
@@ -260,6 +286,16 @@ extension Path {
     /// One of `HandPicture`'s shapes.
     init(_ shape: HandPicture.Shape) {
         self.init()
+        add(shape)
+    }
+
+    /// Several of `HandPicture`'s shapes as one path (each starts its own outline).
+    init(joined shapes: [HandPicture.Shape]) {
+        self.init()
+        for shape in shapes { add(shape) }
+    }
+
+    private mutating func add(_ shape: HandPicture.Shape) {
         for segment in shape {
             switch segment {
             case .move(let p): move(to: CGPoint(x: p.x, y: p.y))
@@ -274,21 +310,26 @@ extension Path {
 }
 
 /// Keeps the drawn hands' geometry between key presses. A key press redraws the keyboard, but the hands only move when
-/// the music's hand positions do, so the pictures are rebuilt only when the hands or the keyboard's size change.
+/// the music's hand positions do, so the pictures are looked up only when the hands or the keyboard's size change. The
+/// pictures themselves come from `cache`, worked out ahead of the run on another thread (`KeyboardView.upcomingHands`);
+/// one not ready yet is worked out here, on the main thread, about half a millisecond.
 final class HandPictureMemo {
+    let cache = HandPictureCache()
     private var hands: [HandShape]?
-    private var geometry: [Double] = []
+    private var geometry: HandPictureCache.Geometry?
     private var pictures: [HandPicture] = []
 
-    func pictures(for hands: [HandShape], lowestWhite: Double, whiteWidth: Double, keyHeight: Double, rest: Double) -> [HandPicture] {
-        let geometry = [lowestWhite, whiteWidth, keyHeight, rest]
+    func pictures(for hands: [HandShape], in geometry: HandPictureCache.Geometry) -> [HandPicture] {
         if hands == self.hands, geometry == self.geometry { return pictures }
         self.hands = hands
         self.geometry = geometry
-        pictures = hands.map {
-            HandPicture(hand: $0.hand, positions: $0.positions, lowestWhite: lowestWhite, whiteWidth: whiteWidth,
-                        keyHeight: keyHeight, rest: rest)
-        }
+        pictures = hands.map { cache.picture(for: $0, in: geometry) }
         return pictures
     }
+}
+
+/// What the drawn hands are worked out ahead for: the passage's hand shapes on this keyboard.
+private struct HandsAhead: Equatable {
+    var shapes: [HandShape]
+    var geometry: HandPictureCache.Geometry?
 }

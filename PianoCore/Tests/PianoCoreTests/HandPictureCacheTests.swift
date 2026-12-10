@@ -1,0 +1,114 @@
+import XCTest
+import Foundation
+@testable import MusicModel
+@testable import PracticeEngine
+@testable import Curriculum
+
+/// The drawn hands worked out ahead of a run (`HandPictureCache`), so the screen only looks them up while it plays.
+final class HandPictureCacheTests: XCTestCase {
+    let geometry = HandPictureCache.Geometry(lowestWhite: HandShape.centre(of: 36) - 0.5, whiteWidth: 37, keyHeight: 130, rest: 46)
+
+    private func prepared(_ id: String) throws -> HandGuide.Prepared {
+        let song = try XCTUnwrap(ContentPack.loadBundled().songs.first { $0.id == id })
+        return HandGuide.Prepared(attacks: song.score.timeline(passage: song.score.wholePassage).attacks)
+    }
+
+    private func direct(_ shape: HandShape, _ g: HandPictureCache.Geometry) -> HandPicture {
+        HandPicture(hand: shape.hand, positions: shape.positions, lowestWhite: g.lowestWhite, whiteWidth: g.whiteWidth,
+                    keyHeight: g.keyHeight, rest: g.rest)
+    }
+
+    /// Every shape the run shows, at every note, is in the list worked out ahead, and the list has each shape once.
+    func testThePassageListHasEveryShapeTheRunShows() throws {
+        for id in ["ode-to-joy", "clair-de-lune", "the-entertainer"] {
+            let guide = try prepared(id)
+            let all = Set(guide.allShapes)
+            XCTAssertEqual(all.count, guide.allShapes.count, "\(id): each shape once")
+            let times = Set(guide.shapeTable.right.times + guide.shapeTable.left.times + [guide.openingUs])
+            var shown = 0
+            for time in times {
+                for shape in guide.shapes(atUs: time) {
+                    XCTAssertTrue(all.contains(shape), "\(id) at \(time): \(shape.positions)")
+                    shown += 1
+                }
+            }
+            XCTAssertGreaterThan(shown, 10, id)
+        }
+    }
+
+    /// The list starts with the shapes the passage opens with, so the first ones worked out are the first ones needed.
+    func testThePassageListStartsWithTheOpeningShapes() throws {
+        let guide = try prepared("clair-de-lune")
+        let opening = guide.shapes(atUs: guide.openingUs)
+        XCTAssertFalse(opening.isEmpty)
+        for shape in opening {
+            let index = try XCTUnwrap(guide.allShapes.firstIndex(of: shape))
+            XCTAssertLessThan(index, 2)
+        }
+    }
+
+    /// A picture from the cache is the picture drawn directly; once worked out ahead, nothing is worked out again.
+    func testPreparedPicturesAreTheDirectOnes() throws {
+        let guide = try prepared("ode-to-joy")
+        let cache = HandPictureCache()
+        cache.prepare(guide.allShapes, in: geometry)
+        let unique = Set(guide.allShapes.map { [$0.hand == .right ? 1 : 0] + $0.positions }).count
+        XCTAssertEqual(cache.count, unique)
+        for shape in guide.allShapes {
+            XCTAssertEqual(cache.picture(for: shape, in: geometry), direct(shape, geometry))
+        }
+        XCTAssertEqual(cache.count, unique, "looking up added nothing")
+    }
+
+    /// A different keyboard (the iPad turned, Split View) drops the old pictures: they would be the wrong size.
+    func testAnotherKeyboardStartsAfresh() throws {
+        let guide = try prepared("ode-to-joy")
+        let cache = HandPictureCache()
+        cache.prepare(guide.allShapes, in: geometry)
+        XCTAssertGreaterThan(cache.count, 1)
+        var smaller = geometry
+        smaller.whiteWidth = 30
+        smaller.keyHeight = 96
+        let shape = guide.allShapes[0]
+        XCTAssertEqual(cache.picture(for: shape, in: smaller), direct(shape, smaller))
+        XCTAssertEqual(cache.count, 1)
+    }
+
+    /// Worked out on another thread while the screen looks pictures up: every answer is still the right picture.
+    func testPreparingWhileLookingUp() throws {
+        let guide = try prepared("clair-de-lune")
+        let shapes = guide.allShapes
+        let cache = HandPictureCache()
+        let done = expectation(description: "prepared")
+        DispatchQueue.global(qos: .utility).async {
+            cache.prepare(shapes, in: self.geometry)
+            done.fulfill()
+        }
+        for shape in shapes.reversed().prefix(40) {
+            XCTAssertEqual(cache.picture(for: shape, in: geometry), direct(shape, geometry))
+        }
+        wait(for: [done], timeout: 120)
+        let unique = Set(shapes.map { [$0.hand == .right ? 1 : 0] + $0.positions }).count
+        XCTAssertEqual(cache.count, unique)
+    }
+
+    /// A newer request stops an older one still running: only the newer passage's pictures are worked out after it.
+    func testANewerPrepareStopsAnOlderOne() throws {
+        let long = try prepared("clair-de-lune").allShapes
+        let short = try prepared("ode-to-joy").allShapes
+        let cache = HandPictureCache()
+        let started = DispatchSemaphore(value: 0)
+        let done = expectation(description: "older stopped")
+        DispatchQueue.global(qos: .utility).async {
+            started.signal()
+            cache.prepare(long, in: self.geometry)
+            done.fulfill()
+        }
+        started.wait()
+        cache.prepare(short, in: geometry)
+        wait(for: [done], timeout: 120)
+        for shape in short { XCTAssertEqual(cache.picture(for: shape, in: geometry), direct(shape, geometry)) }
+        let all = Set((long + short).map { [$0.hand == .right ? 1 : 0] + $0.positions }).count
+        XCTAssertLessThan(cache.count, all, "the older request stopped before working out all of its pictures")
+    }
+}
