@@ -1,8 +1,9 @@
 import SwiftUI
 import PianoCore
 
-/// The parts as blocks with the count beside them, top-aligned so the count's lines sit level with the block lines;
-/// the count goes under the blocks when the row is too narrow for both (one-third width).
+/// The parts as blocks with the count beside them. The first layout that fits is used: all the blocks on one line with
+/// the count after them (short pieces); the blocks wrapping with the count stacked beside them, a line of the count level
+/// with each line of blocks (long pieces); the count under the blocks (one-third width).
 struct PartsOverview: View {
     let outline: PieceOutline
     let color: Color
@@ -14,8 +15,13 @@ struct PartsOverview: View {
         let repeats = outline.parts.count - outline.newParts
         ViewThatFits(in: .horizontal) {
             HStack(alignment: .top, spacing: 20) {
-                // Its ideal width, which ViewThatFits compares, is room for about eight blocks, not all on one line.
-                blocks.frame(minWidth: 0, idealWidth: 300, maxWidth: .infinity, alignment: .leading)
+                blocks.fixedSize(horizontal: true, vertical: false)
+                PartCount(new: outline.newParts, repeats: repeats, color: color, stacked: false)
+            }
+            HStack(alignment: .top, spacing: 20) {
+                // Its ideal width, which ViewThatFits compares, is room for about eight blocks, not all on one line;
+                // laid out, it is as wide as its longest line, so the count sits just after the blocks.
+                blocks.frame(minWidth: 0, idealWidth: 300, alignment: .leading)
                 PartCount(new: outline.newParts, repeats: repeats, color: color, stacked: true)
             }
             VStack(alignment: .leading, spacing: 10) {
@@ -28,7 +34,7 @@ struct PartsOverview: View {
 
 /// "How this piece is built" as blocks (UX plan 6.4): one small block per part, in playing order, with its letter inside.
 /// New music is filled in the song's colour with a white letter; a part that repeats or nearly repeats an earlier one is
-/// light grey with a dark letter, so the two differ in lightness as well as colour. Long pieces wrap onto more lines
+/// grey with a dark letter, so the two differ in lightness as well as colour. Long pieces wrap onto more lines
 /// (The Entertainer has 38 parts). Plain shapes, laid out once when the outline arrives; never on screen during a run.
 struct PartBlocks: View {
     let parts: [PieceOutline.Part]
@@ -50,7 +56,7 @@ struct PartBlock: View {
     let color: Color
     @ScaledMetric(relativeTo: .subheadline) private var side: CGFloat = 30
 
-    static let repeatFill = Color(.systemGray5)
+    static let repeatFill = Color(.systemGray4)
 
     var body: some View {
         Text(letter)
