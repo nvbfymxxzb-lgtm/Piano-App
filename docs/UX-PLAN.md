@@ -21,9 +21,11 @@ Sizes as before: **S** about a day of agent work, **M** a few days, **L** a week
 
 **Risk: low.** Every height stays fixed while the setting is on, so the music never resizes during a run. The strip is still redrawn once a measure at most (`ChordHintBox` is equatable).
 
-### 6.2 Settings, shorter (S)
+### 6.2 Settings, shorter (S) — merged, PR #30
 
 **Seen in:** `12`, `39`. Every switch has its explanation as a separate grey row below it, and two settings have two each. **Change:** the explanation goes under the switch's name in the same row, at most one sentence; the rest moves behind an ⓘ. **Risk: none** (not on screen during a run).
+
+**As built** (the owner saw a before/after mockup first, "i don't want to lose options", and chose three groups): every setting is one row, its name with at most one sentence under it and an ⓘ that opens a bubble with the full text; for a picker the bubble explains every choice and ticks the one in use. "Practice" became Playing, Music and hints, and Hands. No setting and no sentence was removed. At the largest text sizes, and for a picker or text field in a narrow row (Split View), the control goes under the words. Screenshots `12`, `12b` to `12d`, `26d`, `39`.
 
 ### 6.3 Lesson pages with a heading block (M)
 
@@ -41,7 +43,7 @@ Sizes as before: **S** about a day of agent work, **M** a few days, **L** a week
 
 **Seen in:** `37`, `38`, `43` to `48`. The owner asked for this separately: a thumb that looked like an index finger, and proportions a real hand could not hold. Rebuilt from measured hands; how, and the sources, in `docs/FINGERING.md`, "The drawn hands".
 
-**Suggested order:** 6.1 (merged), then 6.2, then 6.3 and 6.4, then 6.5.
+**Suggested order:** 6.1 (merged), then 6.2 (merged), then 6.3 and 6.4, then 6.5.
 
 ## Phase 5: look and ease of use (review of 9 December 2026)
 
