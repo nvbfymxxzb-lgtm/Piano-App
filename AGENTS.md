@@ -33,6 +33,7 @@ Read this file and `docs/STATUS.md` first. Together they are enough to start; op
 | `tools/midi_to_musicxml.py` | Converts Mutopia public-domain MIDI to MusicXML, checking every note. Sources listed in `tools/sources/mutopia/SOURCES.md`. |
 | `tools/draft_fingerings.py` | Drafts finger numbers for single notes (Parncutt et al.'s model with a level policy; `docs/FINGERING.md`). Chord fingers come from `PracticeEngine/FingeringRules.swift`, the same span table. |
 | `.github/workflows/build.yml` | Cloud build on macOS: core tests, crash probes, iPad simulator build, scripted runs, speed check, screenshots (to branch `ci-screenshots`). |
+| `tools/ci/crash_summary.py` | Prints the app's crash reports from the cloud Mac in the build log ("Crash reports from the app"). |
 | `tools/perf/` | Speed check: `check.py` compares the app's `-perfRun` timings with main's, measured on the same cloud machine (falls back to `baseline.json`) (`App/PianoTutor/Services/PerfProbe.swift` measures). |
 
 ## Commands

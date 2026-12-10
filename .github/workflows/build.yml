@@ -186,6 +186,8 @@ jobs:
           shoot 40-split-playing practice:ode-to-joy -uiLandscape -uiNarrow -uiHoldPlaying
           # The same width before Start: the step menu and the large hand, mode and speed controls, stacked.
           shoot 40b-split-idle practice:ode-to-joy -uiLandscape -uiNarrow
+          # The one button that holds hand, mode and speed in narrow layouts, opened (UX plan 5.5).
+          shoot 40c-split-choices practice:ode-to-joy -uiLandscape -uiNarrow -uiOpenChoices
           # Large text: the same screens at an accessibility text size.
           xcrun simctl ui "$DEVICE" content_size accessibility-large || true
           shoot 26b-large-text-welcome welcome -uiWelcomePage connect
@@ -196,6 +198,11 @@ jobs:
           xcrun simctl ui "$DEVICE" content_size large || true
           for f in screenshots/*.png; do sips -Z 1400 -s format jpeg -s formatOptions 70 "$f" --out "${f%.png}.jpg" >/dev/null && rm "$f"; done
           xcrun simctl spawn "$DEVICE" log show --last 3m --predicate 'process == "PianoTutor"' --style compact 2>/dev/null | grep -iE "error|fault|crash" | head -40 || true
+      - name: Crash reports from the app
+        # A screenshot that shows the home screen instead of the app (26c, large-text Progress) means the app closed:
+        # print any crash reports the simulator wrote, with the crashed thread's top frames.
+        if: always()
+        run: python3 -B tools/ci/crash_summary.py
       - name: Check what each scripted run saved
         run: |
           python3 - <<'PY'

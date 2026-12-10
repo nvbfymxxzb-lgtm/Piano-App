@@ -884,6 +884,10 @@ struct StepStrip: View, Equatable {
 
     private var current: LearningStep? { steps.first { $0.id == currentId } }
 
+    /// Widths of the fades at the row's ends. The leading one equals the header's side padding.
+    static let leadingFade: CGFloat = 16
+    static let trailingFade: CGFloat = 28
+
     // MARK: Wide: a scrolling row of steps
 
     private var row: some View {
@@ -910,10 +914,22 @@ struct StepStrip: View, Equatable {
                     }
                 }
                 .padding(.vertical, 2)
+                // Room for the fades below, so the first and last steps show in full at either end of the row.
+                .padding(.leading, Self.leadingFade)
+                .padding(.trailing, Self.trailingFade)
             }
             // A horizontal scroll view takes every bit of height it is offered: hold it to the chips' own height,
             // or the strip swallows the music (cloud screenshots of bb506bb).
             .fixedSize(horizontal: false, vertical: true)
+            // The row fades out at its edges instead of cutting a step's name in half under "Measures 1–4", which
+            // keeps its own space (UX plan 5.5). Only while no run is going: the strip is not on screen during one.
+            .mask(HStack(spacing: 0) {
+                LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing).frame(width: Self.leadingFade)
+                Rectangle()
+                LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing).frame(width: Self.trailingFade)
+            })
+            // Out to the screen's edge, so the first step is where it was and the fade starts at the edge.
+            .padding(.leading, -Self.leadingFade)
             .onAppear { if let currentId { proxy.scrollTo(currentId, anchor: .center) } }
             .onChange(of: currentId) { _, id in if let id { proxy.scrollTo(id, anchor: .center) } }
         }
@@ -1163,6 +1179,7 @@ struct ControlsBar: View, Equatable {
     let chordNames: Bool
     @State private var showLoop = false
     @State private var showConnection = false
+    @State private var showChoices = false
 
     init(model: PracticeViewModel, app: AppModel) {
         self.model = model
@@ -1225,12 +1242,15 @@ struct ControlsBar: View, Equatable {
                     HStack(spacing: 14) { handPicker; modePicker }
                     tempoStepper
                 }
-                // Split view and other narrow widths: one control per row, still large enough to tap.
+                // Split View, other narrow widths and large text: hand, mode and speed sit behind one button that
+                // shows the current choice and opens the same three large controls (UX plan 5.5). Three rows, not six,
+                // so the music keeps its room. One tap more, in these layouts only.
                 VStack(alignment: .leading, spacing: 10) {
-                    playButtons
-                    handPicker
-                    modePicker
-                    tempoStepper
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 14) { playButtons }
+                        VStack(alignment: .leading, spacing: 10) { playButtons }
+                    }
+                    choicesButton
                     loopButton
                 }
             }
@@ -1238,28 +1258,25 @@ struct ControlsBar: View, Equatable {
             if isFreePractice { freePracticeNote }
         }
         .padding(.horizontal, 16).padding(.vertical, 10)
+        // The full width, so the background is one band under the keyboard whichever layout fits.
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// During a run: Listen, Stop, the one-line summary, help and loop, in a plain stack with no ViewThatFits and no
-    /// hidden controls, so a layout pass during the run touches only these few views. It keeps the idle layout's
-    /// measured size, so Start never changes the height of the music.
+    /// During a run: Stop and the one-line summary only (UX plan 5.5). Listen keeps its place, unseen, so Stop is
+    /// exactly where Start was; the greyed-out Hints, Hands and Loop buttons are gone. A plain stack with no
+    /// ViewThatFits, so a layout pass during the run touches only these few views. It keeps the idle layout's measured
+    /// size, so Start never changes the height of the music.
     private var runningRow: some View {
         Group {
             if idleSize.width >= 900 && idleSize.height < 110 {
                 // The idle controls were one row: so is this.
                 HStack(spacing: 14) {
-                    playButtons; Divider().frame(height: 36); playingSummary; Spacer(minLength: 0); loopButton
-                }
-            } else if idleSize.width >= 520 {
-                VStack(alignment: .leading, spacing: 10) {
-                    HStack(spacing: 14) { playButtons; Spacer(minLength: 0); loopButton }
-                    playingSummary
+                    playButtons; Divider().frame(height: 36); playingSummary; Spacer(minLength: 0)
                 }
             } else {
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(spacing: 14) { playButtons }
                     playingSummary
-                    loopButton
                 }
             }
         }
@@ -1275,6 +1292,10 @@ struct ControlsBar: View, Equatable {
         }
         .buttonStyle(.bordered)
         .disabled(isRunning || phase == .observing)
+        // During a run it cannot be used: unseen, but keeping its place so Stop is where Start was.
+        .opacity(isRunning ? 0 : 1)
+        .allowsHitTesting(!isRunning)
+        .accessibilityHidden(isRunning)
 
         if !isRunning && !canStart {
             // No piano: a run could only be graded as all mistakes, so the big button goes to the connection steps.
@@ -1297,10 +1318,11 @@ struct ControlsBar: View, Equatable {
         }
     }
 
+    private var handText: String { hand == .both ? "Both hands" : (hand == .right ? "Right hand" : "Left hand") }
+    private var modeText: String { mode == .wait ? "Wait for me" : "In time" }
+
     private var playingSummary: some View {
-        let handText = hand == .both ? "Both hands" : (hand == .right ? "Right hand" : "Left hand")
-        let modeText = mode == .wait ? "Wait for me" : "In time"
-        return Text("\(handText) · \(modeText) · Speed \(tempoPercent)%")
+        Text("\(handText) · \(modeText) · Speed \(tempoPercent)%")
             .font(.subheadline.weight(.semibold))
             .frame(minHeight: 44, alignment: .leading)
             .accessibilityLabel("While you play: \(handText), \(modeText), speed \(tempoPercent) percent. Hand, mode and speed come back when you stop.")
@@ -1326,6 +1348,48 @@ struct ControlsBar: View, Equatable {
     private var tempoStepper: some View {
         LargeSpeedControl(percent: Binding(get: { model.tempoPercent }, set: { model.tempoPercent = $0 }), range: 40...120, step: 5)
             .disabled(isBusy)
+    }
+
+    /// Narrow windows and large text: one button showing the current hand, mode and speed, opening the same three
+    /// large controls (UX plan 5.5). Idle only: during a run the summary line shows these instead.
+    private var choicesButton: some View {
+        Button { showChoices = true } label: {
+            HStack(spacing: 8) {
+                Image(systemName: "slider.horizontal.3").accessibilityHidden(true)
+                Text("\(handText) · \(modeText) · Speed \(tempoPercent)%")
+                    .font(.headline)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+                Image(systemName: "chevron.down").font(.caption.weight(.bold)).accessibilityHidden(true)
+            }
+            .frame(minHeight: 50)
+        }
+        .buttonStyle(.bordered)
+        .disabled(isBusy)
+        .accessibilityLabel("Hand, mode and speed: \(handText), \(modeText), speed \(tempoPercent) percent")
+        .accessibilityHint("Opens the hand, mode and speed choices.")
+        .popover(isPresented: $showChoices) { choicesPanel }
+        .onAppear {
+            // Cloud screenshots only: open the panel once the screen has settled.
+            if LaunchScreen.openChoices { DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { showChoices = true } }
+        }
+    }
+
+    private var choicesPanel: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Hand").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+            handPicker
+            Text("Mode").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+            modePicker
+            Text("Speed").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+            tempoStepper
+            Button { showChoices = false } label: {
+                Text("Done").font(.headline).frame(minWidth: 96, minHeight: 44)
+            }
+            .buttonStyle(.borderedProminent)
+            .frame(maxWidth: .infinity, alignment: .trailing)
+        }
+        .padding(20)
     }
 
     private var freePracticeNote: some View {

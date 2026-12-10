@@ -64,13 +64,15 @@ Sizes as before: **S** about a day of agent work, **M** a few days, **L** a week
 
 **Risk: low.** During a run the screen then lays out fewer buttons, not more, at the same height, so the music does not move at Start. The rest applies only while no run is going. Speed check.
 
+**5.5 as built:** the step row fades out over its last 28 points (and its first 16 when scrolled) instead of cutting a step's name, and "Measures 1–4" keeps its own space (`StepStrip.row`, a mask; the row is not on screen during a run). During a run the controls show only Stop and the summary line; Listen keeps its place unseen, so Stop is exactly where Start was, and Hints, Hands and Loop are gone (`ControlsBar.runningRow`). In the narrowest layout (Split View, large text) hand, mode and speed sit behind one button reading "Both hands · Wait for me · Speed 100%", which opens the same three large controls in a popover (`choicesButton`); three rows instead of six. The controls' background now spans the full width in every layout. New screenshot `40c` opens the panel (`-uiOpenChoices`).
+
 ### 5.6 Progress: number tiles first, fewer words (S–M)
 
 **Now** (09, 09b): the first box says the same thing twice ("You came back to 7 passages. 5 of them held up." and "Reviews on a later day: 5 of 7 held up"). Two practice totals disagree at a glance: 2 h 56 min since November 19, and Time practising 3 h 25 min. The calendar uses only the left third of the width, and its darkest squares are a brighter blue than the rest of the app. Song rows read like a lab report: "Mistakes per run, measures 0–3, right hand, In time: 1.7 at first, 0.3 lately (improving)".
 
 **Change:** three or four number tiles at the top (days practised this month, minutes this week, passages that held up, songs started); one practice total with its "since" date; a wider calendar in the app's own blue; song rows in plain words with an up or down arrow ("When the Saints, bars 1–4, right hand: fewer mistakes lately").
 
-**Check first:** the large-text Progress screenshot (26c) shows the iPad home screen. The app was not on screen nine seconds after opening Progress at the largest text size: a crash or a slow start, not yet known.
+**Check first:** the large-text Progress screenshot (26c) showed the iPad home screen. The crash-report step added in PR #24 showed why: UIKit stopped the app for a layout loop in the Progress list (`UICollectionView _updateVisibleCellsNow`, again and again). The likely cause, the calendar's `LazyVGrid` inside a list row, became plain rows of seven in PR #24. The new number tiles must not use a lazy grid either.
 
 **Risk: none.**
 
@@ -95,7 +97,7 @@ Sizes as before: **S** about a day of agent work, **M** a few days, **L** a week
 
 **Not proposed:** a fancier on-screen keyboard (shading or shadows on the keys). It redraws on every key press, so it would add work during a run.
 
-**Owner's choice (9 December):** 5.1 first, then 5.2 and 5.3, then 5.4 (all four merged). 5.5 to 5.7 not chosen yet.
+**Owner's choice (9 December):** 5.1 first, then 5.2 and 5.3, then 5.4 (all four merged); then 5.5, then 5.6. 5.7 not chosen yet.
 
 **5.1 as built (merged, PR #21):** the card covers the feedback line, the keyboard and both rows of controls. Title row: the result's icon, the headline in large type, × (left out after a disconnect, where OK closes it). Then the advice without the headline said again (`ResultCardText`), the first wrong key, and the measure to work on; the next-step button and Try again; Hear my run, Tap the rhythm or Practise bar; More (Details, This grade seems wrong).
 
