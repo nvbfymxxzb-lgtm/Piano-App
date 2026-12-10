@@ -149,19 +149,9 @@ struct PracticeView: View {
         .modifier(RememberSize(size: $screenSize, measuring: !model.isRunning))
         .navigationTitle(model.song.title)
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            // The song and, under it, the measures being practised: the step row below then runs the full width,
-            // and its last step no longer fades into "Measures 1–4" (UX plan 6.1).
-            ToolbarItem(placement: .principal) {
-                VStack(spacing: 0) {
-                    Text(model.song.title).font(.headline).lineLimit(1)
-                    Text(passageText).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isHeader)
-            }
-            ToolbarItem(placement: .topBarTrailing) { ConnectionBadge() }
-        }
+        // The top bar from its own Equatable view, so it is built again only when the passage changes, not on every
+        // update of this screen during a run (speed budget).
+        .background(PracticeTopBar(title: model.song.title, passage: passageText).equatable())
         .onAppear { model.appear() }
         .onDisappear { model.disappear() }
         // Leaving the app during an in-time run stops it without saving (a paused run must not be graded).
@@ -357,6 +347,28 @@ struct NotationErrorOverlay: View {
             .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.secondary.opacity(0.3)))
             .padding()
         }
+    }
+}
+
+/// The practice screen's top bar: the song and, under it, the measures being practised, so the step row below runs
+/// the full width and its last step no longer fades into "Measures 1–4" (UX plan 6.1); and the piano's connection.
+private struct PracticeTopBar: View, Equatable {
+    let title: String
+    let passage: String
+
+    var body: some View {
+        Color.clear
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    VStack(spacing: 0) {
+                        Text(title).font(.headline).lineLimit(1)
+                        Text(passage).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isHeader)
+                }
+                ToolbarItem(placement: .topBarTrailing) { ConnectionBadge() }
+            }
     }
 }
 
