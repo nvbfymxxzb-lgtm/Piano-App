@@ -151,6 +151,10 @@ final class HandPictureTests: XCTestCase {
         XCTAssertEqual(pic.skin.count, 5, "the palm and four fingers")
         XCTAssertEqual(pic.thumb.count, 2, "the thumb to its joint, and from the joint to the tip")
         XCTAssertEqual(pic.nails.count, 5)
+        // Each starts its own outline, so the app can draw several as one path (`Path(joined:)`).
+        for shape in pic.skin + pic.thumb + pic.nails + pic.creases {
+            guard case .move = shape.first else { return XCTFail("a shape that does not start with a move") }
+        }
         for shape in pic.skin + pic.thumb + pic.nails {
             XCTAssertEqual(shape.last, .close)
             for segment in shape {

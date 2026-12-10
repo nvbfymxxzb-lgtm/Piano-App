@@ -183,49 +183,60 @@ struct HandsLayer: View, Equatable {
     }
 
     var body: some View {
-        let total = keyHeight + rest
-        let keysShare = total > 0 ? keyHeight / total : 1
         ZStack(alignment: .topLeading) {
+            // Each hand its own Equatable view: when one hand moves, the other is not drawn again.
             ForEach(pictures.indices, id: \.self) { index in
-                let pic = pictures[index]
-                let ink = HandsLayer.colour(pic.hand)
-                let tint = HandsLayer.skin(pic.hand)
-                let fill = LinearGradient(stops: [.init(color: tint.light, location: 0), .init(color: tint.light, location: keysShare),
-                                                  .init(color: tint.deep, location: 1)], startPoint: .top, endPoint: .bottom)
-                ZStack(alignment: .topLeading) {
-                    // The thumb and hand as one shape, or the thumb first when it passes under the hand, so it shows
-                    // going under (`layers`). Within each, the outline of every part first, then every part filled on
-                    // top: only the outer edge shows, so the parts read as one.
-                    let layers = pic.layers
-                    ForEach(layers.indices, id: \.self) { layer in
-                        let shapes = layers[layer]
-                        ForEach(shapes.indices, id: \.self) { i in
-                            Path(shapes[i]).stroke(ink.opacity(0.55), style: StrokeStyle(lineWidth: 2.2, lineJoin: .round))
-                        }
-                        ForEach(shapes.indices, id: \.self) { i in Path(shapes[i]).fill(fill) }
-                    }
-                    ForEach(pic.creases.indices, id: \.self) { i in
-                        Path(pic.creases[i]).stroke(ink.opacity(0.28), style: StrokeStyle(lineWidth: 1.2, lineCap: .round))
-                    }
-                    ForEach(pic.nails.indices, id: \.self) { i in
-                        Path(pic.nails[i]).fill(Color.white.opacity(0.75))
-                        Path(pic.nails[i]).stroke(ink.opacity(0.35), lineWidth: 1)
-                    }
-                }
-                // The back of the hand fades out toward the player, so it reads as a hand coming from below.
-                .mask(LinearGradient(stops: [.init(color: .white, location: 0),
-                                             .init(color: .white, location: total > 0 ? (keyHeight + rest * HandPicture.fadeFrom) / total : 1),
-                                             .init(color: .white.opacity(0.15), location: 1)], startPoint: .top, endPoint: .bottom))
-                Text(pic.hand == .right ? "R" : "L")
-                    .font(.system(size: 12, weight: .heavy, design: .rounded))
-                    .foregroundStyle(ink)
-                    .position(CGPoint(x: pic.label.x, y: pic.label.y))
+                DrawnHand(pic: pictures[index], keyHeight: keyHeight, rest: rest).equatable()
             }
         }
-        .frame(width: nil, height: total, alignment: .topLeading)
+        .frame(width: nil, height: keyHeight + rest, alignment: .topLeading)
         .clipped()
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+}
+
+/// One drawn hand of `HandsLayer`. Few views, so moving a hand is quick to draw (speed budget): all the outlines of a
+/// layer as one path, the fills, then the creases and the nails each as one path.
+struct DrawnHand: View, Equatable {
+    let pic: HandPicture
+    let keyHeight: CGFloat
+    let rest: CGFloat
+
+    var body: some View {
+        let total = keyHeight + rest
+        let keysShare = total > 0 ? keyHeight / total : 1
+        let ink = HandsLayer.colour(pic.hand)
+        let tint = HandsLayer.skin(pic.hand)
+        let fill = LinearGradient(stops: [.init(color: tint.light, location: 0), .init(color: tint.light, location: keysShare),
+                                          .init(color: tint.deep, location: 1)], startPoint: .top, endPoint: .bottom)
+        ZStack(alignment: .topLeading) {
+            ZStack(alignment: .topLeading) {
+                // The thumb and hand as one shape, or the thumb first when it passes under the hand, so it shows going
+                // under (`layers`). Within each, the outline of every part first, then every part filled on top: only
+                // the outer edge shows, so the parts read as one. (Each part is filled on its own: two parts drawn in
+                // opposite directions would leave a hole where they overlap if filled as one path.)
+                let layers = pic.layers
+                ForEach(layers.indices, id: \.self) { layer in
+                    let shapes = layers[layer]
+                    Path(joined: shapes).stroke(ink.opacity(0.55), style: StrokeStyle(lineWidth: 2.2, lineJoin: .round))
+                    ForEach(shapes.indices, id: \.self) { i in Path(shapes[i]).fill(fill) }
+                }
+                Path(joined: pic.creases).stroke(ink.opacity(0.28), style: StrokeStyle(lineWidth: 1.2, lineCap: .round))
+                // The nails do not overlap, so they fill as one path.
+                let nails = Path(joined: pic.nails)
+                nails.fill(Color.white.opacity(0.75))
+                nails.stroke(ink.opacity(0.35), lineWidth: 1)
+            }
+            // The back of the hand fades out toward the player, so it reads as a hand coming from below.
+            .mask(LinearGradient(stops: [.init(color: .white, location: 0),
+                                         .init(color: .white, location: total > 0 ? (keyHeight + rest * HandPicture.fadeFrom) / total : 1),
+                                         .init(color: .white.opacity(0.15), location: 1)], startPoint: .top, endPoint: .bottom))
+            Text(pic.hand == .right ? "R" : "L")
+                .font(.system(size: 12, weight: .heavy, design: .rounded))
+                .foregroundStyle(ink)
+                .position(CGPoint(x: pic.label.x, y: pic.label.y))
+        }
     }
 }
 
@@ -275,6 +286,16 @@ extension Path {
     /// One of `HandPicture`'s shapes.
     init(_ shape: HandPicture.Shape) {
         self.init()
+        add(shape)
+    }
+
+    /// Several of `HandPicture`'s shapes as one path (each starts its own outline).
+    init(joined shapes: [HandPicture.Shape]) {
+        self.init()
+        for shape in shapes { add(shape) }
+    }
+
+    private mutating func add(_ shape: HandPicture.Shape) {
         for segment in shape {
             switch segment {
             case .move(let p): move(to: CGPoint(x: p.x, y: p.y))
