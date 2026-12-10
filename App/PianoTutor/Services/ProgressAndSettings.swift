@@ -17,10 +17,7 @@ struct ProgressScreen: View {
                 // The few numbers that matter first, as large tiles (UX plan 5.6); the explanations follow below.
                 if app.progress.totalGradedRuns > 0 || summary.calendar.practisedDays > 0 {
                     Section {
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: tileWidth), spacing: 12, alignment: .top)],
-                                  alignment: .leading, spacing: 12) {
-                            ForEach(numberTiles(summary)) { tile in NumberTileView(tile: tile) }
-                        }
+                        NumberTileRows(tiles: numberTiles(summary))
                         .padding(.vertical, 6)
                         .listRowBackground(Color.clear)
                         .listRowInsets(EdgeInsets())
@@ -126,7 +123,6 @@ struct ProgressScreen: View {
         .onDayOrClockChange { dayToken &+= 1 }
     }
 
-    @ScaledMetric(relativeTo: .title) private var tileWidth: CGFloat = 170
 
     /// The tiles at the top: days this month, minutes in the last seven days, passages that held up (or practice runs
     /// before there are any checks), songs started. A tile with nothing honest to say is left out.
@@ -191,6 +187,43 @@ struct NumberTile: Identifiable, Hashable {
     /// Some older record may be missing: the number is a lower bound.
     let atLeast: Bool
     let label: String
+}
+
+/// The number tiles in rows: all in one row when they fit, else two to a row, else one. Plain stacks, not a lazy grid:
+/// a lazy grid inside a list row can keep the list re-measuring its rows, which closed the app at the largest text
+/// size (screenshot 26c; crash report of 9 December).
+struct NumberTileRows: View {
+    let tiles: [NumberTile]
+    @ScaledMetric(relativeTo: .title) private var tileWidth: CGFloat = 170
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            rows(max(tiles.count, 1))
+            rows(2)
+            rows(1)
+        }
+    }
+
+    private func rows(_ perRow: Int) -> some View {
+        let chunks = stride(from: 0, to: tiles.count, by: perRow).map { Array(tiles[$0..<min($0 + perRow, tiles.count)]) }
+        // Side by side, each tile at least its scaled width; one to a row, the full width.
+        let least: CGFloat? = perRow > 1 ? tileWidth : nil
+        return VStack(alignment: .leading, spacing: 12) {
+            ForEach(chunks.indices, id: \.self) { r in
+                HStack(alignment: .top, spacing: 12) {
+                    ForEach(chunks[r]) { tile in
+                        NumberTileView(tile: tile).frame(minWidth: least, idealWidth: least, maxWidth: .infinity)
+                    }
+                    // A short last row keeps its tiles the same width as the rows above.
+                    ForEach(0..<(perRow - chunks[r].count), id: \.self) { _ in
+                        Color.clear.frame(minWidth: least, idealWidth: least, maxWidth: .infinity, maxHeight: 0)
+                    }
+                }
+                // Tiles in a row share the tallest one's height.
+                .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
 }
 
 struct NumberTileView: View {
