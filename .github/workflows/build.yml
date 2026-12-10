@@ -200,9 +200,11 @@ jobs:
           xcrun simctl spawn "$DEVICE" log show --last 3m --predicate 'process == "PianoTutor"' --style compact 2>/dev/null | grep -iE "error|fault|crash" | head -40 || true
       - name: Crash reports from the app
         # A screenshot that shows the home screen instead of the app (26c, large-text Progress) means the app closed:
-        # print any crash reports the simulator wrote, with the crashed thread's top frames.
+        # print any crash reports the simulator wrote, with the crashed thread's top frames. A crash fails the build,
+        # in the last step, so the other checks and the screenshots still run.
+        id: crashes
         if: always()
-        run: python3 -B tools/ci/crash_summary.py
+        run: python3 -B tools/ci/crash_summary.py --fail || echo "crashed=1" >> "$GITHUB_OUTPUT"
       - name: Check what each scripted run saved
         run: |
           python3 - <<'PY'
@@ -340,3 +342,8 @@ jobs:
           echo "Screenshots from build ${{ github.sha }} of ${{ github.ref_name }}. Replaced on every build." > README.md
           git add -A && git commit -qm "Screenshots for ${{ github.sha }}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-screenshots
+      - name: Fail if the app crashed
+        if: always() && steps.crashes.outputs.crashed == '1'
+        run: |
+          echo "The app crashed during the screenshots or scripted runs: see the step \"Crash reports from the app\"."
+          exit 1

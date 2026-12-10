@@ -14,6 +14,15 @@ struct ProgressScreen: View {
         let summary = charts.summary(progress: app.progress, songs: app.songs, pack: app.pack, token: dayToken)
         NavigationStack {
             List {
+                // The few numbers that matter first, as large tiles (UX plan 5.6); the explanations follow below.
+                if app.progress.totalGradedRuns > 0 || summary.calendar.practisedDays > 0 {
+                    Section {
+                        NumberTileRows(tiles: numberTiles(summary))
+                        .padding(.vertical, 6)
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets())
+                    }
+                }
                 Section {
                     let p = app.progress
                     if p.totalGradedRuns > 0 {
@@ -23,7 +32,6 @@ struct ProgressScreen: View {
                             if p.totalRetentionChecks > 0 {
                                 Text(ProgressScreen.laterCheckLead(passes: p.totalRetentionPasses, checks: p.totalRetentionChecks))
                                     .font(.title2.weight(.bold))
-                                Text("Reviews on a later day: \(p.totalRetentionPasses) of \(p.totalRetentionChecks) held up").font(.headline)
                                 Text("A check is a run without help, on a later day than the last time you played that passage the same way.")
                                     .foregroundStyle(.secondary)
                                 LaterChecksChartView(data: summary.laterChecks).equatable()
@@ -40,18 +48,7 @@ struct ProgressScreen: View {
                             }
                         }
                         .padding(.vertical, 4)
-                        ForEach(summary.songLines) { line in
-                            VStack(alignment: .leading, spacing: 2) {
-                                HStack {
-                                    Text(line.title)
-                                    Spacer()
-                                    Text(line.counts).monospacedDigit().foregroundStyle(.secondary)
-                                }
-                                if let trend = line.trend {
-                                    Text(trend).font(.caption).foregroundStyle(.secondary)
-                                }
-                            }
-                        }
+                        ForEach(summary.songLines) { line in SongLineRow(line: line) }
                     } else {
                         Text("Once you have played a few graded runs, this shows how many had no mistakes. Playing a passage correctly several times tends to stick better than playing it many times with mistakes.")
                             .foregroundStyle(.secondary)
@@ -61,8 +58,9 @@ struct ProgressScreen: View {
                 }
                 Section("Practice") {
                     PracticeCalendarView(calendar: summary.calendar).equatable()
-                    LabeledContent("Time practising", value: duration(app.progress.practiceSeconds))
-                    LabeledContent("Songs started", value: "\(summary.songSteps.count) of \(app.songs.count)")
+                    // One total (UX plan 5.6): the calendar's own "minutes since" sentence used to give a second,
+                    // different-looking total. The app keeps no first day for this one, so it says "in all".
+                    LabeledContent("Time practising, in all", value: duration(app.progress.practiceSeconds))
                     LabeledContent("Lessons finished", value: "\(summary.lessonsFinished) of \(summary.lessonCount)")
                 }
                 if !summary.songSteps.isEmpty {
@@ -125,6 +123,31 @@ struct ProgressScreen: View {
         .onDayOrClockChange { dayToken &+= 1 }
     }
 
+
+    /// The tiles at the top: days this month, minutes in the last seven days, passages that held up (or practice runs
+    /// before there are any checks), songs started. A tile with nothing honest to say is left out.
+    private func numberTiles(_ summary: ProgressChartsCache.Summary) -> [NumberTile] {
+        let p = app.progress
+        var tiles: [NumberTile] = []
+        let days = summary.tiles.daysThisMonth
+        tiles.append(NumberTile(id: "days", value: "\(days)", atLeast: summary.tiles.daysThisMonthAtLeast,
+                                label: days == 1 ? "day practised this month" : "days practised this month"))
+        if let seconds = summary.tiles.weekSeconds {
+            tiles.append(NumberTile(id: "week", value: ProgressCharts.durationText(seconds: seconds), atLeast: summary.tiles.weekSecondsAtLeast,
+                                    label: "practised in the last 7 days"))
+        }
+        if p.totalRetentionChecks > 0 {
+            tiles.append(NumberTile(id: "held", value: "\(p.totalRetentionPasses) of \(p.totalRetentionChecks)", atLeast: false,
+                                    label: "passages held up when you came back"))
+        } else if p.totalGradedRuns > 0 {
+            tiles.append(NumberTile(id: "runs", value: "\(p.totalGradedRuns)", atLeast: false,
+                                    label: p.totalGradedRuns == 1 ? "graded run" : "graded runs"))
+        }
+        tiles.append(NumberTile(id: "songs", value: "\(summary.songSteps.count)", atLeast: false,
+                                label: "of \(app.songs.count) songs started"))
+        return tiles
+    }
+
     @ViewBuilder private func skillState(_ p: SkillProgress?) -> some View {
         let title = p == nil ? "Not started" : (p!.isSecure ? "Secure" : "Learning")
         let symbol = p == nil ? "circle" : (p!.isSecure ? "checkmark.circle.fill" : "circle.lefthalf.filled")
@@ -144,23 +167,127 @@ struct ProgressScreen: View {
         return "You came back to \(passages). \(passes) of them held up."
     }
 
-    static func trendText(_ trend: (earlier: Double, recent: Double), context: String) -> String {
-        let direction: String
-        if trend.recent < trend.earlier - 0.05 { direction = " (improving)" }
-        else if trend.recent > trend.earlier + 0.05 { direction = " (more lately)" }
-        else { direction = "" }
-        return String(format: "Mistakes per run, %@: %.1f at first, %.1f lately%@", context, trend.earlier, trend.recent, direction)
-    }
-
+    /// The practised passage in words, starting with a capital: "Measures 1–4, right hand, In time".
     static func contextText(_ c: RunContext, _ song: SongEntry) -> String {
         let m = song.score.measures
         let a = m.indices.contains(c.firstMeasure) ? m[c.firstMeasure].number : "\(c.firstMeasure + 1)"
         let b = m.indices.contains(c.lastMeasure) ? m[c.lastMeasure].number : "\(c.lastMeasure + 1)"
         let hands = c.hand == .both ? "both hands" : (c.hand == .right ? "right hand" : "left hand")
-        return "measures \(a)–\(b), \(hands), \(c.mode == .wait ? "Wait for me" : "In time")"
+        let bars = a == b ? "Measure \(a)" : "Measures \(a)–\(b)"
+        return "\(bars), \(hands), \(c.mode == .wait ? "Wait for me" : "In time")"
     }
 
     private func duration(_ seconds: Double) -> String { ProgressCharts.durationText(seconds: seconds) }
+}
+
+/// One number at the top of the Progress screen.
+struct NumberTile: Identifiable, Hashable {
+    let id: String
+    let value: String
+    /// Some older record may be missing: the number is a lower bound.
+    let atLeast: Bool
+    let label: String
+}
+
+/// The number tiles in rows: all in one row when they fit, else two to a row, else one. Plain stacks, not a lazy grid:
+/// a lazy grid inside a list row can keep the list re-measuring its rows, which closed the app at the largest text
+/// size (screenshot 26c; crash report of 9 December).
+struct NumberTileRows: View {
+    let tiles: [NumberTile]
+    @ScaledMetric(relativeTo: .title) private var tileWidth: CGFloat = 170
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            rows(max(tiles.count, 1))
+            rows(2)
+            rows(1)
+        }
+    }
+
+    private func rows(_ perRow: Int) -> some View {
+        let chunks = stride(from: 0, to: tiles.count, by: perRow).map { Array(tiles[$0..<min($0 + perRow, tiles.count)]) }
+        // Side by side, each tile at least its scaled width; one to a row, the full width.
+        let least: CGFloat? = perRow > 1 ? tileWidth : nil
+        return VStack(alignment: .leading, spacing: 12) {
+            ForEach(chunks.indices, id: \.self) { r in
+                HStack(alignment: .top, spacing: 12) {
+                    ForEach(chunks[r]) { tile in
+                        NumberTileView(tile: tile).frame(minWidth: least, idealWidth: least, maxWidth: .infinity)
+                    }
+                    // A short last row keeps its tiles the same width as the rows above.
+                    ForEach(0..<(perRow - chunks[r].count), id: \.self) { _ in
+                        Color.clear.frame(minWidth: least, idealWidth: least, maxWidth: .infinity, maxHeight: 0)
+                    }
+                }
+                // Tiles in a row share the tallest one's height.
+                .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+}
+
+struct NumberTileView: View {
+    let tile: NumberTile
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if tile.atLeast { Text("at least").font(.caption.weight(.semibold)).foregroundStyle(.secondary) }
+            Text(tile.value)
+                .font(.system(.largeTitle, design: .rounded).weight(.bold))
+                .monospacedDigit()
+                .foregroundStyle(Color.accentColor)
+                .lineLimit(1).minimumScaleFactor(0.6)
+            Text(tile.label)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        // White on the page's grey, like the list's own boxes.
+        .background(Color(.systemBackground), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(tile.atLeast ? "At least " : "")\(tile.value) \(tile.label)")
+    }
+}
+
+/// A song's line under "How cleanly you play": its counts, then its practised passage in plain words with an arrow.
+struct SongLineRow: View {
+    let line: ProgressChartsCache.SongLine
+
+    private var symbol: (name: String, color: Color) {
+        switch line.trendKind {
+        case .fewer: return ("arrow.down.right.circle.fill", .green)
+        case .more: return ("arrow.up.right.circle.fill", .orange)
+        default: return ("equal.circle.fill", .secondary)
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(line.title).font(.headline)
+                    Spacer()
+                    Text(line.counts).monospacedDigit().foregroundStyle(.secondary)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(line.title).font(.headline)
+                    Text(line.counts).monospacedDigit().foregroundStyle(.secondary)
+                }
+            }
+            if let trend = line.trend {
+                Label {
+                    Text(trend)
+                } icon: {
+                    Image(systemName: symbol.name).foregroundStyle(symbol.color)
+                }
+                .font(.subheadline)
+            }
+        }
+        .padding(.vertical, 2)
+        .accessibilityElement(children: .combine)
+    }
 }
 
 struct SettingsView: View {

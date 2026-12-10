@@ -6,7 +6,10 @@ line (the header), then one JSON object (the report). This prints, for each repo
 termination reason, and the crashed thread's top frames, so a screenshot that shows the home screen instead of the app
 (26c, large-text Progress) can be explained.
 
-Usage: crash_summary.py [DIR] [--name PianoTutor] [--frames 25]
+With --fail it exits with 1 when there is any report, so the build can fail on a crash (it does since the large-text
+crash was fixed, PR #24 and UX plan 5.6).
+
+Usage: crash_summary.py [DIR] [--name PianoTutor] [--frames 25] [--fail]
 """
 
 import argparse
@@ -54,6 +57,7 @@ def main(argv=None):
     parser.add_argument("dir", nargs="?", default=os.path.expanduser("~/Library/Logs/DiagnosticReports"))
     parser.add_argument("--name", default="PianoTutor")
     parser.add_argument("--frames", type=int, default=25)
+    parser.add_argument("--fail", action="store_true", help="exit with 1 when there is any crash report")
     args = parser.parse_args(argv)
     paths = sorted(glob.glob(os.path.join(args.dir, f"{args.name}*.ips")), key=os.path.getmtime)
     if not paths:
@@ -61,7 +65,7 @@ def main(argv=None):
         return 0
     for p in paths:
         print("\n".join(summarize(p, args.frames)))
-    return 0
+    return 1 if args.fail else 0
 
 
 if __name__ == "__main__":

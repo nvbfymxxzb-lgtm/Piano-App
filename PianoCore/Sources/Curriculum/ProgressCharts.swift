@@ -218,6 +218,55 @@ public enum ProgressCharts {
         return minutes < 60 ? "\(minutes) min" : "\(minutes / 60) h \(minutes % 60) min"
     }
 
+    // MARK: Number tiles (UX plan 5.6)
+
+    /// The numbers at the top of the Progress screen, from the practice calendar.
+    public struct Tiles: Hashable, Sendable {
+        /// Days with practice recorded so far this calendar month.
+        public var daysThisMonth: Int
+        /// Some earlier day of this month may be missing its record (older runs no longer kept): "at least".
+        public var daysThisMonthAtLeast: Bool
+        /// Seconds practised in the last seven days, counting the days whose minutes are known; nil when none of the
+        /// seven days is covered by the practice log.
+        public var weekSeconds: Double?
+        /// Some practised day of the seven has minutes not known, or only in part: "at least".
+        public var weekSecondsAtLeast: Bool
+    }
+
+    /// The tiles' numbers. `practice` is the calendar for the same `calendar` and `now`; it covers more than a month, so
+    /// every day of this month so far is in it.
+    public static func tiles(_ practice: PracticeCalendar, calendar: Calendar, now: Date) -> Tiles {
+        let month = practice.days.filter { calendar.isDate($0.start, equalTo: now, toGranularity: .month) }
+        let week = practice.days.suffix(7)
+        let covered = week.contains { $0.inLog }
+        let seconds = week.reduce(0.0) { $0 + ($1.seconds ?? 0) }
+        let partial = week.contains { ($0.practised && $0.seconds == nil) || $0.minutesMayBeMissing }
+        return Tiles(daysThisMonth: month.filter { $0.practised }.count,
+                     daysThisMonthAtLeast: month.contains { $0.mayBeMissing },
+                     weekSeconds: covered ? seconds : nil,
+                     weekSecondsAtLeast: covered && partial)
+    }
+
+    /// Which way a passage's mistakes per run went, comparing the first runs with the latest.
+    public enum Trend: Sendable, Equatable { case fewer, more, same }
+
+    /// Fewer or more when the mistakes per run moved by more than 0.05; otherwise about the same.
+    public static func trend(earlier: Double, recent: Double) -> Trend {
+        if recent < earlier - 0.05 { return .fewer }
+        if recent > earlier + 0.05 { return .more }
+        return .same
+    }
+
+    /// One plain line for a song's practised passage: "Measures 1–4, right hand, In time: fewer mistakes lately".
+    /// `passage` is the passage in words, starting with a capital.
+    public static func trendLine(passage: String, earlier: Double, recent: Double) -> String {
+        switch trend(earlier: earlier, recent: recent) {
+        case .fewer: return "\(passage): fewer mistakes lately"
+        case .more: return "\(passage): more mistakes lately"
+        case .same: return "\(passage): about as many mistakes as at first"
+        }
+    }
+
     // MARK: Steps per song
 
     public struct SongSteps: Hashable, Sendable, Identifiable {

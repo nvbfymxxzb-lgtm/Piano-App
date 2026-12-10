@@ -64,7 +64,7 @@ Sizes as before: **S** about a day of agent work, **M** a few days, **L** a week
 
 **Risk: low.** During a run the screen then lays out fewer buttons, not more, at the same height, so the music does not move at Start. The rest applies only while no run is going. Speed check.
 
-**5.5 as built:** the step row fades out over its last 28 points (and its first 16 when scrolled) instead of cutting a step's name, and "Measures 1–4" keeps its own space (`StepStrip.row`, a mask; the row is not on screen during a run). During a run the controls show only Stop and the summary line; Listen keeps its place unseen, so Stop is exactly where Start was, and Hints, Hands and Loop are gone (`ControlsBar.runningRow`). In the narrowest layout (Split View, large text) hand, mode and speed sit behind one button reading "Both hands · Wait for me · Speed 100%", which opens the same three large controls in a popover (`choicesButton`); three rows instead of six. The controls' background now spans the full width in every layout. New screenshot `40c` opens the panel (`-uiOpenChoices`).
+**5.5 as built (merged, PR #24):** the step row fades out over its last 28 points (and its first 16 when scrolled) instead of cutting a step's name, and "Measures 1–4" keeps its own space (`StepStrip.row`, a mask; the row is not on screen during a run). During a run the controls show only Stop and the summary line; Listen keeps its place unseen, so Stop is exactly where Start was, and Hints, Hands and Loop are gone (`ControlsBar.runningRow`). In the narrowest layout (Split View, large text) hand, mode and speed sit behind one button reading "Both hands · Wait for me · Speed 100%", which opens the same three large controls in a popover (`choicesButton`); three rows instead of six. The controls' background now spans the full width in every layout. New screenshot `40c` opens the panel (`-uiOpenChoices`).
 
 ### 5.6 Progress: number tiles first, fewer words (S–M)
 
@@ -72,7 +72,9 @@ Sizes as before: **S** about a day of agent work, **M** a few days, **L** a week
 
 **Change:** three or four number tiles at the top (days practised this month, minutes this week, passages that held up, songs started); one practice total with its "since" date; a wider calendar in the app's own blue; song rows in plain words with an up or down arrow ("When the Saints, bars 1–4, right hand: fewer mistakes lately").
 
-**Check first:** the large-text Progress screenshot (26c) showed the iPad home screen. The crash-report step added in PR #24 showed why: UIKit stopped the app for a layout loop in the Progress list (`UICollectionView _updateVisibleCellsNow`, again and again). The likely cause, the calendar's `LazyVGrid` inside a list row, became plain rows of seven in PR #24. The new number tiles must not use a lazy grid either.
+**Check first:** the large-text Progress screenshot (26c) showed the iPad home screen. The crash-report step added in PR #24 showed why: UIKit stopped the app for a layout loop in the Progress list (`UICollectionView _updateVisibleCellsNow`, again and again). The calendar's `LazyVGrid` inside a list row became plain rows of seven in PR #24, and the next two builds had no crash and showed the page. Keep lazy grids out of list rows.
+
+**5.6 as built:** number tiles open the page (`NumberTileRows`: all in one row when they fit, else two to a row, else one; plain stacks, not a lazy grid): days practised this month, time practised in the last 7 days, passages that held up when you came back (or graded runs, before any later check), and songs started of all. A tile says "at least" when older days may be missing runs; a tile with nothing honest to say is left out. The first box no longer repeats the later-check count. One practice total, "Time practising, in all"; the calendar's minutes-since sentence is now only in its VoiceOver value. The calendar is wider (up to 460 points) with its legend beside it when there is room, and its darkest square is the app's blue. Song lines read "2 of 3 passed, 1 with no mistakes", then the practised passage in plain words with an arrow ("Measures 1–4, right hand, in time: fewer mistakes lately"; `ProgressCharts.trendLine` and `tiles`, tested). Since this change a crash during the cloud build's screenshots or scripted runs fails the build (`crash_summary.py --fail`, in the last step).
 
 **Risk: none.**
 
@@ -89,7 +91,7 @@ Sizes as before: **S** about a day of agent work, **M** a few days, **L** a week
 ### Also found while reviewing (not about looks)
 
 - **The cloud build of `main` failed after PR #20 merged.** The scripted run `stop-in-tail` wrote no result within its fixed 14-second wait (screenshot 30 still shows the run going); every other check passed. It is the slow-launch problem PR #18 fixed for the tap check. The same fix (wait up to 20 seconds more for the run's own result) goes into the first Phase 5 pull request, so builds can pass again.
-- The large-text Progress screenshot (26c, under 5.6).
+- The large-text Progress screenshot (26c, under 5.6): a crash, fixed in PR #24.
 
 ### Suggested order
 
@@ -97,7 +99,7 @@ Sizes as before: **S** about a day of agent work, **M** a few days, **L** a week
 
 **Not proposed:** a fancier on-screen keyboard (shading or shadows on the keys). It redraws on every key press, so it would add work during a run.
 
-**Owner's choice (9 December):** 5.1 first, then 5.2 and 5.3, then 5.4 (all four merged); then 5.5, then 5.6. 5.7 not chosen yet.
+**Owner's choice (9 December):** 5.1 first, then 5.2 and 5.3, then 5.4, then 5.5 (all merged); then 5.6, then 5.7. After 5.7 (10 December): a fresh review of every screen, then the top recommendation from it.
 
 **5.1 as built (merged, PR #21):** the card covers the feedback line, the keyboard and both rows of controls. Title row: the result's icon, the headline in large type, × (left out after a disconnect, where OK closes it). Then the advice without the headline said again (`ResultCardText`), the first wrong key, and the measure to work on; the next-step button and Try again; Hear my run, Tap the rhythm or Practise bar; More (Details, This grade seems wrong).
 
