@@ -37,9 +37,11 @@ Sizes as before: **S** about a day of agent work, **M** a few days, **L** a week
 
 **6.4 as built (PR #31):** one block per part with its letter inside (`Songs/PartBlocks.swift`): new music filled in the song's cover colour with a white letter, a repeat or near repeat grey with a dark letter (about 6:1), so they differ in lightness as well as colour, and B′ still marks a near repeat. The count beside the row is also its key (a swatch by "13 new", a grey one by "25 repeat"; read as "13 new, 25 repeat"). The first layout that fits is used: the blocks on one line with the count after them (Ode to Joy), the blocks wrapping with the count stacked level with their lines (The Entertainer: two lines of 19), the count under the blocks (one-third width: five lines). Lines share the blocks out evenly, so a piece does not end on a short line. The wrapping is a plain layout, not a lazy grid (5.6). "Part by part" shows the same block on each row; its "The same as bars 5–8" lines and the VoiceOver labels ("Parts in order: A B C …") are unchanged, and `PieceOutline` is unchanged. Screenshots `03`, `34`, `34b` (Part by part open), `34c` (one-third width), `28b` (large text).
 
-### 6.5 Sideways on a small iPad, the music larger (M)
+### 6.5 Sideways on a small iPad, the music larger (M) — dropped by the owner
 
 **Seen in:** `47`, `48`. The music is drawn small sideways on an iPad mini. **Change:** draw one system across at a larger size when the screen is short, scrolling by line as now. **Risk: medium.** A larger drawing takes longer; check the draw time in the speed check.
+
+**Dropped (10 December):** the owner's iPad is the 13-inch ("I don't have an iPad mini"; "I have a 13 inch ipad"), and 6.5 was about the smaller sizes (the mini, and the 11-inch in `47`). Screenshots `47` to `49` stay in the cloud build for the smaller sizes.
 
 ### 6.6 The drawn hands, rebuilt (M) — merged, PR #28
 
