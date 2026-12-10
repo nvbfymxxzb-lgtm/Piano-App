@@ -1,6 +1,6 @@
 # UI and experience plan
 
-**Where this stands (10 December 2026):** phases 0 to 4 of the first plan (1 December) and **Phase 5** (review of 9 December) are built and on `main`, checked in the cloud simulator only (lists under **Built so far** and in Phase 5); dark mode was dropped at the owner's request. **Phase 6**, from a second review of every screen on 10 December: 6.6 (the drawn hands, PR #28) and 6.1 (the practice screen, PR #29) are merged. Every change must keep the **Speed budget** further down.
+**Where this stands (10 December 2026):** phases 0 to 4 of the first plan (1 December) and **Phase 5** (review of 9 December) are built and on `main`, checked in the cloud simulator only (lists under **Built so far** and in Phase 5); dark mode was dropped at the owner's request. **Phase 6**, from a second review of every screen on 10 December: 6.6 (the drawn hands, PR #28), 6.1 (the practice screen, PR #29), 6.2 (Settings, PR #30) and 6.4 (the parts as blocks, PR #31) are merged. Every change must keep the **Speed budget** further down.
 
 ## Phase 6: the second look (review of 10 December 2026)
 
