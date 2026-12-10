@@ -34,6 +34,8 @@ struct PracticeView: View {
     }
     /// Height of the feedback area's second line, at the current text size.
     @ScaledMetric(relativeTo: .subheadline) private var secondaryLineHeight: CGFloat = 22
+    /// One line of the feedback message, at the current text size.
+    @ScaledMetric(relativeTo: .title3) private var feedbackLineHeight: CGFloat = 26
     private let showsSteps: Bool
     /// The step strip: only when the screen was opened on one of the song's own steps (not free practice,
     /// a lesson exercise, or a step made up for the screen such as Today's focus).
@@ -148,6 +150,16 @@ struct PracticeView: View {
         .navigationTitle(model.song.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            // The song and, under it, the measures being practised: the step row below then runs the full width,
+            // and its last step no longer fades into "Measures 1–4" (UX plan 6.1).
+            ToolbarItem(placement: .principal) {
+                VStack(spacing: 0) {
+                    Text(model.song.title).font(.headline).lineLimit(1)
+                    Text(passageText).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isHeader)
+            }
             ToolbarItem(placement: .topBarTrailing) { ConnectionBadge() }
         }
         .onAppear { model.appear() }
@@ -209,7 +221,6 @@ struct PracticeView: View {
                     .fixedSize()
             }
             Spacer(minLength: 0)
-            Text(passageText).font(.subheadline).foregroundStyle(.secondary).fixedSize()
         }
         .padding(.horizontal, 16)
         .frame(height: headerSize.height > 0 ? headerSize.height : nil)
@@ -232,7 +243,6 @@ struct PracticeView: View {
                         .font(.subheadline).foregroundStyle(.secondary)
                         .fixedSize()
                 }
-                Text(passageText).font(.subheadline).foregroundStyle(.secondary).fixedSize()
             } else {
                 plainHeader
             }
@@ -264,7 +274,6 @@ struct PracticeView: View {
                 Label(model.freePracticeTitle, systemImage: "pianokeys").font(.subheadline.weight(.semibold))
             }
             Spacer()
-            Text(passageText).font(.subheadline).foregroundStyle(.secondary)
     }
 
     private var passageText: String {
@@ -274,31 +283,32 @@ struct PracticeView: View {
     }
 
     private var feedbackLine: some View {
-        VStack(spacing: 4) {
-            // Two lines are always kept (one on a short screen), so a longer or shorter message never changes the
-            // height of the music.
+        // A band of fixed height: two lines of message (one on a short screen) and a line for the hand's cue, so a
+        // longer or shorter message never changes the height of the music. What there is sits in its middle, so a
+        // one-line message before a run is not left above an empty band (UX plan 6.1).
+        let height = feedbackLineHeight * (compact ? 1 : 2) + 4 + secondaryLineHeight
+        return VStack(spacing: 4) {
             Text(model.feedback.isEmpty ? " " : model.feedback)
                 .font(.title3.weight(.medium))
-                .lineLimit(compact ? 1 : 2, reservesSpace: true).minimumScaleFactor(0.7)
+                .lineLimit(compact ? 1 : 2).minimumScaleFactor(0.7)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity, alignment: .center)
-            // One line that is always there: the hand guide's cue when there is one, drawn (the hand, an arrow the
-            // way it goes, the finger and the note) so it is taken in at a glance; otherwise during a run the
-            // reminder that tapping goes back. It used to come and go.
-            Group {
-                if let hint = model.handHint {
-                    FingeringGlyph(tip: hint, disc: secondaryLineHeight).equatable()
-                } else if model.phase == .playing || model.phase == .countIn {
-                    Text("Tap an earlier measure to go back to its start.")
-                        .font(.caption).foregroundStyle(.secondary)
-                } else {
-                    Text(" ").font(.subheadline).accessibilityHidden(true)
-                }
+            // The hand guide's cue when there is one, drawn (the hand, an arrow the way it goes, the finger and the
+            // note) so it is taken in at a glance; otherwise during a run the reminder that tapping goes back. During
+            // a run one of the two is always there, so nothing moves while playing.
+            if let hint = model.handHint {
+                FingeringGlyph(tip: hint, disc: secondaryLineHeight).equatable()
+                    .lineLimit(1).minimumScaleFactor(0.7)
+                    .frame(minHeight: secondaryLineHeight)
+            } else if model.phase == .playing || model.phase == .countIn {
+                Text("Tap an earlier measure to go back to its start.")
+                    .font(.subheadline).foregroundStyle(.secondary)
+                    .lineLimit(1).minimumScaleFactor(0.7)
+                    .frame(minHeight: secondaryLineHeight)
             }
-            .lineLimit(1)
-            .minimumScaleFactor(0.7)
-            .frame(minHeight: secondaryLineHeight)
         }
+        .frame(maxWidth: .infinity)
+        .frame(height: height)
         .padding(.horizontal, 16).padding(.vertical, 8)
         .accessibilityAddTraits(.updatesFrequently)
     }
@@ -921,8 +931,9 @@ struct StepStrip: View, Equatable {
             // A horizontal scroll view takes every bit of height it is offered: hold it to the chips' own height,
             // or the strip swallows the music (cloud screenshots of bb506bb).
             .fixedSize(horizontal: false, vertical: true)
-            // The row fades out at its edges instead of cutting a step's name in half under "Measures 1–4", which
-            // keeps its own space (UX plan 5.5). Only while no run is going: the strip is not on screen during one.
+            // The row fades out at its edges instead of cutting a step's name in half (UX plan 5.5); the measures
+            // being practised are under the title, not at the row's end (6.1). Only while no run is going: the strip
+            // is not on screen during one.
             .mask(HStack(spacing: 0) {
                 LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing).frame(width: Self.leadingFade)
                 Rectangle()
@@ -1540,17 +1551,20 @@ struct ChordHintBox: View, Equatable {
         if let hint {
             switch layout {
             case .columns:
-                HStack(alignment: .center, spacing: 14) {
+                // The chord and the fingering at their own width; the middle (the line's chords, or a sentence
+                // about the key) has the rest, so its words wrap onto a second line instead of shrinking (UX plan 6.1).
+                HStack(alignment: .center, spacing: 20) {
                     chordBlock(hint, keyboard: line * 2)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .fixedSize()
                     VStack(alignment: .leading, spacing: 4) {
                         lineChips(hint)
-                        NextChordView(picture: hint.picture, fallback: hint.picture.role == .key ? hint.role : nil)
+                        NextChordView(picture: hint.picture, fallback: hint.picture.role == .key ? hint.role : nil,
+                                      lines: hint.picture.line.isEmpty ? 2 : 1)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     FingeringGlyph(tip: hint.fingeringTip, disc: line * 1.1)
                         .equatable()
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .fixedSize()
                 }
             case .stacked:
                 // Narrow or large text: the chord on one line; the fingering (or the line's chords) on the next.
@@ -1676,12 +1690,12 @@ struct RoleChip: View {
         HStack(spacing: 6) {
             if let look {
                 Label(look.word, systemImage: look.icon)
-                    .font(.caption.weight(.semibold))
+                    .font(.footnote.weight(.semibold))
                     .padding(.horizontal, 7).padding(.vertical, 2)
                     .background(Capsule().fill(Color.accentColor.opacity(0.15)))
             }
             // Labelled, so the numeral does not look like a stray bar line.
-            if let roman { Text("chord \(roman)").font(.caption.weight(.semibold)).foregroundStyle(.secondary) }
+            if let roman { Text("chord \(roman)").font(.footnote.weight(.semibold)).foregroundStyle(.secondary) }
         }
         .lineLimit(1)
     }
@@ -1715,6 +1729,8 @@ struct NextChordView: View {
     let picture: HintPicture
     /// Words to show when there is no picture to draw.
     var fallback: String?
+    /// Lines the words may take (the hint strip's wide layout has room for two).
+    var lines = 1
 
     var body: some View {
         Group {
@@ -1733,12 +1749,12 @@ struct NextChordView: View {
                     }
                 }
             } else if let fallback {
-                Text(fallback)
+                Text(fallback).fixedSize(horizontal: false, vertical: lines > 1)
             }
         }
         .font(.subheadline.weight(.medium))
-        .lineLimit(1)
-        .minimumScaleFactor(0.7)
+        .lineLimit(lines)
+        .minimumScaleFactor(lines > 1 ? 0.9 : 0.7)
     }
 }
 
