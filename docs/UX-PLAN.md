@@ -1,6 +1,6 @@
 # UI and experience plan
 
-**Where this stands (10 December 2026):** phases 0 to 4 of the first plan (1 December) and **Phase 5** (review of 9 December) are built and on `main`, checked in the cloud simulator only (lists under **Built so far** and in Phase 5); dark mode was dropped at the owner's request. **Phase 6**, from a second review of every screen on 10 December, is next: 6.6 (the drawn hands) is merged and 6.1 is being built. Every change must keep the **Speed budget** further down.
+**Where this stands (10 December 2026):** phases 0 to 4 of the first plan (1 December) and **Phase 5** (review of 9 December) are built and on `main`, checked in the cloud simulator only (lists under **Built so far** and in Phase 5); dark mode was dropped at the owner's request. **Phase 6**, from a second review of every screen on 10 December: 6.6 (the drawn hands, PR #28) and 6.1 (the practice screen, PR #29) are merged. Every change must keep the **Speed budget** further down.
 
 ## Phase 6: the second look (review of 10 December 2026)
 
@@ -8,7 +8,7 @@
 
 Sizes as before: **S** about a day of agent work, **M** a few days, **L** a week or more.
 
-### 6.1 The practice screen, read from the bench (M) — top recommendation
+### 6.1 The practice screen, read from the bench (M) — top recommendation, merged (PR #29)
 
 **Seen in:** `04`, `11`, `13`, `36`, `25`.
 
@@ -41,7 +41,7 @@ Sizes as before: **S** about a day of agent work, **M** a few days, **L** a week
 
 **Seen in:** `37`, `38`, `43` to `48`. The owner asked for this separately: a thumb that looked like an index finger, and proportions a real hand could not hold. Rebuilt from measured hands; how, and the sources, in `docs/FINGERING.md`, "The drawn hands".
 
-**Suggested order:** 6.1 (being built), then 6.2, then 6.3 and 6.4, then 6.5.
+**Suggested order:** 6.1 (merged), then 6.2, then 6.3 and 6.4, then 6.5.
 
 ## Phase 5: look and ease of use (review of 9 December 2026)
 
