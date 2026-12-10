@@ -578,8 +578,14 @@ struct SongDetailView: View {
     @State private var headerTarget: HeaderTarget?
     /// Phrases opened on the steps list. The phrase with the next step is always open.
     @State private var openGroups: Set<Int> = []
+    /// "Part by part" under "How this piece is built" opened (closed normally; open for the `@parts` screenshot).
+    @State private var partsOpen: Bool
 
-    init(song: SongEntry, scrollTarget: String? = nil) { self.song = song; self.scrollTarget = scrollTarget }
+    init(song: SongEntry, scrollTarget: String? = nil) {
+        self.song = song
+        self.scrollTarget = scrollTarget
+        _partsOpen = State(initialValue: scrollTarget == "outline.parts")
+    }
 
     static func draftNote(_ song: SongEntry) -> String {
         song.provenance?.referenceEdition != nil
@@ -592,7 +598,7 @@ struct SongDetailView: View {
             page(proxy: proxy)
                 .onAppear {
                     loadEasier()
-                    if let scrollTarget {
+                    if let scrollTarget, !scrollTarget.hasPrefix("outline") {
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { proxy.scrollTo(scrollTarget, anchor: .top) }
                     }
                 }
@@ -600,6 +606,11 @@ struct SongDetailView: View {
                 .task(id: song.id) {
                     let song = self.song
                     outline = await Task.detached(priority: .userInitiated) { PieceOutline.make(song) }.value
+                    // The outline's screenshots scroll once it is there (it is worked out after the page opens).
+                    if scrollTarget?.hasPrefix("outline") == true {
+                        try? await Task.sleep(for: .milliseconds(500))
+                        proxy.scrollTo("outline", anchor: .top)
+                    }
                 }
         }
         .navigationTitle(song.title)
@@ -813,15 +824,14 @@ struct SongDetailView: View {
 
     private func outlineSection(_ outline: PieceOutline) -> some View {
         let twoHands = song.score.notes.contains { $0.hand == .left } && song.score.notes.contains { $0.hand == .right }
+        let color = SongStyleLook(song.style).color
         return Section {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 10) {
                 Text(outline.summary).font(.body)
-                if outline.parts.count > 1 && outline.parts.count <= 40 {
-                    Text(outline.form).font(.title3.weight(.semibold).monospaced())
-                        .accessibilityLabel("Parts in order: \(outline.form)")
-                }
+                if outline.parts.count > 1 { PartsOverview(outline: outline, color: color) }
             }
-            .padding(.vertical, 2)
+            .padding(.vertical, 4)
+            .id("outline")
             VStack(alignment: .leading, spacing: 4) {
                 Text("Key: \(outline.keyName)").font(.headline)
                 if let line = outline.keySignature { Text(line).font(.subheadline).foregroundStyle(.secondary) }
@@ -836,11 +846,12 @@ struct SongDetailView: View {
             .padding(.vertical, 2)
             .accessibilityElement(children: .combine)
             if outline.parts.count > 1 {
-                DisclosureGroup {
+                DisclosureGroup(isExpanded: $partsOpen) {
                     ForEach(Array(outline.parts.enumerated()), id: \.offset) { _, part in
                         VStack(alignment: .leading, spacing: 3) {
-                            HStack(spacing: 8) {
-                                Text(part.letter).font(.headline.monospaced()).frame(minWidth: 34, alignment: .leading)
+                            HStack(spacing: 10) {
+                                PartBlock(letter: part.letter, isNew: part.kind == .new, color: color)
+                                    .frame(minWidth: 34, alignment: .leading)
                                 Text(bars(part.measures)).font(.headline)
                             }
                             Text(partLine(part, in: outline)).font(.subheadline)
