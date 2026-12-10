@@ -372,7 +372,8 @@ struct SettingsView: View {
                     LabeledContent("Connection", value: app.isPianoConnected ? "Piano connected" : "Not connected")
                 }
                 SettingRow(title: "Key Touch setting on the piano",
-                           detail: "Loudness figures depend on it, so keep it the same while you track your progress.") {
+                           detail: "Loudness figures depend on it, so keep it the same while you track your progress.",
+                           stacksWhenNarrow: true) {
                     TextField("For your notes", text: settings.keyTouchNote)
                         .textFieldStyle(.roundedBorder)
                         .frame(width: 240)
@@ -390,7 +391,8 @@ struct SettingsView: View {
                 SettingRow(title: "Help while finding notes", detail: current.helpLevel.shortExplanation,
                            info: SettingInfo(title: "Help while finding notes",
                                              choices: HelpLevel.allCases.map { .init(name: $0.title, text: $0.explanation, chosen: $0 == current.helpLevel) },
-                                             note: "Used in Wait for me. In time does not show note names while you play.")) {
+                                             note: "Used in Wait for me. In time does not show note names while you play."),
+                           stacksWhenNarrow: true) {
                     Picker("Help while finding notes", selection: settings.helpLevel) {
                         ForEach(HelpLevel.allCases, id: \.self) { Text($0.title).tag($0) }
                     }
@@ -417,7 +419,8 @@ struct SettingsView: View {
                 SettingRow(title: "Music size", detail: current.musicSize.shortExplanation,
                            info: SettingInfo(title: "Music size",
                                              choices: MusicSize.allCases.map { .init(name: $0.title, text: $0.explanation, chosen: $0 == current.musicSize) },
-                                             note: "The iPad's text size also scales the music.")) {
+                                             note: "The iPad's text size also scales the music."),
+                           stacksWhenNarrow: true) {
                     Picker("Music size", selection: settings.musicSize) {
                         ForEach(MusicSize.allCases, id: \.self) { Text($0.title).tag($0) }
                     }
@@ -438,7 +441,7 @@ struct SettingsView: View {
                 SettingRow(title: "Hand guide", detail: current.handGuide.shortExplanation,
                            info: SettingInfo(title: "Hand guide",
                                              choices: HandGuideLevel.allCases.map { .init(name: $0.title, text: $0.explanation, chosen: $0 == current.handGuide) }),
-                           openInfoAtLaunch: launchOption == "info") {
+                           openInfoAtLaunch: launchOption == "info", stacksWhenNarrow: true) {
                     Picker("Hand guide", selection: settings.handGuide) {
                         ForEach(HandGuideLevel.allCases, id: \.self) { Text($0.title).tag($0) }
                     }
@@ -446,7 +449,8 @@ struct SettingsView: View {
                 }
                 SettingRow(title: "Hand size", detail: current.handSize.shortExplanation,
                            info: SettingInfo(title: "Hand size",
-                                             choices: HandSize.allCases.map { .init(name: $0.title, text: $0.explanation, chosen: $0 == current.handSize) })) {
+                                             choices: HandSize.allCases.map { .init(name: $0.title, text: $0.explanation, chosen: $0 == current.handSize) }),
+                           stacksWhenNarrow: true) {
                     Picker("Hand size", selection: settings.handSize) {
                         ForEach(HandSize.allCases, id: \.self) { Text($0.title).tag($0) }
                     }
@@ -514,29 +518,46 @@ struct SettingInfo {
 }
 
 /// One setting in one row: its name, at most one sentence under it, an ⓘ with the full text, and its control.
-/// At the largest text sizes the control goes under the words, so the words keep the row's width.
+/// At the largest text sizes the control goes under the words, so the words keep the row's width. A wide control
+/// (a picker or a text field) also goes under them when the row is too narrow for both, as in Split View.
 private struct SettingRow<Control: View>: View {
     let title: String
     var detail: String? = nil
     var info: SettingInfo? = nil
     var openInfoAtLaunch = false
+    /// For a picker or a text field: under the words when the row cannot hold the words' line beside it.
+    var stacksWhenNarrow = false
     @ViewBuilder var control: Control
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         if typeSize.isAccessibilitySize {
-            VStack(alignment: .leading, spacing: 8) {
-                words
-                HStack(spacing: 12) {
-                    labelledControl
-                    infoButton
-                }
+            stacked
+        } else if stacksWhenNarrow {
+            // Side by side when the words fit on their line next to the control; otherwise stacked.
+            ViewThatFits(in: .horizontal) {
+                sideBySide
+                stacked
             }
         } else {
+            sideBySide
+        }
+    }
+
+    private var sideBySide: some View {
+        HStack(spacing: 12) {
+            words.frame(maxWidth: .infinity, alignment: .leading)
+            infoButton
+            labelledControl
+        }
+    }
+
+    private var stacked: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            words
             HStack(spacing: 12) {
-                words.frame(maxWidth: .infinity, alignment: .leading)
-                infoButton
                 labelledControl
+                infoButton
             }
         }
     }
