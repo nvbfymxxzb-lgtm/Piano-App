@@ -1006,33 +1006,32 @@ struct SongDetailView: View {
         }
     }
 
-    /// One skill: its name and why this spot, the practice button beside them (under them when the row is narrow),
-    /// then the lesson. Buttons, not a row link, so each is its own tap target.
+    /// One skill: its name and why this spot, then its practice button and its lesson side by side (one above the other
+    /// when the row is narrow), laid out like the header's buttons. Buttons, not a row link, so each is its own tap target.
     private func skillRow(_ item: SkillToLearn) -> some View {
         let drill = drills[item.id]
-        return VStack(alignment: .leading, spacing: 0) {
+        return VStack(alignment: .leading, spacing: 8) {
+            skillWords(item, drill)
             ViewThatFits(in: .horizontal) {
-                HStack(alignment: .center, spacing: 14) {
-                    skillWords(item, drill).frame(maxWidth: .infinity, alignment: .leading)
-                    if let drill { drillButton(drill, skill: item.skill.title) }
-                }
-                VStack(alignment: .leading, spacing: 10) {
-                    skillWords(item, drill)
-                    if let drill { drillButton(drill, skill: item.skill.title) }
-                }
+                HStack(spacing: 14) { skillButtons(item, drill) }
+                VStack(alignment: .leading, spacing: 4) { skillButtons(item, drill) }
             }
-            HStack(spacing: 6) {
-                Button { headerTarget = .lesson(item.lesson) } label: {
-                    Text("Lesson: \(item.lesson.title)").multilineTextAlignment(.leading)
-                        .frame(minHeight: 44, alignment: .leading).contentShape(Rectangle())
-                }
-                .buttonStyle(.borderless)
-                .accessibilityHint("Opens the lesson.")
-                Text("· \(item.started ? "Learning" : "Not started")").foregroundStyle(.secondary)
-            }
-            .font(.subheadline)
         }
-        .padding(.top, 8)
+        .padding(.vertical, 6)
+    }
+
+    @ViewBuilder private func skillButtons(_ item: SkillToLearn, _ drill: PieceDrill?) -> some View {
+        if let drill { drillButton(drill, skill: item.skill.title) }
+        HStack(spacing: 6) {
+            Button { headerTarget = .lesson(item.lesson) } label: {
+                Text("Lesson: \(item.lesson.title)").multilineTextAlignment(.leading)
+                    .frame(minHeight: 44, alignment: .leading).contentShape(Rectangle())
+            }
+            .buttonStyle(.borderless)
+            .accessibilityHint("Opens the lesson.")
+            Text("· \(item.started ? "Learning" : "Not started")").foregroundStyle(.secondary)
+        }
+        .font(.subheadline)
     }
 
     private func skillWords(_ item: SkillToLearn, _ drill: PieceDrill?) -> some View {
@@ -1040,7 +1039,6 @@ struct SongDetailView: View {
             Text(item.skill.title).font(.headline)
             Text(drill?.reason ?? PieceDrills.noSpotText(item.id))
                 .font(.subheadline).foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -1062,7 +1060,6 @@ struct SongDetailView: View {
             Label(title, systemImage: icon).font(.headline).frame(minHeight: 44)
         }
         .buttonStyle(.bordered)
-        .fixedSize()
         .accessibilityLabel("\(skill): \(spoken)")
         .accessibilityHint(drill.reason)
     }
