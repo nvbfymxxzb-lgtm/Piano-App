@@ -56,7 +56,7 @@ Done from the Grok handoff: Practise bar N, Hear my run, Warm up on the song pag
 ## Open checks
 
 - Nothing here is checked on the real iPad and Roland yet (`docs/PIANO-SESSION.md` for grading, pedals, reconnecting).
-- Fingerings and arrangements are teacher-unchecked drafts; open questions at the end of `docs/TEACHER-AUDIT.md`. About half the songs have no section of their own in that review yet, among them all ten from PR #17 and most of the rock originals.
+- Fingerings and arrangements are teacher-unchecked drafts; open questions at the end of `docs/TEACHER-AUDIT.md`. Since 11 December every song has a section there (automated, not a teacher's).
 - Known, not fixed (would change existing grades): in Wait for me a wrong note exactly between two chord notes can match either.
 - Dark mode is dropped (owner's choice). The owner's iPad is the regular 11-inch iPad (1180 × 820 points sideways; owner, 11 December). Add no converted song until the owner checks it against the source.
 - **Owner check still owed:** the three Joplin rags of PR #17 were added before that check. Compare Maple Leaf Rag, The Easy Winners and Solace with Mutopia pieces 23, 352 and 482 (links in `tools/sources/mutopia/SOURCES.md`); say if any should come out.
