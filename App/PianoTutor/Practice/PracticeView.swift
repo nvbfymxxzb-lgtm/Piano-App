@@ -12,8 +12,9 @@ struct PracticeView: View {
     @State private var headerSize: CGSize = .zero
     /// The practice screen's size, measured only while no run is going (as RememberSize does elsewhere).
     @State private var screenSize: CGSize = .zero
-    /// A short screen (an iPad held sideways): the feedback keeps one line and the keyboard is a little shorter,
-    /// so a whole line of music, both hands, has room above.
+    /// A short screen (an iPad held sideways): the feedback keeps one line, the keyboard is a little shorter and the
+    /// controls and the bands around the music are tighter, so a whole line of music, both hands, has room above at a
+    /// larger size (UX plan 6.5).
     private var compact: Bool { screenSize.height > 0 && screenSize.height < 900 }
     /// Hand guide set to Drawn hands, and this screen shows the guide.
     private var drawsHands: Bool { app.progress.settings.handGuide == .full && !model.hideHandGuide }
@@ -113,7 +114,7 @@ struct PracticeView: View {
                     KeyboardView(lowest: model.keyboardRange.lowerBound, highest: model.keyboardRange.upperBound,
                                  marks: model.keyMarks, labels: model.keyLabels, keyHands: model.keyHands, hands: model.handShapes,
                                  upcomingHands: model.upcomingHandShapes, handRoom: handRoom)
-                        .frame(height: (compact ? 112 : 128) + handRoom)
+                        .frame(height: (compact ? 100 : 128) + handRoom)
                         .padding(.horizontal, 6)
                     if drawsHands {
                         // Kept in place (only hidden) while no hand shows, so the line does not come and go mid-run.
@@ -130,7 +131,7 @@ struct PracticeView: View {
                             .accessibilityHidden(model.handShapes.isEmpty)
                     }
                 }
-                ControlsBar(model: model, app: app)
+                ControlsBar(model: model, app: app, short: compact)
                     .equatable()
             }
             .accessibilityHidden(model.showSummary)
@@ -237,7 +238,7 @@ struct PracticeView: View {
                 plainHeader
             }
         }
-        .padding(.horizontal, 16).padding(.vertical, 6)
+        .padding(.horizontal, 16).padding(.vertical, compact ? 3 : 6)
     }
 
     /// A step chosen on the strip. Never during a run, a demonstration or the release tail. Choosing the step you
@@ -299,7 +300,7 @@ struct PracticeView: View {
         }
         .frame(maxWidth: .infinity)
         .frame(height: height)
-        .padding(.horizontal, 16).padding(.vertical, 8)
+        .padding(.horizontal, 16).padding(.vertical, compact ? 4 : 8)
         .accessibilityAddTraits(.updatesFrequently)
     }
 }
@@ -1086,12 +1087,15 @@ struct LargeChoice<Value: Hashable>: View {
     }
 
     let title: String
+    /// A short screen: 44 points high instead of 50.
+    let short: Bool
     @Binding var selection: Value
     let options: [Option]
     @Environment(\.isEnabled) private var isEnabled
 
-    init(title: String, selection: Binding<Value>, options: [Option]) {
+    init(title: String, short: Bool = false, selection: Binding<Value>, options: [Option]) {
         self.title = title
+        self.short = short
         self._selection = selection
         self.options = options
     }
@@ -1107,7 +1111,7 @@ struct LargeChoice<Value: Hashable>: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.75)
                         .padding(.horizontal, 14)
-                        .frame(minWidth: 64, minHeight: 50)
+                        .frame(minWidth: 64, minHeight: short ? 44 : 50)
                         .foregroundStyle(chosen ? Color.white : Color.primary)
                         .background(chosen ? Color.accentColor : Color.clear, in: RoundedRectangle(cornerRadius: 9))
                         .contentShape(Rectangle())
@@ -1133,12 +1137,15 @@ struct LargeSpeedControl: View {
     @Binding var percent: Int
     let range: ClosedRange<Int>
     let step: Int
+    /// A short screen: the minus and plus buttons 44 points high instead of 50.
+    let short: Bool
     @Environment(\.isEnabled) private var isEnabled
 
-    init(percent: Binding<Int>, range: ClosedRange<Int>, step: Int) {
+    init(percent: Binding<Int>, range: ClosedRange<Int>, step: Int, short: Bool = false) {
         self._percent = percent
         self.range = range
         self.step = step
+        self.short = short
     }
 
     private func change(_ delta: Int) {
@@ -1148,7 +1155,7 @@ struct LargeSpeedControl: View {
     var body: some View {
         HStack(spacing: 8) {
             Button { change(-step) } label: {
-                Image(systemName: "minus").font(.title3.weight(.bold)).frame(width: 50, height: 50)
+                Image(systemName: "minus").font(.title3.weight(.bold)).frame(width: 50, height: short ? 44 : 50)
             }
             .disabled(percent <= range.lowerBound)
             Text("Speed \(percent)%")
@@ -1158,7 +1165,7 @@ struct LargeSpeedControl: View {
                 .minimumScaleFactor(0.7)
                 .frame(minWidth: 112)
             Button { change(step) } label: {
-                Image(systemName: "plus").font(.title3.weight(.bold)).frame(width: 50, height: 50)
+                Image(systemName: "plus").font(.title3.weight(.bold)).frame(width: 50, height: short ? 44 : 50)
             }
             .disabled(percent >= range.upperBound)
         }
@@ -1200,13 +1207,17 @@ struct ControlsBar: View, Equatable {
     let handGuideHidden: Bool
     /// Chord names printed above the music (the Hints menu's switch).
     let chordNames: Bool
+    /// A short screen (an iPad held sideways): the same controls, a little less tall, so the music has more room
+    /// (UX plan 6.5). Every button is still at least 44 points high.
+    let short: Bool
     @State private var showLoop = false
     @State private var showConnection = false
     @State private var showChoices = false
 
-    init(model: PracticeViewModel, app: AppModel) {
+    init(model: PracticeViewModel, app: AppModel, short: Bool = false) {
         self.model = model
         self.app = app
+        self.short = short
         phase = model.phase
         hand = model.hand
         mode = model.mode
@@ -1227,6 +1238,7 @@ struct ControlsBar: View, Equatable {
             && a.firstMeasure == b.firstMeasure && a.lastMeasure == b.lastMeasure && a.isFreePractice == b.isFreePractice
             && a.helpLevel == b.helpLevel && a.canStart == b.canStart
             && a.handGuide == b.handGuide && a.handGuideHidden == b.handGuideHidden && a.chordNames == b.chordNames
+            && a.short == b.short
     }
 
     private var isBusy: Bool { phase.isBusy }
@@ -1248,14 +1260,14 @@ struct ControlsBar: View, Equatable {
 
     /// Before and after a run: every control, in whichever layout fits the width.
     private var idleLayout: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: short ? 6 : 8) {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 14) {
                     playButtons; Divider().frame(height: 36)
                     handPicker; modePicker; tempoStepper
                     Spacer(minLength: 0); loopButton
                 }
-                VStack(spacing: 10) {
+                VStack(spacing: short ? 6 : 10) {
                     HStack(spacing: 14) { playButtons; Spacer(minLength: 0); loopButton }
                     HStack(spacing: 14) { handPicker; modePicker; tempoStepper; Spacer(minLength: 0) }
                 }
@@ -1280,7 +1292,7 @@ struct ControlsBar: View, Equatable {
             // Its own line, so the long sentence never pushes the controls into a narrower layout.
             if isFreePractice { freePracticeNote }
         }
-        .padding(.horizontal, 16).padding(.vertical, 10)
+        .padding(.horizontal, 16).padding(.vertical, short ? 6 : 10)
         // The full width, so the background is one band under the keyboard whichever layout fits.
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -1303,7 +1315,7 @@ struct ControlsBar: View, Equatable {
                 }
             }
         }
-        .padding(.horizontal, 16).padding(.vertical, 10)
+        .padding(.horizontal, 16).padding(.vertical, short ? 6 : 10)
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .frame(height: idleSize.height > 0 ? idleSize.height : nil, alignment: .top)
     }
@@ -1324,7 +1336,7 @@ struct ControlsBar: View, Equatable {
             // No piano: a run could only be graded as all mistakes, so the big button goes to the connection steps.
             Button { showConnection = true } label: {
                 Label("Connect piano", systemImage: "cable.connector")
-                    .font(.title3.weight(.bold)).frame(minWidth: 130, minHeight: 50)
+                    .font(.title3.weight(.bold)).frame(minWidth: 130, minHeight: short ? 44 : 50)
             }
             .buttonStyle(.borderedProminent)
             .tint(.orange)
@@ -1333,7 +1345,7 @@ struct ControlsBar: View, Equatable {
         } else {
             Button { isRunning ? model.stop() : model.start() } label: {
                 Label(isRunning ? "Stop" : "Start", systemImage: isRunning ? "stop.fill" : "play.fill")
-                    .font(.title3.weight(.bold)).frame(minWidth: 130, minHeight: 50)
+                    .font(.title3.weight(.bold)).frame(minWidth: 130, minHeight: short ? 44 : 50)
             }
             .buttonStyle(.borderedProminent)
             // During the short release tail the result is being finished: nothing to start or stop.
@@ -1354,7 +1366,7 @@ struct ControlsBar: View, Equatable {
     // Hand, mode and speed: large enough to read and tap from the piano bench (UX plan 2.3). Hidden during a run.
 
     private var handPicker: some View {
-        LargeChoice(title: "Hand", selection: Binding(get: { model.hand }, set: { model.hand = $0 }), options: [
+        LargeChoice(title: "Hand", short: short, selection: Binding(get: { model.hand }, set: { model.hand = $0 }), options: [
             LargeChoice<HandSelection>.Option(.left, "Left"), LargeChoice<HandSelection>.Option(.both, "Both"),
             LargeChoice<HandSelection>.Option(.right, "Right"),
         ])
@@ -1362,14 +1374,15 @@ struct ControlsBar: View, Equatable {
     }
 
     private var modePicker: some View {
-        LargeChoice(title: "Mode", selection: Binding(get: { model.mode }, set: { model.mode = $0 }), options: [
+        LargeChoice(title: "Mode", short: short, selection: Binding(get: { model.mode }, set: { model.mode = $0 }), options: [
             LargeChoice<PracticeMode>.Option(.wait, "Wait for me"), LargeChoice<PracticeMode>.Option(.rhythm, "In time"),
         ])
         .disabled(isBusy)
     }
 
     private var tempoStepper: some View {
-        LargeSpeedControl(percent: Binding(get: { model.tempoPercent }, set: { model.tempoPercent = $0 }), range: 40...120, step: 5)
+        LargeSpeedControl(percent: Binding(get: { model.tempoPercent }, set: { model.tempoPercent = $0 }), range: 40...120, step: 5,
+                          short: short)
             .disabled(isBusy)
     }
 
