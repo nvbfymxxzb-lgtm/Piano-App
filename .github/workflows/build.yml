@@ -139,7 +139,8 @@ jobs:
           # Settings (UX plan 6.2): the lower half of the page, the Hand guide ⓘ opened, and a one-third width.
           shoot 12b-settings-end settings:end
           shoot 12c-settings-info settings:info
-          shoot 12d-settings-narrow settings -uiNarrow
+          # 12d came out blank (UX plan 7.8): a longer wait, so a slow launch is not mistaken for a fault.
+          WAIT=14 shoot 12d-settings-narrow settings -uiNarrow
           shoot 13-practice-chords practice:prelude-in-c
           # Simulated piano: scripted performances through the same path real MIDI uses.
           # Each run saves what it recorded to the app's Documents; it is copied out and checked in the next step.
@@ -248,6 +249,8 @@ jobs:
           shoot 28-large-text-practice practice:ode-to-joy -uiLandscape
           shoot 28b-large-text-song-outline song:the-entertainer@outline -uiSampleProgress
           xcrun simctl ui "$DEVICE" content_size large || true
+          # A blank screen compresses to almost nothing: name any such screenshot in the log (UX plan 7.8, `12d`).
+          for f in screenshots/*.png; do size=$(stat -f%z "$f"); if [ "$size" -lt 30000 ]; then echo "Screenshot looks blank ($size bytes): $f"; fi; done
           for f in screenshots/*.png; do sips -Z 1400 -s format jpeg -s formatOptions 70 "$f" --out "${f%.png}.jpg" >/dev/null && rm "$f"; done
           xcrun simctl spawn "$DEVICE" log show --last 3m --predicate 'process == "PianoTutor"' --style compact 2>/dev/null | grep -iE "error|fault|crash" | head -40 || true
       - name: Crash reports from the app
