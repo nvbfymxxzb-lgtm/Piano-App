@@ -40,19 +40,18 @@ A scheduled task starts a fresh cloud session every night at 12am New York time 
 
 Added by the owner on 11 December 2026 ("I like those changes. Just go ahead and plan it out and orchestrate it"). The coordinator starts the run once the open pull requests (#44, #45, #47) and the fingering-review docs have merged; the midnight start is the backup. Each item is its own pull request, built from current `main`; plans in `docs/UX-PLAN.md`, Phase 7, and the Speed budget there.
 
-1. **UX 7.4, one look for every result:** the rhythm tap result as the same big result card as after a practice run (screens 31–33).
-2. **UX 7.7, a soft bottom edge on the music:** a short fade where the hint strip cuts the next line, upright (speed check).
-3. **The pedal cue:** "Lift" / "Press" in Wait for me first, as a tiny separate view that changes only when the pedal is due (speed check; `docs/GRADING.md` for what counts).
-4. **UX 7.6, the song page below its header as cards:** only once the "New in this piece" drill (PR #44) is on `main`.
-5. **The warm-up in the session plan:** the song page's Warm up as a step of the Practice plan (`Songs/SessionPlanView.swift`), after item 4.
-6. **UX 7.3, text you can read:** larger, darker text, explanations behind ⓘ, nothing removed; last, as it touches most screens.
-7. **UX 7.1, the step row ends on a button:** open the full step list as a sheet built only when shown, not a Menu (three builds of PR #45 failed the speed check; a later analysis found the check itself favoured main on its first launches, so the cause is unproven).
+1. **UX 7.8, rough edges (built, waiting for a fair speed check):** re-apply commit 537a8a0's app and build.yml changes (closed PR #45) as a fresh diff on main, not by merging the old branch (`git diff 3d3bafc 537a8a0 -- App/ .github/`; 3d3bafc is the main it was built on).
+2. **UX 7.4, one look for every result:** the rhythm tap result as the same big result card as after a practice run (screens 31–33).
+3. **UX 7.7, a soft bottom edge on the music:** a short fade where the hint strip cuts the next line, upright (speed check).
+4. **The pedal cue:** "Lift" / "Press" in Wait for me first, as a tiny separate view that changes only when the pedal is due (speed check; `docs/GRADING.md` for what counts).
+5. **UX 7.6, the song page below its header as cards:** only once the "New in this piece" drill (PR #44) is on `main`.
+6. **The warm-up in the session plan:** the song page's Warm up as a step of the Practice plan (`Songs/SessionPlanView.swift`), after item 5.
+7. **UX 7.3, text you can read:** larger, darker text, explanations behind ⓘ, nothing removed; last, as it touches most screens.
+8. **UX 7.1, the step row ends on a button:** open the full step list as a sheet built only when shown, not a Menu (three builds of PR #45 failed the speed check; a later analysis found the check itself favoured main on its first launches, so the cause is unproven).
 
 If an item's build gets no Mac runner or its speed check fails twice with no app change behind it, leave it open, say so in one comment, and stop: the owner re-runs builds (agents get HTTP 403) and is away until the evening of 12 December. Send the coordinator one line for each pull request opened, merged or stuck.
 
 ## Next enhancements
-
-UX 7.8 (rough edges) is built and waiting for a fair speed check: its code is at commit 537a8a0 (closed PR #45); re-apply it as a fresh diff on main (`git diff 3d3bafc 537a8a0 -- App/ .github/`, 3d3bafc being the main it was built on), not by merging the old branch.
 
 Done from the Grok handoff: Practise bar N, Hear my run, Warm up on the song page, How this piece is built, the style filter with more ragtime and jazz, the daily sight-reading card, the left-hand pattern lessons. Open, in order: the warm-up in the session plan and a "New in this piece" drill; a pedal cue ("Lift" / "Press", Wait for me first; a tiny separate view; check speed).
 
