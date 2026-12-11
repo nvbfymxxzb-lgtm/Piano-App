@@ -5,18 +5,19 @@ const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
 
-// Music areas (estimated from the practice screen: the screen minus the step strip, hint strip, feedback lines,
-// keyboard and controls) at the app's usual "Music stand" zoom, with the same fit the app asks for: a line taller than
-// the window is drawn smaller, down to FIT. The first window gets every check; the others check the fit, the first
-// line after drawing, following the music, and reading ahead. The first is the owner's iPad, the regular 11-inch held
-// sideways (1180 x 820 points): its music area, 284 points high, is measured from the cloud build's screenshots of an
-// 11-inch iPad Pro held sideways (298 points high on a screen 14 points taller). The songs are exported as the
-// practice screen draws them (`pianotool export-xml`): finger numbers on chords, and chord names in the -chords files.
+// Music areas (the practice screen minus the step strip, hint strip, feedback lines, keyboard and controls) at the
+// app's usual "Music stand" zoom, with the same fit the app asks for: a line taller than the window is drawn smaller,
+// down to FIT. The first window gets every check; the others check the fit, the first line after drawing, following
+// the music, and reading ahead. The first is the owner's iPad, the regular 11-inch held sideways (1180 x 820 points):
+// its music area, 333 points high, is 14 points less than the 347 measured on an 11-inch iPad Pro held sideways in
+// the cloud screenshot `47` (the screen is 14 points shorter); the mini's, 256, is measured in `48` (UX plan 6.5).
+// The songs are exported as the practice screen draws them (`pianotool export-xml`): finger numbers on chords, and
+// chord names in the -chords files.
 const ZOOM = 1.5, FIT = 0.7;
 // A drawing shrunk to fit should fill the window: its tallest line at least this share of the window's height.
 // Below it, the fit shrank the music more than it needed to (UX plan 6.5).
 const FILL = 0.85;
-const WINDOWS = [{ name: '11-inch sideways', width: 1180, height: 284 }, { name: 'mini sideways', width: 1133, height: 300 },
+const WINDOWS = [{ name: '11-inch sideways', width: 1180, height: 333 }, { name: 'mini sideways', width: 1133, height: 256 },
                  { name: '13-inch upright', width: 1032, height: 700 }, { name: '11-inch upright', width: 834, height: 560 },
                  { name: 'mini upright', width: 744, height: 470 }];
 
