@@ -325,32 +325,16 @@
     buildMaps();
   }
 
-  // The tallest line is taller than the window: find, in a few drawings, the largest zoom below the one asked for,
-  // and not below the floor, at which it fits. Height follows the zoom only roughly (a smaller drawing fits other bars
-  // on a line, which can make its tallest line taller or shorter), so each guess is where the latest drawing would
-  // just fit if it followed exactly; once a guess turns out too tall, the next ones aim 2% lower. Once a drawing fits,
-  // one try larger, at most halfway to the smallest zoom found too tall, only when that is 0.03 or more larger and
-  // only for a short piece (up to 400 notes): a long one takes a second or more to draw, and a try that does not fit
-  // costs two drawings. Five drawings at most, the first included (as before); the page ends drawn at the largest
-  // zoom that fitted. Returns the tallest line as drawn.
+  // The tallest line is taller than the window: draw again, smaller, until it fits. Height grows about in step with
+  // the zoom, but a smaller drawing can fit more bars on a line, so another try may be needed; at most four, never
+  // below the floor. Each try is a fresh layout (`drawAt`). Returns the tallest line as drawn.
   function fitToView(o, view, floor, tallest) {
-    var z = o.zoom, fits = 0, tooTall = z, missed = false, grown = Object.keys(noteMap).length > 400;
-    while (drawings < 5) {
-      var guess = Math.floor(z * (view - 4) / tallest * (missed && tallest > view ? 0.98 : 1) * 100) / 100;
-      if (fits) {
-        guess = Math.min(guess, Math.floor((fits + tooTall) / 2 * 100) / 100);
-        if (grown || drawings > 3 || guess < fits + 0.03) { break; }
-        grown = true;
-      } else {
-        guess = Math.max(floor, Math.min(guess, Math.round((tooTall - 0.01) * 100) / 100));
-      }
-      if (guess === z) { break; }
-      drawAt(o, guess);
-      z = guess;
+    for (var tries = 0; tallest > view && o.zoom > floor && tries < 4; tries++) {
+      var fitted = Math.max(floor, Math.floor(o.zoom * (view - 4) / tallest * (tries ? 0.95 : 0.99) * 100) / 100);
+      if (fitted >= o.zoom) { break; }
+      drawAt(o, fitted);
       tallest = tallestLine();
-      if (tallest <= view) { fits = z; } else { tooTall = z; missed = true; if (z <= floor) { break; } }
     }
-    if (fits && z !== fits) { drawAt(o, fits); tallest = tallestLine(); }
     return tallest;
   }
 
@@ -434,8 +418,8 @@
         buildMaps();
         // A line taller than the window would lose its bass staff (or its highest notes) off the screen: an iPad held
         // sideways, mostly, or a piece that reaches far above or below the staves. With a fit floor, draw again,
-        // smaller, so the tallest line fits whole, measured from what is drawn (`fitToView`: five drawings at
-        // most, never below the floor). Only when needed: a screen where the music fits draws once.
+        // smaller, so the tallest line fits whole, measured from what is drawn (`fitToView`: at most four more
+        // drawings, never below the floor). Only when needed: a screen where the music fits draws once.
         var tallest = tallestLine(), view = window.innerHeight;
         if (fitFloor && view > 0 && tallest > view && mine.zoom > fitFloor) {
           tallest = fitToView(mine, view, fitFloor, tallest);

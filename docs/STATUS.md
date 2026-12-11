@@ -20,7 +20,7 @@ Everything below is on `main`, checked by the automated tests and the cloud simu
 
 1. On the iPad, install from `main` (download the ZIP, run `./setup.sh`, set the Team under Signing & Capabilities with **All** selected, ⌘R). Xcode 16 or newer is needed for the PianoCore package.
 2. With the piano off, the big button should say "Connect piano"; with it on, "Start".
-3. Sideways at "Music stand": play Gymnopédie and Clair de Lune from bar 5, then the Arabesque. Both staves in view? Music still readable? The Arabesque should be drawn larger than before.
+3. Sideways at "Music stand": play Gymnopédie and Clair de Lune from bar 5, then the Arabesque with "Show chord names above the music" on. Both staves in view? Music still readable? The Arabesque should be drawn larger than before.
 4. "Hands" button → "Drawn hands", Ode to Joy: do the hands look like hands now, and are the finger numbers readable from the bench? Is the hint strip's picture readable at a glance?
 5. The Entertainer: does the music show from the start?
 6. Play a wrong key in Wait for me: is the × on the right note, is the result line clear, and does "Practise bar N" start that bar?

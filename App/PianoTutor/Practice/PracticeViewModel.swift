@@ -237,13 +237,11 @@ final class PracticeViewModel: ObservableObject {
 
     /// Redraws the staff at the current music size, including the iPad's text size.
     func reloadNotation() {
-        // A line taller than the music area is drawn smaller (not below 0.7) so the whole line fits, measured from
+        // A line taller than the music area is drawn smaller (not below 0.75) so the whole line fits, measured from
         // what is drawn: both staves, notes far above or below them, and finger numbers. "Larger" keeps its size and
         // scrolls, as its explanation says. The notation browser test checks every piece in five iPad window sizes.
-        // 0.7, not 0.75: on the owner's 11-inch iPad held sideways, Clair de Lune's tallest line just fills the
-        // music area at 0.75 (UX plan 6.5).
         let size = app.progress.settings.musicSize
-        notation.load(xml: notationXML, zoom: NotationScale.zoom(for: size), fitFloor: size == .larger ? nil : 0.7)
+        notation.load(xml: notationXML, zoom: NotationScale.zoom(for: size), fitFloor: size == .larger ? nil : 0.75)
         showRange()
         // A fresh drawing starts at the top of the page, above the first line's tempo mark; bring the passage's first
         // line back into view, or a redraw (turning the iPad, a settled layout) leaves its bass staff below the screen.
