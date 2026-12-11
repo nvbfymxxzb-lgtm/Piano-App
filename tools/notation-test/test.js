@@ -21,8 +21,9 @@ const FILL = 0.8;
 const WINDOWS = [{ name: '11-inch sideways', width: 1180, height: 333 }, { name: 'mini sideways', width: 1133, height: 256 },
                  { name: '13-inch upright', width: 1032, height: 700 }, { name: '11-inch upright', width: 834, height: 560 },
                  { name: 'mini upright', width: 744, height: 470 }];
-// Pieces with a line taller than the window even at the smallest zoom, FIT. The music scrolls for them there, as it
-// does in main. Known, and on a screen the owner does not have; any other piece too tall still fails.
+// Pieces with a line taller than the window even at the smallest zoom, FIT: a known limit on an iPad mini held
+// sideways (UX plan 6.5), the same in main, where the export left out the chord fingers that make them taller. Printed
+// on every run; any other piece too tall still fails, and so does a listed piece that fits.
 const TOO_TALL_AT_FIT = { 'mini sideways': ['clair-de-lune', 'the-entertainer-chords'] };
 
 // Run inside the page. Every notehead on the line of measure m, and the line as measured, are inside the window.
@@ -231,9 +232,10 @@ function readAhead([keys, byMeasure]) {
       const ahead = await p.evaluate(readAhead, [keys, byMeasure]);
       const fill = filled(info, win);
       if ((TOO_TALL_AT_FIT[win.name] || []).includes(id)) {
-        const known = info.type === 'loaded' && info.zoom === FIT;
+        // Still drawn at the floor and still too tall; one that fits now fails, so the list cannot go stale.
+        const known = info.type === 'loaded' && info.zoom === FIT && info.tallestLine > win.height;
         if (!known) failed++;
-        console.log(`${known ? 'ok  ' : 'FAIL'} ${id}: tallest line ${info.tallestLine} in ${win.height} (${win.name}, zoom ${info.zoom}, ${info.drawings} drawings), known too tall even at the smallest zoom${info.tallestLine <= win.height ? '; it fits now: take it off TOO_TALL_AT_FIT' : ''}`);
+        console.log(`${known ? 'ok  ' : 'FAIL'} ${id}: known: too tall at the smallest size, tallest line ${info.tallestLine} in ${win.height} (${win.name}, zoom ${info.zoom}, ${info.drawings} drawings)${known ? '' : '; it fits now: take it off TOO_TALL_AT_FIT'}`);
         continue;
       }
       const ok = info.type === 'loaded' && info.tallestLine <= win.height && fill && first && view.bad.length === 0 && ahead.length === 0;
