@@ -221,6 +221,9 @@ public struct HandShape: Equatable, Hashable, Sendable {
         self.fromMusic = fromMusic ?? keys.map { $0 != nil }
     }
 
+    /// The fingers (1 to 5) that play nothing at this moment: their places are filled in.
+    public var resting: Set<Int> { Set((1...5).filter { keys[$0 - 1] == nil }) }
+
     /// True where the music gives this finger's number and key.
     public func isFromMusic(_ finger: Int) -> Bool { (1...5).contains(finger) && fromMusic[finger - 1] }
 
@@ -296,13 +299,11 @@ public struct HandShape: Equatable, Hashable, Sendable {
         if first > 1 { for f in stride(from: first - 1, through: 1, by: -1) { q[f] = nextDown(q[f + 1]!) } }
         if last < 5 { for f in (last + 1)...5 { q[f] = nextUp(q[f - 1]!) } }
         for (a, b) in zip(known, known.dropFirst()) where b - a > 1 {
+            // Fingers that play nothing rest evenly between the playing fingers either side, as a stretched hand holds
+            // them (UX plan 7.2). Not moved onto the nearest white key: in a stretch such as an octave from thumb to
+            // little finger that left two fingers touching and a wide gap beside them.
             let qa = q[a]!, qb = q[b]!
-            func raw(_ f: Int) -> Double { qa + (qb - qa) * Double(f - a) / Double(b - a) }
-            for f in (a + 1)..<b {
-                // On a white key when there is room; a cramped hand keeps the even spacing, so no two fingers share a place.
-                let snapped = (raw(f) - 0.5).rounded() + 0.5
-                q[f] = snapped > q[f - 1]! + 0.25 && snapped < raw(f + 1) - 0.25 ? snapped : raw(f)
-            }
+            for f in (a + 1)..<b { q[f] = qa + (qb - qa) * Double(f - a) / Double(b - a) }
         }
         return HandShape(hand: hand, positions: (1...5).map { sign * q[$0]! }, keys: Array(keys[1...5]), fromMusic: Array(given[1...5]))
     }
