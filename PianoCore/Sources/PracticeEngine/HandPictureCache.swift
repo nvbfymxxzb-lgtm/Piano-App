@@ -29,6 +29,13 @@ public final class HandPictureCache: @unchecked Sendable {
     private struct Key: Hashable {
         var hand: Hand
         var positions: [Double]
+        /// Only the resting fingers that change the picture, so a shape that differs in nothing else shares it.
+        var resting: Set<Int>
+        init(_ shape: HandShape) {
+            hand = shape.hand
+            positions = shape.positions
+            resting = HandPicture.restingOnBlack(positions: shape.positions, resting: shape.resting)
+        }
     }
 
     /// More than the longest piece needs on one keyboard (Clair de Lune, whole: 410 shapes); past it the pictures are
@@ -48,7 +55,7 @@ public final class HandPictureCache: @unchecked Sendable {
 
     /// The picture for `shape` on this keyboard: the one kept, or worked out now (on the caller's thread) and kept.
     public func picture(for shape: HandShape, in geometry: Geometry) -> HandPicture {
-        let key = Key(hand: shape.hand, positions: shape.positions)
+        let key = Key(shape)
         if let picture = locked({ () -> HandPicture? in
             use(geometry)
             return kept[key]
@@ -69,7 +76,7 @@ public final class HandPictureCache: @unchecked Sendable {
             return generation
         }
         for shape in shapes {
-            let key = Key(hand: shape.hand, positions: shape.positions)
+            let key = Key(shape)
             let wanted = locked { generation == mine && kept[key] == nil }
             if !wanted {
                 if locked({ generation != mine }) { return }
@@ -104,6 +111,6 @@ public final class HandPictureCache: @unchecked Sendable {
 
     private static func draw(_ shape: HandShape, in g: Geometry) -> HandPicture {
         HandPicture(hand: shape.hand, positions: shape.positions, lowestWhite: g.lowestWhite, whiteWidth: g.whiteWidth,
-                    keyHeight: g.keyHeight, rest: g.rest)
+                    keyHeight: g.keyHeight, rest: g.rest, resting: shape.resting)
     }
 }
