@@ -33,7 +33,7 @@ Mock-ups of 7.1 and 7.4 were sent to the owner with this review (made in a brows
 
 **Risk: none.** The row is not on screen during a run.
 
-**As built (PR #45):** the row now ends on a fixed button, "All 216 steps" with a down arrow, that opens the same step menu the narrowest layout uses (`StepStrip.allStepsFace`, `stepMenuItems`). The fade before it is 44 points wide instead of 28. On plan and check screens, where steps cannot be switched, there is no button. The row is not built during a run: a one-line label takes its place (`runningHeader`). Checked in the cloud simulator only (screenshots `04`, `47c`).
+**Not built yet:** tried in PR #45 as a Menu holding every step; The Entertainer stuttered more than main in three cloud builds (15 of 20 runs), so it was taken out. Next try: the full list as a sheet, built only when shown (overnight list, item 7 in `docs/STATUS.md`).
 
 ### 7.2 The drawn hand at a stretch (S–M)
 

@@ -909,53 +909,13 @@ struct StepStrip: View, Equatable {
 
     private var current: LearningStep? { steps.first { $0.id == currentId } }
 
-    /// Widths of the fades at the row's ends. The leading one equals the header's side padding. The trailing one
-    /// is wide enough that a step running under it fades away whole instead of reading as cut off (UX plan 7.1).
+    /// Widths of the fades at the row's ends. The leading one equals the header's side padding.
     static let leadingFade: CGFloat = 16
-    static let trailingFade: CGFloat = 44
+    static let trailingFade: CGFloat = 28
 
-    // MARK: Wide: a scrolling row of steps, then "All N steps"
+    // MARK: Wide: a scrolling row of steps
 
     private var row: some View {
-        HStack(spacing: 6) {
-            scrollingRow
-            // The row ends on a whole button, not on a step cut off at the screen's edge (UX plan 7.1). The same
-            // list as the narrow layout's menu. Only where steps can be switched (not on a plan or check screen).
-            if switchable {
-                Menu { stepMenuItems } label: { allStepsFace }
-                    .disabled(!canSwitch)
-                    .accessibilityLabel("All \(steps.count) steps")
-                    .accessibilityHint("Opens the list of steps.")
-            }
-        }
-    }
-
-    private var allStepsFace: some View {
-        HStack(spacing: 6) {
-            Text("All \(steps.count) steps").font(.subheadline.weight(.semibold)).lineLimit(1)
-            Image(systemName: "chevron.down").font(.caption.weight(.bold)).accessibilityHidden(true)
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 3)
-        .frame(minHeight: 44)
-        .background(Color(.systemBackground), in: RoundedRectangle(cornerRadius: 10))
-        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.secondary.opacity(0.3), lineWidth: 1))
-        .foregroundStyle(Color.accentColor)
-        .fixedSize()
-    }
-
-    /// Every step, numbered, with a marker for the current one and a tick for those done. Shared by the wide row's
-    /// "All N steps" button and the narrow layout's menu.
-    @ViewBuilder private var stepMenuItems: some View {
-        ForEach(Array(steps.enumerated()), id: \.element.id) { index, step in
-            Button { choose(step) } label: {
-                Label("\(index + 1). \(step.title)",
-                      systemImage: step.id == currentId ? "arrowtriangle.right.fill" : (done.contains(step.id) ? "checkmark.circle.fill" : "circle"))
-            }
-        }
-    }
-
-    private var scrollingRow: some View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
                 // A plain stack: a lazy one measured the chips' height wrongly with large text and cut the names
@@ -1088,7 +1048,12 @@ struct StepStrip: View, Equatable {
     @ViewBuilder private var compact: some View {
         if switchable && canSwitch {
             Menu {
-                stepMenuItems
+                ForEach(Array(steps.enumerated()), id: \.element.id) { index, step in
+                    Button { choose(step) } label: {
+                        Label("\(index + 1). \(step.title)",
+                              systemImage: step.id == currentId ? "arrowtriangle.right.fill" : (done.contains(step.id) ? "checkmark.circle.fill" : "circle"))
+                    }
+                }
             } label: {
                 compactFace(showsChevron: true)
             }
