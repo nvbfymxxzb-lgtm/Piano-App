@@ -10,6 +10,7 @@ import TheoryKit
 //   pianotool rank                 list bundled songs in learning order with their difficulty
 //   pianotool export-xml <folder>  write each bundled song as MusicXML, as the practice screen draws it
 //   pianotool hand-svg <file.svg>  draw the suggested hands over a keyboard, as the app does
+//   pianotool hand-svg-song <file.svg> <song-id> <first bar> [last bar]  the hands a song's bars show, one row per change
 //   pianotool check <file>         import a MusicXML/MXL file and report what the app makes of it
 //   pianotool positions <song-id>  per bar: each hand's five-key position, hand moves and chord fingers (for lessons)
 //   pianotool grade <song-id> <trace.jsonl>   grade a recorded performance
@@ -55,6 +56,15 @@ case "export-xml":
 case "hand-svg":
     guard args.count > 1 else { print("usage: pianotool hand-svg <file.svg> [white key width] [key height]"); exit(2) }
     let svg = HandPreview.svg(whiteWidth: args.count > 2 ? Double(args[2]) ?? 32 : 32, keyHeight: args.count > 3 ? Double(args[3]) ?? 112 : 112)
+    try Data(svg.utf8).write(to: URL(fileURLWithPath: args[1]))
+    print("wrote \(args[1])")
+case "hand-svg-song":
+    guard args.count > 3, let song = pack.songs.first(where: { $0.id == args[2] }), let first = Int(args[3]) else {
+        print("usage: pianotool hand-svg-song <file.svg> <song-id> <first bar> [last bar] [white key width] [key height]"); exit(2)
+    }
+    let last = args.count > 4 ? Int(args[4]) ?? first : first
+    let svg = HandPreview.songSVG(song, bars: first...max(first, last), whiteWidth: args.count > 5 ? Double(args[5]) ?? 32 : 32,
+                                  keyHeight: args.count > 6 ? Double(args[6]) ?? 112 : 112)
     try Data(svg.utf8).write(to: URL(fileURLWithPath: args[1]))
     print("wrote \(args[1])")
 case "positions":
