@@ -577,6 +577,8 @@ struct SongDetailView: View {
     enum HeaderTarget: Hashable { case step(LearningStep), warmUp, drill(PieceDrill), lesson(Lesson) }
     /// "New in this piece": a practice spot in this piece for each skill, worked out once off the main thread.
     @State private var drills: [String: PieceDrill] = [:]
+    /// The section waits for its spots: a row laid out before its button arrives keeps a layout that no longer fits.
+    @State private var drillsReady = false
     @State private var headerTarget: HeaderTarget?
     /// Phrases opened on the steps list. The phrase with the next step is always open.
     @State private var openGroups: Set<Int> = []
@@ -600,7 +602,7 @@ struct SongDetailView: View {
             page(proxy: proxy)
                 .onAppear {
                     loadEasier()
-                    if let scrollTarget, !scrollTarget.hasPrefix("outline") {
+                    if let scrollTarget, !scrollTarget.hasPrefix("outline"), scrollTarget != "new" {
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { proxy.scrollTo(scrollTarget, anchor: .top) }
                     }
                 }
@@ -608,6 +610,11 @@ struct SongDetailView: View {
                 .task(id: song.id) {
                     let song = self.song
                     drills = await Task.detached(priority: .userInitiated) { PieceDrills.all(for: song) }.value
+                    drillsReady = true
+                    if scrollTarget == "new" {
+                        try? await Task.sleep(for: .milliseconds(500))
+                        proxy.scrollTo("new", anchor: .top)
+                    }
                     outline = await Task.detached(priority: .userInitiated) { PieceOutline.make(song) }.value
                     // The outline's screenshots scroll once it is there (it is worked out after the page opens).
                     if scrollTarget?.hasPrefix("outline") == true {
@@ -996,7 +1003,7 @@ struct SongDetailView: View {
     /// (a spot of a few bars, the rhythm to tap, or the warm-up in the key) and its lesson below. Hidden when there are none.
     @ViewBuilder private var newInThisPiece: some View {
         let toLearn = app.pack.skillsToLearn(in: song, progress: app.progress)
-        if !toLearn.isEmpty {
+        if drillsReady && !toLearn.isEmpty {
             Section {
                 ForEach(toLearn) { item in skillRow(item) }
             } header: { Text("New in this piece") } footer: {
