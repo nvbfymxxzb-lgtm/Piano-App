@@ -6,6 +6,7 @@ import PianoCore
 struct PlacementView: View {
     @EnvironmentObject private var app: AppModel
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var profile = PlacementProfile()
     @State private var loaded = false
     @State private var checking: SongEntry?
@@ -17,42 +18,40 @@ struct PlacementView: View {
         profile.recommendation(songs: app.songs.filter { $0.origin == .bundled }, started: { !app.songProgress($0).completedSteps.isEmpty })
     }
 
+    /// Two columns of question cards where they fit; one at one-third width and with the largest text.
+    private var columns: [GridItem] {
+        typeSize.isAccessibilitySize
+            ? [GridItem(.flexible(), spacing: CardStyle.spacing, alignment: .top)]
+            : [GridItem(.adaptive(minimum: 340), spacing: CardStyle.spacing, alignment: .top)]
+    }
+
     var body: some View {
         NavigationStack {
-            List {
-                ForEach(PlacementArea.allCases, id: \.self) { area in
-                    Section(area.title) {
-                        ForEach(PlacementProfile.statements.filter { $0.area == area }, id: \.id) { statement($0) }
+            // Cards like the Theory page (docs/UX-PLAN.md 7.5): one per area, then the suggestion and the short check.
+            ScrollView {
+                VStack(alignment: .leading, spacing: CardStyle.spacing) {
+                    Text("Switch on what you can already do. The app suggests a place to start from your answers.")
+                        .font(.body).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    LazyVGrid(columns: columns, alignment: .leading, spacing: CardStyle.spacing) {
+                        ForEach(PlacementArea.allCases, id: \.self) { area in
+                            areaCard(title: area.title, look: Self.look(area),
+                                     statements: PlacementProfile.statements.filter { $0.area == area }, note: nil)
+                        }
+                        areaCard(title: "Pedal", look: ("shoeprints.fill", LessonTrackLook(nil).color),
+                                 statements: PlacementProfile.statements.filter { $0.area == nil },
+                                 note: "The pedal does not change where you start: it is taught alongside the pieces that need it.")
+                    }
+                    suggestionCard
+                    if let song = app.songs.first(where: { $0.origin == .bundled && $0.level == 1 }) {
+                        checkCard(song)
                     }
                 }
-                Section {
-                    ForEach(PlacementProfile.statements.filter { $0.area == nil }, id: \.id) { statement($0) }
-                } header: { Text("Pedal") } footer: {
-                    Text("The pedal does not change where you start: it is taught alongside the pieces that need it.")
-                }
-                Section {
-                    recommendationRow
-                    Stepper("Start songs at level \(profile.startLevel)", value: $profile.adjustment, in: (1 - profile.baseLevel)...(5 - profile.baseLevel))
-                        .accessibilityHint("Make the start easier or harder than the answers suggest.")
-                    if profile.adjustment != 0 {
-                        Text("Your answers suggest level \(profile.baseLevel); you moved it \(profile.adjustment > 0 ? "harder" : "easier").")
-                            .font(.footnote).foregroundStyle(.secondary)
-                    }
-                } header: { Text("Suggested start") } footer: {
-                    Text("This is only a suggestion from what you told the app. It does not mark anything as learned, and every song and lesson stays open to you.")
-                }
-                if let song = app.songs.first(where: { $0.origin == .bundled && $0.level == 1 }) {
-                    Section {
-                        Button("Play a short check (about a minute)") { checking = song }
-                            .disabled(!app.isPianoConnected)
-                        if let checkResult { Text(checkResult).font(.subheadline) }
-                    } footer: {
-                        Text(app.isPianoConnected
-                             ? "Optional: the first two measures of \(song.title), at your own pace. It helps you choose, but it does not change your answers or your progress."
-                             : "Optional, once the piano is connected.")
-                    }
-                }
+                .padding(16)
+                .frame(maxWidth: 1000)
+                .frame(maxWidth: .infinity)
             }
+            .background(CardStyle.page)
             .navigationTitle("Where to start")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
@@ -82,9 +81,79 @@ struct PlacementView: View {
         }
     }
 
+    /// Each area's picture, in the lesson tracks' colours: reading and rhythm are taught in Music theory, hands
+    /// together and chords At the piano.
+    private static func look(_ area: PlacementArea) -> (symbol: String, color: Color) {
+        switch area {
+        case .reading: return ("music.note", LessonTrackLook(.musicTheory).color)
+        case .rhythm: return ("metronome", LessonTrackLook(.musicTheory).color)
+        case .coordination: return ("hands.clap", LessonTrackLook(.pianoTechnique).color)
+        case .chords: return ("pianokeys", LessonTrackLook(.pianoTechnique).color)
+        }
+    }
+
+    private func areaCard(title: String, look: (symbol: String, color: Color), statements: [PlacementStatement], note: String?) -> some View {
+        let yes = statements.filter { profile.canDo.contains($0.id) }.count
+        return VStack(alignment: .leading, spacing: 8) {
+            CardHeading(title, line: "You can do \(yes) of \(statements.count)") {
+                CardSymbol(systemName: look.symbol, color: look.color)
+            }
+            .accessibilityElement(children: .combine)
+            CardRows(statements, id: \.id) { statement($0) }
+            if let note {
+                Text(note).font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .pageCard()
+    }
+
+    private var suggestionCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            CardHeading("Suggested start", line: "From your answers") {
+                CardSymbol(systemName: "flag.fill", color: Color.accentColor)
+            }
+            .accessibilityElement(children: .combine)
+            recommendationRow
+                .padding(12)
+                .background(Color.accentColor.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            Stepper("Start songs at level \(profile.startLevel)", value: $profile.adjustment, in: (1 - profile.baseLevel)...(5 - profile.baseLevel))
+                .font(.headline)
+                .accessibilityHint("Make the start easier or harder than the answers suggest.")
+            if profile.adjustment != 0 {
+                Text("Your answers suggest level \(profile.baseLevel); you moved it \(profile.adjustment > 0 ? "harder" : "easier").")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+            Text("This is only a suggestion from what you told the app. It does not mark anything as learned, and every song and lesson stays open to you.")
+                .font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        }
+        .pageCard()
+    }
+
+    private func checkCard(_ song: SongEntry) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            CardHeading("A short check", line: "Optional, about a minute") {
+                SongCover(style: song.style, level: song.level, size: 44)
+            }
+            .accessibilityElement(children: .combine)
+            Button("Play a short check (about a minute)") { checking = song }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .disabled(!app.isPianoConnected)
+            if let checkResult { Text(checkResult).font(.subheadline) }
+            Text(app.isPianoConnected
+                 ? "Optional: the first two measures of \(song.title), at your own pace. It helps you choose, but it does not change your answers or your progress."
+                 : "Optional, once the piano is connected.")
+                .font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        }
+        .pageCard()
+    }
+
     private func statement(_ s: PlacementStatement) -> some View {
-        Toggle(s.text, isOn: Binding(get: { profile.canDo.contains(s.id) },
-                                     set: { if $0 { profile.canDo.insert(s.id) } else { profile.canDo.remove(s.id) } }))
+        Toggle(isOn: Binding(get: { profile.canDo.contains(s.id) },
+                             set: { if $0 { profile.canDo.insert(s.id) } else { profile.canDo.remove(s.id) } })) {
+            Text(s.text).fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.vertical, 10)
     }
 
     @ViewBuilder private var recommendationRow: some View {
@@ -110,10 +179,14 @@ struct PlacementView: View {
     }
 
     private func recommendationBody(title: String, systemImage: String, reason: String) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Label(title, systemImage: systemImage).font(.headline)
-            Text(reason).font(.subheadline).foregroundStyle(.secondary)
+        HStack(alignment: .top, spacing: 8) {
+            VStack(alignment: .leading, spacing: 6) {
+                Label(title, systemImage: systemImage).font(.headline).foregroundStyle(Color.accentColor)
+                Text(reason).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
         }
+        .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
 

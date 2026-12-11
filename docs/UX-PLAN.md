@@ -33,6 +33,8 @@ Mock-ups of 7.1 and 7.4 were sent to the owner with this review (made in a brows
 
 **Risk: none.** The row is not on screen during a run.
 
+**As built (PR #45):** the row now ends on a fixed button, "All 216 steps" with a down arrow, that opens the same step menu the narrowest layout uses (`StepStrip.allStepsFace`, `stepMenuItems`). The fade before it is 44 points wide instead of 28. On plan and check screens, where steps cannot be switched, there is no button. The row is not built during a run: a one-line label takes its place (`runningHeader`). Checked in the cloud simulator only (screenshots `04`, `47c`).
+
 ### 7.2 The drawn hand at a stretch (S–M)
 
 **Seen in:** `47c` (The Entertainer's first right-hand octave, D① D⑤ in the hint strip); something like it in `46`, `48`, `49b` (Gymnopédie's right hand).
@@ -67,6 +69,8 @@ Mock-ups of 7.1 and 7.4 were sent to the owner with this review (made in a brows
 
 **Risk: none.**
 
+**As built (PR #46, merged 11 December):** as above, two columns of cards where they fit (one at one-third width and with the largest text sizes), at most 1000 points wide. "Next" is the first unfinished lesson of the chosen track, in the page's order (`ContentPack.nextLesson`). "Where to start": a card per area with "You can do 1 of 2", then the suggestion and the short check. The plan: the goal with its song cover, then the plan with "1 of 2 done" and a thin bar. The shared look is in `Services/CardStyle.swift`, for 7.6 to reuse. Checked in the cloud simulator only.
+
 ### 7.6 The song page below its header (M) — after the drill merges
 
 **Now** (03, 34, 34c, 41): below the good header the page goes back to a Settings-style list: "Today's focus", "New in this piece" (each row "Not started · Lesson: …"), "How this piece is built" with "Key: C major" (already in the header), "Hand moves", "Part by part", a grey note, then the steps (29 to 216).
@@ -93,6 +97,14 @@ Mock-ups of 7.1 and 7.4 were sent to the owner with this review (made in a brows
 - `01c`: on the welcome's last page the big blue button is "Continue without the piano for now" and "Find my starting point" is a grey bar, so the step the page is about looks secondary.
 
 **Risk: none.**
+
+**As built (PR #45):**
+- `12d` now draws. Settings decides from the page width (under 600 points) whether its rows stack, instead of each row measuring itself (`settingsAreNarrow` in `Services/ProgressAndSettings.swift`); the blank shot was most likely a layout loop from the self-measuring rows (likely, not confirmed). The screenshot waits 14 s, and the build log notes any screenshot under 30 KB as possibly blank.
+- `30`: Stop during the listening tail now says "Stopped. Nothing was saved. Press Start to play again." (`PracticeViewModel.stop`).
+- `19`: the result card's text column takes the spare width, so OK sits on the right like every other card.
+- `01c`: "Find my starting point" is the blue button; "Continue without the piano for now" is grey.
+
+Checked in the cloud simulator only.
 
 ### Suggested order
 
