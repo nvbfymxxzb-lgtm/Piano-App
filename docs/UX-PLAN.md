@@ -1,61 +1,115 @@
 # UI and experience plan
 
-**Where this stands (11 December 2026):** phases 0 to 4 of the first plan (1 December) and **Phase 5** (review of 9 December) are built and on `main`, checked in the cloud simulator only (lists under **Built so far** and in Phase 5); dark mode was dropped at the owner's request. **Phase 6**, from a second review of every screen on 10 December: 6.6 (the drawn hands, PR #28), 6.1 (the practice screen, PR #29), 6.2 (Settings, PR #30), 6.3 (lesson headings, PR #32), 6.4 (the parts as blocks, PR #31) and 6.5 (the music larger sideways, PRs #40 and #41) are merged: all of Phase 6. Every change must keep the **Speed budget** further down.
+**Where this stands (11 December 2026):** phases 0 to 4 of the first plan (1 December), **Phase 5** (review of 9 December) and **Phase 6** (review of 10 December) are built and on `main`, checked in the cloud simulator only; dark mode was dropped at the owner's request. **Phase 7**, below, is a third review of every screen: read-only until the owner picks. Every change must keep the **Speed budget** further down.
 
-## Phase 6: the second look (review of 10 December 2026)
+## Phase 7: the third look (review of 11 December 2026)
 
-**What was reviewed:** every cloud screenshot of build `5955b41` (after 5.6), and of build `da2a130` (5.7) for the screens 5.7 changed, as the owner asked once Phase 5 was done ("Do a review and then proceed with your top recommendation"). The song list, song page, result card and Progress page now look like an app, not a settings list. What still falls short is mostly the screen used most, the practice screen, seen from the bench.
+**What was reviewed:** all 71 cloud screenshots of build `bc4ef7a` on the `ci-screenshots` branch (the same app code as `main` after PR #41), every screen, after all of Phase 6 merged. The owner's note from the first review still stands: "it doesn't look as good as the paid apps".
+
+**What already works and stays:** the song covers and song header, the result card after a practice run, the lesson headings, the parts as blocks, the Progress tiles, and the music: large, black on white, and now as large as fits sideways too.
+
+**What still falls short, in short:** on the practice screen, the screen used most, a few rough edges: a step name cut off at the right, a drawn hand that looks splayed at a stretch, half a line of music cut by the hint strip. Elsewhere, many short lines of small light-grey text (115 places use the secondary or tertiary grey, 46 the caption or footnote sizes), and the Theory page and the lower half of the song page still read like Settings lists.
 
 Sizes as before: **S** about a day of agent work, **M** a few days, **L** a week or more.
 
-### 6.1 The practice screen, read from the bench (M) — top recommendation, merged (PR #29)
+| # | Change | Screenshots | Size | Risk to smooth practice |
+|---|---|---|---|---|
+| 7.1 | The step row ends on a button, not a cut-off step | 04, 13, 28, 35, 36, 47b, 47c, 49b | S | None (hidden during a run) |
+| 7.2 | The drawn hand at a stretch: the free fingers spread evenly | 47c; also 46, 48, 49b | S–M | Low (speed check) |
+| 7.3 | Text you can read: fewer, larger, darker small lines | 01b, 03, 10, 34, 41, 09 | M | None |
+| 7.4 | One look for every result: the rhythm-tap result as a card | 31, 32, 33 | S | None (after the run) |
+| 7.5 | The Theory page like the Songs page | 05, 20, 21 | M | None |
+| 7.6 | The song page below its header: shorter, in cards (after the drill merges) | 03, 34, 34c, 41 | M | None |
+| 7.7 | A soft bottom edge where the hint strip cuts a line of music | 25, 35, 36, 37, 47 | S | Low (over the music: speed check) |
+| 7.8 | Rough edges: a blank screenshot, a lone "…", buttons on the wrong side | 12d, 30, 19, 01c | S | None |
 
-**Seen in:** `04`, `11`, `13`, `36`, `25`.
+Mock-ups of 7.1 and 7.4 were sent to the owner with this review (made in a browser from the screenshots; not the app).
 
-**The problem:** the iPad stands on the music desk, an arm's length away. The hint strip splits into three equal columns, so its middle sentence is shrunk until it fits ("Black keys from the key signature: B♭, E♭, A♭, D♭, G♭." in `36`, about nine-tenths of its size, beside a bold heading), and its role tags are caption-sized ("Home", "chord I" in `13`). (This review first said "well under half the size"; the screenshots measured after showed it was not.) Below it, an empty band about 40 points tall (the feedback line keeps two lines and the hand-cue line a third, all empty before a run) separates the music from the keyboard. At the top, "Measures 1–4" sits on the end of the step row, so the last step fades into it ("Joi…", `04`, `13`).
+### 7.1 The step row ends on a button (S)
 
-**The change (as built):**
-- The strip's chord (small keyboard, name, job) and its fingering picture keep their own width; the middle, the line's chords or the sentence about the key, has all the rest, so a long sentence wraps onto a second line instead of shrinking. The role tags ("Home", "chord I") are one size larger.
-- The feedback line and the hand-cue line become one band of fixed height, with what there is centred in it. Before a run, when there is no cue, the message is no longer left above an empty line.
-- "Measures 1–4" moves under the song's title in the top bar, so the step row runs the full width.
+**Now:** the row of steps at the top of the practice screen fades out over only its last 28 points, so the last step shown reads as cut off: "Join phrases 1 and" (04, 13, 35, 36), "Phrase 3 · 0 of" (47b, 47c, at the owner's size), "Nearly full" with large text (28).
 
-**Risk: low.** Every height stays fixed while the setting is on, so the music never resizes during a run. The strip is still redrawn once a measure at most (`ChordHintBox` is equatable).
+**Change:** a fixed button at the right end, "All 216 steps ›", opening the song's step list; the row fades out over a wider stretch before it, so no step name is ever left half shown. Scrolling the row is unchanged.
 
-### 6.2 Settings, shorter (S) — merged, PR #30
+**Risk: none.** The row is not on screen during a run.
 
-**Seen in:** `12`, `39`. Every switch has its explanation as a separate grey row below it, and two settings have two each. **Change:** the explanation goes under the switch's name in the same row, at most one sentence; the rest moves behind an ⓘ. **Risk: none** (not on screen during a run).
+### 7.2 The drawn hand at a stretch (S–M)
 
-**As built** (the owner saw a before/after mockup first, "i don't want to lose options", and chose three groups): every setting is one row, its name with at most one sentence under it and an ⓘ that opens a bubble with the full text; for a picker the bubble explains every choice and ticks the one in use. "Practice" became Playing, Music and hints, and Hands. No setting and no sentence was removed. At the largest text sizes, and for a picker or text field in a narrow row (Split View), the control goes under the words. Screenshots `12`, `12b` to `12d`, `26d`, `39`.
+**Seen in:** `47c` (The Entertainer's first right-hand octave, D① D⑤ in the hint strip); something like it in `46`, `48`, `49b` (Gymnopédie's right hand).
 
-### 6.3 Lesson pages with a heading block (M) — merged (PR #32)
+**Now:** the thumb and fifth finger are on the right keys (D5 and D6, an octave, as the strip says; the stretch is the music's), but the fingers in between, which play nothing, are uneven: 3 and 4 touch while 2 leans away towards the thumb, so the hand looks splayed rather than stretched.
 
-**Seen in:** `06`, `07`, `08`, `22`, `23`, `27`. The text column starts well in from the title, and the pages read like a document. **Change:** a heading block like the song page's (an icon for the track, the title, "Lesson 3 of 8 in Reading"), and the text column aligned with it. **Risk: none.**
+**Change:** fingers that play nothing rest evenly between the playing fingers on either side, within the limits in `docs/FINGERING.md` ("The drawn hands"). Check with `pianotool hand-svg` on these positions, before and after.
 
-**6.3 as built (merged, PR #32):** every lesson page opens with a heading block as the first item of its text column: a square in the track's colour with its picture (piano keys on teal for At the piano, a book on plum for Music theory; a tick in a white disc once the lesson is finished), the title, where the lesson sits ("Lesson 1 of 3 in Reading and rhythm basics"), then the track, the minutes and "Finished" once done (`Theory/LessonHeading.swift`). The title in the bar is small now, as on the song page, so the heading and the text start at the same edge; a line under the heading separates it from the lesson. At the largest text sizes the square goes above the title, smaller. The count follows the Theory page's order, not the ids (Seventh chords, `m4.4`, is lesson 5 of 5): `ContentPack.place(of:)` in `Curriculum/LessonPlace.swift`, tested. Checked: core tests, iPad simulator build, scripted runs, the speed check against `main`, screenshots `06`, `07`, `08`, `11`, `22`, `23`, `27`. Not checked on the iPad.
+**Risk: low.** Hand pictures are worked out off the main thread before a run (`HandPictureCache`); the speed check confirms nothing changes during one.
 
-### 6.4 "How this piece is built" as blocks, not letters (S–M) — merged, PR #31
+### 7.3 Text you can read (M)
 
-**Seen in:** `34`. The Entertainer's 38 parts are two lines of letters (A B C B′ D …). **Change:** a row of small blocks, new parts in the song's colour and repeats in grey, the letter inside; "13 new, 25 repeat" beside it. **Risk: none.**
+**Now:** the browsing screens end many sections with small light-grey notes of two or three lines: on the song page "Skills this piece uses that your Progress page shows as still being learned." and "Worked out from the notes by the app, not by a teacher…" (03, 34); on an easier version's page three lines about left-out notes per version (41); the connection steps are in caption type (01b, 10); the calendar's legend (09). Paid apps use a few clear text sizes and keep explanations off the main screens.
 
-**6.4 as built (PR #31):** one block per part with its letter inside (`Songs/PartBlocks.swift`): new music filled in the song's cover colour with a white letter, a repeat or near repeat grey with a dark letter (about 6:1), so they differ in lightness as well as colour, and B′ still marks a near repeat. The count beside the row is also its key (a swatch by "13 new", a grey one by "25 repeat"; read as "13 new, 25 repeat"). The first layout that fits is used: the blocks on one line with the count after them (Ode to Joy), the blocks wrapping with the count stacked level with their lines (The Entertainer: two lines of 19), the count under the blocks (one-third width: five lines). Lines share the blocks out evenly, so a piece does not end on a short line. The wrapping is a plain layout, not a lazy grid (5.6). "Part by part" shows the same block on each row; its "The same as bars 5–8" lines and the VoiceOver labels ("Parts in order: A B C …") are unchanged, and `PieceOutline` is unchanged. Screenshots `03`, `34`, `34b` (Part by part open), `34c` (one-third width), `28b` (large text).
+**Change:** one small set of text styles shared by every screen (title, heading, body, one caption no smaller than the footnote size), and a secondary grey dark enough to read (4.5:1 contrast at least). Notes that explain how the app works move behind an ⓘ, as Settings did in 6.2: nothing is removed. Where a note says something is a draft or a suggestion (finger numbers, hand moves), a short label stays on screen ("Draft fingering, not checked by a teacher ⓘ").
 
-### 6.5 Sideways on a small iPad, the music larger (M) — merged (PR #40, PR #41)
+**Risk: none.**
 
-**Seen in:** `47`, `48`. The music is drawn small sideways on an iPad mini, and on the owner's iPad: the regular 11-inch ("my ipad is 11 inch the regular ipad. Not 13"; 1180 × 820 points held sideways). A note of 10 December had dropped 6.5 on the owner's earlier answer of a 13-inch.
+### 7.4 One look for every result (S)
 
-**Measured:** the music area held sideways was about 298 points high on an 11-inch iPad Pro and 205 on the mini (screenshots `47`, `48`), not the 380 and 300 the browser test assumed; on the owner's iPad, 14 points shorter, about 284. So a whole line fitted only smaller. Packing the staves closer does not help (the drawing already packs them by what is on them), and fitting each passage instead of the whole piece would gain only 10–25% on long pieces.
+**Now:** after a practice run the result is a card with a large headline (14, 17). After tapping a rhythm (31, 32) it is a small grey box: a bold line in body size and details in caption size; a disconnect (33) the same.
 
-**Part two, more room (PR #40, merged):** on a short screen only (sideways, under 900 points high), the controls, the keyboard, the message band and the step strip are a little less tall (every button still 44 points or more). Measured on that build's screenshots: 347 points on the 11-inch Pro (was 298), 256 on the mini (was 205); about 333 on the owner's iPad. In a browser, with the songs exported as the practice screen draws them (PR #41's `export-xml`: chord fingers, chord names), at the owner's size: 28 of 83 drawings at full size (none before), the middle one at 93% of full size (77% before); Clair de Lune 53% (50%), Gymnopédie 81% (69%), The Entertainer 61% (51%), Minuet in G 96% (81%). The speed check passed (second look). Checked in the cloud simulator only.
+**Change:** the same card as after a practice run: the icon, the headline in large type ("Every tap in time", "Passed, with one tap late"), one line, a big Try again, and the beat-by-beat details under Details.
 
-**Part one, the fit (PR #41, merged; the speed check passed on the first look):** a redraw to fit now starts from a fresh layout. Drawn again on the same page, OpenSheetMusicDisplay kept the earlier drawing's label positions, so finger numbers and chord names stacked higher, lines measured taller and the fit shrank the music more than it needed to (the Arabesque at 1180 × 284: a line measured 323 points drawn again, 266 drawn fresh). The rule itself is main's (at most four more drawings, never below zoom 0.75). The app also remembers a piece's fit for each window size while it runs, so opening it again draws once; `export-xml` writes the songs as the practice screen draws them; and the test's first window is the owner's iPad (1180 × 333). In a browser at the owner's size, against part two: 82 of 83 drawings the same, the Arabesque with chord names larger (67% → 81% of full size); the total draw time the same (65.8 s against 65.4 s). A first try with a new search rule drew 43 larger but 12 smaller, and failed the speed check twice on The Entertainer's pauses; it was dropped. **Known limit:** on an iPad mini held sideways (256 points), Clair de Lune and The Entertainer with chord names do not fit even at the smallest size, 0.75 (tallest lines 284 and 262 points), so their lines scroll. It is the same on main: the old export left out the chord fingers that make them taller. The test prints them as known on every run and fails if either starts to fit.
+**Risk: none.** Shown after the run has ended.
 
-**Risk: medium.** A larger drawing takes longer; the speed check measures the draw time.
+### 7.5 The Theory page like the Songs page (M)
 
-### 6.6 The drawn hands, rebuilt (M) — merged, PR #28
+**Now** (05): a plain grouped list: an empty circle, the title, a grey line and the minutes per lesson, small-caps group names, a small two-way switch at the top. Since 6.3 every lesson page opens with its track's coloured square and picture, but the list shows neither. "Where to start" (20) and the Practice plan (21) are lists of switches and rows with most of the page empty.
 
-**Seen in:** `37`, `38`, `43` to `48`. The owner asked for this separately: a thumb that looked like an index finger, and proportions a real hand could not hold. Rebuilt from measured hands; how, and the sources, in `docs/FINGERING.md`, "The drawn hands".
+**Change:** each unit a card: the track's coloured square, the unit's name, "3 lessons · 1 finished" and a thin progress bar; inside, the lessons as rows with a tick once done and their minutes, the next one marked "Next" as on the song page; the two tracks as a larger switch. "Where to start" and the plan get the same card style.
 
-**Suggested order:** 6.1 (merged), then 6.2 (merged), then 6.3 and 6.4 (both merged), then 6.5 (merged; the owner chose it: they practise on an 11-inch iPad held sideways).
+**Risk: none.**
+
+### 7.6 The song page below its header (M) — after the drill merges
+
+**Now** (03, 34, 34c, 41): below the good header the page goes back to a Settings-style list: "Today's focus", "New in this piece" (each row "Not started · Lesson: …"), "How this piece is built" with "Key: C major" (already in the header), "Hand moves", "Part by part", a grey note, then the steps (29 to 216).
+
+**Change:** the sections as cards in the header's style; "Key" dropped (it is in the header); the notes behind ⓘ (7.3).
+
+**Wait for:** the "New in this piece" drill (branch `claude/sharp-albattani-wtjftj`) is being built on this page (`Songs/SongsView.swift`); start this only after it merges.
+
+**Risk: none.**
+
+### 7.7 A soft bottom edge on the music (S)
+
+**Now:** in portrait (25, 35, 36, 37) and for Clair de Lune sideways (47), the music area ends partway through the next line, so a staff ends in mid-air at the hint strip. The current line is always whole (6.5); this is the line after it.
+
+**Change:** a short fixed fade to white (about 24 points) at the bottom of the music area, drawn by SwiftUI over the web view, not inside the page.
+
+**Risk: low, but it lies over the music.** The speed budget forbids material and blur over the music during a run; a plain gradient is neither and never changes, but the speed check and the owner's look on the iPad decide. If either objects, drop it.
+
+### 7.8 Rough edges (S)
+
+- `12d` (Settings at one-third width) is entirely white in this build. Either the screenshot was taken too early or the narrow Settings layout (6.2) fails; check first, then fix if real.
+- `30`: after a run stopped near its end, the message band shows a lone "…".
+- `19`: on the "piano disconnected" card, OK sits on the left; on every other result card the main button is on the right.
+- `01c`: on the welcome's last page the big blue button is "Continue without the piano for now" and "Find my starting point" is a grey bar, so the step the page is about looks secondary.
+
+**Risk: none.**
+
+### Suggested order
+
+7.1 and 7.8 first (small, and 7.1 is on the screen used most), then 7.2 (the owner asked for the hands before), then 7.3 (the biggest change in look across screens), 7.4, 7.5, 7.7 (needs the speed check and the owner's look), and 7.6 once the drill has merged. Each is its own pull request with before and after screenshots, merged once the cloud build passes.
+
+**Not proposed:** a calmer "Not connected" sign. Every screenshot shows the orange "Not connected" pill because the cloud has no piano; with the piano on, the owner sees the green "Piano connected" instead.
+
+## Phase 6: the second look (review of 10 December 2026) — all merged
+
+From a review of every screen on 10 December; checked in the cloud simulator and a browser, not on the iPad. The as-built detail is in each pull request.
+
+- **6.1 The practice screen, read from the bench (PR #29, fix PR #34):** the hint strip's middle sentence wraps instead of shrinking, larger role tags, one fixed-height band for feedback and the hand cue, "Measures 1–4" under the title.
+- **6.2 Settings, shorter (PR #30):** every setting one row with at most one sentence and an ⓘ bubble for the rest; three groups (Playing, Music and hints, Hands); nothing removed.
+- **6.3 Lesson pages with a heading block (PR #32):** the track's coloured square, the title, "Lesson 1 of 3 in …", the text aligned with it (`Theory/LessonHeading.swift`, `Curriculum/LessonPlace.swift`).
+- **6.4 "How this piece is built" as blocks (PR #31):** one block per part, new music in the song's colour, repeats grey (`Songs/PartBlocks.swift`).
+- **6.5 The music larger sideways on the owner's 11-inch iPad (PRs #40, #41):** a shorter keyboard, controls and strips on a short screen (music area about 333 points instead of 284), and a redraw to fit from a fresh layout, remembered per window size. **Known limit:** on an iPad mini held sideways, Clair de Lune and The Entertainer with chord names do not fit even at the smallest size (zoom 0.75) and scroll; the same before, and the display test lists them.
+- **6.6 The drawn hands, rebuilt from measured hands (PR #28):** `docs/FINGERING.md`, "The drawn hands".
 
 ## Phase 5: look and ease of use (review of 9 December 2026)
 
