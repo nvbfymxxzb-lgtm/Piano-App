@@ -52,6 +52,8 @@ If an item's build gets no Mac runner or its speed check fails twice with no app
 
 ## Next enhancements
 
+UX 7.8 (rough edges) is built and waiting for a fair speed check: its code is at commit 537a8a0 (closed PR #45); re-apply it as a fresh diff on main (`git diff 3d3bafc 537a8a0 -- App/ .github/`, 3d3bafc being the main it was built on), not by merging the old branch.
+
 Done from the Grok handoff: Practise bar N, Hear my run, Warm up on the song page, How this piece is built, the style filter with more ragtime and jazz, the daily sight-reading card, the left-hand pattern lessons. Open, in order: the warm-up in the session plan and a "New in this piece" drill; a pedal cue ("Lift" / "Press", Wait for me first; a tiny separate view; check speed).
 
 ## Open checks
