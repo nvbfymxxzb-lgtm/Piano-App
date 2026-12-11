@@ -1,26 +1,36 @@
 import Foundation
 import MusicModel
 import PracticeEngine
+import Curriculum
 
 /// `pianotool hand-svg <file.svg>`: the drawn hands over a keyboard, layered as the app draws them, to look at the
 /// hand drawing without an iPad. Three keyboards: five-finger positions, a chord with black keys, a wide stretch.
 enum HandPreview {
     static func svg(whiteWidth w: Double = 32, keyHeight h: Double = 112) -> String {
-        let rest = HandPicture.restHeight(compact: false), low = 48, high = 84
         let examples: [[(Hand, [Int])]] = [
             [(.left, [55, 53, 52, 50, 48]), (.right, [60, 62, 64, 65, 67])],     // C position, both hands
             [(.left, [62, 61, 59, 57, 55]), (.right, [62, 66, 69, 71, 74])],     // D major: F sharp and C sharp
             [(.left, [60, 55, 52, 50, 48]), (.right, [64, 67, 70, 72, 76])],     // spread and a black key
             [(.left, [55, 59, 57, 53, 52]), (.right, [65, 62, 64, 67, 69])],     // thumbs passing under the hand (scales)
         ]
+        return svg(rows: examples.map { $0.map { ($0.0, $0.1.map { HandShape.centre(of: $0) }, [2]) } },
+                   low: 48, high: 84, whiteWidth: w, keyHeight: h, title: nil)
+    }
+
+    /// Rows of hands over a keyboard from `low` to `high` (white keys at both ends); in each hand the fingers in
+    /// `pressing` are drawn pressing.
+    static func svg(rows: [[(Hand, [Double], Set<Int>)]], low: Int, high: Int, whiteWidth w: Double, keyHeight h: Double, title: String?) -> String {
+        let rest = HandPicture.restHeight(compact: false)
         let lowestWhite = HandShape.centre(of: low) - 0.5
         let whites = (low...high).filter { !isBlack($0) }
         let width = Double(whites.count) * w
         let rowHeight = h + rest + 24
-        var out = "<svg xmlns='http://www.w3.org/2000/svg' width='\(Int(width + 20))' height='\(Int(rowHeight * Double(examples.count) + 20))' font-family='-apple-system, Helvetica, Arial'>\n"
+        let top = title == nil ? 10.0 : 34.0
+        var out = "<svg xmlns='http://www.w3.org/2000/svg' width='\(Int(width + 20))' height='\(Int(rowHeight * Double(rows.count) + top + 10))' font-family='-apple-system, Helvetica, Arial'>\n"
         out += "<rect width='100%' height='100%' fill='#f2f2f7'/>\n"
-        for (row, hands) in examples.enumerated() {
-            let oy = 10 + Double(row) * rowHeight
+        if let title { out += "<text x='10' y='22' font-size='15' font-weight='700' fill='#333'>\(title)</text>\n" }
+        for (row, hands) in rows.enumerated() {
+            let oy = top + Double(row) * rowHeight
             out += "<g transform='translate(10,\(oy))'>\n<clipPath id='c\(row)'><rect width='\(width)' height='\(h + rest)'/></clipPath>\n"
             for (i, _) in whites.enumerated() {
                 out += "<rect x='\(Double(i) * w)' y='0' width='\(w - 1)' height='\(h)' rx='3' fill='white' stroke='#888'/>\n"
@@ -29,14 +39,43 @@ enum HandPreview {
                 out += "<rect x='\(Double(i + 1) * w - w * 0.31)' y='0' width='\(w * 0.62)' height='\(h * 0.62)' rx='3' fill='black'/>\n"
             }
             out += "<g clip-path='url(#c\(row))'>\n"
-            for (hand, keys) in hands {
-                let positions = keys.map { HandShape.centre(of: $0) }
-                let pic = HandPicture(hand: hand, positions: positions, lowestWhite: lowestWhite, whiteWidth: w, keyHeight: h, rest: rest)
-                out += draw(pic, whiteWidth: w, keysHeight: h, rest: rest, id: "\(row)\(hand.rawValue)", pressing: [2])
+            for (hand, positions, pressing) in hands {
+                // Fingers not pressing rest at the white keys' depth, as in the app (`HandShape.resting`), in the song rows.
+                let resting = title == nil ? Set<Int>() : Set(1...5).subtracting(pressing)
+                let pic = HandPicture(hand: hand, positions: positions, lowestWhite: lowestWhite, whiteWidth: w, keyHeight: h, rest: rest,
+                                      resting: resting)
+                out += draw(pic, whiteWidth: w, keysHeight: h, rest: rest, id: "\(row)\(hand.rawValue)", pressing: pressing)
             }
             out += "</g></g>\n"
         }
         return out + "</svg>\n"
+    }
+
+    /// The hands a song's bars `first...last` (counted from 1) show, as the practice screen works them out: one row per
+    /// change of either hand, each hand as `HandGuide` places it, filled-in fingers included.
+    static func songSVG(_ song: SongEntry, bars: ClosedRange<Int>, whiteWidth w: Double = 32, keyHeight h: Double = 112) -> String {
+        let attacks = song.score.timeline(passage: song.score.wholePassage).attacks
+        let prepared = HandGuide.Prepared(attacks: attacks)
+        let times = Array(Set(attacks.filter { bars.contains($0.measureIndex + 1) }.map(\.timeUs))).sorted()
+        var rows: [[HandShape]] = []
+        for t in times {
+            let shapes = prepared.shapes(atUs: t)
+            if rows.last != shapes, !shapes.isEmpty { rows.append(shapes) }
+        }
+        let midis = attacks.filter { bars.contains($0.measureIndex + 1) }.map(\.midi)
+        guard let lowest = midis.min(), let highest = midis.max() else { return "<svg xmlns='http://www.w3.org/2000/svg'/>\n" }
+        // From a C or F a few keys below to a few keys above, so the whole hand shows.
+        var low = lowest - 5, high = highest + 5
+        while isBlack(low) { low -= 1 }
+        while isBlack(high) { high += 1 }
+        let drawn: [[(Hand, [Double], Set<Int>)]] = rows.map { shapes in
+            shapes.map { shape in
+                let playing = Set((1...5).filter { shape.keys[$0 - 1] != nil })
+                return (shape.hand, shape.positions, playing)
+            }
+        }
+        return svg(rows: drawn,
+                   low: low, high: high, whiteWidth: w, keyHeight: h, title: "\(song.title), bars \(bars.lowerBound)–\(bars.upperBound)")
     }
 
     static func isBlack(_ n: Int) -> Bool { [1, 3, 6, 8, 10].contains(((n % 12) + 12) % 12) }

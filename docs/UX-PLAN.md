@@ -33,8 +33,6 @@ Mock-ups of 7.1 and 7.4 were sent to the owner with this review (made in a brows
 
 **Risk: none.** The row is not on screen during a run.
 
-**Not built yet:** tried in PR #45 as a Menu holding every step; The Entertainer stuttered more than main in three cloud builds (15 of 20 runs), so it was taken out. Next try: the full list as a sheet, built only when shown (overnight list, item 7 in `docs/STATUS.md`).
-
 ### 7.2 The drawn hand at a stretch (S–M)
 
 **Seen in:** `47c` (The Entertainer's first right-hand octave, D① D⑤ in the hint strip); something like it in `46`, `48`, `49b` (Gymnopédie's right hand).
@@ -97,14 +95,6 @@ Mock-ups of 7.1 and 7.4 were sent to the owner with this review (made in a brows
 - `01c`: on the welcome's last page the big blue button is "Continue without the piano for now" and "Find my starting point" is a grey bar, so the step the page is about looks secondary.
 
 **Risk: none.**
-
-**As built (PR #45):**
-- `12d` now draws. Settings decides from the page width (under 600 points) whether its rows stack, instead of each row measuring itself (`settingsAreNarrow` in `Services/ProgressAndSettings.swift`); the blank shot was most likely a layout loop from the self-measuring rows (likely, not confirmed). The screenshot waits 14 s, and the build log notes any screenshot under 30 KB as possibly blank.
-- `30`: Stop during the listening tail now says "Stopped. Nothing was saved. Press Start to play again." (`PracticeViewModel.stop`).
-- `19`: the result card's text column takes the spare width, so OK sits on the right like every other card.
-- `01c`: "Find my starting point" is the blue button; "Continue without the piano for now" is grey.
-
-Checked in the cloud simulator only.
 
 ### Suggested order
 

@@ -127,6 +127,8 @@ The measured active spreads are about 20 to 30 degrees a pair. The spread limits
 
 **How a pose is found:** the fingertips are on their keys (fingers 2 to 5 at set depths, nearer the black keys on black keys). The thumb plays near the front of its key, its tip where it reaches. The whole hand moves, turns and spreads its knuckles to suit them (`Body.solve`, a small search: in an unoptimised build on Linux about 0.65 ms a hand on average and 2.2 ms at most. The app works out every hand a passage will need on another thread as soon as the keyboard's size is known, `HandPictureCache`, so a run only looks them up). Every finger keeps its length: it reaches its key by curling or straightening, never by growing.
 
+**Fingers that play nothing** (11 December 2026, UX plan 7.2): a finger with no note at that moment rests evenly between the playing fingers on either side (`HandShape.make`), at the white keys' depth even where its place falls on a black key's (`resting` in `HandPicture`). Before, it was moved to the nearest white key, and in a stretch that left the hand splayed: in The Entertainer's first octave (thumb on D5, little finger on D6) fingers 2, 3 and 4 went to F, A and B, so 3 and 4 touched; seen from above they fanned out about 28, 3 and 25 degrees from their neighbours. Now about 20, 22 and 16 degrees, inside the spread limits above. A finger outside the playing ones still sits one white key further on. Across the songs 1,166 of the 2,817 different hand shapes change, all of them from uneven to even spacing; a position where every finger plays, or where the even places are already white keys (such as Ode to Joy's five-finger position), is drawn as before. See it with `swift run pianotool hand-svg-song out.svg the-entertainer 1 2 37 130` (one row per change of hand in those bars).
+
 The thumb points a little in toward the fingers (15 degrees is its natural lean), nearly straight, its nail on its outer side. Teachers describe it as playing on the side of its tip, with the thumbnails of the two hands facing each other. It is drawn as one shape with the hand, except when it passes under the hand (a scale), when the palm's edge shows over it.
 
 **Tested** (`HandPictureTests`):
@@ -138,6 +140,7 @@ The thumb points a little in toward the fingers (15 degrees is its natural lean)
 - Wider positions (spread chords and arpeggios, which the hand plays by moving) are drawn as the nearest stretch. 176 of the 742 such drawings go past what a hand can do held still; the test fails if that passes 200.
 - The thumb is built like a thumb.
 - Numbers and tips are on their keys.
+- Fingers that play nothing are evenly spaced between the playing ones in every song's hands, and The Entertainer's first octave fans out evenly (`HandRestingFingerTests`).
 
 **Sources read for this** (10 December 2026):
 

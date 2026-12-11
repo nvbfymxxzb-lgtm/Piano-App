@@ -304,17 +304,11 @@ struct SettingsView: View {
     var launchOption: String? = nil
 
     var body: some View {
-        // The page's width decides once whether wide controls go under their words (`SettingRow`). Measured outside
-        // the list, so no row's height depends on its own layout: the one-third-width screenshot `12d` came out
-        // blank, a layout loop being the likely cause (UX plan 7.8; one of those crashed the Progress page, 5.6).
-        GeometryReader { geometry in
-            ScrollViewReader { proxy in
-                form.onAppear {
-                    guard launchOption == "end" else { return }
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { proxy.scrollTo("about", anchor: .bottom) }
-                }
+        ScrollViewReader { proxy in
+            form.onAppear {
+                guard launchOption == "end" else { return }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { proxy.scrollTo("about", anchor: .bottom) }
             }
-            .environment(\.settingsAreNarrow, geometry.size.width < SettingsNarrowKey.width)
         }
         .navigationTitle("Settings")
         .confirmationDialog("Reset all progress?", isPresented: $confirmReset) {
@@ -523,40 +517,28 @@ struct SettingInfo {
     var note: String? = nil
 }
 
-/// Whether the Settings page is too narrow for a picker or a text field beside its words (Split View, a third of
-/// the screen). Set once from the page's width, never from a row's own layout.
-private struct SettingsNarrowKey: EnvironmentKey {
-    static let defaultValue = false
-    /// Below this page width, wide controls go under their words.
-    static let width: CGFloat = 600
-}
-
-private extension EnvironmentValues {
-    var settingsAreNarrow: Bool {
-        get { self[SettingsNarrowKey.self] }
-        set { self[SettingsNarrowKey.self] = newValue }
-    }
-}
-
 /// One setting in one row: its name, at most one sentence under it, an ⓘ with the full text, and its control.
 /// At the largest text sizes the control goes under the words, so the words keep the row's width. A wide control
-/// (a picker or a text field) also goes under them when the page is narrow, as in Split View.
+/// (a picker or a text field) also goes under them when the row is too narrow for both, as in Split View.
 private struct SettingRow<Control: View>: View {
     let title: String
     var detail: String? = nil
     var info: SettingInfo? = nil
     var openInfoAtLaunch = false
-    /// For a picker or a text field: under the words when the page is narrow.
+    /// For a picker or a text field: under the words when the row cannot hold the words' line beside it.
     var stacksWhenNarrow = false
     @ViewBuilder var control: Control
     @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(\.settingsAreNarrow) private var narrow
 
     var body: some View {
-        // Decided from the text size and the page's width only: a row that chose its layout by measuring itself
-        // (`ViewThatFits`) could change its own height while the list sized it.
-        if typeSize.isAccessibilitySize || (stacksWhenNarrow && narrow) {
+        if typeSize.isAccessibilitySize {
             stacked
+        } else if stacksWhenNarrow {
+            // Side by side when the words fit on their line next to the control; otherwise stacked.
+            ViewThatFits(in: .horizontal) {
+                sideBySide
+                stacked
+            }
         } else {
             sideBySide
         }

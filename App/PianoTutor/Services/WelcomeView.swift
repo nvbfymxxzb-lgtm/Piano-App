@@ -147,8 +147,7 @@ struct WelcomeView: View {
                     .font(.headline)
                     .frame(maxWidth: .infinity, minHeight: 48)
             }
-            // The page's own step is the main button; the way out below is the plain one (UX plan 7.8).
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.bordered)
             WelcomePlacementNote()
             Text("Or skip it and start with the first songs. You can find your starting point later in Settings.")
                 .font(.subheadline)
@@ -282,10 +281,12 @@ private struct WelcomeFinishButton: View {
         return lastPage ? "Start" : "Skip to the songs"
     }
 
-    /// Always the plain style: on the last page the main button is "Find my starting point" (UX plan 7.8), and on the
-    /// others it is Next.
     var body: some View {
-        Button { done() } label: { label }.buttonStyle(.bordered)
+        if lastPage {
+            Button { done() } label: { label }.buttonStyle(.borderedProminent)
+        } else {
+            Button { done() } label: { label }.buttonStyle(.bordered)
+        }
     }
 
     private var label: some View {

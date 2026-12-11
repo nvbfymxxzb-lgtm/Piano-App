@@ -156,7 +156,11 @@ public struct HandPicture: Equatable, Sendable {
     ///   - whiteWidth: one white key's width in points.
     ///   - keyHeight: the white keys' length in points; black keys are 62% of it.
     ///   - rest: the strip below the keys where the palm shows.
-    public init(hand: Hand, positions: [Double], lowestWhite: Double, whiteWidth w: Double, keyHeight h: Double, rest: Double) {
+    ///   - resting: the fingers (1 to 5) that play nothing here. They rest at the white keys' depth wherever their place
+    ///     falls, also over a black key's place: evenly spread between the playing fingers (`HandShape`), one can land
+    ///     there without playing it.
+    public init(hand: Hand, positions: [Double], lowestWhite: Double, whiteWidth w: Double, keyHeight h: Double, rest: Double,
+                resting: Set<Int> = []) {
         self.hand = hand
         // Away from the thumb is +x for the right hand.
         let d: Double = hand == .right ? 1 : -1
@@ -179,6 +183,7 @@ public struct HandPicture: Equatable, Sendable {
 
         let xs = positions.prefix(5).map { ($0 - lowestWhite) * w }
         let onBlack = positions.prefix(5).map { abs($0 - $0.rounded()) < 0.01 }
+            .enumerated().map { $0.element && !resting.contains($0.offset + 1) }
         let widths = Anatomy.width.map { (base: $0.base * mm, joint: $0.joint * mm, tip: $0.tip * mm) }
         fingerWidth = widths[1].base
         let thumbUnder = d * (xs[0] - xs[1]) > -widths[1].base * 0.2
@@ -310,6 +315,12 @@ public struct HandPicture: Equatable, Sendable {
         self.numbers = numbers
         let back = screen((k[2] + k[3]) * 0.5 - up * (mm * 30))
         label = Point(back.x, min(h + rest - 8, back.y))
+    }
+
+    /// The resting fingers that change the picture: those whose place is a black key's (`resting` in `init`). Others
+    /// are drawn the same resting or not, so the cache keeps one picture for them.
+    public static func restingOnBlack(positions: [Double], resting: Set<Int>) -> Set<Int> {
+        resting.filter { (1...5).contains($0) && $0 <= positions.count && abs(positions[$0 - 1] - positions[$0 - 1].rounded()) < 0.01 }
     }
 
     /// The finger numbers' font size for a white-key width (the app and the preview use the same).

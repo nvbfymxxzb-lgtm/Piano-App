@@ -680,8 +680,6 @@ final class PracticeViewModel: ObservableObject {
     // MARK: Stop
 
     func stop() {
-        // Stopped while the last notes were still being listened to: the band said "…"; say what happened instead.
-        let stoppedInTail = phase == .observing
         handHint = nil
         resumeAtUs = nil
         // Discards the current attempt, including one in its release tail: nothing is saved and no summary appears.
@@ -697,7 +695,6 @@ final class PracticeViewModel: ObservableObject {
         notation.setCurrent([], scroll: false)
         expectedNow = []
         refreshHandPosition(atUs: nil)
-        if stoppedInTail { feedback = "Stopped. Nothing was saved. Press Start to play again." }
         if replayingRun {
             // Back to the result the replay came from, as if it had never closed.
             replayingRun = false

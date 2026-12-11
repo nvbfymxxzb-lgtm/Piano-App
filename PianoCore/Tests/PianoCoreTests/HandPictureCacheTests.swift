@@ -13,9 +13,15 @@ final class HandPictureCacheTests: XCTestCase {
         return HandGuide.Prepared(attacks: song.score.timeline(passage: song.score.wholePassage).attacks)
     }
 
+    /// What tells two pictures apart: the hand, the places, and the resting fingers on a black key's place.
+    static func pictureKey(_ shape: HandShape) -> [Double] {
+        [shape.hand == .right ? 1 : 0] + shape.positions
+            + HandPicture.restingOnBlack(positions: shape.positions, resting: shape.resting).sorted().map { 10 + Double($0) }
+    }
+
     private func direct(_ shape: HandShape, _ g: HandPictureCache.Geometry) -> HandPicture {
         HandPicture(hand: shape.hand, positions: shape.positions, lowestWhite: g.lowestWhite, whiteWidth: g.whiteWidth,
-                    keyHeight: g.keyHeight, rest: g.rest)
+                    keyHeight: g.keyHeight, rest: g.rest, resting: shape.resting)
     }
 
     /// Every shape the run shows, at every note, is in the list worked out ahead, and the list has each shape once.
@@ -52,7 +58,7 @@ final class HandPictureCacheTests: XCTestCase {
         let guide = try prepared("ode-to-joy")
         let cache = HandPictureCache()
         cache.prepare(guide.allShapes, in: geometry)
-        let unique = Set(guide.allShapes.map { [$0.hand == .right ? 1 : 0] + $0.positions }).count
+        let unique = Set(guide.allShapes.map(Self.pictureKey)).count
         XCTAssertEqual(cache.count, unique)
         for shape in guide.allShapes {
             XCTAssertEqual(cache.picture(for: shape, in: geometry), direct(shape, geometry))
@@ -88,7 +94,7 @@ final class HandPictureCacheTests: XCTestCase {
             XCTAssertEqual(cache.picture(for: shape, in: geometry), direct(shape, geometry))
         }
         wait(for: [done], timeout: 120)
-        let unique = Set(shapes.map { [$0.hand == .right ? 1 : 0] + $0.positions }).count
+        let unique = Set(shapes.map(Self.pictureKey)).count
         XCTAssertEqual(cache.count, unique)
     }
 

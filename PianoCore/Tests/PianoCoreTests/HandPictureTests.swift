@@ -92,7 +92,8 @@ final class HandPictureTests: XCTestCase {
                 let low = (p.min() ?? 0).rounded(.down) - 3
                 // A tall keyboard (an iPad upright) and a short one (sideways): the slant differs.
                 for (w, h, rest) in [(37.0, 130.0, 46.0), (30.0, 96.0, 36.0)] {
-                    let pic = HandPicture(hand: shape.hand, positions: p, lowestWhite: low, whiteWidth: w, keyHeight: h, rest: rest)
+                    let pic = HandPicture(hand: shape.hand, positions: p, lowestWhite: low, whiteWidth: w, keyHeight: h, rest: rest,
+                                          resting: shape.resting)
                     if canHold {
                         held += 1
                         XCTAssertEqual(pic.strain, [], "\(song.id) \(shape.hand) \(p) at \(Int(w))x\(Int(h))")
