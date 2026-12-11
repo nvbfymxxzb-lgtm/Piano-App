@@ -25,27 +25,24 @@ struct SessionPlanView: View {
 
     var body: some View {
         NavigationStack {
-            List {
-                Section {
-                    Picker("Goal for today", selection: $goalId) {
-                        ForEach(app.songs) { song in Text("\(song.title) (level \(song.level))").tag(song.id) }
-                    }
-                    .disabled(finished != nil)
-                } footer: { Text("Your choice. Change it whenever you like; the plan follows.") }
-                if let plan {
-                    Section {
-                        ForEach(plan.items) { item in row(item) }
-                    } header: { Text("Plan · about \(length.rawValue) minutes") } footer: {
-                        // Moved here from the Songs page's Today card (UX plan 5.3), which now keeps to one line.
-                        Text("The plan is optional: a review if one is due, a focus loop on your goal, a short check without help, and one tap on how it went.")
+            // Cards like the Theory page (docs/UX-PLAN.md 7.5): the goal, the plan with its progress, then next time.
+            ScrollView {
+                VStack(alignment: .leading, spacing: CardStyle.spacing) {
+                    goalCard
+                    if let plan { planCard(plan) }
+                    if let finished {
+                        VStack(alignment: .leading, spacing: 10) {
+                            CardHeading("Next time") { CardSymbol(systemName: "calendar", color: Color.accentColor) }
+                            Text(finished.nextAction).font(.headline).fixedSize(horizontal: false, vertical: true)
+                        }
+                        .pageCard()
                     }
                 }
-                if let finished {
-                    Section("Next time") {
-                        Text(finished.nextAction).font(.headline)
-                    }
-                }
+                .padding(16)
+                .frame(maxWidth: 760)
+                .frame(maxWidth: .infinity)
             }
+            .background(CardStyle.page)
             .navigationTitle("Practice plan")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button(finished == nil ? "Leave" : "Done") { leave() } }
@@ -69,6 +66,60 @@ struct SessionPlanView: View {
         }
     }
 
+    /// The goal song with its cover, and the menu to change it.
+    private var goalCard: some View {
+        let goal = app.song(goalId)
+        return VStack(alignment: .leading, spacing: 12) {
+            CardHeading(goal?.title ?? "Goal for today", line: goal.map { "Goal for today · level \($0.level)" }) {
+                if let goal { SongCover(style: goal.style, level: goal.level, size: 52) }
+            }
+            .accessibilityElement(children: .combine)
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    goalNote
+                    Spacer(minLength: 8)
+                    goalPicker
+                }
+                VStack(alignment: .leading, spacing: 6) {
+                    goalPicker
+                    goalNote
+                }
+            }
+        }
+        .pageCard()
+    }
+
+    private var goalNote: some View {
+        Text("Your choice. Change it whenever you like; the plan follows.")
+            .font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var goalPicker: some View {
+        Picker("Goal for today", selection: $goalId) {
+            ForEach(app.songs) { song in Text("\(song.title) (level \(song.level))").tag(song.id) }
+        }
+        .pickerStyle(.menu)
+        .disabled(finished != nil)
+    }
+
+    /// The plan's items as rows, with how many are done and a thin bar, as on the Theory page's unit cards.
+    private func planCard(_ plan: SessionPlan) -> some View {
+        let playable = plan.items.filter { $0.kind != .reflect }
+        let doneCount = playable.filter { done.contains($0.id) }.count
+        return VStack(alignment: .leading, spacing: 10) {
+            CardHeading("Plan · about \(length.rawValue) minutes", line: "\(doneCount) of \(playable.count) done") {
+                CardSymbol(systemName: "list.bullet.clipboard", color: Color.accentColor, size: 52)
+            }
+            .accessibilityElement(children: .combine)
+            ThinProgressBar(fraction: playable.isEmpty ? 0 : Double(doneCount) / Double(playable.count), color: Color.accentColor)
+            CardRows(plan.items) { item in row(item) }
+            // Moved here from the Songs page's Today card (UX plan 5.3), which now keeps to one line.
+            Text("The plan is optional: a review if one is due, a focus loop on your goal, a short check without help, and one tap on how it went.")
+                .font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        }
+        .pageCard()
+    }
+
     @ViewBuilder private func row(_ item: SessionPlan.Item) -> some View {
         if item.kind == .reflect {
             VStack(alignment: .leading, spacing: 10) {
@@ -90,7 +141,7 @@ struct SessionPlanView: View {
                     }
                 }
             }
-            .padding(.vertical, 4)
+            .padding(.vertical, 10)
         } else {
             Button { start(item) } label: {
                 HStack(alignment: .top, spacing: 12) {
@@ -108,7 +159,9 @@ struct SessionPlanView: View {
                     Spacer()
                     Text("\(item.minutes) min").font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
                 }
+                .padding(.vertical, 10)
                 .frame(minHeight: 44)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .disabled(finished != nil)
