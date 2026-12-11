@@ -1013,16 +1013,13 @@ struct SongDetailView: View {
         }
     }
 
-    /// One skill: its name and why this spot, then its practice button and its lesson side by side (one above the other
-    /// when the row is narrow), laid out like the header's buttons. Buttons, not a row link, so each is its own tap target.
+    /// One skill: its name and why this spot, then its practice button with its lesson beside it, or under it when they
+    /// do not fit side by side. Buttons, not a row link, so each is its own tap target.
     private func skillRow(_ item: SkillToLearn) -> some View {
         let drill = drills[item.id]
         return VStack(alignment: .leading, spacing: 8) {
             skillWords(item, drill)
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 14) { skillButtons(item, drill) }
-                VStack(alignment: .leading, spacing: 4) { skillButtons(item, drill) }
-            }
+            SideBySideOrUnder(spacing: 14, lineSpacing: 4) { skillButtons(item, drill) }
         }
         .padding(.vertical, 6)
     }
@@ -1259,5 +1256,58 @@ struct ImportPreviewSheet: View {
                 }
             }
         }
+    }
+}
+
+/// Its children side by side, centred on one line; a child that would not fit beside the one before goes under it, no
+/// wider than the row (a long lesson name wraps). ViewThatFits kept "New in this piece" side by side at one-third
+/// width with every label squeezed onto two lines (screenshot 34e); this decides from each child's one-line width.
+struct SideBySideOrUnder: Layout {
+    var spacing: CGFloat
+    var lineSpacing: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        arrange(subviews, width: proposal.width).size
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for (subview, frame) in zip(subviews, arrange(subviews, width: bounds.width).frames) {
+            subview.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), anchor: .topLeading,
+                          proposal: ProposedViewSize(frame.size))
+        }
+    }
+
+    private func arrange(_ subviews: Subviews, width: CGFloat?) -> (frames: [CGRect], size: CGSize) {
+        let limit = width ?? .infinity
+        var lines: [[(index: Int, size: CGSize)]] = []
+        var used: CGFloat = 0
+        for (index, subview) in subviews.enumerated() {
+            var size = subview.sizeThatFits(.unspecified)
+            if size.width > limit {
+                size = subview.sizeThatFits(ProposedViewSize(width: limit, height: nil))
+                size.width = min(size.width, limit)
+            }
+            if let last = lines.indices.last, !lines[last].isEmpty, used + spacing + size.width <= limit {
+                lines[last].append((index, size))
+                used += spacing + size.width
+            } else {
+                lines.append([(index, size)])
+                used = size.width
+            }
+        }
+        var frames = Array(repeating: CGRect.zero, count: subviews.count)
+        var y: CGFloat = 0, widest: CGFloat = 0
+        for (n, line) in lines.enumerated() {
+            let height = line.map(\.size.height).max() ?? 0
+            var x: CGFloat = 0
+            for item in line {
+                frames[item.index] = CGRect(x: x, y: y + (height - item.size.height) / 2,
+                                            width: item.size.width, height: item.size.height)
+                x += item.size.width + spacing
+            }
+            widest = max(widest, x - spacing)
+            y += height + (n < lines.count - 1 ? lineSpacing : 0)
+        }
+        return (frames, CGSize(width: widest, height: y))
     }
 }
