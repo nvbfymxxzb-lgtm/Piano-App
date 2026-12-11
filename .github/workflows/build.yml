@@ -129,6 +129,9 @@ jobs:
           shoot 03-song-detail song:ode-to-joy -uiSampleProgress
           shoot 04-practice practice:minuet-in-g -uiLandscape
           shoot 05-theory theory
+          # The Theory page as cards (UX plan 7.5): at one-third width, and on the owner's 11-inch iPad held sideways.
+          shoot 05b-theory-narrow theory -uiNarrow
+          shoot 05c-theory-sideways-11in theory -uiPreviewSize 1180x820
           shoot 06-lesson-chords lesson:p3.2
           shoot 07-lesson-scales lesson:p2.1
           shoot 08-lesson-theory lesson:m4.2
@@ -197,6 +200,10 @@ jobs:
           # Review batch 3 screens: inspected by eye, not pass/fail evidence on their own.
           shoot 20-placement placement
           shoot 21-plan plan:ode-to-joy -uiSampleProgress
+          # "Where to start" and the plan as cards (UX plan 7.5), on the owner's 11-inch iPad held sideways and at one-third width.
+          shoot 20b-placement-sideways-11in placement -uiPreviewSize 1180x820
+          shoot 20c-placement-narrow placement -uiNarrow
+          shoot 21b-plan-sideways-11in plan:ode-to-joy -uiSampleProgress -uiPreviewSize 1180x820
           shoot 22-lesson-reading lesson:b1.1
           shoot 23-lesson-rhythm lesson:b1.3
           shoot 24-rhythm-tap rhythm:amazing-grace@0-2
@@ -245,6 +252,7 @@ jobs:
           shoot 26c-large-text-progress progress -uiSampleProgress
           shoot 26d-large-text-settings settings
           shoot 27-large-text-lesson lesson:b1.1
+          shoot 27b-large-text-theory theory
           shoot 28-large-text-practice practice:ode-to-joy -uiLandscape
           shoot 28b-large-text-song-outline song:the-entertainer@outline -uiSampleProgress
           xcrun simctl ui "$DEVICE" content_size large || true

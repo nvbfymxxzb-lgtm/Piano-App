@@ -1,49 +1,60 @@
 import SwiftUI
 import PianoCore
 
-/// The Theory section: two tracks, each a list of units and lessons.
+/// The Theory section: two tracks, each a set of units shown as cards (docs/UX-PLAN.md 7.5), like the Songs page.
+/// Every lesson opens from its unit's card; the first unfinished one in the track is marked "Next", as a suggestion.
 struct TheoryView: View {
     @EnvironmentObject private var app: AppModel
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var track: Track = .pianoTechnique
 
+    /// Two columns where they fit (an iPad held either way), one at one-third width and with the largest text.
+    private var columns: [GridItem] {
+        typeSize.isAccessibilitySize
+            ? [GridItem(.flexible(), spacing: CardStyle.spacing, alignment: .top)]
+            : [GridItem(.adaptive(minimum: 340), spacing: CardStyle.spacing, alignment: .top)]
+    }
+
     var body: some View {
+        let units = app.pack.units(in: track)
+        let next = app.pack.nextLesson(in: track) { app.progress.lessons[$0]?.completed == true }
         NavigationStack {
-            List {
-                Section {
-                    Picker("Track", selection: $track) {
-                        Text("At the piano").tag(Track.pianoTechnique)
-                        Text("Music theory").tag(Track.musicTheory)
-                    }
-                    .pickerStyle(.segmented)
-                    .accessibilityLabel("Theory track")
+            ScrollView {
+                VStack(alignment: .leading, spacing: CardStyle.spacing) {
+                    TrackSwitch(track: $track)
                     Text(track == .pianoTechnique
                          ? "Piano technique and theory. Skills at the keyboard: scales and fingering, chords under the hand, touch, balance and pedal."
                          : "Music theory. How music is put together: rhythm, intervals, keys and chords.")
-                        .font(.subheadline).foregroundStyle(.secondary)
+                        .font(.body).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    LazyVGrid(columns: columns, alignment: .leading, spacing: CardStyle.spacing) {
+                        ForEach(units) { unit in UnitCard(unit: unit, nextLessonId: next?.id) }
+                    }
+                    CardFootnote("These lessons were written for this app and have not been reviewed by a piano teacher. The musical facts and every exercise answer are checked by the app's own tests. Treat the technique advice as a starting point, and have a teacher look at your playing when you can.")
                 }
-                ForEach(app.pack.units(in: track)) { unit in
-                    Section {
-                        ForEach(unit.lessons) { lesson in
-                            NavigationLink { LessonView(lesson: lesson) } label: { LessonRow(lesson: lesson) }
-                        }
-                    } header: { Text(unit.title) } footer: { Text(unit.summary) }
-                }
-                Section {
-                    Text("These lessons were written for this app and have not been reviewed by a piano teacher. The musical facts and every exercise answer are checked by the app's own tests. Treat the technique advice as a starting point, and have a teacher look at your playing when you can.")
-                        .font(.footnote).foregroundStyle(.secondary)
-                }
+                .padding(16)
+                // At most two columns: a wide iPad held sideways keeps two wider cards rather than three narrow ones.
+                .frame(maxWidth: 1000)
+                .frame(maxWidth: .infinity)
             }
+            .background(CardStyle.page)
             .navigationTitle("Theory")
             .toolbar { ToolbarItem(placement: .topBarTrailing) { ConnectionBadge() } }
         }
     }
 }
 
+/// A lesson's row in its unit's card: a tick once finished, an arrow and "Next" on the suggested one, the title and
+/// summary, "In progress" or what it builds on, and the minutes.
 struct LessonRow: View {
     @EnvironmentObject private var app: AppModel
     let lesson: Lesson
+    let isNext: Bool
 
-    init(lesson: Lesson) { self.lesson = lesson }
+    init(lesson: Lesson, isNext: Bool = false) {
+        self.lesson = lesson
+        self.isNext = isNext
+    }
 
     /// ", in Music theory" when the skill is taught on the other tab of the Theory page.
     static func tab(_ track: Track?, besides lesson: Lesson, in pack: ContentPack) -> String {
@@ -59,10 +70,12 @@ struct LessonRow: View {
         // Only what the list does not already show above this lesson (UX plan 5.7), and not yet practised.
         let missing = app.pack.prerequisitesWorthNaming(for: lesson).filter { !(app.progress.skills[$0]?.correct ?? 0 > 0) }
         HStack(alignment: .top, spacing: 12) {
-            Image(systemName: done ? "checkmark.circle.fill" : "circle")
-                .foregroundStyle(done ? Color.green : Color.secondary)
+            Image(systemName: done ? "checkmark.circle.fill" : (isNext ? "arrow.right.circle.fill" : "circle"))
+                .font(.title3)
+                .foregroundStyle(done ? Color.green : (isNext ? Color.accentColor : Color.secondary))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
+                if isNext { Text("Next").font(.caption.weight(.semibold)).foregroundStyle(Color.accentColor) }
                 Text(lesson.title).font(.headline)
                 Text(lesson.summary).font(.subheadline).foregroundStyle(.secondary)
                 if started { Text("In progress: your answers are saved").font(.subheadline) }
@@ -71,12 +84,18 @@ struct LessonRow: View {
                         .font(.subheadline).foregroundStyle(.secondary)
                 }
             }
-            Spacer()
-            Text("\(lesson.minutes) min").font(.subheadline).foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 4)
+            Text("\(lesson.minutes) min").font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
+            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+                .padding(.top, 3)
+                .accessibilityHidden(true)
         }
-        .padding(.vertical, 2)
+        .padding(.vertical, 10)
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(lesson.title). \(lesson.summary). \(done ? "Finished" : started ? "In progress" : "Not started"). \(lesson.minutes) minutes.")
+        .accessibilityLabel("\(isNext ? "Next. " : "")\(lesson.title). \(lesson.summary). \(done ? "Finished" : started ? "In progress" : "Not started"). \(lesson.minutes) minutes.")
     }
 }
 

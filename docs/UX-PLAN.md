@@ -67,6 +67,8 @@ Mock-ups of 7.1 and 7.4 were sent to the owner with this review (made in a brows
 
 **Risk: none.**
 
+**As built (PR #46, merged 11 December):** as above, two columns of cards where they fit (one at one-third width and with the largest text sizes), at most 1000 points wide. "Next" is the first unfinished lesson of the chosen track, in the page's order (`ContentPack.nextLesson`). "Where to start": a card per area with "You can do 1 of 2", then the suggestion and the short check. The plan: the goal with its song cover, then the plan with "1 of 2 done" and a thin bar. The shared look is in `Services/CardStyle.swift`, for 7.6 to reuse. Checked in the cloud simulator only.
+
 ### 7.6 The song page below its header (M) — after the drill merges
 
 **Now** (03, 34, 34c, 41): below the good header the page goes back to a Settings-style list: "Today's focus", "New in this piece" (each row "Not started · Lesson: …"), "How this piece is built" with "Key: C major" (already in the header), "Hand moves", "Part by part", a grey note, then the steps (29 to 216).
