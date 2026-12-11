@@ -1261,7 +1261,8 @@ struct ImportPreviewSheet: View {
 
 /// Its children side by side, centred on one line; a child that would not fit beside the one before goes under it, no
 /// wider than the row (a long lesson name wraps). ViewThatFits kept "New in this piece" side by side at one-third
-/// width with every label squeezed onto two lines (screenshot 34e); this decides from each child's one-line width.
+/// width with every label squeezed onto two lines (screenshot 34e of f55487a); this decides from each child's width
+/// when offered the whole row.
 struct SideBySideOrUnder: Layout {
     var spacing: CGFloat
     var lineSpacing: CGFloat
@@ -1278,15 +1279,14 @@ struct SideBySideOrUnder: Layout {
     }
 
     private func arrange(_ subviews: Subviews, width: CGFloat?) -> (frames: [CGRect], size: CGSize) {
-        let limit = width ?? .infinity
+        // Measured at the row's width, never with no width: a bordered button in a list row asked for its size with
+        // no width answers tall, thin and without its words (screenshots 34d, 34e and 03 of 9e193e7 and 5634755).
+        let limit = width ?? 1000
         var lines: [[(index: Int, size: CGSize)]] = []
         var used: CGFloat = 0
         for (index, subview) in subviews.enumerated() {
-            var size = subview.sizeThatFits(.unspecified)
-            if size.width > limit {
-                size = subview.sizeThatFits(ProposedViewSize(width: limit, height: nil))
-                size.width = min(size.width, limit)
-            }
+            var size = subview.sizeThatFits(ProposedViewSize(width: limit, height: nil))
+            size.width = min(size.width, limit)
             if let last = lines.indices.last, !lines[last].isEmpty, used + spacing + size.width <= limit {
                 lines[last].append((index, size))
                 used += spacing + size.width
