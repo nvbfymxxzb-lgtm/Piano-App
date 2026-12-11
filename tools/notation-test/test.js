@@ -5,12 +5,13 @@ const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
 
-// Music areas (estimated from the practice screen: the screen minus the step strip, hint strip, feedback lines,
-// keyboard and controls) at the app's usual "Music stand" zoom, with the same fit the app asks for: a line taller than
+// Music areas (the practice screen minus the step strip, hint strip, feedback lines, keyboard and controls; the two
+// sideways sizes as planned in UX plan 6.5, from the cloud screenshots `47` and `48`, where the old estimates of 380
+// and 300 had been too large: the real areas were about 298 and 205) at the app's usual "Music stand" zoom, with the same fit the app asks for: a line taller than
 // the window is drawn smaller, down to FIT. The first window gets every check; the others check the fit, the first
 // line after drawing, following the music, and reading ahead.
 const ZOOM = 1.5, FIT = 0.7;
-const WINDOWS = [{ name: '11-inch sideways', width: 1194, height: 380 }, { name: 'mini sideways', width: 1133, height: 300 },
+const WINDOWS = [{ name: '11-inch sideways', width: 1194, height: 356 }, { name: 'mini sideways', width: 1133, height: 263 },
                  { name: '13-inch upright', width: 1032, height: 700 }, { name: '11-inch upright', width: 834, height: 560 },
                  { name: 'mini upright', width: 744, height: 470 }];
 

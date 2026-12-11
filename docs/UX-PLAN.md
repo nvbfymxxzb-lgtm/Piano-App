@@ -39,17 +39,15 @@ Sizes as before: **S** about a day of agent work, **M** a few days, **L** a week
 
 **6.4 as built (PR #31):** one block per part with its letter inside (`Songs/PartBlocks.swift`): new music filled in the song's cover colour with a white letter, a repeat or near repeat grey with a dark letter (about 6:1), so they differ in lightness as well as colour, and B′ still marks a near repeat. The count beside the row is also its key (a swatch by "13 new", a grey one by "25 repeat"; read as "13 new, 25 repeat"). The first layout that fits is used: the blocks on one line with the count after them (Ode to Joy), the blocks wrapping with the count stacked level with their lines (The Entertainer: two lines of 19), the count under the blocks (one-third width: five lines). Lines share the blocks out evenly, so a piece does not end on a short line. The wrapping is a plain layout, not a lazy grid (5.6). "Part by part" shows the same block on each row; its "The same as bars 5–8" lines and the VoiceOver labels ("Parts in order: A B C …") are unchanged, and `PieceOutline` is unchanged. Screenshots `03`, `34`, `34b` (Part by part open), `34c` (one-third width), `28b` (large text).
 
-### 6.5 Sideways on a small iPad, the music larger (M) — dropped by the owner
+### 6.5 Sideways on a small iPad, the music larger (M) — in progress
 
-**Seen in:** `47`, `48`. The music is drawn small sideways on an iPad mini. **Change:** draw one system across at a larger size when the screen is short, scrolling by line as now. **Risk: medium.** A larger drawing takes longer; check the draw time in the speed check.
-
-**Dropped (10 December):** the owner's iPad is the 13-inch ("I don't have an iPad mini"; "I have a 13 inch ipad"), and 6.5 was about the smaller sizes (the mini, and the 11-inch in `47`). Screenshots `47` to `49` stay in the cloud build for the smaller sizes.
+**Seen in:** `47`, `48`. The music is drawn small sideways on an iPad mini, and on an 11-inch iPad (the owner's, held sideways). **Measured:** the music area was about 298 points high on the 11-inch and 205 on the mini (screenshots `47`, `48`), not the 380 and 300 the browser test assumed, so a whole line fitted only smaller: on the 11-inch Clair de Lune at 65% of the usual size, Gymnopédie 72%, The Entertainer 68%; only 4 of 78 pieces at full size. Packing the staves closer does not help (the drawing already packs them by what is on them), and fitting each passage instead of the whole piece would gain only 10–25% on long pieces. **Change:** on a short screen only (sideways, under 900 points high), the controls, the keyboard, the message band and the step strip are a little less tall (every button still 44 points or more), about 58 points more for the music. **Expected** (browser test at the new size): on the 11-inch, 67 of 78 pieces at full size, Clair de Lune 77%, Gymnopédie 87%, The Entertainer 88%; on the mini, the middle piece from 61% to 79%, and no line cut off. **Risk: medium.** A larger drawing takes longer; the speed check measures the draw time.
 
 ### 6.6 The drawn hands, rebuilt (M) — merged, PR #28
 
 **Seen in:** `37`, `38`, `43` to `48`. The owner asked for this separately: a thumb that looked like an index finger, and proportions a real hand could not hold. Rebuilt from measured hands; how, and the sources, in `docs/FINGERING.md`, "The drawn hands".
 
-**Suggested order:** 6.1 (merged), then 6.2 (merged), then 6.3 and 6.4 (both merged), then 6.5.
+**Suggested order:** 6.1 (merged), then 6.2 (merged), then 6.3 and 6.4 (both merged), then 6.5 (the owner chose it: they practise on an 11-inch iPad held sideways).
 
 ## Phase 5: look and ease of use (review of 9 December 2026)
 
