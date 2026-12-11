@@ -13,6 +13,7 @@
   var lines = [];       // per line of music (system): {top, bottom} of everything drawn on it, in page coordinates
   var lineOfMeasure = []; // measure index -> index into lines
   var loadSeq = 0;      // a newer load makes an older one stop before drawing again
+  var drawings = 0;     // drawings made by the latest load, reported with it
 
   function post(message) {
     try {
@@ -311,6 +312,58 @@
     return most;
   }
 
+  // Draws the score again at zoom `z`, laid out afresh. OSMD keeps the places it moved labels to (finger numbers,
+  // chord names) when it lays a drawing out again, and the new layout starts from there: drawn again smaller, the
+  // Arabesque's tallest line measured 323 px where a fresh drawing at the same zoom measures 266, so the fit shrank it
+  // to zoom 0.85 where 1.04 fits (UX plan 6.5). A fresh layout costs little next to the drawing itself.
+  function drawAt(o, z) {
+    o.zoom = z;
+    if (typeof o.updateGraphic === "function") { o.updateGraphic(); }
+    o.render();
+    drawings++;
+    styleBarNumbers(o);
+    buildMaps();
+  }
+
+  // The tallest line is taller than the window: find, in a few drawings, the largest zoom below the one asked for,
+  // and not below the floor, at which it fits. Height follows the zoom only roughly (a smaller drawing fits other bars
+  // on a line, which can make its tallest line taller or shorter), so each guess is where the latest drawing would
+  // just fit if it followed exactly; once a guess turns out too tall, the next ones aim 2% lower. Once a drawing fits,
+  // one try larger, at most halfway to the smallest zoom found too tall, only when that is 0.03 or more larger and
+  // only for a short piece (up to 400 notes): a long one takes a second or more to draw, and a try that does not fit
+  // costs two drawings. Five drawings at most, the first included (as before); the page ends drawn at the largest
+  // zoom that fitted. Returns the tallest line as drawn.
+  function fitToView(o, view, floor, tallest) {
+    var z = o.zoom, fits = 0, tooTall = z, missed = false, grown = Object.keys(noteMap).length > 400;
+    while (drawings < 5) {
+      var guess = Math.floor(z * (view - 4) / tallest * (missed && tallest > view ? 0.98 : 1) * 100) / 100;
+      if (fits) {
+        guess = Math.min(guess, Math.floor((fits + tooTall) / 2 * 100) / 100);
+        if (grown || drawings > 3 || guess < fits + 0.03) { break; }
+        grown = true;
+      } else {
+        guess = Math.max(floor, Math.min(guess, Math.round((tooTall - 0.01) * 100) / 100));
+      }
+      if (guess === z) { break; }
+      drawAt(o, guess);
+      z = guess;
+      tallest = tallestLine();
+      if (tallest <= view) { fits = z; } else { tooTall = z; missed = true; if (z <= floor) { break; } }
+    }
+    if (fits && z !== fits) { drawAt(o, fits); tallest = tallestLine(); }
+    return tallest;
+  }
+
+  // The zoom this score was fitted to before in a window of this size, if smaller than the zoom asked for and not
+  // below the floor; 0 when there is none.
+  function fittedAt(list, zoom, floor) {
+    for (var i = 0; list && i < list.length; i++) {
+      var k = list[i];
+      if (k && k.width === window.innerWidth && k.height === window.innerHeight && k.zoom < zoom && k.zoom >= floor) { return k.zoom; }
+    }
+    return 0;
+  }
+
   // Keeps the line being played whole on screen, both staves, not only the top one. When it is not fully visible,
   // the line moves to the top of the screen (like turning a page). A line taller than the screen shows from its top,
   // moved down only as far as needed to keep the current note visible.
@@ -346,7 +399,9 @@
   var api = {
     // `exampleFloor`, for a lesson example only: draw it in the middle of its box, and smaller, down to this zoom,
     // when the zoom asked for would put it on more lines than at the floor.
-    load: function (xml, zoom, fitFloor, exampleFloor) {
+    // `fittedBefore`, from the app: [{width, height, zoom}], the zoom this score was fitted to before in windows of
+    // those sizes. In a window of the same size the first drawing is at that zoom, and when it fits, the only one.
+    load: function (xml, zoom, fitFloor, exampleFloor, fittedBefore) {
       var container = document.getElementById("score");
       var message = document.getElementById("message");
       container.innerHTML = ""; message.style.display = "none";
@@ -371,47 +426,43 @@
       return mine.load(xml).then(function () {
         if (seq !== loadSeq) { return superseded; }
         mine.zoom = zoom || 1.0;
+        var before = fitFloor ? fittedAt(fittedBefore, mine.zoom, fitFloor) : 0;
+        if (before) { mine.zoom = before; }
         mine.render();
+        drawings = 1;
         styleBarNumbers(mine);
         buildMaps();
         // A line taller than the window would lose its bass staff (or its highest notes) off the screen: an iPad held
         // sideways, mostly, or a piece that reaches far above or below the staves. With a fit floor, draw again,
-        // smaller, so the tallest line fits whole, measured from what is drawn. Height grows about in step with the
-        // zoom, but a smaller drawing can fit more bars on a line, so another try may be needed; at most four, and
-        // never below the floor. Only when needed: a screen where the music fits draws once.
+        // smaller, so the tallest line fits whole, measured from what is drawn (`fitToView`: five drawings at
+        // most, never below the floor). Only when needed: a screen where the music fits draws once.
         var tallest = tallestLine(), view = window.innerHeight;
-        for (var tries = 0; fitFloor && view > 0 && tallest > view && mine.zoom > fitFloor && tries < 4; tries++) {
-          var fitted = Math.max(fitFloor, Math.floor(mine.zoom * (view - 4) / tallest * (tries ? 0.95 : 0.99) * 100) / 100);
-          if (fitted >= mine.zoom) { break; }
-          mine.zoom = fitted;
-          mine.render();
-          styleBarNumbers(mine);
-          buildMaps();
-          tallest = tallestLine();
+        if (fitFloor && view > 0 && tallest > view && mine.zoom > fitFloor) {
+          tallest = fitToView(mine, view, fitFloor, tallest);
         }
         // A lesson example is drawn larger than it used to be, but never on more lines than at its floor (the size
         // examples had before): a scale that fitted on one line still does. The largest zoom that keeps the floor's
         // line count, in three halvings; an example that fits draws once.
         if (exampleFloor && exampleFloor < mine.zoom && lines.length > 1) {
           var wanted = mine.zoom, many = lines.length;
-          mine.zoom = exampleFloor; mine.render(); buildMaps();
+          drawAt(mine, exampleFloor);
           var few = lines.length, lo = exampleFloor, hi = wanted;
           if (few < many) {
             for (var halving = 0; halving < 3; halving++) {
               var mid = (lo + hi) / 2;
-              mine.zoom = mid; mine.render(); buildMaps();
+              drawAt(mine, mid);
               if (lines.length <= few) { lo = mid; } else { hi = mid; }
             }
           } else {
             lo = wanted;
           }
-          if (mine.zoom !== lo) { mine.zoom = lo; mine.render(); buildMaps(); }
-          styleBarNumbers(mine);
+          if (mine.zoom !== lo) { drawAt(mine, lo); }
           tallest = tallestLine();
         }
         centerMusic();
         var info = { type: "loaded", measures: measureBoxes.length, notes: Object.keys(noteMap).length,
-                     zoom: mine.zoom, tallestLine: Math.round(tallest), view: view };
+                     zoom: mine.zoom, tallestLine: Math.round(tallest), view: view, width: window.innerWidth,
+                     drawings: drawings };
         post(info);
         return info;
       }).catch(function (error) {

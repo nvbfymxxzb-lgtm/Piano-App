@@ -8,9 +8,15 @@ const path = require('path');
 // Music areas (estimated from the practice screen: the screen minus the step strip, hint strip, feedback lines,
 // keyboard and controls) at the app's usual "Music stand" zoom, with the same fit the app asks for: a line taller than
 // the window is drawn smaller, down to FIT. The first window gets every check; the others check the fit, the first
-// line after drawing, following the music, and reading ahead.
+// line after drawing, following the music, and reading ahead. The first is the owner's iPad, the regular 11-inch held
+// sideways (1180 x 820 points): its music area, 284 points high, is measured from the cloud build's screenshots of an
+// 11-inch iPad Pro held sideways (298 points high on a screen 14 points taller). The songs are exported as the
+// practice screen draws them (`pianotool export-xml`): finger numbers on chords, and chord names in the -chords files.
 const ZOOM = 1.5, FIT = 0.7;
-const WINDOWS = [{ name: '11-inch sideways', width: 1194, height: 380 }, { name: 'mini sideways', width: 1133, height: 300 },
+// A drawing shrunk to fit should fill the window: its tallest line at least this share of the window's height.
+// Below it, the fit shrank the music more than it needed to (UX plan 6.5).
+const FILL = 0.85;
+const WINDOWS = [{ name: '11-inch sideways', width: 1180, height: 284 }, { name: 'mini sideways', width: 1133, height: 300 },
                  { name: '13-inch upright', width: 1032, height: 700 }, { name: '11-inch upright', width: 834, height: 560 },
                  { name: 'mini upright', width: 744, height: 470 }];
 
@@ -32,6 +38,9 @@ function lineOnScreen(m, keys) {
   }
   return true;
 }
+
+// Shrunk to fit, but not down to the floor: the tallest line fills at least FILL of the window.
+const filled = (info, win) => !(info.zoom < ZOOM && info.zoom > FIT) || info.tallestLine >= FILL * win.height;
 
 function firstKeyPerMeasure(keys) {
   const byMeasure = {};
@@ -141,6 +150,22 @@ function readAhead([keys, byMeasure]) {
     console.log(`${ok ? 'ok  ' : 'FAIL'} two loads at once: first ${race.a}, second ${race.b}, ${race.svgs} drawing(s)`);
   }
 
+  // Drawn again in a window of the same size, with the zoom it was fitted to before (the app remembers it while it
+  // runs): one drawing, at that zoom.
+  {
+    const { xml } = read(files.find(f => f.startsWith('the-entertainer')) || files[0]);
+    const again = await p.evaluate(async ([xml, z, f]) => {
+      const first = await window.notation.load(xml, z, f);
+      const known = [{ width: window.innerWidth + 10, height: window.innerHeight, zoom: 0.9 },
+                     { width: first.width, height: first.view, zoom: first.zoom }];
+      const second = await window.notation.load(xml, z, f, null, known);
+      return { first, second };
+    }, [xml, ZOOM, FIT]);
+    const ok = again.first.zoom < ZOOM && again.second.zoom === again.first.zoom && again.second.drawings === 1;
+    if (!ok) failed++;
+    console.log(`${ok ? 'ok  ' : 'FAIL'} drawn again at a remembered fit: zoom ${again.first.zoom} in ${again.first.drawings} drawings, then ${again.second.zoom} in ${again.second.drawings}`);
+  }
+
   for (const f of files) {
     const { id, xml, keys, byMeasure } = read(f);
     const info = await p.evaluate(([xml, z, f]) => window.notation.load(xml, z, f), [xml, ZOOM, FIT]);
@@ -150,9 +175,10 @@ function readAhead([keys, byMeasure]) {
     console.log(`${ok ? 'ok  ' : 'FAIL'} ${id}: ${info.measures} measures, ${keys.length} expected notes, ${missing.length} not found ${missing.slice(0, 5).join(' ')} ${info.message || ''}`);
     const first = await p.evaluate(firstLine, [keys]);
     if (!first) { failed++; console.log(`FAIL ${id}: first line not whole after drawing (${WINDOWS[0].name})`); }
+    if (!filled(info, WINDOWS[0])) { failed++; console.log(`FAIL ${id}: shrunk more than needed, tallest line ${info.tallestLine} in ${WINDOWS[0].height} at zoom ${info.zoom} (${WINDOWS[0].name})`); }
     const view = await p.evaluate(follow, [keys, byMeasure]);
     if (view.bad.length) failed++;
-    console.log(`${view.bad.length ? 'FAIL' : 'ok  '} ${id}: whole line and its notes in view (${WINDOWS[0].name}, zoom ${info.zoom}) after following ${view.checked} measures${view.bad.length ? ', not for measures ' + view.bad.slice(0, 8).join(' ') : ''}`);
+    console.log(`${view.bad.length ? 'FAIL' : 'ok  '} ${id}: whole line and its notes in view (${WINDOWS[0].name}, zoom ${info.zoom}, ${info.drawings} drawings) after following ${view.checked} measures${view.bad.length ? ', not for measures ' + view.bad.slice(0, 8).join(' ') : ''}`);
     // Easier versions: every greyed note is found, drawn grey and lighter with no badge, and stays grey after clearMarks.
     const droppedFile = path.join(xmlDir, id + '.dropped.json');
     if (fs.existsSync(droppedFile)) {
@@ -198,11 +224,12 @@ function readAhead([keys, byMeasure]) {
       const first = await p.evaluate(firstLine, [keys]);
       const view = await p.evaluate(follow, [keys, byMeasure]);
       const ahead = await p.evaluate(readAhead, [keys, byMeasure]);
-      const ok = info.type === 'loaded' && info.tallestLine <= win.height && first && view.bad.length === 0 && ahead.length === 0;
+      const fill = filled(info, win);
+      const ok = info.type === 'loaded' && info.tallestLine <= win.height && fill && first && view.bad.length === 0 && ahead.length === 0;
       if (ahead.length) console.log(`     ${id}: next line not in view from the last bar of measures ${ahead.slice(0, 8).join(' ')}`);
       if (view.bad.length) console.log(`     ${id}: line or notes not in view for measures ${view.bad.slice(0, 8).join(' ')}`);
       if (!ok) failed++;
-      console.log(`${ok ? 'ok  ' : 'FAIL'} ${id}: tallest line ${info.tallestLine} in ${win.height} (${win.name}, zoom ${info.zoom})${first ? '' : ', first line not whole after drawing'}`);
+      console.log(`${ok ? 'ok  ' : 'FAIL'} ${id}: tallest line ${info.tallestLine} in ${win.height} (${win.name}, zoom ${info.zoom}, ${info.drawings} drawings)${first ? '' : ', first line not whole after drawing'}${fill ? '' : ', shrunk more than needed'}`);
     }
   }
   if (errors.length) { console.log('page errors:', errors.slice(0, 3)); failed++; }

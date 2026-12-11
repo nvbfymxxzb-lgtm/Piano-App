@@ -8,7 +8,7 @@ import TheoryKit
 
 // A small command-line helper for checking content without the iPad.
 //   pianotool rank                 list bundled songs in learning order with their difficulty
-//   pianotool export-xml <folder>  write each bundled song as MusicXML
+//   pianotool export-xml <folder>  write each bundled song as MusicXML, as the practice screen draws it
 //   pianotool hand-svg <file.svg>  draw the suggested hands over a keyboard, as the app does
 //   pianotool check <file>         import a MusicXML/MXL file and report what the app makes of it
 //   pianotool positions <song-id>  per bar: each hand's five-key position, hand moves and chord fingers (for lessons)
@@ -36,9 +36,11 @@ case "export-xml":
     let folder = URL(fileURLWithPath: args[1])
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     for s in pack.songs {
-        try Data(s.displayXML.utf8).write(to: folder.appendingPathComponent("\(s.id).musicxml"))
-        if s.displayXMLWithChords != s.displayXML {
-            try Data(s.displayXMLWithChords.utf8).write(to: folder.appendingPathComponent("\(s.id)-chords.musicxml"))
+        // What the practice screen draws: finger numbers, with the suggested ones on chords, and chord names off and on.
+        let plain = s.notation(chordNames: false, fingering: true), named = s.notation(chordNames: true, fingering: true)
+        try Data(plain.utf8).write(to: folder.appendingPathComponent("\(s.id).musicxml"))
+        if named != plain {
+            try Data(named.utf8).write(to: folder.appendingPathComponent("\(s.id)-chords.musicxml"))
         }
         let keys = s.score.timeline(passage: s.score.wholePassage).attacks.map { $0.matchKey }
         try JSONEncoder().encode(Array(Set(keys)).sorted()).write(to: folder.appendingPathComponent("\(s.id).keys.json"))

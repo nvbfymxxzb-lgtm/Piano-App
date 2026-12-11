@@ -27,6 +27,13 @@ final class NotationController: NSObject, ObservableObject, WKNavigationDelegate
     var keyStampUs: Int64?
     private var drawSignpost: ScoreDrawSignpost?
     private var firstNote = FirstNoteSignpost()
+    /// The zoom a score was drawn at after shrinking to fit its window (an iPad held sideways), per window size, kept
+    /// while the app runs: drawing the same score again in a window of the same size (opening the piece again, turning
+    /// the iPad back) starts at that zoom, one drawing instead of two to five (UX plan 6.5). The page checks it fits.
+    private struct FitKey: Hashable { let xml: Int; let zoom: Double; let floor: Double }
+    private static var fitted: [FitKey: [[String: Double]]] = [:]
+    /// The fit of the drawing in progress, recorded once the page reports it drawn.
+    private var drawingFit: FitKey?
 
     override init() {
         let configuration = WKWebViewConfiguration()
@@ -83,6 +90,7 @@ final class NotationController: NSObject, ObservableObject, WKNavigationDelegate
         case "loaded":
             scoreLoaded = true
             isDrawing = false
+            rememberFit(body)
             errorMessage = nil
             drawSignpost?.drawn()
             drawSignpost = nil
@@ -135,10 +143,24 @@ final class NotationController: NSObject, ObservableObject, WKNavigationDelegate
     /// Draws the score; commands queued since `load` was called run once drawing finishes.
     private func startLoad(xml: String, zoom: Double, fitFloor: Double?) {
         drawSignpost = ScoreDrawSignpost()
+        let key = fitFloor.map { FitKey(xml: xml.hashValue, zoom: zoom, floor: $0) }
+        drawingFit = key
         var arguments: [String: Any] = ["xml": xml, "zoom": zoom]
         arguments["fit"] = fitFloor ?? NSNull()
         arguments["example"] = exampleFloor ?? NSNull()
-        run("window.notation.load(xml, zoom, fit, example);", arguments)
+        arguments["before"] = key.flatMap { Self.fitted[$0] } ?? NSNull()
+        run("window.notation.load(xml, zoom, fit, example, before);", arguments)
+    }
+
+    /// A drawing shrunk to fit: keep its zoom for this window size (`fitted`). Only the newest load reports.
+    private func rememberFit(_ body: [String: Any]) {
+        defer { drawingFit = nil }
+        guard let key = drawingFit, let zoom = body["zoom"] as? Double, zoom < key.zoom,
+              let width = body["width"] as? Double, let height = body["view"] as? Double else { return }
+        var sizes = (Self.fitted[key] ?? []).filter { $0["width"] != width || $0["height"] != height }
+        sizes.append(["width": width, "height": height, "zoom": zoom])
+        if Self.fitted[key] == nil, Self.fitted.count >= 60 { Self.fitted.removeAll() }
+        Self.fitted[key] = sizes
     }
 
     func setCurrent(_ keys: [String], scroll: Bool = true) {
