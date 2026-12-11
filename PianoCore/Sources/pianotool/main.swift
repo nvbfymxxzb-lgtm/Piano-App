@@ -76,6 +76,26 @@ case "positions":
         for tip in tips[m.index] ?? [] where tip.moveNoteId == nil { line += "  | " + tip.text }
         print(line)
     }
+case "drills":
+    // "New in this piece" spots for every skill a song names, or for every song.
+    let chosen = args.count > 1 ? pack.songs.filter { $0.id == args[1] } : pack.songs
+    for song in chosen {
+        print("\(song.id) (level \(song.level))")
+        for id in song.skillIds {
+            let title = pack.skill(id)?.title ?? id
+            if let d = PieceDrills.drill(for: id, in: song.score) {
+                let what: String
+                switch d.kind {
+                case .play(let hand): what = "play \(PieceDrills.barsText(d, in: song.score)), \(hand.rawValue)"
+                case .tapRhythm: what = "tap the rhythm of \(PieceDrills.barsText(d, in: song.score))"
+                case .warmUp: what = "warm-up"
+                }
+                print("  \(title): \(what). \(d.reason)")
+            } else {
+                print("  \(title): lesson only")
+            }
+        }
+    }
 case "check":
     guard args.count > 1 else { print("usage: pianotool check <file>"); exit(2) }
     let url = URL(fileURLWithPath: args[1])
