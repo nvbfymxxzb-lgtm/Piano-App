@@ -5,10 +5,10 @@ import MusicModel
 /// A skill the notes cannot show (pedalling, dynamics, posture) gets no spot and keeps only its lesson.
 public struct PieceDrill: Hashable, Sendable {
     public enum Kind: Hashable, Sendable {
-        /// Play these bars in Wait for me, with this hand, looping.
+        /// Play these bars in Wait for me, with this hand.
         case play(hand: HandSelection)
-        /// Tap the rhythm of these bars on any key.
-        case tapRhythm
+        /// Tap the rhythm of these bars on any key, as this hand plays it.
+        case tapRhythm(hand: HandSelection)
         /// The warm-up in the piece's key (its scale, then its chords).
         case warmUp
     }
@@ -29,9 +29,13 @@ public struct PieceDrill: Hashable, Sendable {
 public enum PieceDrills {
     /// The spot for one skill in this score, or nil when the notes do not show it.
     public static func drill(for skillId: String, in score: Score) -> PieceDrill? {
-        let finder = Finder(score: score)
+        drill(for: skillId, finder: Finder(score: score))
+    }
+
+    private static func drill(for skillId: String, finder: Finder) -> PieceDrill? {
         switch skillId {
-        case "p.blockChords", "m.triads": return finder.firstChord(skillId: skillId)
+        case "p.blockChords": return finder.firstChord()
+        case "m.triads": return finder.firstTriad()
         case "p.inversions": return finder.firstInversion()
         case "p.brokenChords", "p.arpeggios": return finder.firstBrokenChord(skillId: skillId)
         case "p.legato": return finder.firstLegato()
@@ -43,6 +47,25 @@ public enum PieceDrills {
         case "m.majorKeys", "m.minorKeys":
             return PieceDrill(skillId: skillId, kind: .warmUp, first: 0, last: 0, reason: "The scale and chords of the piece's key.")
         default: return nil
+        }
+    }
+
+    /// The spots for every skill the song names, worked out in one pass over the notes. Skills with no spot are left out.
+    public static func all(for song: SongEntry) -> [String: PieceDrill] {
+        var out: [String: PieceDrill] = [:]
+        let finder = Finder(score: song.score)
+        for id in song.skillIds where out[id] == nil {
+            if let d = drill(for: id, finder: finder) { out[id] = d }
+        }
+        return out
+    }
+
+    /// Why a skill has no spot, in one sentence.
+    public static func noSpotText(_ skillId: String) -> String {
+        switch skillId {
+        case "p.pedal": return "No practice spot: the app cannot see pedal marks in this piece."
+        case "p.dynamics": return "No practice spot: the app does not check loudness, so use the lesson."
+        default: return "No practice spot in this piece: the lesson covers it."
         }
     }
 
@@ -84,6 +107,12 @@ private struct Finder {
         return PieceDrill(skillId: skillId, kind: kind, first: measure, last: last, reason: reason)
     }
 
+    /// Both hands when both play in these bars, else the one that does (an introduction for the left hand alone).
+    private func handsPlaying(_ first: Int, _ last: Int) -> HandSelection {
+        let hands = Set(strikes.filter { (first...last).contains($0.measure) }.map(\.hand))
+        return hands.count == 1 ? selection(hands.first!) : .both
+    }
+
     private func handWord(_ h: Hand) -> String { h == .right ? "right hand" : "left hand" }
     private func selection(_ h: Hand) -> HandSelection { h == .right ? .right : .left }
 
@@ -99,9 +128,21 @@ private struct Finder {
         return nil
     }
 
-    func firstChord(skillId: String) -> PieceDrill? {
-        guard let s = strikes.first(where: { Set($0.midis.map { $0 % 12 }).count >= 3 }) else { return nil }
-        return spot(skillId, .play(hand: selection(s.hand)), at: s.measure, "The first chord of three notes, in the \(handWord(s.hand)).")
+    /// The first chord of three or more notes; failing that, the first two notes struck together that are not an octave
+    /// (a rock piece's power chords, a two-note left hand).
+    func firstChord() -> PieceDrill? {
+        let s = strikes.first(where: { Set($0.midis.map { $0 % 12 }).count >= 3 })
+            ?? strikes.first(where: { Set($0.midis.map { $0 % 12 }).count == 2 })
+        guard let s else { return nil }
+        return spot("p.blockChords", .play(hand: selection(s.hand)), at: s.measure, "The first chord, in the \(handWord(s.hand)).")
+    }
+
+    /// A triad struck together, or else played one note at a time.
+    func firstTriad() -> PieceDrill? {
+        if let s = strikes.first(where: { s in root(of: Set(s.midis.map { $0 % 12 })).map { !$0.seventh } == true }) {
+            return spot("m.triads", .play(hand: selection(s.hand)), at: s.measure, "The first triad, in the \(handWord(s.hand)): three notes a third apart.")
+        }
+        return firstBrokenChord(skillId: "m.triads")
     }
 
     func firstInversion() -> PieceDrill? {
@@ -145,7 +186,9 @@ private struct Finder {
                         "The first slur, in the \(handWord(n.hand)): join its notes.")
         }
         // No slurs: the first four neighbouring notes in a row in one hand, not marked short.
-        return run(skillId: "p.legato", length: 4, sameDirection: false, reason: { "Neighbouring notes in the \(self.handWord($0)): join them smoothly." })
+        let reason: (Hand) -> String = { "Neighbouring notes in the \(self.handWord($0)): join them smoothly." }
+        return run(skillId: "p.legato", length: 4, sameDirection: false, reason: reason)
+            ?? run(skillId: "p.legato", length: 3, sameDirection: false, reason: reason)
     }
 
     func firstScaleRun() -> PieceDrill? {
@@ -192,7 +235,8 @@ private struct Finder {
     /// The bar whose rhythm has the most kinds of note length and off-beat starts.
     func trickiestRhythm() -> PieceDrill? {
         var best: (Int, Int)?
-        for m in score.measures where !m.isPickup {
+        // Only the first 16 bars: the part learned first, so tapping it helps at once (owner, 11 December).
+        for m in score.measures.prefix(16) where !m.isPickup {
             let mine = strikes.filter { $0.measure == m.index && $0.hand == .right }
             guard mine.count >= 2 else { continue }
             let lengths = Set(score.notes.filter { $0.measureIndex == m.index && $0.hand == .right && $0.isAttack }.map(\.duration))
@@ -205,12 +249,12 @@ private struct Finder {
             if best == nil || score > best!.1 { best = (m.index, score) }
         }
         guard let (m, _) = best else { return nil }
-        return spot("m.rhythm", .tapRhythm, at: m, bars: 1, "The bar with the trickiest rhythm: tap it before you play it.")
+        return spot("m.rhythm", .tapRhythm(hand: .right), at: m, bars: 1, "The trickiest rhythm in the first bars: tap it before you play it.")
     }
 
     func firstCompoundBar() -> PieceDrill? {
         guard let m = score.measures.first(where: { $0.time.beatType == 8 && $0.time.beats % 3 == 0 && $0.time.beats >= 6 && !$0.isPickup }) else { return nil }
-        return spot("m.compoundMeter", .tapRhythm, at: m.index, "Tap the beat in groups of three eighth notes.")
+        return spot("m.compoundMeter", .tapRhythm(hand: .right), at: m.index, "Tap the rhythm, feeling the beat in groups of three eighth notes.")
     }
 
     func firstSeventhChord() -> PieceDrill? {
@@ -224,7 +268,14 @@ private struct Finder {
         for key in order {
             let (m, pcs) = byMoment[key]!
             if let r = root(of: pcs), r.seventh {
-                return spot("m.seventhChords", .play(hand: .both), at: m, "The first seventh chord: four different notes.")
+                return spot("m.seventhChords", .play(hand: handsPlaying(m, m + 1)), at: m, "The first seventh chord: four different notes.")
+            }
+        }
+        // A seventh chord spread over a bar (bass, then the rest; or broken, as in a prelude): every note of the bar.
+        for m in score.measures {
+            let pcs = Set(strikes.filter { $0.measure == m.index }.flatMap { $0.midis.map { $0 % 12 } })
+            if let r = root(of: pcs), r.seventh {
+                return spot("m.seventhChords", .play(hand: handsPlaying(m.index, m.index)), at: m.index, bars: 1, "A seventh chord spread over the bar: four different notes.")
             }
         }
         return nil

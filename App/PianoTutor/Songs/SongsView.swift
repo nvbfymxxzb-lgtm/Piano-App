@@ -573,8 +573,10 @@ struct SongDetailView: View {
     @State private var easier: EasierVersions?
     /// "How this piece is built", worked out once off the main thread when the page opens.
     @State private var outline: PieceOutline?
-    /// Where the header's buttons lead.
-    enum HeaderTarget: Hashable { case step(LearningStep), warmUp }
+    /// Where the header's buttons lead, and "New in this piece"'s practice spots and lessons.
+    enum HeaderTarget: Hashable { case step(LearningStep), warmUp, drill(PieceDrill), lesson(Lesson) }
+    /// "New in this piece": a practice spot in this piece for each skill, worked out once off the main thread.
+    @State private var drills: [String: PieceDrill] = [:]
     @State private var headerTarget: HeaderTarget?
     /// Phrases opened on the steps list. The phrase with the next step is always open.
     @State private var openGroups: Set<Int> = []
@@ -605,6 +607,7 @@ struct SongDetailView: View {
                 .onChange(of: app.progress.settings.easierWaysIn) { _, _ in loadEasier() }
                 .task(id: song.id) {
                     let song = self.song
+                    drills = await Task.detached(priority: .userInitiated) { PieceDrills.all(for: song) }.value
                     outline = await Task.detached(priority: .userInitiated) { PieceOutline.make(song) }.value
                     // The outline's screenshots scroll once it is there (it is worked out after the page opens).
                     if scrollTarget?.hasPrefix("outline") == true {
@@ -621,7 +624,27 @@ struct SongDetailView: View {
             case .step(let step): PracticeView(app: app, song: song, step: step)
             // Practised like a lesson's scale: the closure makes it an exercise, so nothing is saved to the song.
             case .warmUp: PracticeView(app: app, song: WarmUp.entry(for: song), onExerciseFinished: { _, _, _ in })
+            case .drill(let drill): drillDestination(drill)
+            case .lesson(let lesson): LessonView(lesson: lesson)
             }
+        }
+    }
+
+    /// A "New in this piece" spot, opened as an exercise: like a lesson's phrase, nothing is saved to the song.
+    @ViewBuilder private func drillDestination(_ drill: PieceDrill) -> some View {
+        switch drill.kind {
+        case .warmUp:
+            PracticeView(app: app, song: WarmUp.entry(for: song), onExerciseFinished: { _, _, _ in })
+        case .tapRhythm(let hand):
+            RhythmTapView(song: song, first: drill.first, last: drill.last, hand: hand, tempoPercent: 80) { _ in }
+        case .play(let hand):
+            let skill = app.pack.skill(drill.skillId)?.title ?? "New in this piece"
+            PracticeView(app: app, song: song,
+                         step: LearningStep(id: "drill.\(drill.skillId)", kind: .phrase,
+                                            title: "\(skill): \(PieceDrills.barsText(drill, in: song.score))",
+                                            detail: drill.reason, firstMeasure: drill.first, lastMeasure: drill.last,
+                                            hand: hand, mode: .wait, tempoPercent: 100),
+                         onExerciseFinished: { _, _, _ in })
         }
     }
 
@@ -969,28 +992,79 @@ struct SongDetailView: View {
         }
     }
 
-    /// The song's skills that are not yet Secure on the Progress page, each opening a lesson. Hidden when there are none.
+    /// The song's skills that are not yet Secure on the Progress page. Each has a button that practises it in this piece
+    /// (a spot of a few bars, the rhythm to tap, or the warm-up in the key) and its lesson below. Hidden when there are none.
     @ViewBuilder private var newInThisPiece: some View {
         let toLearn = app.pack.skillsToLearn(in: song, progress: app.progress)
         if !toLearn.isEmpty {
             Section {
-                ForEach(toLearn) { item in
-                    NavigationLink { LessonView(lesson: item.lesson) } label: {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(item.skill.title).font(.headline)
-                            Text("\(item.started ? "Learning" : "Not started") · Lesson: \(item.lesson.title)")
-                                .font(.subheadline).foregroundStyle(.secondary)
-                        }
-                        .frame(minHeight: 44, alignment: .leading)
-                    }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityLabel("\(item.skill.title). \(item.started ? "Learning" : "Not started"). Lesson: \(item.lesson.title).")
-                    .accessibilityHint("Opens the lesson.")
-                }
+                ForEach(toLearn) { item in skillRow(item) }
             } header: { Text("New in this piece") } footer: {
-                Text("Skills this piece uses that your Progress page shows as still being learned.")
+                Text("Skills you are still learning. Each button practises a spot of this piece, picked by the app, not by a teacher. Nothing is saved to the song.")
             }
+            .id("new")
         }
+    }
+
+    /// One skill: its name and why this spot, the practice button beside them (under them when the row is narrow),
+    /// then the lesson. Buttons, not a row link, so each is its own tap target.
+    private func skillRow(_ item: SkillToLearn) -> some View {
+        let drill = drills[item.id]
+        return VStack(alignment: .leading, spacing: 0) {
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .center, spacing: 14) {
+                    skillWords(item, drill).frame(maxWidth: .infinity, alignment: .leading)
+                    if let drill { drillButton(drill, skill: item.skill.title) }
+                }
+                VStack(alignment: .leading, spacing: 10) {
+                    skillWords(item, drill)
+                    if let drill { drillButton(drill, skill: item.skill.title) }
+                }
+            }
+            HStack(spacing: 6) {
+                Button { headerTarget = .lesson(item.lesson) } label: {
+                    Text("Lesson: \(item.lesson.title)").multilineTextAlignment(.leading)
+                        .frame(minHeight: 44, alignment: .leading).contentShape(Rectangle())
+                }
+                .buttonStyle(.borderless)
+                .accessibilityHint("Opens the lesson.")
+                Text("· \(item.started ? "Learning" : "Not started")").foregroundStyle(.secondary)
+            }
+            .font(.subheadline)
+        }
+        .padding(.top, 8)
+    }
+
+    private func skillWords(_ item: SkillToLearn, _ drill: PieceDrill?) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(item.skill.title).font(.headline)
+            Text(drill?.reason ?? PieceDrills.noSpotText(item.id))
+                .font(.subheadline).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func drillButton(_ drill: PieceDrill, skill: String) -> some View {
+        let bars = PieceDrills.barsText(drill, in: song.score)
+        let first = song.score.measures.first
+        let (title, icon, spoken): (String, String, String) = {
+            switch drill.kind {
+            case .play(let hand):
+                let who = hand == .both ? "both hands" : (hand == .right ? "right hand" : "left hand")
+                return ("Play \(bars)", "play.fill", "Play \(bars), \(who)")
+            case .tapRhythm: return ("Tap \(bars)", "hand.tap", "Tap the rhythm of \(bars)")
+            case .warmUp:
+                let key = Theory.keyName(fifths: first?.keyFifths ?? 0, minor: first?.minor ?? false)
+                return ("Warm up in \(key)", "flame", "Warm up in \(key)")
+            }
+        }()
+        return Button { headerTarget = .drill(drill) } label: {
+            Label(title, systemImage: icon).font(.headline).frame(minHeight: 44)
+        }
+        .buttonStyle(.bordered)
+        .fixedSize()
+        .accessibilityLabel("\(skill): \(spoken)")
+        .accessibilityHint(drill.reason)
     }
 
     /// Review T13: where the arrangement comes from and what a musician has checked, folded closed.

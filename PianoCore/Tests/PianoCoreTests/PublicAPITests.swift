@@ -14,6 +14,16 @@ final class PublicAPITests: XCTestCase {
         let lesson = try XCTUnwrap(pack.lessons.first)
         _ = pack.songs(for: lesson)
         _ = Track.allCases.map { $0.title }
+        // "New in this piece": a practice spot in the song for each skill (Songs/SongsView.swift).
+        for (_, drill) in PieceDrills.all(for: song) {
+            switch drill.kind {
+            case .play(let hand), .tapRhythm(let hand): _ = (hand, drill.first, drill.last, drill.reason, drill.skillId)
+            case .warmUp: break
+            }
+            _ = PieceDrills.barsText(drill, in: song.score)
+            _ = PieceDrill(skillId: drill.skillId, kind: drill.kind, first: drill.first, last: drill.last, reason: drill.reason)
+        }
+        _ = (PieceDrills.noSpotText("p.pedal"), PieceDrills.drill(for: "m.rhythm", in: song.score))
 
         var progress = AppProgress()
         var sp = SongProgress(songId: song.id)

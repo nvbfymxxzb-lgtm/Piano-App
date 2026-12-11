@@ -81,18 +81,19 @@ case "drills":
     let chosen = args.count > 1 ? pack.songs.filter { $0.id == args[1] } : pack.songs
     for song in chosen {
         print("\(song.id) (level \(song.level))")
+        let drills = PieceDrills.all(for: song)
         for id in song.skillIds {
             let title = pack.skill(id)?.title ?? id
-            if let d = PieceDrills.drill(for: id, in: song.score) {
+            if let d = drills[id] {
                 let what: String
                 switch d.kind {
                 case .play(let hand): what = "play \(PieceDrills.barsText(d, in: song.score)), \(hand.rawValue)"
-                case .tapRhythm: what = "tap the rhythm of \(PieceDrills.barsText(d, in: song.score))"
+                case .tapRhythm(let hand): what = "tap the \(hand.rawValue) hand's rhythm of \(PieceDrills.barsText(d, in: song.score))"
                 case .warmUp: what = "warm-up"
                 }
                 print("  \(title): \(what). \(d.reason)")
             } else {
-                print("  \(title): lesson only")
+                print("  \(title): lesson only. \(PieceDrills.noSpotText(id))")
             }
         }
     }
