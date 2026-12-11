@@ -288,6 +288,12 @@ The limits below apply to whichever is used, `main` from the same job or the fix
 3. Stutters over 50 ms during the scripted In time run: no more than 25% above the baseline, and always at least 5 more allowed. Counts swing widely between identical runs: Clair de Lune on `main`, one machine, four runs: 5, 8, 2, 15; The Entertainer, `main` against itself in one job (10 December 2026): 67, 40, 14, 38 against 67, 59, 37, 59. That spread is why a failed first look gets a second. Work added to every note stalls dozens more frames than that.
 4. Grades saved by the scripted runs: identical.
 
+**Speed check fairness (11 December 2026).** An analysis of 713 paired runs (this change against `main`, same build, song and run number) from the 71 cloud builds of 10 and 11 December found:
+- **The first launches were slower, and they were always this change's.** Run 1 has this change first on each song, and the job's first launches ran slowest: this change slower in 90 of 142 run-1 pairs (key press to screen), and in 204 of 413 later pairs, which is no bias. In run 1, this change's key-to-screen times were about 10% above its own median for that build and its stutter counts about 30% above; main's, launched second, about 4% and 13%.
+- **Identical apps differ more than the limits.** In 12 builds whose app code matched `main` exactly, Clair de Lune's key-to-screen median of four runs read 0.88 to 1.33 times main's (the limit is 1.2). Both builds over it passed on the second look.
+
+Since then the check launches each app once on each song before measuring, unmeasured, `main` first. Both apps are installed fresh under speed IDs of their own, so the screenshot runs' launches of the app's usual ID no longer touch it. The log says "app code identical to main" when `App/`, `PianoCore/Sources` and `project.yml` match, so documentation-only builds show the check's own noise. The limits, the second look and the fixed baseline did not change.
+
 The simulator is not the iPad, so the cloud check catches large slowdowns, not small ones. For anything on the practice screen (in Phase 5: 5.1, 5.4 and 5.5), the real check is the owner's: the same Entertainer run they already found smooth.
 
 ## How each change is checked

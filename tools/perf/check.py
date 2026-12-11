@@ -43,6 +43,7 @@ import json
 import math
 import os
 import statistics
+import subprocess
 import sys
 
 SLOWER_ALLOWED = 0.20      # key to screen: 20% slower than the baseline
@@ -59,6 +60,9 @@ EXPECTED_SONGS = ("the-entertainer", "clair-de-lune")   # the songs the cloud bu
 MIN_MEASURED_SHARE = 0.9   # at least this share of the keys sent must have a key-to-screen time
 
 LABEL = "SPEED CHECK"
+# What the app is built from. When these match main's, this build compares main with itself: a calibration run that
+# shows how far two identical apps land apart on one machine (docs/UX-PLAN.md, "Speed check fairness").
+APP_CODE_PATHS = ("App", "PianoCore/Sources", "project.yml")
 
 
 def percentile(values, p):
@@ -195,6 +199,27 @@ def reference_from(ref_dir):
     return baseline_json(ref_summary), ref_summary, None
 
 
+def app_code_identical(reference_commit, repo=".", paths=APP_CODE_PATHS):
+    """True when HEAD and `reference_commit` hold the same app code (the same git objects at every path in `paths`),
+    False when any differs, None when git cannot tell (a commit or path missing from the checkout)."""
+    def objects(commit):
+        found = []
+        for path in paths:
+            try:
+                out = subprocess.run(["git", "-C", repo, "rev-parse", "--verify", "--quiet", f"{commit}:{path}"],
+                                     capture_output=True, text=True, check=False)
+            except OSError:
+                return None
+            if out.returncode != 0:
+                return None
+            found.append(out.stdout.strip())
+        return found
+    mine, theirs = objects("HEAD"), objects(reference_commit)
+    if mine is None or theirs is None:
+        return None
+    return mine == theirs
+
+
 def merge(path, runs, summary, verdict, reference=None):
     results = {}
     if os.path.exists(path):
@@ -218,7 +243,18 @@ def main(argv=None):
     parser.add_argument("--baseline", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "baseline.json"))
     parser.add_argument("--reference", help="main's runs, measured in the same job on the same machine")
     parser.add_argument("--merge-into", help="add the measurements to this results.json")
+    parser.add_argument("--reference-commit", help="main's commit, to say whether this build's app code is the same")
     args = parser.parse_args(argv)
+
+    if args.reference_commit:
+        same = app_code_identical(args.reference_commit)
+        if same is True:
+            print(f"{LABEL}: app code identical to main ({', '.join(APP_CODE_PATHS)}): this build measures main against "
+                  "itself, so its numbers show the check's own noise.")
+        elif same is False:
+            print(f"{LABEL}: app code differs from main.")
+        else:
+            print(f"{LABEL}: cannot tell whether the app code matches main (commit {args.reference_commit} not in this checkout).")
 
     runs = load_runs(args.runs_dir)
     summary, problems = summarize(runs)
