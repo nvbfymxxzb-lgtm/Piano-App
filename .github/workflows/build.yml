@@ -35,7 +35,15 @@ jobs:
         working-directory: PianoCore
         run: |
           set -o pipefail
-          swift test 2>&1 | tee test.log | grep -E "error:|Executed [0-9]+ tests" | tail -20
+          # On a failure, show what went wrong: the lines naming a failure or crash, then the end of the whole log.
+          # The step still fails.
+          swift test 2>&1 | tee test.log | grep -E "error:|Executed [0-9]+ tests" | tail -20 || {
+            echo "--- failures and crashes in test.log ---"
+            grep -nE "error:|failed|Fatal error|signal|✘|Assertion|Precondition" test.log | tail -40 || true
+            echo "--- end of test.log ---"
+            tail -80 test.log
+            exit 1
+          }
       - name: Import crash probes, each in its own process
         working-directory: PianoCore
         run: |
@@ -413,7 +421,15 @@ jobs:
         working-directory: PianoCore
         run: |
           set -o pipefail
-          swift test 2>&1 | tee test.log | grep -E "error:|Executed [0-9]+ tests" | tail -20
+          # On a failure, show what went wrong: the lines naming a failure or crash, then the end of the whole log.
+          # The step still fails.
+          swift test 2>&1 | tee test.log | grep -E "error:|Executed [0-9]+ tests" | tail -20 || {
+            echo "--- failures and crashes in test.log ---"
+            grep -nE "error:|failed|Fatal error|signal|✘|Assertion|Precondition" test.log | tail -40 || true
+            echo "--- end of test.log ---"
+            tail -80 test.log
+            exit 1
+          }
           swift build --product pianotool
           ../tools/crash-probes/run.sh .build/debug/pianotool
       - name: Upload screenshots

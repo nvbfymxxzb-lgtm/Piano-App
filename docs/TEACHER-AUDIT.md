@@ -35,10 +35,25 @@ The lesson on scales no longer calls a thumb-under "moving your hand". The pract
 
 Left-hand B♭, E♭ and A♭ major scales used to end the octave on finger 3. The usual manual ends those on finger 2, so the same finger is not asked to start the scale and finish it. That is corrected. C, G, D, A, E, B and F were already the usual fingerings, in both hands.
 
-## New beginner arrangements
+## Notes held in one voice while another voice plays
 
-- **Of Foreign Lands and Peoples:** Check whether the right-hand fingering makes the jump from B to G comfortable and sets up the dotted descent.
-- **In the Hall of the Mountain King:** Check the right-hand fingering through the chromatic notes and the move up to B and A. Check whether the bass works as single notes. Block chords get the app's suggested chord fingers (above). Start any chord review with the left hand of *Ode to Joy*.
+Added 11 December 2026, automated. Where a converted piece has two voices on one staff, the draft fingers each voice on its own. Notes the two voices strike *together* already lose their printed fingers (`docs/FINGERING.md`, 9 December). Notes that one voice *holds* while the other voice strikes were not checked until now. A script compared them: in the places below, the held note and the new note have fingers that cannot both be down at once (the same finger, or fingers in the wrong order for the hand).
+
+| Piece | Bars (of) | Right hand | Left hand |
+|---|---|---|---|
+| Clair de Lune | 72 | 34 | 48 |
+| Glückes genug | 25 | 25 | 2 |
+| Gymnopédie No. 1 | 12 | 0 | 12 |
+| Maple Leaf Rag | 144 | 0 | 3 |
+| Minuet in G (complete) | 32 | 0 | 3 |
+| Morning Prayer | 24 | 6 | 2 |
+| Old French Song | 33 | 1 | 6 |
+| Solace | 148 | 17 | 98 |
+| The Easy Winners | 152 | 22 | 0 |
+| The Entertainer | 152 | 10 | 2 |
+| Träumerei | 25 | 20 | 13 |
+
+Many of these are fine at the piano: the note is held by the pedal (Gymnopédie's bass, above), or a player lets the held note go a little early, or changes finger on it silently. Others need a different finger on one of the two notes. A script cannot tell which. Nothing was changed. Open question 9 below.
 
 ## Each song
 
@@ -144,6 +159,132 @@ Both hands are single notes, so both are fingered. The left hand is the gallop o
 
 Level 6, 7/8. Both hands are fingered riffs and both change place a lot, including same-finger hops of a third. That suits a riff that does not stay in one position. Open: whether any of those hops should be a thumb turn instead. Not guessed.
 
+## Each song, added 11 December 2026
+
+Automated, like the rest of this file: the hand positions, moves and chord fingers come from `pianotool positions <song-id>`, the finger numbers from the songs as the app exports them (`pianotool export-xml`), and the stretch check uses the comfortable spans of the span table (Parncutt et al.'s Table A, `docs/FINGERING.md`). Bar numbers are the app's. Nothing was changed. No teacher has looked at any of this.
+
+### Beginner classics
+
+#### Of Foreign Lands and Peoples (theme)
+
+Right hand: B with the thumb and the high G with 5, a minor sixth inside one hand, so the jump from B to G needs no move. The dotted descent F♯ E D B then follows as 4 3 2 1, which sets it up without a change of place. No moves are announced in either hand. Left hand: single long bass notes; one step from D (3) to F♯ (2) in bar 4 is a major third between neighbouring fingers, a little wider than comfortable for a slow line. Open: is that comfortable enough, or should F♯ take the thumb?
+
+#### In the Hall of the Mountain King (theme)
+
+Right hand: the rising line B C♯ D E F♯ is 1 2 3 4 5, the chromatic E♯ takes 4 and the thumb goes on C (a white key). When the line goes on up to the high B, the thumb passes under to D after finger 2 (twice), so the hand reaches B with 5. Two right-hand moves, four in the left. The bass is single notes, held long (B with the thumb, F♯ 2, E 3), which works as single notes. No chords. Open: the thumb-under after C♯ in the second statement, or a move at the bar line instead.
+
+#### Mars, the Bringer of War (opening)
+
+Left hand: one low G, 128 times, all with finger 3, in the five-beat rhythm. Right hand: a short slow line with three moves and one place where finger 3 crosses over the thumb to D♭. Open: the app keeps one finger on a repeated note. For a fast triplet on one key, many teachers change fingers (3 2 1). Which should an advanced beginner learn here?
+
+#### Prelude in E minor (opening)
+
+Right hand: the melody's B and C sit on 4 and 5 throughout, after a pickup B3 to B4 on 1 and 4 (an octave, at the edge of comfortable). Five moves, at the pickup and in bars 9 to 13 where the line climbs. Left hand: only chords, fingered 5 3 1 almost everywhere (one 5 4 1, one 5 2 1). The widest is a major seventh. Open: Chopin's slowly sliding chords are usually played with finger changes for a legato top line; the app's chord fingers do not plan that. A teacher should say whether 5 3 1 on every chord is a fair start.
+
+### Rock originals
+
+#### First Spark
+
+Level 1. Right hand stays in the C five-finger place in bars 1 to 8 and 13 to 16. In bars 9 to 12 the draft shifts the thumb up to D (G with 4, E with 2) and back to C in bar 13. Every note of bars 9 to 12 fits the C place too (G 5, F 4, E 3, D 2). The app does not call a one-key shift a move, so this shift is silent. Left hand: the open fifth C G with 5 1, single G with the thumb and F with 2. Open: at level 1, keep the hand in C for the whole piece?
+
+#### Night Drive
+
+Right hand: an A minor five-finger shape (A C E on 1 3 5), one move and one thumb-under. Left hand: eighth-note fifths (A–E on 4 1, F–C on 5 1, C–G), a new place every bar: 16 moves in 16 bars, each at a bar line. In bar 3 the C takes 2, then 5 in the same pattern. Open: one fixed finger for the lower note of each fifth (5), so the hand learns one shape.
+
+#### Tidewater Lantern
+
+Right hand: a slow melody, two moves, one thumb-under. Left hand: only two-note chords, fifths and octaves on 5 1. Easy for level 2. Nothing to flag.
+
+#### Cold Iron Signal
+
+Right hand: one move, one thumb-under and one finger-2 crossing. One step from F to A between 2 and 3 (a major third) is slightly wide. Left hand: broken triads up and down (5 3 1 3), a new chord every bar: 23 moves, all at chord changes, which is how the riff works. Nothing twisted.
+
+#### Cypress Porch Shuffle
+
+Left hand: shuffle bass, a single bass note on 5 and a two-note chord above it (the hand bounces, every bass note on 5). Seven moves, at chord changes. Right hand: seven moves, one thumb-under; three small same-finger hops (a minor third, bars 12, 14, 15). Open: the same-finger hops of a third could be a finger change instead.
+
+#### Neon Pinwheel Boogie
+
+Left hand: the boogie pattern G–D, G–E, G–F, all on 5 1, no single notes. G to F is a minor seventh for 5 and 1. Right hand: seven moves, a minor third between 4 and 3 in bar 4. Open: on "Smaller" hand size, is the 5–1 seventh too wide to repeat for 12 bars at speed?
+
+#### Rusted Weathervane Blues
+
+Left hand: walking A C E G as 5 4 2 1, a minor seventh in one hand, comfortable. Seven moves. Right hand: two moves, one thumb-under, finger 3 crossing over the thumb once, the blue E♭ on 2. Nothing to flag.
+
+#### Steel Horizon
+
+Right hand: four moves, the thumb on F♯ once (bar 7). Left hand: an eighth-note pattern E B E B D B E B, where the draft gives B both 2 and 5, and E3 both 1 and 2, inside one bar; 38 moves in 16 bars. Steps from C to G between 4 and 2 (bars 2, 6, 14) are a fifth inside the hand. Open: one fixed shape per bar (for example 5 2 1 for E B E) would read more simply. Is the draft's changing fingering needed?
+
+### Ragtime, jazz and funk originals
+
+#### Penny Rag
+
+Left hand: oom-pah. Each bass note on 5, then a two-note chord above it (3 1, 5 2); the hand bounces, eight moves at bass changes. Right hand: two moves, finger 2 crossing over the thumb to F♯ in bar 7. Nothing to flag for level 2.
+
+#### Count of Five
+
+Left hand: the bass note on 5 and a three-note chord on 5 3 1, the hand bouncing in 5/4. Right hand: six moves; one thumb-under to D in bar 3. In bar 11 the line F D B♭ falls in thirds on 4 3 2, wider than neighbouring fingers like. Open: bar 11 on 5 3 1 or 4 2 1 instead?
+
+#### Lamplight Waltz
+
+Left hand: waltz bass, each bass note on 5 and the chord on 5 3 1; the hand moves every bar (14 moves), which is how a waltz bass works. Right hand: two moves, one thumb-under, one finger-2 crossing to F♯, a major third between 3 and 2 in bar 14. Nothing twisted.
+
+#### Late Bus Swing
+
+Left hand: a walking bass up and down a broken seventh chord, F A C E♭ as 5 3 1 2: finger 2 crosses over the thumb to reach E♭, and the way down starts with 2 on E♭ after 5 on F, a minor seventh between 5 and 2, at the edge of the table's practical span (bars 2, 4, 6, 8). F to E♭ fits under 5 3 2 1 without crossing. Right hand: five moves, one thumb-under. Open: 5 3 2 1 (no crossing, the whole hand open) or the draft's 5 3 1 2?
+
+#### October Steps
+
+Left hand: four-note seventh chords, 5 3 2 1 or 5 4 2 1, widest a major seventh. Right hand: two moves, finger 2 or 3 crossing over the thumb five times, in the falling lines. Open: four-note left-hand chords at level 3, with a major seventh: the table allows it for an average hand, but "Smaller" hand size may not reach.
+
+#### Velvet Hour
+
+Like October Steps: four-note left-hand chords, 5 3 2 1 and 5 4 2 1. Right hand: two moves, one crossing. Two minor thirds between 3 and 4 (bars 5 and 14), wider than those fingers like; one same-finger hop of a minor third (bar 11). Open: bars 5 and 14 on 3 5 instead of 3 4?
+
+#### Rooftop Strut
+
+Right hand: short three-note stabs on 1 2 5 and 1 4 5. Left hand: the funk bass E E, E3, D, B, E, G: the octave from E2 to E3 is a move every bar (21 moves in 16 bars), and the thumb passes under to B after 2 in most bars. The thumb is on C♯ in bars 6 and 12. A finger change on a repeated A and B (2 then 5) in bars 5, 11, 15. Open: the octave every bar as a move, or the octave shape 5–1 held open?
+
+### Converted pieces
+
+#### Minuet in G (complete)
+
+The first half matches the shorter Minuet (above): D with 5, then G A B C D as 1 2 3 4 5. Right hand: eight moves, finger 2 over the thumb to F♯ five times, the thumb on F♯ once (bar 15). Left hand: 19 moves. In bars 25 and 26 the left hand has two voices: B and D both on 2, C and E both on the thumb, one held while the other plays (the table above). Open: give those inner notes different fingers (2 and 1, 1 and 2)?
+
+#### Arabesque
+
+Right hand: the running figure A B C B A on 1 2 3 2 1 and the scale A to E on 1 2 3 4 5, ten moves, finger 3 or 2 crossing over the thumb in bars 17 and 18. Left hand: the broken chord A C E on 5 3 1 and short chords on 5 3 1, 5 2 1 and 3 1; the chromatic G♯ A B on 3 2 1. Two left-hand moves. Nothing twisted.
+
+#### Für Elise (complete)
+
+The left hand of the theme has the same fingers as *Für Elise (theme)* above (5 2 1, the thumb on G♯ in bars 3, 7, 17, 21 and each return). The right hand does not: here E D♯ E D♯ E is 3 2 3 2 3, B the thumb, D 3, C 2, A the thumb. The short version has 5 4 5 4 5, B 2, D 4, C 3. Both keep the thumb off D♯, but a student who learns one and then the other meets two fingerings of the same notes. Also in the complete piece:
+
+- **Bars 77 to 79, the arpeggios:** A C E A C E is 1 2 1 2 3 5, the thumb passing under after finger 2 on a major third. The usual A minor arpeggio is 1 2 3, 1 2 3 5 (`docs/FINGERING.md`, "Arpeggio fingerings"). The app has no arpeggio table for songs.
+- **Bars 80 to 82, the chromatic run down:** 2 3 2 1 3 2 1 2 1, 3 2 1 2 3 2 1 3 2. The usual chromatic fingering is 3 on the black keys and 1 on the white keys (2 where two white keys meet). The draft's has finger 3 crossing over 2 going down.
+- **The left hand** reaches from B3 down to A2 between 1 and 5 in bars 11, 48 and 92 (a ninth), within the practical span but wider than comfortable.
+
+Open: one fingering for the theme in both versions (open question 3 asks which), and the standard arpeggio and chromatic fingerings for bars 77 to 82?
+
+#### Musette in D
+
+Right hand: A G F♯ E D as 5 4 3 2 1, the usual start. The thumb on C♯ (bar 17) and on G♯ (bar 18) in the chromatic turn. Left hand: the octave-jumping bass. Most octaves are 5 1 or 1 5, but ten are 4–5 or 1–4, and the left hand has 70 moves in 28 bars. Open: one octave frame (5 1) held through the jumping bass, so the hand only moves when the octave changes?
+
+#### Glückes genug
+
+Two voices in the right hand in every bar, the melody imitated under itself. Each was fingered on its own, and in all 25 bars a held note of one voice and a new note of the other have fingers that cannot both be down (bar 1: A held with the thumb while E is struck with the thumb). In bar 9 the left hand jumps a tenth with finger 5 on both notes (a move). The thumb is on a black key in bars 21 to 23 (right) and 5 and 13 (left). This piece needs a fingered edition or a teacher more than any other. Open question 9.
+
+#### Maple Leaf Rag
+
+Right hand: mostly broken octaves and chords, the octaves on 1 5, so the thumb is on a black key 55 times, nearly all the lower note of an octave, which is normal in rags. 43 moves, three same-finger hops of a fourth (bars 11, 27, 75). Left hand: almost all chords and octaves on 5 1; 27 moves. A bass A♭ held with 3 while the A♭ an octave up is struck with 5 (bars 7, 23, 71). Open question 10 (the thumb on black keys).
+
+#### The Easy Winners
+
+Right hand: running lines in A♭ that follow the standard A♭ major scale fingering (C on 1, B♭ on 4, bars 2 and 3). The thumb starts on E♭ in bar 1 and lands on a black key 44 times; 130 moves in 152 bars (repeats written out). Several thirds between neighbouring fingers (bars 90 to 102), a sixth between 2 and 5 (bars 41, 57). In 22 bars two right-hand voices collide (table above). Left hand: stride bass on 5, bouncing to chords. Open: the thumb on E♭ at the start of a run, which the app allows from level 4.
+
+#### Solace
+
+Habanera bass. The left hand has two voices: a held bass (D held with 3 in bar 5) and an upper line starting on 5 above it, which cannot both be down. 98 of 148 bars (table above). 227 left-hand moves. The right hand has 60 moves; in bar 85 C to A is a major sixth between the thumb and 2. Open: the left hand needs one plan for both voices; until then, treat its numbers as a rough guide only.
+
 ## The words in the lessons
 
 Read as advice for someone with no teacher.
@@ -171,5 +312,9 @@ No lesson tells you to drop the wrist, lock the elbow, or practise through pain.
 5. Minuet: mark the detached quarters in the score, or leave that as words only?
 6. Clair de Lune bar 17: a rolled chord, or the B♭ in the right hand?
 7. Hand size: the span table is for an average adult man's hand. Settings now offers "Smaller" (0.9 times the stretches) for chord fingers. Is 0.9 right, and should a smaller hand also get different printed finger numbers?
+
+8. Songs added on 11 December (above): First Spark (keep the C place at level 1), Night Drive and Steel Horizon (one fixed left-hand shape), Mars (change fingers on the repeated G?), Late Bus Swing (5 3 2 1 or the crossing), Für Elise complete (the theme's fingers differ from the short version; standard arpeggio and chromatic fingers), Musette (an octave frame), Minuet complete bars 25–26.
+9. Two voices in one hand (the table "Notes held in one voice while another voice plays"): Glückes genug, Solace, Clair de Lune and Träumerei most of all. Which finger should change on each collision, or should those numbers be left off like the struck-together ones?
+10. Thumb on black keys at levels 4 to 6 (Maple Leaf Rag, The Easy Winners): fine in octaves, but is it fine at the start of a run?
 
 Until a person who teaches piano goes through these at a keyboard, they stay drafts.
