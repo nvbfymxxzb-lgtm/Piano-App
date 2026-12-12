@@ -75,7 +75,7 @@ Mock-ups of 7.1 and 7.4 were sent to the owner with this review (made in a brows
 
 **Change:** the sections as cards in the header's style; "Key" dropped (it is in the header); the notes behind ⓘ (7.3).
 
-**Wait for:** the "New in this piece" drill (branch `claude/sharp-albattani-wtjftj`) is being built on this page (`Songs/SongsView.swift`); start this only after it merges.
+**The drill is on `main` (PR #44, 12 December):** "New in this piece" rows now have a practice button and the lesson beside it, laid out by `SideBySideOrUnder` (side by side, or the lesson under the button when they do not fit). Keep that layout when the section becomes a card: in a list row, a bordered button asked for its size with no width offered (`.fixedSize()`, or a `Layout` measuring with `.unspecified`) draws as a tall empty pill, and `ViewThatFits` took a squeezed row as fitting at one-third width (screenshots `34d`, `34e`).
 
 **Risk: none.**
 
