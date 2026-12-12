@@ -91,7 +91,7 @@ struct SessionPlanView: View {
 
     private var goalNote: some View {
         Text("Your choice. Change it whenever you like; the plan follows.")
-            .font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            .font(.subheadline).foregroundStyle(Color.readableSecondary).fixedSize(horizontal: false, vertical: true)
     }
 
     private var goalPicker: some View {
@@ -115,7 +115,7 @@ struct SessionPlanView: View {
             CardRows(plan.items) { item in row(item) }
             // Moved here from the Songs page's Today card (UX plan 5.3), which now keeps to one line.
             Text("The plan is optional: a review if one is due, a focus loop on your goal, a short check without help, and one tap on how it went.")
-                .font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                .font(.footnote).foregroundStyle(Color.readableSecondary).fixedSize(horizontal: false, vertical: true)
         }
         .pageCard()
     }
@@ -151,13 +151,13 @@ struct SessionPlanView: View {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(item.title).font(.headline)
                         if let step = item.step { Text(step.title).font(.subheadline) }
-                        Text(item.detail).font(.subheadline).foregroundStyle(.secondary)
+                        Text(item.detail).font(.subheadline).foregroundStyle(Color.readableSecondary)
                         if let outcome = outcomes[item.id] {
                             Text(SessionPlanView.outcomeText(outcome, check: item.kind == .check)).font(.subheadline.weight(.medium))
                         }
                     }
                     Spacer()
-                    Text("\(item.minutes) min").font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
+                    Text("\(item.minutes) min").font(.subheadline).foregroundStyle(Color.readableSecondary).monospacedDigit()
                 }
                 .padding(.vertical, 10)
                 .frame(minHeight: 44)
