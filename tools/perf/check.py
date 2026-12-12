@@ -22,6 +22,12 @@ Single stutter counts can swing much further (The Entertainer, main against itse
 67, 40, 14, 38 against 67, 59, 37, 59). So when this check fails a slowdown (exit 1), the cloud build measures four more
 runs of each app and runs it again on all eight (the second look, .github/workflows/build.yml).
 
+Paired runs (12 December 2026, owner's choice): with main's runs as the reference, the runs pair up by repetition (run 3 of
+this change and run 3 of main ran back to back). A measure over its limit fails only when the change is also over the
+limit worked out from its partner in more than half of the pairs. One or two noisy runs can pull a median over the limit;
+a real slowdown shows in most pairs. Calibration: over 71 builds, two identical apps put Clair de Lune's key-to-screen
+medians as far as 33% apart (docs/UX-PLAN.md, "Speed check fairness").
+
 Small baselines: a time limit is never tighter than the baseline plus a few milliseconds (KEY_FLOOR_MS, DRAW_FLOOR_MS).
 On a shared cloud simulator a key-to-screen time of 8 ms can read 10 ms on the next run for no reason in the app;
 20% of 8 ms is 1.6 ms, which would make the check fail by chance.
@@ -113,7 +119,7 @@ def summarize(runs):
     for run in runs:
         song = run.get("song") or run["_file"].rsplit("-", 1)[0].replace("perf-", "")
         problem = run_problem(run)
-        entry = songs.setdefault(song, {"draw": [], "p95": [], "stutters": [], "results": [], "unusable": 0})
+        entry = songs.setdefault(song, {"draw": [], "p95": [], "stutters": [], "results": [], "reps": [], "unusable": 0})
         if problem:
             entry["unusable"] += 1
             problems.append(f"{run['_file']}: {problem}")
@@ -122,6 +128,7 @@ def summarize(runs):
         entry["p95"].append(float(percentile(run["keyToScreenMs"], 0.95)))
         entry["stutters"].append(int(run.get("stutters50", 0)))
         entry["results"].append(run.get("result", "?"))
+        entry["reps"].append(os.path.splitext(run["_file"])[0].rsplit("-", 1)[-1])
     summary = {}
     for song, e in sorted(songs.items()):
         n = len(e["draw"])
@@ -135,6 +142,7 @@ def summarize(runs):
             "runsKeyToScreenP95Ms": e["p95"],
             "runsStutters50": e["stutters"],
             "grades": e["results"],
+            "runsRep": e["reps"],
         }
     return summary, problems
 
@@ -147,9 +155,18 @@ def stutter_limit(base):
     return max(math.floor(base * (1 + STUTTERS_MORE_ALLOWED)), base + STUTTER_TOLERANCE)
 
 
-def compare(summary, baseline, name="baseline"):
+def pairs_over(got, ref, key, limit_of):
+    """(pairs over their own limit, pairs): this change's run against main's run of the same repetition."""
+    mine = dict(zip(got.get("runsRep", []), got.get(key, [])))
+    theirs = dict(zip(ref.get("runsRep", []), ref.get(key, [])))
+    common = sorted(set(mine) & set(theirs))
+    return sum(1 for r in common if mine[r] > limit_of(theirs[r])), len(common)
+
+
+def compare(summary, baseline, name="baseline", paired=None):
     """Returns (lines, failures, missing): failures are slowdowns, missing are songs without enough usable runs.
-    `name` says what the numbers are compared with, in the printed lines."""
+    `name` says what the numbers are compared with, in the printed lines. `paired`: main's summary from the same job,
+    whose runs pair with this change's by repetition (see "Paired runs" above)."""
     lines, failures, missing = [], [], []
     for song in sorted(set(summary) - set(baseline.get("songs", {}))):
         missing.append(f"{song}: measured, but not in the {name} (add it to the baseline on purpose)")
@@ -159,15 +176,26 @@ def compare(summary, baseline, name="baseline"):
             missing.append(f"{song}: {got['repetitions'] if got else 0} usable runs, need {MIN_REPETITIONS}")
             continue
         checks = [
-            ("key to screen p95", got["keyToScreenP95Ms"], base["keyToScreenP95Ms"], time_limit(base["keyToScreenP95Ms"], KEY_FLOOR_MS), "ms"),
-            ("score draw", got["drawMs"], base["drawMs"], time_limit(base["drawMs"], DRAW_FLOOR_MS, DRAW_SLOWER_ALLOWED), "ms"),
-            ("stutters over 50 ms", got["stutters50"], base["stutters50"], stutter_limit(base["stutters50"]), ""),
+            ("key to screen p95", got["keyToScreenP95Ms"], base["keyToScreenP95Ms"], lambda b: time_limit(b, KEY_FLOOR_MS),
+             "ms", "runsKeyToScreenP95Ms"),
+            ("score draw", got["drawMs"], base["drawMs"], lambda b: time_limit(b, DRAW_FLOOR_MS, DRAW_SLOWER_ALLOWED),
+             "ms", "runsDrawMs"),
+            ("stutters over 50 ms", got["stutters50"], base["stutters50"], stutter_limit, "", "runsStutters50"),
         ]
-        for what, value, was, limit, unit in checks:
+        for what, value, was, limit_of, unit, key in checks:
+            limit = limit_of(was)
             ok = value <= limit
-            lines.append(f"{'ok  ' if ok else 'FAIL'} {song}: {what} {value}{unit} ({name} {was}{unit}, limit {round(limit, 2)}{unit})")
+            note = ""
+            if not ok and paired and song in paired:
+                over, n = pairs_over(got, paired[song], key, limit_of)
+                if n >= MIN_REPETITIONS:
+                    note = f"; over its partner's limit in {over} of {n} paired runs"
+                    ok = over * 2 <= n
+                    if ok:
+                        note += ", not most, so passed"
+            lines.append(f"{'ok  ' if ok else 'FAIL'} {song}: {what} {value}{unit} ({name} {was}{unit}, limit {round(limit, 2)}{unit}{note})")
             if not ok:
-                failures.append(f"{song}: {what} {value}{unit} is over the limit of {round(limit, 2)}{unit} ({name} {was}{unit})")
+                failures.append(f"{song}: {what} {value}{unit} is over the limit of {round(limit, 2)}{unit} ({name} {was}{unit}{note})")
     return lines, failures, missing
 
 
@@ -305,7 +333,7 @@ def main(argv=None):
             info, _, _ = compare(summary, fixed)
             for line in info:
                 print(f"{LABEL}: for information only, the fixed baseline: {line.replace('FAIL', 'over', 1)}")
-        lines, failures, missing = compare(summary, reference, REFERENCE_NAME)
+        lines, failures, missing = compare(summary, reference, REFERENCE_NAME, paired=ref_info["summary"])
     else:
         with open(args.baseline) as f:
             baseline = json.load(f)
