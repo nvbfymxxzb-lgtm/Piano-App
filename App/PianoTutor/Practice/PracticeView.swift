@@ -304,10 +304,41 @@ struct PracticeView: View {
                     .frame(minHeight: secondaryLineHeight)
             }
         }
+        // Room for the pedal cue on the left, kept for the whole screen when the piece has pedal marks, so the message
+        // never moves when a cue comes or goes.
+        .padding(.leading, model.showsPedalCue ? PedalCueBadge.width + 8 : 0)
         .frame(maxWidth: .infinity)
         .frame(height: height)
+        .overlay(alignment: .leading) {
+            if model.showsPedalCue { PedalCueBadge(cue: model.pedalCue).equatable() }
+        }
         .padding(.horizontal, 16).padding(.vertical, compact ? 4 : 8)
         .accessibilityAddTraits(.updatesFrequently)
+    }
+}
+
+/// The pedal cue in Wait for me: "Press", "Lift, press" or "Lift" at a chord change of a piece with pedal marks
+/// (`PedalCue`), nothing between changes. A small view of its own with one input, so during a run it is rebuilt only
+/// when the cue changes (speed budget); a fixed size, plain fill and no animation.
+struct PedalCueBadge: View, Equatable {
+    static let width: CGFloat = 104
+    let cue: PedalCue?
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Text("PEDAL").font(.caption2.weight(.bold)).foregroundStyle(.secondary)
+            Text(cue?.words ?? " ")
+                .font(.title3.weight(.bold))
+                .lineLimit(1).minimumScaleFactor(0.6)
+        }
+        .frame(width: Self.width - 8)
+        .padding(.vertical, 4)
+        .background(Color(.systemBackground), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Color.blue.opacity(0.6), lineWidth: 2))
+        .opacity(cue == nil ? 0 : 1)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(cue?.spoken ?? "")
+        .accessibilityHidden(cue == nil)
     }
 }
 

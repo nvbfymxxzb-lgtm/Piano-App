@@ -153,6 +153,8 @@ jobs:
           # 12d came out blank (UX plan 7.8): a longer wait, so a slow launch is not mistaken for a fault.
           WAIT=14 shoot 12d-settings-narrow settings -uiNarrow
           shoot 13-practice-chords practice:prelude-in-c
+          # The pedal cue (overnight list): Prelude in C in Wait for me, held at its first chord, which is a chord change ("Press").
+          WAIT=14 shoot 13b-pedal-cue "practice:prelude-in-c@p0.both.wait" -uiHoldPlaying
           # Simulated piano: scripted performances through the same path real MIDI uses.
           # Each run saves what it recorded to the app's Documents; it is copied out and checked in the next step.
           mkdir -p results
