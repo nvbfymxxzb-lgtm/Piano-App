@@ -690,7 +690,9 @@ struct ResultPanel: View {
             ViewThatFits(in: .horizontal) {
                 // Wide: what happened on the left, what to do on the right.
                 HStack(alignment: .top, spacing: 20) {
-                    details.frame(minWidth: 300, maxWidth: .infinity, alignment: .leading)
+                    // An ideal width of 300, so a long line wraps beside the buttons instead of pushing them under it
+                    // (the disconnect card had its OK on the left, unlike every other card: UX plan 7.8).
+                    details.frame(minWidth: 300, idealWidth: 300, maxWidth: .infinity, alignment: .leading)
                     VStack(alignment: .trailing, spacing: 10) {
                         HStack(spacing: 10) { mainButtons }
                         HStack(spacing: 8) { smallButtons }

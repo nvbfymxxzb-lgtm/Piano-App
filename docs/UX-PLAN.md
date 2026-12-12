@@ -96,6 +96,15 @@ Mock-ups of 7.1 and 7.4 were sent to the owner with this review (made in a brows
 
 **Risk: none.**
 
+**As built (PR #54, re-applied on 12 December from closed PR #45 without its 7.1 menu):**
+- `12d`: Settings decides from the page width (under 600 points) whether its rows stack, instead of each row measuring itself (`settingsAreNarrow` in `Services/ProgressAndSettings.swift`); the blank shot was most likely a layout loop from the self-measuring rows (likely, not confirmed). The screenshot waits 14 s, and the build log names any screenshot under 30 KB as possibly blank.
+- `30`: Stop during the listening tail says "Stopped. Nothing was saved. Press Start to play again." (`PracticeViewModel.stop`).
+- `19`: the result card's text column takes the spare width, so OK sits on the right like every other card.
+- `01c`: "Find my starting point" is the blue button; "Continue without the piano for now" is grey.
+- `47c` waits 14 s too, as The Entertainer was sometimes still being drawn at 9 s.
+
+Checked in the cloud simulator only.
+
 ### Suggested order
 
 7.1 and 7.8 first (small, and 7.1 is on the screen used most), then 7.2 (the owner asked for the hands before), then 7.3 (the biggest change in look across screens), 7.4, 7.5, 7.7 (needs the speed check and the owner's look), and 7.6 once the drill has merged. Each is its own pull request with before and after screenshots, merged once the cloud build passes.
