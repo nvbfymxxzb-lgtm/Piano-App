@@ -77,6 +77,13 @@ final class PracticeViewModel: ObservableObject {
     @Published private(set) var pedalReport: PedalReport?
     /// True when the piece has chord changes but no pedal movement was received.
     @Published private(set) var pedalUnused = false
+    /// What to do with the pedal at the chord to play next, in Wait for me ("Press", "Lift, press", "Lift"). Changes
+    /// only at a chord change of a piece with pedal marks, so the small view showing it is rebuilt only then.
+    @Published private(set) var pedalCue: PedalCue?
+    /// The cue for each group of the current Wait for me run, by its index; empty when the piece has no chord changes.
+    private var pedalCues: [Int: PedalCue] = [:]
+    /// The piece has chord changes to pedal at, and this screen gives hints: the practice screen keeps room for the cue.
+    var showsPedalCue: Bool { !song.chordChanges.isEmpty && !unassisted }
     /// A note about the next-day review, after a full-speed run of the whole piece.
     @Published private(set) var reviewNote: String?
     /// One thing to listen for next time, after a clean run.
@@ -553,6 +560,7 @@ final class PracticeViewModel: ObservableObject {
         wrongHeld = []
         correctHeld = []
         expectedNow = []
+        setPedalCue(nil)
         handHint = nil
         for note in soundingDemo { app.noteOff(note) }
         soundingDemo = []
@@ -696,6 +704,7 @@ final class PracticeViewModel: ObservableObject {
         if phase != .finished || pendingResult != nil { phase = .idle }
         notation.setCurrent([], scroll: false)
         expectedNow = []
+        setPedalCue(nil)
         refreshHandPosition(atUs: nil)
         if stoppedInTail { feedback = "Stopped. Nothing was saved. Press Start to play again." }
         if replayingRun {
@@ -845,6 +854,8 @@ final class PracticeViewModel: ObservableObject {
         gradingTolerances = app.tolerances
         gradingTolerances.hintAfterWrongNotes = helpLevel.hintAfterWrongNotes
         wait = WaitModeSession(timeline: t, hand: hand, tolerances: gradingTolerances)
+        // Worked out once per run, before the first note: the run itself only looks the cue up.
+        pedalCues = showsPedalCue ? PedalCue.cues(groups: wait?.groups ?? [], changes: song.chordChanges, tasks: song.pedalTasks) : [:]
         startUs = Clock.nowUs
         phase = .playing
         feedback = "Play the keys with a dot."
@@ -858,13 +869,20 @@ final class PracticeViewModel: ObservableObject {
             showHandHint(for: group.attacks)
             if let m = group.attacks.first?.measureIndex { showHarmonyHint(measure: m) }
             expectedNow = wait.keysToPlay
+            setPedalCue(pedalCues[wait.index])
             expectedHands = Self.hands(of: group.attacks)
             progressFraction = wait.groups.isEmpty ? 0 : Double(wait.index) / Double(wait.groups.count)
         } else {
             expectedNow = []
+            setPedalCue(nil)
             progressFraction = 1
         }
         refreshKeyboard()
+    }
+
+    /// Publishes the pedal cue only when it changes, so a note without a change redraws nothing for it.
+    private func setPedalCue(_ cue: PedalCue?) {
+        if cue != pedalCue { pedalCue = cue }
     }
 
     private func startRhythm() {
@@ -1054,6 +1072,7 @@ final class PracticeViewModel: ObservableObject {
             if var session = wait { _ = session.handle(event); wait = session }
             phase = .paused
             expectedNow = []
+            setPedalCue(nil)
             app.writeAutoPlayResult(["script": LaunchScreen.autoPlay ?? "", "state": "paused", "attempts": app.songProgress(song.id).attempts])
             feedback = "Piano disconnected. Paused; nothing is marked wrong. Reconnect to carry on."
             refreshKeyboard()
@@ -1122,6 +1141,7 @@ final class PracticeViewModel: ObservableObject {
     private func showScored(_ result: AttemptReport, _ t: PassageTimeline) {
         countInText = nil
         expectedNow = []
+        setPedalCue(nil)
         notation.setCurrent([], scroll: false)
         // Wait for me: a wrong key is shown on the note that was due (a × badge), once, when the result opens. In time
         // marks wrong notes already. A few elements recoloured, no redraw.
