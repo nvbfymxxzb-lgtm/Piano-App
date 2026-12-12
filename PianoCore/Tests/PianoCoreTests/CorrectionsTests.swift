@@ -452,6 +452,17 @@ final class R9HonestWordingTests: XCTestCase {
         XCTAssertNotEqual(RhythmOnly.headline(r), "Every tap in time.")
         XCTAssertEqual(RhythmOnly.headline(plainReport(.pass)), "Every tap in time.")
     }
+
+    /// UX plan 7.4: the rhythm result as a card, its title the headline without the full stop and one line under it.
+    func testRhythmResultCardText() {
+        XCTAssertEqual(RhythmOnly.cardTitle(plainReport(.pass)), "Every tap in time")
+        XCTAssertEqual(RhythmOnly.cardLine(plainReport(.pass)), "10 of 10 taps on time.")
+        XCTAssertEqual(RhythmOnly.cardLine(plainReport(.pass, extra: 1, onTime: 9)), "9 of 10 taps on time, 1 missed or extra.")
+        XCTAssertEqual(RhythmOnly.cardTitle(plainReport(.interrupted)), "Stopped: the piano disconnected")
+        XCTAssertTrue(RhythmOnly.cardLine(plainReport(.interrupted)).contains("not graded"))
+        XCTAssertEqual(RhythmOnly.cardLine(plainReport(.inconclusive)), "")
+        XCTAssertEqual(RhythmOnly.cardTitle(plainReport(.fail)), "Not yet: try it again")
+    }
 }
 
 /// Correction brief R10: a first plan starts at the first playable step, not the whole piece at full speed.

@@ -59,6 +59,8 @@ Mock-ups of 7.1 and 7.4 were sent to the owner with this review (made in a brows
 
 **Risk: none.** Shown after the run has ended.
 
+**As built (PR #55, overnight run, 12 December):** `RhythmResultCard` in `Theory/BridgeViews.swift`: the practice card's icon and colour (`SummaryView.icon`, `color`), the headline as a title without its full stop, one line ("7 of 8 taps on time."; after a disconnect, that the run does not count), a single remark on the card itself ("Measure 1, beat 4: 152 ms late."), more than one under "Details, tap by tap", and a big Try again in the card, greyed out without the piano. The headlines are unchanged ("Passed, with some taps early, late or missing", not the plan's "one tap late"), as the scripted runs and tests check them; the card's wording is `RhythmOnly.cardTitle` and `cardLine`, tested. Before a run and during one the page is as before (Start, then Stop). Checked in the cloud simulator only (screenshots 31, 32, 33).
+
 ### 7.5 The Theory page like the Songs page (M)
 
 **Now** (05): a plain grouped list: an empty circle, the title, a grey line and the minutes per lesson, small-caps group names, a small two-way switch at the top. Since 6.3 every lesson page opens with its track's coloured square and picture, but the list shows neither. "Where to start" (20) and the Practice plan (21) are lists of switches and rows with most of the page empty.
