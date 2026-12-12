@@ -299,9 +299,15 @@
 
   // Where to scroll to show a line from its top. The first line of the piece shows as much of the page above it as
   // fits with its bass staff, so the tempo mark over it is not cut off (audit C9).
+  // The height of the music the reader can see clearly: the window less the fade the app draws over its bottom edge
+  // (`window.notationBottomFade`, upright only, UX plan 7.7), so the line being played is never under the fade.
+  function clearHeight() {
+    return Math.max(1, window.innerHeight - (window.notationBottomFade || 0));
+  }
+
   function lineTarget(e) {
     var first = lineExtent(0);
-    if (first && Math.abs(e.top - first.top) < 1) { return Math.max(0, Math.min(e.top, e.bottom - window.innerHeight)); }
+    if (first && Math.abs(e.top - first.top) < 1) { return Math.max(0, Math.min(e.top, e.bottom - clearHeight())); }
     return Math.max(0, e.top);
   }
 
@@ -352,9 +358,11 @@
   // the line moves to the top of the screen (like turning a page). A line taller than the screen shows from its top,
   // moved down only as far as needed to keep the current note visible.
   function keepLineInView(m, el, smooth) {
-    var view = window.innerHeight;
     var e = lineExtent(m);
     if (!e) { return; }
+    // A line that fits the window but not above the fade (a rag on an iPad mini held upright) keeps the whole window,
+    // as before the fade: it is not scrolled through like a line taller than the screen.
+    var view = e.bottom - e.top <= clearHeight() ? clearHeight() : window.innerHeight;
     var visible = e.top >= window.scrollY && e.bottom <= window.scrollY + view;
     // Reading ahead (audit C8): in the last bar of a line, when the next line is not in view but fits on the screen
     // together with this one, turn now, putting this line at the top with the next under it. When only one line fits
