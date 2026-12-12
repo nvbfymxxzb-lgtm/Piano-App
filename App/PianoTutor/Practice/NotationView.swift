@@ -11,6 +11,11 @@ final class NotationController: NSObject, ObservableObject, WKNavigationDelegate
     /// screen shows "Drawing the music…" meanwhile instead of a blank page.
     @Published private(set) var isDrawing = false
     var onMeasureTapped: ((Int) -> Void)?
+    /// Points at the bottom of the music covered by the practice screen's fade (UX plan 7.7); the page keeps the line
+    /// being played above them. Zero (no fade) everywhere else. Changes only while no run is going.
+    var bottomFade: Int = 0 {
+        didSet { if bottomFade != oldValue { applyBottomFade() } }
+    }
 
     private var pageReady = false
     private var motionObserver: NSObjectProtocol?
@@ -61,6 +66,7 @@ final class NotationController: NSObject, ObservableObject, WKNavigationDelegate
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         pageReady = true
         applyReducedMotion()
+        applyBottomFade()
         if let (xml, zoom, fit) = pendingXML { pendingXML = nil; startLoad(xml: xml, zoom: zoom, fitFloor: fit) }
     }
 
@@ -78,6 +84,12 @@ final class NotationController: NSObject, ObservableObject, WKNavigationDelegate
     private func applyReducedMotion() {
         let flag = UIAccessibility.isReduceMotionEnabled ? "true" : "false"
         webView.evaluateJavaScript("window.notationReducedMotion = \(flag);")
+    }
+
+    /// Tells the page how much of its bottom edge the fade covers. Before the page is ready, `didFinish` sends it.
+    private func applyBottomFade() {
+        guard pageReady else { return }
+        webView.evaluateJavaScript("window.notationBottomFade = \(bottomFade);")
     }
 
     deinit {
