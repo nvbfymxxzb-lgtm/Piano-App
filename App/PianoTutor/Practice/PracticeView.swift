@@ -77,6 +77,10 @@ struct PracticeView: View {
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("Sheet music for \(model.song.title), \(passageText)")
                     .accessibilityHint("The keys with a dot on the keyboard are the ones to play.")
+                // Upright, the music area ends partway through the line after the current one: a short fade to the
+                // page's white instead of a staff cut off in mid-air at the hint strip (UX plan 7.7). Sideways the
+                // music is fitted to whole lines, so there is none.
+                if !compact { MusicBottomFade() }
                 NotationDrawingOverlay(controller: model.notation)
                 NotationErrorOverlay(controller: model.notation, retry: { model.reloadNotation() }, back: { dismiss() })
                 if let count = model.countInText {
@@ -171,6 +175,8 @@ struct PracticeView: View {
             if firstShort || turned { model.reloadNotation() }
         }
         // Once per change, here at the root: on the pickers it was attached once per layout alternative.
+        // The page keeps the line being played above the fade. `compact` follows `screenSize`, never measured mid-run.
+        .onChange(of: compact, initial: true) { _, short in model.notation.bottomFade = short ? 0 : Int(MusicBottomFade.height) }
         .onChange(of: model.hand) { _, _ in model.passageChanged() }
         .onChange(of: model.mode) { _, _ in model.modeChanged() }
         // The full result, only on request from the panel.
@@ -590,6 +596,21 @@ struct GradeFlagButton: View {
                 Text("The recording of this run is kept so the grading can be checked. Nothing is sent anywhere.")
             }
         }
+    }
+}
+
+/// A short fade to white over the bottom edge of the music (UX plan 7.7). Drawn by SwiftUI over the web view, never
+/// inside the page; a plain gradient with no inputs, so it is built once and never changes during a run (no material,
+/// no blur, no animation: speed budget). Touches pass through to the music.
+struct MusicBottomFade: View, Equatable {
+    static let height: CGFloat = 24
+
+    var body: some View {
+        LinearGradient(colors: [Color.white.opacity(0), Color.white], startPoint: .top, endPoint: .bottom)
+            .frame(height: Self.height)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }
 
