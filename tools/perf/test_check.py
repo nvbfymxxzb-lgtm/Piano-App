@@ -4,6 +4,7 @@ import contextlib
 import io
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -260,6 +261,53 @@ class SpeedCheckTests(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertNotIn("Record mode", out)
         self.assertIn("SPEED CHECK passed", out)
+
+    def git_repo(self):
+        repo = os.path.join(self.tmp.name, "repo")
+        os.makedirs(os.path.join(repo, "App"))
+        os.makedirs(os.path.join(repo, "PianoCore", "Sources"))
+        os.makedirs(os.path.join(repo, "docs"))
+        def write(path, text):
+            with open(os.path.join(repo, path), "w") as f:
+                f.write(text)
+        def commit(message):
+            subprocess.run(["git", "-C", repo, "add", "-A"], check=True)
+            subprocess.run(["git", "-C", repo, "-c", "user.name=t", "-c", "user.email=t@example.org",
+                            "commit", "-q", "-m", message], check=True)
+            return subprocess.run(["git", "-C", repo, "rev-parse", "HEAD"], check=True,
+                                  capture_output=True, text=True).stdout.strip()
+        subprocess.run(["git", "init", "-q", repo], check=True)
+        write("App/View.swift", "one")
+        write("PianoCore/Sources/Core.swift", "core")
+        write("project.yml", "name: app")
+        write("docs/STATUS.md", "status")
+        return repo, write, commit
+
+    def test_app_code_identical_after_a_docs_only_change(self):
+        repo, write, commit = self.git_repo()
+        main = commit("main")
+        write("docs/STATUS.md", "new status")
+        commit("docs only")
+        self.assertIs(check.app_code_identical(main, repo), True)
+
+    def test_app_code_differs_after_an_app_change(self):
+        repo, write, commit = self.git_repo()
+        main = commit("main")
+        write("App/View.swift", "two")
+        commit("app change")
+        self.assertIs(check.app_code_identical(main, repo), False)
+
+    def test_app_code_differs_after_a_project_change(self):
+        repo, write, commit = self.git_repo()
+        main = commit("main")
+        write("project.yml", "name: app2")
+        commit("project change")
+        self.assertIs(check.app_code_identical(main, repo), False)
+
+    def test_app_code_unknown_for_a_missing_commit(self):
+        repo, _, commit = self.git_repo()
+        commit("main")
+        self.assertIsNone(check.app_code_identical("0" * 40, repo))
 
     def test_percentile_is_nearest_rank(self):
         self.assertEqual(check.percentile(list(range(1, 101)), 0.95), 95)
