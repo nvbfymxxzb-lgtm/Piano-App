@@ -221,6 +221,9 @@ jobs:
           # "How this piece is built" as blocks (UX plan 6.4): 38 parts, with Part by part open, and at one-third width.
           shoot 34b-song-entertainer-parts song:the-entertainer@parts -uiSampleProgress
           shoot 34c-song-entertainer-narrow song:the-entertainer@outline -uiSampleProgress -uiNarrow
+          # "New in this piece" practice spots: play, tap, warm up; then a lesson-only row at a one-third width.
+          shoot 34d-song-new-in-this-piece song:burgmuller-arabesque@new
+          shoot 34e-song-new-in-this-piece-narrow song:fur-elise@new -uiNarrow
           shoot 35-practice-entertainer practice:the-entertainer -uiLandscape
           shoot 36-practice-clair practice:clair-de-lune -uiLandscape
           # Easier ways in: the song page section, and a melody-only step before Start (grey notes left out).
