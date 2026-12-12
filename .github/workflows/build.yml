@@ -461,15 +461,34 @@ jobs:
         working-directory: PianoCore
         run: |
           set -o pipefail
+          # Main's builds of 24e48e7 (and most likely 23714b8) ran no tests: XCTest's runner timed out at start ("Timed out
+          # while preparing execution worker") after about 70 minutes of simulator work, with the simulator still booted.
+          # Nothing after this step uses the simulator, so shut it down first.
+          xcrun simctl shutdown all || true
+          # One run of the tests: keeps the whole log, prints the summary lines, and sets $status and $executed (the
+          # number of XCTest tests run, from the last "Executed N tests" line).
+          run_tests() {
+            status=0
+            swift test > test.log 2>&1 || status=$?
+            grep -E "error:|Executed [0-9]+ tests" test.log | tail -20 || true
+            executed=$(grep -oE "Executed [0-9]+ tests?" test.log | tail -1 | grep -oE "[0-9]+" || true)
+            executed=${executed:-0}
+          }
+          run_tests
+          # The same runner timeout, and no test run: try once more. A run in which tests ran (passed or failed) is never retried.
+          if [ "$executed" -eq 0 ] && grep -q "Timed out while preparing execution worker" test.log; then
+            echo "Retrying swift test once: XCTest's runner did not start (\"Timed out while preparing execution worker\"), no test ran."
+            run_tests
+          fi
           # On a failure, show what went wrong: the lines naming a failure or crash, then the end of the whole log.
-          # The step still fails.
-          swift test 2>&1 | tee test.log | grep -E "error:|Executed [0-9]+ tests" | tail -20 || {
+          if [ "$status" -ne 0 ] || [ "$executed" -eq 0 ]; then
+            [ "$status" -eq 0 ] && echo "swift test ran no tests (it exited with 0, but no \"Executed N tests\" line counted any)."
             echo "--- failures and crashes in test.log ---"
-            grep -nE "error:|failed|Fatal error|signal|✘|Assertion|Precondition" test.log | tail -40 || true
+            grep -nE "error:|Error |failed|Fatal error|signal|✘|Assertion|Precondition|Timed out" test.log | tail -40 || true
             echo "--- end of test.log ---"
             tail -80 test.log
             exit 1
-          }
+          fi
           swift build --product pianotool
           ../tools/crash-probes/run.sh .build/debug/pianotool
       - name: Upload screenshots
