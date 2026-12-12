@@ -133,22 +133,13 @@ struct RhythmTapView: View {
                     }
                     .frame(height: 72)
                 }
-                if let report { resultView(report) }
-                Button { running ? stop() : start() } label: {
-                    // Icon and title drawn white: a Label's icon can take the button's own blue and vanish. Grey when
-                    // the button is greyed out (no piano), where white would not show.
-                    HStack(spacing: 10) {
-                        Image(systemName: running ? "stop.fill" : (report == nil ? "play.fill" : "arrow.counterclockwise"))
-                            .accessibilityHidden(true)
-                        Text(running ? "Stop" : (report == nil ? "Start" : "Try again"))
-                    }
-                    .font(.title3.weight(.semibold))
-                    .foregroundStyle(canPress ? Color.white : Color.secondary)
-                    .frame(maxWidth: .infinity, minHeight: 52)
+                if let report, !running {
+                    // After a run: the result as a card like the one after a practice run, with Try again in it.
+                    RhythmResultCard(report: report, remarks: remarks, canTryAgain: canPress) { start() }
+                        .frame(maxWidth: 640)
+                } else {
+                    startStopButton
                 }
-                .buttonStyle(.borderedProminent)
-                .frame(maxWidth: 420)
-                .disabled(!canPress)
                 if !app.isPianoConnected {
                     Label { Text("Connect the piano first.") } icon: { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
                         .foregroundStyle(.primary)
@@ -164,29 +155,27 @@ struct RhythmTapView: View {
         .onDisappear { stop() }
     }
 
+    /// Start before the first run, Stop during one.
+    private var startStopButton: some View {
+        Button { running ? stop() : start() } label: {
+            // Icon and title drawn white: a Label's icon can take the button's own blue and vanish. Grey when
+            // the button is greyed out (no piano), where white would not show.
+            HStack(spacing: 10) {
+                Image(systemName: running ? "stop.fill" : "play.fill")
+                    .accessibilityHidden(true)
+                Text(running ? "Stop" : "Start")
+            }
+            .font(.title3.weight(.semibold))
+            .foregroundStyle(canPress ? Color.white : Color.secondary)
+            .frame(maxWidth: .infinity, minHeight: 52)
+        }
+        .buttonStyle(.borderedProminent)
+        .frame(maxWidth: 420)
+        .disabled(!canPress)
+    }
+
     /// Start needs the piano; Stop always works.
     private var canPress: Bool { app.isPianoConnected || running }
-
-    @ViewBuilder private func resultView(_ report: AttemptReport) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            switch report.result {
-            case .interrupted:
-                Label("Stopped: the piano disconnected. This run was not graded and does not count. Reconnect, then start again.",
-                      systemImage: "bolt.horizontal.circle").font(.headline)
-            case .pass, .fail:
-                Label(RhythmTapView.headline(report), systemImage: report.result == .pass ? "checkmark.circle.fill" : "arrow.counterclockwise.circle")
-                    .font(.headline)
-                Text("\(report.onTimeCount) of \(report.scoredCount) taps on time\(report.mistakeCount > 0 ? ", \(report.mistakeCount) missed or extra" : "").")
-                    .font(.subheadline).monospacedDigit()
-                ForEach(Array(remarks.prefix(6).enumerated()), id: \.offset) { _, r in Text(r.text).font(.subheadline) }
-                if remarks.count > 6 { Text("…and \(remarks.count - 6) more.").font(.subheadline).foregroundStyle(.secondary) }
-            case .inconclusive:
-                Label("This passage could not be checked.", systemImage: "questionmark.circle").font(.headline)
-            }
-        }
-        .padding(14).frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
-    }
 
     /// Review R9: the wording comes from the core rule, so it is tested.
     static func headline(_ r: AttemptReport) -> String { RhythmOnly.headline(r) }
@@ -294,6 +283,86 @@ struct RhythmTapView: View {
             }
             if script == "tap-disconnect-half", let mid = attacks.dropFirst(attacks.count / 2).first {
                 DispatchQueue.main.asyncAfter(deadline: .now() + lead + Double(mid.timeUs) / 1_000_000 - 0.05) { app.connectionChanged(false) }
+            }
+        }
+    }
+}
+
+/// The rhythm-tap result as a card (docs/UX-PLAN.md 7.4), in the look of the card after a practice run (`ResultPanel`):
+/// the icon and the headline in large type, one line, a big Try again, and the tap-by-tap remarks under Details.
+/// Shown only after a run has ended.
+struct RhythmResultCard: View {
+    let report: AttemptReport
+    let remarks: [RhythmOnly.Remark]
+    /// False without the piano: Try again is greyed out, and the page says to connect it.
+    let canTryAgain: Bool
+    let tryAgain: () -> Void
+    @State private var showsDetails = false
+
+    private var title: String { RhythmOnly.cardTitle(report) }
+    private var line: String { RhythmOnly.cardLine(report) }
+    /// One remark is said on the card itself; more go under Details.
+    private var onlyRemark: RhythmOnly.Remark? { remarks.count == 1 ? remarks[0] : nil }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .center, spacing: 12) {
+                Image(systemName: SummaryView.icon(report))
+                    .font(.system(size: 36))
+                    .foregroundStyle(SummaryView.color(report))
+                    .accessibilityHidden(true)
+                Text(title)
+                    .font(.title.weight(.bold))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 0)
+            }
+            if !line.isEmpty {
+                Text(line).font(.title3).foregroundStyle(.secondary).monospacedDigit()
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if let onlyRemark {
+                Label(onlyRemark.text, systemImage: "clock")
+                    .font(.body)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Button(action: tryAgain) {
+                HStack(spacing: 10) {
+                    Image(systemName: "arrow.counterclockwise").accessibilityHidden(true)
+                    Text("Try again")
+                }
+                .font(.title2.weight(.bold))
+                // Drawn white, as on Start: a Label's icon can take the button's own blue and vanish.
+                .foregroundStyle(canTryAgain ? Color.white : Color.secondary)
+                .frame(minWidth: 200, minHeight: 56)
+            }
+            .buttonStyle(.borderedProminent)
+            .disabled(!canTryAgain)
+            .accessibilityHint("Counts in and starts the same passage again.")
+            if remarks.count > 1 {
+                DisclosureGroup(isExpanded: $showsDetails) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        ForEach(Array(remarks.enumerated()), id: \.offset) { _, r in
+                            Text(r.text).font(.body).fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.top, 6)
+                } label: {
+                    Text("Details, tap by tap").font(.body.weight(.semibold))
+                }
+            }
+        }
+        .padding(.horizontal, 20).padding(.vertical, 16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        // The practice result card's shape: a plain fill and a hairline, no shadow.
+        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Color.primary.opacity(0.1), lineWidth: 1))
+        .onAppear {
+            // VoiceOver: say the result once the card is on screen.
+            let text = line.isEmpty ? "Result: \(title)." : "Result: \(title). \(line)"
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                UIAccessibility.post(notification: .announcement, argument: text)
             }
         }
     }

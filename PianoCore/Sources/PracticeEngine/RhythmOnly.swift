@@ -49,6 +49,24 @@ public enum RhythmOnly {
         }
     }
 
+    /// The result card's title (UX plan 7.4): the headline, as a title without its closing full stop, like the card
+    /// after a practice run.
+    public static func cardTitle(_ r: AttemptReport) -> String {
+        let h = headline(r)
+        return h.hasSuffix(".") ? String(h.dropLast()) : h
+    }
+
+    /// The one line under the card's title: the tap count, or what a disconnect means. Empty when there is nothing to add.
+    public static func cardLine(_ r: AttemptReport) -> String {
+        switch r.result {
+        case .interrupted: return "This run was not graded and does not count. Reconnect, then start again."
+        case .inconclusive: return ""
+        case .pass, .fail:
+            let mistakes = r.mistakeCount > 0 ? ", \(r.mistakeCount) missed or extra" : ""
+            return "\(r.onTimeCount) of \(r.scoredCount) taps on time\(mistakes)."
+        }
+    }
+
     /// One thing to say about one tap or missing tap, in the learner's terms.
     public struct Remark: Hashable, Sendable {
         public enum Kind: String, Hashable, Sendable { case early, late, missed, extra }
