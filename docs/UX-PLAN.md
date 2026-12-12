@@ -89,6 +89,8 @@ Mock-ups of 7.1 and 7.4 were sent to the owner with this review (made in a brows
 
 **Risk: low, but it lies over the music.** The speed budget forbids material and blur over the music during a run; a plain gradient is neither and never changes, but the speed check and the owner's look on the iPad decide. If either objects, drop it.
 
+**As built (PR #56, overnight run, 12 December):** `MusicBottomFade` in `Practice/PracticeView.swift`: a fixed 24-point gradient from clear to the page's white over the bottom of the music, upright only (sideways the music is fitted to whole lines, 6.5, so a fade there could only cover music being read). It has no inputs, no material, blur or animation, and ignores touches. So the line being played is never under the fade, the page treats those 24 points as off-screen when deciding whether to turn (`clearHeight` in `notation.js`, from `window.notationBottomFade`, which the app sets only when the layout changes, never during a run; 0 everywhere else). Checked in the cloud simulator only.
+
 ### 7.8 Rough edges (S)
 
 - `12d` (Settings at one-third width) is entirely white in this build. Either the screenshot was taken too early or the narrow Settings layout (6.2) fails; check first, then fix if real.
