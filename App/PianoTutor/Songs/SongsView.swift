@@ -764,6 +764,7 @@ struct SongDetailView: View {
         if let focus = progress.focusWindow(measureCount: song.score.measures.count) {
             let a = song.score.measures[focus.lowerBound].number, b = song.score.measures[focus.upperBound].number
             Section {
+                SongCardHeading(title: "Today's focus", systemImage: "scope", color: cardColor)
                 NavigationLink {
                     PracticeView(app: app, song: song, step: LearningStep(
                         id: "focus", kind: .trouble, title: "Today's focus: measures \(a)–\(b)",
@@ -776,7 +777,7 @@ struct SongDetailView: View {
                             .font(.subheadline).foregroundStyle(.secondary)
                     }
                 }
-            } header: { Text("Today's focus") }
+            }
         }
     }
 
@@ -788,6 +789,11 @@ struct SongDetailView: View {
         let current = groups.firstIndex { group in group.steps.contains { $0.id == next?.id } } ?? 0
         let firstId = song.steps.first?.id, lastId = song.steps.last?.id
         return Section {
+            SongCardHeading(title: "Learn it step by step", systemImage: "list.number", color: cardColor,
+                            line: "\(progress.stepsDone(in: song.steps)) of \(song.steps.count) steps done",
+                            info: SettingInfo(title: "Learn it step by step", lines: [
+                                "A step is ticked when you pass it (a slip or two is allowed), or, for Listen, when you hear it through.",
+                                "Tap a phrase to see its steps; you can open any step in any order."]))
             ForEach(Array(groups.enumerated()), id: \.offset) { index, group in
                 if group.steps.count == 1 || index == current || openGroups.contains(index) {
                     ForEach(group.steps) { step in
@@ -811,14 +817,13 @@ struct SongDetailView: View {
                     .listRowSeparator(.hidden)
                 }
             }
-        } header: { Text("Learn it step by step") } footer: {
-            Text("\(progress.stepsDone(in: song.steps)) of \(song.steps.count) steps done. A step is ticked when you pass it (a slip or two is allowed), or, for Listen, when you hear it through. Tap a phrase to see its steps; you can open any step in any order.")
         }
     }
 
     @ViewBuilder private func ratingSection(progress: SongProgress) -> some View {
         if progress.fraction(of: song.steps) > 0.5 {
-            Section("How did this piece feel?") {
+            Section {
+                SongCardHeading(title: "How did this piece feel?", systemImage: "hand.thumbsup", color: cardColor)
                 Picker("Difficulty for you", selection: Binding(get: { progress.userRating ?? 0 }, set: { app.rate(song: song, rating: $0) })) {
                     Text("Not rated").tag(0); Text("Too easy").tag(1); Text("Comfortable").tag(2); Text("About right").tag(3); Text("Hard").tag(4); Text("Too hard").tag(5)
                 }
@@ -852,22 +857,27 @@ struct SongDetailView: View {
         }
     }
 
+    /// The colour of the song's cover, for the cards' squares (UX plan 7.6).
+    private var cardColor: Color { SongStyleLook(song.style).color }
+
     private func outlineSection(_ outline: PieceOutline) -> some View {
         let twoHands = song.score.notes.contains { $0.hand == .left } && song.score.notes.contains { $0.hand == .right }
         let color = SongStyleLook(song.style).color
+        var about = ["Worked out from the notes by the app, not by a teacher.",
+                     "A part you already know still needs a run or two, but much less work than new music.",
+                     "Hand moves follow the suggested finger numbers, which are an unchecked draft."]
+        // The key is in the page's header; what its signature means is kept here (UX plan 7.6).
+        if let line = outline.keySignature { about.insert("Key: \(outline.keyName). \(line)", at: 0) }
         return Section {
+            SongCardHeading(title: "How this piece is built", systemImage: "square.grid.2x2", color: color,
+                            line: "Worked out by the app, not a teacher",
+                            info: SettingInfo(title: "How this piece is built", lines: about))
             VStack(alignment: .leading, spacing: 10) {
                 Text(outline.summary).font(.body)
                 if outline.parts.count > 1 { PartsOverview(outline: outline, color: color) }
             }
             .padding(.vertical, 4)
             .id("outline")
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Key: \(outline.keyName)").font(.headline)
-                if let line = outline.keySignature { Text(line).font(.subheadline).foregroundStyle(.secondary) }
-            }
-            .padding(.vertical, 2)
-            .accessibilityElement(children: .combine)
             VStack(alignment: .leading, spacing: 4) {
                 Text("Hand moves").font(.headline)
                 Text(handLine(twoHands ? "Right hand" : "The hand", outline.handMoves[.right] ?? [])).font(.subheadline)
@@ -897,8 +907,6 @@ struct SongDetailView: View {
                     Text("Part by part").frame(minHeight: 44, alignment: .leading)
                 }
             }
-        } header: { Text("How this piece is built") } footer: {
-            Text("Worked out from the notes by the app, not by a teacher. A part you already know still needs a run or two, but much less work than new music. Hand moves follow the suggested finger numbers, which are an unchecked draft.")
         }
     }
 
@@ -908,6 +916,9 @@ struct SongDetailView: View {
             let hasInversions = song.chordNames.contains { $0.chord.inversion > 0 }
             let hasSevenths = song.chordNames.contains { $0.chord.quality.isSeventh }
             Section {
+                SongCardHeading(title: "Chords in this piece", systemImage: "pianokeys", color: cardColor,
+                                info: SettingInfo(title: "Chords in this piece", lines: [
+                                    "Worked out from the notes, and shown above the music while you practise. You can turn them off in Settings."]))
                 Text(symbols.joined(separator: "  ·  ")).font(.title3.weight(.semibold))
                 if hasInversions {
                     Text("A slash means a different note is at the bottom: G/B is a G chord with B as its lowest note.")
@@ -920,8 +931,6 @@ struct SongDetailView: View {
                 if let lesson = app.pack.lesson("p5.1") {
                     NavigationLink { LessonView(lesson: lesson) } label: { Label("Lesson: \(lesson.title)", systemImage: "book") }
                 }
-            } header: { Text("Chords in this piece") } footer: {
-                Text("Worked out from the notes, and shown above the music while you practise. You can turn them off in Settings.")
             }
         }
     }
@@ -961,7 +970,8 @@ struct SongDetailView: View {
     @ViewBuilder private var lessonsSection: some View {
         let lessons = app.pack.lessons(for: song)
         if !lessons.isEmpty {
-            Section("Lessons that help with this piece") {
+            Section {
+                SongCardHeading(title: "Lessons that help with this piece", systemImage: "book", color: cardColor)
                 ForEach(lessons) { lesson in
                     NavigationLink { LessonView(lesson: lesson) } label: {
                         HStack {
@@ -979,6 +989,12 @@ struct SongDetailView: View {
     @ViewBuilder private func easierSection(_ versions: EasierVersions, proxy: ScrollViewProxy) -> some View {
         let done = app.progress.easierStepsDone[song.id] ?? []
         Section {
+            SongCardHeading(title: "Melody first", systemImage: "music.note", color: cardColor, line: "Easier versions",
+                            info: SettingInfo(title: "Melody first (easier versions)", lines: [
+                                "The same music, key, speed and finger numbers as the full piece, with some notes left out.",
+                                "Left-out notes are not graded, and playing one is neither a mistake nor credit. They are grey on the music, except some that are drawn in one chord with a kept note, which may stay black.",
+                                "Finger numbers are the same unchecked draft.",
+                                "These ticks are separate from the steps below and do not change the song's level, steps or reviews."]))
             ForEach(versions.steps) { step in
                 NavigationLink {
                     PracticeView(app: app, song: song, easier: step)
@@ -994,8 +1010,6 @@ struct SongDetailView: View {
                               lines: ["Every note, with the steps below.", "Level \(song.level)\(song.levelIsEstimated ? ", the app's estimate" : "")"])
             }
             .accessibilityHint("Scrolls to the steps of the full piece.")
-        } header: { Text("Melody first (easier versions)") } footer: {
-            Text("The same music, key, speed and finger numbers as the full piece, with some notes left out. Left-out notes are not graded, and playing one is neither a mistake nor credit. They are grey on the music, except some that are drawn in one chord with a kept note, which may stay black. Finger numbers are the same unchecked draft. These ticks are separate from the steps below and do not change the song's level, steps or reviews.")
         }
     }
 
@@ -1005,9 +1019,12 @@ struct SongDetailView: View {
         let toLearn = app.pack.skillsToLearn(in: song, progress: app.progress)
         if drillsReady && !toLearn.isEmpty {
             Section {
+                SongCardHeading(title: "New in this piece", systemImage: "sparkles", color: cardColor,
+                                line: "Spots picked by the app, not a teacher",
+                                info: SettingInfo(title: "New in this piece", lines: [
+                                    "Skills you are still learning.",
+                                    "Each button practises a spot of this piece, picked by the app, not by a teacher. Nothing is saved to the song."]))
                 ForEach(toLearn) { item in skillRow(item) }
-            } header: { Text("New in this piece") } footer: {
-                Text("Skills you are still learning. Each button practises a spot of this piece, picked by the app, not by a teacher. Nothing is saved to the song.")
             }
             .id("new")
         }
@@ -1106,6 +1123,36 @@ struct SongDetailView: View {
 }
 
 /// One easier way into a song: its number, what is left out and the app's estimate, in words for VoiceOver too.
+/// The first row of a section of the song page, so the section reads as a card like the header (UX plan 7.6): the
+/// song's coloured square with a picture, the title, one short line, and an ⓘ with the explanation that used to sit
+/// under the section in small grey type. Nothing of that text is dropped: it is all behind the ⓘ.
+struct SongCardHeading: View {
+    let title: String
+    let systemImage: String
+    let color: Color
+    var line: String? = nil
+    var info: SettingInfo? = nil
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 12) {
+            CardSymbol(systemName: systemImage, color: color, size: 36)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.title3.weight(.bold))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                if let line {
+                    Text(line).font(.subheadline).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            Spacer(minLength: 0)
+            if let info { InfoButton(info: info) }
+        }
+        .padding(.vertical, 4)
+        .listRowSeparator(.hidden, edges: .bottom)
+    }
+}
+
 struct EasierStepRow: View {
     let number: Int
     let title: String
