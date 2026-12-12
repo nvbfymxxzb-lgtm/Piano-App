@@ -358,9 +358,11 @@
   // the line moves to the top of the screen (like turning a page). A line taller than the screen shows from its top,
   // moved down only as far as needed to keep the current note visible.
   function keepLineInView(m, el, smooth) {
-    var view = clearHeight();
     var e = lineExtent(m);
     if (!e) { return; }
+    // A line that fits the window but not above the fade (a rag on an iPad mini held upright) keeps the whole window,
+    // as before the fade: it is not scrolled through like a line taller than the screen.
+    var view = e.bottom - e.top <= clearHeight() ? clearHeight() : window.innerHeight;
     var visible = e.top >= window.scrollY && e.bottom <= window.scrollY + view;
     // Reading ahead (audit C8): in the last bar of a line, when the next line is not in view but fits on the screen
     // together with this one, turn now, putting this line at the top with the next under it. When only one line fits
