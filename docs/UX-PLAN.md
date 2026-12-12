@@ -81,6 +81,8 @@ Mock-ups of 7.1 and 7.4 were sent to the owner with this review (made in a brows
 
 **Risk: none.**
 
+**As built (overnight run, 12 December):** the page stays one list (so the drill rows keep `SideBySideOrUnder` unchanged); each section opens with a `SongCardHeading` in the header's style: the song's coloured square with a picture, the title in bold, at most one short line ("12 of 216 steps done", "Worked out by the app, not a teacher", "Spots picked by the app, not a teacher"), and an ⓘ (`InfoButton`, shared with Settings) holding the explanation that sat under the section in small grey type. The small-caps headers and grey footers are gone; none of their text is: it is all behind the ⓘ. "Key: C major" is dropped (the header says it); what the key signature means is behind the ⓘ of "How this piece is built". Sections with the heading: Today's focus, New in this piece, How this piece is built, Melody first, Learn it step by step, Chords in this piece, Lessons that help, How did this piece feel. "About this piece", "Import notes" and the arrangement's note are unchanged. Checked in the cloud simulator only.
+
 ### 7.7 A soft bottom edge on the music (S)
 
 **Now:** in portrait (25, 35, 36, 37) and for Clair de Lune sideways (47), the music area ends partway through the next line, so a staff ends in mid-air at the hint strip. The current line is always whole (6.5); this is the line after it.
