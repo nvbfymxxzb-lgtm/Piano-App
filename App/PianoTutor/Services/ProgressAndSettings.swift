@@ -600,8 +600,9 @@ private struct SettingRow<Control: View>: View {
     }
 }
 
-/// An ⓘ that opens a small bubble with a setting's full explanation; a tap outside closes it.
-private struct InfoButton: View {
+/// An ⓘ that opens a small bubble with the full explanation; a tap outside closes it. Settings (6.2) and the song
+/// page (7.6) use it.
+struct InfoButton: View {
     let info: SettingInfo
     var openAtLaunch = false
     @State private var shown = false
@@ -626,7 +627,7 @@ private struct InfoButton: View {
     }
 }
 
-private struct InfoCard: View {
+struct InfoCard: View {
     let info: SettingInfo
 
     var body: some View {
