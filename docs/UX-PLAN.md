@@ -33,6 +33,8 @@ Mock-ups of 7.1 and 7.4 were sent to the owner with this review (made in a brows
 
 **Risk: none.** The row is not on screen during a run.
 
+**As built (overnight run, 13 December):** a first try in PR #45 used a Menu holding every step; The Entertainer stuttered more than main in three cloud builds, so it was taken out (a later analysis found the check then favoured main on its first launches, so the cause is unproven). Now: a fixed "All 216 steps ›" button at the row's right end (`StepStrip.row`), the row fading out over 56 points before it instead of 28; the button opens `StepListSheet`, every step with its number, title, line, a tick once done and the current one marked; a tap chooses it and closes the sheet. A sheet's rows are built only while it is open, and the row (with its button) is not on screen during a run. The narrow window keeps its one-line menu. The sheet is not in the cloud screenshots (the build file was another chat's to change at the time); the button shows in `04`, `13`, `35`, `36`, `47b`, `47c`. Checked in the cloud simulator only.
+
 ### 7.2 The drawn hand at a stretch (S–M)
 
 **Seen in:** `47c` (The Entertainer's first right-hand octave, D① D⑤ in the hint strip); something like it in `46`, `48`, `49b` (Gymnopédie's right hand).
