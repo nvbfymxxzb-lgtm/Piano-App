@@ -29,7 +29,8 @@ public struct HandsFreeSet: Equatable, Sendable {
         }
         takes += 1
         atSpeed += 1
-        guard heardNotes, report.scoredCount > 0 else { end = .noInput; return }
+        guard report.scoredCount > 0 else { end = .interrupted; return }
+        guard heardNotes else { end = .noInput; return }
         guard !repeatedPitch else { end = .fixNote; return }
 
         let clean = report.isErrorFree && report.allOnTime && report.matchedCount == report.scoredCount
@@ -55,7 +56,7 @@ public struct HandsFreeSet: Equatable, Sendable {
             let progress = initial.tempoPercent == goal ? "\(count)" : "\(count) · \(initial.tempoPercent)% to \(goal)%"
             return "Goal reached · \(progress). Two clean runs at \(goal)%."
         case .fixNote: return "Same note twice · \(count). Try Help me fix this."
-        case .noInput: return "No notes to practise. Check the passage and piano, then start again."
+        case .noInput: return "No notes heard in that run, so hands-free practice stopped."
         case .takeABreak: return "Six tries at \(speed). Try fewer bars or a slower speed."
         case .interrupted: return "Hands-free practice ended. Start again when ready."
         case nil:

@@ -838,10 +838,14 @@ struct ResultPanel: View {
 
     @ViewBuilder private var mainButtons: some View {
         if model.handsFreeResult?.goalReached == true {
-            Button("Done") { model.showSummary = false }
-                .font(.title2.bold())
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
+            // A clean set has no wrong note, so Help me fix this is never hidden here. Inside a plan or Continue practice,
+            // Done returns to it like the usual Done; elsewhere it closes the card and keeps the passage.
+            Button { if model.onAttemptCompleted != nil { close() } else { model.showSummary = false } } label: {
+                Text("Done")
+                    .font(.title2.weight(.bold))
+                    .frame(minWidth: 170, minHeight: 56)
+            }
+            .buttonStyle(.borderedProminent)
         } else if prioritizePitch {
             // The same sizes as the usual main buttons below.
             Button { model.openPitchLesson() } label: {
@@ -1505,6 +1509,7 @@ struct ControlsBar: View, Equatable {
         if let goal = handsFreeGoal {
             Label("\(handText) · \(tempoPercent)% → \(goal)%", systemImage: "repeat")
                 .font(.subheadline.weight(.semibold))
+                .frame(minHeight: 44, alignment: .leading)
                 .accessibilityLabel("Hands-free practice. \(handText), speed \(tempoPercent) percent, goal \(goal) percent.")
         } else {
             ordinarySummary
@@ -1644,6 +1649,10 @@ struct ControlsBar: View, Equatable {
             .buttonStyle(.bordered)
             .disabled(isBusy)
             .popover(isPresented: $showLoop) { loopEditor }
+            .onAppear {
+                // Cloud screenshots only: open the loop editor, with its hands-free options, once the screen has settled.
+                if LaunchScreen.openLoop { DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { showLoop = true } }
+            }
         }
     }
 
@@ -1679,6 +1688,11 @@ struct ControlsBar: View, Equatable {
                 .font(.footnote).foregroundStyle(Color.readableSecondary)
         }
     }
+}
+
+extension LaunchScreen {
+    /// Opens the practice screen's Loop editor, for screenshots of the hands-free options.
+    static var openLoop: Bool { ProcessInfo.processInfo.arguments.contains("-uiOpenLoop") }
 }
 
 /// Only mounted while the loop editor is open. A manual Start is always a single run.

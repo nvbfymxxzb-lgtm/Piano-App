@@ -323,13 +323,35 @@ final class PracticeViewModel: ObservableObject {
                 // One wrong note early on, so the screenshot shows how a slip is handled.
                 press(61, at: 0.3 + 0.22 * 2 + 0.1)
             }
-        case "rhythm-hands-free":
+        case "rhythm-hands-free", "rhythm-hands-free-pedal":
+            // Hands-free practice on the first measure, 80% to 85%: each take is played cleanly by startTake.
+            // `-pedal`: the sustain pedal goes down just after the first take and stays down, so the next count-in must
+            // wait; Stop in that pause then ends the set with the one take saved.
             mode = .rhythm
             step = nil
             firstMeasure = 0
             lastMeasure = 0
             tempoPercent = 80
             beginHandsFree(goal: 85)
+            guard script == "rhythm-hands-free-pedal", let first = timeline else { break }
+            let end = Double(startUs - Clock.nowUs) / 1_000_000 + Double(first.totalUs) / 1_000_000
+            pedal(127, at: end + 0.2)
+            // Without the pedal the next count-in would start about 2 s after the take. Stop 8 s after it, so the
+            // screenshot (taken at 14 s) shows the pause.
+            DispatchQueue.main.asyncAfter(deadline: .now() + end + 8.0) { [weak self] in
+                guard let self else { return }
+                let paused = "\(self.phase)", pausedLine = self.feedback
+                self.stop()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in
+                    guard let self else { return }
+                    let saved = self.app.songProgress(self.song.id)
+                    self.app.writeAutoPlayResult(["script": script, "pausedPhase": paused, "pausedLine": pausedLine,
+                                                  "phase": "\(self.phase)", "feedback": self.feedback, "summaryShown": self.showSummary,
+                                                  "attempts": saved.attempts, "gradedRuns": saved.gradedRuns,
+                                                  "recordings": self.app.traceStore.files(songId: self.song.id).count])
+                    self.pedal(0, at: 0)
+                }
+            }
         case "rhythm-mistake", "rhythm-one-slip":
             mode = .rhythm
             start()
@@ -1286,7 +1308,7 @@ final class PracticeViewModel: ObservableObject {
             // An easier step has its own tick. It never touches the song's steps, runs, reviews, skills or practice log.
             let newlyDone = app.recordEasierAttempt(song: song, step: easier, report: result, credited: credited, trace: trace)
             celebration = newlyDone ? "\(StepCelebration.stepDone): \(easier.title)" : nil
-            if let script = LaunchScreen.autoPlay, script != "rhythm-hands-free" {
+            if let script = LaunchScreen.autoPlay, !script.hasPrefix("rhythm-hands-free") {
                 app.writeAutoPlayResult(["script": script, "result": result.result.rawValue, "errorFree": result.isErrorFree,
                                          "mistakes": result.mistakeCount, "matched": result.matchedCount, "scored": result.scoredCount,
                                          "credited": credited, "easierDone": app.progress.easierStepsDone[song.id]?.sorted() ?? [],
@@ -1301,7 +1323,7 @@ final class PracticeViewModel: ObservableObject {
             celebration = StepCelebration.message(stepId: step?.id, steps: song.steps,
                                                   completedNow: (curriculumStep != nil && result.result == .pass) || mixJustCompleted,
                                                   doneBefore: doneBefore, doneAfter: app.songProgress(song.id).completedSteps)
-            if let script = LaunchScreen.autoPlay, script != "rhythm-hands-free" {
+            if let script = LaunchScreen.autoPlay, !script.hasPrefix("rhythm-hands-free") {
                 let saved = app.songProgress(song.id)
                 var fields: [String: Any] = [
                     "script": script, "result": result.result.rawValue, "errorFree": result.isErrorFree, "mistakes": result.mistakeCount,
@@ -1354,7 +1376,7 @@ final class PracticeViewModel: ObservableObject {
         guard phase == .countIn else { return }
         handsFree = set
         feedback = "Run \(set.takes + 1) · \(tempoPercent)% · Goal \(set.goal)%"
-        if LaunchScreen.autoPlay == "rhythm-hands-free", let t = timeline {
+        if LaunchScreen.autoPlay?.hasPrefix("rhythm-hands-free") == true, let t = timeline {
             let lead = Double(startUs - Clock.nowUs) / 1_000_000
             for attack in t.attacks(for: hand) {
                 press(attack.midi, at: lead + Double(attack.timeUs) / 1_000_000,
@@ -1371,9 +1393,9 @@ final class PracticeViewModel: ObservableObject {
         if set.end != nil {
             handsFree = nil
             handsFreeResult = (set.message, set.end == .goal)
-            if LaunchScreen.autoPlay == "rhythm-hands-free" {
+            if let script = LaunchScreen.autoPlay, script.hasPrefix("rhythm-hands-free") {
                 let saved = app.songProgress(song.id)
-                app.writeAutoPlayResult(["result": result.result.rawValue, "errorFree": result.isErrorFree,
+                app.writeAutoPlayResult(["script": script, "result": result.result.rawValue, "errorFree": result.isErrorFree,
                                          "speed": spec.tempoPercent, "goalReached": set.end == .goal,
                                          "attempts": saved.attempts, "gradedRuns": saved.gradedRuns,
                                          "recordings": app.traceStore.files(songId: song.id).count])

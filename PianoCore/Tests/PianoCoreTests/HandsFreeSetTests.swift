@@ -62,6 +62,13 @@ final class HandsFreeSetTests: XCTestCase {
         let miss = try grade(start, miss: true)
         empty.record(miss, played: start, heardNotes: false, repeatedPitch: true)
         XCTAssertEqual(empty.end, .noInput)
+        XCTAssertEqual(empty.message, "No notes heard in that run, so hands-free practice stopped.")
+        // Nothing in the bars to grade: the set ends without claiming that nothing was played.
+        var nothing = miss
+        nothing.scoredCount = 0
+        var blank = try XCTUnwrap(HandsFreeSet(start: start, goal: 80))
+        blank.record(nothing, played: start, heardNotes: true, repeatedPitch: false)
+        XCTAssertEqual(blank.end, .interrupted)
         var set = try XCTUnwrap(HandsFreeSet(start: start, goal: 80))
         for _ in 1...6 {
             XCTAssertNil(set.end)
