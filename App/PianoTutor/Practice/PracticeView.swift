@@ -1359,6 +1359,8 @@ struct ControlsBar: View, Equatable {
     /// (UX plan 6.5). Every button is still at least 44 points high.
     let short: Bool
     @State private var showLoop = false
+    /// The loop editor's measured contents, so its popover is as tall as they are (only while it is open).
+    @State private var loopEditorSize: CGSize = .zero
     @State private var showConnection = false
     @State private var showChoices = false
 
@@ -1662,11 +1664,15 @@ struct ControlsBar: View, Equatable {
 
     private var loopEditor: some View {
         let last = max(model.score.measures.count - 1, 0)
+        // As tall as its contents, so the whole editor shows wherever there is room; where there is not (large text, a
+        // short window) the popover stops at the screen's edge and the contents scroll, the scroll bar flashing once.
         return ScrollView {
             loopContents(last: last)
                 .padding(20)
+                .modifier(RememberSize(size: $loopEditorSize, measuring: true))
         }
-        .frame(idealWidth: 340, maxWidth: 340, idealHeight: 500)
+        .scrollIndicatorsFlash(onAppear: true)
+        .frame(idealWidth: 340, maxWidth: 340, idealHeight: loopEditorSize.height > 0 ? loopEditorSize.height : 500)
         .onChange(of: firstMeasure) { _, _ in model.step = nil; model.passageChanged() }
         .onChange(of: lastMeasure) { _, _ in model.step = nil; model.passageChanged() }
     }
