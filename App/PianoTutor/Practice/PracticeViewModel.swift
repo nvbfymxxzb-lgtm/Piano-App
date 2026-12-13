@@ -66,6 +66,11 @@ final class PracticeViewModel: ObservableObject {
     @Published private(set) var progressFraction: Double = 0
     /// The result panel under the music, after a run. Closed by the next Start, Listen or change of passage.
     @Published var showSummary = false
+    @Published var pitchLesson: PitchLessonPlayer?
+    private(set) var pitchTarget: PitchCorrection?
+    private(set) var pitchPraise: String?
+    private var pendingReturn: PitchCorrection?
+    private var returningNote: PitchCorrection?
     /// The song's finished steps, for the step strip. Refreshed when the screen opens and when a step can have been
     /// finished (after a run, after Listen), so the screen does not look them up on every key press.
     @Published private(set) var doneSteps: Set<String> = []
@@ -386,8 +391,48 @@ final class PracticeViewModel: ObservableObject {
                                               "summaryShown": self.showSummary, "phase": "\(self.phase)",
                                               "recordings": self.app.traceStore.files(songId: self.song.id).count])
             }
+        case "wait-help-me-fix", "wait-help-me-fix-open":
+            // "Help me fix this": the one-slip run, then the drill from its result, skipping the demonstration (Play now).
+            // `-open` presses one wrong key in the drill and stays there, for the screenshots of the sheet. The full script
+            // plays the bar three times (the wrong key in the first take resets the count), lets the sheet bring back the
+            // passage, and plays it without mistakes. Only the two real runs are saved; the drill saves nothing.
+            mode = .wait
+            start()
+            for (i, pitches) in groups.enumerated() { for p in pitches { press(p, at: 0.3 + Double(i) * 0.22) } }
+            press(61, at: 0.3 + 0.22 * 2 + 0.1)
+            autoPlayWhen({ $0.offersPitchLesson }) { model in
+                model.openPitchLesson()
+                model.autoPlayWhen({ $0.pitchLesson?.phase == .listening }) { model in
+                    guard let player = model.pitchLesson else { return }
+                    player.beginTake()
+                    let bar = Dictionary(grouping: player.drill.attacks, by: { $0.timeUs }).sorted { $0.key < $1.key }
+                        .map { $0.value.map { $0.midi } }
+                    let written = Set(bar.joined())
+                    let wrong = ((bar.first?.max() ?? 60) + 1...127).first { !written.contains($0) } ?? 127
+                    if script.hasSuffix("-open") { model.press(wrong, at: 0.3); return }
+                    let take = Double(bar.count) * 0.22 + 0.6
+                    for t in 0..<3 {
+                        let begin = 0.3 + Double(t) * take
+                        for (i, pitches) in bar.enumerated() { for p in pitches { model.press(p, at: begin + Double(i) * 0.22, hold: 0.12) } }
+                        if t == 0 { model.press(wrong, at: begin + 0.08, hold: 0.06) }
+                    }
+                    // The sheet closes by itself after the second clean take and starts the passage again.
+                    model.autoPlayWhen({ $0.pitchLesson == nil && $0.phase == .playing }) { model in
+                        for (i, pitches) in groups.enumerated() { for p in pitches { model.press(p, at: 0.6 + Double(i) * 0.22) } }
+                    }
+                }
+            }
         default:
             break
+        }
+    }
+
+    /// Scripted runs only: checks four times a second until `ready`, then acts. Gives up after a minute.
+    private func autoPlayWhen(_ ready: @escaping (PracticeViewModel) -> Bool, tries: Int = 240,
+                              then act: @escaping (PracticeViewModel) -> Void) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in
+            guard let self else { return }
+            if ready(self) { act(self) } else if tries > 0 { self.autoPlayWhen(ready, tries: tries - 1, then: act) }
         }
     }
 
@@ -412,6 +457,8 @@ final class PracticeViewModel: ObservableObject {
     /// keep the beat: stop it like the Stop button, which records nothing. Without this, the paused stretch came back
     /// as a burst of clicks and notes and was graded as missed notes and saved. Wait for me simply waits.
     func appLeft() {
+        pendingReturn = nil
+        pitchLesson?.pause()
         let inTime = mode == .rhythm && (phase == .countIn || phase == .playing)
         guard inTime || phase == .demo else { return }
         stop()
@@ -425,6 +472,8 @@ final class PracticeViewModel: ObservableObject {
     }
 
     func disappear() {
+        pendingReturn = nil
+        pitchLesson?.pause()
         stop()
         app.practiceHandler = nil
         app.practiceConnectionHandler = nil
@@ -824,6 +873,7 @@ final class PracticeViewModel: ObservableObject {
     var canStart: Bool { app.isPianoConnected || LaunchScreen.simulatedPiano || LaunchScreen.holdPlaying }
 
     func start() {
+        returningNote = nil
         // Without a piano a run could only end as all mistakes, saved to the song's history. Listen still works.
         guard canStart else {
             feedback = "Connect your piano first: press Connect piano. You can still press Listen."
@@ -970,6 +1020,10 @@ final class PracticeViewModel: ObservableObject {
     // MARK: Input
 
     private func handle(_ message: MIDIDecoder.Message, timeUs: Int64) {
+        if let pitchLesson {
+            pitchLesson.receive(message, at: timeUs)
+            return
+        }
         switch message.type {
         case .noteOn: if let p = message.pitch { held.insert(p) }
         case .noteOff: if let p = message.pitch { held.remove(p); wrongHeld.remove(p); correctHeld.remove(p) }
@@ -1047,6 +1101,10 @@ final class PracticeViewModel: ObservableObject {
     private var liveMatch: LiveMatch?
 
     private func connectionChanged(_ connected: Bool) {
+        if !connected {
+            pendingReturn = nil
+            pitchLesson?.pause()
+        }
         // Before a run, the opening line says whether Start can be used.
         if phase == .idle && !showSummary { feedback = openingHint }
         if !connected && phase == .observing { held = []; pedalDownNow = false; endTail(); return }
@@ -1170,6 +1228,7 @@ final class PracticeViewModel: ObservableObject {
 
     private func completeObservation(_ done: AttemptLifecycle.Completed, timeline t: PassageTimeline) {
         let result = done.report, spec = done.spec
+        updatePitchTarget(result, spec)
         pendingResult = nil
         phase = .finished
         heardRun = events.contains { $0.type == .noteOn } ? (events, result, spec.mode) : nil
@@ -1233,7 +1292,7 @@ final class PracticeViewModel: ObservableObject {
                     "errorFreeRuns": saved.errorFreeRuns, "interruptedRuns": saved.interruptedRuns, "reviewBox": saved.reviewBox,
                     "recordings": app.traceStore.files(songId: song.id).count, "tailEvents": events.filter { $0.timeUs > t.totalUs }.count,
                     "credited": credited, "stepId": step?.id ?? "", "completedSteps": saved.completedSteps.count,
-                    "playedHand": spec.hand.rawValue, "playedMode": spec.mode.rawValue,
+                    "playedHand": spec.hand.rawValue, "playedMode": spec.mode.rawValue, "praised": pitchPraise != nil,
                 ]
                 if let held = measured.heldFullShare { fields["heldFullShare"] = held }
                 app.writeAutoPlayResult(fields)
@@ -1249,9 +1308,58 @@ final class PracticeViewModel: ObservableObject {
         showSummary = true
     }
 
+    // MARK: Isolated pitch practice
+
+    private func updatePitchTarget(_ result: AttemptReport, _ spec: AttemptSpec) {
+        pitchPraise = nil
+        if let note = returningNote, note.fixed(in: result, playing: spec),
+           score.measures.indices.contains(note.bar) {
+            pitchPraise = "You got \(noteName(note.expected)) in bar \(score.measures[note.bar].number) this time."
+        }
+        returningNote = nil
+        // A mix has already queued its next phrase. Checks and exercises keep their own help rules.
+        guard !unassisted, onExerciseFinished == nil, step?.kind != .mix, step?.kind != .listen else {
+            pitchTarget = nil
+            return
+        }
+        pitchTarget = PitchCorrection.choose(result, spec: spec, previous: pitchTarget)
+    }
+
+    var offersPitchLesson: Bool {
+        showSummary && canStart && pitchTarget?.spec == currentSpec
+    }
+
+    func openPitchLesson() {
+        guard offersPitchLesson, let target = pitchTarget,
+              let drill = PitchDrill(score: score, target: target, tolerances: gradingTolerances, kept: keptNoteIds) else { return }
+        pendingReturn = nil
+        pitchLesson = PitchLessonPlayer(drill: drill, owner: self)
+    }
+
+    func finishPitchLesson(_ player: PitchLessonPlayer) {
+        guard pitchLesson === player, player.drill.finished, canStart, app.heldNotes.isEmpty else { return }
+        pendingReturn = player.drill.target
+        pitchLesson = nil
+    }
+
+    func pitchLessonClosed() {
+        held = app.heldNotes
+        wrongHeld = []
+        correctHeld = []
+        refreshKeyboard()
+        defer { pendingReturn = nil }
+        guard let target = pendingReturn, target.spec == currentSpec, canStart,
+              showSummary, app.heldNotes.isEmpty else { return }
+        // The child only touched its own timeline. Preserve the step, speed, hand, loop and plan callback.
+        tryAgain()
+        returningNote = target
+    }
+
     // MARK: After an attempt
 
     var nextStep: LearningStep? {
+        // A plan or Continue practice owns the next assignment. Done returns to its presenter.
+        guard onAttemptCompleted == nil else { return nil }
         guard let step, let index = song.steps.firstIndex(where: { $0.id == step.id }), index + 1 < song.steps.count else { return nil }
         return song.steps[index + 1]
     }
