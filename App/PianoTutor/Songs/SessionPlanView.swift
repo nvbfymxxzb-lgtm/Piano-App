@@ -53,7 +53,16 @@ struct SessionPlanView: View {
                 rebuild()
             }
             .sheet(item: $playing) { item in
-                if let id = item.songId, let song = app.song(id) {
+                if item.kind == .warmUp, let id = item.songId, let song = app.song(id) {
+                    // The song page's "Warm up in this key", as a plan step: nothing is saved to the song; the item is
+                    // ticked once the warm-up has been played through.
+                    NavigationStack {
+                        PracticeView(app: app, song: WarmUp.entry(for: song), onExerciseFinished: { report, _, _ in
+                            if report.result.isGraded { done.insert(item.id) }
+                        })
+                            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Back to the plan") { playing = nil } } }
+                    }
+                } else if let id = item.songId, let song = app.song(id) {
                     NavigationStack {
                         PracticeView(app: app, song: song, step: item.step, unassisted: item.unassisted,
                                      hideHandGuide: item.kind == .check, onAttemptCompleted: { report, spec in
@@ -114,7 +123,7 @@ struct SessionPlanView: View {
             ThinProgressBar(fraction: playable.isEmpty ? 0 : Double(doneCount) / Double(playable.count), color: Color.accentColor)
             CardRows(plan.items) { item in row(item) }
             // Moved here from the Songs page's Today card (UX plan 5.3), which now keeps to one line.
-            Text("The plan is optional: a review if one is due, a focus loop on your goal, a short check without help, and one tap on how it went.")
+            Text("The plan is optional: a review if one is due, a warm-up in your goal's key, a focus loop on it, a short check without help, and one tap on how it went.")
                 .font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
         .pageCard()
@@ -171,6 +180,7 @@ struct SessionPlanView: View {
     private func icon(_ kind: SessionPlan.Kind) -> String {
         switch kind {
         case .review: return "moon.stars"
+        case .warmUp: return "flame"
         case .focus: return "scope"
         case .check: return "checkmark.seal"
         case .reflect: return "face.smiling"
