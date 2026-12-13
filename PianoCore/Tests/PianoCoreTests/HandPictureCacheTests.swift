@@ -13,10 +13,9 @@ final class HandPictureCacheTests: XCTestCase {
         return HandGuide.Prepared(attacks: song.score.timeline(passage: song.score.wholePassage).attacks)
     }
 
-    /// What tells two pictures apart: the hand, the places, and the resting fingers on a black key's place.
+    /// What tells two pictures apart: the hand, the places, and the fingers that play nothing.
     static func pictureKey(_ shape: HandShape) -> [Double] {
-        [shape.hand == .right ? 1 : 0] + shape.positions
-            + HandPicture.restingOnBlack(positions: shape.positions, resting: shape.resting).sorted().map { 10 + Double($0) }
+        [shape.hand == .right ? 1 : 0] + shape.positions + shape.resting.sorted().map { 10 + Double($0) }
     }
 
     private func direct(_ shape: HandShape, _ g: HandPictureCache.Geometry) -> HandPicture {

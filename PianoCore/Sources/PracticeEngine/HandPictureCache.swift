@@ -29,12 +29,13 @@ public final class HandPictureCache: @unchecked Sendable {
     private struct Key: Hashable {
         var hand: Hand
         var positions: [Double]
-        /// Only the resting fingers that change the picture, so a shape that differs in nothing else shares it.
+        /// The fingers that play nothing: they pull the hand toward their places only a little, so they change the
+        /// picture wherever they are.
         var resting: Set<Int>
         init(_ shape: HandShape) {
             hand = shape.hand
             positions = shape.positions
-            resting = HandPicture.restingOnBlack(positions: shape.positions, resting: shape.resting)
+            resting = shape.resting
         }
     }
 
