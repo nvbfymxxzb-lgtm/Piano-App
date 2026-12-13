@@ -24,10 +24,10 @@ struct PhraseBlockView: View {
                         Image(systemName: mode == .rhythmOnly ? "metronome" : "pianokeys").font(.title3)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(title(song, m)).font(.headline).multilineTextAlignment(.leading)
-                            Text(subtitle).font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.leading)
+                            Text(subtitle).font(.subheadline).foregroundStyle(Color.readableSecondary).multilineTextAlignment(.leading)
                         }
                         Spacer()
-                        Image(systemName: "chevron.right").foregroundStyle(.secondary)
+                        Image(systemName: "chevron.right").foregroundStyle(Color.readableSecondary)
                     }
                     .padding(14).frame(minHeight: 56)
                     .background(Color.blue.opacity(0.08), in: RoundedRectangle(cornerRadius: 14))
@@ -318,7 +318,7 @@ struct RhythmResultCard: View {
                 Spacer(minLength: 0)
             }
             if !line.isEmpty {
-                Text(line).font(.title3).foregroundStyle(.secondary).monospacedDigit()
+                Text(line).font(.title3).foregroundStyle(Color.readableSecondary).monospacedDigit()
                     .fixedSize(horizontal: false, vertical: true)
             }
             if let onlyRemark {

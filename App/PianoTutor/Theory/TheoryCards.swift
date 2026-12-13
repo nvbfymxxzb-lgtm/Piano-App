@@ -77,7 +77,7 @@ struct UnitCard: View {
                     LessonCover(track: unit.track, done: overview.count > 0 && overview.finished == overview.count, size: 52)
                 }
                 ThinProgressBar(fraction: overview.fraction, color: look.color)
-                Text(unit.summary).font(.subheadline).foregroundStyle(.secondary)
+                Text(unit.summary).font(.subheadline).foregroundStyle(Color.readableSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .accessibilityElement(children: .ignore)

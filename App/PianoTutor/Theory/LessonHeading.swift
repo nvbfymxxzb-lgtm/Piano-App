@@ -87,7 +87,7 @@ struct LessonHeading: View {
                     if let place { Text(place.line).font(.title3) }
                     Text(facts).font(.subheadline)
                 }
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.readableSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
