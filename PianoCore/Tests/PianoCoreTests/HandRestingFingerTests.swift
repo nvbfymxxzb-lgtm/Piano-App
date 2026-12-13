@@ -30,7 +30,8 @@ final class HandRestingFingerTests: XCTestCase {
 
     /// The Entertainer's first right-hand octave, thumb on D5 and little finger on D6 (cloud screenshot 47c): fingers 2,
     /// 3 and 4 play nothing. Their tips are evenly spaced, at one depth, and the fingers fan out evenly: no two touch
-    /// while another leans away.
+    /// while another leans away. (Since 13 December 2026 the idle fingers no longer decide where the hand goes; they
+    /// still point at their evenly spaced places.)
     func testTheEntertainersOctaveIsDrawnEvenlyStretched() throws {
         let song = try XCTUnwrap(ContentPack.loadBundled().songs.first { $0.id == "the-entertainer" })
         let attacks = song.score.timeline(passage: song.score.wholePassage).attacks
@@ -51,9 +52,10 @@ final class HandRestingFingerTests: XCTestCase {
             XCTAssertLessThan(pic.tips[2].y, pic.tips[1].y, "3, the longest, reaches a little further in")
             XCTAssertGreaterThan(pic.tips[2].y, pic.tips[1].y - h * 0.1, "but at the white keys' depth, not on the black key")
             let fans = Self.fans(pic, whiteWidth: w, keyHeight: h)
-            // 11 December 2026: about 20, 22 and 16 degrees. Before, with the resting fingers on the white keys F, A and B,
-            // about 28, 3 and 25: 3 and 4 touching, 2 and 5 wide apart.
-            XCTAssertLessThan((fans.max() ?? 0) - (fans.min() ?? 0), 8, "fan between neighbours \(fans) at \(Int(w))x\(Int(h))")
+            // 13 December 2026: about 24, 25 and 16 degrees, the hand further out on the white keys (it plays no black
+            // key), all within a hand's spread; the bound below was 8 degrees. 11 December: about 20, 22 and 16. Before
+            // that, with the resting fingers on the white keys F, A and B, about 28, 3 and 25: 3 and 4 touching.
+            XCTAssertLessThan((fans.max() ?? 0) - (fans.min() ?? 0), 10, "fan between neighbours \(fans) at \(Int(w))x\(Int(h))")
             XCTAssertTrue(fans.allSatisfy { $0 > 10 }, "no two neighbours touch: \(fans)")
             for i in 0..<3 { XCTAssertLessThanOrEqual(fans[i], HandPicture.Limits.spread[i], "within a hand's spread: \(fans)") }
         }

@@ -105,9 +105,11 @@ final class HandPictureTests: XCTestCase {
             }
         }
         XCTAssertGreaterThan(held, 1500, "most of the songs' positions are ones a hand can hold")
-        // 10 December 2026: 1884 drawings of positions a hand can hold, 742 of wider ones, 176 of those past what a
-        // hand can do held still (both keyboard sizes).
-        XCTAssertLessThan(wideStrained, 200, "positions past a hand's reach: \(wideStrained) of \(wide)")
+        // 13 December 2026: 2220 drawings of positions a hand can hold, 718 of wider ones, 22 of those past what a
+        // hand can do held still (both keyboard sizes); 142 of 836 before fingers that play nothing stopped steering
+        // the hand and before a hand position had to leave room for the fingers between (`HandShape.minStep`).
+        // 10 December: 1884, 742 and 176.
+        XCTAssertLessThan(wideStrained, 30, "positions past a hand's reach: \(wideStrained) of \(wide)")
     }
 
     /// The pose search's quick cost is the full fit's cost exactly, for hands near and far from their best pose.
@@ -147,10 +149,100 @@ final class HandPictureTests: XCTestCase {
         XCTAssertLessThanOrEqual(black.tips[1].y, h * 0.62, "the index fingertip is on the black key")
     }
 
+    /// A hand that plays only white keys stays on their wide part, in front of the black keys; one that also plays a
+    /// black key moves in toward the fallboard, its white-key fingers with it.
+    func testAHandMovesInOnlyWhenItPlaysABlackKey() {
+        let white = picture(.right, [60, 62, 64, 65, 67]), black = picture(.right, [60, 62, 64, 66, 67])
+        for i in 1...4 {
+            XCTAssertGreaterThan(white.tips[i].y, h * 0.62, "finger \(i + 1) plays in front of the black keys")
+        }
+        XCTAssertLessThan(black.tips[1].y, white.tips[1].y - h * 0.05, "the index finger on D moves in with the F sharp")
+        XCTAssertLessThan(black.tips[1].y, h * 0.62, "between the black keys")
+        // A finger that plays nothing does not count: the same hand with finger 4 resting on F sharp's place stays out.
+        let resting = HandPicture(hand: .right, positions: [60, 62, 64, 66, 67].map { HandShape.centre(of: $0) }, lowestWhite: lowestWhite,
+                                  whiteWidth: w, keyHeight: h, rest: rest, resting: [4])
+        XCTAssertGreaterThan(resting.tips[1].y, h * 0.62)
+    }
+
+    /// Fingers that play nothing never strain the hand. At places the hand can hold they stay there exactly (a five-
+    /// finger position's idle fingers still show their keys); at places it cannot (here 4 and 5 asked to rest far out
+    /// past a wide thumb-to-index stretch), they relax within the hand's limits and the hand is placed by the playing
+    /// fingers only.
+    func testRestingFingersNeverStrainTheHand() {
+        let places = [60, 62, 64, 65, 67].map { HandShape.centre(of: $0) }
+        let easy = HandPicture(hand: .right, positions: places, lowestWhite: lowestWhite, whiteWidth: w, keyHeight: h, rest: rest,
+                               resting: [4, 5])
+        XCTAssertEqual(easy.strain, [])
+        for i in 3...4 { XCTAssertEqual(easy.tips[i].x, (places[i] - lowestWhite) * w, accuracy: 1e-6, "finger \(i + 1) at its place") }
+
+        let far = [60, 64, 65, 74, 77].map { HandShape.centre(of: $0) }
+        let playingOnly = HandPicture(hand: .right, positions: far, lowestWhite: lowestWhite, whiteWidth: w, keyHeight: h, rest: rest,
+                                      resting: [3, 4, 5])
+        XCTAssertEqual(playingOnly.strain, [], "no strain from idle fingers")
+        let strained = HandPicture(hand: .right, positions: far, lowestWhite: lowestWhite, whiteWidth: w, keyHeight: h, rest: rest)
+        XCTAssertFalse(strained.strain.isEmpty, "the same places all played would be past a hand's reach")
+        let tips = playingOnly.tips.map(\.x)
+        XCTAssertEqual(tips, tips.sorted(), "the fingers still in order")
+        XCTAssertEqual(tips[0], (far[0] - lowestWhite) * w, accuracy: 1e-6, "the thumb on its key")
+        XCTAssertEqual(tips[1], (far[1] - lowestWhite) * w, accuracy: 1e-6, "the index finger on its key")
+    }
+
+    /// When the playing fingers alone ask more than a hand can do held still, the idle fingers' places steer the hand
+    /// too, so they are not squeezed between the playing ones. Clair de Lune's left hand, bar 1: thumb on A, 2 on
+    /// F sharp and 5 on F, a semitone apart, 3 and 4 idle between them. (13 December 2026: before this, the hand
+    /// turned to bring 2 and 5 together and drew 2, 3, 4 and 5 in a column on one key.)
+    func testIdleFingersAreNotSqueezedWhenThePlayingOnesStrain() {
+        let shape = [69, 66, 66, 65, 65].map { HandShape.centre(of: $0) }
+        let places = [shape[0], shape[1], shape[1] + (shape[4] - shape[1]) / 3, shape[1] + (shape[4] - shape[1]) * 2 / 3, shape[4]]
+        let pic = HandPicture(hand: .left, positions: places, lowestWhite: lowestWhite, whiteWidth: w, keyHeight: h, rest: rest, resting: [3, 4])
+        XCTAssertEqual(pic.strain, [])
+        for i in 2...3 {
+            XCTAssertEqual(pic.tips[i].x, (places[i] - lowestWhite) * w, accuracy: 1e-6, "finger \(i + 1) at its place")
+        }
+        let tips = pic.tips.map(\.x)
+        XCTAssertEqual(tips, tips.sorted(by: >), "left hand: the fingers in order from the thumb down")
+    }
+
+    /// The owner (13 December): the left thumb did not look like a real thumb. A thumb bends at its joint: the first
+    /// segment leaves the palm angled out, away from the fingers, and the tip turns back in. And the left hand is the
+    /// right hand mirrored, thumb included.
+    func testTheThumbBendsAtItsJointAndTheLeftOneIsTheRightOneMirrored() {
+        let w = 37.0, h = 130.0, rest = 46.0
+        let lowestWhite = HandShape.centre(of: 48) - 0.5
+        let axis = HandShape.centre(of: 62)
+        for midis in [[60, 62, 64, 65, 67], [60, 64, 67, 69, 72], [62, 66, 69, 71, 74]] {
+            let places = midis.map { HandShape.centre(of: $0) }
+            let right = HandPicture(hand: .right, positions: places, lowestWhite: lowestWhite, whiteWidth: w, keyHeight: h, rest: rest)
+            let left = HandPicture(hand: .left, positions: places.map { 2 * axis - $0 }, lowestWhite: lowestWhite, whiteWidth: w, keyHeight: h, rest: rest)
+            let mirror = 2 * (axis - lowestWhite) * w
+            for (hand, pic, d) in [("right", right, 1.0), ("left", left, -1.0)] {
+                let first = pic.thumbJoint - pic.knuckles[0], second = pic.tips[0] - pic.thumbJoint
+                // Positive: the tip segment turns toward the fingers from the first segment's line.
+                let bend = atan2(first.cross(second), first.dot(second)) * 180 / .pi * d
+                XCTAssertGreaterThan(bend, 15, "\(hand) hand \(midis): the thumb bends \(Int(bend)) degrees at its joint")
+                XCTAssertLessThan(bend, 60, "\(hand) hand \(midis): the thumb bends \(Int(bend)) degrees at its joint")
+            }
+            func points(_ shapes: [HandPicture.Shape]) -> [HandPicture.Point] {
+                shapes.flatMap { $0.compactMap { segment -> HandPicture.Point? in
+                    switch segment {
+                    case .move(let p), .line(let p), .quad(let p, _), .cubic(let p, _, _): return p
+                    case .close: return nil
+                    }
+                } }
+            }
+            XCTAssertEqual(right.thumbJoint.x, mirror - left.thumbJoint.x, accuracy: 0.01, "\(midis): the thumbs' joints mirrored")
+            XCTAssertEqual(right.thumbJoint.y, left.thumbJoint.y, accuracy: 0.01, "\(midis): the thumbs' joints mirrored")
+            for (a, b) in zip(points(right.thumb + [right.nails[0]]), points(left.thumb + [left.nails[0]])) {
+                XCTAssertEqual(a.x, mirror - b.x, accuracy: 0.01, "\(midis): the left thumb is the right one mirrored")
+                XCTAssertEqual(a.y, b.y, accuracy: 0.01, "\(midis): the left thumb is the right one mirrored")
+            }
+        }
+    }
+
     func testEveryShapeIsClosedAndFinite() {
         let pic = picture(.left, [60, 55, 52, 50, 48])
         XCTAssertEqual(pic.skin.count, 5, "the palm and four fingers")
-        XCTAssertEqual(pic.thumb.count, 2, "the thumb to its joint, and from the joint to the tip")
+        XCTAssertEqual(pic.thumb.count, 1, "the thumb as one outline, bent at its joint")
         XCTAssertEqual(pic.nails.count, 5)
         // Each starts its own outline, so the app can draw several as one path (`Path(joined:)`).
         for shape in pic.skin + pic.thumb + pic.nails + pic.creases {
