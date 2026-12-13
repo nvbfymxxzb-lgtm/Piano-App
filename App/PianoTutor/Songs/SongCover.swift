@@ -99,7 +99,7 @@ struct StepsRing: View {
                     Image(systemName: "checkmark").font(.system(size: size * 0.3, weight: .bold)).foregroundStyle(Color.green)
                 } else {
                     Text("\(done)").font(.system(size: size * 0.28, weight: .bold, design: .rounded)).monospacedDigit()
-                    Text("of \(total)").font(.system(size: size * 0.15, weight: .medium)).foregroundStyle(.secondary).monospacedDigit()
+                    Text("of \(total)").font(.system(size: size * 0.15, weight: .medium)).foregroundStyle(Color.readableSecondary).monospacedDigit()
                 }
             }
         }

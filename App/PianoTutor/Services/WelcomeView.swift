@@ -152,7 +152,7 @@ struct WelcomeView: View {
             WelcomePlacementNote()
             Text("Or skip it and start with the first songs. You can find your starting point later in Settings.")
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.readableSecondary)
         }
     }
 
@@ -263,7 +263,7 @@ private struct WelcomePageIndicator: View {
             }
             Text(verbatim: compact ? "\(current) of \(count)" : "Page \(current) of \(count)")
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.readableSecondary)
                 .fixedSize()
         }
         .accessibilityElement(children: .ignore)

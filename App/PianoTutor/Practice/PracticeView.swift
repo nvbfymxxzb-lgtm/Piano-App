@@ -125,7 +125,7 @@ struct PracticeView: View {
                         // Short, and allowed two lines, so the honest part is never the part cut off (Split View).
                         Text("Suggested hand position, from the music. The app can't see your hands.")
                             .font(.footnote.weight(.medium))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.readableSecondary)
                             .multilineTextAlignment(.center)
                             .lineLimit(2).minimumScaleFactor(0.85)
                             .fixedSize(horizontal: false, vertical: true)
@@ -214,7 +214,7 @@ struct PracticeView: View {
                 .lineLimit(1)
             if let mix = model.mix, model.step?.kind == .mix {
                 Text(mix.isFinished ? "Mix complete" : "Run \(mix.position + 1) of \(mix.order.count)")
-                    .font(.subheadline).foregroundStyle(.secondary)
+                    .font(.subheadline).foregroundStyle(Color.readableSecondary)
                     .fixedSize()
             }
             Spacer(minLength: 0)
@@ -237,7 +237,7 @@ struct PracticeView: View {
                     .dynamicTypeSize(...DynamicTypeSize.accessibility2)
                 if let mix = model.mix, model.step?.kind == .mix {
                     Text(mix.isFinished ? "Mix complete" : "Run \(mix.position + 1) of \(mix.order.count)")
-                        .font(.subheadline).foregroundStyle(.secondary)
+                        .font(.subheadline).foregroundStyle(Color.readableSecondary)
                         .fixedSize()
                 }
             } else {
@@ -265,7 +265,7 @@ struct PracticeView: View {
                 Label(step.title, systemImage: "figure.walk").font(.subheadline.weight(.semibold))
                 if let mix = model.mix {
                     Text(mix.isFinished ? "Mix complete" : "Run \(mix.position + 1) of \(mix.order.count)")
-                        .font(.subheadline).foregroundStyle(.secondary)
+                        .font(.subheadline).foregroundStyle(Color.readableSecondary)
                 }
             } else {
                 Label(model.freePracticeTitle, systemImage: "pianokeys").font(.subheadline.weight(.semibold))
@@ -299,7 +299,7 @@ struct PracticeView: View {
                     .frame(minHeight: secondaryLineHeight)
             } else if model.phase == .playing || model.phase == .countIn {
                 Text("Tap an earlier measure to go back to its start.")
-                    .font(.subheadline).foregroundStyle(.secondary)
+                    .font(.subheadline).foregroundStyle(Color.readableSecondary)
                     .lineLimit(1).minimumScaleFactor(0.7)
                     .frame(minHeight: secondaryLineHeight)
             }
@@ -326,7 +326,7 @@ struct PedalCueBadge: View, Equatable {
 
     var body: some View {
         VStack(spacing: 0) {
-            Text("PEDAL").font(.caption2.weight(.bold)).foregroundStyle(.secondary)
+            Text("PEDAL").font(.caption2.weight(.bold)).foregroundStyle(Color.readableSecondary)
             Text(cue?.words ?? " ")
                 .font(.title3.weight(.bold))
                 .lineLimit(1).minimumScaleFactor(0.6)
@@ -353,7 +353,7 @@ struct NotationDrawingOverlay: View {
                 Color(.systemBackground)
                 VStack(spacing: 10) {
                     ProgressView().controlSize(.large)
-                    Text("Drawing the music…").font(.headline).foregroundStyle(.secondary)
+                    Text("Drawing the music…").font(.headline).foregroundStyle(Color.readableSecondary)
                 }
             }
             .accessibilityElement(children: .combine)
@@ -375,7 +375,7 @@ struct NotationErrorOverlay: View {
                     Button("Back to songs", action: back).buttonStyle(.bordered)
                 }
                 DisclosureGroup("Details") {
-                    Text(error).font(.footnote).foregroundStyle(.secondary).textSelection(.enabled)
+                    Text(error).font(.footnote).foregroundStyle(Color.readableSecondary).textSelection(.enabled)
                 }
                 .font(.subheadline)
             }
@@ -400,7 +400,7 @@ private struct PracticeTopBar: View, Equatable {
                 ToolbarItem(placement: .principal) {
                     VStack(spacing: 0) {
                         Text(title).font(.headline).lineLimit(1)
-                        Text(passage).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                        Text(passage).font(.caption).foregroundStyle(Color.readableSecondary).lineLimit(1)
                     }
                     .accessibilityElement(children: .combine)
                     .accessibilityAddTraits(.isHeader)
@@ -452,7 +452,7 @@ struct SummaryView: View {
                                 .accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(RunLabel(report).title).font(.title2.weight(.bold))
-                                Text(model.suggestion?.message ?? "").foregroundStyle(.secondary)
+                                Text(model.suggestion?.message ?? "").foregroundStyle(Color.readableSecondary)
                             }
                         }
                         .padding(.vertical, 6)
@@ -461,7 +461,7 @@ struct SummaryView: View {
                     if !report.result.isGraded {
                         Section {
                             Text(SummaryView.ungradedNote(report))
-                                .font(.subheadline).foregroundStyle(.secondary)
+                                .font(.subheadline).foregroundStyle(Color.readableSecondary)
                         }
                     }
                     Section("Notes") {
@@ -498,7 +498,7 @@ struct SummaryView: View {
                     } else if model.pedalUnused {
                         Section("Pedal") {
                             Text("This piece sounds best with the right pedal, changed on each new bass note. Connect a pedal to the piano and the app will check your changes.")
-                                .font(.subheadline).foregroundStyle(.secondary)
+                                .font(.subheadline).foregroundStyle(Color.readableSecondary)
                         }
                     }
                     if let t = model.technique, report.result != .inconclusive, t.timingSpreadMs != nil {
@@ -527,7 +527,7 @@ struct SummaryView: View {
                             if let v = t.handSyncMs { row("Hands together", String(format: "%.0f ms apart", v), hint: "How far apart the hands landed when they should be together.") }
                             ForEach(t.outliers.prefix(3), id: \.self) { o in
                                 Text("Measure \(model.score.measures.indices.contains(o.measureIndex) ? model.score.measures[o.measureIndex].number : "?"): a note was \(o.reason) than the rest.")
-                                    .font(.footnote).foregroundStyle(.secondary)
+                                    .font(.footnote).foregroundStyle(Color.readableSecondary)
                             }
                         } header: { Text("How it sounded") } footer: {
                             Text("These figures come from the keys you pressed. They describe the sound, not your hand position, and they depend on your piano's Key Touch setting.")
@@ -555,8 +555,8 @@ struct SummaryView: View {
 
     private func row(_ label: String, _ value: String, hint: String? = nil) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            HStack { Text(label); Spacer(); Text(value).foregroundStyle(.secondary).monospacedDigit() }
-            if let hint { Text(hint).font(.caption).foregroundStyle(.secondary) }
+            HStack { Text(label); Spacer(); Text(value).foregroundStyle(Color.readableSecondary).monospacedDigit() }
+            if let hint { Text(hint).font(.caption).foregroundStyle(Color.readableSecondary) }
         }
     }
     private func pedalText(_ detail: String) -> String {
@@ -800,7 +800,7 @@ struct ResultPanel: View {
     private var details: some View {
         VStack(alignment: .leading, spacing: 6) {
             if !line.isEmpty {
-                Text(line).font(.title3).foregroundStyle(.secondary)
+                Text(line).font(.title3).foregroundStyle(Color.readableSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if let slip = model.slipLine {
@@ -815,7 +815,7 @@ struct ResultPanel: View {
             }
             if let file = flaggableFile, app.isFlagged(file) {
                 Label("Grade noted, with this run's recording. It stays on this iPad.", systemImage: "flag.fill")
-                    .font(.footnote).foregroundStyle(.secondary)
+                    .font(.footnote).foregroundStyle(Color.readableSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -1055,7 +1055,7 @@ struct StepStrip: View, Equatable {
             }
             VStack(alignment: .leading, spacing: 0) {
                 if let heading = label.heading {
-                    Text(heading).font(.caption).foregroundStyle(.secondary)
+                    Text(heading).font(.caption).foregroundStyle(Color.readableSecondary)
                 }
                 Text(label.title).font(isCurrent ? .subheadline.weight(.bold) : .subheadline)
             }
@@ -1499,11 +1499,11 @@ struct ControlsBar: View, Equatable {
 
     private var choicesPanel: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Hand").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+            Text("Hand").font(.subheadline.weight(.semibold)).foregroundStyle(Color.readableSecondary)
             handPicker
-            Text("Mode").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+            Text("Mode").font(.subheadline.weight(.semibold)).foregroundStyle(Color.readableSecondary)
             modePicker
-            Text("Speed").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+            Text("Speed").font(.subheadline.weight(.semibold)).foregroundStyle(Color.readableSecondary)
             tempoStepper
             Button { showChoices = false } label: {
                 Text("Done").font(.headline).frame(minWidth: 96, minHeight: 44)
@@ -1592,7 +1592,7 @@ struct ControlsBar: View, Equatable {
                     value: Binding(get: { model.lastMeasure }, set: { model.lastMeasure = $0 }), in: 0...last)
             Button("Whole piece") { model.selectWholePiece() }
             Text("Before you press Start, tap a measure to loop just that measure, then tap a later measure to end the loop. While you are playing, tap a measure you have already reached to go back to its start. Tapping further ahead does nothing.")
-                .font(.footnote).foregroundStyle(.secondary)
+                .font(.footnote).foregroundStyle(Color.readableSecondary)
         }
         .padding(20)
         .frame(width: 340)
@@ -1808,7 +1808,7 @@ struct RoleChip: View {
                     .background(Capsule().fill(Color.accentColor.opacity(0.15)))
             }
             // Labelled, so the numeral does not look like a stray bar line.
-            if let roman { Text("chord \(roman)").font(.footnote.weight(.semibold)).foregroundStyle(.secondary) }
+            if let roman { Text("chord \(roman)").font(.footnote.weight(.semibold)).foregroundStyle(Color.readableSecondary) }
         }
         .lineLimit(1)
     }
@@ -1851,12 +1851,12 @@ struct NextChordView: View {
                 Label("Same as \(same.lowercased())", systemImage: "repeat")
             } else if let next = picture.next {
                 HStack(spacing: 5) {
-                    Image(systemName: "arrow.right").foregroundStyle(.secondary)
+                    Image(systemName: "arrow.right").foregroundStyle(Color.readableSecondary)
                     Text(next).fontWeight(.bold)
                         .padding(.horizontal, 6).padding(.vertical, 1)
                         .overlay(Capsule().strokeBorder(Color.accentColor.opacity(0.7), style: StrokeStyle(lineWidth: 1.2, dash: [3, 2])))
                     if picture.keep.isEmpty {
-                        Label("all move", systemImage: "arrow.left.and.right").foregroundStyle(.secondary)
+                        Label("all move", systemImage: "arrow.left.and.right").foregroundStyle(Color.readableSecondary)
                     } else {
                         Label("keep \(picture.keep.joined(separator: " "))", systemImage: "pin.fill")
                     }
@@ -1897,13 +1897,13 @@ struct FingeringGlyph: View, Equatable {
                     noteName(note)
                 case let .thumbUnder(after, note):
                     FingerDisc(finger: after, ink: ink, size: disc)
-                    Image(systemName: "arrow.right").font(.system(size: disc * 0.55, weight: .bold)).foregroundStyle(.secondary)
+                    Image(systemName: "arrow.right").font(.system(size: disc * 0.55, weight: .bold)).foregroundStyle(Color.readableSecondary)
                     FingerDisc(finger: 1, ink: ink, size: disc)
                     Text("under to").font(.subheadline)
                     noteName(note)
                 case let .crossOver(finger, note):
                     FingerDisc(finger: 1, ink: ink, size: disc)
-                    Image(systemName: "arrow.right").font(.system(size: disc * 0.55, weight: .bold)).foregroundStyle(.secondary)
+                    Image(systemName: "arrow.right").font(.system(size: disc * 0.55, weight: .bold)).foregroundStyle(Color.readableSecondary)
                     FingerDisc(finger: finger, ink: ink, size: disc)
                     Text("over to").font(.subheadline)
                     noteName(note)

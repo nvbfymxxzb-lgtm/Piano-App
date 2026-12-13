@@ -25,7 +25,7 @@ struct TheoryView: View {
                     Text(track == .pianoTechnique
                          ? "Piano technique and theory. Skills at the keyboard: scales and fingering, chords under the hand, touch, balance and pedal."
                          : "Music theory. How music is put together: rhythm, intervals, keys and chords.")
-                        .font(.body).foregroundStyle(.secondary)
+                        .font(.body).foregroundStyle(Color.readableSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                     LazyVGrid(columns: columns, alignment: .leading, spacing: CardStyle.spacing) {
                         ForEach(units) { unit in UnitCard(unit: unit, nextLessonId: next?.id) }
@@ -77,16 +77,16 @@ struct LessonRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 if isNext { Text("Next").font(.caption.weight(.semibold)).foregroundStyle(Color.accentColor) }
                 Text(lesson.title).font(.headline)
-                Text(lesson.summary).font(.subheadline).foregroundStyle(.secondary)
+                Text(lesson.summary).font(.subheadline).foregroundStyle(Color.readableSecondary)
                 if started { Text("In progress: your answers are saved").font(.subheadline) }
                 if !done, let first = missing.first, let skill = app.pack.skill(first) {
                     Text("Builds on: \(skill.title)\(Self.tab(app.pack.track(teaching: first), besides: lesson, in: app.pack))")
-                        .font(.subheadline).foregroundStyle(.secondary)
+                        .font(.subheadline).foregroundStyle(Color.readableSecondary)
                 }
             }
             .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 4)
-            Text("\(lesson.minutes) min").font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
+            Text("\(lesson.minutes) min").font(.subheadline).foregroundStyle(Color.readableSecondary).monospacedDigit()
             Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
                 .padding(.top, 3)
                 .accessibilityHidden(true)
@@ -150,7 +150,7 @@ struct LessonView: View {
                 // in the bar is small, and stays there once the heading scrolls away.
                 LessonHeading(lesson: lesson, place: app.pack.place(of: lesson), done: finished)
                 Divider()
-                Text(lesson.summary).font(.title3).foregroundStyle(.secondary)
+                Text(lesson.summary).font(.title3).foregroundStyle(Color.readableSecondary)
                 if finished && !LessonScoring.requiredTasks(lesson).isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
                         Text(reviewDue
@@ -173,14 +173,14 @@ struct LessonView: View {
                     .id("\(round)-\(index)")
                 }
                 if let sources = lesson.sources, !sources.isEmpty {
-                    Text("Sources: " + sources.joined(separator: " ")).font(.footnote).foregroundStyle(.secondary)
+                    Text("Sources: " + sources.joined(separator: " ")).font(.footnote).foregroundStyle(Color.readableSecondary)
                 }
                 let o = outcome
                 VStack(alignment: .leading, spacing: 6) {
                     if o.required > 0 { Text("Questions answered: \(o.answered) of \(o.required)").font(.subheadline) }
                     if o.selfChecks > 0 { Text("Checklists ticked: \(o.selfChecksDone) of \(o.selfChecks)").font(.subheadline) }
                 }
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.readableSecondary)
                 Button {
                     app.saveLesson(lesson, results: results, checklistsDone: checklistsDone)
                     dismiss()
@@ -192,7 +192,7 @@ struct LessonView: View {
                 .padding(.top, 4)
                 if !o.isComplete {
                     Text("Your answers so far are kept. The lesson counts as done once every question is answered and every checklist ticked.")
-                        .font(.footnote).foregroundStyle(.secondary)
+                        .font(.footnote).foregroundStyle(Color.readableSecondary)
                 }
             }
             .padding(24)
@@ -242,7 +242,7 @@ struct BlockView: View {
                 HStack {
                     Button { app.playNotes(keys, together: false, gap: 0.5) } label: { Label("Listen", systemImage: "speaker.wave.2") }
                         .buttonStyle(.bordered)
-                    if let caption = block.text { Text(caption).font(.subheadline).foregroundStyle(.secondary) }
+                    if let caption = block.text { Text(caption).font(.subheadline).foregroundStyle(Color.readableSecondary) }
                 }
             }
         case .scale:
@@ -255,7 +255,7 @@ struct BlockView: View {
                 HStack {
                     Button { playLine(score) } label: { Label("Listen", systemImage: "speaker.wave.2") }.buttonStyle(.bordered)
                     Text(block.text ?? "\(tonic) \(type.title): \(Theory.scale(tonic, type).prefix(7).map { $0.description }.joined(separator: " "))")
-                        .font(.subheadline).foregroundStyle(.secondary)
+                        .font(.subheadline).foregroundStyle(Color.readableSecondary)
                 }
             }
         case .chords, .listen:
@@ -270,7 +270,7 @@ struct BlockView: View {
                             .background(Color.secondary.opacity(0.12), in: Capsule())
                     }
                 }
-                if let caption = block.text { Text(caption).font(.subheadline).foregroundStyle(.secondary) }
+                if let caption = block.text { Text(caption).font(.subheadline).foregroundStyle(Color.readableSecondary) }
             }
         case .checklist:
             VStack(alignment: .leading, spacing: 10) {
@@ -306,10 +306,10 @@ struct BlockView: View {
                         Image(systemName: "music.note").font(.title3)
                         VStack(alignment: .leading) {
                             Text("In a piece: \(song.title)").font(.headline)
-                            if let caption = block.text { Text(caption).font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.leading) }
+                            if let caption = block.text { Text(caption).font(.subheadline).foregroundStyle(Color.readableSecondary).multilineTextAlignment(.leading) }
                         }
                         Spacer()
-                        Image(systemName: "chevron.right").foregroundStyle(.secondary)
+                        Image(systemName: "chevron.right").foregroundStyle(Color.readableSecondary)
                     }
                     .padding(14).background(Color.blue.opacity(0.08), in: RoundedRectangle(cornerRadius: 14))
                 }
@@ -385,7 +385,7 @@ struct GeneratedSet: View {
         VStack(alignment: .leading, spacing: 10) {
             if let caption { Text(caption).font(.headline) }
             if position < list.count {
-                Text(spec.kind.count(position + 1, of: list.count)).font(.caption).foregroundStyle(.secondary)
+                Text(spec.kind.count(position + 1, of: list.count)).font(.footnote).foregroundStyle(Color.readableSecondary)
                 ExerciseCard(exercise: list[position], isActive: isActive) { firstTry, assisted in
                     if firstTry { firstTryCorrect += 1 }
                     if assisted { anyAssisted = true }
@@ -493,7 +493,7 @@ struct ExerciseCard: View {
         case .playChord, .playInterval, .playProgression, .playNote:
             if !solved {
                 if !isActive {
-                    Text("Answer the earlier keyboard question first.").font(.subheadline).foregroundStyle(.secondary)
+                    Text("Answer the earlier keyboard question first.").font(.subheadline).foregroundStyle(Color.readableSecondary)
                 } else if !app.isPianoConnected {
                     Label {
                         Text("Connect your piano to answer this on the keys.")
@@ -505,14 +505,14 @@ struct ExerciseCard: View {
                         .buttonStyle(.bordered)
                         .frame(minHeight: 44)
                 } else {
-                    Text(status.isEmpty ? "Play it on your piano and hold the keys." : status).font(.subheadline).foregroundStyle(.secondary)
+                    Text(status.isEmpty ? "Play it on your piano and hold the keys." : status).font(.subheadline).foregroundStyle(Color.readableSecondary)
                 }
             }
         case .playScale:
             HStack {
                 Button { showScale = true } label: { Label(solved ? "Play it again" : "Open the scale", systemImage: "play.fill").frame(minHeight: 40) }
                     .buttonStyle(.borderedProminent)
-                if let scaleResult { Text(scaleResult).font(.subheadline).foregroundStyle(.secondary) }
+                if let scaleResult { Text(scaleResult).font(.subheadline).foregroundStyle(Color.readableSecondary) }
             }
         }
     }
@@ -618,6 +618,6 @@ struct SavedAnswerBadge: View {
     var body: some View {
         Label(result.assisted ? "Answered before, with help" : (result.score >= 1 ? "Answered before: right first time" : String(format: "Answered before: %.0f%% first time", result.score * 100)),
               systemImage: "clock.arrow.circlepath")
-            .font(.caption).foregroundStyle(.secondary)
+            .font(.footnote).foregroundStyle(Color.readableSecondary)
     }
 }

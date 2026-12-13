@@ -96,7 +96,7 @@ struct ConnectionView: View {
                 KeyboardView(lowest: 21, highest: 108, marks: Dictionary(uniqueKeysWithValues: keys.notes.map { ($0, KeyMark.correct) }))
                     .frame(height: 70)
                 Text("Play a few keys and press the pedal. Every key you press should light up above, and the pedal should change between Up and Down.")
-                    .font(.footnote).foregroundStyle(.secondary)
+                    .font(.footnote).foregroundStyle(Color.readableSecondary)
                 Button("Play a test note through the \(app.playsThroughPiano ? "piano" : "iPad")") { app.playNotes([60, 64, 67], together: false, gap: 0.3) }
             }
             Section("Sound") {
@@ -104,7 +104,7 @@ struct ConnectionView: View {
                 Text(app.midi.canSend
                      ? "When this is on, the app sends notes to the piano so you hear its own sound. Turn it off to hear them from the iPad instead."
                      : "The piano is not accepting notes from the app, so demonstrations play from the iPad.")
-                    .font(.footnote).foregroundStyle(.secondary)
+                    .font(.footnote).foregroundStyle(Color.readableSecondary)
             }
             Section {
                 Button("Look for the piano again") { app.midi.refresh() }
@@ -129,7 +129,7 @@ struct PianoChoiceSection: View {
                             Image(systemName: midi.choice.input == input.id ? "largecircle.fill.circle" : "circle")
                             VStack(alignment: .leading) {
                                 Text(input.name)
-                                Text(midi.routeName(input.route)).font(.caption).foregroundStyle(.secondary)
+                                Text(midi.routeName(input.route)).font(.footnote).foregroundStyle(Color.readableSecondary)
                             }
                         }
                     }

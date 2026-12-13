@@ -206,7 +206,7 @@ struct PracticeCalendarView: View, Equatable {
                 }
             }
             if calendar.hasDaysMissingRuns {
-                Text(missingRunsNote).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Text(missingRunsNote).font(.footnote).foregroundStyle(Color.readableSecondary).fixedSize(horizontal: false, vertical: true)
                     .accessibilityHidden(true)   // part of the calendar's VoiceOver value
             }
         }
@@ -227,7 +227,7 @@ struct PracticeCalendarView: View, Equatable {
                     ForEach(weeks[w]) { cell in
                         Group {
                             if let header = cell.header {
-                                Text(header).font(.caption2.weight(.semibold)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.5)
+                                Text(header).font(.caption2.weight(.semibold)).foregroundStyle(Color.readableSecondary).lineLimit(1).minimumScaleFactor(0.5)
                             } else if let day = cell.day {
                                 CalendarSwatch(level: day.level, mark: day.mark, today: day.isToday, notKnown: day.mayBeMissing)
                             } else {
@@ -264,7 +264,7 @@ struct PracticeCalendarView: View, Equatable {
     private func legendRow(_ swatch: CalendarSwatch, _ text: String) -> some View {
         HStack(alignment: .center, spacing: 8) {
             swatch.frame(width: swatchSize, height: swatchSize)
-            Text(text).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            Text(text).font(.footnote).foregroundStyle(Color.readableSecondary).fixedSize(horizontal: false, vertical: true)
         }
     }
 }
@@ -346,14 +346,14 @@ struct LaterChecksChartView: View, Equatable {
             if !data.weeks.isEmpty {
                 Text(showsLabels ? "Later checks by week. The filled part of each bar held up; the label says how many of that week's checks did."
                                  : "Later checks by week. The filled part of each bar held up.")
-                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    .font(.footnote).foregroundStyle(Color.readableSecondary).fixedSize(horizontal: false, vertical: true)
                 Chart(data.weeks) { week in
                     BarMark(x: .value("Week", week.weekStart, unit: .weekOfYear),
                             yStart: .value("Checks", 0), yEnd: .value("Checks", week.checks))
                         .foregroundStyle(Color.secondary.opacity(0.25))
                         .annotation(position: .top) {
                             if showsLabels && week.checks > 0 {
-                                Text("\(week.heldUp) of \(week.checks)").font(.caption2).monospacedDigit().foregroundStyle(.secondary)
+                                Text("\(week.heldUp) of \(week.checks)").font(.caption2).monospacedDigit().foregroundStyle(Color.readableSecondary)
                             }
                         }
                         .accessibilityLabel(Text(verbatim: ProgressCharts.weekDescription(week, weekName: weekName(week))))
@@ -375,7 +375,7 @@ struct LaterChecksChartView: View, Equatable {
                 .frame(height: chartHeight)
             }
             if let note = ProgressCharts.laterChecksNote(data) {
-                Text(note).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Text(note).font(.footnote).foregroundStyle(Color.readableSecondary).fixedSize(horizontal: false, vertical: true)
             }
         }
         .padding(.top, 4)
@@ -411,7 +411,7 @@ struct SongStepsRow: View {
     private var stepsLabel: some View {
         HStack(spacing: 4) {
             if row.isFinished { Image(systemName: "checkmark.circle.fill").foregroundStyle(.green) }
-            Text(row.text).monospacedDigit().foregroundStyle(.secondary)
+            Text(row.text).monospacedDigit().foregroundStyle(Color.readableSecondary)
         }
     }
 }

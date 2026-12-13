@@ -53,6 +53,8 @@ Mock-ups of 7.1 and 7.4 were sent to the owner with this review (made in a brows
 
 **Risk: none.**
 
+**As built (overnight run, 12 December):** one grey for all secondary text, `Color.readableSecondary` in `Services/CardStyle.swift` (about 7:1 on white and 6.4:1 on the grouped grey page, against about 3.5:1 for the system's secondary grey), used in all 119 places that used the system grey; and every note of a sentence or more that was in caption type is now footnote size (Progress charts' notes, a theory exercise's count and "Answered before", the Progress page's older-runs line, a piano's connection name, a song row's "3 of 29 steps"). Single-word labels inside chips, chart columns, weekday letters and the practice screen's step strip keep their small size, where a larger one would not fit. Explanations behind ⓘ: done on the song page (7.6) and Settings (6.2); no other note moved in this change. Icons keep the system greys. Checked in the cloud simulator only.
+
 ### 7.4 One look for every result (S)
 
 **Now:** after a practice run the result is a card with a large headline (14, 17). After tapping a rhythm (31, 32) it is a small grey box: a bold line in body size and details in caption size; a disconnect (33) the same.
