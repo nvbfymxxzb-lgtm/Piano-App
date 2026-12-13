@@ -439,7 +439,8 @@ final class T13CheckedPiecesTests: XCTestCase {
         let converted: Set<String> = ["the-entertainer", "maple-leaf-rag", "the-easy-winners", "solace", "clair-de-lune", "rondo-alla-turca", "traumerei", "march-of-the-wooden-soldiers",
                                       "old-french-song", "morning-prayer", "gluckes-genug", "burgmuller-arabesque",
                                       "minuet-in-g-complete", "musette-in-d", "fur-elise-complete"]
-        let beginnerClassics: Set<String> = ["schumann-foreign-lands", "grieg-mountain-king", "chopin-prelude-e-minor", "holst-mars"]
+        let beginnerClassics: Set<String> = ["schumann-foreign-lands", "grieg-mountain-king", "chopin-prelude-e-minor", "holst-mars",
+                                                      "hatikvah"]
         let recordedIds = Set(recorded.map { $0.id })
         XCTAssertTrue(original.isSubset(of: recordedIds))
         XCTAssertTrue(converted.isSubset(of: recordedIds))
@@ -462,7 +463,7 @@ final class T13CheckedPiecesTests: XCTestCase {
             } else if converted.contains(song.id) || beginnerClassics.contains(song.id) {
                 // Pieces based on a published score carry its edition and measure numbering.
                 XCTAssertNotNil(p.referenceEdition, song.id); XCTAssertNotNil(p.measureMap, song.id)
-                let source = song.id == "holst-mars" ? "Goodwin & Tabb (1921)" : "Mutopia"
+                let source = song.id == "holst-mars" ? "Goodwin & Tabb (1921)" : song.id == "hatikvah" ? "Zion Songs (S. Schenker, 1910)" : "Mutopia"
                 XCTAssertTrue(p.referenceEdition?.contains(source) == true, song.id)
             } else {
                 // Another piece written for this app (rock pieces), not a published edition.

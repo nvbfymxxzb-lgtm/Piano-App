@@ -4,6 +4,7 @@ SCHUMANN = "schumann-foreign-lands"
 GRIEG = "grieg-mountain-king"
 CHOPIN = "chopin-prelude-e-minor"
 MARS = "holst-mars"
+HATIKVAH = "hatikvah"
 
 
 def register(song):
@@ -68,9 +69,30 @@ def register(song):
                "Piano reduction written for this app.",
         phrases=[[0, 3], [4, 6], [7, 10], [11, 15]],
     )
+    # Melody copied bar by bar from the voice part of "Hatikvoh", arr. A. R. Zagler, in "Zion Songs" (S. Schenker,
+    # New York, 1910), printed pages 2-3 (PDF pages 3-4 of the University of Wisconsin scan). Verse then chorus,
+    # 16 measures, in the edition's key of D minor. Do not change these notes without that page in front of you.
+    song(
+        HATIKVAH, 2, "Hatikvah", "Melody as printed in Zion Songs (1910), arr.",
+        "The Hope: a verse and its chorus in D minor, from a songbook printed in New York in 1910. The left hand "
+        "plays slow bass notes. Count the dotted eighth and sixteenth evenly, and let the chorus rise to the high D.",
+        ["m.minorKeys", "m.rhythm", "p.handIndependence"], -1, "4/4", 76,
+        """D4:e E4 F4 G4 A4:q A4:e. A4:s | Bb4:e A4 Bb4 D5 A4:h | G4:q G4:e. G4:s F4:q F4 | E4:e D4 E4 F4 D4:q. A3:e |
+           D4:e E4 F4 G4 A4:q A4:e. A4:s | Bb4:e A4 Bb4 D5 A4:h | G4:q G4:e. G4:s F4:q F4 | E4:e D4 E4 F4 D4:h |
+           D4:q D5 D5 D5 | C5:e D5 C5 Bb4 A4:h | D4:q D5 D5 D5 | C5:e D5 C5 Bb4 A4:h |
+           G4:q G4:e. G4:s F4:q F4:e. F4:s | G4:e A4 Bb4 C5 A4:e. G4:s F4:q | G4:q G4 F4 F4 | E4:e D4 E4 F4 D4:h""",
+        """D3:w | G2:h D3:h | C3:h F3:h | A2:h D3:h |
+           D3:w | G2:h D3:h | C3:h F3:h | A2:h D3:h |
+           D3:w | C3:h F3:h | D3:w | C3:h F3:h |
+           C3:h F3:h | C3:h F3:h | C3:h F3:h | A2:h D3:h""",
+        minor=True,
+        rights="Hatikvah, words by N. H. Imber (died 1909), melody as printed in \"Zion Songs\" (S. Schenker, New York, 1910), "
+               "public domain. Left hand written for this app.",
+        phrases=[[0, 3], [4, 7], [8, 11], [12, 15]],
+    )
 
 
-INTENT = {song_id: {"melody": "right"} for song_id in (SCHUMANN, GRIEG, CHOPIN)}
+INTENT = {song_id: {"melody": "right"} for song_id in (SCHUMANN, GRIEG, CHOPIN, HATIKVAH)}
 INTENT[MARS] = {"melody": "right", "dynamics": "shaped"}
 
 
@@ -131,6 +153,22 @@ PROVENANCE = {
             "A single low G plays the written five-beat timpani and string rhythm at a steady practice tempo.",
             "The right hand plays one line from the bassoons, bass oboe and oboes, moved by octaves to fit the piano.",
             "The orchestra's remaining voices are omitted. Finger numbers are drafts.",
+        ],
+    ),
+    HATIKVAH: provenance(
+        "Hatikvah (The Hope), words by Naftali Herz Imber; melody as printed in \"Hatikvoh\", arr. A. R. Zagler, "
+        "in \"Zion Songs: Popular Hebrew National Songs\" (S. Schenker, 66 Canal St., New York, 1910), public domain in the US "
+        "(published before 1931).",
+        "Zion Songs (S. Schenker, 1910), printed pages 2–3, the voice part, verse 1 and chorus; scan by the University of "
+        "Wisconsin Digital Collections (PDF pages 3–4). https://asset.library.wisc.edu/1711.dl/QSM274QW3DD278L/E/file-07b6d.pdf "
+        "(record: https://digital.library.wisc.edu/1711.dl/GHDQ4FUNPVYX586)",
+        "App measures 1–16 follow the voice part's verse (edition measures 5–12, after the four-measure piano introduction) "
+        "and chorus (edition measures 13–20).",
+        [
+            "The right hand plays the printed voice part, verse 1 and chorus, in the edition's key of D minor and rhythm.",
+            "The piano introduction, the second verse and its repeat of the chorus are left out.",
+            "The left hand is a simple bass written for this app, not Zagler's accompaniment.",
+            "A steady practice tempo and draft fingering were added for the app.",
         ],
     ),
 }
