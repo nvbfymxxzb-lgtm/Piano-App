@@ -311,6 +311,8 @@ The limits below apply to whichever is used, `main` from the same job or the fix
 
 Since then the check launches each app once on each song before measuring, unmeasured, `main` first. Both apps are installed fresh under speed IDs of their own, so the screenshot runs' launches of the app's usual ID no longer touch it. The log says "app code identical to main" when `App/`, `PianoCore/Sources` and `project.yml` match, so documentation-only builds show the check's own noise. The limits, the second look and the fixed baseline did not change.
 
+**Paired runs (12 December 2026, the owner's choice).** A measure whose median is over its limit now fails only when this change is also over the limit worked out from its partner (`main`'s run of the same number, launched next to it) in more than half of the pairs. One or two noisy runs can pull a median over; a real slowdown shows in most pairs. The limits, the second look and the fallback to the fixed baseline are unchanged (`tools/perf/check.py`, "Paired runs").
+
 The simulator is not the iPad, so the cloud check catches large slowdowns, not small ones. For anything on the practice screen (in Phase 5: 5.1, 5.4 and 5.5), the real check is the owner's: the same Entertainer run they already found smooth.
 
 ## How each change is checked

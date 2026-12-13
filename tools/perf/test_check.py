@@ -233,7 +233,25 @@ class SpeedCheckTests(unittest.TestCase):
         ref = self.write_reference(lambda song, rep: run_file(song))
         code, out = self.check("--reference", ref)
         self.assertEqual(code, 1, out)
-        self.assertIn("key to screen p95 22.5ms is over the limit of 18.0ms (main on this machine 15.0ms)", out)
+        self.assertIn("key to screen p95 22.5ms is over the limit of 18.0ms (main on this machine 15.0ms; over its partner's limit in 3 of 3 paired runs)", out)
+
+    def test_one_noisy_pair_cannot_fail_a_median(self):
+        # The medians are 15 against 10 ms, over the 12 ms limit, but only pair 2 is over its own partner's limit
+        # (pair 1: 10 against 8, limit 11; pair 3: 15 against 15).
+        self.write_baseline()
+        self.write_runs(lambda song, rep: run_file(song, key_ms={1: 10.0, 2: 15.0, 3: 15.0}[rep]))
+        ref = self.write_reference(lambda song, rep: run_file(song, key_ms={1: 8.0, 2: 10.0, 3: 15.0}[rep]))
+        code, out = self.check("--reference", ref)
+        self.assertEqual(code, 0, out)
+        self.assertIn("over its partner's limit in 1 of 3 paired runs, not most, so passed", out)
+
+    def test_slowdown_in_most_pairs_fails(self):
+        self.write_baseline()
+        self.write_runs(lambda song, rep: run_file(song, key_ms={1: 15.0, 2: 15.0, 3: 10.0}[rep]))
+        ref = self.write_reference(lambda song, rep: run_file(song))
+        code, out = self.check("--reference", ref)
+        self.assertEqual(code, 1, out)
+        self.assertIn("over its partner's limit in 2 of 3 paired runs", out)
 
     def test_falls_back_to_the_fixed_baseline_when_main_has_too_few_runs(self):
         self.write_baseline()
