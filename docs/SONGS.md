@@ -15,7 +15,7 @@ The song list's style filter reads each song's `style` (classical, folk & hymns,
 | 2 | Auld Lang Syne | Traditional | Starter arrangement |
 | 2 | Canon in D (theme) | Pachelbel | Starter arrangement |
 | 2 | Ember Hymn | Original (rock power ballad) | Original |
-| 2 | Hatikvah | Melody as printed in *Zion Songs* (New York, 1910) | Transcribed, awaiting owner check |
+| 2 | Hatikvah | Melody as printed in *Zion Songs* (New York, 1910) | Transcribed from a printed edition |
 | 2 | Gravel Road | Original (driving rock) | Original |
 | 2 | Night Drive | Original (driving rock) | Original |
 | 2 | Of Foreign Lands and Peoples (theme) | Schumann | Beginner classic |
@@ -95,7 +95,7 @@ The eight Jewish songs (Hineh Ma Tov, Hevenu Shalom Aleichem, Eliyahu HaNavi, Ma
 
 ## Hatikvah
 
-Back on 13 December 2026, from a printed edition this time. **Waiting for the owner to compare it with the source page; not merged until then.**
+Back on 13 December 2026, from a printed edition this time. On 13 December the owner compared the app's music with the printed page (on screen, side by side) and said it matches. Not yet played on the piano.
 
 - Source: "Hatikvoh" (The Hope), words and music credited to N. H. Imber, arranged by A. R. Zagler, in *Zion Songs: Popular Hebrew National Songs* (S. Schenker, 66 Canal St., New York, 1910). Published before 1931, so public domain in the US.
 - Scan: University of Wisconsin Digital Collections, [record](https://digital.library.wisc.edu/1711.dl/GHDQ4FUNPVYX586), [PDF](https://asset.library.wisc.edu/1711.dl/QSM274QW3DD278L/E/file-07b6d.pdf), printed pages 2–3 (PDF pages 3–4).
