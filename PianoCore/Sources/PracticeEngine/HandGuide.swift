@@ -257,7 +257,12 @@ public struct HandShape: Equatable, Hashable, Sendable {
     /// The widest gap, in white keys, allowed between two neighbouring fingers. Thumb to index reaches further.
     static func maxStep(from finger: Int) -> Double { finger == 1 ? 3.0 : 2.0 }
 
-    /// Whether finger `f` at `here` (mirrored scale) fits the fingers already placed: in order, not on the same place,
+    /// The narrowest gap, in white keys, between two neighbouring fingers: a semitone, a white key and the black key
+    /// beside it. Fingers further apart need that much for each finger between, so none is squeezed out.
+    static let minStep = 0.5
+
+    /// Whether finger `f` at `here` (mirrored scale) fits the fingers already placed: in order, with room for the
+    /// fingers between them (no two neighbours closer than a semitone: 3 on C sharp and 5 on D would squeeze 4 out),
     /// and within a hand's reach.
     static func fits(finger f: Int, at here: Double, with q: [Double?]) -> Bool {
         for g in 1...5 where g != f {
@@ -265,7 +270,7 @@ public struct HandShape: Equatable, Hashable, Sendable {
             let low = min(f, g), high = max(f, g)
             let reach = (low..<high).map(maxStep(from:)).reduce(0, +)
             let gap = g > f ? other - here : here - other
-            if gap <= 0.25 || gap > reach { return false }
+            if gap < minStep * Double(high - low) - 0.01 || gap > reach { return false }
         }
         return true
     }
