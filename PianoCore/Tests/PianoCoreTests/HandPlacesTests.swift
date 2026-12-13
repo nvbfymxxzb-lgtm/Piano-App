@@ -94,6 +94,9 @@ final class HandPlacesTests: XCTestCase {
         // One note on G, and straight back: the way back is its own change, then the hand stays.
         XCTAssertEqual(text(k + 1), ["Move right hand 3 white keys to the right: thumb (1) on C, 5 on G"])
         XCTAssertEqual(text(k + 2), ["Right hand: thumb (1) on C, 5 on G"])
+        // With the hint timing's lookahead: "Next" only when the change is the passage's very next note.
+        XCTAssertEqual(s.places.lines(due: [notes[k - 1]], nextAtUs: notes[k].timeUs).map(\.kind), [.next])
+        XCTAssertEqual(s.places.lines(due: [notes[k - 1]], nextAtUs: notes[k].timeUs - 1).map(\.kind), [.position])
         // Before the first note: the start.
         XCTAssertEqual(s.places.lines(due: []).map(\.text), ["Right hand: thumb (1) on C, 5 on G"])
         XCTAssertEqual(s.places.lines(due: [notes[0]]).map(\.text), ["Right hand: thumb (1) on C, 5 on G"])

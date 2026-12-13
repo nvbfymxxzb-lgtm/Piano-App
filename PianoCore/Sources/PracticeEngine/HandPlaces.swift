@@ -157,7 +157,10 @@ public struct HandPlaces: Sendable {
     /// For each hand: the change its notes due now make (`now`); otherwise its next change when the hand's next note
     /// starts it (`next`, shown during the note before, as the move cue always was); otherwise where it is
     /// (`position`). When the hints show and how long ahead is the hint timing's work (docs/FINGERING.md).
-    public func lines(due: [ExpectedAttack]) -> [HandCueLine] {
+    /// `nextAtUs`: the time of the passage's next notes after `due` (the hint timing's lookahead, `DueNow`): a "next"
+    /// change shows only when it starts there, so a hand's change is never announced past other notes (The
+    /// Entertainer's unfingered octaves). Nil: the hand's own next fingered note decides.
+    public func lines(due: [ExpectedAttack], nextAtUs: Int64? = nil) -> [HandCueLine] {
         guard let now = due.map(\.timeUs).max() else { return startLines }
         let dueIds = Set(due.map(\.id))
         var out: [HandCueLine] = []
@@ -171,7 +174,7 @@ public struct HandPlaces: Sendable {
                 continue
             }
             let t = HandPlaces.firstIndex(times, after: now)
-            if i > 0, i < list.count, t < times.count, times[t] == list[i].timeUs {
+            if i > 0, i < list.count, t < times.count, times[t] == list[i].timeUs, nextAtUs.map({ $0 == list[i].timeUs }) ?? true {
                 out.append(HandCueLine(place: list[i], kind: .next))
             } else {
                 out.append(HandCueLine(place: i > 0 ? list[i - 1] : list[0], kind: .position))
