@@ -144,7 +144,9 @@ struct DirectScreen: View {
             case "lesson":
                 if let lesson = app.pack.lesson(id) { NavigationStack { LessonView(lesson: lesson) } }
             case "theory": TheoryView()
-            case "progress": ProgressScreen()
+            // progress:checks opens "Saved checks", progress:misses the same filtered to checks that did not pass,
+            // progress:practise the coach's "Practise this now" passage.
+            case "progress": ProgressScreen(launchOption: id.isEmpty ? nil : id)
             case "connection": NavigationStack { ConnectionView() }
             // settings:end scrolls to the last row; settings:info opens the Hand guide ⓘ (UX plan 6.2 screenshots).
             case "settings": NavigationStack { SettingsView(launchOption: id.isEmpty ? nil : id) }
