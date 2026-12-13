@@ -6,9 +6,10 @@ import XCTest
 /// Every hand shape every song draws (Hand guide, Drawn hands), checked for what the eye catches: fingers stacked on
 /// one key or crossed, a fingertip off the key it plays, and idle fingers spaced unevenly between the playing ones.
 /// 13 December 2026, against main before the uploaded model's ideas: 69 stacked shapes, 82 past a hand's reach; now 0
-/// and 13. Overlap of the two hands was also measured (254 of 3,236 moments on main and here; all but a few with the
-/// hands within one and a half keys of each other, often both thumbs on the same middle C) but is not checked: it
-/// would need each picture rasterised, too slow for the suite.
+/// and 13. Overlap of the two hands was also measured (254 of 3,236 moments on main; 271 of 3,233 here since the thumb
+/// is drawn bent at its joint, a little wider; all but one with the hands within one and a half keys of each other,
+/// often both thumbs on the same middle C) but is not checked: it would need each picture rasterised, too slow for the
+/// suite.
 final class HandDrawingAuditTests: XCTestCase {
     let w = 37.0, h = 130.0, rest = 46.0
     let lowest = HandShape.centre(of: 21) - 0.5

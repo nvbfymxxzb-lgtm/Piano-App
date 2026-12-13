@@ -79,6 +79,8 @@ public struct HandPicture: Equatable, Sendable {
     /// The knuckle of each finger, thumb first (the thumb's is its knuckle at the edge of the palm, low on the thumb
     /// side, where its two segments start).
     public var knuckles: [Point]
+    /// The thumb's joint, where it bends (`thumb(from:joint:tip:widths:outward:)`).
+    var thumbJoint: Point
     /// What a real hand could not do in this pose, if anything (a finger longer than it is, spread past a hand's
     /// reach, fingers crossing). The tests check it is empty for every pose the songs' finger numbers give.
     var strain: [String]
@@ -253,24 +255,29 @@ public struct HandPicture: Equatable, Sendable {
         var outer = along.normal
         if outer.dot(frame.outward) < 0 { outer = outer * -1 }
         let thumbLength = (thumbTip - thumbKnuckle).length
-        // The tip turns in a little toward the fingers, so the joint sits slightly out from the straight line.
-        let thumbJoint = thumbKnuckle + along * (thumbLength * Anatomy.joints[0].first) + outer * (widths[0].joint * 0.12)
-        // Under the hand its knuckle is hidden by the ball of the thumb, so it starts there.
-        let proximal = Self.finger(from: thumbKnuckle - along * (widths[0].base * (thumbUnder ? 0 : 0.45)),
-                                   to: thumbJoint + (thumbJoint - thumbKnuckle).unit * (widths[0].joint * 0.2),
-                                   widths: (widths[0].base, widths[0].base * 0.98, widths[0].joint), joints: nil, capped: false)
-        let distal = Self.finger(from: thumbJoint - (thumbJoint - thumbKnuckle).unit * (widths[0].joint * 0.25), to: thumbTip,
-                                 widths: (widths[0].joint * 1.02, widths[0].joint, widths[0].tip), joints: nil, pulp: 1.1,
-                                 nail: (width: 0.5, length: 0.95, side: 0.2), nailSide: outer, shadeFrom: 0.12)
-        thumb = [drawn(proximal.outline), drawn(distal.outline)]
+        // A thumb bends at its joint: the first segment leaves the side of the palm angled out, away from the fingers,
+        // and the tip turns back in toward them and the key. So the joint sits well out from the straight line from the
+        // knuckle to the tip, and the bend shows (less under the hand, where the thumb reaches straight in).
+        let thumbJoint = thumbKnuckle + along * (thumbLength * Anatomy.joints[0].first) + outer * (widths[0].joint * (thumbUnder ? 0.12 : 0.3))
+        let firstDir = (thumbJoint - thumbKnuckle).unit
+        self.thumbJoint = screen(thumbJoint)
+        // One outline from the knuckle (under the hand, hidden by the ball of the thumb, so it starts there), bent at
+        // the joint, to a broad round tip (`Self.thumb`).
+        let thumbShape = Self.thumb(from: thumbKnuckle - firstDir * (widths[0].base * (thumbUnder ? 0 : 0.45)), joint: thumbJoint,
+                                    tip: thumbTip, widths: (widths[0].base, widths[0].joint, widths[0].tip * 1.08), outward: outer)
+        // The shadow and light down the last segment, as on the fingers.
+        let lastSegment = Self.finger(from: thumbJoint, to: thumbTip, widths: (widths[0].joint, widths[0].joint, widths[0].tip * 1.08),
+                                      joints: nil, pulp: 1, shadeFrom: 0.12)
+        let distal = Finger(outline: thumbShape.outline, nail: thumbShape.nail, creases: [], shade: lastSegment.shade,
+                            light: lastSegment.light, base: thumbJoint, tip: thumbTip)
+        thumb = [drawn(thumbShape.outline)]
         if !thumbUnder {
             // (Under the hand the palm is drawn over the thumb, and the shading, drawn over all, would show through.)
             shading.append(drawn(distal.shade))
             highlights.append(drawn(distal.light))
         }
         nails.append(drawn(distal.nail))
-        creases.append(drawn(Self.crease(at: thumbJoint, across: (thumbTip - thumbJoint).unit.normal, half: widths[0].joint * 0.34,
-                                         bulge: (thumbTip - thumbJoint).unit * (widths[0].joint * 0.1))))
+        creases.append(drawn(thumbShape.crease))
         // The thumb plays near the front of its key, so its number goes a little lower than the others' when it must
         // (still on the key), to leave the tip and its nail in sight.
         let disc = Self.numberSize(whiteWidth: w) * Self.discScale / 2
@@ -308,16 +315,20 @@ public struct HandPicture: Equatable, Sendable {
             // of the thumb (a soft crease); then the web of skin, curving in, up to the index finger.
             let bone = thumbKnuckle - thumbBase
             let boneOut = bone.unit.normal.dot(out) > 0 ? bone.unit.normal : bone.unit.normal * -1
-            let outerEdge = thumbKnuckle + outer * (widths[0].base * 0.55) + along * (widths[0].base * 0.25)
-            let innerEdge = thumbKnuckle - outer * (widths[0].joint * 0.5) + along * (thumbLength * 0.12)
-            // The ball of the thumb swells out just below the thumb's knuckle, then narrows to the wrist.
-            palm.append(.quad(outerEdge, control: thumbKnuckle - bone * 0.35 + boneOut * (mm * 13)))
-            palm.append(.quad(innerEdge, control: thumbKnuckle + along * (widths[0].base * 0.4)))
+            // Across the thumb's first segment, which leaves the palm angled out.
+            var firstOut = firstDir.normal
+            if firstOut.dot(frame.outward) < 0 { firstOut = firstOut * -1 }
+            let outerEdge = thumbKnuckle + firstOut * (widths[0].base * 0.55) + firstDir * (widths[0].base * 0.25)
+            let innerEdge = thumbKnuckle - firstOut * (widths[0].joint * 0.5) + firstDir * (thumbLength * 0.12)
+            // The ball of the thumb (its mound) swells out well past the long bone just below the thumb's knuckle, then
+            // narrows to the wrist: the thumb comes off the side of the palm, not in line with the fingers.
+            palm.append(.quad(outerEdge, control: thumbKnuckle - bone * 0.35 + boneOut * (mm * 16)))
+            palm.append(.quad(innerEdge, control: thumbKnuckle + firstDir * (widths[0].base * 0.4)))
             // The web sags toward the wrist, more the further the thumb is spread.
             let span = (top - innerEdge).length
             palm.append(.quad(top, control: innerEdge + (top - innerEdge) * 0.5 - up * (span * 0.12) - out * (span * 0.06)))
-            creases.append(drawn(Self.crease(at: thumbKnuckle + along * (widths[0].base * 0.3), across: outer, half: widths[0].base * 0.3,
-                                             bulge: along * (widths[0].base * 0.1))))
+            creases.append(drawn(Self.crease(at: thumbKnuckle + firstDir * (widths[0].base * 0.3), across: firstOut, half: widths[0].base * 0.3,
+                                             bulge: firstDir * (widths[0].base * 0.1))))
         }
         palm.append(.close)
         skin.append(drawn(palm))
@@ -370,18 +381,6 @@ public struct HandPicture: Equatable, Sendable {
         [.move(c + n * half), .quad(c - n * half, control: c + bulge)]
     }
 
-    struct Finger {
-        var outline: Shape
-        var nail: Shape
-        var creases: [Shape]
-        /// A strip of shadow down the side away from the light (the right on screen), and a thinner strip of light down
-        /// the other side, so the digit reads as round.
-        var shade: Shape
-        var light: Shape
-        var base: Point
-        var tip: Point
-    }
-
     /// A smooth curve through `points` (Catmull-Rom, as cubic curves), starting from the first, which the shape is
     /// already at.
     static func through(_ points: [Point]) -> Shape {
@@ -394,11 +393,59 @@ public struct HandPicture: Equatable, Sendable {
         return out
     }
 
+    /// The thumb seen from above, as one outline: its first segment from `base` to the joint, the second, bent back in
+    /// toward the fingers, to a round tip. The outside of the bend swells a little over the joint, the inside dips at
+    /// its crease, and the tip is broad (`widths.tip`). It plays on its side, so its nail shows edge on, narrow, along
+    /// the outer side (`outward`).
+    static func thumb(from base: Point, joint: Point, tip: Point, widths: (base: Double, joint: Double, tip: Double),
+                      outward: Point) -> (outline: Shape, nail: Shape, crease: Shape) {
+        let d1 = (joint - base).unit, d2 = (tip - joint).unit
+        func outside(_ d: Point) -> Point { d.normal.dot(outward) >= 0 ? d.normal : d.normal * -1 }
+        let n1 = outside(d1), n2 = outside(d2), nj = (n1 + n2).unit
+        let r = widths.tip / 2
+        let cap = tip - d2 * r
+        let m1 = (base + joint) * 0.5, m2 = joint + (cap - joint) * 0.5
+        let outer = [base + n1 * (widths.base / 2), m1 + n1 * (widths.base * 0.47), joint + nj * (widths.joint * 0.54),
+                     m2 + n2 * (widths.joint * 0.47), cap + n2 * r]
+        let inner = [cap - n2 * r, m2 - n2 * (widths.joint * 0.47), joint - nj * (widths.joint * 0.42),
+                     m1 - n1 * (widths.base * 0.47), base - n1 * (widths.base / 2)]
+        let k = 0.5523 * r
+        var outline: Shape = [.move(outer[0])] + through(outer)
+        outline.append(.cubic(tip, control1: cap + n2 * r + d2 * k, control2: tip + n2 * k))
+        outline.append(.cubic(cap - n2 * r, control1: tip - n2 * k, control2: cap - n2 * r + d2 * k))
+        outline += through(inner)
+        outline.append(.close)
+        let nailCentre = tip - d2 * (r * 0.95) + n2 * (r * 0.42)
+        let nw = r * 0.36, nl = r * 0.85
+        let a = nailCentre + d2 * nl, b = nailCentre - d2 * nl
+        let nail: Shape = [.move(b + n2 * nw),
+                           .quad(a + n2 * (nw * 0.9), control: nailCentre + n2 * (nw * 1.15)),
+                           .quad(a - n2 * (nw * 0.9), control: a + d2 * (nl * 0.45)),
+                           .quad(b - n2 * nw, control: nailCentre - n2 * (nw * 1.15)),
+                           .quad(b + n2 * nw, control: b - d2 * (nl * 0.2)),
+                           .close]
+        let crease = Self.crease(at: joint - nj * (widths.joint * 0.08), across: nj, half: widths.joint * 0.34,
+                                 bulge: d2 * (widths.joint * 0.12))
+        return (outline, nail, crease)
+    }
+
+    struct Finger {
+        var outline: Shape
+        var nail: Shape
+        var creases: [Shape]
+        /// A strip of shadow down the side away from the light (the right on screen), and a thinner strip of light down
+        /// the other side, so the digit reads as round.
+        var shade: Shape
+        var light: Shape
+        var base: Point
+        var tip: Point
+    }
+
     /// A digit from `base` to `tip` (the very end of the tip), seen from above as in the uploaded 3D hand model's skin:
     /// a knuckle that swells a little at the first joint, a slight waist along the middle segment, a smaller swell at
-    /// the last joint, and a pad that widens again before the round end (`pulp`: the thumb's widens most, a spade). A
+    /// the last joint, and a pad that widens again before the round end (`pulp`). A
     /// nail just behind the end, and creases at the joints (`joints`, shares of the length from the base). The nail can
-    /// sit toward one side (`nailSide`), as the thumb's does: it plays on its side.
+    /// sit toward one side (`nailSide`).
     static func finger(from base: Point, to tip: Point, widths: (base: Double, joint: Double, tip: Double),
                        joints: (first: Double, second: Double)?, capped: Bool = true, pulp: Double = 1.03,
                        nail nailShape: (width: Double, length: Double, side: Double) = (0.6, 0.72, 0),
@@ -778,9 +825,13 @@ extension HandPicture {
             let y = (0..<4).map { fingers[$0].y + Anatomy.length[$0 + 1] * mm * 0.74 }.reduce(0, +) / 4
             var best = Pose(x: x, y: y, turn: 0, spread: 1)
             var bestCost = searchCost(best)
+            // Every move is tried in the hand's own directions (`d`: sideways and turning mirrored for the left hand),
+            // so a left hand is searched exactly as the right hand mirrored and ends as its mirror image. Searched in
+            // screen directions, a left hand could settle in another, worse pose (the owner, 13 December: the left
+            // thumb did not look like a real thumb).
             for start in [0.0, -10, 10] {
                 if start != 0, bestCost < 20 { break }
-                var p = Pose(x: x, y: y, turn: start * .pi / 180, spread: 1)
+                var p = Pose(x: x, y: y, turn: start * d * .pi / 180, spread: 1)
                 var c = searchCost(p)
                 var steps = (x: mm * 12, y: mm * 12, turn: 4.0 * .pi / 180, spread: 0.04)
                 for _ in 0..<60 {
@@ -789,9 +840,9 @@ extension HandPicture {
                         for sign in [-1.0, 1.0] {
                             var q = p
                             switch which {
-                            case 0: q.x += sign * steps.x
+                            case 0: q.x += sign * d * steps.x
                             case 1: q.y += sign * steps.y
-                            case 2: q.turn += sign * steps.turn
+                            case 2: q.turn += sign * d * steps.turn
                             default: q.spread += sign * steps.spread
                             }
                             let qc = searchCost(q)
