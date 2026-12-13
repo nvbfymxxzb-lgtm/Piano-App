@@ -582,7 +582,7 @@ STYLE = {
                   "fur-elise", "fur-elise-complete", "gluckes-genug", "grieg-mountain-king", "gymnopedie-1", "holst-mars",
                   "march-of-the-wooden-soldiers", "minuet-in-g", "minuet-in-g-complete", "morning-prayer", "musette-in-d",
                   "ode-to-joy", "old-french-song", "prelude-in-c", "rondo-alla-turca", "schumann-foreign-lands", "traumerei"],
-    "folk": ["amazing-grace", "auld-lang-syne", "greensleeves", "when-the-saints"],
+    "folk": ["amazing-grace", "auld-lang-syne", "greensleeves", "hatikvah", "when-the-saints"],
     "jazz": ["maple-leaf-rag", "solace", "the-easy-winners", "the-entertainer", "penny-rag", "lamplight-waltz",
              "late-bus-swing", "velvet-hour", "count-of-five", "october-steps", "rooftop-strut"],
     "rock": ["cold-iron-signal", "cypress-porch-shuffle", "dust-and-diesel", "ember-hymn", "first-spark", "foundation-fire",
