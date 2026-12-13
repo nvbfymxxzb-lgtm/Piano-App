@@ -1,8 +1,8 @@
 # Songs
 
-52 songs, levels 1–6. Levels follow the app's difficulty score and are kept within one step of it. The arrangements, fingerings and levels are teacher-unchecked drafts.
+53 songs, levels 1–6. Levels follow the app's difficulty score and are kept within one step of it. The arrangements, fingerings and levels are teacher-unchecked drafts.
 
-Where they are made: starter arrangements in `tools/build_songs.py`, beginner classics in `tools/beginner_classics.py`, originals in `tools/original_rock.py` and `tools/original_jazz.py`, converted pieces by `tools/midi_to_musicxml.py` from the files in `tools/sources/mutopia/` (sources in its `SOURCES.md`). Each song's JSON carries its full provenance and rights note.
+Where they are made: starter arrangements in `tools/build_songs.py`, beginner classics and Hatikvah in `tools/beginner_classics.py`, originals in `tools/original_rock.py` and `tools/original_jazz.py`, converted pieces by `tools/midi_to_musicxml.py` from the files in `tools/sources/mutopia/` (sources in its `SOURCES.md`). Each song's JSON carries its full provenance and rights note.
 
 The song list's style filter reads each song's `style` (classical, folk & hymns, ragtime & jazz, rock & blues), set in the `STYLE` table of `tools/build_songs.py`. A new song needs an entry there, or the build stops.
 
@@ -15,6 +15,7 @@ The song list's style filter reads each song's `style` (classical, folk & hymns,
 | 2 | Auld Lang Syne | Traditional | Starter arrangement |
 | 2 | Canon in D (theme) | Pachelbel | Starter arrangement |
 | 2 | Ember Hymn | Original (rock power ballad) | Original |
+| 2 | Hatikvah | Melody as printed in *Zion Songs* (New York, 1910) | Transcribed, awaiting owner check |
 | 2 | Gravel Road | Original (driving rock) | Original |
 | 2 | Night Drive | Original (driving rock) | Original |
 | 2 | Of Foreign Lands and Peoples (theme) | Schumann | Beginner classic |
@@ -90,7 +91,17 @@ Skipped: Mozart K. 545 (the Mutopia edition is Creative Commons Share-Alike). Th
 
 ## Removed
 
-The eight Jewish songs (Hineh Ma Tov, Hevenu Shalom Aleichem, Eliyahu HaNavi, Ma'oz Tzur, Adon Olam, Hatikvah, Shalom Aleichem, Hava Nagila) were removed in December 2026. Their tunes had been written out without a printed source to check against, and the owner found they did not match the songs. They come back only from a checked printed edition.
+The eight Jewish songs (Hineh Ma Tov, Hevenu Shalom Aleichem, Eliyahu HaNavi, Ma'oz Tzur, Adon Olam, Hatikvah, Shalom Aleichem, Hava Nagila) were removed in December 2026. Their tunes had been written out without a printed source to check against, and the owner found they did not match the songs. They come back only from a checked printed edition. Hatikvah is back (13 December 2026, below); the other seven are still out.
+
+## Hatikvah
+
+Back on 13 December 2026, from a printed edition this time. **Waiting for the owner to compare it with the source page; not merged until then.**
+
+- Source: "Hatikvoh" (The Hope), words and music credited to N. H. Imber, arranged by A. R. Zagler, in *Zion Songs: Popular Hebrew National Songs* (S. Schenker, 66 Canal St., New York, 1910). Published before 1931, so public domain in the US.
+- Scan: University of Wisconsin Digital Collections, [record](https://digital.library.wisc.edu/1711.dl/GHDQ4FUNPVYX586), [PDF](https://asset.library.wisc.edu/1711.dl/QSM274QW3DD278L/E/file-07b6d.pdf), printed pages 2–3 (PDF pages 3–4).
+- The right hand is the printed voice part, verse 1 and chorus, note for note, in the edition's key (D minor) and rhythm: 16 measures (edition measures 5–20, after the piano introduction). The second verse is left out.
+- The left hand is a simple bass written for this app (slow D, G, C, F and A notes), not Zagler's accompaniment. Finger numbers are the app's draft.
+- IMSLP's edition (Russotto, Hebrew Publishing Company, about 1910) could not be used: its download sits behind a human check.
 
 ## Original pieces
 

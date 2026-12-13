@@ -1,0 +1,68 @@
+{
+  "id": "hatikvah",
+  "level": 2,
+  "about": "The Hope: a verse and its chorus in D minor, from a songbook printed in New York in 1910. The left hand plays slow bass notes. Count the dotted eighth and sixteenth evenly, and let the chorus rise to the high D.",
+  "skillIds": [
+    "m.minorKeys",
+    "m.rhythm",
+    "p.handIndependence"
+  ],
+  "reviewState": "draft",
+  "rights": "Hatikvah, words by N. H. Imber (died 1909), melody as printed in \"Zion Songs\" (S. Schenker, New York, 1910), public domain. Left hand written for this app.",
+  "phrases": [
+    [
+      0,
+      3
+    ],
+    [
+      4,
+      7
+    ],
+    [
+      8,
+      11
+    ],
+    [
+      12,
+      15
+    ]
+  ],
+  "style": "folk",
+  "intent": {
+    "melody": "right"
+  },
+  "provenance": {
+    "melodySource": "Hatikvah (The Hope), words by Naftali Herz Imber; melody as printed in \"Hatikvoh\", arr. A. R. Zagler, in \"Zion Songs: Popular Hebrew National Songs\" (S. Schenker, 66 Canal St., New York, 1910), public domain in the US (published before 1931).",
+    "referenceEdition": "Zion Songs (S. Schenker, 1910), printed pages 2–3, the voice part, verse 1 and chorus; scan by the University of Wisconsin Digital Collections (PDF pages 3–4). https://asset.library.wisc.edu/1711.dl/QSM274QW3DD278L/E/file-07b6d.pdf (record: https://digital.library.wisc.edu/1711.dl/GHDQ4FUNPVYX586)",
+    "measureMap": "App measures 1–16 follow the voice part's verse (edition measures 5–12, after the four-measure piano introduction) and chorus (edition measures 13–20).",
+    "arrangementChanges": [
+      "The right hand plays the printed voice part, verse 1 and chorus, in the edition's key of D minor and rhythm.",
+      "The piano introduction, the second verse and its repeat of the chorus are left out.",
+      "The left hand is a simple bass written for this app, not Zagler's accompaniment.",
+      "A steady practice tempo and draft fingering were added for the app."
+    ],
+    "checks": {
+      "pitches": "pending",
+      "rhythm": "pending",
+      "bass": "pending",
+      "accidentals": "pending",
+      "repeats": "pending",
+      "ties": "pending",
+      "phrases": "pending",
+      "physicalSpans": "pending"
+    },
+    "signedOffBy": null,
+    "signedOffOn": null
+  },
+  "source": {
+    "title": "Hatikvah",
+    "composer": "Melody as printed in Zion Songs (1910), arr.",
+    "keyFifths": -1,
+    "minor": true,
+    "time": "4/4",
+    "tempo": 76,
+    "pickup": false,
+    "rh": "D4:e/1 E4/2 F4/3 G4/1 A4:q/2 A4:e./2 A4:s/2 | Bb4:e/3 A4/2 Bb4/3 D5/5 A4:h/3 | G4:q/2 G4:e./2 G4:s/2 F4:q/1 F4/1 | E4:e/3 D4/2 E4/3 F4/4 D4:q./2 A3:e/1 | D4:e/2 E4/3 F4/1 G4/2 A4:q/3 A4:e./3 A4:s/3 | Bb4:e/4 A4/3 Bb4/4 D5/5 A4:h/3 | G4:q/2 G4:e./2 G4:s/2 F4:q/1 F4/1 | E4:e/2 D4/1 E4/2 F4/3 D4:h/1 | D4:q/1 D5/4 D5/4 D5/4 | C5:e/3 D5/4 C5/3 Bb4/2 A4:h/1 | D4:q/1 D5/4 D5/4 D5/4 | C5:e/3 D5/4 C5/3 Bb4/2 A4:h/1 | G4:q/2 G4:e./2 G4:s/2 F4:q/1 F4:e./1 F4:s/1 | G4:e/2 A4/3 Bb4/4 C5/5 A4:e./3 G4:s/2 F4:q/1 | G4:q/2 G4/2 F4/1 F4/1 | E4:e/3 D4/2 E4/3 F4/4 D4:h/2",
+    "lh": "D3:w/1 | G2:h/5 D3:h/1 | C3:h/2 F3:h/1 | A2:h/4 D3:h/1 | D3:w/1 | G2:h/5 D3:h/2 | C3:h/3 F3:h/1 | A2:h/5 D3:h/2 | D3:w/2 | C3:h/3 F3:h/1 | D3:w/2 | C3:h/4 F3:h/1 | C3:h/4 F3:h/1 | C3:h/4 F3:h/1 | C3:h/4 F3:h/1 | A2:h/5 D3:h/2"
+  }
+}
