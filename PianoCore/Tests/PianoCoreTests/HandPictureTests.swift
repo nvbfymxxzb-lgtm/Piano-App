@@ -105,10 +105,10 @@ final class HandPictureTests: XCTestCase {
             }
         }
         XCTAssertGreaterThan(held, 1500, "most of the songs' positions are ones a hand can hold")
-        // 13 December 2026: 2192 drawings of positions a hand can hold, 836 of wider ones, 50 of those past what a
+        // 13 December 2026: 2192 drawings of positions a hand can hold, 836 of wider ones, 22 of those past what a
         // hand can do held still (both keyboard sizes); 142 before fingers that play nothing stopped steering the hand.
         // 10 December: 1884, 742 and 176.
-        XCTAssertLessThan(wideStrained, 60, "positions past a hand's reach: \(wideStrained) of \(wide)")
+        XCTAssertLessThan(wideStrained, 30, "positions past a hand's reach: \(wideStrained) of \(wide)")
     }
 
     /// The pose search's quick cost is the full fit's cost exactly, for hands near and far from their best pose.
@@ -184,6 +184,22 @@ final class HandPictureTests: XCTestCase {
         XCTAssertEqual(tips, tips.sorted(), "the fingers still in order")
         XCTAssertEqual(tips[0], (far[0] - lowestWhite) * w, accuracy: 1e-6, "the thumb on its key")
         XCTAssertEqual(tips[1], (far[1] - lowestWhite) * w, accuracy: 1e-6, "the index finger on its key")
+    }
+
+    /// When the playing fingers alone ask more than a hand can do held still, the idle fingers' places steer the hand
+    /// too, so they are not squeezed between the playing ones. Clair de Lune's left hand, bar 1: thumb on A, 2 on
+    /// F sharp and 5 on F, a semitone apart, 3 and 4 idle between them. (13 December 2026: before this, the hand
+    /// turned to bring 2 and 5 together and drew 2, 3, 4 and 5 in a column on one key.)
+    func testIdleFingersAreNotSqueezedWhenThePlayingOnesStrain() {
+        let shape = [69, 66, 66, 65, 65].map { HandShape.centre(of: $0) }
+        let places = [shape[0], shape[1], shape[1] + (shape[4] - shape[1]) / 3, shape[1] + (shape[4] - shape[1]) * 2 / 3, shape[4]]
+        let pic = HandPicture(hand: .left, positions: places, lowestWhite: lowestWhite, whiteWidth: w, keyHeight: h, rest: rest, resting: [3, 4])
+        XCTAssertEqual(pic.strain, [])
+        for i in 2...3 {
+            XCTAssertEqual(pic.tips[i].x, (places[i] - lowestWhite) * w, accuracy: 1e-6, "finger \(i + 1) at its place")
+        }
+        let tips = pic.tips.map(\.x)
+        XCTAssertEqual(tips, tips.sorted(by: >), "left hand: the fingers in order from the thumb down")
     }
 
     func testEveryShapeIsClosedAndFinite() {

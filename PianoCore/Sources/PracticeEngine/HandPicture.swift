@@ -200,11 +200,20 @@ public struct HandPicture: Equatable, Sendable {
         var screenTips = (0..<5).map { Point(xs[$0], h * (onBlack[$0] ? Self.blackTip[$0] : white[$0])) }
         // The thumb's tip goes wherever along its key the thumb reaches, within the part of the key it plays.
         let thumbDepth = onBlack[0] ? Self.blackThumb : Self.whiteThumb
-        let body = Body(d: d, mm: mm, tips: screenTips.map(real), thumbUnder: thumbUnder,
-                        thumbDepth: real(Point(0, h * thumbDepth.lowerBound)).y...real(Point(0, h * thumbDepth.upperBound)).y,
+        let thumbRange = real(Point(0, h * thumbDepth.lowerBound)).y...real(Point(0, h * thumbDepth.upperBound)).y
+        var body = Body(d: d, mm: mm, tips: screenTips.map(real), thumbUnder: thumbUnder, thumbDepth: thumbRange,
                         rests: (1...5).map { resting.contains($0) })
-        let pose = body.solve()
-        let fit = body.fit(pose)
+        var pose = body.solve()
+        var fit = body.fit(pose)
+        if !fit.strain.isEmpty, !resting.isEmpty {
+            // The playing fingers alone ask more than a hand can do held still (Clair de Lune's left hand has fingers 2
+            // and 5 a semitone apart). Then the idle fingers' places, which spread the hand evenly, steer it as well,
+            // unless that strains it more: else the hand turns to the playing fingers and squeezes the idle ones between.
+            let spread = Body(d: d, mm: mm, tips: body.tips, thumbUnder: thumbUnder, thumbDepth: thumbRange)
+            let spreadPose = spread.solve()
+            let spreadFit = spread.fit(spreadPose)
+            if spreadFit.strain.count <= fit.strain.count { (body, pose, fit) = (spread, spreadPose, spreadFit) }
+        }
         strain = fit.strain
         let frame = body.frame(pose)
         // The thumb's tip, and those of fingers that play nothing, go where the hand puts them (`Body.fit`).
