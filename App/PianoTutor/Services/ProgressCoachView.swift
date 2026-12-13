@@ -26,12 +26,21 @@ struct ProgressCoachCard: View {
                     tip(focus, icon: "scope", color: .accentColor)
                 }
                 Button { play(focus.passage) } label: {
-                    Label("Practise this now · 3 min suggested", systemImage: "play.fill")
-                        .font(.headline).multilineTextAlignment(.leading)
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    Label {
+                        // Two lines, so a narrow window never breaks "3 min" across them (screenshot 09b).
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Practise this now").font(.headline)
+                            Text("3 minutes suggested").font(.subheadline)
+                        }
+                    } icon: {
+                        // White on purpose: in a list row the icon takes the accent colour, the button's own blue.
+                        Image(systemName: "play.fill").font(.headline).foregroundStyle(.white)
+                    }
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 }
                 .buttonStyle(.borderedProminent)
-                .accessibilityHint("Opens \(focus.passage.title). \(focus.passage.description). Three minutes suggested.")
+                .accessibilityHint("Opens \(focus.passage.title). \(focus.passage.description).")
             } else {
                 Text("Play a phrase in Songs. After a graded run, come back here to see what to practise next.")
             }
