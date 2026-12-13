@@ -234,7 +234,7 @@ final class PublicAPITests: XCTestCase {
         let plan = SessionPlan.make(length: .ten, goal: pack.songs.first, songs: pack.songs, progress: progress)
         for item in plan.items {
             _ = (item.id, item.kind, item.songId, item.step?.title, item.minutes, item.title, item.detail, item.unassisted)
-            switch item.kind { case .review, .focus, .check, .reflect: break }
+            switch item.kind { case .review, .warmUp, .focus, .check, .reflect: break }
         }
         for r in SessionReflection.allCases { _ = r.title }
         let record = SessionRecord(date: Date(), minutes: 10, goalSongId: nil, done: [.focus], reflection: .easy, checkPassed: nil)

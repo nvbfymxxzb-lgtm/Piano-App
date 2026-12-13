@@ -1,5 +1,6 @@
 import Foundation
 import PracticeEngine
+import TheoryKit
 
 /// An optional short practice plan (review T12): one goal the learner chose, one due review, one focus loop,
 /// a short unassisted check and a one-tap reflection. It uses the app's existing steps, focus window and reviews,
@@ -10,7 +11,9 @@ public struct SessionPlan: Hashable, Sendable {
         public var id: Int { rawValue }
     }
 
-    public enum Kind: String, Codable, Hashable, Sendable { case review, focus, check, reflect }
+    /// `warmUp`: the goal's "Warm up in this key" (its scale, then its chords), before the focus loop. Nothing is saved
+    /// to the song; it is ticked in the plan once played through.
+    public enum Kind: String, Codable, Hashable, Sendable { case review, warmUp, focus, check, reflect }
 
     public struct Item: Hashable, Sendable, Identifiable {
         public var kind: Kind
@@ -54,7 +57,12 @@ public struct SessionPlan: Hashable, Sendable {
                 focus.title = "Warm up the passage"
                 focus.detail = "Play the passage once before the check."
             }
-            items.append(Item(kind: .focus, songId: goal.id, step: focus, minutes: share.focus + (items.isEmpty ? share.review : 0),
+            // The song page's warm-up, as the plan's first step on the goal: a minute taken from the focus loop.
+            let first = goal.score.measures.first
+            let key = Theory.keyName(fifths: first?.keyFifths ?? 0, minor: first?.minor ?? false)
+            items.append(Item(kind: .warmUp, songId: goal.id, step: nil, minutes: 1, title: "Warm up in \(key)",
+                              detail: "The scale, then the chords the piece uses most. Nothing is saved to the song.", unassisted: false))
+            items.append(Item(kind: .focus, songId: goal.id, step: focus, minutes: share.focus - 1 + (items.count == 1 ? share.review : 0),
                               title: "Focus: \(goal.title)", detail: focus.detail, unassisted: false))
             let check = checkStep(focus)
             items.append(Item(kind: .check, songId: goal.id, step: check, minutes: share.check,
