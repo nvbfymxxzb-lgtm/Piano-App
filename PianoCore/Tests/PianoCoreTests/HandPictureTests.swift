@@ -105,8 +105,9 @@ final class HandPictureTests: XCTestCase {
             }
         }
         XCTAssertGreaterThan(held, 1500, "most of the songs' positions are ones a hand can hold")
-        // 13 December 2026: 2192 drawings of positions a hand can hold, 836 of wider ones, 22 of those past what a
-        // hand can do held still (both keyboard sizes); 142 before fingers that play nothing stopped steering the hand.
+        // 13 December 2026: 2212 drawings of positions a hand can hold, 716 of wider ones, 22 of those past what a
+        // hand can do held still (both keyboard sizes); 142 of 836 before fingers that play nothing stopped steering
+        // the hand and before a hand position had to leave room for the fingers between (`HandShape.minStep`).
         // 10 December: 1884, 742 and 176.
         XCTAssertLessThan(wideStrained, 30, "positions past a hand's reach: \(wideStrained) of \(wide)")
     }
