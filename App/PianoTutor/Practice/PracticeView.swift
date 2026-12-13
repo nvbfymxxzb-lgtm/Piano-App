@@ -836,11 +836,21 @@ struct ResultPanel: View {
 
     @ViewBuilder private var mainButtons: some View {
         if prioritizePitch {
-            Button("Help me fix this") { model.openPitchLesson() }
-                .font(.title3.bold()).buttonStyle(.borderedProminent).controlSize(.large)
-                .accessibilityHint("Hear the bar slowly and play it twice before returning to this passage.")
-            Button("Try again") { model.tryAgain() }
-                .buttonStyle(.bordered).controlSize(.large)
+            // The same sizes as the usual main buttons below.
+            Button { model.openPitchLesson() } label: {
+                Text("Help me fix this")
+                    .font(.title2.weight(.bold))
+                    .frame(minWidth: 170, minHeight: 56)
+            }
+            .buttonStyle(.borderedProminent)
+            .accessibilityHint("Hear the bar slowly and play it twice before returning to this passage.")
+            Button { model.tryAgain() } label: {
+                Label("Try again", systemImage: "arrow.counterclockwise")
+                    .font(.title3.weight(.semibold))
+                    .frame(minWidth: 140, minHeight: 56)
+            }
+            .buttonStyle(.bordered)
+            .accessibilityHint("Clears the marks and starts the same passage again.")
         } else {
             standardButtons
         }
@@ -885,8 +895,11 @@ struct ResultPanel: View {
             .accessibilityHint("Tap the timing on any key with the clicks, before playing the notes again. Free practice: nothing is saved.")
         }
         if model.offersPitchLesson && !prioritizePitch {
-            Button("Help me fix this") { model.openPitchLesson() }
-                .buttonStyle(.bordered).controlSize(.large)
+            Button { model.openPitchLesson() } label: {
+                Label("Help me fix this", systemImage: "wand.and.stars").frame(minHeight: 44)
+            }
+            .buttonStyle(.bordered)
+            .accessibilityHint("Hear the bar slowly and play it twice before returning to this passage. Nothing is saved.")
         } else if let bar = model.practiseBarMeasure {
             Button { model.practiseBar() } label: {
                 Label("Practise bar \(measureName(bar))", systemImage: "scope").frame(minHeight: 44)

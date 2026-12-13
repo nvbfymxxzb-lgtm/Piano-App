@@ -183,10 +183,12 @@ jobs:
           # Correction brief: the real screens, driven by the simulated piano.
           play 29-free-practice-pass whole.100 free-practice-pass 24
           play 30-stop-in-tail p0.both.wait stop-in-tail 14
-          # "Help me fix this": the drill sheet after a one-slip run, with one wrong key pressed in it, upright, sideways and
-          # at one-third width (large text below). Then the whole path: the drill, the passage again by itself, the praise.
+          # "Help me fix this": the drill sheet after a one-slip run, with one wrong key pressed in it, upright and at one-third
+          # width (large text below). A sheet is not inside the -uiPreviewSize frame, so sideways shows the result card that
+          # offers it after a failed run (the big button) on the owner's 11-inch iPad. Then the whole path: the drill, the
+          # passage again by itself, the praise.
           WAIT=16 shoot 50-help-me-fix-drill "practice:ode-to-joy@p0.both.wait" -uiAutoPlay wait-help-me-fix-open
-          WAIT=16 shoot 50b-help-me-fix-drill-sideways "practice:ode-to-joy@p0.both.wait" -uiAutoPlay wait-help-me-fix-open -uiLandscape
+          WAIT=26 shoot 50b-help-me-fix-result-sideways-11in "practice:ode-to-joy@p0.both.80" -uiAutoPlay rhythm-mistake -uiPreviewSize 1180x820
           WAIT=16 shoot 50c-help-me-fix-drill-narrow "practice:ode-to-joy@p0.both.wait" -uiAutoPlay wait-help-me-fix-open -uiNarrow
           WAIT=30 shoot 50d-help-me-fix-praise "practice:ode-to-joy@p0.both.wait" -uiAutoPlay wait-help-me-fix
           DATA=$(xcrun simctl get_app_container "$DEVICE" "$BUNDLE_ID" data)
