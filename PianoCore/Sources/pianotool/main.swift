@@ -11,6 +11,7 @@ import TheoryKit
 //   pianotool export-xml <folder>  write each bundled song as MusicXML, as the practice screen draws it
 //   pianotool hand-svg <file.svg>  draw the suggested hands over a keyboard, as the app does
 //   pianotool hand-svg-song <file.svg> <song-id> <first bar> [last bar]  the hands a song's bars show, one row per change
+//   pianotool hand-overlap [song-id] [-v]  every moment the two drawn hands overlap or touch, and why
 //   pianotool check <file>         import a MusicXML/MXL file and report what the app makes of it
 //   pianotool positions <song-id>  per bar: each hand's five-key position, hand moves and chord fingers (for lessons)
 //   pianotool grade <song-id> <trace.jsonl>   grade a recorded performance
@@ -67,6 +68,12 @@ case "hand-svg-song":
                                   keyHeight: args.count > 6 ? Double(args[6]) ?? 112 : 112)
     try Data(svg.utf8).write(to: URL(fileURLWithPath: args[1]))
     print("wrote \(args[1])")
+case "hand-overlap":
+    let verbose = args.contains("-v")
+    let rest = args.dropFirst().filter { $0 != "-v" }
+    let chosen = rest.first.map { id in pack.songs.filter { $0.id == id } } ?? pack.songs
+    HandOverlapAudit.run(chosen, whiteWidth: rest.count > 1 ? Double(rest[1]) ?? 37 : 37, keyHeight: rest.count > 2 ? Double(rest[2]) ?? 130 : 130,
+                         verbose: verbose)
 case "positions":
     guard args.count > 1, let song = pack.songs.first(where: { $0.id == args[1] }) else { print("usage: pianotool positions <song-id>"); exit(2) }
     let attacks = song.score.timeline(passage: song.score.wholePassage).attacks

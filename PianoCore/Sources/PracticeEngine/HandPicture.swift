@@ -167,8 +167,12 @@ public struct HandPicture: Equatable, Sendable {
     ///     there without playing it. They do not decide where the hand goes, and the hand never strains for them: it
     ///     is placed by the fingers that play, and a resting finger it cannot hold at its place comfortably relaxes
     ///     as near to it as the hand allows (`Body`).
+    ///   - room: the line between this hand and the other one, on the white-key scale, when the other hand is near
+    ///     (`HandShape.room`): the hand is posed to keep its thumb, the ball of the thumb and the palm on its own side of
+    ///     it, turning a little and tucking the thumb in, as real hands side by side do, so the two pictures never lie
+    ///     on top of each other.
     public init(hand: Hand, positions: [Double], lowestWhite: Double, whiteWidth w: Double, keyHeight h: Double, rest: Double,
-                resting: Set<Int> = []) {
+                resting: Set<Int> = [], room: Double? = nil) {
         self.hand = hand
         // Away from the thumb is +x for the right hand.
         let d: Double = hand == .right ? 1 : -1
@@ -177,13 +181,21 @@ public struct HandPicture: Equatable, Sendable {
         // Real space: x as drawn, y stretched back to the keys' true length (0 at the white keys' front edge).
         func screen(_ p: Point) -> Point { Point(p.x, h + p.y * c) }
         func real(_ p: Point) -> Point { Point(p.x, (p.y - h) / c) }
+        // The line between the hands on screen, when the other hand is near (`room`). Every point of every shape is held
+        // to this hand's side of it, control points included, so the curves stay on that side too: where the pose alone
+        // leaves the edge of a palm or thumb over the line, the two hands meet along it, as hands side by side touch.
+        let wall = room.map { ($0 - lowestWhite) * w + d * Self.roomGap }
+        func kept(_ p: Point) -> Point {
+            guard let wall, d * (wall - p.x) > 0 else { return p }
+            return Point(wall, p.y)
+        }
         func drawn(_ s: Shape) -> Shape {
             s.map {
                 switch $0 {
-                case .move(let p): return .move(screen(p))
-                case .line(let p): return .line(screen(p))
-                case .quad(let p, let k): return .quad(screen(p), control: screen(k))
-                case .cubic(let p, let a, let b): return .cubic(screen(p), control1: screen(a), control2: screen(b))
+                case .move(let p): return .move(kept(screen(p)))
+                case .line(let p): return .line(kept(screen(p)))
+                case .quad(let p, let k): return .quad(kept(screen(p)), control: kept(screen(k)))
+                case .cubic(let p, let a, let b): return .cubic(kept(screen(p)), control1: kept(screen(a)), control2: kept(screen(b)))
                 case .close: return .close
                 }
             }
@@ -201,17 +213,23 @@ public struct HandPicture: Equatable, Sendable {
         let white = onBlack.contains(true) ? Self.whiteTip : Self.whiteTipInFront
         var screenTips = (0..<5).map { Point(xs[$0], h * (onBlack[$0] ? Self.blackTip[$0] : white[$0])) }
         // The thumb's tip goes wherever along its key the thumb reaches, within the part of the key it plays.
-        let thumbDepth = onBlack[0] ? Self.blackThumb : Self.whiteThumb
+        var thumbDepth = onBlack[0] ? Self.blackThumb : Self.whiteThumb
+        // A thumb that plays nothing, tucked under the hand because the other hand is beside it (`HandShape.tuck`),
+        // curls in under the palm, in front of the keys, out of the other hand's way.
+        if room != nil, thumbUnder, resting.contains(1) { thumbDepth = 0.95...(1 + rest / h * 0.6) }
         let thumbRange = real(Point(0, h * thumbDepth.lowerBound)).y...real(Point(0, h * thumbDepth.upperBound)).y
+        // The line between the hands, less a small gap, and how far down the picture shows (real space).
+        let edge = wall
+        let bottom = real(Point(0, h + rest)).y
         var body = Body(d: d, mm: mm, tips: screenTips.map(real), thumbUnder: thumbUnder, thumbDepth: thumbRange,
-                        rests: (1...5).map { resting.contains($0) })
+                        rests: (1...5).map { resting.contains($0) }, edge: edge, bottom: bottom)
         var pose = body.solve()
         var fit = body.fit(pose)
         if !fit.strain.isEmpty, !resting.isEmpty {
             // The playing fingers alone ask more than a hand can do held still (Clair de Lune's left hand has fingers 2
             // and 5 a semitone apart). Then the idle fingers' places, which spread the hand evenly, steer it as well,
             // unless that strains it more: else the hand turns to the playing fingers and squeezes the idle ones between.
-            let spread = Body(d: d, mm: mm, tips: body.tips, thumbUnder: thumbUnder, thumbDepth: thumbRange)
+            let spread = Body(d: d, mm: mm, tips: body.tips, thumbUnder: thumbUnder, thumbDepth: thumbRange, edge: edge, bottom: bottom)
             let spreadPose = spread.solve()
             let spreadFit = spread.fit(spreadPose)
             if spreadFit.strain.count <= fit.strain.count { (body, pose, fit) = (spread, spreadPose, spreadFit) }
@@ -351,6 +369,9 @@ public struct HandPicture: Equatable, Sendable {
     /// Where the palm starts to fade toward the player, as a share of the strip below the keys.
     public static let fadeFrom = 0.45
 
+    /// The space left between a hand and the line between the hands (`room`), in points.
+    static let roomGap = 1.5
+
     /// A number's disc, as a multiple of its font size.
     public static let discScale = 1.15
 
@@ -483,14 +504,19 @@ extension HandPicture {
         /// finger does, so the hand stays over its position, but it never strains the hand: no limit counts against
         /// it, and it is drawn pointing at its place at a length a finger can have (`restingTips`).
         let rests: [Bool]
+        /// The line between the hands (x, real space) that the hand's thumb side keeps behind, if the other hand is near,
+        /// and the lowest y the picture shows (`roomCost`).
+        let edge: Double?, bottom: Double
         /// The neighbouring playing fingers among 2 to 5 (1 is the index finger, 4 the little finger), and how far
         /// apart they may fan: the spreads of the gaps between them added up, and the lean together of one gap, so
         /// the fingers between them can still lie in order.
         let pairs: [(a: Int, b: Int, together: Double, spread: Double)]
 
         init(d: Double, mm: Double, tips: [Point], thumbUnder: Bool, thumbDepth: ClosedRange<Double>,
-             rests: [Bool] = [false, false, false, false, false]) {
+             rests: [Bool] = [false, false, false, false, false], edge: Double? = nil, bottom: Double = .infinity) {
             self.d = d
+            self.edge = edge
+            self.bottom = bottom
             self.mm = mm
             self.tips = tips
             self.thumbUnder = thumbUnder
@@ -616,6 +642,7 @@ extension HandPicture {
                         thumbLimit(reach, Limits.thumbReach, scale: 0.05, "the thumb would need to be \(Int(reach * 100))% of its length")
                         thumbLimit(bend, Limits.thumbBend, scale: 5, "the thumb bends \(Int(bend)) degrees")
                     }
+                    c += roomCost(f, p, base: base, knuckle: knuckle, tip: tip)
                     let score = rests[0] ? c : c + pen
                     if score < best.cost { best = (score, knuckle, tip, s) }
                     if rests[0], c + pen < easiest.cost { easiest = (c + pen, knuckle, tip, s) }
@@ -650,6 +677,48 @@ extension HandPicture {
             let drawnTips = restingTips(knuckles: knuckles)
             return Fit(cost: cost, knuckles: knuckles, thumbBase: base, thumbKnuckle: thumbKnuckle, thumbTip: thumbTip, tips: drawnTips,
                        strain: strain)
+        }
+
+        /// What it costs to cross the line between the hands (`edge`), for a pose and a thumb: the outer edge of the
+        /// thumb (at its knuckle, its joint and its tip), the ball of the thumb, the palm's edge by the index finger and
+        /// the wrist on the thumb side, each as `HandPicture.init` draws them, where they show (above `bottom`). Gentler
+        /// than a hand's limits: the hand turns and tucks its thumb in to keep to its side, but never strains for it.
+        func roomCost(_ f: Frame, _ p: Pose, base: Point, knuckle: Point, tip: Point) -> Double {
+            guard let edge else { return 0 }
+            let w0 = Anatomy.width[0], w1 = Anatomy.width[1].base * mm
+            let along = (tip - knuckle).unit
+            var outer = along.normal
+            if outer.dot(f.outward) < 0 { outer = outer * -1 }
+            let length = (tip - knuckle).length
+            let joint = knuckle + along * (length * Anatomy.joints[0].first) + outer * (w0.joint * mm * (thumbUnder ? 0.12 : 0.3))
+            let wrist = f.point(u: knuckleU(1, p) - mm * Anatomy.wristThumbSide, v: mm * Anatomy.palm)
+            let index = f.point(u: knuckleU(1, p), v: 0)
+            let top = index + f.outward * (w1 * 0.62) - f.forward * (w1 * 0.35)
+            let ball: Point
+            if thumbUnder {
+                let end = knuckle + f.outward * (w0.base * mm * 0.7)
+                ball = wrist * 0.25 + ((wrist + end) * 0.5 + f.outward * (mm * 6)) * 0.5 + end * 0.25
+            } else {
+                let bone = knuckle - base
+                let boneOut = bone.unit.normal.dot(f.outward) > 0 ? bone.unit.normal : bone.unit.normal * -1
+                let first = (joint - knuckle).unit
+                let firstOut = first.normal.dot(f.outward) < 0 ? first.normal * -1 : first.normal
+                let end = knuckle + firstOut * (w0.base * mm * 0.55) + first * (w0.base * mm * 0.25)
+                ball = wrist * 0.25 + (knuckle - bone * 0.35 + boneOut * (mm * 16)) * 0.5 + end * 0.25
+            }
+            var cost = 0.0
+            func keep(_ q: Point, _ radius: Double) {
+                guard q.y - radius <= bottom else { return }
+                let over = d * (edge - q.x) + radius
+                if over > 0 { cost += 60 * (over / (mm * 3)) * (over / (mm * 3)) }
+            }
+            keep(knuckle, w0.base * mm * 0.5)
+            keep(joint, w0.joint * mm * 0.54)
+            keep(tip, w0.tip * mm * 0.54)
+            keep(ball, 0)
+            keep(top, 0)
+            keep(wrist, 0)
+            return cost
         }
 
         /// Where fingers 2 to 5 are drawn, thumb first (the thumb's entry is unused): a finger that plays is on its
@@ -732,6 +801,7 @@ extension HandPicture {
                         c += pow((reach - 0.9) / 0.08, 2) + 0.5 * pow((lean - Self.thumbLean) / 10, 2)
                             + 0.2 * pow((angle - 30) / 20, 2) + 0.3 * pow(((y - lower) / (upper - lower) - 0.3) / 0.5, 2)
                     }
+                    c += roomCost(f, p, base: base, knuckle: knuckle, tip: Point(tips[0].x, y))
                     var pen = 0.0
                     pen += Self.penalty(reach, reachLimits.lowerBound, reachLimits.upperBound, scale: 0.05)
                     pen += Self.penalty(bend, bendLimits.lowerBound, bendLimits.upperBound, scale: 5)

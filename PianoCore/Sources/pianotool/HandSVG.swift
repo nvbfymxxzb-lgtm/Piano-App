@@ -13,13 +13,13 @@ enum HandPreview {
             [(.left, [60, 55, 52, 50, 48]), (.right, [64, 67, 70, 72, 76])],     // spread and a black key
             [(.left, [55, 59, 57, 53, 52]), (.right, [65, 62, 64, 67, 69])],     // thumbs passing under the hand (scales)
         ]
-        return svg(rows: examples.map { $0.map { ($0.0, $0.1.map { HandShape.centre(of: $0) }, [2]) } },
+        return svg(rows: examples.map { $0.map { ($0.0, $0.1.map { HandShape.centre(of: $0) }, [2], nil) } },
                    low: 48, high: 84, whiteWidth: w, keyHeight: h, title: nil)
     }
 
     /// Rows of hands over a keyboard from `low` to `high` (white keys at both ends); in each hand the fingers in
     /// `pressing` are drawn pressing.
-    static func svg(rows: [[(Hand, [Double], Set<Int>)]], low: Int, high: Int, whiteWidth w: Double, keyHeight h: Double, title: String?) -> String {
+    static func svg(rows: [[(Hand, [Double], Set<Int>, Double?)]], low: Int, high: Int, whiteWidth w: Double, keyHeight h: Double, title: String?) -> String {
         let rest = HandPicture.restHeight(compact: false)
         let lowestWhite = HandShape.centre(of: low) - 0.5
         let whites = (low...high).filter { !isBlack($0) }
@@ -39,11 +39,11 @@ enum HandPreview {
                 out += "<rect x='\(Double(i + 1) * w - w * 0.31)' y='0' width='\(w * 0.62)' height='\(h * 0.62)' rx='3' fill='black'/>\n"
             }
             out += "<g clip-path='url(#c\(row))'>\n"
-            for (hand, positions, pressing) in hands {
+            for (hand, positions, pressing, room) in hands {
                 // Fingers not pressing rest at the white keys' depth, as in the app (`HandShape.resting`), in the song rows.
                 let resting = title == nil ? Set<Int>() : Set(1...5).subtracting(pressing)
                 let pic = HandPicture(hand: hand, positions: positions, lowestWhite: lowestWhite, whiteWidth: w, keyHeight: h, rest: rest,
-                                      resting: resting)
+                                      resting: resting, room: room)
                 out += draw(pic, whiteWidth: w, keysHeight: h, rest: rest, id: "\(row)\(hand.rawValue)", pressing: pressing)
             }
             out += "</g></g>\n"
@@ -68,10 +68,10 @@ enum HandPreview {
         var low = lowest - 5, high = highest + 5
         while isBlack(low) { low -= 1 }
         while isBlack(high) { high += 1 }
-        let drawn: [[(Hand, [Double], Set<Int>)]] = rows.map { shapes in
+        let drawn: [[(Hand, [Double], Set<Int>, Double?)]] = rows.map { shapes in
             shapes.map { shape in
                 let playing = Set((1...5).filter { shape.keys[$0 - 1] != nil })
-                return (shape.hand, shape.positions, playing)
+                return (shape.hand, shape.positions, playing, shape.room)
             }
         }
         return svg(rows: drawn,
