@@ -184,6 +184,17 @@ jobs:
           play 16-play-reconnected p0.both.wait wait-reconnect 14
           play 17-play-rhythm-mistake p0.both.80 rhythm-mistake 26
           play 17b-play-rhythm-one-slip p0.both.80 rhythm-one-slip 26
+          # Hands-free practice: the first measure twice at 80%, twice at 85%. Only the take that ends the set writes the
+          # result: four normal saves, the goal reached, no fifth count-in.
+          play 51-hands-free-goal p0.both.80 rhythm-hands-free 43
+          # The sustain pedal held after the first take: no count-in while it is down; Stop in that pause keeps the one take.
+          play 51b-hands-free-pedal-held p0.both.80 rhythm-hands-free-pedal 14
+          # The Loop editor with the hands-free options: upright, at one-third width, and with large text.
+          shoot 52-hands-free-loop "practice:ode-to-joy@p0.both.80" -uiOpenLoop
+          shoot 52b-hands-free-loop-narrow "practice:ode-to-joy@p0.both.80" -uiLandscape -uiNarrow -uiOpenLoop
+          xcrun simctl ui "$DEVICE" content_size accessibility-large || true
+          shoot 52c-large-text-hands-free-loop "practice:ode-to-joy@p0.both.80" -uiOpenLoop
+          xcrun simctl ui "$DEVICE" content_size large || true
           play 18-play-pedal-held p0.both.80 rhythm-pedal-held 26
           play 19-play-late-disconnect p0.both.80 rhythm-late-disconnect 24
           # Correction brief: the real screens, driven by the simulated piano.
@@ -323,6 +334,12 @@ jobs:
             "rhythm-mistake":        {"result": "fail", "gradedRuns": 1, "passedRuns": 0, "errorFreeRuns": 0, "mistakes": 3},
             # eval-2: one wrong note in time is a slip: passed, named, never "No mistakes".
             "rhythm-one-slip":       {"result": "pass", "errorFree": False, "mistakes": 1, "gradedRuns": 1, "passedRuns": 1, "errorFreeRuns": 0, "label": "Passed, with 1 slip"},
+            # Hands-free practice: two clean takes at 80%, two at 85%, each saved as a normal run; nothing else saved.
+            "rhythm-hands-free":     {"result": "pass", "errorFree": True, "speed": 85, "goalReached": True, "attempts": 4, "gradedRuns": 4, "recordings": 4},
+            # The pedal down after the first take holds the next count-in back; Stop then saves nothing more and shows no card.
+            "rhythm-hands-free-pedal": {"pausedPhase": "betweenTakes", "pausedLine": "Lift the keys and pedal for the next count-in.",
+                                        "phase": "idle", "feedback": "Hands-free practice stopped. Completed runs saved: 1.",
+                                        "summaryShown": False, "attempts": 1, "gradedRuns": 1, "recordings": 1},
             # Pedal held through the final note: no crash, the run reaches its result and saves a recording.
             "rhythm-pedal-held":     {"result": "pass", "recordings": 1},
             # Disconnect at 95%: interrupted, never graded, nothing advances.

@@ -5,7 +5,7 @@ import PianoCore
 /// Runs one practice screen: demonstration, wait mode, rhythm mode, grading and the suggestion afterwards.
 final class PracticeViewModel: ObservableObject {
     /// `observing`: scoring is over, but key releases and pedal are still recorded for a short tail so the last note can be measured.
-    enum Phase: Equatable { case idle, demo, countIn, playing, paused, observing, finished }
+    enum Phase: Equatable { case idle, demo, countIn, playing, paused, observing, betweenTakes, finished }
 
     let app: AppModel
     let song: SongEntry
@@ -66,6 +66,8 @@ final class PracticeViewModel: ObservableObject {
     @Published private(set) var progressFraction: Double = 0
     /// The result panel under the music, after a run. Closed by the next Start, Listen or change of passage.
     @Published var showSummary = false
+    @Published private(set) var handsFree: HandsFreeSet?
+    @Published private(set) var handsFreeResult: (summary: String, goalReached: Bool)?
     @Published var pitchLesson: PitchLessonPlayer?
     private(set) var pitchTarget: PitchCorrection?
     private(set) var pitchPraise: String?
@@ -144,8 +146,8 @@ final class PracticeViewModel: ObservableObject {
     /// The header when no step is set: on an easier screen it keeps the version's name, since its notes are still left out.
     var freePracticeTitle: String { easier.map { "\($0.title) · free practice" } ?? "Free practice" }
     var isBusy: Bool { phase.isBusy }
-    /// An attempt is under way (possibly paused by a disconnect).
-    var isRunning: Bool { phase.isRunning }
+    /// Keep Stop available between takes and even during a hands-free release tail.
+    var isRunning: Bool { phase.isRunning || (handsFree != nil && phase == .observing) }
 
     /// What the current step (or the current phrase of a mix) asks for. Nil for free practice.
     var assignment: TaskAssignment? {
@@ -321,6 +323,35 @@ final class PracticeViewModel: ObservableObject {
                 // One wrong note early on, so the screenshot shows how a slip is handled.
                 press(61, at: 0.3 + 0.22 * 2 + 0.1)
             }
+        case "rhythm-hands-free", "rhythm-hands-free-pedal":
+            // Hands-free practice on the first measure, 80% to 85%: each take is played cleanly by startTake.
+            // `-pedal`: the sustain pedal goes down just after the first take and stays down, so the next count-in must
+            // wait; Stop in that pause then ends the set with the one take saved.
+            mode = .rhythm
+            step = nil
+            firstMeasure = 0
+            lastMeasure = 0
+            tempoPercent = 80
+            beginHandsFree(goal: 85)
+            guard script == "rhythm-hands-free-pedal", let first = timeline else { break }
+            let end = Double(startUs - Clock.nowUs) / 1_000_000 + Double(first.totalUs) / 1_000_000
+            pedal(127, at: end + 0.2)
+            // Without the pedal the next count-in would start about 2 s after the take. Stop 8 s after it, so the
+            // screenshot (taken at 14 s) shows the pause.
+            DispatchQueue.main.asyncAfter(deadline: .now() + end + 8.0) { [weak self] in
+                guard let self else { return }
+                let paused = "\(self.phase)", pausedLine = self.feedback
+                self.stop()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in
+                    guard let self else { return }
+                    let saved = self.app.songProgress(self.song.id)
+                    self.app.writeAutoPlayResult(["script": script, "pausedPhase": paused, "pausedLine": pausedLine,
+                                                  "phase": "\(self.phase)", "feedback": self.feedback, "summaryShown": self.showSummary,
+                                                  "attempts": saved.attempts, "gradedRuns": saved.gradedRuns,
+                                                  "recordings": self.app.traceStore.files(songId: self.song.id).count])
+                    self.pedal(0, at: 0)
+                }
+            }
         case "rhythm-mistake", "rhythm-one-slip":
             mode = .rhythm
             start()
@@ -457,6 +488,7 @@ final class PracticeViewModel: ObservableObject {
     /// keep the beat: stop it like the Stop button, which records nothing. Without this, the paused stretch came back
     /// as a burst of clicks and notes and was graded as missed notes and saved. Wait for me simply waits.
     func appLeft() {
+        if handsFree != nil { stop(); return }
         pendingReturn = nil
         pitchLesson?.pause()
         let inTime = mode == .rhythm && (phase == .countIn || phase == .playing)
@@ -509,6 +541,7 @@ final class PracticeViewModel: ObservableObject {
     }
 
     func passageChanged() {
+        if handsFreeResult != nil { handsFreeResult = nil }
         // A change of passage, hand, mode or speed ends any attempt in progress; its callbacks become stale.
         if isBusy { stop() }
         life.cancel()
@@ -737,6 +770,8 @@ final class PracticeViewModel: ObservableObject {
     // MARK: Stop
 
     func stop() {
+        let endingSet = handsFree
+        if endingSet != nil { handsFree = nil }
         // Stopped while the last notes were still being listened to: the band said "…"; say what happened instead.
         let stoppedInTail = phase == .observing
         handHint = nil
@@ -755,7 +790,9 @@ final class PracticeViewModel: ObservableObject {
         expectedNow = []
         setPedalCue(nil)
         refreshHandPosition(atUs: nil)
-        if stoppedInTail { feedback = "Stopped. Nothing was saved. Press Start to play again." }
+        if let set = endingSet {
+            feedback = "Hands-free practice stopped. Completed runs saved: \(set.takes)."
+        } else if stoppedInTail { feedback = "Stopped. Nothing was saved. Press Start to play again." }
         if replayingRun {
             // Back to the result the replay came from, as if it had never closed.
             replayingRun = false
@@ -873,6 +910,7 @@ final class PracticeViewModel: ObservableObject {
     var canStart: Bool { app.isPianoConnected || LaunchScreen.simulatedPiano || LaunchScreen.holdPlaying }
 
     func start() {
+        if handsFreeResult != nil { handsFreeResult = nil }
         returningNote = nil
         // Without a piano a run could only end as all mistakes, saved to the song's history. Listen still works.
         guard canStart else {
@@ -1102,6 +1140,8 @@ final class PracticeViewModel: ObservableObject {
 
     private func connectionChanged(_ connected: Bool) {
         if !connected {
+            if phase == .betweenTakes { finishPause() }
+            if handsFree != nil { handsFree = nil }
             pendingReturn = nil
             pitchLesson?.pause()
         }
@@ -1268,7 +1308,7 @@ final class PracticeViewModel: ObservableObject {
             // An easier step has its own tick. It never touches the song's steps, runs, reviews, skills or practice log.
             let newlyDone = app.recordEasierAttempt(song: song, step: easier, report: result, credited: credited, trace: trace)
             celebration = newlyDone ? "\(StepCelebration.stepDone): \(easier.title)" : nil
-            if let script = LaunchScreen.autoPlay {
+            if let script = LaunchScreen.autoPlay, !script.hasPrefix("rhythm-hands-free") {
                 app.writeAutoPlayResult(["script": script, "result": result.result.rawValue, "errorFree": result.isErrorFree,
                                          "mistakes": result.mistakeCount, "matched": result.matchedCount, "scored": result.scoredCount,
                                          "credited": credited, "easierDone": app.progress.easierStepsDone[song.id]?.sorted() ?? [],
@@ -1283,7 +1323,7 @@ final class PracticeViewModel: ObservableObject {
             celebration = StepCelebration.message(stepId: step?.id, steps: song.steps,
                                                   completedNow: (curriculumStep != nil && result.result == .pass) || mixJustCompleted,
                                                   doneBefore: doneBefore, doneAfter: app.songProgress(song.id).completedSteps)
-            if let script = LaunchScreen.autoPlay {
+            if let script = LaunchScreen.autoPlay, !script.hasPrefix("rhythm-hands-free") {
                 let saved = app.songProgress(song.id)
                 var fields: [String: Any] = [
                     "script": script, "result": result.result.rawValue, "errorFree": result.isErrorFree, "mistakes": result.mistakeCount,
@@ -1303,9 +1343,101 @@ final class PracticeViewModel: ObservableObject {
         notation.outlineMeasure(result.troubleMeasures.first)
         // The strip shows the hint for that measure, so its tip is about the bar to work on.
         if let trouble = result.troubleMeasures.first { showHarmonyHint(measure: trouble) }
-        wellDone = celebration
         refreshDoneSteps()
+        if continueHandsFree(after: result, spec: spec) { return }
+        wellDone = celebration
         showSummary = true
+    }
+
+    // MARK: Hands-free practice
+
+    var allowsHandsFree: Bool {
+        !unassisted && onExerciseFinished == nil && step?.kind != .mix && step?.kind != .listen
+            && (onAttemptCompleted == nil || (mode == .rhythm && assignment?.isSatisfied(by: currentSpec) == true))
+    }
+
+    func beginHandsFree(goal: Int) {
+        guard allowsHandsFree, canStart, !isBusy, !showSummary, pitchLesson == nil, tapRhythm == nil,
+              let set = HandsFreeSet(start: currentSpec, goal: goal) else { return }
+        guard app.readyForCountIn else {
+            feedback = "Release the keys and pedal, then start hands-free practice again."
+            return
+        }
+        pitchTarget = nil
+        startTake(set)
+    }
+
+    private func startTake(_ set: HandsFreeSet) {
+        // start() uses stop() for cleanup. Only attach the set after the normal count-in is scheduled.
+        handsFree = nil
+        tempoPercent = set.next.tempoPercent
+        passageChanged()
+        start()
+        guard phase == .countIn else { return }
+        handsFree = set
+        feedback = "Run \(set.takes + 1) · \(tempoPercent)% · Goal \(set.goal)%"
+        if LaunchScreen.autoPlay?.hasPrefix("rhythm-hands-free") == true, let t = timeline {
+            let lead = Double(startUs - Clock.nowUs) / 1_000_000
+            for attack in t.attacks(for: hand) {
+                press(attack.midi, at: lead + Double(attack.timeUs) / 1_000_000,
+                      hold: max(0.08, Double(attack.durationUs) / 1_000_000 * 0.85))
+            }
+        }
+    }
+
+    /// A real run has just been saved through the normal path. Keep the result available
+    /// during the break but don't put a card over the score before the next count-in.
+    private func continueHandsFree(after result: AttemptReport, spec: AttemptSpec) -> Bool {
+        guard var set = handsFree else { return false }
+        set.record(result, played: spec, heardNotes: heardRun != nil, repeatedPitch: pitchTarget?.repeated == true)
+        if set.end != nil {
+            handsFree = nil
+            handsFreeResult = (set.message, set.end == .goal)
+            if let script = LaunchScreen.autoPlay, script.hasPrefix("rhythm-hands-free") {
+                let saved = app.songProgress(song.id)
+                app.writeAutoPlayResult(["script": script, "result": result.result.rawValue, "errorFree": result.isErrorFree,
+                                         "speed": spec.tempoPercent, "goalReached": set.end == .goal,
+                                         "attempts": saved.attempts, "gradedRuns": saved.gradedRuns,
+                                         "recordings": app.traceStore.files(songId: song.id).count])
+            }
+            feedback = set.message
+            return false
+        }
+        handsFree = set
+        phase = .betweenTakes
+        feedback = set.message
+        checkPause(HandsFreePause(now: Self.now), token: attemptToken, played: spec)
+        return true
+    }
+
+    private func finishPause() {
+        guard phase == .betweenTakes else { return }
+        handsFree = nil
+        phase = .finished
+        feedback = "Hands-free practice ended. Start again when ready."
+        handsFreeResult = (feedback, false)
+        showSummary = true
+    }
+
+    /// No timers while playing. The attempt token and phase make old callbacks harmless
+    /// after Stop, a settings change, leaving the app, or starting a different set.
+    private func checkPause(_ pause: HandsFreePause, token: Int, played: AttemptSpec) {
+        guard phase == .betweenTakes, attemptToken == token, let set = handsFree else { return }
+        var gate = pause
+        let valid = canStart && allowsHandsFree && currentSpec == played && !showSummary
+        switch gate.check(now: Self.now, valid: valid, released: app.readyForCountIn) {
+        case .cancel: finishPause(); return
+        case .start: startTake(set); return
+        case .release:
+            let line = "Lift the keys and pedal for the next count-in."
+            if feedback != line { feedback = line }
+        case .wait:
+            if feedback != set.message { feedback = set.message }
+        }
+        let next = gate
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
+            self?.checkPause(next, token: token, played: played)
+        }
     }
 
     // MARK: Isolated pitch practice
@@ -1487,7 +1619,7 @@ final class PracticeViewModel: ObservableObject {
 
 extension PracticeViewModel.Phase {
     /// Something is going: a demonstration, a run (counting in, playing, paused by a disconnect) or its release tail.
-    var isBusy: Bool { self == .demo || self == .countIn || self == .playing || self == .paused || self == .observing }
-    /// An attempt is under way (possibly paused by a disconnect).
-    var isRunning: Bool { self == .playing || self == .countIn || self == .paused }
+    var isBusy: Bool { self == .demo || self == .countIn || self == .playing || self == .paused || self == .observing || self == .betweenTakes }
+    /// Includes the pause between hands-free takes.
+    var isRunning: Bool { self == .playing || self == .countIn || self == .paused || self == .betweenTakes }
 }
