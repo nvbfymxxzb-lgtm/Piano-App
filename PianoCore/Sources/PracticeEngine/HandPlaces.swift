@@ -208,6 +208,9 @@ public struct HandPlaces: Sendable {
         var notes: [ExpectedAttack] = []
         var members: [[ExpectedAttack]] = []
         let sorted = attacks.sorted { ($0.timeUs, $0.midi) < ($1.timeUs, $1.midi) }
+        // Chords with suggested fingers, by time: an unfingered chord before the hand's first fingered note places the
+        // hand at the start (the Minuet in G's left hand begins on G B D, 5 3 1: thumb on D).
+        let suggested = Dictionary(grouping: HandShapeTable.fingeredNotes(attacks, hand: hand, size: size).notes, by: \.timeUs)
         var i = 0
         while i < sorted.count {
             var j = i
@@ -215,6 +218,10 @@ public struct HandPlaces: Sendable {
             if let f = sorted[i].finger, (1...5).contains(f) {
                 notes.append(sorted[i])
                 members.append(sorted[i..<j].filter { $0.finger.map { (1...5).contains($0) } ?? false })
+            } else if notes.isEmpty, j - i >= 2, let chord = suggested[sorted[i].timeUs], chord.count == j - i,
+                      let thumb = chord.first(where: { $0.finger == 1 }) ?? chord.first {
+                notes.append(thumb)
+                members.append(chord)
             }
             i = j
         }
@@ -227,7 +234,7 @@ public struct HandPlaces: Sendable {
             }
         }
         guard !notes.isEmpty else { return ([], []) }
-        let chordsOnly = members.count == notes.count && attacks.allSatisfy { $0.finger == nil }
+        let chordsOnly = attacks.allSatisfy { $0.finger == nil }
         // Chords (suggested fingers, which change from chord to chord) stay one place while all their keys fit in an
         // octave: A–E then A–C is one place, the hand does not move.
         let number = chordsOnly ? chordPlaceNumbers(members) : placeNumbers(notes, hand: hand)

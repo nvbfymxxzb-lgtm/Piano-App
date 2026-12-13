@@ -40,7 +40,7 @@ final class HandPlacesTests: XCTestCase {
 
     func testMinuetInGNamesMovesThumbUnderAndCrossing() throws {
         let s = try song("minuet-in-g")
-        XCTAssertEqual(s.places.startLines.map(\.text), ["Left hand: thumb (1) on C, 3 on A",
+        XCTAssertEqual(s.places.startLines.map(\.text), ["Left hand: thumb (1) on D, 5 on G",
                                                          "Right hand: thumb (1) on G, 5 on D"])
         XCTAssertEqual(Array(s.changes.prefix(4)), [
             "bar 3: Move right hand 3 white keys to the right: thumb (1) on C, 4 on E",
@@ -74,7 +74,7 @@ final class HandPlacesTests: XCTestCase {
 
     func testOneHandOnlyGivesOneLine() throws {
         let s = try song("minuet-in-g", hand: .left)
-        XCTAssertEqual(s.places.startLines.map(\.text), ["Left hand: thumb (1) on C, 3 on A"])
+        XCTAssertEqual(s.places.startLines.map(\.text), ["Left hand: thumb (1) on D, 5 on G"])
         XCTAssertTrue(s.places.places(.right).isEmpty)
         XCTAssertTrue(s.changes.allSatisfy { $0.contains("left hand") || $0.contains("Left hand") })
     }
