@@ -181,6 +181,12 @@ struct PracticeView: View {
         .onChange(of: model.mode) { _, _ in model.modeChanged() }
         // The full result, only on request from the panel.
         .sheet(isPresented: $showResultDetails) { SummaryView(model: model, showsSteps: showsSteps, close: { dismiss() }) }
+        .sheet(item: $model.pitchLesson, onDismiss: { model.pitchLessonClosed() }) { player in
+            PitchLessonView(player: player) { model.finishPitchLesson(player) }
+                .environmentObject(app)
+                // A sheet is not inside the screenshots' narrow frame (`RootView`): give it the same width there.
+                .frame(maxWidth: LaunchScreen.narrow ? 400 : .infinity)
+        }
         .sheet(item: $model.tapRhythm, onDismiss: { model.tapRhythmClosed() }) { tap in
             NavigationStack {
                 RhythmTapView(song: model.song, first: tap.first, last: tap.last, hand: model.hand, tempoPercent: model.tempoPercent) { _ in }
@@ -799,6 +805,9 @@ struct ResultPanel: View {
 
     private var details: some View {
         VStack(alignment: .leading, spacing: 6) {
+            if let praise = model.pitchPraise {
+                Label(praise, systemImage: "checkmark.circle").font(.headline)
+            }
             if !line.isEmpty {
                 Text(line).font(.title3).foregroundStyle(Color.readableSecondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -821,7 +830,23 @@ struct ResultPanel: View {
         }
     }
 
+    private var prioritizePitch: Bool {
+        model.offersPitchLesson && (model.pitchTarget?.repeated == true || report.result == .fail)
+    }
+
     @ViewBuilder private var mainButtons: some View {
+        if prioritizePitch {
+            Button("Help me fix this") { model.openPitchLesson() }
+                .font(.title3.bold()).buttonStyle(.borderedProminent).controlSize(.large)
+                .accessibilityHint("Hear the bar slowly and play it twice before returning to this passage.")
+            Button("Try again") { model.tryAgain() }
+                .buttonStyle(.bordered).controlSize(.large)
+        } else {
+            standardButtons
+        }
+    }
+
+    @ViewBuilder private var standardButtons: some View {
         Button {
             if model.suggestion?.action == .nextStep && (model.nextStep == nil || !showsSteps) { close() }
             else { model.applySuggestion() }
@@ -859,7 +884,10 @@ struct ResultPanel: View {
             .buttonStyle(.bordered)
             .accessibilityHint("Tap the timing on any key with the clicks, before playing the notes again. Free practice: nothing is saved.")
         }
-        if let bar = model.practiseBarMeasure {
+        if model.offersPitchLesson && !prioritizePitch {
+            Button("Help me fix this") { model.openPitchLesson() }
+                .buttonStyle(.bordered).controlSize(.large)
+        } else if let bar = model.practiseBarMeasure {
             Button { model.practiseBar() } label: {
                 Label("Practise bar \(measureName(bar))", systemImage: "scope").frame(minHeight: 44)
             }
@@ -867,6 +895,15 @@ struct ResultPanel: View {
             .accessibilityHint("Plays just this bar in Wait for me, starting now. Free practice: it does not finish the step.")
         }
         Menu {
+            if prioritizePitch, model.suggestion?.action != .repeatSame {
+                Button(model.suggestionButtonTitle) {
+                    if model.suggestion?.action == .nextStep && (model.nextStep == nil || !showsSteps) { close() }
+                    else { model.applySuggestion() }
+                }
+            }
+            if model.offersPitchLesson && !prioritizePitch, let bar = model.practiseBarMeasure {
+                Button("Practise bar " + measureName(bar)) { model.practiseBar() }
+            }
             Button(action: showDetails) {
                 Label("Details: notes, timing, pedal", systemImage: "list.bullet.rectangle")
             }

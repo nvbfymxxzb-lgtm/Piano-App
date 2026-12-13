@@ -183,6 +183,21 @@ jobs:
           # Correction brief: the real screens, driven by the simulated piano.
           play 29-free-practice-pass whole.100 free-practice-pass 24
           play 30-stop-in-tail p0.both.wait stop-in-tail 14
+          # "Help me fix this": the drill sheet after a one-slip run, with one wrong key pressed in it, upright, sideways and
+          # at one-third width (large text below). Then the whole path: the drill, the passage again by itself, the praise.
+          WAIT=16 shoot 50-help-me-fix-drill "practice:ode-to-joy@p0.both.wait" -uiAutoPlay wait-help-me-fix-open
+          WAIT=16 shoot 50b-help-me-fix-drill-sideways "practice:ode-to-joy@p0.both.wait" -uiAutoPlay wait-help-me-fix-open -uiLandscape
+          WAIT=16 shoot 50c-help-me-fix-drill-narrow "practice:ode-to-joy@p0.both.wait" -uiAutoPlay wait-help-me-fix-open -uiNarrow
+          WAIT=30 shoot 50d-help-me-fix-praise "practice:ode-to-joy@p0.both.wait" -uiAutoPlay wait-help-me-fix
+          DATA=$(xcrun simctl get_app_container "$DEVICE" "$BUNDLE_ID" data)
+          # The first run writes a result too: wait (up to 30 s more) for the second run's, then take the screenshot again.
+          if ! grep -q '"attempts":2' "$DATA/Documents/autoplay-result.json" 2>/dev/null; then
+            for _ in $(seq 1 30); do grep -q '"attempts":2' "$DATA/Documents/autoplay-result.json" 2>/dev/null && break; sleep 1; done
+            sleep 1
+            xcrun simctl io "$DEVICE" screenshot "screenshots/50d-help-me-fix-praise.png"
+          fi
+          cp "$DATA/Documents/autoplay-result.json" "results/wait-help-me-fix.json" 2>/dev/null || echo '{"missing": true}' > "results/wait-help-me-fix.json"
+          echo "wait-help-me-fix: $(cat results/wait-help-me-fix.json)"
           tap() {
             name=$1; script=$2
             WAIT=14 shoot "$name" "rhythm:ode-to-joy@0-1" -uiAutoPlay "$script"
@@ -270,6 +285,7 @@ jobs:
           shoot 27b-large-text-theory theory
           shoot 28-large-text-practice practice:ode-to-joy -uiLandscape
           shoot 28b-large-text-song-outline song:the-entertainer@outline -uiSampleProgress
+          WAIT=16 shoot 50e-large-text-help-me-fix "practice:ode-to-joy@p0.both.wait" -uiAutoPlay wait-help-me-fix-open
           xcrun simctl ui "$DEVICE" content_size large || true
           # A blank screen compresses to almost nothing: name any such screenshot in the log (UX plan 7.8, `12d`).
           for f in screenshots/*.png; do size=$(stat -f%z "$f"); if [ "$size" -lt 30000 ]; then echo "Screenshot looks blank ($size bytes): $f"; fi; done
@@ -306,6 +322,9 @@ jobs:
             "free-practice-pass":    {"result": "pass", "credited": False, "completedSteps": 0, "playedHand": "right", "playedMode": "wait"},
             # R6: Stop during the release tail: nothing saved later, no summary.
             "stop-in-tail":          {"attempts": 0, "gradedRuns": 0, "summaryShown": False, "recordings": 0},
+            # "Help me fix this": the slip run and the passage again after the drill are saved; the drill's three takes are not.
+            # Praise only because the slipped note was right this time.
+            "wait-help-me-fix":      {"result": "pass", "errorFree": True, "mistakes": 0, "attempts": 2, "gradedRuns": 2, "passedRuns": 2, "errorFreeRuns": 1, "recordings": 2, "praised": True},
             # Easier ways in: grey notes played along are set aside; the step ticks on its own and no song progress is saved.
             "wait-easier-grey":      {"result": "pass", "errorFree": True, "mistakes": 0, "credited": True, "easierDone": ["easy.melody"], "attempts": 0, "songsSaved": 0},
             # R3 and R9 on the rhythm-only screen.
