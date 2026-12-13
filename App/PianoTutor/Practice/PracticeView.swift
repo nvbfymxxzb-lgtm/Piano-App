@@ -1969,7 +1969,7 @@ struct StepListSheet: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("\(index + 1). \(step.title)")
                                     .font(step.id == currentId ? .body.weight(.bold) : .body)
-                                Text(step.detail).font(.footnote).foregroundStyle(.secondary)
+                                Text(step.detail).font(.footnote).foregroundStyle(Color.readableSecondary)
                                     .lineLimit(2)
                             }
                         }
