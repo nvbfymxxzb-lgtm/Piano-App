@@ -1,22 +1,26 @@
 import SwiftUI
 import PianoCore
 
-/// An optional 5, 10 or 20 minute plan (review T12). Runs inside it are ordinary practice and count as usual;
-/// the check is played with the least help. The goal can be changed and the plan left at any point.
+/// The plan is frozen when the learner chooses a goal. Each exercise owns a fresh MIDI session.
 struct SessionPlanView: View {
     @EnvironmentObject private var app: AppModel
     @Environment(\.dismiss) private var dismiss
     let length: SessionPlan.Length
     @State private var goalId: String
-    @State private var plan: SessionPlan?
-    @State private var done: Set<String> = []
-    @State private var playing: SessionPlan.Item?
-    /// What each item's own runs produced (review R7): never read from the song's last run.
-    @State private var outcomes: [String: SessionPlan.Item.Outcome] = [:]
-    @State private var checkPassed: Bool?
-    @State private var focusPassed: Bool?
-    @State private var lastPassage: LearningStep?
+    @State private var lesson: GuidedLesson?
+    @State private var playing: Exercise?
+    @State private var pending: SessionPlan.Item?
     @State private var finished: SessionRecord?
+
+    private struct Exercise: Identifiable {
+        let item: SessionPlan.Item
+        let song: SongEntry
+        let position: Int
+        let count: Int
+        let minutes: Int
+        let began = Date()
+        let id = UUID()
+    }
 
     init(length: SessionPlan.Length, goalId: String) {
         self.length = length
@@ -25,17 +29,12 @@ struct SessionPlanView: View {
 
     var body: some View {
         NavigationStack {
-            // Cards like the Theory page (docs/UX-PLAN.md 7.5): the goal, the plan with its progress, then next time.
             ScrollView {
                 VStack(alignment: .leading, spacing: CardStyle.spacing) {
-                    goalCard
-                    if let plan { planCard(plan) }
-                    if let finished {
-                        VStack(alignment: .leading, spacing: 10) {
-                            CardHeading("Next time") { CardSymbol(systemName: "calendar", color: Color.accentColor) }
-                            Text(finished.nextAction).font(.headline).fixedSize(horizontal: false, vertical: true)
-                        }
-                        .pageCard()
+                    if let lesson {
+                        if lesson.canReflect { recap(lesson) }
+                        else { goalCard }
+                        planCard(lesson)
                     }
                 }
                 .padding(16)
@@ -43,35 +42,89 @@ struct SessionPlanView: View {
                 .frame(maxWidth: .infinity)
             }
             .background(CardStyle.page)
-            .navigationTitle("Practice plan")
+            .navigationTitle(lesson?.canReflect == true ? "Lesson recap" : "Practice plan")
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button(finished == nil ? "Leave" : "Done") { leave() } }
-            }
-            .onAppear { if plan == nil { rebuild() } }
-            .onChange(of: goalId) { _, _ in
-                done = []; outcomes = [:]; checkPassed = nil; focusPassed = nil; lastPassage = nil
-                rebuild()
-            }
-            .sheet(item: $playing) { item in
-                if item.kind == .warmUp, let id = item.songId, let song = app.song(id) {
-                    // The song page's "Warm up in this key", as a plan step: nothing is saved to the song; the item is
-                    // ticked once the warm-up has been played through.
-                    NavigationStack {
-                        PracticeView(app: app, song: WarmUp.entry(for: song), onExerciseFinished: { report, _, _ in
-                            if report.result.isGraded { done.insert(item.id) }
-                        })
-                            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Back to the plan") { playing = nil } } }
-                    }
-                } else if let id = item.songId, let song = app.song(id) {
-                    NavigationStack {
-                        PracticeView(app: app, song: song, step: item.step, unassisted: item.unassisted,
-                                     hideHandGuide: item.kind == .check, onAttemptCompleted: { report, spec in
-                            record(item, report: report, spec: spec)
-                        })
-                            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Back to the plan") { playing = nil } } }
-                    }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(finished == nil ? "Leave" : "Done") { leave() }
                 }
             }
+            .onAppear { if lesson == nil { rebuild() } }
+            .onChange(of: goalId) { _, _ in
+                save(nil)
+                rebuild()
+            }
+            // Allow the old screen to release the shared MIDI handlers before the next one appears.
+            .fullScreenCover(item: $playing, onDismiss: openPending) { exercise in
+                NavigationStack {
+                    practice(exercise)
+                        .toolbar {
+                            ToolbarItem(placement: .cancellationAction) {
+                                Button("Plan") { pending = nil; playing = nil }
+                            }
+                        }
+                        .safeAreaInset(edge: .top, spacing: 0) { lessonBar(exercise) }
+                }
+            }
+        }
+        .interactiveDismissDisabled(finished == nil && (lesson?.completedCount ?? 0) > 0)
+    }
+
+    @ViewBuilder private func practice(_ exercise: Exercise) -> some View {
+        let item = exercise.item
+        if item.kind == .warmUp {
+            PracticeView(app: app, song: exercise.song, onExerciseFinished: { report, _, spec in
+                record(exercise, report, spec)
+            })
+        } else {
+            PracticeView(app: app, song: exercise.song, step: item.step, unassisted: item.unassisted,
+                         hideHandGuide: item.kind == .check, onAttemptCompleted: { report, spec in
+                record(exercise, report, spec)
+            })
+        }
+    }
+
+    private func lessonBar(_ exercise: Exercise) -> some View {
+        let item = exercise.item
+        let complete = lesson?.completed(item) == true
+        return HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text("Step \(exercise.position) of \(exercise.count) · \(stage(item.kind))")
+                    .font(.headline)
+                LessonTime(began: exercise.began, minutes: exercise.minutes)
+            }
+            .accessibilityElement(children: .combine)
+            Spacer(minLength: 0)
+            if complete {
+                Button { pending = item; playing = nil } label: {
+                    Label("Repeat step", systemImage: "arrow.counterclockwise").labelStyle(.iconOnly)
+                        .frame(minWidth: 44, minHeight: 44)
+                }
+                Button(lesson?.next == nil ? "See recap" : "Continue lesson") {
+                    pending = lesson?.next
+                    playing = nil
+                }
+                .buttonStyle(.borderedProminent)
+                .frame(minHeight: 44)
+            } else {
+                Button("Skip") {
+                    lesson?.skip(item)
+                    pending = lesson?.next
+                    playing = nil
+                }
+                .frame(minWidth: 44, minHeight: 44)
+            }
+        }
+        .padding(.horizontal, 12)
+        .background(CardStyle.page)
+    }
+
+    private func stage(_ kind: SessionPlan.Kind) -> String {
+        switch kind {
+        case .review: return "Review"
+        case .warmUp: return "Warm-up"
+        case .focus: return "Focus"
+        case .check: return "Check without help"
+        case .reflect: return "Recap"
         }
     }
 
@@ -99,7 +152,7 @@ struct SessionPlanView: View {
     }
 
     private var goalNote: some View {
-        Text("Your choice. Change it whenever you like; the plan follows.")
+        Text("Choose a different song to start a new plan.")
             .font(.subheadline).foregroundStyle(Color.readableSecondary).fixedSize(horizontal: false, vertical: true)
     }
 
@@ -111,70 +164,101 @@ struct SessionPlanView: View {
         .disabled(finished != nil)
     }
 
-    /// The plan's items as rows, with how many are done and a thin bar, as on the Theory page's unit cards.
-    private func planCard(_ plan: SessionPlan) -> some View {
-        let playable = plan.items.filter { $0.kind != .reflect }
-        let doneCount = playable.filter { done.contains($0.id) }.count
-        return VStack(alignment: .leading, spacing: 10) {
-            CardHeading("Plan · about \(length.rawValue) minutes", line: "\(doneCount) of \(playable.count) done") {
-                CardSymbol(systemName: "list.bullet.clipboard", color: Color.accentColor, size: 52)
+    private func planCard(_ lesson: GuidedLesson) -> some View {
+        let count = lesson.steps.count
+        let done = lesson.completedCount
+        return VStack(alignment: .leading, spacing: 12) {
+            if !lesson.canReflect {
+                if let next = lesson.next {
+                    Button { start(next) } label: {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Label(done == 0 && lesson.skipped.isEmpty
+                                  ? "Start my \(length.rawValue)-minute lesson" : "Continue lesson",
+                                  systemImage: "play.fill")
+                                .font(.title3.bold())
+                            Text(next.title).font(.body)
+                        }
+                        .multilineTextAlignment(.leading)
+                        .frame(maxWidth: .infinity, minHeight: 54, alignment: .leading)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
+                } else if count > 0 {
+                    Text("All steps skipped. No lesson was saved.")
+                    Button("Start over") { rebuild() }.buttonStyle(.borderedProminent)
+                } else {
+                    Text("Choose a song to start a lesson.")
+                }
+                Text("Play at your own pace. You can repeat or skip any step.")
+                    .font(.subheadline).foregroundStyle(Color.readableSecondary)
             }
-            .accessibilityElement(children: .combine)
-            ThinProgressBar(fraction: playable.isEmpty ? 0 : Double(doneCount) / Double(playable.count), color: Color.accentColor)
-            CardRows(plan.items) { item in row(item) }
-            // Moved here from the Songs page's Today card (UX plan 5.3), which now keeps to one line.
-            Text("The plan is optional: a review if one is due, a warm-up in your goal's key, a focus loop on it, a short check without help, and one tap on how it went.")
-                .font(.footnote).foregroundStyle(Color.readableSecondary).fixedSize(horizontal: false, vertical: true)
+            Text("\(done) of \(count) done").font(.headline)
+            ThinProgressBar(fraction: Double(done) / Double(max(1, count)), color: .accentColor)
+            CardRows(lesson.steps) { item in row(item, lesson) }
         }
         .pageCard()
     }
 
-    @ViewBuilder private func row(_ item: SessionPlan.Item) -> some View {
-        if item.kind == .reflect {
-            VStack(alignment: .leading, spacing: 10) {
-                Text(item.title).font(.headline)
-                if let finished, let r = finished.reflection {
-                    Label("You said: \(r.title).", systemImage: "checkmark.circle.fill")
+    private func recap(_ lesson: GuidedLesson) -> some View {
+        let song = app.song(goalId)?.title ?? "Your lesson"
+        return VStack(alignment: .leading, spacing: 12) {
+            CardHeading(song) { CardSymbol(systemName: "music.note", color: Color.accentColor) }
+            if let record = finished ?? lesson.recordForHistory() {
+                if let passed = record.checkPassed {
+                    Text(passed ? "You passed the check without help." : "The check without help needs another try.")
+                } else if let passed = record.focusPassed {
+                    Text(passed ? "You passed the focus passage." : "You worked on the focus passage.")
                 } else {
+                    Text("You finished \(lesson.completedCount) of \(lesson.steps.count) steps.")
+                }
+                if let reflection = record.reflection {
+                    Text("You chose “\(reflection.title)”.").foregroundStyle(Color.readableSecondary)
+                } else {
+                    Text("How did it go?").font(.headline)
                     ViewThatFits(in: .horizontal) {
-                        HStack {
-                            ForEach(SessionReflection.allCases, id: \.self) { r in
-                                Button(r.title) { reflect(r) }.buttonStyle(.bordered).frame(minHeight: 44)
-                            }
-                        }
-                        VStack(alignment: .leading) {
-                            ForEach(SessionReflection.allCases, id: \.self) { r in
-                                Button(r.title) { reflect(r) }.buttonStyle(.bordered).frame(minHeight: 44)
-                            }
-                        }
+                        HStack { ratings }
+                        VStack(alignment: .leading) { ratings }
                     }
                 }
+                Text(record.nextAction).font(.headline).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .pageCard()
+    }
+
+    private var ratings: some View {
+        ForEach(SessionReflection.allCases, id: \.self) { rating in
+            Button(rating.title) { save(rating) }.buttonStyle(.bordered).controlSize(.large)
+        }
+    }
+
+    private func row(_ item: SessionPlan.Item, _ lesson: GuidedLesson) -> some View {
+        let complete = lesson.completed(item)
+        return Button { start(item) } label: {
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: complete ? "checkmark.circle.fill" : icon(item.kind)).font(.title3)
+                    .foregroundStyle(complete ? Color.green : Color.accentColor)
+                    .accessibilityLabel(complete ? "Done" : "Not done yet")
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(item.title).font(.headline)
+                    if let step = item.step { Text(step.title).font(.subheadline) }
+                    if lesson.skipped.contains(item.id) {
+                        Text("Skipped").font(.subheadline)
+                    } else if let outcome = lesson.outcomes[item.id] {
+                        Text(Self.outcomeText(outcome, check: item.kind == .check)).font(.subheadline.weight(.medium))
+                    } else {
+                        Text(item.detail).font(.subheadline).foregroundStyle(Color.readableSecondary)
+                    }
+                }
+                Spacer()
+                Text("\(item.minutes) min").font(.subheadline).foregroundStyle(Color.readableSecondary).monospacedDigit()
             }
             .padding(.vertical, 10)
-        } else {
-            Button { start(item) } label: {
-                HStack(alignment: .top, spacing: 12) {
-                    Image(systemName: done.contains(item.id) ? "checkmark.circle.fill" : icon(item.kind)).font(.title3)
-                        .foregroundStyle(done.contains(item.id) ? Color.green : Color.accentColor)
-                        .accessibilityLabel(done.contains(item.id) ? "Done" : "Not done yet")
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(item.title).font(.headline)
-                        if let step = item.step { Text(step.title).font(.subheadline) }
-                        Text(item.detail).font(.subheadline).foregroundStyle(Color.readableSecondary)
-                        if let outcome = outcomes[item.id] {
-                            Text(SessionPlanView.outcomeText(outcome, check: item.kind == .check)).font(.subheadline.weight(.medium))
-                        }
-                    }
-                    Spacer()
-                    Text("\(item.minutes) min").font(.subheadline).foregroundStyle(Color.readableSecondary).monospacedDigit()
-                }
-                .padding(.vertical, 10)
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .disabled(finished != nil)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .disabled(finished != nil)
     }
 
     private func icon(_ kind: SessionPlan.Kind) -> String {
@@ -188,28 +272,27 @@ struct SessionPlanView: View {
     }
 
     private func rebuild() {
-        plan = SessionPlan.make(length: length, goal: app.song(goalId), songs: app.songs, progress: app.progress)
+        finished = nil
+        lesson = GuidedLesson(plan: .make(length: length, goal: app.song(goalId), songs: app.songs, progress: app.progress))
     }
 
     private func start(_ item: SessionPlan.Item) {
-        guard item.songId != nil else { return }
-        playing = item
+        guard let lesson, let index = lesson.steps.firstIndex(of: item),
+              let id = item.songId, let song = app.song(id) else { return }
+        pending = nil
+        playing = Exercise(item: item, song: item.kind == .warmUp ? WarmUp.entry(for: song) : song,
+                           position: index + 1, count: lesson.steps.count, minutes: lesson.minutesIncluding(item))
     }
 
-    /// Records one run of an item. Interrupted, ungraded and changed-task runs do not mark it done or set the check.
-    private func record(_ item: SessionPlan.Item, report: AttemptReport, spec: AttemptSpec) {
-        let outcome = item.outcome(of: report, playing: spec)
-        // A graded result is kept over a later ungraded or changed one, so the item shows what was achieved.
-        if outcome == .passed || outcome == .notYet || outcomes[item.id] == nil { outcomes[item.id] = outcome }
-        guard outcome == .passed || outcome == .notYet else { return }
-        done.insert(item.id)
-        if item.kind == .focus {
-            focusPassed = outcome == .passed
-            if checkPassed == nil { lastPassage = SessionRecord.passage(played: spec) }
-        } else if item.kind == .check {
-            checkPassed = outcome == .passed
-            lastPassage = SessionRecord.passage(played: spec)
-        }
+    private func openPending() {
+        if let pending { start(pending) }
+    }
+
+    private func record(_ exercise: Exercise, _ report: AttemptReport, _ spec: AttemptSpec) {
+        guard playing?.id == exercise.id else { return }
+        let outcome = lesson?.record(exercise.item, report: report, spec: spec)
+        // The standard result card's Done button dismisses the exercise. Only queue a valid next step.
+        pending = outcome == .passed || outcome == .notYet ? lesson?.next : nil
     }
 
     static func outcomeText(_ outcome: SessionPlan.Item.Outcome, check: Bool) -> String {
@@ -221,21 +304,28 @@ struct SessionPlanView: View {
         }
     }
 
-    private func reflect(_ r: SessionReflection) {
-        let record = SessionRecord(date: Date(), minutes: length.rawValue, goalSongId: goalId,
-                                   done: plan?.items.filter { done.contains($0.id) }.map { $0.kind } ?? [],
-                                   reflection: r, checkPassed: checkPassed, lastPassage: lastPassage, focusPassed: focusPassed)
-        app.progress.recordSession(record)
+    private func save(_ reflection: SessionReflection?) {
+        guard finished == nil, let record = lesson?.recordForHistory(reflection: reflection) else { return }
         finished = record
+        app.progress.recordSession(record)
     }
 
     private func leave() {
-        if finished == nil, !done.isEmpty {
-            let record = SessionRecord(date: Date(), minutes: length.rawValue, goalSongId: goalId,
-                                       done: plan?.items.filter { done.contains($0.id) }.map { $0.kind } ?? [],
-                                       reflection: nil, checkPassed: checkPassed, lastPassage: lastPassage, focusPassed: focusPassed)
-            app.progress.recordSession(record)
-        }
+        save(nil)
         dismiss()
+    }
+}
+
+/// Update only this label once a minute, never the notation or MIDI clock.
+private struct LessonTime: View {
+    let began: Date
+    let minutes: Int
+
+    var body: some View {
+        TimelineView(.periodic(from: began, by: 60)) { tick in
+            let left = minutes - max(0, Int(tick.date.timeIntervalSince(began) / 60))
+            Text(left > 0 ? "About \(left) min left" : "Take your time")
+                .font(.subheadline).monospacedDigit().foregroundStyle(Color.readableSecondary)
+        }
     }
 }
