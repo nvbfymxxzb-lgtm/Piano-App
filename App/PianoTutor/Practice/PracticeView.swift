@@ -160,7 +160,9 @@ struct PracticeView: View {
         .onAppear { model.appear() }
         .onDisappear { model.disappear() }
         // Leaving the app during an in-time run stops it without saving (a paused run must not be graded).
-        .onChange(of: scenePhase) { _, phase in if phase == .background { model.appLeft() } }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .background || (phase == .inactive && model.handsFree != nil) { model.appLeft() }
+        }
         .onChange(of: app.progress.settings.handGuide) { _, _ in model.handGuideChanged() }
         .onChange(of: app.progress.settings.handSize) { _, _ in model.handSizeChanged() }
         .onChange(of: app.progress.settings.musicSize) { _, _ in model.reloadNotation() }
@@ -679,7 +681,7 @@ struct ResultPanel: View {
     private var headline: String { RunLabel(report).title }
     private var message: String { model.suggestion?.message ?? "" }
     /// The advice without the headline said again in front of it.
-    private var line: String { ResultCardText.line(headline: headline, message: message) }
+    private var line: String { model.handsFreeResult?.summary ?? ResultCardText.line(headline: headline, message: message) }
     private var isDisconnect: Bool { model.suggestion?.action == .checkConnection }
 
     private func measureName(_ index: Int) -> String {
@@ -835,7 +837,12 @@ struct ResultPanel: View {
     }
 
     @ViewBuilder private var mainButtons: some View {
-        if prioritizePitch {
+        if model.handsFreeResult?.goalReached == true {
+            Button("Done") { model.showSummary = false }
+                .font(.title2.bold())
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+        } else if prioritizePitch {
             // The same sizes as the usual main buttons below.
             Button { model.openPitchLesson() } label: {
                 Text("Help me fix this")
@@ -1329,6 +1336,7 @@ struct ControlsBar: View, Equatable {
     let model: PracticeViewModel
     let app: AppModel
     let phase: PracticeViewModel.Phase
+    let handsFreeGoal: Int?
     let hand: HandSelection
     let mode: PracticeMode
     let tempoPercent: Int
@@ -1355,6 +1363,7 @@ struct ControlsBar: View, Equatable {
         self.app = app
         self.short = short
         phase = model.phase
+        handsFreeGoal = model.handsFree?.goal
         hand = model.hand
         mode = model.mode
         tempoPercent = model.tempoPercent
@@ -1374,11 +1383,11 @@ struct ControlsBar: View, Equatable {
             && a.firstMeasure == b.firstMeasure && a.lastMeasure == b.lastMeasure && a.isFreePractice == b.isFreePractice
             && a.helpLevel == b.helpLevel && a.canStart == b.canStart
             && a.handGuide == b.handGuide && a.handGuideHidden == b.handGuideHidden && a.chordNames == b.chordNames
-            && a.short == b.short
+            && a.short == b.short && a.handsFreeGoal == b.handsFreeGoal
     }
 
     private var isBusy: Bool { phase.isBusy }
-    private var isRunning: Bool { phase.isRunning }
+    private var isRunning: Bool { phase.isRunning || (handsFreeGoal != nil && phase == .observing) }
 
     /// The size of the idle layout, measured only while no run is going, so the run's row can keep exactly that size.
     @State private var idleSize: CGSize = .zero
@@ -1484,15 +1493,25 @@ struct ControlsBar: View, Equatable {
                     .font(.title3.weight(.bold)).frame(minWidth: 130, minHeight: short ? 44 : 50)
             }
             .buttonStyle(.borderedProminent)
-            // During the short release tail the result is being finished: nothing to start or stop.
-            .disabled(phase == .demo || phase == .observing)
+            // Between automatic takes, Stop also cancels the release tail.
+            .disabled(phase == .demo || (phase == .observing && handsFreeGoal == nil))
         }
     }
 
     private var handText: String { hand == .both ? "Both hands" : (hand == .right ? "Right hand" : "Left hand") }
     private var modeText: String { mode == .wait ? "Wait for me" : "In time" }
 
-    private var playingSummary: some View {
+    @ViewBuilder private var playingSummary: some View {
+        if let goal = handsFreeGoal {
+            Label("\(handText) · \(tempoPercent)% → \(goal)%", systemImage: "repeat")
+                .font(.subheadline.weight(.semibold))
+                .accessibilityLabel("Hands-free practice. \(handText), speed \(tempoPercent) percent, goal \(goal) percent.")
+        } else {
+            ordinarySummary
+        }
+    }
+
+    private var ordinarySummary: some View {
         Text("\(handText) · \(modeText) · Speed \(tempoPercent)%")
             .font(.subheadline.weight(.semibold))
             .frame(minHeight: 44, alignment: .leading)
@@ -1634,20 +1653,75 @@ struct ControlsBar: View, Equatable {
 
     private var loopEditor: some View {
         let last = max(model.score.measures.count - 1, 0)
-        return VStack(alignment: .leading, spacing: 16) {
+        return ScrollView {
+            loopContents(last: last)
+                .padding(20)
+        }
+        .frame(idealWidth: 340, maxWidth: 340, idealHeight: 500)
+        .onChange(of: firstMeasure) { _, _ in model.step = nil; model.passageChanged() }
+        .onChange(of: lastMeasure) { _, _ in model.step = nil; model.passageChanged() }
+    }
+
+    private func loopContents(last: Int) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
             Text("Practise part of the piece").font(.headline)
             Stepper("From measure \(measureName(firstMeasure))",
                     value: Binding(get: { model.firstMeasure }, set: { model.firstMeasure = $0 }), in: 0...last)
             Stepper("To measure \(measureName(lastMeasure))",
                     value: Binding(get: { model.lastMeasure }, set: { model.lastMeasure = $0 }), in: 0...last)
             Button("Whole piece") { model.selectWholePiece() }
+            if model.allowsHandsFree {
+                Divider()
+                HandsFreeOptions(model: model, close: { showLoop = false })
+                Divider()
+            }
             Text("Before you press Start, tap a measure to loop just that measure, then tap a later measure to end the loop. While you are playing, tap a measure you have already reached to go back to its start. Tapping further ahead does nothing.")
                 .font(.footnote).foregroundStyle(Color.readableSecondary)
         }
-        .padding(20)
-        .frame(width: 340)
-        .onChange(of: firstMeasure) { _, _ in model.step = nil; model.passageChanged() }
-        .onChange(of: lastMeasure) { _, _ in model.step = nil; model.passageChanged() }
+    }
+}
+
+/// Only mounted while the loop editor is open. A manual Start is always a single run.
+private struct HandsFreeOptions: View {
+    @ObservedObject var model: PracticeViewModel
+    let close: () -> Void
+    @State private var goal = 100
+
+    var body: some View {
+        let speed = model.tempoPercent
+        let target = max(speed, goal)
+        VStack(alignment: .leading, spacing: 10) {
+            Label("Hands-free practice", systemImage: "repeat").font(.headline)
+            if model.mode != .rhythm {
+                Text("Use In time to repeat these bars with a count-in and build speed.")
+                    .font(.subheadline)
+                if model.onAttemptCompleted == nil {
+                    Button("Switch to In time") {
+                        model.mode = .rhythm
+                        model.modeChanged()
+                    }
+                        .frame(minHeight: 44)
+                }
+            } else {
+                Stepper("Goal \(target)%", onIncrement: target < 120 ? { goal = min(120, target + 5) } : nil,
+                        onDecrement: target > speed ? { goal = max(speed, target - 5) } : nil)
+                    .frame(minHeight: 44)
+                Text(target == speed
+                     ? "Play twice in a row without mistakes and on the beat. Each try starts with a count-in."
+                     : "Start at \(speed)%. Two clean runs on the beat raise the speed by 5 points. Each try starts with a count-in.")
+                    .font(.subheadline)
+                Button {
+                    close()
+                    model.beginHandsFree(goal: target)
+                } label: {
+                    Text("Start hands-free").bold().frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(!model.canStart || model.isBusy)
+                if !model.canStart { Text("Connect your piano first.").font(.footnote) }
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
     }
 }
 

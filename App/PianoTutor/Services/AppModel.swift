@@ -42,6 +42,8 @@ final class AppModel: ObservableObject {
     var practiceHandler: ((MIDIDecoder.Message, Int64) -> Void)?
     var practiceConnectionHandler: ((Bool) -> Void)?
     private var active = ActiveNotes()
+    /// Read between takes only. This also sees a pedal pressed before opening practice.
+    var readyForCountIn: Bool { active.held.isEmpty && !active.pedalDown }
     private var saveScheduled = false
 
     init() {
