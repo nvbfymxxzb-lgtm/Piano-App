@@ -376,7 +376,7 @@ final class PracticeViewModel: ObservableObject {
             var count = 2
             if script == "wait-hold-before-shift" {
                 let guide = guidePrepared()
-                count = session.groups.firstIndex { $0.index > 0 && DueNow.view(of: $0.attacks, guide: guide).moveIsNext } ?? 2
+                count = session.groups.indices.first { $0 > 0 && DueNow.view(of: $0, in: session.groups, guide: guide).moveIsNext } ?? 2
             }
             for (i, group) in session.groups.prefix(count).enumerated() {
                 for p in group.pitches { press(p, at: 0.3 + Double(i) * 0.25) }
@@ -749,8 +749,8 @@ final class PracticeViewModel: ObservableObject {
     /// Shows the notes due now on every display at once: the cursor on the music, the drawn hands, the hand-move cue
     /// and the bar's hint, all from one `DueNow.View`, so they never disagree. The keyboard's dots are set by the
     /// caller (Wait for me shows only the keys of a chord still to play). Each display publishes only on a change.
-    private func showDue(_ due: [ExpectedAttack], scroll: Bool = true) {
-        let view = DueNow.view(of: due, guide: handGuideLevel == .off ? nil : guidePrepared())
+    private func showDue(_ due: [ExpectedAttack], nextAtUs: Int64?, scroll: Bool = true) {
+        let view = DueNow.view(of: due, nextAtUs: nextAtUs, guide: handGuideLevel == .off ? nil : guidePrepared())
         notation.setCurrent(view.matchKeys, scroll: scroll)
         showHandHint(view)
         if let m = view.measureIndex { showHarmonyHint(measure: m) }
@@ -847,11 +847,10 @@ final class PracticeViewModel: ObservableObject {
         timeline = t
         var items: [Sequencer.Item] = []
         let attacks = t.attacks(for: hand)
-        for group in Dictionary(grouping: attacks, by: { $0.timeUs }).sorted(by: { $0.key < $1.key }) {
-            let due = group.value
-            items.append(.init(timeUs: group.key) { [weak self] in
-                self?.showDue(due)
-            })
+        let groups = DueNow.groups(attacks)
+        for (k, group) in groups.enumerated() {
+            let due = group.attacks, next = k + 1 < groups.count ? groups[k + 1].timeUs : nil
+            items.append(.init(timeUs: group.timeUs) { [weak self] in self?.showDue(due, nextAtUs: next) })
         }
         for a in attacks {
             let velocity = a.hand == .right ? 78 : 62
@@ -986,7 +985,7 @@ final class PracticeViewModel: ObservableObject {
     private func updateWaitCursor() {
         guard let wait else { return }
         if let group = wait.currentGroup {
-            showDue(group.attacks)
+            showDue(group.attacks, nextAtUs: wait.groups.indices.contains(wait.index + 1) ? wait.groups[wait.index + 1].timeUs : nil)
             expectedNow = wait.keysToPlay
             setPedalCue(pedalCues[wait.index])
             expectedHands = Self.hands(of: group.attacks)
@@ -1074,7 +1073,7 @@ final class PracticeViewModel: ObservableObject {
     private func showInTimeDue(scroll: Bool = true) {
         guard let cursor = dueCursor, let t = timeline else { return }
         let due = cursor.due
-        showDue(due, scroll: scroll)
+        showDue(due, nextAtUs: cursor.index + 1 < cursor.groups.count ? cursor.groups[cursor.index + 1].timeUs : nil, scroll: scroll)
         expectedNow = Set(due.map(\.midi))
         expectedHands = Self.hands(of: due)
         if let at = cursor.current?.timeUs, t.totalUs > 0 { progressFraction = max(0, Double(at) / Double(t.totalUs)) }

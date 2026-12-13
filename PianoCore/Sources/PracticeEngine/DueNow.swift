@@ -43,13 +43,23 @@ public enum DueNow {
     }
 
     /// What to show for `due`. Every display reads this one value, so they always name the same notes.
-    public static func view(of due: [ExpectedAttack], guide: HandGuide.Prepared?) -> View {
+    /// `nextAtUs` is when the notes after `due` start: a move cue shown early must be for exactly those notes. The
+    /// guide looks ahead to the next fingered note, which can be several notes later (The Entertainer's unfingered
+    /// octaves); such a cue would name neither the notes due now nor the next ones, so it waits for its own note.
+    public static func view(of due: [ExpectedAttack], nextAtUs: Int64?, guide: HandGuide.Prepared?) -> View {
         guard !due.isEmpty else { return .nothing }
-        let move = guide?.announcedShift(among: due)
         let ids = Set(due.map(\.id))
+        var move = guide?.announcedShift(among: due)
+        if let m = move, !ids.contains(m.id), m.timeUs != nextAtUs { move = nil }
         return View(attacks: due, pitches: Set(due.map(\.midi)), matchKeys: due.map(\.matchKey),
                     measureIndex: due.first?.measureIndex, handsAtUs: due.map(\.timeUs).min(),
                     move: move, moveIsNext: move.map { !ids.contains($0.id) } ?? false)
+    }
+
+    /// The same for a group of `groups`, looking ahead only to the group after it.
+    public static func view(of index: Int, in groups: [OnsetGroup], guide: HandGuide.Prepared?) -> View {
+        guard groups.indices.contains(index) else { return .nothing }
+        return view(of: groups[index].attacks, nextAtUs: index + 1 < groups.count ? groups[index + 1].timeUs : nil, guide: guide)
     }
 
     /// In time: when each group of notes becomes the one shown as due now, if the player has not already played the
@@ -86,6 +96,8 @@ public enum DueNow {
 
         public var current: OnsetGroup? { index < groups.count ? groups[index] : nil }
         public var due: [ExpectedAttack] { current?.attacks ?? [] }
+        /// What every display shows now.
+        public func view(guide: HandGuide.Prepared?) -> View { DueNow.view(of: index, in: groups, guide: guide) }
 
         /// The run's clock reached `timeUs`: show the latest group whose show time has come.
         @discardableResult

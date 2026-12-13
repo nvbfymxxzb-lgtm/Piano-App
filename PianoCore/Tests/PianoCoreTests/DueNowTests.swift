@@ -57,7 +57,7 @@ final class DueNowTests: XCTestCase {
                 while let group = session.currentGroup {
                     let k = group.index
                     let next = k + 1 < session.groups.count ? session.groups[k + 1].attacks : []
-                    checkView(DueNow.view(of: group.attacks, guide: guide), due: group.attacks, next: next, guide: guide, "\(id) \(hand) wait \(k)")
+                    checkView(DueNow.view(of: k, in: session.groups, guide: guide), due: group.attacks, next: next, guide: guide, "\(id) \(hand) wait \(k)")
                     // A wrong key first: nothing moves on.
                     if k % 7 == 3, let low = group.pitches.min(), !group.pitches.contains(low - 1) {
                         seq += 1
@@ -93,7 +93,7 @@ final class DueNowTests: XCTestCase {
                     cursor.reached(g.timeUs)
                     XCTAssertEqual(cursor.index, g.index, "\(id) \(hand): at the beat of \(g.index)")
                     let next = g.index + 1 < groups.count ? groups[g.index + 1].attacks : []
-                    checkView(DueNow.view(of: cursor.due, guide: guide), due: g.attacks, next: next, guide: guide, "\(id) \(hand) in time \(g.index)")
+                    checkView(cursor.view(guide: guide), due: g.attacks, next: next, guide: guide, "\(id) \(hand) in time \(g.index)")
                     for (i, a) in g.attacks.enumerated() {
                         let moved = cursor.played(a.id)
                         // A chord moves on only with its last note.
@@ -179,10 +179,10 @@ final class DueNowTests: XCTestCase {
                 let guide = HandGuide.Prepared(attacks: attacks)
                 let groups = DueNow.groups(attacks)
                 for (k, g) in groups.enumerated() {
-                    let view = DueNow.view(of: g.attacks, guide: guide)
+                    let view = DueNow.view(of: k, in: groups, guide: guide)
                     guard let move = view.move, view.moveIsNext else { continue }
                     seen += 1
-                    let after = DueNow.view(of: groups[k + 1].attacks, guide: guide)
+                    let after = DueNow.view(of: k + 1, in: groups, guide: guide)
                     XCTAssertEqual(after.move?.id, move.id, "\(id) \(hand) \(k)")
                     XCTAssertEqual(after.moveIsNext, false, "\(id) \(hand) \(k)")
                 }
@@ -192,6 +192,6 @@ final class DueNowTests: XCTestCase {
     }
 
     func testNothingDueShowsNothing() {
-        XCTAssertEqual(DueNow.view(of: [], guide: nil), .nothing)
+        XCTAssertEqual(DueNow.view(of: [], nextAtUs: nil, guide: nil), .nothing)
     }
 }
