@@ -105,7 +105,7 @@ final class HandPictureTests: XCTestCase {
             }
         }
         XCTAssertGreaterThan(held, 1500, "most of the songs' positions are ones a hand can hold")
-        // 13 December 2026: 2212 drawings of positions a hand can hold, 716 of wider ones, 22 of those past what a
+        // 13 December 2026: 2220 drawings of positions a hand can hold, 718 of wider ones, 22 of those past what a
         // hand can do held still (both keyboard sizes); 142 of 836 before fingers that play nothing stopped steering
         // the hand and before a hand position had to leave room for the fingers between (`HandShape.minStep`).
         // 10 December: 1884, 742 and 176.
@@ -203,10 +203,46 @@ final class HandPictureTests: XCTestCase {
         XCTAssertEqual(tips, tips.sorted(by: >), "left hand: the fingers in order from the thumb down")
     }
 
+    /// The owner (13 December): the left thumb did not look like a real thumb. A thumb bends at its joint: the first
+    /// segment leaves the palm angled out, away from the fingers, and the tip turns back in. And the left hand is the
+    /// right hand mirrored, thumb included.
+    func testTheThumbBendsAtItsJointAndTheLeftOneIsTheRightOneMirrored() {
+        let w = 37.0, h = 130.0, rest = 46.0
+        let lowestWhite = HandShape.centre(of: 48) - 0.5
+        let axis = HandShape.centre(of: 62)
+        for midis in [[60, 62, 64, 65, 67], [60, 64, 67, 69, 72], [62, 66, 69, 71, 74]] {
+            let places = midis.map { HandShape.centre(of: $0) }
+            let right = HandPicture(hand: .right, positions: places, lowestWhite: lowestWhite, whiteWidth: w, keyHeight: h, rest: rest)
+            let left = HandPicture(hand: .left, positions: places.map { 2 * axis - $0 }, lowestWhite: lowestWhite, whiteWidth: w, keyHeight: h, rest: rest)
+            let mirror = 2 * (axis - lowestWhite) * w
+            for (hand, pic, d) in [("right", right, 1.0), ("left", left, -1.0)] {
+                let first = pic.thumbJoint - pic.knuckles[0], second = pic.tips[0] - pic.thumbJoint
+                // Positive: the tip segment turns toward the fingers from the first segment's line.
+                let bend = atan2(first.cross(second), first.dot(second)) * 180 / .pi * d
+                XCTAssertGreaterThan(bend, 15, "\(hand) hand \(midis): the thumb bends \(Int(bend)) degrees at its joint")
+                XCTAssertLessThan(bend, 60, "\(hand) hand \(midis): the thumb bends \(Int(bend)) degrees at its joint")
+            }
+            func points(_ shapes: [HandPicture.Shape]) -> [HandPicture.Point] {
+                shapes.flatMap { $0.compactMap { segment -> HandPicture.Point? in
+                    switch segment {
+                    case .move(let p), .line(let p), .quad(let p, _), .cubic(let p, _, _): return p
+                    case .close: return nil
+                    }
+                } }
+            }
+            XCTAssertEqual(right.thumbJoint.x, mirror - left.thumbJoint.x, accuracy: 0.01, "\(midis): the thumbs' joints mirrored")
+            XCTAssertEqual(right.thumbJoint.y, left.thumbJoint.y, accuracy: 0.01, "\(midis): the thumbs' joints mirrored")
+            for (a, b) in zip(points(right.thumb + [right.nails[0]]), points(left.thumb + [left.nails[0]])) {
+                XCTAssertEqual(a.x, mirror - b.x, accuracy: 0.01, "\(midis): the left thumb is the right one mirrored")
+                XCTAssertEqual(a.y, b.y, accuracy: 0.01, "\(midis): the left thumb is the right one mirrored")
+            }
+        }
+    }
+
     func testEveryShapeIsClosedAndFinite() {
         let pic = picture(.left, [60, 55, 52, 50, 48])
         XCTAssertEqual(pic.skin.count, 5, "the palm and four fingers")
-        XCTAssertEqual(pic.thumb.count, 2, "the thumb to its joint, and from the joint to the tip")
+        XCTAssertEqual(pic.thumb.count, 1, "the thumb as one outline, bent at its joint")
         XCTAssertEqual(pic.nails.count, 5)
         // Each starts its own outline, so the app can draw several as one path (`Path(joined:)`).
         for shape in pic.skin + pic.thumb + pic.nails + pic.creases {
