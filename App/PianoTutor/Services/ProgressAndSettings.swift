@@ -33,25 +33,25 @@ struct ProgressScreen: View {
                                 Text(ProgressScreen.laterCheckLead(passes: p.totalRetentionPasses, checks: p.totalRetentionChecks))
                                     .font(.title2.weight(.bold))
                                 Text("A check is a run without help, on a later day than the last time you played that passage the same way.")
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(Color.readableSecondary)
                                 LaterChecksChartView(data: summary.laterChecks).equatable()
                             } else {
                                 Text("\(p.totalGradedRuns) practice run\(p.totalGradedRuns == 1 ? "" : "s")").font(.title.weight(.bold))
                                 Text("Come back to a passage on another day and play it without help: that shows what has stayed.")
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(Color.readableSecondary)
                             }
                             Text("Practice runs so far: \(p.totalPassedRuns) passed of \(p.totalGradedRuns), \(p.totalErrorFreeRuns) with no mistakes. These mix easy and hard passages, so compare songs below instead.")
-                                .font(.subheadline).foregroundStyle(.secondary)
+                                .font(.subheadline).foregroundStyle(Color.readableSecondary)
                             if p.totalErrorFreeTrackedRuns < p.totalGradedRuns {
                                 Text("Runs from before this was counted separately (\(p.totalGradedRuns - p.totalErrorFreeTrackedRuns)) show as passes only.")
-                                    .font(.caption).foregroundStyle(.secondary)
+                                    .font(.footnote).foregroundStyle(Color.readableSecondary)
                             }
                         }
                         .padding(.vertical, 4)
                         ForEach(summary.songLines) { line in SongLineRow(line: line) }
                     } else {
                         Text("Once you have played a few graded runs, this shows how many had no mistakes. Playing a passage correctly several times tends to stick better than playing it many times with mistakes.")
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.readableSecondary)
                     }
                 } header: { Text("How cleanly you play") } footer: {
                     Text("Runs stopped by a disconnect, or that could not be graded, are not counted. Trends compare runs of the same passage, hand and mode.")
@@ -109,7 +109,7 @@ struct ProgressScreen: View {
                                 Text(line.title).lineLimit(1)
                                 Spacer()
                                 if let t = line.timing { Text(t).monospacedDigit() }
-                                if let l = line.legato { Text(l).monospacedDigit().foregroundStyle(.secondary) }
+                                if let l = line.legato { Text(l).monospacedDigit().foregroundStyle(Color.readableSecondary) }
                             }
                             .font(.subheadline)
                         }
@@ -231,7 +231,7 @@ struct NumberTileView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            if tile.atLeast { Text("at least").font(.caption.weight(.semibold)).foregroundStyle(.secondary) }
+            if tile.atLeast { Text("at least").font(.caption.weight(.semibold)).foregroundStyle(Color.readableSecondary) }
             Text(tile.value)
                 .font(.system(.largeTitle, design: .rounded).weight(.bold))
                 .monospacedDigit()
@@ -239,7 +239,7 @@ struct NumberTileView: View {
                 .lineLimit(1).minimumScaleFactor(0.6)
             Text(tile.label)
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.readableSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(14)
@@ -269,11 +269,11 @@ struct SongLineRow: View {
                 HStack(alignment: .firstTextBaseline) {
                     Text(line.title).font(.headline)
                     Spacer()
-                    Text(line.counts).monospacedDigit().foregroundStyle(.secondary)
+                    Text(line.counts).monospacedDigit().foregroundStyle(Color.readableSecondary)
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(line.title).font(.headline)
-                    Text(line.counts).monospacedDigit().foregroundStyle(.secondary)
+                    Text(line.counts).monospacedDigit().foregroundStyle(Color.readableSecondary)
                 }
             }
             if let trend = line.trend {
@@ -329,7 +329,7 @@ struct SettingsView: View {
         .sheet(item: Binding(get: { shareURL.map(SharedFile.init) }, set: { shareURL = $0?.url })) { file in
             NavigationStack {
                 VStack(spacing: 18) {
-                    Image(systemName: "doc.text").font(.largeTitle).foregroundStyle(.secondary).accessibilityHidden(true)
+                    Image(systemName: "doc.text").font(.largeTitle).foregroundStyle(Color.readableSecondary).accessibilityHidden(true)
                     Text(file.url.lastPathComponent).font(.headline).multilineTextAlignment(.center)
                     ShareLink(item: file.url) {
                         Label("Save or send", systemImage: "square.and.arrow.up")
@@ -337,7 +337,7 @@ struct SettingsView: View {
                     }
                     .buttonStyle(.borderedProminent)
                     Text("Choose Files, iCloud Drive, or another app. Nothing leaves this iPad unless you send it.")
-                        .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                        .font(.subheadline).foregroundStyle(Color.readableSecondary).multilineTextAlignment(.center)
                 }
                 .padding(28)
                 .navigationTitle("Your file is ready")
@@ -496,7 +496,7 @@ struct SettingsView: View {
             }
             Section("About") {
                 Text("Sheet music is drawn with OpenSheetMusicDisplay (BSD 3-Clause licence). Songs are public-domain compositions arranged for this app. Lessons are drafts that have not been reviewed by a teacher.")
-                    .font(.footnote).foregroundStyle(.secondary)
+                    .font(.footnote).foregroundStyle(Color.readableSecondary)
                     .id("about")
             }
         }
@@ -584,7 +584,7 @@ private struct SettingRow<Control: View>: View {
         VStack(alignment: .leading, spacing: 3) {
             Text(title)
             if let detail {
-                Text(detail).font(.subheadline).foregroundStyle(.secondary)
+                Text(detail).font(.subheadline).foregroundStyle(Color.readableSecondary)
             }
         }
         // VoiceOver reads the control instead: its own name, and the sentence as its hint.
@@ -661,7 +661,7 @@ struct InfoCard: View {
                 .accessibilityElement(children: .combine)
             }
             if let note = info.note {
-                Text(note).foregroundStyle(.secondary)
+                Text(note).foregroundStyle(Color.readableSecondary)
             }
         }
         .font(.subheadline)
@@ -698,7 +698,7 @@ struct CalibrationView: View {
                 VStack(spacing: 20) {
                     Text("Press any key on the piano exactly with each click. Listen, don't watch the screen.").font(.title3).multilineTextAlignment(.center)
                     Text("This sets a timing correction for grading. It covers the whole loop (the iPad's sound, the piano's connection and your own habit of playing slightly ahead of or behind a click), so it is not a measurement of the piano's delay. Two steady trials that agree are needed before anything changes.")
-                        .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                        .font(.footnote).foregroundStyle(Color.readableSecondary).multilineTextAlignment(.center)
                     Text(running ? "\(count) / 16" : " ").font(.system(size: 64, weight: .bold, design: .rounded)).monospacedDigit()
                     if !trials.isEmpty {
                         VStack(alignment: .leading, spacing: 6) {
@@ -706,7 +706,7 @@ struct CalibrationView: View {
                                 HStack {
                                     Text("Trial \(i + 1)")
                                     Spacer()
-                                    Text("\(trial.count) of \(trial.clicks) taps · middle \(trial.medianMs) ms · spread \(trial.spreadMs) ms").monospacedDigit().foregroundStyle(.secondary)
+                                    Text("\(trial.count) of \(trial.clicks) taps · middle \(trial.medianMs) ms · spread \(trial.spreadMs) ms").monospacedDigit().foregroundStyle(Color.readableSecondary)
                                     Image(systemName: trial.isStable ? "checkmark.circle" : "exclamationmark.triangle").accessibilityLabel(trial.isStable ? "steady" : "too uneven")
                                 }
                             }
@@ -743,14 +743,14 @@ struct CalibrationView: View {
         let current = app.progress.settings.calibrationOffsetMs
         switch suggestion {
         case .needMoreTrials:
-            Text("One more trial, to check the result repeats.").foregroundStyle(.secondary)
+            Text("One more trial, to check the result repeats.").foregroundStyle(Color.readableSecondary)
         case .change(let to, let from):
             VStack(spacing: 8) {
                 Text("Suggested correction: \(to) ms (now \(from) ms)").font(.title3.weight(.semibold))
                 Button("Use \(to) ms…") { confirming = true }.buttonStyle(.borderedProminent)
             }
         case .keep(_, let reason):
-            Text(keepText(reason, current: current)).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            Text(keepText(reason, current: current)).foregroundStyle(Color.readableSecondary).multilineTextAlignment(.center)
         }
     }
 

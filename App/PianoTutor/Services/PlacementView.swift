@@ -31,7 +31,7 @@ struct PlacementView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: CardStyle.spacing) {
                     Text("Switch on what you can already do. The app suggests a place to start from your answers.")
-                        .font(.body).foregroundStyle(.secondary)
+                        .font(.body).foregroundStyle(Color.readableSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                     LazyVGrid(columns: columns, alignment: .leading, spacing: CardStyle.spacing) {
                         ForEach(PlacementArea.allCases, id: \.self) { area in
@@ -101,7 +101,7 @@ struct PlacementView: View {
             .accessibilityElement(children: .combine)
             CardRows(statements, id: \.id) { statement($0) }
             if let note {
-                Text(note).font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Text(note).font(.footnote).foregroundStyle(Color.readableSecondary).fixedSize(horizontal: false, vertical: true)
             }
         }
         .pageCard()
@@ -121,10 +121,10 @@ struct PlacementView: View {
                 .accessibilityHint("Make the start easier or harder than the answers suggest.")
             if profile.adjustment != 0 {
                 Text("Your answers suggest level \(profile.baseLevel); you moved it \(profile.adjustment > 0 ? "harder" : "easier").")
-                    .font(.footnote).foregroundStyle(.secondary)
+                    .font(.footnote).foregroundStyle(Color.readableSecondary)
             }
             Text("This is only a suggestion from what you told the app. It does not mark anything as learned, and every song and lesson stays open to you.")
-                .font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                .font(.footnote).foregroundStyle(Color.readableSecondary).fixedSize(horizontal: false, vertical: true)
         }
         .pageCard()
     }
@@ -143,7 +143,7 @@ struct PlacementView: View {
             Text(app.isPianoConnected
                  ? "Optional: the first two measures of \(song.title), at your own pace. It helps you choose, but it does not change your answers or your progress."
                  : "Optional, once the piano is connected.")
-                .font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                .font(.footnote).foregroundStyle(Color.readableSecondary).fixedSize(horizontal: false, vertical: true)
         }
         .pageCard()
     }
@@ -182,7 +182,7 @@ struct PlacementView: View {
         HStack(alignment: .top, spacing: 8) {
             VStack(alignment: .leading, spacing: 6) {
                 Label(title, systemImage: systemImage).font(.headline).foregroundStyle(Color.accentColor)
-                Text(reason).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Text(reason).font(.subheadline).foregroundStyle(Color.readableSecondary).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
         }

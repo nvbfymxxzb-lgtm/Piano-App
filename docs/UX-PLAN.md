@@ -33,6 +33,8 @@ Mock-ups of 7.1 and 7.4 were sent to the owner with this review (made in a brows
 
 **Risk: none.** The row is not on screen during a run.
 
+**As built (overnight run, 13 December):** a first try in PR #45 used a Menu holding every step; The Entertainer stuttered more than main in three cloud builds, so it was taken out (a later analysis found the check then favoured main on its first launches, so the cause is unproven). Now: a fixed "All 216 steps ›" button at the row's right end (`StepStrip.row`), the row fading out over 56 points before it instead of 28; the button opens `StepListSheet`, every step with its number, title, line, a tick once done and the current one marked; a tap chooses it and closes the sheet. A sheet's rows are built only while it is open, and the row (with its button) is not on screen during a run. The narrow window keeps its one-line menu. The sheet is not in the cloud screenshots (the build file was another chat's to change at the time); the button shows in `04`, `13`, `35`, `36`, `47b`, `47c`. Checked in the cloud simulator only.
+
 ### 7.2 The drawn hand at a stretch (S–M)
 
 **Seen in:** `47c` (The Entertainer's first right-hand octave, D① D⑤ in the hint strip); something like it in `46`, `48`, `49b` (Gymnopédie's right hand).
@@ -50,6 +52,8 @@ Mock-ups of 7.1 and 7.4 were sent to the owner with this review (made in a brows
 **Change:** one small set of text styles shared by every screen (title, heading, body, one caption no smaller than the footnote size), and a secondary grey dark enough to read (4.5:1 contrast at least). Notes that explain how the app works move behind an ⓘ, as Settings did in 6.2: nothing is removed. Where a note says something is a draft or a suggestion (finger numbers, hand moves), a short label stays on screen ("Draft fingering, not checked by a teacher ⓘ").
 
 **Risk: none.**
+
+**As built (overnight run, 12 December):** one grey for all secondary text, `Color.readableSecondary` in `Services/CardStyle.swift` (about 7:1 on white and 6.4:1 on the grouped grey page, against about 3.5:1 for the system's secondary grey), used in all 119 places that used the system grey; and every note of a sentence or more that was in caption type is now footnote size (Progress charts' notes, a theory exercise's count and "Answered before", the Progress page's older-runs line, a piano's connection name, a song row's "3 of 29 steps"). Single-word labels inside chips, chart columns, weekday letters and the practice screen's step strip keep their small size, where a larger one would not fit. Explanations behind ⓘ: done on the song page (7.6) and Settings (6.2); no other note moved in this change. Icons keep the system greys. Checked in the cloud simulator only.
 
 ### 7.4 One look for every result (S)
 

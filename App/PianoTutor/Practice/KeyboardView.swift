@@ -130,7 +130,7 @@ struct KeyboardView: View {
                     Text("C\(note / 12 - 1)")
                         .font(.system(size: min(max(width * 0.42, 13), 18), weight: .semibold))
                         .minimumScaleFactor(0.7)
-                        .foregroundColor(.secondary)
+                        .foregroundStyle(Color.readableSecondary)
                 }
             }
             .padding(.bottom, 5)
