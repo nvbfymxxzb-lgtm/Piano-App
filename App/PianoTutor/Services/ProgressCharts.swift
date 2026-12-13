@@ -39,6 +39,7 @@ final class ProgressChartsCache {
     }
 
     struct Summary {
+        var coach: ProgressCoach
         var calendar: ProgressCharts.PracticeCalendar
         var tiles: ProgressCharts.Tiles
         var laterChecks: ProgressCharts.LaterChecksOverTime
@@ -101,8 +102,10 @@ final class ProgressChartsCache {
             }
         }
         let practice = ProgressCharts.practiceCalendar(progress, calendar: calendar, now: now)
-        let summary = Summary(calendar: practice,
-                              tiles: ProgressCharts.tiles(practice, calendar: calendar, now: now),
+        let tiles = ProgressCharts.tiles(practice, calendar: calendar, now: now)
+        let coach = ProgressCoach(songs: songs, progress: progress, practice: practice, tiles: tiles, now: now)
+        let summary = Summary(coach: coach, calendar: practice,
+                              tiles: tiles,
                               laterChecks: ProgressCharts.laterChecks(progress, calendar: calendar, now: now),
                               songSteps: ProgressCharts.songSteps(songs: songs, progress: progress),
                               songLines: songLines,

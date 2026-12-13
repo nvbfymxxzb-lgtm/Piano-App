@@ -9,12 +9,23 @@ struct ProgressScreen: View {
     @State private var charts = ProgressChartsCache()
     /// Changed at midnight and on clock or time zone changes, so "today" moves on while the screen is open.
     @State private var dayToken = 0
+    @State private var routes: [CoachRoute] = []
+    /// Screenshots only (`-uiScreen progress:checks`, `progress:misses`, `progress:practise`): the page to open once.
+    private let launchOption: String?
+    @State private var launched = false
+
+    init(launchOption: String? = nil) { self.launchOption = launchOption }
 
     var body: some View {
         let summary = charts.summary(progress: app.progress, songs: app.songs, pack: app.pack, token: dayToken)
-        NavigationStack {
+        NavigationStack(path: $routes) {
             List {
-                // The few numbers that matter first, as large tiles (UX plan 5.6); the explanations follow below.
+                Section {
+                    ProgressCoachCard(coach: summary.coach) { passage in
+                        routes.append(.practice(passage))
+                    }
+                }
+                // Keep the existing tiles and charts beneath the recommended practice.
                 if app.progress.totalGradedRuns > 0 || summary.calendar.practisedDays > 0 {
                     Section {
                         NumberTileRows(tiles: numberTiles(summary))
@@ -48,7 +59,12 @@ struct ProgressScreen: View {
                             }
                         }
                         .padding(.vertical, 4)
-                        ForEach(summary.songLines) { line in SongLineRow(line: line) }
+                        if !summary.coach.checks.isEmpty {
+                            NavigationLink(value: CoachRoute.checks) {
+                                Label("See saved checks by passage", systemImage: "list.bullet")
+                            }
+                        }
+                        passageRows(summary)
                     } else {
                         Text("Once you have played a few graded runs, this shows how many had no mistakes. Playing a passage correctly several times tends to stick better than playing it many times with mistakes.")
                             .foregroundStyle(Color.readableSecondary)
@@ -119,12 +135,63 @@ struct ProgressScreen: View {
                 }
             }
             .navigationTitle("Progress")
+            .navigationDestination(for: CoachRoute.self) { route in
+                switch route {
+                case .checks:
+                    SavedChecksView(checks: summary.coach.checks, total: app.progress.totalRetentionChecks,
+                                    onlyMisses: launchOption == "misses")
+                case .practice(let passage):
+                    if let song = app.song(passage.songId),
+                       ProgressCoach.Passage(song: song, context: passage.context) == passage {
+                        PracticeView(app: app, song: song, step: passage.step)
+                    } else {
+                        Text("This passage is no longer available. Choose another from Progress.")
+                    }
+                }
+            }
         }
         .onDayOrClockChange { dayToken &+= 1 }
+        // The sample progress of a screenshot can arrive after this appears, so look again when the focus changes.
+        .onAppear { openLaunchOption(summary) }
+        .onChange(of: summary.coach.focus?.passage) { openLaunchOption(summary) }
+    }
+
+    private func openLaunchOption(_ summary: ProgressChartsCache.Summary) {
+        guard !launched, let launchOption else { return }
+        switch launchOption {
+        case "checks", "misses":
+            launched = true
+            routes = [.checks]
+        case "practise":
+            guard let focus = summary.coach.focus else { return }
+            launched = true
+            routes = [.practice(focus.passage)]
+        default:
+            launched = true
+        }
     }
 
 
-    /// The tiles at the top: days this month, minutes in the last seven days, passages that held up (or practice runs
+    @ViewBuilder private func passageRows(_ summary: ProgressChartsCache.Summary) -> some View {
+        ForEach(summary.songLines) { line in
+            if let passage = summary.coach.rows[line.id] {
+                NavigationLink(value: CoachRoute.practice(passage)) {
+                    VStack(alignment: .leading, spacing: 5) {
+                        SongLineRow(line: line)
+                        Label(line.trend == nil ? passage.description : "Practise this passage",
+                              systemImage: "play.circle")
+                            .font(.subheadline.weight(.medium)).foregroundStyle(Color.accentColor)
+                    }
+                    .frame(minHeight: 44, alignment: .leading)
+                }
+                .accessibilityHint("Practise \(passage.description)")
+            } else {
+                SongLineRow(line: line)
+            }
+        }
+    }
+
+    /// Summary tiles for this month, the last seven days, checks passed (or practice runs
     /// before there are any checks), songs started. A tile with nothing honest to say is left out.
     private func numberTiles(_ summary: ProgressChartsCache.Summary) -> [NumberTile] {
         let p = app.progress
@@ -138,7 +205,7 @@ struct ProgressScreen: View {
         }
         if p.totalRetentionChecks > 0 {
             tiles.append(NumberTile(id: "held", value: "\(p.totalRetentionPasses) of \(p.totalRetentionChecks)", atLeast: false,
-                                    label: "passages held up when you came back"))
+                                    label: "later checks passed"))
         } else if p.totalGradedRuns > 0 {
             tiles.append(NumberTile(id: "runs", value: "\(p.totalGradedRuns)", atLeast: false,
                                     label: p.totalGradedRuns == 1 ? "graded run" : "graded runs"))
@@ -161,10 +228,9 @@ struct ProgressScreen: View {
     }
 
     static func laterCheckLead(passes: Int, checks: Int) -> String {
-        let passages = checks == 1 ? "1 passage" : "\(checks) passages"
-        if passes == checks { return checks == 1 ? "You came back to 1 passage. It held up." : "You came back to \(passages). All of them held up." }
-        if passes == 0 { return "You came back to \(passages). None of them held up this time." }
-        return "You came back to \(passages). \(passes) of them held up."
+        // A check is one run (docs/GRADING.md, "Later check"): several checks can be of the same passage, so count checks.
+        if checks == 1 { return passes == 1 ? "You passed your check on a later day." : "Your check on a later day did not pass yet." }
+        return "You passed \(passes) of \(checks) checks on a later day."
     }
 
     /// The practised passage in words, starting with a capital: "Measures 1–4, right hand, In time".
