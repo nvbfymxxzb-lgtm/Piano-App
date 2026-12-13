@@ -97,19 +97,23 @@ final class PracticeViewModel: ObservableObject {
     @Published private(set) var cue: MusicalCue?
     /// The first wrong key of a Wait for me run, named for the result panel: "You played F where E was due, bar 1."
     @Published private(set) var slipLine: String?
-    /// "Move your hand" for the notes about to be played, when the hand guide is on (wishlist item 0): the sentence,
-    /// and the picture the cue line draws (hand, arrow, finger, note).
-    @Published private(set) var handHint: FingeringTip?
+    /// The hand-position hints, one line per hand that plays, left hand first, when the hand guide is on (owner's
+    /// request, 13 December): where each hand sits ("thumb (1) on C, 5 on G"), the change on the notes due now, or
+    /// the next change marked "Next" (`HandPlaces.lines`). The cue line draws them; the keyboard marks their keys.
+    @Published private(set) var handCues: [HandCueLine] = []
     /// The five keys each hand covers, when the hand guide is Full. Empty otherwise.
     /// The drawn hands for Full: where each finger goes, from the score's finger numbers.
     @Published private(set) var handShapes: [HandShape] = []
     /// Every hand shape this passage will show, for Full: the keyboard works out their pictures ahead of the run.
     @Published private(set) var upcomingHandShapes: [HandShape] = []
-    /// The attacks, for this passage and hand, before which the hand has to move.
-    private var handShifts: Set<String> = []
     /// Built once for the timeline now stored. Each note looks this up instead of sorting the passage again.
     private var handGuideCache: HandGuide.Prepared?
     private var handGuideCacheHand: HandSelection?
+    /// The hand-position hints for the same timeline, built once with it (`placesPrepared`).
+    private var handPlacesCache: HandPlaces?
+    private var handPlacesCacheHand: HandSelection?
+    /// The score's spelling of each note ("F♯"), for the hints' note names.
+    private lazy var spelledNames: [String: String] = noteSpellings.mapValues(\.name)
 
     /// One attempt at a time, with a token; Stop, Listen, leaving and changes cancel it (review R1, R6).
     private var life = AttemptLifecycle()
@@ -273,6 +277,7 @@ final class PracticeViewModel: ObservableObject {
     func handSizeChanged() {
         harmonyHintsCache = nil
         handGuideCache = nil
+        handPlacesCache = nil
         refreshHandPosition(atUs: nil)
         refreshHint()
         reloadNotation()   // the chord finger numbers on the music follow the hand size too
@@ -391,6 +396,29 @@ final class PracticeViewModel: ObservableObject {
                 let easy = Dictionary(grouping: self.makeTimeline(tempo: 100).attacks(for: .right), by: { $0.timeUs }).sorted { $0.key < $1.key }.map { $0.value.map { $0.midi } }
                 self.start()
                 for (i, pitches) in easy.enumerated() { for p in pitches { self.press(p, at: 0.3 + Double(i) * 0.22) } }
+            }
+        case "wait-hand-move":
+            // The hand-position hints' screenshots: Wait for me, both hands, waiting on the note before a change of
+            // hand place, where "Next" shows (both hands at once where the piece has such a moment), and the dashed
+            // brackets on the keyboard. The passage is the bar before that note to the bar after it.
+            let whole = score.timeline(passage: score.wholePassage).attacks(for: .both)
+            let wholePlaces = HandPlaces(attacks: whole, handSize: app.progress.settings.handSize, names: spelledNames)
+            let moments = Dictionary(grouping: whole, by: \.timeUs).sorted { $0.key < $1.key }.map(\.value)
+            let nexts = moments.map { wholePlaces.lines(due: $0).filter { $0.kind == .next }.count }
+            guard let most = nexts.max(), most > 0, let at = nexts.firstIndex(of: most) else { break }
+            let bar = moments[at][0].measureIndex
+            hand = .both; mode = .wait; step = nil
+            firstMeasure = max(0, bar - 1); lastMeasure = min(score.measures.count - 1, bar + 1)
+            passageChanged()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in
+                guard let self else { return }
+                let t = self.makeTimeline(tempo: 100)
+                let places = self.placesPrepared()
+                let groups = Dictionary(grouping: t.attacks(for: .both), by: \.timeUs).sorted { $0.key < $1.key }.map(\.value)
+                let shown = groups.map { places.lines(due: $0).filter { $0.kind == .next }.count }
+                guard let stopAt = shown.firstIndex(of: shown.max() ?? 0) else { return }
+                self.start()
+                for (i, group) in groups.prefix(stopAt).enumerated() { for a in group { self.press(a.midi, at: 0.3 + Double(i) * 0.22) } }
             }
         case "wait-easier-grey":
             // An easier step: the kept notes in order, each with the grey notes written at the same moment pressed
@@ -571,11 +599,11 @@ final class PracticeViewModel: ObservableObject {
     }
 
     /// The fingering line for the strip: nothing when the hand guide is off; otherwise the first tip for the hand
-    /// being practised, leaving out a hand move that is not a move in this passage (its first note, for one), so the
-    /// strip and the "Move your hand" line never disagree.
+    /// being practised, leaving out a change of hand place that is not one in this passage (its first note, for one),
+    /// so the strip and the hand cue line never disagree.
     private func fingeringTip(in hint: HarmonyHint?) -> FingeringTip? {
         guard let hint, handGuideLevel != .off else { return nil }
-        let moves = Set(handShifts.map { String($0.split(separator: "@").first ?? "") })
+        let moves = Set(placesPrepared().all.filter { $0.change != .start }.map(\.noteId))
         return hint.fingeringTips.first { tip in
             (hand == .both || (hand == .right) == (tip.hand == .right)) && (tip.moveNoteId.map(moves.contains) ?? true)
         }
@@ -643,7 +671,6 @@ final class PracticeViewModel: ObservableObject {
         correctHeld = []
         expectedNow = []
         setPedalCue(nil)
-        handHint = nil
         for note in soundingDemo { app.noteOff(note) }
         soundingDemo = []
         if let t = timeline, t.totalUs > 0 { progressFraction = min(1, Double(jump.timeUs) / Double(t.totalUs)) }
@@ -685,6 +712,7 @@ final class PracticeViewModel: ObservableObject {
         let t = passageTimeline(tempo: tempo)
         timeline = t
         handGuideCache = nil
+        handPlacesCache = nil
         refreshHandPosition(atUs: nil)
         return t
     }
@@ -706,7 +734,8 @@ final class PracticeViewModel: ObservableObject {
     /// At the start of a passage (`time` nil) the outline shows the position of the first fingered notes.
     private func refreshHandPosition(atUs time: Int64?) {
         let prepared = guidePrepared()
-        handShifts = prepared.shifts
+        // Before a run, and when it stops: each hand's starting position. During a run `showHandHint` keeps them.
+        if time == nil { setHandCues(handGuideLevel == .off ? [] : placesPrepared().startLines) }
         guard handGuideLevel == .full else {
             if !handShapes.isEmpty { handShapes = [] }
             if !upcomingHandShapes.isEmpty { upcomingHandShapes = [] }
@@ -719,26 +748,31 @@ final class PracticeViewModel: ObservableObject {
         if prepared.allShapes != upcomingHandShapes { upcomingHandShapes = prepared.allShapes }
     }
 
-    /// Shows a hand-move cue early enough to use: on the note before a shift, and again as the shift note arrives.
-    /// Full also moves the drawn hands to the keys the notes now due use.
+    /// The hand-position hints for the notes due now (`HandPlaces.lines`): for each hand, where it is, the change it
+    /// makes on these notes, or its next change, marked "Next", on its note before. Full also moves the drawn hands to
+    /// the keys the notes now due use. Runs on every note: binary searches on lists built once per passage.
     private func showHandHint(for due: [ExpectedAttack]) {
         refreshHandPosition(atUs: due.map(\.timeUs).min())
-        // Published only when it changes: every set redraws the screen's observers, and this runs on every note.
-        guard handGuideLevel != .off else {
-            if handHint != nil { handHint = nil }
-            return
+        guard handGuideLevel != .off else { return setHandCues([]) }
+        setHandCues(placesPrepared().lines(due: due))
+    }
+
+    /// Published only when they change: every set redraws the screen's observers, and this runs on every note.
+    private func setHandCues(_ lines: [HandCueLine]) {
+        if lines != handCues { handCues = lines }
+    }
+
+    /// The hints for the timeline now stored, built once with it, or fresh ones when the passage has not been started.
+    /// A new timeline (`makeTimeline`) or hand size clears the cache.
+    private func placesPrepared() -> HandPlaces {
+        if timeline != nil, let handPlacesCache, handPlacesCacheHand == hand { return handPlacesCache }
+        let t = timeline ?? passageTimeline(tempo: tempoPercent)
+        let places = HandPlaces(attacks: t.attacks(for: hand), handSize: app.progress.settings.handSize, names: spelledNames)
+        if timeline != nil {
+            handPlacesCache = places
+            handPlacesCacheHand = hand
         }
-        guard let attack = guidePrepared().announcedShift(among: due),
-              let finger = attack.finger else {
-            if handHint != nil { handHint = nil }
-            return
-        }
-        let name = noteSpellings[attack.noteId]?.name ?? noteName(attack.midi, octave: false)
-        // Only on a new move: the arrow's direction is a search, and an unchanged cue publishes nothing.
-        guard handHint?.moveNoteId != attack.noteId else { return }
-        handHint = FingeringTip(text: FingeringTips.moveText(hand: attack.hand, finger: finger, name: name), hand: attack.hand,
-                                moveNoteId: attack.noteId,
-                                picture: .move(finger: finger, note: name, direction: guidePrepared().moveDirection(to: attack)))
+        return places
     }
 
     /// The passage the music shows undimmed, as last sent to the page.
@@ -774,7 +808,6 @@ final class PracticeViewModel: ObservableObject {
         if endingSet != nil { handsFree = nil }
         // Stopped while the last notes were still being listened to: the band said "…"; say what happened instead.
         let stoppedInTail = phase == .observing
-        handHint = nil
         resumeAtUs = nil
         // Discards the current attempt, including one in its release tail: nothing is saved and no summary appears.
         life.cancel()
@@ -1038,6 +1071,8 @@ final class PracticeViewModel: ObservableObject {
         countInText = nil
         if fromUs > 0 {
             refreshHandPosition(atUs: fromUs)
+            // Going back mid-run: where each hand sits at that point.
+            setHandCues(handGuideLevel == .off ? [] : placesPrepared().positions(atUs: fromUs))
             notation.scrollToMeasure(countMeasure)
         }
         sequencer.start(items: items, startUs: startUs)
