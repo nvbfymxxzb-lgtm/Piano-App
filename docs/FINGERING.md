@@ -177,6 +177,8 @@ The app's model is the better one for this app: it puts every finger on its key,
 
 Also found while checking every song against main (13 December): hand positions that stacked fingers on one key ("Room for the fingers between", above): 69 shapes on main, none now.
 
+**Look draft (branch `claude/hand-look-draft`, optional; the owner chooses).** From the same model's skin (its tube stations with a fingertip pad, the thumb's wide "spade" of a tip, and its shading), drawn flat: each finger swells a little at its middle knuckle, narrows along the middle segment, swells again at the last joint and widens at the pad before the round end; the thumb's tip widens more. A strip of shadow runs down each digit's side away from the light (the right on screen) and a thinner strip of light down the other, so the fingers read as round. Where the hands go is unchanged: the same tips, knuckles and strain. Automated checks on every song (draft against #64): stacked, crossed, off-key and squeezed-idle fingers all 0 in both; strained 13 in both; drawings where the two hands touch 256 against 254 (the wider thumb pad); 0.71 ms per picture against 0.62 (Linux debug build). The app draws two more paths per hand. Not tried on the iPad.
+
 Not taken: the 3D mesh and joint angles (a 3D view is a larger change, with its own speed cost, and the drawing from the bench already shows the fingers), its chord fingering (the app's span table is fuller), its wrist turn for a thumb passing under (the app turns the whole hand), and its knuckle line, where the index knuckle sits a little ahead of the ring finger's (the app has the ring's ahead): no source found either way, so unchanged.
 
 ## Where this differs from the owner's guide

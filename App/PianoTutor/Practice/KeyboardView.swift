@@ -197,7 +197,7 @@ struct HandsLayer: View, Equatable {
 }
 
 /// One drawn hand of `HandsLayer`. Few views, so moving a hand is quick to draw (speed budget): all the outlines of a
-/// layer as one path, the fills, then the creases and the nails each as one path.
+/// layer as one path, the fills, then the shading, the light, the creases and the nails each as one path.
 struct DrawnHand: View, Equatable {
     let pic: HandPicture
     let keyHeight: CGFloat
@@ -222,6 +222,10 @@ struct DrawnHand: View, Equatable {
                     Path(joined: shapes).stroke(ink.opacity(0.55), style: StrokeStyle(lineWidth: 2.2, lineJoin: .round))
                     ForEach(shapes.indices, id: \.self) { i in Path(shapes[i]).fill(fill) }
                 }
+                // Shadow down each digit's side away from the light and light down the other, so the digits read as
+                // round: two paths for the whole hand (speed budget).
+                Path(joined: pic.shading).fill(ink.opacity(0.13))
+                Path(joined: pic.highlights).fill(Color.white.opacity(0.4))
                 Path(joined: pic.creases).stroke(ink.opacity(0.28), style: StrokeStyle(lineWidth: 1.2, lineCap: .round))
                 // The nails do not overlap, so they fill as one path.
                 let nails = Path(joined: pic.nails)

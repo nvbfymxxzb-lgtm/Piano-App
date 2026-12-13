@@ -62,6 +62,10 @@ public struct HandPicture: Equatable, Sendable {
     public var layers: [[Shape]] { thumbUnder ? [thumb, skin] : [thumb + skin] }
     /// One nail per finger, thumb first.
     public var nails: [Shape]
+    /// Strips of shadow down each digit's side away from the light, and thinner strips of light down the other side
+    /// (`Finger`), drawn over the skin so the digits read as round.
+    public var shading: [Shape]
+    public var highlights: [Shape]
     /// Faint lines across the fingers at the joints, over the knuckles, and where the thumb leaves the palm.
     public var creases: [Shape]
     /// Where each finger's number is drawn, thumb first: on the finger, over the key it plays.
@@ -225,6 +229,8 @@ public struct HandPicture: Equatable, Sendable {
         var skin: [Shape] = []
         var nails: [Shape] = []
         var creases: [Shape] = []
+        var shading: [Shape] = []
+        var highlights: [Shape] = []
         var numbers: [Point] = Array(repeating: Point(0, 0), count: 5)
         // Numbers sit on the keys at the front edge, where the key's "press this" dot is, below the nail: the fingertip
         // stays in sight and the number is read on the key the finger plays.
@@ -254,9 +260,14 @@ public struct HandPicture: Equatable, Sendable {
                                    to: thumbJoint + (thumbJoint - thumbKnuckle).unit * (widths[0].joint * 0.2),
                                    widths: (widths[0].base, widths[0].base * 0.98, widths[0].joint), joints: nil, capped: false)
         let distal = Self.finger(from: thumbJoint - (thumbJoint - thumbKnuckle).unit * (widths[0].joint * 0.25), to: thumbTip,
-                                 widths: (widths[0].joint * 1.02, widths[0].joint, widths[0].tip), joints: nil,
-                                 nail: (width: 0.5, length: 0.95, side: 0.2), nailSide: outer)
+                                 widths: (widths[0].joint * 1.02, widths[0].joint, widths[0].tip), joints: nil, pulp: 1.1,
+                                 nail: (width: 0.5, length: 0.95, side: 0.2), nailSide: outer, shadeFrom: 0.12)
         thumb = [drawn(proximal.outline), drawn(distal.outline)]
+        if !thumbUnder {
+            // (Under the hand the palm is drawn over the thumb, and the shading, drawn over all, would show through.)
+            shading.append(drawn(distal.shade))
+            highlights.append(drawn(distal.light))
+        }
         nails.append(drawn(distal.nail))
         creases.append(drawn(Self.crease(at: thumbJoint, across: (thumbTip - thumbJoint).unit.normal, half: widths[0].joint * 0.34,
                                          bulge: (thumbTip - thumbJoint).unit * (widths[0].joint * 0.1))))
@@ -319,8 +330,13 @@ public struct HandPicture: Equatable, Sendable {
             let j = Anatomy.joints[i]
             let joints = (first: j.first + (1 - curl) * (0.70 - j.first), second: j.second + (1 - curl) * (0.92 - j.second))
             let base = k[i] - up * (widths[i].base * 0.55)
-            let finger = Self.finger(from: base, to: realTips[i], widths: (widths[i].base, widths[i].joint, widths[i].tip), joints: joints)
+            // Shaded from the knuckle, where the finger comes out from the palm.
+            let hidden = widths[i].base * 0.55 / max((realTips[i] - base).length, 1)
+            let finger = Self.finger(from: base, to: realTips[i], widths: (widths[i].base, widths[i].joint, widths[i].tip), joints: joints,
+                                     shadeFrom: min(hidden, 0.3))
             skin.append(drawn(finger.outline))
+            shading.append(drawn(finger.shade))
+            highlights.append(drawn(finger.light))
             nails.append(drawn(finger.nail))
             creases.append(contentsOf: finger.creases.map(drawn))
             numbers[i] = number(finger)
@@ -332,6 +348,8 @@ public struct HandPicture: Equatable, Sendable {
         self.skin = skin
         self.nails = nails
         self.creases = creases
+        self.shading = shading
+        self.highlights = highlights
         self.numbers = numbers
         let back = screen((k[2] + k[3]) * 0.5 - up * (mm * 30))
         label = Point(back.x, min(h + rest - 8, back.y))
@@ -356,35 +374,94 @@ public struct HandPicture: Equatable, Sendable {
         var outline: Shape
         var nail: Shape
         var creases: [Shape]
+        /// A strip of shadow down the side away from the light (the right on screen), and a thinner strip of light down
+        /// the other side, so the digit reads as round.
+        var shade: Shape
+        var light: Shape
         var base: Point
         var tip: Point
     }
 
-    /// A digit from `base` to `tip` (the very end of the tip): sides that swell a little at the first joint, a round
-    /// end, a nail just behind the end, and creases at the joints (`joints`, shares of the length from the base).
-    /// The nail can sit toward one side (`nailSide`), as the thumb's does: it plays on its side.
+    /// A smooth curve through `points` (Catmull-Rom, as cubic curves), starting from the first, which the shape is
+    /// already at.
+    static func through(_ points: [Point]) -> Shape {
+        guard points.count > 1 else { return [] }
+        var out: Shape = []
+        for i in 0..<(points.count - 1) {
+            let p0 = points[max(i - 1, 0)], p1 = points[i], p2 = points[i + 1], p3 = points[min(i + 2, points.count - 1)]
+            out.append(.cubic(p2, control1: p1 + (p2 - p0) * (1.0 / 6), control2: p2 - (p3 - p1) * (1.0 / 6)))
+        }
+        return out
+    }
+
+    /// A digit from `base` to `tip` (the very end of the tip), seen from above as in the uploaded 3D hand model's skin:
+    /// a knuckle that swells a little at the first joint, a slight waist along the middle segment, a smaller swell at
+    /// the last joint, and a pad that widens again before the round end (`pulp`: the thumb's widens most, a spade). A
+    /// nail just behind the end, and creases at the joints (`joints`, shares of the length from the base). The nail can
+    /// sit toward one side (`nailSide`), as the thumb's does: it plays on its side.
     static func finger(from base: Point, to tip: Point, widths: (base: Double, joint: Double, tip: Double),
-                       joints: (first: Double, second: Double)?, capped: Bool = true,
+                       joints: (first: Double, second: Double)?, capped: Bool = true, pulp: Double = 1.03,
                        nail nailShape: (width: Double, length: Double, side: Double) = (0.6, 0.72, 0),
-                       nailSide: Point? = nil) -> Finger {
+                       nailSide: Point? = nil, shadeFrom: Double = 0) -> Finger {
         let u = (tip - base).unit, n = u.normal
-        let r = widths.tip / 2
+        let r = widths.tip / 2 * (capped ? pulp : 1)
         let capCentre = capped ? tip - u * r : tip
         let length = (capCentre - base).length
-        let jointAt = base + u * (length * (joints?.first ?? 0.5))
-        let swell = widths.joint / 2 * 1.04
+        // Stations along the digit: (share of the length to the cap's centre, half the width there).
+        let first = joints?.first ?? 0.5, second = joints?.second ?? 0.8
+        var stations: [(at: Double, half: Double)] = [(0, widths.base / 2), (first, widths.joint / 2 * 1.06)]
+        if joints != nil {
+            let lastJoint = widths.joint + (widths.tip - widths.joint) * 0.5
+            stations.append(((first + second) / 2, widths.joint / 2 * 0.95))
+            stations.append((second, lastJoint / 2 * 1.02))
+            stations.append(((second + 1) / 2, (lastJoint + 2 * r) / 4 * 0.99))
+        } else {
+            stations.append(((first + 1) / 2, (widths.joint / 2 * 1.06 + r) / 2 * 0.97))
+        }
+        stations.append((1, r))
+        if shadeFrom > 0, let next = stations.firstIndex(where: { $0.at > shadeFrom }) {
+            // A station where the shading starts (where the digit comes out from under the palm).
+            let a = stations[next - 1], b = stations[next], t = (shadeFrom - a.at) / (b.at - a.at)
+            stations.insert((shadeFrom, a.half + (b.half - a.half) * t), at: next)
+        }
+        func side(_ k: Double, scale: Double = 1) -> [Point] {
+            stations.map { base + u * (length * $0.at) + n * (k * $0.half * scale) }
+        }
         // Quarter-circle handles for a round end.
         let k = 0.5523 * r
-        var outline: Shape = [.move(base + n * (widths.base / 2))]
-        outline.append(.quad(capCentre + n * r, control: jointAt + n * swell))
+        let left = side(1), right = side(-1)
+        var outline: Shape = [.move(left[0])] + through(left)
         if capped {
             outline.append(.cubic(tip, control1: capCentre + n * r + u * k, control2: tip + n * k))
             outline.append(.cubic(capCentre - n * r, control1: tip - n * k, control2: capCentre - n * r + u * k))
         } else {
             outline.append(.line(capCentre - n * r))
         }
-        outline.append(.quad(base - n * (widths.base / 2), control: jointAt - n * swell))
+        outline += through(right.reversed())
         outline.append(.close)
+        // Shading: lit from the top left of the screen (x grows to the right on screen and here alike).
+        let dark: Double = n.x > 0 ? 1 : -1
+        func strip(_ k: Double, inner: Double) -> Shape {
+            // Along the edge from where the shading starts, round the end a third of the way toward the tip, then back
+            // inside the edge: the strip comes to nothing at its start, so it fades in where the digit leaves the palm.
+            let from = stations.firstIndex { $0.at >= shadeFrom } ?? 0
+            let edge = Array(side(k)[from...])
+            let inside = stations[from...].enumerated().map { j, st in
+                base + u * (length * st.at) + n * (k * st.half * (j == 0 ? 1 : inner))
+            }
+            var s: Shape = [.move(edge[0])] + through(edge)
+            if capped {
+                let end = capCentre + (n * (k * 0.5) + u * 0.87) * r
+                s.append(.quad(end, control: capCentre + (n * k + u * 0.55) * r))
+                s.append(.quad(inside.last!, control: capCentre + (n * (k * inner) + u * 0.6) * r))
+            } else {
+                s.append(.line(inside.last!))
+            }
+            s += through(inside.reversed())
+            s.append(.close)
+            return s
+        }
+        let shade = strip(dark, inner: 0.45), light = strip(-dark, inner: 0.7)
         // The nail: a rounded oblong on the end of the digit, moved toward `nailSide` when given.
         let sideways = nailSide.map { $0.dot(n) >= 0 ? n : n * -1 } ?? n
         let nailCentre = tip - u * (r * 0.95) + sideways * (r * nailShape.side)
@@ -403,7 +480,7 @@ public struct HandPicture: Equatable, Sendable {
             return [.move(c + n * half), .quad(c - n * half, control: c + u * (half * 0.35))]
         }
         let creases = joints.map { [crease($0.first), crease($0.second)] } ?? []
-        return Finger(outline: outline, nail: nail, creases: creases, base: base, tip: tip)
+        return Finger(outline: outline, nail: nail, creases: creases, shade: shade, light: light, base: base, tip: tip)
     }
 }
 

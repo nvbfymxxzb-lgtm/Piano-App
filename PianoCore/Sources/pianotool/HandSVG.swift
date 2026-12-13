@@ -111,6 +111,8 @@ enum HandPreview {
             for s in part { out += "<path d='\(path(s))' fill='none' stroke='\(c.ink)' stroke-opacity='0.55' stroke-width='2.2' stroke-linejoin='round'/>\n" }
             for s in part { out += "<path d='\(path(s))' fill='url(#g\(id))'/>\n" }
         }
+        for s in pic.shading { out += "<path d='\(path(s))' fill='\(c.ink)' fill-opacity='0.13'/>\n" }
+        for s in pic.highlights { out += "<path d='\(path(s))' fill='white' fill-opacity='0.4'/>\n" }
         for s in pic.creases { out += "<path d='\(path(s))' fill='none' stroke='\(c.ink)' stroke-opacity='0.28' stroke-width='1.2' stroke-linecap='round'/>\n" }
         for s in pic.nails { out += "<path d='\(path(s))' fill='white' fill-opacity='0.75' stroke='\(c.ink)' stroke-opacity='0.35' stroke-width='1'/>\n" }
         out += "</g>\n"
