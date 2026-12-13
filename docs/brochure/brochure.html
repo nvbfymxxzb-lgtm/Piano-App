@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Piano Tutor brochure</title>
+<!-- Two-page brochure (US Letter, front and back). Print with: node docs/brochure/make.js
+     Every picture in img/ is a crop of a real iPad simulator screenshot from the cloud build (ci-screenshots branch);
+     img/SOURCES.md says which. -->
+<style>
+  :root {
+    --accent: #28588f;        /* the app's accent colour (AccentColor) */
+    --accent-dark: #1d4270;
+    --ink: #1b2233;           /* the icon's black keys */
+    --text: #2c3242;
+    --grey: #54545c;          /* the app's readableSecondary grey */
+    --paper: #ffffff;
+    --mist: #eef3f9;
+    --classical: #40478f;     /* the song covers' style colours */
+    --folk: #296e52;
+    --jazz: #9e5714;
+    --rock: #a32b33;
+    --serif: "Charter", "Bitstream Charter", "Iowan Old Style", Georgia, serif;
+    --sans: "Inter", -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  }
+  @page { size: 8.5in 11in; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--paper); color: var(--ink); font-family: var(--sans); }
+  body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .page { width: 8.5in; height: 11in; position: relative; overflow: hidden; break-after: page; }
+  .page:last-child { break-after: auto; }
+  h1, h2, h3, p { margin: 0; }
+
+  .kicker { font-size: 9.5pt; font-weight: 700; letter-spacing: 1.4px; text-transform: uppercase; color: var(--accent); }
+  h2 { font-family: var(--serif); font-size: 21pt; line-height: 1.15; margin: 3px 0 8px; color: var(--ink); }
+  .intro { font-size: 11pt; line-height: 1.45; color: var(--text); }
+
+  /* ---------- Front ---------- */
+  .hero {
+    background: linear-gradient(180deg, #3b6fa8 0%, var(--accent) 60%, var(--accent-dark) 100%);
+    color: #fff; height: 5.3in; position: relative; padding: 0.5in 0 0 0.55in;
+  }
+  .hero .copy { width: 3.9in; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand img { width: 48px; height: 48px; border-radius: 11px; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+  .brand span { font-size: 17pt; font-weight: 650; letter-spacing: .2px; }
+  .brand em { font-style: normal; font-size: 10.5pt; font-weight: 500; opacity: .8; margin-left: 4px; }
+  .hero h1 { font-family: var(--serif); font-weight: 700; font-size: 29pt; line-height: 1.1; margin-top: 0.36in; }
+  .hero .lede { font-size: 12.5pt; line-height: 1.48; margin-top: 14px; color: #e3ecf7; }
+  .hero .pills { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 18px; }
+  .hero .pills span { font-size: 9.5pt; font-weight: 600; padding: 5px 11px; border-radius: 999px; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.28); }
+  .device {
+    position: absolute; right: 0.55in; top: 0.4in; width: 3.25in;
+    background: #14171f; border-radius: 24px; padding: 11px; box-shadow: 0 20px 44px rgba(8,22,45,.42);
+  }
+  .device img { display: block; width: 100%; border-radius: 13px; }
+  .device-cap { position: absolute; right: 0.55in; width: 3.25in; top: 4.64in; font-size: 9.5pt; color: #dbe6f3; text-align: center; line-height: 1.35; }
+
+  .front-body { padding: 0.28in 0.55in 0 0.55in; }
+  .who { margin-top: 0.22in; }
+  .who-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+  .who-item { display: flex; gap: 9px; }
+  .who-item .dot { flex: none; width: 10px; height: 10px; border-radius: 50%; margin-top: 5px; }
+  .who-item h3 { font-size: 11.5pt; margin-bottom: 1px; }
+  .who-item p { font-size: 10.5pt; line-height: 1.4; color: var(--text); }
+
+  .practise { margin-top: 0; }
+  .practise-grid { display: grid; grid-template-columns: 2.75in 1fr; gap: 22px; align-items: start; margin-top: 4px; }
+  .features { display: grid; grid-template-columns: 1fr 1fr; gap: 11px 18px; }
+  .feature { display: flex; gap: 10px; }
+  .feature .ico { flex: none; width: 30px; height: 30px; border-radius: 8px; background: var(--accent); display: grid; place-items: center; }
+  .feature .ico svg { width: 18px; height: 18px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .feature h3 { font-size: 11pt; margin-bottom: 1px; }
+  .feature p { font-size: 10pt; line-height: 1.38; color: var(--text); }
+
+  .shot { border-radius: 10px; overflow: hidden; border: 1px solid #d4dbe5; box-shadow: 0 6px 18px rgba(20,40,70,.12); background: #fff; }
+  .shot img { display: block; width: 100%; }
+  .shotcap { font-size: 9pt; color: var(--grey); margin-top: 5px; line-height: 1.3; }
+
+  /* ---------- Back ---------- */
+  .back { padding: 0.45in 0.55in 0 0.55in; }
+  .row { display: grid; gap: 24px; align-items: start; }
+  .section { margin-top: 0.34in; }
+  .styles { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 8px; }
+  .chip { color: #fff; font-size: 9.5pt; font-weight: 600; padding: 4px 10px; border-radius: 999px; }
+  .pd { margin-top: 10px; font-size: 10.3pt; line-height: 1.4; background: var(--mist); border-left: 4px solid var(--folk); padding: 8px 11px; border-radius: 0 8px 8px 0; color: var(--text); }
+
+  ul.ticks { list-style: none; padding: 0; margin: 8px 0 0; }
+  ul.ticks li { font-size: 10.3pt; line-height: 1.4; padding-left: 20px; position: relative; margin-bottom: 5px; color: var(--text); }
+  ul.ticks li::before { content: ""; position: absolute; left: 2px; top: 5px; width: 9px; height: 5px; border-left: 2.2px solid var(--folk); border-bottom: 2.2px solid var(--folk); transform: rotate(-45deg); }
+
+  .need {
+    margin-top: 0.36in; display: flex; align-items: center; gap: 16px;
+    background: var(--mist); border-radius: 14px; padding: 13px 16px;
+  }
+  .need .label { font-family: var(--serif); font-weight: 700; font-size: 14pt; color: var(--accent-dark); width: 1.05in; line-height: 1.15; }
+  .need .steps { display: flex; gap: 14px; flex: 1; }
+  .need .step { flex: 1; display: flex; gap: 9px; align-items: flex-start; font-size: 10.3pt; line-height: 1.35; color: var(--text); }
+  .need .num { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; font-size: 10.5pt; display: grid; place-items: center; }
+  .need strong { display: block; font-size: 10.5pt; color: var(--ink); }
+
+  .footer {
+    position: absolute; left: 0; right: 0; bottom: 0; background: var(--ink); color: #c9d3e2;
+    padding: 0.16in 0.55in; display: flex; align-items: center; gap: 14px; font-size: 9pt; line-height: 1.4;
+  }
+  .footer img { width: 36px; height: 36px; border-radius: 8px; }
+  .footer b { color: #fff; }
+</style>
+</head>
+<body>
+
+<!-- ===================== PAGE 1 (front) ===================== -->
+<section class="page">
+  <div class="hero">
+    <div class="copy">
+      <div class="brand"><img src="img/icon.png" alt=""><span>Piano Tutor <em>for iPad</em></span></div>
+      <h1>Sit down at your own piano. The music waits for you.</h1>
+      <p class="lede">Connect your keyboard to the iPad, open a piece and play. Piano Tutor shows the music,
+        knows which keys you press, and walks you through the hard bars one step at a time.</p>
+      <div class="pills"><span>53 pieces</span><span>39 short lessons</span><span>Levels 1 to 6</span></div>
+    </div>
+    <div class="device"><img src="img/practice.jpg" alt="The practice screen in Ode to Joy, after a run"></div>
+    <p class="device-cap">Ode to Joy, just played: the right notes turn green and the one slip is named.</p>
+  </div>
+
+  <div class="front-body">
+    <div class="practise">
+      <div class="kicker">While you practise</div>
+      <h2>Help at every bar, the moment you need it</h2>
+      <div class="practise-grid">
+        <div>
+          <div class="shot"><img src="img/hands.jpg" alt="Drawn hands over the on-screen keyboard"></div>
+          <p class="shotcap">The hand guide draws both hands over the keys, with finger numbers (here in Clair de Lune).</p>
+        </div>
+        <div class="features">
+          <div class="feature"><div class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+            <div><h3>Wait for me</h3><p>The music moves on when you play the right notes. No rushing.</p></div></div>
+          <div class="feature"><div class="ico"><svg viewBox="0 0 24 24"><path d="M5 20h14L15 4H9z"/><path d="M12 16l3-7"/></svg></div>
+            <div><h3>In time</h3><p>A count-in, then each note is checked against the beat, at your speed.</p></div></div>
+          <div class="feature"><div class="ico"><svg viewBox="0 0 24 24"><path d="M7 21v-9a2 2 0 0 1 4 0V4a2 2 0 0 1 4 0v8a2 2 0 0 1 4 0v4a5 5 0 0 1-5 5z"/></svg></div>
+            <div><h3>Hands and fingers</h3><p>Finger numbers, a cue before each hand move, and drawn hands.</p></div></div>
+          <div class="feature"><div class="ico"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg></div>
+            <div><h3>Help me fix this</h3><p>After a wrong note, hear that bar slowly, then play it twice in a row.</p></div></div>
+          <div class="feature"><div class="ico"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10z"/><path d="M16 9a4 4 0 0 1 0 6"/><path d="M19 6a8 8 0 0 1 0 12"/></svg></div>
+            <div><h3>Hear my run</h3><p>Listen back to exactly what you just played, pedal and all.</p></div></div>
+          <div class="feature"><div class="ico"><svg viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg></div>
+            <div><h3>Fair results</h3><p>A slip or two still passes, and you see which note it was.</p></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="who">
+      <div class="kicker">Who it's for</div>
+      <h2 style="font-size:17pt">For anyone with a keyboard and a few minutes a day</h2>
+      <div class="who-grid">
+      <div class="who-item"><div class="dot" style="background:var(--folk)"></div><div>
+        <h3>Beginners</h3><p>Five-finger tunes first, and short lessons on reading, rhythm and hand position.</p></div></div>
+      <div class="who-item"><div class="dot" style="background:var(--jazz)"></div><div>
+        <h3>Returning players</h3><p>Work up to Für Elise, Joplin's rags and Clair de Lune, at a speed that suits you.</p></div></div>
+      <div class="who-item"><div class="dot" style="background:var(--classical)"></div><div>
+        <h3>Busy people</h3><p>A guided 10-minute lesson: a warm-up, the bars that need work, then a check.</p></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== PAGE 2 (back) ===================== -->
+<section class="page">
+  <div class="back">
+    <div class="row" style="grid-template-columns: 1fr 3.2in;">
+      <div>
+        <div class="kicker">The song library</div>
+        <h2>53 pieces, six levels, four styles</h2>
+        <p class="intro">From Ode to Joy and Amazing Grace to Für Elise, Clair de Lune and The Entertainer,
+          plus new pieces in rock, blues and jazz styles written for the app.</p>
+        <div class="styles">
+          <span class="chip" style="background:var(--classical)">Classical</span>
+          <span class="chip" style="background:var(--folk)">Folk and hymns</span>
+          <span class="chip" style="background:var(--jazz)">Ragtime and jazz</span>
+          <span class="chip" style="background:var(--rock)">Rock and blues</span>
+        </div>
+        <ul class="ticks">
+          <li>Each piece comes in short steps: one hand, then the other, then both, slowly and then up to speed.</li>
+          <li>"New in this piece" points to the bars that use a new skill, with a lesson beside it.</li>
+          <li>Easier versions of five favourites: the melody alone, or the melody with a bass line.</li>
+        </ul>
+        <p class="pd"><b>Yours to play and share.</b> Every piece is in the public domain or was written new for the app.</p>
+      </div>
+      <div>
+        <div class="shot"><img src="img/song.jpg" alt="The song page for Ode to Joy"></div>
+        <p class="shotcap">A song page: where you are, and what's new in this piece.</p>
+      </div>
+    </div>
+
+    <div class="row section" style="grid-template-columns: 3.2in 1fr;">
+      <div>
+        <div class="shot"><img src="img/progress.jpg" alt="The Progress page"></div>
+        <p class="shotcap">The Progress page: days and time practised, and how cleanly you play.</p>
+      </div>
+      <div>
+        <div class="kicker">Your progress</div>
+        <h2>See your week at a glance</h2>
+        <p class="intro">Progress shows the days you practised this week, one thing that went well,
+          and the passage to work on next, with a button that starts it straight away.</p>
+        <ul class="ticks">
+          <li>Pieces you have learned come back for a short review a few days later.</li>
+          <li>Every saved check, passage by passage, with its date.</li>
+          <li>39 lessons on reading, rhythm, scales, chords and the pedal, ticked off as you go.</li>
+          <li>Everything stays on your iPad: no account, no sign-in.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="need">
+      <div class="label">What you need</div>
+      <div class="steps">
+        <div class="step"><div class="num">1</div><div><strong>An iPad</strong>held sideways or upright, full screen or in Split View.</div></div>
+        <div class="step"><div class="num">2</div><div><strong>A MIDI keyboard</strong>or digital piano, joined to the iPad by USB cable or Bluetooth MIDI.</div></div>
+        <div class="step"><div class="num">3</div><div><strong>Ten minutes</strong>on most days. The app plans them for you.</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <img src="img/icon.png" alt="">
+    <div><b>Piano Tutor for iPad is still being made and has not been released.</b>
+      The pictures are real screens from the app, taken in the iPad simulator. The arrangements and finger numbers
+      are drafts that a piano teacher has not yet checked.</div>
+  </div>
+</section>
+
+</body>
+</html>
