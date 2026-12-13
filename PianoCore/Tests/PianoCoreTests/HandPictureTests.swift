@@ -105,9 +105,10 @@ final class HandPictureTests: XCTestCase {
             }
         }
         XCTAssertGreaterThan(held, 1500, "most of the songs' positions are ones a hand can hold")
-        // 10 December 2026: 1884 drawings of positions a hand can hold, 742 of wider ones, 176 of those past what a
-        // hand can do held still (both keyboard sizes).
-        XCTAssertLessThan(wideStrained, 200, "positions past a hand's reach: \(wideStrained) of \(wide)")
+        // 13 December 2026: 2192 drawings of positions a hand can hold, 836 of wider ones, 50 of those past what a
+        // hand can do held still (both keyboard sizes); 142 before fingers that play nothing stopped steering the hand.
+        // 10 December: 1884, 742 and 176.
+        XCTAssertLessThan(wideStrained, 60, "positions past a hand's reach: \(wideStrained) of \(wide)")
     }
 
     /// The pose search's quick cost is the full fit's cost exactly, for hands near and far from their best pose.
@@ -145,6 +146,44 @@ final class HandPictureTests: XCTestCase {
         let white = picture(.right, [60, 62, 64, 65, 67]), black = picture(.right, [60, 63, 64, 65, 67])
         XCTAssertLessThan(black.tips[1].y, white.tips[1].y)
         XCTAssertLessThanOrEqual(black.tips[1].y, h * 0.62, "the index fingertip is on the black key")
+    }
+
+    /// A hand that plays only white keys stays on their wide part, in front of the black keys; one that also plays a
+    /// black key moves in toward the fallboard, its white-key fingers with it.
+    func testAHandMovesInOnlyWhenItPlaysABlackKey() {
+        let white = picture(.right, [60, 62, 64, 65, 67]), black = picture(.right, [60, 62, 64, 66, 67])
+        for i in 1...4 {
+            XCTAssertGreaterThan(white.tips[i].y, h * 0.62, "finger \(i + 1) plays in front of the black keys")
+        }
+        XCTAssertLessThan(black.tips[1].y, white.tips[1].y - h * 0.05, "the index finger on D moves in with the F sharp")
+        XCTAssertLessThan(black.tips[1].y, h * 0.62, "between the black keys")
+        // A finger that plays nothing does not count: the same hand with finger 4 resting on F sharp's place stays out.
+        let resting = HandPicture(hand: .right, positions: [60, 62, 64, 66, 67].map { HandShape.centre(of: $0) }, lowestWhite: lowestWhite,
+                                  whiteWidth: w, keyHeight: h, rest: rest, resting: [4])
+        XCTAssertGreaterThan(resting.tips[1].y, h * 0.62)
+    }
+
+    /// Fingers that play nothing never strain the hand. At places the hand can hold they stay there exactly (a five-
+    /// finger position's idle fingers still show their keys); at places it cannot (here 4 and 5 asked to rest far out
+    /// past a wide thumb-to-index stretch), they relax within the hand's limits and the hand is placed by the playing
+    /// fingers only.
+    func testRestingFingersNeverStrainTheHand() {
+        let places = [60, 62, 64, 65, 67].map { HandShape.centre(of: $0) }
+        let easy = HandPicture(hand: .right, positions: places, lowestWhite: lowestWhite, whiteWidth: w, keyHeight: h, rest: rest,
+                               resting: [4, 5])
+        XCTAssertEqual(easy.strain, [])
+        for i in 3...4 { XCTAssertEqual(easy.tips[i].x, (places[i] - lowestWhite) * w, accuracy: 1e-6, "finger \(i + 1) at its place") }
+
+        let far = [60, 64, 65, 74, 77].map { HandShape.centre(of: $0) }
+        let playingOnly = HandPicture(hand: .right, positions: far, lowestWhite: lowestWhite, whiteWidth: w, keyHeight: h, rest: rest,
+                                      resting: [3, 4, 5])
+        XCTAssertEqual(playingOnly.strain, [], "no strain from idle fingers")
+        let strained = HandPicture(hand: .right, positions: far, lowestWhite: lowestWhite, whiteWidth: w, keyHeight: h, rest: rest)
+        XCTAssertFalse(strained.strain.isEmpty, "the same places all played would be past a hand's reach")
+        let tips = playingOnly.tips.map(\.x)
+        XCTAssertEqual(tips, tips.sorted(), "the fingers still in order")
+        XCTAssertEqual(tips[0], (far[0] - lowestWhite) * w, accuracy: 1e-6, "the thumb on its key")
+        XCTAssertEqual(tips[1], (far[1] - lowestWhite) * w, accuracy: 1e-6, "the index finger on its key")
     }
 
     func testEveryShapeIsClosedAndFinite() {

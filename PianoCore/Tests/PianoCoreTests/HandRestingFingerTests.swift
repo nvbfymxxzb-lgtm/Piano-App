@@ -29,7 +29,9 @@ final class HandRestingFingerTests: XCTestCase {
     }
 
     /// The Entertainer's first right-hand octave, thumb on D5 and little finger on D6 (cloud screenshot 47c): fingers 2,
-    /// 3 and 4 play nothing. Their tips are evenly spaced, at one depth, and the fingers fan out evenly: no two touch
+    /// 3 and 4 play nothing. The hand is placed by the thumb and little finger; the three idle fingers cannot all
+    /// rest at their evenly spaced places there (13 December 2026: they no longer decide where the hand goes), so they
+    /// fan out evenly, each gap in proportion to how far that pair can spread, at the white keys' depth: no two touch
     /// while another leans away.
     func testTheEntertainersOctaveIsDrawnEvenlyStretched() throws {
         let song = try XCTUnwrap(ContentPack.loadBundled().songs.first { $0.id == "the-entertainer" })
@@ -45,15 +47,19 @@ final class HandRestingFingerTests: XCTestCase {
                                   whiteWidth: w, keyHeight: h, rest: rest, resting: shape.resting)
             XCTAssertEqual(pic.strain, [], "at \(Int(w))x\(Int(h))")
             let gaps = (1...4).map { pic.tips[$0].x - pic.tips[$0 - 1].x }
-            XCTAssertEqual(gaps[1], gaps[2], accuracy: 0.01, "fingers 2-3 and 3-4 as far apart")
-            XCTAssertEqual(gaps[2], gaps[3], accuracy: 0.01, "fingers 3-4 and 4-5 as far apart")
+            XCTAssertTrue(gaps.allSatisfy { $0 > w * 0.9 }, "the tips in order, about a key or more apart: \(gaps)")
             XCTAssertEqual(pic.tips[1].y, pic.tips[3].y, accuracy: 0.01, "2 and 4 at the same depth")
             XCTAssertLessThan(pic.tips[2].y, pic.tips[1].y, "3, the longest, reaches a little further in")
             XCTAssertGreaterThan(pic.tips[2].y, pic.tips[1].y - h * 0.1, "but at the white keys' depth, not on the black key")
             let fans = Self.fans(pic, whiteWidth: w, keyHeight: h)
-            // 11 December 2026: about 20, 22 and 16 degrees. Before, with the resting fingers on the white keys F, A and B,
+            // 13 December 2026: about 20, 18 and 24 degrees, in proportion to the pairs' spreads (28 : 26 : 34).
+            // 11 December: about 20, 22 and 16. Before that, with the resting fingers on the white keys F, A and B,
             // about 28, 3 and 25: 3 and 4 touching, 2 and 5 wide apart.
             XCTAssertLessThan((fans.max() ?? 0) - (fans.min() ?? 0), 8, "fan between neighbours \(fans) at \(Int(w))x\(Int(h))")
+            let spread = HandPicture.Limits.spread
+            for i in 0..<2 {
+                XCTAssertEqual(fans[i] / spread[i], fans[i + 1] / spread[i + 1], accuracy: 0.02, "in proportion to the spreads: \(fans)")
+            }
             XCTAssertTrue(fans.allSatisfy { $0 > 10 }, "no two neighbours touch: \(fans)")
             for i in 0..<3 { XCTAssertLessThanOrEqual(fans[i], HandPicture.Limits.spread[i], "within a hand's spread: \(fans)") }
         }

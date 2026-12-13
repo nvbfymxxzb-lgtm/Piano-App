@@ -80,8 +80,12 @@ public struct HandPicture: Equatable, Sendable {
     var strain: [String]
 
     /// Fingertip depth on a white key, as a share of the key's length from its back end, thumb first: the thumb plays
-    /// nearest the front edge, the middle finger reaches furthest in.
+    /// nearest the front edge, the middle finger reaches furthest in. This is for a hand that also plays a black key:
+    /// the whole hand moves in toward the fallboard, so its white-key fingers play between the black keys.
     static let whiteTip: [Double] = [0.8, 0.58, 0.55, 0.58, 0.64]
+    /// The same for a hand that plays only white keys: it stays out on the wide part of the keys, in front of the
+    /// black keys (which end at 0.62), about 15 mm nearer the player than `whiteTip`.
+    static let whiteTipInFront: [Double] = [0.8, 0.68, 0.65, 0.68, 0.74]
     /// The same on a black key (black keys are 62% of the white key's length).
     static let blackTip: [Double] = [0.5, 0.44, 0.41, 0.43, 0.48]
     /// Where along its key the thumb can play (shares of the key's length from the back): it lies on its side and
@@ -158,7 +162,9 @@ public struct HandPicture: Equatable, Sendable {
     ///   - rest: the strip below the keys where the palm shows.
     ///   - resting: the fingers (1 to 5) that play nothing here. They rest at the white keys' depth wherever their place
     ///     falls, also over a black key's place: evenly spread between the playing fingers (`HandShape`), one can land
-    ///     there without playing it.
+    ///     there without playing it. They do not decide where the hand goes, and the hand never strains for them: it
+    ///     is placed by the fingers that play, and a resting finger it cannot hold at its place comfortably relaxes
+    ///     as near to it as the hand allows (`Body`).
     public init(hand: Hand, positions: [Double], lowestWhite: Double, whiteWidth w: Double, keyHeight h: Double, rest: Double,
                 resting: Set<Int> = []) {
         self.hand = hand
@@ -188,19 +194,24 @@ public struct HandPicture: Equatable, Sendable {
         fingerWidth = widths[1].base
         let thumbUnder = d * (xs[0] - xs[1]) > -widths[1].base * 0.2
         self.thumbUnder = thumbUnder
-        var screenTips = (0..<5).map { Point(xs[$0], h * (onBlack[$0] ? Self.blackTip[$0] : Self.whiteTip[$0])) }
+        // A hand that plays a black key moves in toward the fallboard; one that plays only white keys stays in front of
+        // the black keys. Fingers that play nothing do not count.
+        let white = onBlack.contains(true) ? Self.whiteTip : Self.whiteTipInFront
+        var screenTips = (0..<5).map { Point(xs[$0], h * (onBlack[$0] ? Self.blackTip[$0] : white[$0])) }
         // The thumb's tip goes wherever along its key the thumb reaches, within the part of the key it plays.
         let thumbDepth = onBlack[0] ? Self.blackThumb : Self.whiteThumb
         let body = Body(d: d, mm: mm, tips: screenTips.map(real), thumbUnder: thumbUnder,
-                        thumbDepth: real(Point(0, h * thumbDepth.lowerBound)).y...real(Point(0, h * thumbDepth.upperBound)).y)
+                        thumbDepth: real(Point(0, h * thumbDepth.lowerBound)).y...real(Point(0, h * thumbDepth.upperBound)).y,
+                        rests: (1...5).map { resting.contains($0) })
         let pose = body.solve()
         let fit = body.fit(pose)
         strain = fit.strain
         let frame = body.frame(pose)
-        screenTips[0] = screen(fit.thumbTip)
-        tips = screenTips
-        var realTips = screenTips.map(real)
+        // The thumb's tip, and those of fingers that play nothing, go where the hand puts them (`Body.fit`).
+        var realTips = fit.tips
         realTips[0] = fit.thumbTip
+        for i in 0..<5 where i == 0 || body.rests[i] { screenTips[i] = screen(realTips[i]) }
+        tips = screenTips
 
         var skin: [Shape] = []
         var nails: [Shape] = []
@@ -317,12 +328,6 @@ public struct HandPicture: Equatable, Sendable {
         label = Point(back.x, min(h + rest - 8, back.y))
     }
 
-    /// The resting fingers that change the picture: those whose place is a black key's (`resting` in `init`). Others
-    /// are drawn the same resting or not, so the cache keeps one picture for them.
-    public static func restingOnBlack(positions: [Double], resting: Set<Int>) -> Set<Int> {
-        resting.filter { (1...5).contains($0) && $0 <= positions.count && abs(positions[$0 - 1] - positions[$0 - 1].rounded()) < 0.01 }
-    }
-
     /// The finger numbers' font size for a white-key width (the app and the preview use the same).
     public static func numberSize(whiteWidth w: Double) -> Double { min(18, max(10, w * 0.56)) }
     /// The strip below the keys where the palm shows, in points: shorter on a short screen (an iPad held sideways).
@@ -410,6 +415,37 @@ extension HandPicture {
     /// A hand of a given size reaching for given fingertips (real space), and what each pose costs it.
     struct Body {
         let d: Double, mm: Double, tips: [Point], thumbUnder: Bool, thumbDepth: ClosedRange<Double>
+        /// Thumb first: true for a finger that plays nothing here. It pulls the hand toward its place only a little
+        /// (`restWeight`) and never strains it: the hand is placed by the fingers that play, and a resting finger
+        /// that cannot reach its place comfortably relaxes, within the hand's limits, instead.
+        let rests: [Bool]
+        /// The neighbouring playing fingers among 2 to 5 (1 is the index finger, 4 the little finger), and how far
+        /// apart they may fan: the spreads of the gaps between them added up, and the lean together of one gap, so
+        /// the fingers between them can still lie in order.
+        let pairs: [(a: Int, b: Int, together: Double, spread: Double)]
+
+        /// How much a finger that plays nothing pulls the hand toward its place, against 1 for one that plays.
+        static let restWeight = 0.25
+
+        init(d: Double, mm: Double, tips: [Point], thumbUnder: Bool, thumbDepth: ClosedRange<Double>,
+             rests: [Bool] = [false, false, false, false, false]) {
+            self.d = d
+            self.mm = mm
+            self.tips = tips
+            self.thumbUnder = thumbUnder
+            self.thumbDepth = thumbDepth
+            self.rests = rests
+            let playing = (1...4).filter { !rests[$0] }
+            pairs = zip(playing, playing.dropFirst()).map { a, b in
+                (a, b, Limits.together, Limits.spread[(a - 1)..<(b - 1)].reduce(0, +))
+            }
+        }
+
+        /// `p` turned by `degrees`, positive clockwise on screen (the sign `degrees(_:_:)` gives).
+        static func turned(_ p: Point, degrees: Double) -> Point {
+            let a = degrees * .pi / 180
+            return Point(p.x * cos(a) - p.y * sin(a), p.x * sin(a) + p.y * cos(a))
+        }
 
         func frame(_ p: Pose) -> Frame {
             let cosT = cos(p.turn), sinT = sin(p.turn)
@@ -425,6 +461,9 @@ extension HandPicture {
             var thumbBase: Point
             var thumbKnuckle: Point
             var thumbTip: Point
+            /// Where each fingertip is drawn, thumb first: on its key for a finger that plays, where the hand puts it
+            /// for one that rests. The thumb's is `thumbTip`.
+            var tips: [Point]
             var strain: [String]
         }
 
@@ -457,22 +496,25 @@ extension HandPicture {
                 knuckles.append(k)
                 let v = tips[i] - k
                 let reach = v.length / (Anatomy.length[i] * mm)
-                cost += pow((reach - 0.74) / 0.12, 2)
-                limit(reach, Limits.reach, scale: 0.05, "finger \(i + 1) would need to be \(Int(reach * 100))% of its length")
+                let weight = rests[i] ? Self.restWeight : 1
+                cost += weight * pow((reach - 0.74) / 0.12, 2)
+                if !rests[i] { limit(reach, Limits.reach, scale: 0.05, "finger \(i + 1) would need to be \(Int(reach * 100))% of its length") }
                 // Positive when the finger swings away from the thumb.
                 let swing = degrees(f.forward, v) * d
                 swings.append(swing)
-                cost += 0.6 * pow(swing / Limits.swing[i], 2)
-                limit(swing, -Limits.swing[i]...Limits.swing[i], scale: 4, "finger \(i + 1) swings \(Int(swing)) degrees")
+                cost += weight * 0.6 * pow(swing / Limits.swing[i], 2)
+                if !rests[i] { limit(swing, -Limits.swing[i]...Limits.swing[i], scale: 4, "finger \(i + 1) swings \(Int(swing)) degrees") }
             }
-            for i in 1...3 {
-                let gap = swings[i + 1] - swings[i]
-                limit(gap, Limits.together...Limits.spread[i - 1], scale: 4, "fingers \(i + 1) and \(i + 2) spread \(Int(gap)) degrees")
+            for pair in pairs {
+                let gap = swings[pair.b] - swings[pair.a]
+                limit(gap, pair.together...pair.spread, scale: 4, "fingers \(pair.a + 1) and \(pair.b + 1) spread \(Int(gap)) degrees")
             }
             // The thumb: its long bone from the wrist, at the angle that suits its tip best.
             let base = f.point(u: knuckleU(1, p) - Anatomy.thumbBaseOut * mm, v: Anatomy.thumbBaseBack * mm)
             let thumbLength = Anatomy.length[0] * mm
             var best: (cost: Double, knuckle: Point, tip: Point, strain: [String]) = (.infinity, base, tips[0], [])
+            // A resting thumb: the place that strains it least, to draw it at.
+            var easiest = best
             let angles = thumbUnder ? Limits.thumbBoneAngleUnder : Limits.thumbBoneAngle
             // The long bone's angle tried in even steps (finer for the final drawing than while searching); the tip
             // where the thumb nearly straight would put it, and a little either side, within the part of its key the
@@ -496,11 +538,11 @@ extension HandPicture {
                     // and how far that is bent from its long bone's line (positive outward).
                     let lean = degrees(f.forward, v) * d
                     let bend = -lean - angle
-                    var c = 0.0
+                    var c = 0.0, pen = 0.0
                     var s: [String] = []
                     func thumbLimit(_ value: Double, _ range: ClosedRange<Double>, scale: Double, _ what: @autoclosure () -> String) {
                         let e = Self.excess(value, range)
-                        if e > 0 { c += 400 * (e / scale) * (e / scale) + 40; if e > scale { s.append(what()) } }
+                        if e > 0 { pen += 400 * (e / scale) * (e / scale) + 40; if e > scale { s.append(what()) } }
                     }
                     if thumbUnder {
                         c += pow((reach - 0.78) / 0.1, 2) + 0.3 * pow((angle - 5) / 20, 2)
@@ -514,16 +556,92 @@ extension HandPicture {
                         thumbLimit(reach, Limits.thumbReach, scale: 0.05, "the thumb would need to be \(Int(reach * 100))% of its length")
                         thumbLimit(bend, Limits.thumbBend, scale: 5, "the thumb bends \(Int(bend)) degrees")
                     }
-                    if c < best.cost { best = (c, knuckle, tip, s) }
+                    let score = rests[0] ? Self.restWeight * c : c + pen
+                    if score < best.cost { best = (score, knuckle, tip, s) }
+                    if rests[0], c + pen < easiest.cost { easiest = (c + pen, knuckle, tip, s) }
                 }
             }
             cost += best.cost
-            strain += best.strain
+            var thumbKnuckle = best.knuckle, thumbTip = best.tip
+            if !rests[0] {
+                strain += best.strain
+            } else if easiest.strain.isEmpty {
+                (thumbKnuckle, thumbTip) = (easiest.knuckle, easiest.tip)
+            } else {
+                // A resting thumb that cannot reach its place comfortably relaxes: its long bone well out from the palm,
+                // nearly straight, pointing a little in toward the fingers.
+                let a = 30.0 * .pi / 180
+                thumbKnuckle = base + (f.forward * cos(a) + f.outward * sin(a)) * (Anatomy.thumbBone * mm)
+                thumbTip = thumbKnuckle + Self.turned(f.forward, degrees: Self.thumbLean * d) * (thumbLength * 0.9)
+            }
             let turn = p.turn * 180 / .pi
             cost += pow(turn / 6, 2) + 0.5 * pow((p.spread - 1) / 0.05, 2)
             limit(turn, -Limits.turn...Limits.turn, scale: 3, "the hand turns \(Int(turn)) degrees")
             limit(p.spread, Limits.knuckleSpread, scale: 0.03, "the knuckles spread to \(Int(p.spread * 100))%")
-            return Fit(cost: cost, knuckles: knuckles, thumbBase: base, thumbKnuckle: best.knuckle, thumbTip: best.tip, strain: strain)
+            // Fingers that play nothing: at their places (`HandShape`), unless the hand cannot hold them there.
+            let drawnTips = restingTips(knuckles: knuckles, swings: swings, frame: f)
+            return Fit(cost: cost, knuckles: knuckles, thumbBase: base, thumbKnuckle: thumbKnuckle, thumbTip: thumbTip, tips: drawnTips,
+                       strain: strain)
+        }
+
+        /// Where fingers 2 to 5 are drawn, thumb first (the thumb's entry is unused): a finger that plays is on its
+        /// key. Each run of neighbouring fingers that play nothing stays at its places when the hand can hold it
+        /// there (no swing, spread or length past what `fit` counts as strain). Otherwise the run fans out evenly
+        /// between the fingers either side, each gap in proportion to how far that pair can spread, its tips at
+        /// their places' depth: as a stretched hand holds its idle fingers. A run with a playing finger on one side
+        /// only keeps its outer finger as near its place as the hand allows.
+        func restingTips(knuckles: [Point], swings: [Double], frame f: Frame) -> [Point] {
+            var drawn = tips
+            guard rests[1...4].contains(true) else { return drawn }
+            let lengths = (0...4).map { Anatomy.length[$0] * mm }
+            func reach(_ i: Int) -> Double { (tips[i] - knuckles[i]).length / lengths[i] }
+            func gapOK(_ a: Int, _ b: Int) -> Bool {
+                let gap = swings[b] - swings[a]
+                return gap >= Limits.together - 4 && gap <= Limits.spread[a - 1] + 4
+            }
+            func spreads(_ a: Int, _ b: Int) -> Double { Limits.spread[(a - 1)..<(b - 1)].reduce(0, +) }
+            var i = 1
+            while i <= 4 {
+                guard rests[i] else { i += 1; continue }
+                var last = i
+                while last < 4, rests[last + 1] { last += 1 }
+                let run = i...last
+                let left: Int? = i > 1 ? i - 1 : nil, right: Int? = last < 4 ? last + 1 : nil
+                let holds = run.allSatisfy { k in
+                    Limits.reach.lowerBound - 0.05 <= reach(k) && reach(k) <= Limits.reach.upperBound + 0.05
+                        && abs(swings[k]) <= Limits.swing[k] + 4
+                } && ((left ?? i)...(right ?? last)).dropFirst().allSatisfy { gapOK($0 - 1, $0) }
+                if !holds {
+                    var swing = swings
+                    func clamp(_ x: Double, _ lo: Double, _ hi: Double) -> Double { lo <= hi ? min(max(x, lo), hi) : (lo + hi) / 2 }
+                    // The ends: a playing neighbour, or the run's own outer finger as near its place as it can be.
+                    let lo = left ?? i, hi = right ?? last
+                    if left == nil {
+                        var low = -Limits.swing[i], high = Limits.swing[i]
+                        if let r = right { low = max(low, swing[r] - spreads(i, r)); high = min(high, swing[r] - Limits.together) }
+                        swing[i] = clamp(swing[i], low, high)
+                    }
+                    if right == nil {
+                        var low = -Limits.swing[last], high = Limits.swing[last]
+                        if let l = left { low = max(low, swing[l] + Limits.together); high = min(high, swing[l] + spreads(l, last)) }
+                        else if last > i { low = max(low, swing[i] + Limits.together); high = min(high, swing[i] + spreads(i, last)) }
+                        swing[last] = clamp(swing[last], low, high)
+                    }
+                    if hi > lo {
+                        let total = spreads(lo, hi)
+                        for k in (lo + 1)..<hi { swing[k] = swing[lo] + (swing[hi] - swing[lo]) * spreads(lo, k) / total }
+                    }
+                    for k in run {
+                        let dir = Self.turned(f.forward, degrees: swing[k] * d)
+                        // At the place's depth, if the finger is long enough there; else at the nearest length it can be.
+                        let along = abs(dir.y) > 0.001 ? (tips[k].y - knuckles[k].y) / dir.y : lengths[k]
+                        let length = min(max(along, Limits.reach.lowerBound * lengths[k]), Limits.reach.upperBound * lengths[k])
+                        drawn[k] = knuckles[k] + dir * length
+                    }
+                }
+                i = last + 1
+            }
+            return drawn
         }
 
         /// What `limit` in `fit` adds for a value outside its range.
@@ -543,8 +661,10 @@ extension HandPicture {
                 let k = f.point(u: knuckleU(i, p), v: -Anatomy.arch[i] * mm)
                 let v = tips[i] - k
                 let reach = v.length / (Anatomy.length[i] * mm)
-                cost += pow((reach - 0.74) / 0.12, 2)
-                cost += Self.penalty(reach, Limits.reach.lowerBound, Limits.reach.upperBound, scale: 0.05)
+                let rests = self.rests[i]
+                let weight = rests ? Self.restWeight : 1
+                cost += weight * pow((reach - 0.74) / 0.12, 2)
+                if !rests { cost += Self.penalty(reach, Limits.reach.lowerBound, Limits.reach.upperBound, scale: 0.05) }
                 let swing = degrees(f.forward, v) * d
                 switch i {
                 case 1: swing1 = swing
@@ -553,12 +673,13 @@ extension HandPicture {
                 default: swing4 = swing
                 }
                 let most = Limits.swing[i]
-                cost += 0.6 * pow(swing / most, 2)
-                cost += Self.penalty(swing, -most, most, scale: 4)
+                cost += weight * 0.6 * pow(swing / most, 2)
+                if !rests { cost += Self.penalty(swing, -most, most, scale: 4) }
             }
-            cost += Self.penalty(swing2 - swing1, Limits.together, Limits.spread[0], scale: 4)
-            cost += Self.penalty(swing3 - swing2, Limits.together, Limits.spread[1], scale: 4)
-            cost += Self.penalty(swing4 - swing3, Limits.together, Limits.spread[2], scale: 4)
+            for pair in pairs {
+                func swing(_ i: Int) -> Double { i == 1 ? swing1 : i == 2 ? swing2 : i == 3 ? swing3 : swing4 }
+                cost += Self.penalty(swing(pair.b) - swing(pair.a), pair.together, pair.spread, scale: 4)
+            }
             let base = f.point(u: knuckleU(1, p) - Anatomy.thumbBaseOut * mm, v: Anatomy.thumbBaseBack * mm)
             let thumbLength = Anatomy.length[0] * mm
             let angles = thumbUnder ? Limits.thumbBoneAngleUnder : Limits.thumbBoneAngle
@@ -588,9 +709,11 @@ extension HandPicture {
                         c += pow((reach - 0.9) / 0.08, 2) + 0.5 * pow((lean - Self.thumbLean) / 10, 2)
                             + 0.2 * pow((angle - 30) / 20, 2) + 0.3 * pow(((y - lower) / (upper - lower) - 0.3) / 0.5, 2)
                     }
-                    c += Self.penalty(reach, reachLimits.lowerBound, reachLimits.upperBound, scale: 0.05)
-                    c += Self.penalty(bend, bendLimits.lowerBound, bendLimits.upperBound, scale: 5)
-                    if c < best { best = c }
+                    var pen = 0.0
+                    pen += Self.penalty(reach, reachLimits.lowerBound, reachLimits.upperBound, scale: 0.05)
+                    pen += Self.penalty(bend, bendLimits.lowerBound, bendLimits.upperBound, scale: 5)
+                    let score = rests[0] ? Self.restWeight * c : c + pen
+                    if score < best { best = score }
                 }
             }
             cost += best
