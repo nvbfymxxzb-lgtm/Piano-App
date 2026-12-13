@@ -7,11 +7,20 @@ import XCTest
 /// (owner, 13 December: the hint sometimes showed the note already passed).
 final class DueNowTests: XCTestCase {
     let pack = ContentPack.loadBundled()
-    let songs = ["ode-to-joy", "minuet-in-g", "fur-elise", "the-entertainer"]
     let lead = Tolerances().acceptUs
 
+    /// The four songs, plus Für Elise's warm-up ("Warm up in A minor": scale, then chords), which opens the same
+    /// practice screen (owner, 13 December: in that warm-up the left hand was drawn away from the keys to play).
+    lazy var songs: [String] = ["ode-to-joy", "minuet-in-g", "fur-elise", "the-entertainer", "warm-up:fur-elise"]
+
     private func timeline(_ id: String, tempo: Int = 100) throws -> PassageTimeline {
-        let score = try XCTUnwrap(pack.songs.first { $0.id == id }, id).score
+        let score: Score
+        if id.hasPrefix("warm-up:") {
+            let song = try XCTUnwrap(pack.songs.first { $0.id == id.dropFirst(8) }, id)
+            score = WarmUp.entry(for: song).score
+        } else {
+            score = try XCTUnwrap(pack.songs.first { $0.id == id }, id).score
+        }
         return score.timeline(passage: score.wholePassage, tempoPercent: tempo)
     }
 
