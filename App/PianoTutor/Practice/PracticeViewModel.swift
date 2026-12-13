@@ -1252,6 +1252,8 @@ final class PracticeViewModel: ObservableObject {
     // MARK: After an attempt
 
     var nextStep: LearningStep? {
+        // A plan or Continue practice owns the next assignment. Done returns to its presenter.
+        guard onAttemptCompleted == nil else { return nil }
         guard let step, let index = song.steps.firstIndex(where: { $0.id == step.id }), index + 1 < song.steps.count else { return nil }
         return song.steps[index + 1]
     }
