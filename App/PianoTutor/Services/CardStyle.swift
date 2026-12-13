@@ -11,6 +11,13 @@ enum CardStyle {
     static let page = Color(.systemGroupedBackground)
 }
 
+extension Color {
+    /// The grey for secondary text on every screen (UX plan 7.3): darker than the system's secondary grey, which is about
+    /// 3.5:1 on white, below the 4.5:1 that small text needs. This one is about 7:1 on white and 6.4:1 on the grouped
+    /// grey page. Dark mode is not offered (the owner's choice), so one fixed colour serves.
+    static let readableSecondary = Color(red: 0.33, green: 0.33, blue: 0.36)
+}
+
 extension View {
     /// A white card with rounded corners and a faint edge.
     func pageCard(padding: CGFloat = CardStyle.padding) -> some View {
@@ -42,7 +49,7 @@ struct CardHeading<Picture: View>: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
                 if let line {
-                    Text(line).font(.subheadline).foregroundStyle(.secondary)
+                    Text(line).font(.subheadline).foregroundStyle(Color.readableSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -102,7 +109,7 @@ struct CardFootnote: View {
     var body: some View {
         Text(text)
             .font(.footnote)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Color.readableSecondary)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, CardStyle.padding)
             .frame(maxWidth: .infinity, alignment: .leading)

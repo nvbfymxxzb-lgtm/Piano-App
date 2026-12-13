@@ -260,7 +260,7 @@ final class T12SessionPlanTests: XCTestCase {
     func testAShortPlanNeedsNoSetup() throws {
         let goal = try XCTUnwrap(pack.songs.first)
         let plan = SessionPlan.make(length: .five, goal: goal, songs: pack.songs, progress: AppProgress(), now: start)
-        XCTAssertEqual(plan.items.map { $0.kind }, [.focus, .check, .reflect], "nothing due: focus, check, reflect")
+        XCTAssertEqual(plan.items.map { $0.kind }, [.warmUp, .focus, .check, .reflect], "nothing due: warm-up, focus, check, reflect")
         XCTAssertEqual(plan.items.map { $0.minutes }.reduce(0, +), 5)
         XCTAssertTrue(plan.items.first { $0.kind == .check }!.unassisted)
         XCTAssertFalse(plan.items.first { $0.kind == .focus }!.unassisted)
@@ -279,12 +279,28 @@ final class T12SessionPlanTests: XCTestCase {
         progress.songs[pack.songs[3].id] = other
         let plan = SessionPlan.make(length: .twenty, goal: goal, songs: pack.songs, progress: progress, now: start.addingTimeInterval(3 * day))
         XCTAssertEqual(plan.items.filter { $0.kind == .review }.count, 1, "one review, even when two are due")
-        XCTAssertEqual(plan.items.map { $0.kind }, [.review, .focus, .check, .reflect])
+        XCTAssertEqual(plan.items.map { $0.kind }, [.review, .warmUp, .focus, .check, .reflect])
         XCTAssertEqual(plan.goalSongId, goal.id)
         XCTAssertEqual(plan.items.map { $0.minutes }.reduce(0, +), 20)
         // Changing the goal is just making the plan again with another song.
         let changed = SessionPlan.make(length: .twenty, goal: pack.songs[4], songs: pack.songs, progress: progress, now: start.addingTimeInterval(3 * day))
         XCTAssertEqual(changed.items.first { $0.kind == .focus }?.songId, pack.songs[4].id)
+    }
+
+    /// The song page's warm-up as a step of the plan: on the goal, before the focus loop, a minute taken from it.
+    func testTheWarmUpComesBeforeTheFocusLoop() throws {
+        let goal = try XCTUnwrap(pack.songs.first { $0.id == "fur-elise" })
+        for length in SessionPlan.Length.allCases {
+            let plan = SessionPlan.make(length: length, goal: goal, songs: pack.songs, progress: AppProgress(), now: start)
+            let warm = try XCTUnwrap(plan.items.first { $0.kind == .warmUp })
+            XCTAssertEqual(warm.songId, goal.id)
+            XCTAssertNil(warm.step, "played from WarmUp.entry, not from a step of the song")
+            XCTAssertNil(warm.assignment)
+            XCTAssertEqual(warm.title, "Warm up in A minor")
+            XCTAssertEqual(warm.minutes, 1)
+            XCTAssertGreaterThanOrEqual(plan.items.first { $0.kind == .focus }!.minutes, 1)
+            XCTAssertEqual(plan.items.map { $0.minutes }.reduce(0, +), length.rawValue)
+        }
     }
 
     func testFocusUsesTheTroubleSpotOnceItRepeats() throws {

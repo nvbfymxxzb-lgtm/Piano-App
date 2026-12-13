@@ -99,7 +99,7 @@ struct SongsView: View {
                 }
                 Section {
                     Text("Songs are ordered by level, and within a level by a difficulty score the app works out from the notes. The levels and scores are this app's own estimates and have not been checked by a teacher.")
-                        .font(.footnote).foregroundStyle(.secondary)
+                        .font(.footnote).foregroundStyle(Color.readableSecondary)
                 }
             }
             .searchable(text: $searchText, prompt: "Title or composer")
@@ -233,7 +233,7 @@ struct SongsView: View {
             Label(done ? "Sight-reading: done" : "Sight-reading", systemImage: done ? "checkmark.circle.fill" : "eye")
                 .font(.headline)
             Text("Eight new bars in \(piece.keyName), \(piece.time) time, made for your level. Look it over, then play it once in time.")
-                .font(.subheadline).foregroundStyle(.secondary)
+                .font(.subheadline).foregroundStyle(Color.readableSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 8) {
                 Button { todayTarget = .sightReading } label: {
@@ -256,7 +256,7 @@ struct SongsView: View {
         VStack(alignment: .leading, spacing: 10) {
             Label("Practice plan", systemImage: "list.bullet.clipboard").font(.headline)
             Text("A short session on your current song: review, focus, check.")
-                .font(.subheadline).foregroundStyle(.secondary)
+                .font(.subheadline).foregroundStyle(Color.readableSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 8) { planButtons(goalId: goalId) }
         }
@@ -316,7 +316,7 @@ struct SongsView: View {
             ForEach(Array(week.enumerated()), id: \.offset) { _, entry in
                 let index = max(0, min(6, calendar.component(.weekday, from: entry.day) - 1))
                 VStack(spacing: 3) {
-                    Text(calendar.veryShortWeekdaySymbols[index]).font(.caption2).foregroundStyle(.secondary)
+                    Text(calendar.veryShortWeekdaySymbols[index]).font(.caption2).foregroundStyle(Color.readableSecondary)
                     Circle()
                         .fill(entry.practised ? Color.accentColor : Color.clear)
                         .overlay(Circle().stroke(entry.practised ? Color.accentColor : Color.secondary.opacity(0.5), lineWidth: 1.5))
@@ -500,7 +500,7 @@ struct SongRow: View {
             SongCover(style: song.style, level: song.level, size: min(markSize, 84))
             VStack(alignment: .leading, spacing: 4) {
                 Text(song.title).font(.songTitle(.title3))
-                if !song.composer.isEmpty { Text(song.composer).font(.subheadline).foregroundStyle(.secondary) }
+                if !song.composer.isEmpty { Text(song.composer).font(.subheadline).foregroundStyle(Color.readableSecondary) }
                 HStack(spacing: 8) {
                     ProgressView(value: Double(done), total: Double(max(total, 1)))
                         .tint(finished ? Color.green : Color.accentColor)
@@ -509,7 +509,7 @@ struct SongRow: View {
                         Label("All \(total) steps done", systemImage: "checkmark.circle.fill")
                             .font(.caption).layoutPriority(1)
                     } else {
-                        Text("\(done) of \(total) steps").font(.caption).foregroundStyle(.secondary).monospacedDigit().layoutPriority(1)
+                        Text("\(done) of \(total) steps").font(.footnote).foregroundStyle(Color.readableSecondary).monospacedDigit().layoutPriority(1)
                     }
                 }
                 .accessibilityElement(children: .ignore)
@@ -703,8 +703,8 @@ struct SongDetailView: View {
                         Text(song.title).font(.songTitle(.largeTitle))
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityAddTraits(.isHeader)
-                        if !song.composer.isEmpty { Text(song.composer).font(.title3).foregroundStyle(.secondary) }
-                        Text(facts).font(.subheadline).foregroundStyle(.secondary)
+                        if !song.composer.isEmpty { Text(song.composer).font(.title3).foregroundStyle(Color.readableSecondary) }
+                        Text(facts).font(.subheadline).foregroundStyle(Color.readableSecondary)
                     }
                     Spacer(minLength: 0)
                 }
@@ -774,7 +774,7 @@ struct SongDetailView: View {
                     VStack(alignment: .leading, spacing: 3) {
                         Label("Measures \(a)–\(b)", systemImage: "scope").font(.headline)
                         Text("These measures have caught you most often in your recent runs. A few slow, clean repetitions here will do more than playing the whole piece again.")
-                            .font(.subheadline).foregroundStyle(.secondary)
+                            .font(.subheadline).foregroundStyle(Color.readableSecondary)
                     }
                 }
             }
@@ -897,7 +897,7 @@ struct SongDetailView: View {
                             Text(partLine(part, in: outline)).font(.subheadline)
                                 .foregroundStyle(part.kind == .new ? Color.primary : Color.secondary)
                             if !part.chords.isEmpty {
-                                Text(part.chords.joined(separator: "  ·  ")).font(.subheadline).foregroundStyle(.secondary)
+                                Text(part.chords.joined(separator: "  ·  ")).font(.subheadline).foregroundStyle(Color.readableSecondary)
                             }
                         }
                         .padding(.vertical, 2)
@@ -922,7 +922,7 @@ struct SongDetailView: View {
                 Text(symbols.joined(separator: "  ·  ")).font(.title3.weight(.semibold))
                 if hasInversions {
                     Text("A slash means a different note is at the bottom: G/B is a G chord with B as its lowest note.")
-                        .font(.subheadline).foregroundStyle(.secondary)
+                        .font(.subheadline).foregroundStyle(Color.readableSecondary)
                     if let lesson = app.pack.lesson("p3.2") { NavigationLink { LessonView(lesson: lesson) } label: { Label("Lesson: \(lesson.title)", systemImage: "book") } }
                 }
                 if hasSevenths, let lesson = app.pack.lesson("m4.4") {
@@ -950,7 +950,7 @@ struct SongDetailView: View {
             // The full "What makes it hard" line stays visible; the song list shows only two short tags.
             if !song.difficulty.topReasons.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("What makes it hard").font(.subheadline).foregroundStyle(.secondary)
+                    Text("What makes it hard").font(.subheadline).foregroundStyle(Color.readableSecondary)
                     Text(song.difficulty.topReasons.joined(separator: "; "))
                 }
                 .padding(.vertical, 2)
@@ -1050,7 +1050,7 @@ struct SongDetailView: View {
             }
             .buttonStyle(.borderless)
             .accessibilityHint("Opens the lesson.")
-            Text("· \(item.started ? "Learning" : "Not started")").foregroundStyle(.secondary)
+            Text("· \(item.started ? "Learning" : "Not started")").foregroundStyle(Color.readableSecondary)
         }
         .font(.subheadline)
     }
@@ -1059,7 +1059,7 @@ struct SongDetailView: View {
         VStack(alignment: .leading, spacing: 3) {
             Text(item.skill.title).font(.headline)
             Text(drill?.reason ?? PieceDrills.noSpotText(item.id))
-                .font(.subheadline).foregroundStyle(.secondary)
+                .font(.subheadline).foregroundStyle(Color.readableSecondary)
         }
     }
 
@@ -1099,20 +1099,20 @@ struct SongDetailView: View {
                         }
                         Text(p.melodySource)
                         ForEach(p.arrangementChanges, id: \.self) { Text($0).font(.subheadline) }
-                        if !song.rights.isEmpty { Text(song.rights).font(.footnote).foregroundStyle(.secondary) }
+                        if !song.rights.isEmpty { Text(song.rights).font(.footnote).foregroundStyle(Color.readableSecondary) }
                         if !p.isChecked {
                             Text("Not yet checked by a musician: \(p.pendingChecks.map(SongsView.checkTitle).joined(separator: ", ")).")
-                                .font(.footnote).foregroundStyle(.secondary)
+                                .font(.footnote).foregroundStyle(Color.readableSecondary)
                         }
                     }
                     if draft {
-                        Text(SongDetailView.draftNote(song)).font(.footnote).foregroundStyle(.secondary)
+                        Text(SongDetailView.draftNote(song)).font(.footnote).foregroundStyle(Color.readableSecondary)
                     }
                 } label: {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("About this arrangement")
                         if unchecked {
-                            Text("A draft, not yet checked by a musician.").font(.subheadline).foregroundStyle(.secondary)
+                            Text("A draft, not yet checked by a musician.").font(.subheadline).foregroundStyle(Color.readableSecondary)
                         }
                     }
                     .frame(minHeight: 44, alignment: .leading)
@@ -1141,7 +1141,7 @@ struct SongCardHeading: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
                 if let line {
-                    Text(line).font(.subheadline).foregroundStyle(.secondary)
+                    Text(line).font(.subheadline).foregroundStyle(Color.readableSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -1173,7 +1173,7 @@ struct EasierStepRow: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text("\(number)  \(title)").font(.body.weight(.semibold)).foregroundStyle(.primary)
-                ForEach(lines, id: \.self) { Text($0).font(.subheadline).foregroundStyle(.secondary) }
+                ForEach(lines, id: \.self) { Text($0).font(.subheadline).foregroundStyle(Color.readableSecondary) }
             }
             .padding(.vertical, 8)
             Spacer(minLength: 0)
@@ -1204,7 +1204,7 @@ struct StepPathRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 if isNext { Text("Next").font(.caption.weight(.semibold)).foregroundStyle(Color.accentColor) }
                 Text(step.title).font(.body.weight(isNext ? .bold : .regular))
-                Text(step.detail).font(.subheadline).foregroundStyle(.secondary)
+                Text(step.detail).font(.subheadline).foregroundStyle(Color.readableSecondary)
             }
             .padding(.vertical, 12)
             Spacer(minLength: 0)
@@ -1242,7 +1242,7 @@ struct FoldedPhraseRow: View {
             Text(summary).font(.body.weight(.medium)).foregroundStyle(.primary)
                 .padding(.vertical, 12)
             Spacer(minLength: 0)
-            Image(systemName: "chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+            Image(systemName: "chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(Color.readableSecondary)
                 .accessibilityHidden(true)
         }
         .frame(minHeight: 44)
@@ -1274,7 +1274,7 @@ struct ImportPreviewSheet: View {
             List {
                 Section {
                     Text(song.title).font(.title2.weight(.semibold))
-                    if !song.composer.isEmpty { Text(song.composer).foregroundStyle(.secondary) }
+                    if !song.composer.isEmpty { Text(song.composer).foregroundStyle(Color.readableSecondary) }
                     LabeledContent("File", value: preview.filename)
                     LabeledContent("Level", value: "\(song.level) (estimated from the notes)")
                     LabeledContent("Measures", value: "\(song.score.measures.count)")
@@ -1290,7 +1290,7 @@ struct ImportPreviewSheet: View {
                             Label(warning.message, systemImage: "exclamationmark.triangle")
                         }
                         Text("You can still add it. Measures the app cannot check are left out of the grade.")
-                            .font(.footnote).foregroundStyle(.secondary)
+                            .font(.footnote).foregroundStyle(Color.readableSecondary)
                     }
                 } header: { Text("Before you add it") }
             }

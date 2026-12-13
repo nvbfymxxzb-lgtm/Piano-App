@@ -51,6 +51,8 @@ Mock-ups of 7.1 and 7.4 were sent to the owner with this review (made in a brows
 
 **Risk: none.**
 
+**As built (overnight run, 12 December):** one grey for all secondary text, `Color.readableSecondary` in `Services/CardStyle.swift` (about 7:1 on white and 6.4:1 on the grouped grey page, against about 3.5:1 for the system's secondary grey), used in all 119 places that used the system grey; and every note of a sentence or more that was in caption type is now footnote size (Progress charts' notes, a theory exercise's count and "Answered before", the Progress page's older-runs line, a piano's connection name, a song row's "3 of 29 steps"). Single-word labels inside chips, chart columns, weekday letters and the practice screen's step strip keep their small size, where a larger one would not fit. Explanations behind ⓘ: done on the song page (7.6) and Settings (6.2); no other note moved in this change. Icons keep the system greys. Checked in the cloud simulator only.
+
 ### 7.4 One look for every result (S)
 
 **Now:** after a practice run the result is a card with a large headline (14, 17). After tapping a rhythm (31, 32) it is a small grey box: a bold line in body size and details in caption size; a disconnect (33) the same.
@@ -308,6 +310,8 @@ The limits below apply to whichever is used, `main` from the same job or the fix
 - **Identical apps differ more than the limits.** In 12 builds whose app code matched `main` exactly, Clair de Lune's key-to-screen median of four runs read 0.88 to 1.33 times main's (the limit is 1.2). Both builds over it passed on the second look.
 
 Since then the check launches each app once on each song before measuring, unmeasured, `main` first. Both apps are installed fresh under speed IDs of their own, so the screenshot runs' launches of the app's usual ID no longer touch it. The log says "app code identical to main" when `App/`, `PianoCore/Sources` and `project.yml` match, so documentation-only builds show the check's own noise. The limits, the second look and the fixed baseline did not change.
+
+**Paired runs (12 December 2026, the owner's choice).** A measure whose median is over its limit now fails only when this change is also over the limit worked out from its partner (`main`'s run of the same number, launched next to it) in more than half of the pairs. One or two noisy runs can pull a median over; a real slowdown shows in most pairs. The limits, the second look and the fallback to the fixed baseline are unchanged (`tools/perf/check.py`, "Paired runs").
 
 The simulator is not the iPad, so the cloud check catches large slowdowns, not small ones. For anything on the practice screen (in Phase 5: 5.1, 5.4 and 5.5), the real check is the owner's: the same Entertainer run they already found smooth.
 
