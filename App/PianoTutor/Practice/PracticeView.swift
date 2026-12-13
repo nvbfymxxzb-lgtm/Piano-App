@@ -934,6 +934,9 @@ struct StepStrip: View, Equatable {
     /// The screen allows switching at all (not a plan or check screen).
     let switchable: Bool
     let choose: (LearningStep) -> Void
+    /// The full step list, opened from the button at the row's end (UX plan 7.1). A sheet, so its rows are built only
+    /// while it is open; a Menu built every step with the row (PR #45).
+    @State private var showsAll = false
 
     init(steps: [LearningStep], songId: String, currentId: String?, done: Set<String>, canSwitch: Bool, switchable: Bool,
          choose: @escaping (LearningStep) -> Void) {
@@ -963,11 +966,40 @@ struct StepStrip: View, Equatable {
 
     /// Widths of the fades at the row's ends. The leading one equals the header's side padding.
     static let leadingFade: CGFloat = 16
-    static let trailingFade: CGFloat = 28
+    /// Wide enough that the last step showing is clearly fading out, not cut off, before the "All steps" button.
+    static let trailingFade: CGFloat = 56
 
     // MARK: Wide: a scrolling row of steps
 
+    /// The scrolling row, then a fixed button at its end that opens the whole list (UX plan 7.1).
     private var row: some View {
+        HStack(spacing: 6) {
+            scrollingRow
+            if switchable {
+                Button { showsAll = true } label: {
+                    HStack(spacing: 4) {
+                        Text("All \(steps.count) steps").font(.subheadline.weight(.semibold)).lineLimit(1)
+                        Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).accessibilityHidden(true)
+                    }
+                    .padding(.horizontal, 10)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.borderless)
+                .fixedSize()
+                .disabled(!canSwitch)
+                .accessibilityHint(canSwitch ? "Opens the list of every step of this song." : "Steps can be changed when you stop.")
+                .sheet(isPresented: $showsAll) {
+                    StepListSheet(steps: steps, currentId: currentId, done: done) { step in
+                        showsAll = false
+                        choose(step)
+                    }
+                }
+            }
+        }
+    }
+
+    private var scrollingRow: some View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
                 // A plain stack: a lazy one measured the chips' height wrongly with large text and cut the names
@@ -1911,5 +1943,47 @@ struct FingerDisc: View {
             .frame(width: size, height: size)
             .background(Circle().fill(Color.white))
             .overlay(Circle().stroke(ink, lineWidth: 1.5))
+    }
+}
+
+/// Every step of the song, opened from the step row's "All steps" button (UX plan 7.1). A sheet, built only while it
+/// is open and never during a run (the row is not on screen then): the earlier try, a Menu holding every step, was
+/// built with the row each time (PR #45). Phrases fold as on the song page; a tap chooses a step and closes the sheet.
+struct StepListSheet: View {
+    let steps: [LearningStep]
+    let currentId: String?
+    let done: Set<String>
+    let choose: (LearningStep) -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            List {
+                ForEach(Array(steps.enumerated()), id: \.element.id) { index, step in
+                    Button { choose(step) } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: step.id == currentId ? "arrowtriangle.right.circle.fill"
+                                  : (done.contains(step.id) ? "checkmark.circle.fill" : "circle"))
+                                .foregroundStyle(done.contains(step.id) && step.id != currentId ? Color.green : Color.accentColor)
+                                .accessibilityHidden(true)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("\(index + 1). \(step.title)")
+                                    .font(step.id == currentId ? .body.weight(.bold) : .body)
+                                Text(step.detail).font(.footnote).foregroundStyle(.secondary)
+                                    .lineLimit(2)
+                            }
+                        }
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Step \(index + 1) of \(steps.count), \(step.title)"
+                                        + (done.contains(step.id) ? ", done" : "") + (step.id == currentId ? ", the step you are on" : ""))
+                }
+            }
+            .navigationTitle("All \(steps.count) steps")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
+        }
     }
 }
