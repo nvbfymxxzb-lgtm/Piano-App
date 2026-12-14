@@ -19,7 +19,8 @@ enum HandPreview {
 
     /// Rows of hands over a keyboard from `low` to `high` (white keys at both ends); in each hand the fingers in
     /// `pressing` are drawn pressing.
-    static func svg(rows: [[(Hand, [Double], Set<Int>, Double?)]], low: Int, high: Int, whiteWidth w: Double, keyHeight h: Double, title: String?) -> String {
+    static func svg(rows: [[(Hand, [Double], Set<Int>, Double?)]], low: Int, high: Int, whiteWidth w: Double, keyHeight h: Double, title: String?,
+                    asked: [[(Int, Hand)]] = []) -> String {
         let rest = HandPicture.restHeight(compact: false)
         let lowestWhite = HandShape.centre(of: low) - 0.5
         let whites = (low...high).filter { !isBlack($0) }
@@ -46,7 +47,15 @@ enum HandPreview {
                                       resting: resting, room: room)
                 out += draw(pic, whiteWidth: w, keysHeight: h, rest: rest, id: "\(row)\(hand.rawValue)", pressing: pressing)
             }
-            out += "</g></g>\n"
+            out += "</g>\n"
+            // The keys asked for at that moment, a dot in the hand's colour at the back of the key, as the app marks them.
+            if row < asked.count {
+                for (midi, hand) in asked[row] {
+                    let centre = (HandShape.centre(of: midi) - lowestWhite) * w
+                    out += String(format: "<circle cx='%.1f' cy='%.1f' r='%.1f' fill='%@' stroke='white' stroke-width='1.5'/>", centre, 12.0, w * 0.2, colours(hand).ink)
+                }
+            }
+            out += "</g>\n"
         }
         return out + "</svg>\n"
     }
@@ -57,10 +66,18 @@ enum HandPreview {
         let attacks = song.score.timeline(passage: song.score.wholePassage).attacks
         let prepared = HandGuide.Prepared(attacks: attacks)
         let times = Array(Set(attacks.filter { bars.contains($0.measureIndex + 1) }.map(\.timeUs))).sorted()
-        var rows: [[HandShape]] = []
+        // One row per change of either hand or of the keys asked for.
+        var rows: [[HandShape]] = [], asked: [[(Int, Hand)]] = []
+        var lastAsked: [Int] = []
         for t in times {
             let shapes = prepared.shapes(atUs: t)
-            if rows.last != shapes, !shapes.isEmpty { rows.append(shapes) }
+            let now = attacks.filter { $0.timeUs == t }.sorted { $0.midi < $1.midi }
+            let keys = now.map { $0.midi * ($0.hand == .right ? 1 : -1) }
+            if (rows.last != shapes || keys != lastAsked), !shapes.isEmpty {
+                rows.append(shapes)
+                asked.append(now.map { ($0.midi, $0.hand) })
+                lastAsked = keys
+            }
         }
         let midis = attacks.filter { bars.contains($0.measureIndex + 1) }.map(\.midi)
         guard let lowest = midis.min(), let highest = midis.max() else { return "<svg xmlns='http://www.w3.org/2000/svg'/>\n" }
@@ -75,7 +92,7 @@ enum HandPreview {
             }
         }
         return svg(rows: drawn,
-                   low: low, high: high, whiteWidth: w, keyHeight: h, title: "\(song.title), bars \(bars.lowerBound)–\(bars.upperBound)")
+                   low: low, high: high, whiteWidth: w, keyHeight: h, title: "\(song.title), bars \(bars.lowerBound)–\(bars.upperBound)", asked: asked)
     }
 
     static func isBlack(_ n: Int) -> Bool { [1, 3, 6, 8, 10].contains(((n % 12) + 12) % 12) }

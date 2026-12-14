@@ -11,6 +11,7 @@ import TheoryKit
 //   pianotool export-xml <folder>  write each bundled song as MusicXML, as the practice screen draws it
 //   pianotool hand-svg <file.svg>  draw the suggested hands over a keyboard, as the app does
 //   pianotool hand-svg-song <file.svg> <song-id> <first bar> [last bar]  the hands a song's bars show, one row per change
+//                                  (`warmup:<song-id>` for that song's warm-up)
 //   pianotool hand-overlap [song-id] [-v]  every moment the two drawn hands overlap or touch, and why
 //   pianotool check <file>         import a MusicXML/MXL file and report what the app makes of it
 //   pianotool positions <song-id>  per bar: each hand's five-key position, hand moves and chord fingers (for lessons)
@@ -60,7 +61,10 @@ case "hand-svg":
     try Data(svg.utf8).write(to: URL(fileURLWithPath: args[1]))
     print("wrote \(args[1])")
 case "hand-svg-song":
-    guard args.count > 3, let song = pack.songs.first(where: { $0.id == args[2] }), let first = Int(args[3]) else {
+    // `warmup:<song-id>` draws that song's warm-up (the song page's "Warm up in …").
+    let found = args.count > 2 ? (args[2].hasPrefix("warmup:") ? pack.songs.first { "warmup:" + $0.id == args[2] }.map(WarmUp.entry(for:))
+                                                               : pack.songs.first { $0.id == args[2] }) : nil
+    guard args.count > 3, let song = found, let first = Int(args[3]) else {
         print("usage: pianotool hand-svg-song <file.svg> <song-id> <first bar> [last bar] [white key width] [key height]"); exit(2)
     }
     let last = args.count > 4 ? Int(args[4]) ?? first : first
