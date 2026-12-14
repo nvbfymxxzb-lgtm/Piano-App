@@ -1663,13 +1663,19 @@ final class PracticeViewModel: ObservableObject {
         // Only while a mix step is still the step: a tapped loop or the whole piece is free practice, not the next phrase.
         if step?.kind == .mix, let mix, suggestion?.action == .repeatSame, !mix.isFinished { return "Next phrase" }
         switch suggestion?.action {
-        case .nextStep: return nextStep == nil ? "Done" : "Next step"
+        case .nextStep:
+            guard let next = nextStep else { return "Done" }
+            // The next step by name when it is in the same phrase: "Next: In time, slowly" (UX plan 8.4).
+            let label = StepStripLabel(next)
+            if let step, label.heading != nil, label.heading == StepStripLabel(step).heading { return "Next: \(label.title)" }
+            return "Next step"
         case .speedUp: return "Try it faster"
         case .slowDown: return "Slow down"
         case .shortenLoop: return "Loop the hard spot"
         case .oneHand: return "One hand"
         case .checkConnection: return "OK"
-        case .repeatSame, .none: return "Try again"
+        // "Once more" after a pass: "Try again" read as if the run had failed (UX plan 8.4).
+        case .repeatSame, .none: return report?.result == .pass ? "Once more" : "Try again"
         }
     }
 

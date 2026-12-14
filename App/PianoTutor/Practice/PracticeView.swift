@@ -713,6 +713,10 @@ struct ResultPanel: View {
     let showDetails: () -> Void
     @State private var flagging = false
     @State private var flagNote = ""
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The short moment after a run worth celebrating (UX plan 8.4): the tick's bounce and the gold marks' opacity.
+    @State private var bounce = 0
+    @State private var sparkle = 0.0
 
     init(model: PracticeViewModel, report: AttemptReport, showsSteps: Bool, close: @escaping () -> Void, showDetails: @escaping () -> Void) {
         self.model = model
@@ -727,6 +731,13 @@ struct ResultPanel: View {
     /// The advice without the headline said again in front of it.
     private var line: String { model.handsFreeResult?.summary ?? ResultCardText.line(headline: headline, message: message) }
     private var isDisconnect: Bool { model.suggestion?.action == .checkConnection }
+    /// A run worth a small celebration (UX plan 8.4): no mistakes, a hands-free goal reached, or a step or the song finished.
+    private var celebrates: Bool {
+        (report.result == .pass && report.isErrorFree) || model.handsFreeResult?.goalReached == true || model.wellDone != nil
+    }
+    private var songFinished: Bool { model.wellDone == StepCelebration.songFinished }
+    /// The song's steps ring beside the headline, on a step of the song.
+    private var showsRing: Bool { showsSteps && model.step != nil && !model.song.steps.isEmpty }
 
     private func measureName(_ index: Int) -> String {
         model.score.measures.indices.contains(index) ? model.score.measures[index].number : "\(index + 1)"
@@ -785,6 +796,13 @@ struct ResultPanel: View {
                 guard model.showSummary else { return }
                 UIAccessibility.post(notification: .announcement, argument: text)
             }
+            // After the run only (the card exists only then): the tick bounces once and three gold marks fade, under a
+            // second in all. Nothing with Reduce Motion.
+            if celebrates && !reduceMotion {
+                bounce += 1
+                sparkle = 1
+                withAnimation(.easeOut(duration: 0.8).delay(0.4)) { sparkle = 0 }
+            }
         }
     }
 
@@ -825,15 +843,31 @@ struct ResultPanel: View {
 
     private var titleRow: some View {
         HStack(alignment: .center, spacing: 12) {
-            Image(systemName: SummaryView.icon(report))
-                .font(.system(size: 36))
-                .foregroundStyle(SummaryView.color(report))
-                .accessibilityHidden(true)
+            Group {
+                if songFinished {
+                    // The whole song finished: its cover, ringed in gold (UX plan 8.4).
+                    SongCover(style: model.song.style, level: model.song.level, size: 52)
+                        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color.gold, lineWidth: 3).padding(-4))
+                } else {
+                    Image(systemName: SummaryView.icon(report))
+                        .font(.system(size: 36))
+                        .foregroundStyle(SummaryView.color(report))
+                        .symbolEffect(.bounce, value: bounce)
+                }
+            }
+            .overlay { if celebrates { ResultSparkles().opacity(sparkle) } }
+            .accessibilityHidden(true)
             Text(headline)
                 .font(.serifTitle(.title))
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 8)
+            if showsRing {
+                // The song's steps, with a gold ring round it when this run finished one.
+                StepsRing(done: model.doneSteps.count, total: model.song.steps.count, size: 46)
+                    .overlay(Circle().stroke(Color.gold, lineWidth: 3).padding(-5).opacity(model.wellDone != nil ? 1 : 0))
+                    .padding(.horizontal, 4)
+            }
             // After a disconnect "OK" closes the card already; a second way to close it was one too many.
             if !isDisconnect {
                 Button { model.showSummary = false } label: {
@@ -923,7 +957,8 @@ struct ResultPanel: View {
         .buttonStyle(.borderedProminent)
         if offersTryAgain {
             Button { model.tryAgain() } label: {
-                Label("Try again", systemImage: "arrow.counterclockwise")
+                // "Once more" after a pass: "Try again" read as if the run had failed (UX plan 8.4).
+                Label(report.result == .pass ? "Once more" : "Try again", systemImage: "arrow.counterclockwise")
                     .font(.title3.weight(.semibold))
                     .frame(minWidth: 140, minHeight: 56)
             }
@@ -985,6 +1020,20 @@ struct ResultPanel: View {
         }
         .buttonStyle(.bordered)
         .accessibilityHint("Details of the run, and a way to say the grade seems wrong.")
+    }
+}
+
+/// Three small gold marks around the result's tick after a clean run, a reached goal or a finished step (UX plan 8.4).
+/// They exist only in the result card, after the run; they fade within a second and are left out with Reduce Motion.
+private struct ResultSparkles: View {
+    var body: some View {
+        ZStack {
+            Image(systemName: "sparkle").font(.system(size: 15, weight: .bold)).offset(x: -27, y: -19)
+            Image(systemName: "sparkle").font(.system(size: 12, weight: .bold)).offset(x: 25, y: -23)
+            Image(systemName: "sparkle").font(.system(size: 10, weight: .bold)).offset(x: 28, y: 17)
+        }
+        .foregroundStyle(Color.gold)
+        .allowsHitTesting(false)
     }
 }
 
