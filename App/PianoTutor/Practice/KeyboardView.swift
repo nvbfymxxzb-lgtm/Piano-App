@@ -25,6 +25,9 @@ struct KeyboardView: View {
     /// A strip below the keys where the drawn hands' backs show. Kept whenever the hand guide draws hands, even while
     /// no hand shows, so the keys do not move.
     var handRoom: CGFloat = 0
+    /// The hand-position hints (`HandPlaces`): a bracket over the keys each hand covers and a "1" on the thumb's key;
+    /// dashed for the next place, ahead of a change.
+    var handCues: [HandCueLine] = []
     var onTap: ((Int) -> Void)? = nil
     /// The drawn hands' geometry, worked out ahead (`upcomingHands`) and looked up only when the hands or the keyboard's
     /// size change, not on every key press.
@@ -73,6 +76,10 @@ struct KeyboardView: View {
                         keyShape(note: note + 1, black: true, width: whiteWidth * 0.62, height: height * 0.62)
                             .offset(x: CGFloat(index + 1) * whiteWidth - whiteWidth * 0.31)
                     }
+                }
+                if !handCues.isEmpty {
+                    HandPlaceMarks(cues: handCues, whites: whites, whiteWidth: whiteWidth, keyHeight: height)
+                        .equatable()
                 }
                 if !hands.isEmpty, let handGeometry {
                     let drawn = handPictures.pictures(for: hands, in: handGeometry)
@@ -151,12 +158,71 @@ struct KeyboardView: View {
             parts.append("Highlighted: \(named.joined(separator: ", ")).")
         }
         if !wrong.isEmpty { parts.append("Wrong keys held: \(wrong.joined(separator: ", ")).") }
+        for cue in handCues { parts.append(cue.text + ".") }
         for shape in hands {
             let which = shape.hand == .right ? "right" : "left"
             let fingers = (1...5).compactMap { f in shape.keys[f - 1].map { "finger \(f) on \(MIDINote.name($0))" } }
             parts.append("Suggested \(which)-hand position: \(fingers.joined(separator: ", ")). Advice from the music, not a check of your hands.")
         }
         return parts.joined(separator: " ")
+    }
+}
+
+/// The hand-position hints on the keys: over each hand's keys a bar in the hand's colour, and on the thumb's key a
+/// "1" disc, so "thumb (1) on C" can be found on the keyboard at a glance. A hand's next place, ahead of a change, is
+/// dashed. Few views, Equatable: redrawn only when a hint changes, not for a key press (speed budget).
+struct HandPlaceMarks: View, Equatable {
+    let cues: [HandCueLine]
+    let whites: [Int]
+    let whiteWidth: CGFloat
+    let keyHeight: CGFloat
+
+    /// The left edge of a white key, or the centre of a black one, in points; nil off the keyboard.
+    private func x(_ midi: Int, black: Bool) -> CGFloat? {
+        let white = black ? midi - 1 : midi
+        guard let i = whites.firstIndex(of: white) else { return nil }
+        return CGFloat(i + (black ? 1 : 0)) * whiteWidth
+    }
+
+    private static func isBlack(_ midi: Int) -> Bool { [1, 3, 6, 8, 10].contains(((midi % 12) + 12) % 12) }
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            ForEach(cues, id: \.place.attackId) { cue in
+                let place = cue.place
+                let ink = HandsLayer.colour(place.hand)
+                let dashed = cue.kind == .next
+                let low = whites.first.map { max(place.lowMidi, $0) } ?? place.lowMidi
+                let high = whites.last.map { min(place.highMidi, $0) } ?? place.highMidi
+                if let left = x(low, black: false), let right = x(high, black: false), right >= left {
+                    let bar = RoundedRectangle(cornerRadius: 3)
+                    Group {
+                        if dashed {
+                            bar.strokeBorder(ink, style: StrokeStyle(lineWidth: 2, dash: [5, 3]))
+                        } else {
+                            bar.fill(ink.opacity(0.85))
+                        }
+                    }
+                    .frame(width: right + whiteWidth - left - 4, height: 7)
+                    .offset(x: left + 2, y: 1)
+                }
+                let black = HandPlaceMarks.isBlack(place.thumbMidi)
+                if let at = x(place.thumbMidi, black: black) {
+                    let size = min(max(whiteWidth * 0.62, 14), 22)
+                    let centre = black ? at : at + whiteWidth / 2
+                    let y = black ? keyHeight * 0.62 - size - 4 : keyHeight * 0.62 + 4
+                    Text("1")
+                        .font(.system(size: size * 0.68, weight: .heavy, design: .rounded))
+                        .foregroundStyle(dashed ? ink : .white)
+                        .frame(width: size, height: size)
+                        .background(Circle().fill(dashed ? Color.white : ink))
+                        .overlay(Circle().strokeBorder(ink, style: StrokeStyle(lineWidth: 1.5, dash: dashed ? [3, 2] : [])))
+                        .offset(x: centre - size / 2, y: y)
+                }
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 

@@ -79,12 +79,28 @@ case "positions":
             "\(s.hand == .right ? "R" : "L") \(MIDINote.name(s.lowMidi))–\(MIDINote.name(s.highMidi))"
         }
         var line = "m\(m.index) (bar \(m.number))  " + spans.joined(separator: ", ")
-        let moves = mine.filter { prepared.shifts.contains($0.id) }.compactMap { a in
-            a.finger.map { "\(a.hand == .right ? "R" : "L") move \($0)→\(MIDINote.name(a.midi))" }
-        }
-        if !moves.isEmpty { line += "  | " + moves.joined(separator: ", ") }
-        for tip in tips[m.index] ?? [] where tip.moveNoteId == nil { line += "  | " + tip.text }
+        // The hand-position hints' changes (moves, thumb passes) and the chord fingers, as the hint strip has them.
+        for tip in tips[m.index] ?? [] { line += "  | " + tip.text }
         print(line)
+    }
+case "hand-cues":
+    // The hand-position hints: each hand's start and every change, as the practice screen says them.
+    guard args.count > 1, let song = pack.songs.first(where: { $0.id == args[1] }) else { print("usage: pianotool hand-cues <song-id>"); exit(2) }
+    let attacks = song.score.timeline(passage: song.score.wholePassage).attacks
+    var names: [String: String] = [:]
+    for n in song.score.notes { names[n.id] = n.pitch.name }
+    let places = HandPlaces(attacks: attacks, names: names)
+    let bars = Dictionary(attacks.map { ($0.id, $0.measureIndex) }, uniquingKeysWith: { a, _ in a })
+    if args.count > 2, args[2] == "notes" {
+        // Every note with its hand and finger, bar by bar, to check the cues against.
+        for m in song.score.measures {
+            let line = attacks.filter { $0.measureIndex == m.index }.map { "\($0.hand == .right ? "R" : "L")\(names[$0.noteId] ?? "")\($0.midi / 12 - 1)/\($0.finger.map(String.init) ?? "-")" }
+            print("bar \(m.number): " + line.joined(separator: " "))
+        }
+    }
+    for place in places.all {
+        let m = bars[place.attackId].map { song.score.measures[$0].number } ?? "?"
+        print("bar \(m)  \(HandCueLine(place: place, kind: .now).text)")
     }
 case "drills":
     // "New in this piece" spots for every skill a song names, or for every song.
