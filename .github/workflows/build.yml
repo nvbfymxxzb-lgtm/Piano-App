@@ -195,6 +195,12 @@ jobs:
           xcrun simctl ui "$DEVICE" content_size accessibility-large || true
           shoot 52c-large-text-hands-free-loop "practice:ode-to-joy@p0.both.80" -uiOpenLoop
           xcrun simctl ui "$DEVICE" content_size large || true
+          # Hint timing (owner, 13 December): every display names the notes due now. Wait for me after two notes, and
+          # on the note before the first hand move (the move cue marked "Next"); In time just after the first notes are
+          # played on the beat (the screen already on the next notes). Shot while the screen holds; nothing is saved.
+          WAIT=10 shoot 53-sync-wait-after-note "practice:ode-to-joy@p0.both.wait" -uiAutoPlay wait-hold-after-note
+          WAIT=12 shoot 53b-sync-wait-before-move "practice:minuet-in-g@p0.both.wait" -uiAutoPlay wait-hold-before-shift
+          WAIT=12 shoot 53c-sync-in-time-after-note "practice:ode-to-joy@p0.both.80" -uiAutoPlay rhythm-hold-after-note
           play 18-play-pedal-held p0.both.80 rhythm-pedal-held 26
           play 19-play-late-disconnect p0.both.80 rhythm-late-disconnect 24
           # Correction brief: the real screens, driven by the simulated piano.
