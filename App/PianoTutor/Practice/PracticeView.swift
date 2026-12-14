@@ -1116,11 +1116,26 @@ struct StepStrip: View, Equatable {
                             .padding(.horizontal, 8)
                             .frame(minHeight: 44)
                     }
-                    // The phrase being practised shows its steps; every other phrase is one chip (audit C6).
+                    // The phrase being practised shows its steps as one line, its name said once in front (UX plan
+                    // 8.1c); every other phrase is one chip (audit C6).
                     ForEach(Array(StepGroup.make(steps).enumerated()), id: \.offset) { _, group in
-                        if group.steps.count == 1 || group.steps.contains(where: { $0.id == currentId }) {
-                            ForEach(group.steps, id: \.id) { step in
-                                chip(step, index: steps.firstIndex(where: { $0.id == step.id }) ?? 0).id(step.id)
+                        if group.steps.count == 1 {
+                            chip(group.steps[0], index: steps.firstIndex(where: { $0.id == group.steps[0].id }) ?? 0,
+                                 named: true).id(group.steps[0].id)
+                        } else if group.steps.contains(where: { $0.id == currentId }) {
+                            HStack(spacing: 0) {
+                                if let heading = StepStripLabel(group.steps[0]).heading {
+                                    Text(heading)
+                                        .font(.subheadline.weight(.semibold))
+                                        .foregroundStyle(Color.readableSecondary)
+                                        .lineLimit(1)
+                                        .padding(.horizontal, 6)
+                                        .accessibilityHidden(true)
+                                }
+                                ForEach(Array(group.steps.enumerated()), id: \.element.id) { position, step in
+                                    if position > 0 { connector }
+                                    chip(step, index: steps.firstIndex(where: { $0.id == step.id }) ?? 0, named: false).id(step.id)
+                                }
                             }
                         } else {
                             groupChip(group)
@@ -1152,46 +1167,48 @@ struct StepStrip: View, Equatable {
         .accessibilityLabel("Steps of this song")
     }
 
-    private func chipFace(_ step: LearningStep, isCurrent: Bool, isDone: Bool) -> some View {
+    /// One step on one line (UX plan 8.1c): a tick once done, a play mark on the step you are on, an empty ring
+    /// otherwise; the step you are on is a blue pill. `named`: a step outside a phrase's line says its phrase too.
+    private func chipFace(_ step: LearningStep, isCurrent: Bool, isDone: Bool, named: Bool) -> some View {
         let label = StepStripLabel(step)
-        return HStack(spacing: 6) {
-            if isCurrent {
-                Image(systemName: "arrowtriangle.right.fill").font(.caption).accessibilityHidden(true)
-            }
-            VStack(alignment: .leading, spacing: 0) {
-                if let heading = label.heading {
-                    Text(heading).font(.caption).foregroundStyle(Color.readableSecondary)
-                }
-                Text(label.title).font(isCurrent ? .subheadline.weight(.bold) : .subheadline)
-            }
-            .lineLimit(1)
-            .fixedSize(horizontal: false, vertical: true)
-            if isDone {
-                Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.correct).accessibilityHidden(true)
-            }
+        let title = named ? (label.heading.map { "\($0): \(label.title)" } ?? label.title) : label.title
+        return HStack(spacing: 7) {
+            Image(systemName: isDone ? "checkmark.circle.fill" : (isCurrent ? "play.circle.fill" : "circle"))
+                .font(.body)
+                .foregroundStyle(isCurrent ? Color.white : (isDone ? Color.correct : Color.readableSecondary.opacity(0.6)))
+                .accessibilityHidden(true)
+            Text(title)
+                .font(isCurrent ? .callout.weight(.bold) : .callout)
+                .lineLimit(1)
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 3)
+        .padding(.leading, 8)
+        .padding(.trailing, 12)
         .frame(minHeight: 44)
-        .background(isCurrent ? Color.accentColor.opacity(0.14) : Color(.systemBackground), in: RoundedRectangle(cornerRadius: 10))
-        .overlay(RoundedRectangle(cornerRadius: 10)
-            .stroke(isCurrent ? Color.accentColor : Color.secondary.opacity(0.3), lineWidth: isCurrent ? 2 : 1))
-        .foregroundStyle(.primary)
+        .background(isCurrent ? Color.brand : Color.clear, in: Capsule())
+        .foregroundStyle(isCurrent ? Color.white : Color.ink)
+        .contentShape(Capsule())
+    }
+
+    /// The short line between two steps of the phrase being practised.
+    private var connector: some View {
+        Rectangle()
+            .fill(Color.readableSecondary.opacity(0.35))
+            .frame(width: 14, height: 2)
+            .accessibilityHidden(true)
     }
 
     /// A folded phrase: its name and how many of its steps are done. A tap opens its first step not yet done.
     @ViewBuilder private func groupChip(_ group: StepGroup) -> some View {
         let allDone = group.steps.allSatisfy { done.contains($0.id) }
         let face = HStack(spacing: 6) {
-            Text(group.summary(done: done)).font(.subheadline).lineLimit(1)
+            Text(group.summary(done: done)).font(.callout).lineLimit(1)
             if allDone { Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.correct).accessibilityHidden(true) }
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 3)
+        .padding(.horizontal, 12)
         .frame(minHeight: 44)
-        .background(Color(.systemBackground), in: RoundedRectangle(cornerRadius: 10))
-        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.secondary.opacity(0.3), style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
-        .foregroundStyle(.primary)
+        // A folded phrase: a quiet pill on the paper (UX plan 8.1c).
+        .background(Color.paperDeep, in: Capsule())
+        .foregroundStyle(Color.ink)
         if switchable, let entry = group.entry(done: done) {
             Button { choose(entry) } label: { face }
                 .buttonStyle(.plain)
@@ -1203,12 +1220,12 @@ struct StepStrip: View, Equatable {
         }
     }
 
-    @ViewBuilder private func chip(_ step: LearningStep, index: Int) -> some View {
+    @ViewBuilder private func chip(_ step: LearningStep, index: Int, named: Bool) -> some View {
         let isCurrent = step.id == currentId
         let isDone = done.contains(step.id)
         let spoken = "Step \(index + 1) of \(steps.count), \(step.title)" + (isDone ? ", done" : "") + (isCurrent ? ", the step you are on" : "")
         if switchable {
-            Button { choose(step) } label: { chipFace(step, isCurrent: isCurrent, isDone: isDone) }
+            Button { choose(step) } label: { chipFace(step, isCurrent: isCurrent, isDone: isDone, named: named) }
                 .buttonStyle(.plain)
                 // During a run the other steps are dimmed and inert; the current one stays readable.
                 .disabled(!canSwitch && !isCurrent)
@@ -1217,7 +1234,7 @@ struct StepStrip: View, Equatable {
                 .accessibilityAddTraits(isCurrent ? .isSelected : [])
                 .accessibilityHint(canSwitch ? "Switches to this step." : "Steps can be changed when you stop.")
         } else {
-            chipFace(step, isCurrent: isCurrent, isDone: isDone)
+            chipFace(step, isCurrent: isCurrent, isDone: isDone, named: named)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(spoken)
                 .accessibilityAddTraits(isCurrent ? .isSelected : [])
