@@ -599,6 +599,51 @@ struct HandShapeTable: Sendable {
         }
     }
 
+    /// One hand's notes with a finger, sorted by time then key: the score's finger numbers, and suggested fingers for
+    /// a chord that has none (`suggested` holds those notes' ids). The hand-position hints (`HandPlaces`) start from
+    /// this list. The drawn hands go further (`init`): they also suggest fingers for single notes and for chords
+    /// fingered in part, so each key asked for has a drawn finger on it.
+    static func fingeredNotes(_ attacks: [ExpectedAttack], hand: Hand, size: HandSize) -> (notes: [ExpectedAttack], suggested: Set<String>) {
+        // A chord with no finger numbers gets suggested ones, so the hand is drawn on it too.
+        var suggested = Set<String>()
+        var withFingers: [ExpectedAttack] = []
+        for (_, group) in Dictionary(grouping: attacks.filter { $0.hand == hand }, by: \.timeUs) {
+            let unfingered = group.filter { $0.finger == nil }.sorted { $0.midi < $1.midi }
+            if unfingered.count == group.count, let fingers = HandShape.suggestedChordFingers(Set(group.map(\.midi)).sorted(), hand: hand, size: size),
+               fingers.count == Set(group.map(\.midi)).count {
+                let byMidi = Dictionary(zip(Set(group.map(\.midi)).sorted(), fingers), uniquingKeysWith: { a, _ in a })
+                for var note in unfingered {
+                    note.finger = byMidi[note.midi]
+                    suggested.insert(note.id)
+                    withFingers.append(note)
+                }
+            }
+            withFingers.append(contentsOf: group.filter { $0.finger.map { (1...5).contains($0) } ?? false })
+        }
+        return (withFingers.sorted { ($0.timeUs, $0.midi, $0.id) < ($1.timeUs, $1.midi, $1.id) }, suggested)
+    }
+
+    /// The hand position of each note of `fingeredNotes`, numbered from 0. One hand position lasts while each new note
+    /// fits the fingers placed since it began (in order and within reach). A stretch stays one spread position; a
+    /// thumb passing under, or a jump, starts a new one.
+    static func positionNumbers(_ notes: [ExpectedAttack], hand: Hand) -> [Int] {
+        let sign: Double = hand == .right ? 1 : -1
+        var position = [Int](repeating: 0, count: notes.count)
+        var placed = [Double?](repeating: nil, count: 6)
+        var current = 0
+        for (i, note) in notes.enumerated() {
+            let f = note.finger!, here = sign * HandShape.centre(of: note.midi)
+            var others = placed; others[f] = nil
+            if !HandShape.fits(finger: f, at: here, with: others) {
+                current += 1
+                placed = [Double?](repeating: nil, count: 6)
+            }
+            placed[f] = here
+            position[i] = current
+        }
+        return position
+    }
+
     init(attacks: [ExpectedAttack], shifts: Set<String>, size: HandSize = .average) {
         var hands: [Notes] = []
         for hand in [Hand.right, .left] {
