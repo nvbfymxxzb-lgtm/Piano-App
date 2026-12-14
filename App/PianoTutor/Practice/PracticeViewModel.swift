@@ -42,7 +42,8 @@ final class PracticeViewModel: ObservableObject {
     private var harmonyHintsCache: [Int: HarmonyHint]?
     private var harmonyHints: [Int: HarmonyHint] {
         if let harmonyHintsCache { return harmonyHintsCache }
-        let made = HarmonyHints.make(score: song.score, chordNames: song.chordNames, handSize: app.progress.settings.handSize)
+        let made = HarmonyHints.make(score: song.score, chordNames: song.chordNames, handSize: app.progress.settings.handSize,
+                                     level: song.level)
         harmonyHintsCache = made
         return made
     }
@@ -429,7 +430,7 @@ final class PracticeViewModel: ObservableObject {
             // hand place, where "Next" shows (both hands at once where the piece has such a moment), and the dashed
             // brackets on the keyboard. The passage is the bar before that note to the bar after it.
             let whole = score.timeline(passage: score.wholePassage).attacks(for: .both)
-            let wholePlaces = HandPlaces(attacks: whole, handSize: app.progress.settings.handSize, names: spelledNames)
+            let wholePlaces = HandPlaces(attacks: whole, handSize: app.progress.settings.handSize, names: spelledNames, level: song.level)
             let moments = Dictionary(grouping: whole, by: \.timeUs).sorted { $0.key < $1.key }.map(\.value)
             let nexts = moments.indices.map { i in
                 wholePlaces.lines(due: moments[i], nextAtUs: i + 1 < moments.count ? moments[i + 1][0].timeUs : nil).filter { $0.kind == .next }.count
@@ -634,7 +635,7 @@ final class PracticeViewModel: ObservableObject {
     /// so the strip and the hand cue line never disagree.
     private func fingeringTip(in hint: HarmonyHint?) -> FingeringTip? {
         guard let hint, handGuideLevel != .off else { return nil }
-        let moves = Set(placesPrepared().all.filter { $0.change != .start }.map(\.noteId))
+        let moves = Set(placesPrepared().all.filter { $0.change != .start && $0.announced }.map(\.noteId))
         return hint.fingeringTips.first { tip in
             (hand == .both || (hand == .right) == (tip.hand == .right)) && (tip.moveNoteId.map(moves.contains) ?? true)
         }
@@ -789,7 +790,10 @@ final class PracticeViewModel: ObservableObject {
     private func placesPrepared() -> HandPlaces {
         if timeline != nil, let handPlacesCache, handPlacesCacheHand == hand { return handPlacesCache }
         let t = timeline ?? passageTimeline(tempo: tempoPercent)
-        let places = HandPlaces(attacks: t.attacks(for: hand), handSize: app.progress.settings.handSize, names: spelledNames)
+        // Read from the drawn hands already worked out for this passage (`guidePrepared`), so the words say what the
+        // picture shows and nothing is worked out twice.
+        let places = HandPlaces(attacks: t.attacks(for: hand), handSize: app.progress.settings.handSize, names: spelledNames,
+                                guide: guidePrepared(), level: song.level)
         if timeline != nil {
             handPlacesCache = places
             handPlacesCacheHand = hand

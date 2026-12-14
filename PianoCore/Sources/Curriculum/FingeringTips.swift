@@ -31,12 +31,13 @@ public enum FingeringPicture: Equatable, Sendable {
 public enum FingeringTips {
     /// Tips by measure index. A measure with nothing to say about fingering has no entry. Chord fingers follow the
     /// hand size setting.
-    public static func make(score: Score, handSize: HandSize = .average) -> [Int: String] {
-        all(score: score, handSize: handSize).compactMapValues { $0.first?.text }
+    public static func make(score: Score, handSize: HandSize = .average, level: Int? = nil) -> [Int: String] {
+        all(score: score, handSize: handSize, level: level).compactMapValues { $0.first?.text }
     }
 
     /// Every tip for each measure, best first. The practice screen takes the first one that suits the passage and hand.
-    public static func all(score: Score, handSize: HandSize = .average) -> [Int: [FingeringTip]] {
+    /// `level`: the piece's level, for which hand changes are said as moves (`HandPlaces.Rules`).
+    public static func all(score: Score, handSize: HandSize = .average, level: Int? = nil) -> [Int: [FingeringTip]] {
         let attacks = score.timeline(passage: score.wholePassage).attacks
         guard !attacks.isEmpty else { return [:] }
         var names: [String: String] = [:]
@@ -45,8 +46,8 @@ public enum FingeringTips {
         // Every place change of each hand, worded as the practice screen's hand cue says it.
         var found: [Int: [(Int, Int, FingeringTip)]] = [:]
         let measureOf = Dictionary(attacks.map { ($0.id, $0.measureIndex) }, uniquingKeysWith: { a, _ in a })
-        for place in HandPlaces(attacks: attacks, handSize: handSize, names: names).all {
-            guard place.change != .start, let measure = measureOf[place.attackId] else { continue }
+        for place in HandPlaces(attacks: attacks, handSize: handSize, names: names, level: level).all {
+            guard place.change != .start, place.announced, let measure = measureOf[place.attackId] else { continue }
             let line = HandCueLine(place: place, kind: .now)
             found[measure, default: []].append((place.isCrossing ? 1 : 0, place.hand == .right ? 0 : 1, FingeringTip(
                 text: line.text + ".", hand: place.hand, moveNoteId: place.noteId, picture: .hand(line))))

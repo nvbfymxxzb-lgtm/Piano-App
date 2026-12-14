@@ -5,10 +5,11 @@ import MusicModel
 /// "Left hand: thumb (1) on G, 5 on C", "Move left hand 2 white keys to the right: thumb (1) on E, 5 on B",
 /// "Right hand: thumb (1) passes under to F".
 ///
-/// Worked out once per passage from the score's finger numbers, the same ones the drawn hands and the move cue use
-/// (`HandGuide`): a move here is exactly a shift of `HandGuide.shiftIds`. A hand whose notes have no finger numbers at
-/// all (chords only, as in Ode to Joy's left hand) takes the suggested chord fingers. Advice from the music only: the
-/// app cannot see the hands, and the finger numbers are drafts nobody has checked at the piano (docs/FINGERING.md).
+/// Read from the drawn hands (`HandGuide.Prepared`), so the words always say what the picture shows: a hand's place
+/// changes where the key under the drawn thumb changes (the owner, 14 December 2026). The drawn hands come from the
+/// score's finger numbers, with the app's suggestions where it has none (chords, as in Ode to Joy's left hand).
+/// Advice from the music only: the app cannot see the hands, and the finger numbers are drafts nobody has checked at
+/// the piano (docs/FINGERING.md).
 public struct HandPlace: Equatable, Hashable, Sendable {
     public enum Change: Equatable, Hashable, Sendable {
         /// The first place of the hand in the passage.
@@ -20,6 +21,16 @@ public struct HandPlace: Equatable, Hashable, Sendable {
         case thumbUnder(after: Int)
         /// `finger` crosses over the thumb to the place's first note.
         case crossOver(finger: Int)
+        /// The hand starts jumping back and forth between two places (a stride left hand between bass and chord):
+        /// said once, as a pattern (`pattern`), and not again while it holds.
+        case jumps
+    }
+
+    /// A hand jumping back and forth, every place of it: the chord side's thumb key, which stays, and the other side
+    /// (the bass), which may change. While it holds the hint says the pattern, which stays true for both places.
+    public struct Pattern: Equatable, Hashable, Sendable {
+        public var chordMidi: Int
+        public var chordName: String
     }
 
     public var hand: Hand
@@ -45,6 +56,12 @@ public struct HandPlace: Equatable, Hashable, Sendable {
     /// For a move: how far the thumb goes counting every key, black and white (semitones), always positive; 0 otherwise.
     /// The full-sentence hints say "4 keys" with it when a black key makes a count of white keys unclear.
     public var keysMoved: Int = 0
+    /// Whether the change is said as one ("Move…", "Next: …"). The thumb shifting a third or less, or a move the hand
+    /// made a moment ago made again (a stride left hand between bass and chord, after the first time) is not news to
+    /// the player: the place changes, so the words still say where the drawn hand is, but as its position.
+    public var announced: Bool = true
+    /// The back-and-forth this place is part of, if any (`Change.jumps`).
+    public var pattern: Pattern?
 
     var who: String { hand == .right ? "right hand" : "left hand" }
     var Who: String { hand == .right ? "Right hand" : "Left hand" }
@@ -56,8 +73,14 @@ public struct HandPlace: Equatable, Hashable, Sendable {
         return s
     }
 
-    /// Where the hand is: "Left hand: thumb (1) on G, 5 on C".
-    public var positionText: String { "\(Who): \(fingersText)" }
+    /// Where the hand is: "Left hand: thumb (1) on G, 5 on C"; in a back-and-forth, the pattern.
+    public var positionText: String { pattern != nil ? "\(Who): \(jumpText)" : "\(Who): \(fingersText)" }
+
+    /// "jump between bass and chord (thumb (1) on C)"; the right hand's: "jump between low and high (thumb (1) on C)".
+    public var jumpText: String {
+        let sides = hand == .left ? "bass and chord" : "low and high"
+        return "jump between \(sides) (thumb (1) on \(pattern?.chordName ?? thumbName))"
+    }
 
     /// How far, as words: "2 white keys to the right", "an octave to the left", "to the right".
     public static func distanceText(whiteKeys: Int?, direction: Int) -> String {
@@ -77,6 +100,7 @@ public struct HandPlace: Equatable, Hashable, Sendable {
             return "Move \(who) \(HandPlace.distanceText(whiteKeys: n, direction: direction)): \(fingersText)"
         case .thumbUnder: return "\(Who): thumb (1) passes under to \(firstName)"
         case let .crossOver(finger): return "\(Who): \(finger) crosses over the thumb to \(firstName)"
+        case .jumps: return "\(Who): \(jumpText)"
         }
     }
 
@@ -118,6 +142,31 @@ public struct HandCueLine: Equatable, Hashable, Sendable {
 
 /// Each hand's places through a passage, worked out once (speed budget: during a run only binary searches).
 public struct HandPlaces: Sendable {
+    /// Which place changes are said as moves, by the piece's level (the owner's coordinator, 14 December 2026): a
+    /// beginner is told every real move ("shift your left hand 2 spots to the right"); an advanced player is not told
+    /// each small shift or each jump of a figure going round.
+    public struct Rules: Equatable, Sendable {
+        /// The farthest the thumb may shift, in semitones, without being called a move (0: every shift is).
+        public var quietShift: Int
+        /// How far back, in the piece's time, a move counts as just made: the same move again within it is not said.
+        public var repeatUs: Int64
+        /// Also not said: going back to a place the hand has been in twice within `repeatUs` (a figure going round).
+        public var quietFigures: Bool
+        /// A hand jumping back and forth (a stride) is said once, as a pattern (`Change.jumps`).
+        public var patterns: Bool
+
+        /// Levels 1 to 3: every place change, only an immediate repeat of the same move quiet. Levels 4 and 5: a shift
+        /// of two semitones or less quiet. Level 6 and up: a major third or less, a longer window, strides as patterns.
+        /// No level: as levels 4 and 5.
+        public static func forLevel(_ level: Int?) -> Rules {
+            switch level ?? 4 {
+            case ...3: return Rules(quietShift: 0, repeatUs: 3_000_000, quietFigures: false, patterns: false)
+            case 4...5: return Rules(quietShift: 2, repeatUs: 3_000_000, quietFigures: true, patterns: false)
+            default: return Rules(quietShift: 4, repeatUs: 6_000_000, quietFigures: true, patterns: true)
+            }
+        }
+    }
+
     public let right: [HandPlace]
     public let left: [HandPlace]
     /// Times of the hand's notes that count for its place, sorted: to tell whether a change is the hand's next note.
@@ -128,10 +177,16 @@ public struct HandPlaces: Sendable {
     private let leftStarts: [Int64]
 
     /// `names`: the score's spelling of each note by note id ("F♯"); a note without one is named from its key.
-    public init(attacks: [ExpectedAttack], handSize: HandSize = .average, names: [String: String] = [:]) {
+    /// `guide`: the drawn hands for the same attacks (`HandGuide.Prepared`), when already worked out; the places are
+    /// read from them, so the words and the picture always agree.
+    /// `level`: the piece's level, for which changes are said as moves (`Rules.forLevel`).
+    public init(attacks: [ExpectedAttack], handSize: HandSize = .average, names: [String: String] = [:],
+                guide: HandGuide.Prepared? = nil, level: Int? = nil) {
+        let rules = Rules.forLevel(level)
+        let guide = guide ?? HandGuide.Prepared(attacks: attacks, handSize: handSize)
         var built: [Hand: ([HandPlace], [Int64])] = [:]
         for hand in [Hand.right, .left] {
-            built[hand] = HandPlaces.build(hand: hand, attacks: attacks.filter { $0.hand == hand }, size: handSize, names: names)
+            built[hand] = HandPlaces.build(hand: hand, attacks: attacks.filter { $0.hand == hand }, guide: guide, names: names, rules: rules)
         }
         right = built[.right]?.0 ?? []
         rightTimes = built[.right]?.1 ?? []
@@ -175,15 +230,19 @@ public struct HandPlaces: Sendable {
             guard !list.isEmpty else { continue }
             let times = hand == .right ? rightTimes : leftTimes
             let i = HandPlaces.firstIndex(hand == .right ? rightStarts : leftStarts, after: now)
-            if i > 0, list[i - 1].change != .start, dueIds.contains(list[i - 1].attackId) {
+            if i > 0, list[i - 1].change != .start, list[i - 1].announced, dueIds.contains(list[i - 1].attackId) {
                 out.append(HandCueLine(place: list[i - 1], kind: .now))
                 continue
             }
             let t = HandPlaces.firstIndex(times, after: now)
-            if i > 0, i < list.count, t < times.count, times[t] == list[i].timeUs, nextAtUs.map({ $0 == list[i].timeUs }) ?? true {
+            if i > 0, i < list.count, list[i].announced, t < times.count, times[t] == list[i].timeUs,
+               nextAtUs.map({ $0 == list[i].timeUs }) ?? true {
                 out.append(HandCueLine(place: list[i], kind: .next))
             } else {
-                out.append(HandCueLine(place: i > 0 ? list[i - 1] : list[0], kind: .position, staying: true))
+                // Where the hand is; "stay" while it stays in a place it was told about, its position when it has just
+                // changed place without a move to announce.
+                let here = i > 0 ? list[i - 1] : list[0]
+                out.append(HandCueLine(place: here, kind: .position, staying: here.announced || here.change == .start))
             }
         }
         return out
@@ -209,47 +268,45 @@ public struct HandPlaces: Sendable {
 
     static func isBlack(_ midi: Int) -> Bool { [1, 3, 6, 8, 10].contains(((midi % 12) + 12) % 12) }
 
-    private static func build(hand: Hand, attacks: [ExpectedAttack], size: HandSize, names: [String: String])
-        -> ([HandPlace], [Int64]) {
-        // As the move cue always did (`HandGuide.shiftIds`): the lowest note at each moment places the hand, when it
-        // has a finger; a chord's other fingered notes only help name the fingers. A hand with no finger numbers at all
-        // (chords only) takes the suggested chord fingers, as the drawn hands do, and each chord's thumb places it.
-        var notes: [ExpectedAttack] = []
-        var members: [[ExpectedAttack]] = []
-        let sorted = attacks.sorted { ($0.timeUs, $0.midi) < ($1.timeUs, $1.midi) }
-        // Chords with suggested fingers, by time: an unfingered chord before the hand's first fingered note places the
-        // hand at the start (the Minuet in G's left hand begins on G B D, 5 3 1: thumb on D).
-        let suggested = Dictionary(grouping: HandShapeTable.fingeredNotes(attacks, hand: hand, size: size).notes, by: \.timeUs)
-        var i = 0
-        while i < sorted.count {
-            var j = i
-            while j < sorted.count && sorted[j].timeUs == sorted[i].timeUs { j += 1 }
-            if let f = sorted[i].finger, (1...5).contains(f) {
-                notes.append(sorted[i])
-                members.append(sorted[i..<j].filter { $0.finger.map { (1...5).contains($0) } ?? false })
-            } else if notes.isEmpty, j - i >= 2, let chord = suggested[sorted[i].timeUs], chord.count == j - i,
-                      let thumb = chord.first(where: { $0.finger == 1 }) ?? chord.first {
-                notes.append(thumb)
-                members.append(chord)
-            }
-            i = j
+    /// The key under a drawn hand's thumb: the key it plays, or the key at its place (a white key, or the black key
+    /// when it rests over one).
+    public static func thumbKey(_ shape: HandShape) -> Int {
+        if let k = shape.keys[0] { return k }
+        let p = shape.positions[0]
+        let white = Int(p.rounded(.down))
+        if abs(p - Double(white) - 0.5) < 0.26 { return HandGuide.midiOfWhite(white) }
+        return HandGuide.midiOfWhite(Int(p.rounded()) - 1) + 1
+    }
+
+    /// The places of one hand, read from the drawn hands (`guide`): at each moment the hand's notes start, the drawn
+    /// hand; a new place where the key under its thumb changes (the owner, 14 December 2026: the words and the
+    /// picture must agree). How the hand gets there is worded from the notes either side, as before: the thumb
+    /// passing under, a finger crossing over the thumb, or a move counted in white keys.
+    private static func build(hand: Hand, attacks: [ExpectedAttack], guide: HandGuide.Prepared, names: [String: String],
+                              rules: Rules) -> ([HandPlace], [Int64]) {
+        struct Moment { var time: Int64; var shape: HandShape; var thumb: Int; var notes: [ExpectedAttack] }
+        var moments: [Moment] = []
+        for (t, group) in Dictionary(grouping: attacks, by: \.timeUs).sorted(by: { $0.key < $1.key }) {
+            guard let shape = guide.shapes(atUs: t).first(where: { $0.hand == hand }) else { continue }
+            // The notes due now with the finger the drawn hand puts on them; a note it does not cover (a chord wider
+            // than a hand) with the nearest finger.
+            let fingered: [ExpectedAttack] = group.map { a in
+                var n = a
+                if let i = shape.keys.firstIndex(of: a.midi) {
+                    n.finger = i + 1
+                } else {
+                    let at = HandShape.centre(of: a.midi)
+                    n.finger = (0..<5).min { abs(shape.positions[$0] - at) < abs(shape.positions[$1] - at) }! + 1
+                }
+                return n
+            }.sorted { ($0.finger!, $0.midi) < ($1.finger!, $1.midi) }
+            guard !fingered.isEmpty else { continue }
+            moments.append(Moment(time: t, shape: shape, thumb: thumbKey(shape), notes: fingered))
         }
-        if notes.isEmpty {
-            let all = HandShapeTable.fingeredNotes(attacks, hand: hand, size: size).notes
-            for (_, group) in Dictionary(grouping: all, by: \.timeUs).sorted(by: { $0.key < $1.key }) {
-                guard let thumb = group.first(where: { $0.finger == 1 }) ?? group.first else { continue }
-                notes.append(thumb)
-                members.append(group)
-            }
-        }
-        guard !notes.isEmpty else { return ([], []) }
-        let chordsOnly = attacks.allSatisfy { $0.finger == nil }
-        // Chords (suggested fingers, which change from chord to chord) stay one place while all their keys fit in an
-        // octave: A–E then A–C is one place, the hand does not move.
-        let number = chordsOnly ? chordPlaceNumbers(members) : placeNumbers(notes, hand: hand)
+        guard !moments.isEmpty else { return ([], []) }
         var runs: [Range<Int>] = []
         var from = 0
-        for i in 1...notes.count where i == notes.count || number[i] != number[i - 1] {
+        for i in 1...moments.count where i == moments.count || moments[i].thumb != moments[i - 1].thumb {
             runs.append(from..<i)
             from = i
         }
@@ -257,31 +314,23 @@ public struct HandPlaces: Sendable {
         var places: [HandPlace] = []
         var previousRun: Range<Int>?
         for run in runs {
-            let mine = members[run].flatMap { $0 }
-            let first = notes[run.lowerBound], f = first.finger!
-            // Chords only: the thumb takes the place's top key (the bottom one for the right hand), so every chord of
-            // the place is under the hand; the little finger the first chord's other end.
-            let thumbNote = chordsOnly ? (hand == .right ? mine.min { $0.midi < $1.midi } : mine.max { $0.midi < $1.midi })
-                : mine.first { $0.finger == 1 }
-            let thumbMidi = thumbNote?.midi
-                ?? HandGuide.midiOfWhite(HandGuide.positionWhite(midi: first.midi, finger: f, hand: hand) + (hand == .right ? 0 : 4))
+            let mine = moments[run].flatMap(\.notes)
+            let opening = moments[run.lowerBound]
+            // The note the place starts with: the thumb's when it plays, else the finger nearest the thumb.
+            let first = opening.notes[0], f = first.finger!
+            let thumbMidi = opening.thumb
+            let thumbNote = mine.first { $0.finger == 1 && $0.midi == thumbMidi }
             // The second finger to name: 5, so the span is clear; else the first note's; else the highest that plays here.
-            let firstChord = members[run.lowerBound]
-            var other = chordsOnly ? (hand == .right ? firstChord.max { $0.midi < $1.midi } : firstChord.min { $0.midi < $1.midi })
-                .map { var n = $0; n.finger = 5; return n }
-                : mine.first { $0.finger == 5 }
-            if other?.midi == thumbNote?.midi { other = nil }
+            var other = mine.first { $0.finger == 5 }
+            if other?.midi == thumbMidi { other = nil }
             if other == nil, f != 1 { other = first }
-            if other == nil, let top = mine.filter({ $0.finger != 1 }).max(by: { $0.finger! < $1.finger! }) {
-                other = mine.first { $0.finger == top.finger }
-            }
+            if other == nil, let top = mine.filter({ $0.finger != 1 }).max(by: { $0.finger! < $1.finger! }) { other = top }
 
             var change = HandPlace.Change.start
             if let p = previousRun, let previous = places.last {
                 // The last note before, the highest at its moment (the lowest for the left hand), for a thumb passing.
-                let lastTime = notes[p.upperBound - 1].timeUs
-                let atLast = notes[p].filter { $0.timeUs == lastTime }
-                let before = (hand == .right ? atLast.last : atLast.first)!
+                let last = moments[p.upperBound - 1].notes
+                let before = (hand == .right ? last.max { $0.midi < $1.midi } : last.min { $0.midi < $1.midi })!
                 let up = first.midi > before.midi
                 let along = hand == .right ? up : !up       // the way a thumb passes under
                 let near = abs(first.midi - before.midi) <= 4 && first.timeUs > before.timeUs
@@ -292,8 +341,7 @@ public struct HandPlaces: Sendable {
                 } else {
                     let step = HandGuide.whiteIndex(thumbMidi) - HandGuide.whiteIndex(previous.thumbMidi)
                     let clear = step != 0 && !isBlack(thumbMidi) && !isBlack(previous.thumbMidi)
-                    let direction = step != 0 ? (step > 0 ? 1 : -1)
-                        : (first.midi == before.midi ? 0 : (up ? 1 : -1))
+                    let direction = step != 0 ? (step > 0 ? 1 : -1) : (thumbMidi > previous.thumbMidi ? 1 : -1)
                     change = .move(whiteKeys: clear ? abs(step) : nil, direction: direction)
                 }
             }
@@ -301,81 +349,77 @@ public struct HandPlaces: Sendable {
             let thumbName = name(thumbMidi, noteId: thumbNote?.noteId, names: names)
             // An octave: "thumb (1) on G, 5 on the G below".
             if otherName == thumbName, let o = other { otherName = "the \(thumbName) \(o.midi > thumbMidi ? "above" : "below")" }
-            // Nothing to say when the hand changes shape but the thumb stays on its key (4 on E, then 5 on G).
-            if case .move = change, let previous = places.last, previous.thumbMidi == thumbMidi {
-                previousRun = run
-                continue
+            // The keys under the drawn hand, white keys at both ends, and every key played in the place.
+            let ends = opening.shape.positions.map { position -> Int in
+                var tip = opening.shape
+                tip.keys = [nil, nil, nil, nil, nil]
+                tip.positions = [position, position, position, position, position]
+                return thumbKey(tip)
             }
-            let position = HandGuide.positionWhite(midi: first.midi, finger: f, hand: hand)
-            let spanLow = HandGuide.midiOfWhite(position), spanHigh = HandGuide.midiOfWhite(position + 4)
-            let played = mine.map(\.midi)
+            let played = mine.map(\.midi) + ends
             var keysMoved = 0
-            if case .move = change, let previous = places.last { keysMoved = abs(thumbMidi - previous.thumbMidi) }
+            var announced = true
+            if case .move = change, let previous = places.last {
+                keysMoved = abs(thumbMidi - previous.thumbMidi)
+                // The thumb a short way along (`Rules.quietShift`), the same move again within a moment
+                // (`Rules.repeatUs`), or, for players past the beginning, a place the hand has been in twice in that
+                // time (a figure going round): not a move to call again. The first time, the first way back (Ode to Joy,
+                // bar 13: back to C), and a move between phrases are.
+                let window = places.filter { first.timeUs - $0.timeUs <= rules.repeatUs }
+                let recent = zip(window, window.dropFirst()).map { [$0.thumbMidi, $1.thumbMidi] }
+                let visits = window.filter { $0.thumbMidi == thumbMidi }.count
+                announced = keysMoved > rules.quietShift && !recent.contains([previous.thumbMidi, thumbMidi])
+                    && !(rules.quietFigures && visits >= 2)
+            }
             places.append(HandPlace(
                 hand: hand, change: change, attackId: first.id, noteId: first.noteId, timeUs: first.timeUs,
                 firstFinger: f, firstName: name(first.midi, noteId: first.noteId, names: names),
                 thumbMidi: thumbMidi, thumbName: thumbName,
                 otherFinger: other?.finger, otherMidi: other?.midi, otherName: otherName,
-                lowMidi: min(spanLow, whiteAtOrBelow(played.min()!)), highMidi: max(spanHigh, whiteAtOrAbove(played.max()!)),
-                keysMoved: keysMoved))
+                lowMidi: whiteAtOrBelow(played.min()!), highMidi: whiteAtOrAbove(played.max()!),
+                keysMoved: keysMoved, announced: announced))
             previousRun = run
         }
-        var times: [Int64] = []
-        for n in notes where times.last != n.timeUs { times.append(n.timeUs) }
-        return (places, times)
+        if rules.patterns { markJumps(&places) }
+        return (places, moments.map(\.time))
     }
 
-    /// The widest comfortable gap, in white keys, from each finger to the next: thumb to 2 a fourth (C to F), the
-    /// others a white key and a half, so thumb to 5 reaches an octave. Tighter than the drawn hands' reach
-    /// (`HandShape.maxStep`), which also draws a hand at full stretch: a hint says "move" where a beginner would.
-    static func step(from finger: Int) -> Double { finger == 1 ? 3.0 : 1.5 }
-
-    /// The place of each note, numbered from 0. A place lasts while each new note fits the fingers placed since it
-    /// began: in order, room for the fingers between, within `step`; and a finger already placed may move one white key
-    /// at most (Für Elise's 4 on D♯ then D). Otherwise the hand has moved, or the thumb has passed under.
-    static func placeNumbers(_ notes: [ExpectedAttack], hand: Hand) -> [Int] {
-        let sign: Double = hand == .right ? 1 : -1
-        var out = [Int](repeating: 0, count: notes.count)
-        var placed = [Double?](repeating: nil, count: 6)
-        var current = 0
-        for (i, note) in notes.enumerated() {
-            let f = note.finger!, here = sign * HandShape.centre(of: note.midi)
-            var fits = placed[f].map { abs($0 - here) <= 1.0 } ?? true
-            for g in 1...5 where g != f && fits {
-                guard let other = placed[g] else { continue }
-                let low = min(f, g), high = max(f, g)
-                let reach = (low..<high).map(step(from:)).reduce(0, +)
-                let gap = g > f ? other - here : here - other
-                if gap < HandShape.minStep * Double(high - low) - 0.01 || gap > reach + 0.01 { fits = false }
-            }
-            if !fits {
-                current += 1
-                placed = [Double?](repeating: nil, count: 6)
-            }
-            placed[f] = here
-            out[i] = current
+    /// A hand jumping back and forth (three jumps or more in a row of five white keys or more, each the other way,
+    /// one side always on the same thumb key: a stride left hand between bass and chord) is said once, on its first
+    /// jump, as a pattern; the jumps after it are not announced while the chord side stays on its key. A new chord
+    /// place starts a new pattern.
+    static func markJumps(_ places: inout [HandPlace]) {
+        func jump(_ k: Int) -> Int? {
+            guard case let .move(whiteKeys, direction) = places[k].change else { return nil }
+            let far = whiteKeys.map { $0 >= 5 } ?? (places[k].keysMoved >= 8)
+            return far ? direction : nil
         }
-        return out
-    }
-
-    /// The place of each chord of a hand that has only chords: one place while every key since it began lies within
-    /// an octave (eight white keys from end to end).
-    static func chordPlaceNumbers(_ chords: [[ExpectedAttack]]) -> [Int] {
-        var out = [Int](repeating: 0, count: chords.count)
-        var current = 0
-        var low = Int.max, high = Int.min
-        for (i, chord) in chords.enumerated() {
-            let whites = chord.map { HandGuide.whiteIndex($0.midi) }
-            let newLow = min(low, whites.min()!), newHigh = max(high, whites.max()!)
-            if newHigh - newLow > 7 {
-                current += 1
-                low = whites.min()!; high = whites.max()!
-            } else {
-                low = newLow; high = newHigh
+        var i = 1
+        while i < places.count {
+            guard let first = jump(i) else { i += 1; continue }
+            var j = i + 1, way = first
+            while j < places.count, let d = jump(j), d == -way { way = d; j += 1 }
+            // Places i-1 ..< j alternate sides: i-1, i+1, … on one, i, i+2, … on the other.
+            let sideA = stride(from: i - 1, to: j, by: 2).map { places[$0].thumbMidi }
+            let sideB = stride(from: i, to: j, by: 2).map { places[$0].thumbMidi }
+            // The chord side keeps its key from the start; the run ends where it changes.
+            let chordOnA = sideA.count >= 2 && sideA[1] == sideA[0]
+            let chordOnB = sideB.count >= 2 && sideB[1] == sideB[0]
+            guard j - i >= 3, chordOnA || chordOnB else { i = j; continue }
+            let chord = chordOnA ? sideA[0] : sideB[0]
+            let chordFirst = chordOnA ? i - 1 : i
+            var end = j
+            for k in stride(from: chordFirst, to: j, by: 2) where places[k].thumbMidi != chord { end = k; break }
+            guard end - i >= 3 else { i = end; continue }
+            let name = places[chordFirst].thumbName
+            places[i].change = .jumps
+            places[i].announced = true
+            for k in i..<end {
+                places[k].pattern = HandPlace.Pattern(chordMidi: chord, chordName: name)
+                if k > i { places[k].announced = false }
             }
-            out[i] = current
+            i = end
         }
-        return out
     }
 
     static func whiteAtOrBelow(_ midi: Int) -> Int { isBlack(midi) ? midi - 1 : midi }

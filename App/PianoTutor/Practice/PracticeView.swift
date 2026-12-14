@@ -2199,6 +2199,13 @@ struct HandCueGlyph: View {
                     .overlay(Capsule().strokeBorder(ink, style: StrokeStyle(lineWidth: 1.5, dash: [4, 2])))
             }
             switch (line.kind, place.change) {
+            case _ where place.pattern != nil && (line.kind == .position || place.change == .jumps):
+                // A stride: "Jump" and the chord's thumb key, true while the hand goes back and forth.
+                Text("Jump").font(.subheadline.weight(.semibold))
+                Image(systemName: "arrow.left.and.right")
+                    .font(.system(size: disc * 0.7, weight: .bold)).foregroundStyle(ink)
+                FingerDisc(finger: 1, ink: ink, size: disc)
+                noteName(place.pattern?.chordName ?? place.thumbName)
             case (.position, _), (_, .start):
                 fingers(place, ink: ink)
             case let (_, .move(whiteKeys, direction)):
@@ -2221,6 +2228,8 @@ struct HandCueGlyph: View {
                 FingerDisc(finger: finger, ink: ink, size: disc)
                 Text("over to").font(.subheadline)
                 noteName(place.firstName)
+            case (_, .jumps):
+                fingers(place, ink: ink)
             }
         }
         .lineLimit(1)

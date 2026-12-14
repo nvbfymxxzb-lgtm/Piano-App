@@ -21,9 +21,11 @@ final class HandPlacesTests: XCTestCase {
         let attacks = song.score.timeline(passage: song.score.wholePassage).attacks(for: hand)
         var names: [String: String] = [:]
         for n in song.score.notes { names[n.id] = n.pitch.name }
-        let places = HandPlaces(attacks: attacks, names: names)
+        // At the song's level, as the practice screen works them out (`HandPlaces.Rules`).
+        let places = HandPlaces(attacks: attacks, names: names, level: song.level)
         let bar = Dictionary(attacks.map { ($0.id, $0.measureIndex) }, uniquingKeysWith: { a, _ in a })
-        let changes = places.all.filter { $0.change != .start }.map { p in
+        // The changes said as one: a place change that is not news (`HandPlace.announced`) only updates the position.
+        let changes = places.all.filter { $0.change != .start && $0.announced }.map { p in
             "bar \(song.score.measures[bar[p.attackId]!].number): \(HandCueLine(place: p, kind: .now).text)"
         }
         return Song(score: song.score, attacks: attacks, places: places, changes: changes)
@@ -42,13 +44,18 @@ final class HandPlacesTests: XCTestCase {
         let s = try song("minuet-in-g")
         XCTAssertEqual(s.places.startLines.map(\.text), ["Left hand: thumb (1) on D, 5 on G",
                                                          "Right hand: thumb (1) on G, 5 on D"])
+        // 14 December 2026: the places are the drawn hands' (the owner: words and picture in sync). The left hand, after
+        // the opening chord (suggested 5 3 1, thumb on D), plays A, B, C with 3, 2, 1: it moves to F–C, thumb on C, as
+        // the drawn hand now shows. Before, the words kept "thumb on D" through bar 3 while the thumb played C.
         XCTAssertEqual(Array(s.changes.prefix(4)), [
-            "bar 3: Move right hand 3 white keys to the right: thumb (1) on C, 4 on E",
+            "bar 1: Move left hand 1 white key to the left: thumb (1) on C, 3 on A",
+            "bar 3: Move right hand 3 white keys to the right: thumb (1) on C, 5 on G",
             "bar 4: Move right hand 3 white keys to the left: thumb (1) on G, 5 on D",
-            // Where the hand does not jump, the words say how the fingers go instead of "move".
-            "bar 7: Right hand: 2 crosses over the thumb to F♯",
-            "bar 7: Right hand: thumb (1) passes under to G",
+            "bar 7: Move left hand 1 white key to the right: thumb (1) on D, 4 on G",
         ])
+        // Where the hand does not jump, the words say how the fingers go instead of "move".
+        XCTAssertTrue(s.changes.contains("bar 7: Right hand: 2 crosses over the thumb to F♯"))
+        XCTAssertTrue(s.changes.contains("bar 7: Right hand: thumb (1) passes under to G"))
         // The left hand's shifts at the end of the first half, counted in white keys.
         XCTAssertTrue(s.changes.contains("bar 16: Move left hand 4 white keys to the left: thumb (1) on D, 5 on G"))
     }
@@ -67,9 +74,10 @@ final class HandPlacesTests: XCTestCase {
     func testTheEntertainerThumbUnderAndTheLeftHandsBassMoves() throws {
         let s = try song("the-entertainer")
         XCTAssertTrue(s.changes.contains("bar 5: Right hand: thumb (1) passes under to E"))
-        // The stride left hand: down to the G position and back to C.
-        XCTAssertTrue(s.changes.contains("bar 7: Move left hand 3 white keys to the left: thumb (1) on D, 5 on G"))
-        XCTAssertTrue(s.changes.contains("bar 8: Move left hand 3 white keys to the right: thumb (1) on G, 5 on C"))
+        // The stride left hand, as the drawn hand jumps (14 December 2026: the places are the drawn hands'): down an
+        // octave to the bass G, the thumb over D; the left hand's thumb passing under in the bass run of bar 6.
+        XCTAssertTrue(s.changes.contains("bar 7: Move left hand an octave to the left: thumb (1) on D, 5 on G"), s.changes.joined(separator: "\n"))
+        XCTAssertTrue(s.changes.contains("bar 6: Left hand: thumb (1) passes under to F"))
     }
 
     func testOneHandOnlyGivesOneLine() throws {
@@ -106,6 +114,22 @@ final class HandPlacesTests: XCTestCase {
         let s = try song("minuet-in-g")
         let first = s.attacks.filter { $0.timeUs == 0 }
         XCTAssertEqual(s.places.lines(due: first).map(\.hand), [.left, .right])
+    }
+
+    /// A beginner is told every real move (the owner: "now shift your left hand 2 spots to the right, first finger on
+    /// E"): Auld Lang Syne, level 2, bar 2, the right hand's thumb from C to E.
+    func testABeginnerIsToldATwoWhiteKeyMove() throws {
+        let s = try song("auld-lang-syne")
+        let right = s.places.places(.right)
+        let k = try XCTUnwrap(right.firstIndex { if case .move(2, 1) = $0.change { return $0.thumbName == "E" } else { return false } })
+        XCTAssertGreaterThan(k, 0)
+        XCTAssertEqual(right[k - 1].thumbName, "C")
+        XCTAssertTrue(right[k].announced)
+        XCTAssertTrue(HandCueLine(place: right[k], kind: .next).text.hasPrefix("Next: move right hand 2 white keys to the right: thumb (1) on E"))
+        XCTAssertEqual(HandCueLine(place: right[k], kind: .next).sentence, "Next: move right hand 2 white keys to the right, thumb (1) on E.")
+        let notes = s.attacks.filter { $0.hand == .right }.sorted { $0.timeUs < $1.timeUs }
+        let i = try XCTUnwrap(notes.firstIndex { $0.id == right[k].attackId })
+        XCTAssertEqual(s.places.lines(due: [notes[i - 1]], nextAtUs: notes[i].timeUs).first { $0.hand == .right }?.kind, .next)
     }
 
     func testDistanceWords() {

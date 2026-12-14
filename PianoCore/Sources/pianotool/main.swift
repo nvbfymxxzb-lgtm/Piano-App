@@ -82,7 +82,7 @@ case "positions":
     guard args.count > 1, let song = pack.songs.first(where: { $0.id == args[1] }) else { print("usage: pianotool positions <song-id>"); exit(2) }
     let attacks = song.score.timeline(passage: song.score.wholePassage).attacks
     let prepared = HandGuide.Prepared(attacks: attacks)
-    let tips = FingeringTips.all(score: song.score)
+    let tips = FingeringTips.all(score: song.score, level: song.level)
     for m in song.score.measures {
         let mine = attacks.filter { $0.measureIndex == m.index }
         guard let start = mine.map(\.timeUs).min() else { continue }
@@ -100,7 +100,7 @@ case "hand-cues":
     let attacks = song.score.timeline(passage: song.score.wholePassage).attacks
     var names: [String: String] = [:]
     for n in song.score.notes { names[n.id] = n.pitch.name }
-    let places = HandPlaces(attacks: attacks, names: names)
+    let places = HandPlaces(attacks: attacks, names: names, level: song.level)
     let bars = Dictionary(attacks.map { ($0.id, $0.measureIndex) }, uniquingKeysWith: { a, _ in a })
     if args.count > 2, args[2] == "notes" {
         // Every note with its hand and finger, bar by bar, to check the cues against.

@@ -326,6 +326,28 @@ public struct HandShape: Equatable, Hashable, Sendable {
         return false
     }
 
+    /// How far apart neighbouring fingers lie in a hand at ease, in white keys: thumb to 2 a fourth (C to F), the
+    /// others a white key and a half. A hand reaches further (`maxStep`) for notes played together or soon again.
+    static func easyStep(from finger: Int) -> Double { finger == 1 ? 3.0 : 1.5 }
+
+    /// Whether a key from another moment, not sounding now, would hold the hand wider than at ease against the
+    /// fingers placed (`q`, mirrored scale): Ode to Joy's thumb on the low G, then E F G with 3 4 5 (the hand has gone
+    /// back to C, it does not stay stretched an octave for a note already over), or Minuet in G's thumb on the low G
+    /// still to come while 3 4 5 play E F♯ G (the hand moves when it gets there). A key the hand plays both before and
+    /// after now, a figure it keeps coming back to (The Entertainer's broken octaves), keeps the stretch.
+    static func staleStretch(_ note: ExpectedAttack, at here: Double, q: [Double?], notes: [ExpectedAttack], time: Int64) -> Bool {
+        guard note.timeUs != time, let f = note.finger else { return false }
+        let same = notes.filter { $0.midi == note.midi && $0.finger == f }
+        if same.contains(where: { $0.timeUs < time }) && same.contains(where: { $0.timeUs > time }) { return false }
+        for g in 1...5 where g != f {
+            guard let there = q[g] else { continue }
+            let low = min(f, g), high = max(f, g)
+            let easy = (low..<high).map(easyStep(from:)).reduce(0, +)
+            if abs(there - here) > easy + 0.01 { return true }
+        }
+        return false
+    }
+
     /// Whether one hand can hold these keys with these fingers at once (`fits`, each against the others).
     static func holds(_ fingers: [Int: Int], hand: Hand) -> Bool {
         let sign: Double = hand == .right ? 1 : -1
@@ -375,7 +397,8 @@ public struct HandShape: Equatable, Hashable, Sendable {
             let here = sign * centre(of: note.midi)
             let now = note.timeUs <= time && time < note.timeUs + max(note.durationUs, 1)
             guard fits(finger: f, at: here, with: q),
-                  now || !squeezes(note.midi, finger: f, given: !suggested.contains(note.id), keys: keys, givenFingers: given) else { continue }
+                  now || !squeezes(note.midi, finger: f, given: !suggested.contains(note.id), keys: keys, givenFingers: given),
+                  now || !staleStretch(note, at: here, q: q, notes: notes, time: time) else { continue }
             q[f] = here; keys[f] = note.midi; given[f] = !suggested.contains(note.id)
         }
         let known = (1...5).filter { q[$0] != nil }
@@ -449,6 +472,7 @@ public struct HandShape: Equatable, Hashable, Sendable {
             let at = centre(of: note.midi), here = sign(h) * at
             guard fits(finger: f, at: here, with: q[h]) else { continue }
             if !sounding(note), squeezes(note.midi, finger: f, given: !suggested.contains(note.id), keys: keys[h], givenFingers: given[h]) { continue }
+            if !sounding(note), staleStretch(note, at: here, q: q[h], notes: h == 0 ? right : left, time: time) { continue }
             if !sounding(note) {
                 // Clear of the other hand on this hand's side: right of the left hand, left of the right hand. A finger
                 // whose nearest note is not plays nothing here: a note further off would only mix two chords.
@@ -579,6 +603,31 @@ struct HandShapeTable: Sendable {
 
     /// How many notes either side of a moment can shape the hand.
     static let window = 16
+
+    /// A thumb that plays nothing stays on the key it was on while that still fits the hand (in order, within
+    /// reach of the fingers that play, and on its own side of the other hand's line), instead of following finger 2
+    /// one key at a time: the hand does not move for it, and the hints, read from the drawn hands (`HandPlaces`), do
+    /// not call it a move (the owner, 14 December 2026).
+    static func steadyThumb(_ table: PerHand) -> PerHand {
+        var out = table
+        var previous: HandShape?
+        for i in out.shapes.indices {
+            guard var shape = out.shapes[i] else { continue }
+            defer { previous = out.shapes[i] }
+            guard let before = previous, shape.keys[0] == nil, before.positions[0] != shape.positions[0] else { continue }
+            let sign: Double = shape.hand == .right ? 1 : -1
+            let kept = before.positions[0]
+            // Only a short way: a jump of the hand moves the thumb with it.
+            guard abs(kept - shape.positions[0]) <= 1.01 else { continue }
+            var q = [Double?](repeating: nil, count: 6)
+            for f in 2...5 where shape.keys[f - 1] != nil { q[f] = sign * shape.positions[f - 1] }
+            guard HandShape.fits(finger: 1, at: sign * kept, with: q), sign * kept < sign * shape.positions[1] - 0.49 else { continue }
+            if let room = shape.room, sign * (kept - room) < 0.5 { continue }
+            shape.positions[0] = kept
+            out.shapes[i] = shape
+        }
+        return out
+    }
 
     /// One hand's fingered notes (chords given suggested fingers), in time order, and the hand position each belongs to.
     struct Notes {
@@ -770,9 +819,10 @@ struct HandShapeTable: Sendable {
             }
         }
         guard !hands[0].notes.isEmpty, !hands[1].notes.isEmpty else {
-            (right, left) = (alone[0], alone[1])
+            (right, left) = (HandShapeTable.steadyThumb(alone[0]), HandShapeTable.steadyThumb(alone[1]))
             return
         }
+        defer { (right, left) = (HandShapeTable.steadyThumb(right), HandShapeTable.steadyThumb(left)) }
         // Both hands at every moment either hand's note starts, so a hand is never drawn on the other's keys
         // (`HandShape.pair`). Where the hands alone are `handGap` apart or more, nothing of one is on the other's keys:
         // together they are the same, with `room` when they are near, and are not worked out again.
