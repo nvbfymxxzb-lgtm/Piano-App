@@ -744,6 +744,45 @@ struct HandShapeTable: Sendable {
         // together they are the same, with `room` when they are near, and are not worked out again.
         let times = Array(Set((hands[0].notes + hands[1].notes).map(\.timeUs))).sorted()
         let suggested = hands[0].suggested.union(hands[1].suggested)
+        // Each hand's last shape (without its line) and line. A hand that has not moved keeps its line while that still
+        // clears the other hand's, so it is not drawn again each time only the other hand moves (in Clair de Lune that
+        // was 789 hand pictures to show in a run against 551; each is a redraw on the main thread).
+        var last: [(shape: HandShape, room: Double?)?] = [nil, nil]
+        func settle(_ r: HandShape?, _ l: HandShape?) -> (HandShape?, HandShape?) {
+            guard var r, var l else { return (r, l) }
+            let fresh = [r.room, l.room]
+            var lines = fresh
+            var still = [false, false]
+            for (h, shape) in [r, l].enumerated() {
+                var bare = shape
+                bare.room = nil
+                guard let before = last[h], before.shape == bare else { continue }
+                still[h] = true
+                if let kept = before.room { lines[h] = kept }
+            }
+            // The right hand keeps to the right of its line and the left hand to the left of its own: apart while the
+            // right hand's line is not left of the left hand's. A hand that moved takes the still hand's line if its
+            // own fingers stay a quarter of a key clear of it; else both take the line halfway between them.
+            let nearest = [r.positions.min()!, l.positions.max()!]
+            func clear(_ h: Int, _ line: Double) -> Bool { h == 0 ? nearest[0] - line >= 0.25 : line - nearest[1] >= 0.25 }
+            if let lr = lines[0], let ll = lines[1], lr < ll {
+                if still[0], !still[1], clear(1, lr) { lines[1] = lr }
+                else if still[1], !still[0], clear(0, ll) { lines[0] = ll }
+                else { lines = fresh }
+            }
+            // A still hand keeps its line when the other hand moves away (a line far from the other hand constrains
+            // nothing); one that needs a line gets one.
+            for h in 0..<2 where lines[h] == nil && fresh[h] != nil { lines = fresh }
+            if let lr = lines[0], let ll = lines[1], lr < ll { lines = fresh }
+            for (h, shape) in [r, l].enumerated() {
+                var bare = shape
+                bare.room = nil
+                last[h] = (bare, lines[h])
+            }
+            r.room = lines[0]
+            l.room = lines[1]
+            return (r, l)
+        }
         for t in times {
             if let r = alone[0].shape(atUs: t), let l = alone[1].shape(atUs: t),
                let low = r.positions.min(), let high = l.positions.max(), low - high >= HandShape.handGap {
@@ -751,8 +790,9 @@ struct HandShapeTable: Sendable {
                 var (r, l) = (r, l)
                 r.room = room
                 l.room = room
-                right.times.append(t); right.shapes.append(r)
-                left.times.append(t); left.shapes.append(l)
+                let (sr, sl) = settle(r, l)
+                right.times.append(t); right.shapes.append(sr)
+                left.times.append(t); left.shapes.append(sl)
                 continue
             }
             var windows = [hands[0].window(atUs: t), hands[1].window(atUs: t)]
@@ -767,8 +807,9 @@ struct HandShapeTable: Sendable {
                     if !moved.crowded[h] { shapes = moved.shapes }
                 }
             }
-            right.times.append(t); right.shapes.append(shapes.right)
-            left.times.append(t); left.shapes.append(shapes.left)
+            let (sr, sl) = settle(shapes.right, shapes.left)
+            right.times.append(t); right.shapes.append(sr)
+            left.times.append(t); left.shapes.append(sl)
         }
     }
 }
