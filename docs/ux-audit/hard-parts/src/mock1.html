@@ -1,0 +1,140 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Hard parts first: song page</title>
+<link rel="stylesheet" href="mock.css">
+<style>
+  .hp-head { display: flex; gap: 14px; align-items: flex-start; }
+  .icon { width: 40px; height: 40px; border-radius: 10px; background: #B35A00; display: flex; align-items: center; justify-content: center; flex: none; }
+  .hp-title { font-family: var(--serif); font-size: 26px; font-weight: 700; line-height: 1.15; }
+  .prog { height: 6px; background: #EDEAE2; border-radius: 3px; margin: 16px 0 4px; overflow: hidden; }
+  .prog div { height: 100%; width: 17%; background: var(--right); }
+  .row { display: flex; gap: 16px; padding: 16px 0; border-top: 1px solid var(--line); align-items: flex-start; }
+  .row:first-of-type { border-top: none; }
+  .state { width: 28px; height: 28px; border-radius: 50%; border: 2.5px solid #C9C4B8; flex: none; margin-top: 2px; display: flex; align-items: center; justify-content: center; }
+  .state.done { background: var(--right); border-color: var(--right); }
+  .state.half { border-color: var(--blue); background: conic-gradient(var(--blue) 0 33%, transparent 33% 100%); }
+  .kind { width: 86px; flex: none; display: flex; justify-content: center; padding-top: 2px; }
+  .what { flex: 1; padding-right: 34px; }
+  .what .t { font-size: 18px; font-weight: 600; line-height: 1.3; }
+  .what .w { font-size: 16px; color: var(--ink); line-height: 1.4; margin-top: 3px; }
+  .what .m { font-size: 14px; color: var(--ink2); margin-top: 6px; }
+  .what .m b { color: var(--blue); font-weight: 600; }
+  .next { color: var(--blue); font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+  .glyph { width: 52px; height: 44px; border-radius: 10px; background: #F3F0E8; display: flex; align-items: center; justify-content: center; }
+  .chev { color: #B8B3A7; font-size: 22px; margin-top: 10px; }
+  .skills { display: flex; gap: 10px; align-items: baseline; padding-top: 14px; border-top: 1px solid var(--line); font-size: 15px; color: var(--ink2); flex-wrap: wrap; }
+  .skills a { color: var(--blue); text-decoration: none; font-weight: 500; }
+</style></head>
+<body>
+<div class="top">
+  <div class="badge">MOCKUP, NOT THE APP</div>
+  <div>
+    <h1>Learn the hard parts first: on the song page</h1>
+    <p>The Entertainer's song page upright. Left: today (screenshot 34, build of 14 December on <code>ci-screenshots</code>). Right: "New in this piece" becomes "Learn the hard parts first", with the parts the app picks from this piece's notes, as worked out by the new analysis (<code>pianotool hard-parts the-entertainer</code>), drawn in the Phase 8 look.</p>
+  </div>
+</div>
+<div class="cols">
+  <div class="col">
+    <h2>Before <span>· screenshot 34</span></h2>
+    <div class="ipad"><div class="screen"><img class="shot" src="before-34.jpg"></div></div>
+  </div>
+  <div class="col">
+    <h2>After <span>· mockup</span></h2>
+    <div class="ipad" id="after"><div class="screen app">
+      <div class="scaler" style="transform: scale(0.6153)">
+        <div class="sb"><span>1:52 PM&nbsp;&nbsp;Mon Dec 14</span><span>100% ▮</span></div>
+        <div class="nav">The Entertainer<span class="pill"><span class="dot"></span>Piano off</span></div>
+
+        <div class="card" style="padding-bottom:22px">
+          <div style="display:flex; gap:20px; align-items:center">
+            <img src="cover-entertainer.png" style="width:106px; height:106px; border-radius:16px">
+            <div><div class="h-title">The Entertainer</div><div class="sub" style="margin-top:6px">Scott Joplin</div><div class="small">Level 6 · C major · 2/4</div></div>
+          </div>
+          <div style="display:flex; gap:16px; align-items:center; margin-top:18px">
+            <div class="ring">0<small>of 216</small></div>
+            <div class="btn filled" style="flex:1; padding:18px 22px; flex-direction:column; align-items:flex-start; gap:2px"><span style="font-size:19px">Start</span><span style="font-weight:400; font-size:16px; opacity:.9">Listen</span></div>
+          </div>
+          <div style="margin-top:14px"><span class="btn quiet">Warm up in C major</span></div>
+        </div>
+
+        <div class="card" style="position:relative">
+          <div class="hp-head" style="position:relative"><div class="co" style="right:-12px; top:-6px">1</div>
+            <div class="icon"><svg width="22" height="22" viewBox="0 0 22 22"><path d="M4 18 L4 4 L16 4 L13 8 L16 12 L4 12" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/></svg></div>
+            <div style="flex:1; padding-right:56px">
+              <div style="display:flex; align-items:center; gap:12px"><div class="hp-title">Learn the hard parts first</div><span class="chip">Draft ⓘ</span></div>
+              <div class="sub" style="margin-top:4px">Six short parts from this piece, about 24 minutes in all. Do one or two a day, or skip them and start the song.</div>
+            </div>
+          </div>
+          <div class="prog"><div></div></div>
+          <div class="small">1 of 6 parts done</div>
+
+          <div style="margin-top:6px">
+          <div class="row" style="position:relative"><div class="co" style="left:-60px; top:4px">2</div><div class="co" style="left:560px; top:-24px">4</div>
+            <div class="state done"><svg width="14" height="12" viewBox="0 0 14 12"><path d="M1.5 6.5 L5.2 10 L12.5 1.8" fill="none" stroke="#fff" stroke-width="2.6"/></svg></div>
+            <div class="kind" id="kb1"></div>
+            <div class="what"><div class="t">D♯ diminished seventh chord, left hand</div>
+              <div class="w">Four notes at once, two black keys, and the root is not at the bottom; it comes 6 times in the piece.</div>
+              <div class="m">Hold it · change chords · in the music &nbsp;·&nbsp; done</div></div>
+          </div>
+          <div class="row">
+            <div class="state half"></div>
+            <div class="kind"><div class="glyph"><svg width="36" height="26" viewBox="0 0 36 26"><path d="M4 22 Q18 -6 32 18" fill="none" stroke="#C76B14" stroke-width="2.6"/><path d="M27 17 L32.5 19 L33 13" fill="none" stroke="#C76B14" stroke-width="2.6"/></svg></div></div>
+            <div class="what" style="position:relative"><div class="co" style="right:-62px; top:36px">3</div><div class="next">Next</div><div class="t">Left hand jump, bar 4</div>
+              <div class="w">The left hand leaps up more than an octave, from the octave G to G and B, in an eighth note, and does it again and again, all through the piece.</div>
+              <div class="m">1 of 3 steps &nbsp;·&nbsp; about 3 min</div></div>
+            <div class="chev">›</div>
+          </div>
+          <div class="row">
+            <div class="state"></div>
+            <div class="kind"><div class="glyph"><svg width="40" height="26" viewBox="0 0 40 26"><g fill="#5C45C7"><ellipse cx="7" cy="20" rx="5" ry="3.6"/><ellipse cx="21" cy="20" rx="5" ry="3.6"/><ellipse cx="34" cy="20" rx="5" ry="3.6"/></g><g stroke="#5C45C7" stroke-width="2"><line x1="11.5" y1="20" x2="11.5" y2="3"/><line x1="25.5" y1="20" x2="25.5" y2="3"/><line x1="38.5" y1="20" x2="38.5" y2="3"/></g><path d="M11.5 3 L25.5 3" stroke="#5C45C7" stroke-width="3.5"/></svg></div></div>
+            <div class="what"><div class="t">The rhythm of bar 5</div>
+              <div class="w">Notes start between the beats and carry over them (syncopation); the whole piece is full of it.</div>
+              <div class="m">Tap it, then play it &nbsp;·&nbsp; about 2 min</div></div>
+            <div class="chev">›</div>
+          </div>
+          <div class="row">
+            <div class="state"></div>
+            <div class="kind"><div class="glyph"><svg width="40" height="26" viewBox="0 0 40 26"><g stroke="#1B2233" stroke-width="1.4"><line x1="2" y1="5" x2="38" y2="5"/><line x1="2" y1="10" x2="38" y2="10"/><line x1="2" y1="15" x2="38" y2="15"/><line x1="2" y1="20" x2="38" y2="20"/><line x1="20" y1="5" x2="20" y2="20"/></g><rect x="2" y="2" width="36" height="21" fill="none" stroke="#28588F" stroke-width="2.2" rx="3"/></svg></div></div>
+            <div class="what"><div class="t">Bars 88–89</div>
+              <div class="w">The thumb passes under 3 times and a finger crosses over once, and quick leaps of more than an octave in the left hand.</div>
+              <div class="m">Each hand, together, slowly, nearly full speed &nbsp;·&nbsp; about 5 min</div></div>
+            <div class="chev">›</div>
+          </div>
+          <div class="row">
+            <div class="state"></div>
+            <div class="kind"><div class="glyph"><svg width="40" height="26" viewBox="0 0 40 26"><g stroke="#1B2233" stroke-width="1.4"><line x1="2" y1="5" x2="38" y2="5"/><line x1="2" y1="10" x2="38" y2="10"/><line x1="2" y1="15" x2="38" y2="15"/><line x1="2" y1="20" x2="38" y2="20"/><line x1="20" y1="5" x2="20" y2="20"/></g><rect x="2" y="2" width="36" height="21" fill="none" stroke="#28588F" stroke-width="2.2" rx="3"/></svg></div></div>
+            <div class="what"><div class="t">Bars 98–99</div>
+              <div class="w">The hands play different rhythms, and quick leaps of more than an octave in the left hand.</div>
+              <div class="m">Each hand, together, slowly, nearly full speed &nbsp;·&nbsp; about 5 min</div></div>
+            <div class="chev">›</div>
+          </div>
+          <div class="row">
+            <div class="state"></div>
+            <div class="kind"><div class="glyph"><svg width="36" height="22" viewBox="0 0 36 22"><rect x="2" y="6" width="14" height="10" rx="5" fill="none" stroke="#2E7D32" stroke-width="2.6"/><rect x="20" y="6" width="14" height="10" rx="5" fill="none" stroke="#2E7D32" stroke-width="2.6"/><line x1="11" y1="11" x2="25" y2="11" stroke="#2E7D32" stroke-width="2.6"/></svg></div></div>
+            <div class="what"><div class="t">Put it back together</div>
+              <div class="w">Play each hard spot inside its phrase, so it joins the music around it.</div>
+              <div class="m">Bars 1–4, 85–88 and 97–100, in time at 70% &nbsp;·&nbsp; about 6 min</div></div>
+            <div class="chev">›</div>
+          </div>
+          </div>
+          <div style="display:flex; gap:14px; align-items:center; margin:8px 0 16px"><span class="btn quiet">Continue: Left hand jump</span></div>
+          <div class="skills" style="position:relative"><div class="co" style="right:-14px; top:2px">5</div><span>New skills here:</span><a>Note values and meter ›</a><a>Legato touch ›</a></div>
+        </div>
+        <div class="card"><div class="hp-title" style="font-size:22px">How this piece is built</div></div>
+      </div>
+      <div class="stamp" style="top:120px; bottom:auto; right:30px">MOCKUP, NOT THE APP</div>
+    </div></div>
+  </div>
+</div>
+<div class="notes">
+  <div class="note"><div class="n">1</div><div><b>One card instead of "New in this piece"</b>: what makes this piece hard, picked by the app from its notes. Optional: <b>Start</b> still starts the song as today. The caution is said once, as a "Draft" tag with ⓘ.</div></div>
+  <div class="note"><div class="n">2</div><div><b>A tick when a part is done</b>: every step of it passed, as a song step is passed. Saved for the song, but it never changes the song's own steps, grades or reviews.</div></div>
+  <div class="note"><div class="n">3</div><div><b>Each part says why in one sentence</b>, in practice order: chords and jumps first, then the rhythm, the hardest bars, and last putting them back together.</div></div>
+  <div class="note"><div class="n">4</div><div><b>A chord shows its keys and fingers</b> at a glance (left hand in the left hand's colour). Tap a row to open the part.</div></div>
+  <div class="note"><div class="n">5</div><div><b>The skills "New in this piece" named stay</b>, as one line of links to their lessons. Their practice spots are folded into the parts.</div></div>
+</div>
+<div class="foot">Every part, sentence, bar number and finger in the picture is the app's analysis of The Entertainer (automated, a draft: not checked by a teacher). The ticks are sample progress. Not on the practice screen and not redrawn by key presses, so no risk to smooth practice.</div>
+<script src="keys.js"></script>
+<script>
+  document.getElementById('kb1').innerHTML = keyboardSVG({ low: 52, high: 65, marks: { 54: 5, 57: 3, 60: 2, 63: 1 }, whiteW: 10, whiteH: 40, fingerSize: 13 });
+</script>
+</body></html>

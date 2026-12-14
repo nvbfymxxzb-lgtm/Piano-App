@@ -24,6 +24,22 @@ final class PublicAPITests: XCTestCase {
             _ = PieceDrill(skillId: drill.skillId, kind: drill.kind, first: drill.first, last: drill.last, reason: drill.reason)
         }
         _ = (PieceDrills.noSpotText("p.pedal"), PieceDrills.drill(for: "m.rhythm", in: song.score))
+        // "Learn the hard parts first": the parts, their steps, drills and ticks (screens to come).
+        let hard = HardParts.plan(for: song, familiarChords: HardParts.familiarChords(progress: AppProgress(), except: song.id))
+        _ = (hard.songId, hard.minutes, hard.stages.count, HardParts.maxParts(level: song.level))
+        for part in hard.parts {
+            _ = (part.id, part.kind, part.title, part.why, part.hand, part.first, part.last, part.minutes, HardParts.barsText(part.first, part.last, in: song.score))
+            _ = part.keys.map { $0.map { ($0.pitch.name, $0.finger) } }
+            _ = HardParts.drillEntry(for: part, in: song)?.score
+            for stage in part.stages {
+                _ = (stage.id, stage.title, stage.detail, stage.source == .drill, stage.kind == .tap, stage.first, stage.last, stage.hand, stage.mode, stage.tempoPercent, stage.minutes)
+            }
+            _ = (HardParts.isDone(part, done: []), HardParts.nextStage(part, done: []))
+        }
+        var hardProgress = AppProgress()
+        hardProgress.markHardPartStageDone(songId: song.id, stageId: "x#y")
+        _ = (hardProgress.hardPartsDone, HardParts.playerLevel(progress: hardProgress, songs: pack.songs),
+             HardParts.offerBeforeStarting(song, plan: hard, progress: hardProgress, songs: pack.songs))
 
         var progress = AppProgress()
         var sp = SongProgress(songId: song.id)
