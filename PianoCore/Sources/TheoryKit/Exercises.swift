@@ -161,7 +161,8 @@ public enum TheoryScores {
             let b = spec.bass
             var bass = SpelledPitch(step: b.step, alter: b.alter, octave: 2)
             if bass.midi < 41 { bass.octave = 3 }
-            lh.append(b.step.letter + (b.alter > 0 ? String(repeating: "#", count: b.alter) : String(repeating: "b", count: -b.alter)) + "\(bass.octave):w")
+            // The bass with the little finger, so the drawn left hand goes to it (the owner, 14 December 2026).
+            lh.append(b.step.letter + (b.alter > 0 ? String(repeating: "#", count: b.alter) : String(repeating: "b", count: -b.alter)) + "\(bass.octave):w/5")
         }
         let source = SongSource(title: title, keyFifths: keyFifths, minor: minor, time: "4/4", tempo: 60, rh: rh.joined(separator: " | "), lh: lh.joined(separator: " | "))
         return (try? TinyNotation.parse(source)) ?? Score(title: title, measures: [], notes: [])
