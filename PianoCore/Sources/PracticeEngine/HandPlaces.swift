@@ -365,7 +365,10 @@ public struct HandPlaces: Sendable {
                 // (`Rules.repeatUs`), or, for players past the beginning, a place the hand has been in twice in that
                 // time (a figure going round): not a move to call again. The first time, the first way back (Ode to Joy,
                 // bar 13: back to C), and a move between phrases are.
-                let window = places.filter { first.timeUs - $0.timeUs <= rules.repeatUs }
+                // The places within the window: only the last few, so a long piece stays quick.
+                var from = places.count
+                while from > 0, first.timeUs - places[from - 1].timeUs <= rules.repeatUs { from -= 1 }
+                let window = places[from...]
                 let recent = zip(window, window.dropFirst()).map { [$0.thumbMidi, $1.thumbMidi] }
                 let visits = window.filter { $0.thumbMidi == thumbMidi }.count
                 announced = keysMoved > rules.quietShift && !recent.contains([previous.thumbMidi, thumbMidi])
