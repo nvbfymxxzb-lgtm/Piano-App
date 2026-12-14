@@ -42,6 +42,9 @@ public struct HandPlace: Equatable, Hashable, Sendable {
     /// drawn over the keyboard.
     public var lowMidi: Int
     public var highMidi: Int
+    /// For a move: how far the thumb goes counting every key, black and white (semitones), always positive; 0 otherwise.
+    /// The full-sentence hints say "4 keys" with it when a black key makes a count of white keys unclear.
+    public var keysMoved: Int = 0
 
     var who: String { hand == .right ? "right hand" : "left hand" }
     var Who: String { hand == .right ? "Right hand" : "Left hand" }
@@ -92,8 +95,11 @@ public struct HandCueLine: Equatable, Hashable, Sendable {
     public enum Kind: Equatable, Hashable, Sendable { case position, now, next }
     public var place: HandPlace
     public var kind: Kind
+    /// A `position` line shown while playing (the hand stays where it is), not before the first note or after going
+    /// back: the full sentences then say "stay" instead of naming both fingers again.
+    public var staying: Bool
 
-    public init(place: HandPlace, kind: Kind) { self.place = place; self.kind = kind }
+    public init(place: HandPlace, kind: Kind, staying: Bool = false) { self.place = place; self.kind = kind; self.staying = staying }
 
     public var hand: Hand { place.hand }
 
@@ -177,7 +183,7 @@ public struct HandPlaces: Sendable {
             if i > 0, i < list.count, t < times.count, times[t] == list[i].timeUs, nextAtUs.map({ $0 == list[i].timeUs }) ?? true {
                 out.append(HandCueLine(place: list[i], kind: .next))
             } else {
-                out.append(HandCueLine(place: i > 0 ? list[i - 1] : list[0], kind: .position))
+                out.append(HandCueLine(place: i > 0 ? list[i - 1] : list[0], kind: .position, staying: true))
             }
         }
         return out
@@ -303,12 +309,15 @@ public struct HandPlaces: Sendable {
             let position = HandGuide.positionWhite(midi: first.midi, finger: f, hand: hand)
             let spanLow = HandGuide.midiOfWhite(position), spanHigh = HandGuide.midiOfWhite(position + 4)
             let played = mine.map(\.midi)
+            var keysMoved = 0
+            if case .move = change, let previous = places.last { keysMoved = abs(thumbMidi - previous.thumbMidi) }
             places.append(HandPlace(
                 hand: hand, change: change, attackId: first.id, noteId: first.noteId, timeUs: first.timeUs,
                 firstFinger: f, firstName: name(first.midi, noteId: first.noteId, names: names),
                 thumbMidi: thumbMidi, thumbName: thumbName,
                 otherFinger: other?.finger, otherMidi: other?.midi, otherName: otherName,
-                lowMidi: min(spanLow, whiteAtOrBelow(played.min()!)), highMidi: max(spanHigh, whiteAtOrAbove(played.max()!))))
+                lowMidi: min(spanLow, whiteAtOrBelow(played.min()!)), highMidi: max(spanHigh, whiteAtOrAbove(played.max()!)),
+                keysMoved: keysMoved))
             previousRun = run
         }
         var times: [Int64] = []

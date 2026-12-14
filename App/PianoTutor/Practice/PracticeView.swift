@@ -37,6 +37,19 @@ struct PracticeView: View {
     @ScaledMetric(relativeTo: .subheadline) private var secondaryLineHeight: CGFloat = 22
     /// One line of the feedback message, at the current text size.
     @ScaledMetric(relativeTo: .title3) private var feedbackLineHeight: CGFloat = 26
+    /// One line of the full-sentence hand hints: the hint's type is title 3 upright, headline on a short screen.
+    @ScaledMetric(relativeTo: .title3) private var sentenceLineTall: CGFloat = 26
+    @ScaledMetric(relativeTo: .headline) private var sentenceLineShort: CGFloat = 22
+    private var handHints: HandHintStyle { app.progress.settings.handHints }
+    /// A sentence may take two lines in a narrow window (Split View) or at the large text sizes; otherwise one.
+    private var sentenceWraps: Bool { narrow || dynamicTypeSize.isAccessibilitySize }
+    /// The room the full sentences take: a line (or two) per hand that plays in the passage. Fixed while the passage
+    /// lasts (one line per hand throughout), so the music never moves during a run.
+    private var sentenceBandHeight: CGFloat {
+        let line = min(compact ? sentenceLineShort : sentenceLineTall, compact ? 34 : 40)
+        let hands = CGFloat(max(1, model.handCues.count))
+        return hands * line * (sentenceWraps ? 2 : 1) + (hands - 1) * 2
+    }
     private let showsSteps: Bool
     /// The step strip: only when the screen was opened on one of the song's own steps (not free practice,
     /// a lesson exercise, or a step made up for the screen such as Today's focus).
@@ -291,7 +304,8 @@ struct PracticeView: View {
         // A band of fixed height: two lines of message (one on a short screen) and a line for the hand's cue, so a
         // longer or shorter message never changes the height of the music. What there is sits in its middle, so a
         // one-line message before a run is not left above an empty band (UX plan 6.1).
-        let height = feedbackLineHeight * (compact ? 1 : 2) + 4 + secondaryLineHeight
+        let height = feedbackLineHeight * (compact ? 1 : 2) + 4
+            + (handHints == .sentences && !model.handCues.isEmpty ? sentenceBandHeight : secondaryLineHeight)
         return VStack(spacing: 4) {
             Text(model.feedback.isEmpty ? " " : model.feedback)
                 .font(.title3.weight(.medium))
@@ -303,8 +317,10 @@ struct PracticeView: View {
             // glance; one per hand, the left hand's on the left. Otherwise during a run the reminder that tapping goes
             // back. During a run one of the two is always there, so nothing moves while playing.
             if !model.handCues.isEmpty {
-                HandCueRow(lines: model.handCues, disc: secondaryLineHeight).equatable()
+                HandCueRow(lines: model.handCues, disc: secondaryLineHeight, style: handHints,
+                           wraps: sentenceWraps, compact: compact).equatable()
                     .frame(minHeight: secondaryLineHeight)
+                    .frame(height: handHints == .sentences ? sentenceBandHeight : nil)
             } else if model.phase == .playing || model.phase == .countIn {
                 Text("Tap an earlier measure to go back to its start.")
                     .font(.subheadline).foregroundStyle(Color.readableSecondary)
@@ -2078,18 +2094,37 @@ struct FingerDisc: View {
 struct HandCueRow: View, Equatable {
     let lines: [HandCueLine]
     var disc: CGFloat = 22
+    /// Settings, "Hand hints": full sentences, one line per hand (the default), or the short drawn line.
+    var style: HandHintStyle = .short
+    /// Full sentences only: a sentence may take two lines (a narrow window, large text).
+    var wraps = false
+    /// Full sentences only: a short screen (sideways), a slightly smaller type.
+    var compact = false
 
     var body: some View {
-        // As much as fits: the full picture, then without the second finger, then the shortest.
-        ViewThatFits(in: .horizontal) {
-            row(.full)
-            row(.noOther)
-            row(.short)
+        Group {
+            if style == .sentences {
+                // One sentence per hand, left hand first, as a block in the middle with the sentences lined up on
+                // the left; larger type than the short line, to be read from the bench.
+                VStack(alignment: .leading, spacing: 2) {
+                    ForEach(lines, id: \.place.hand) { line in
+                        HandCueSentence(line: line, wraps: wraps, compact: compact)
+                    }
+                }
+                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+            } else {
+                // As much as fits: the full picture, then without the second finger, then the shortest.
+                ViewThatFits(in: .horizontal) {
+                    row(.full)
+                    row(.noOther)
+                    row(.short)
+                }
+            }
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(lines.map(\.text).joined(separator: ". ")
-                            + ". Advice from the music's finger numbers; the app can't see your hands.")
+        .accessibilityLabel(lines.map { style == .sentences ? $0.sentence : $0.text + "." }.joined(separator: " ")
+                            + " Advice from the music's finger numbers; the app can't see your hands.")
     }
 
     private func row(_ detail: HandCueGlyph.Detail) -> some View {
@@ -2099,6 +2134,37 @@ struct HandCueRow: View, Equatable {
             }
         }
         .fixedSize()
+    }
+}
+
+/// One hand's hint as a sentence (`HandCueLine.sentenceParts`): the lead in the hand's colour, "Right hand:", or for
+/// a change coming up "Next:" in a dashed outline, as the dashed marks over the keys; then the rest. Never cut: a
+/// sentence too long for the line takes a second line where there is room for one (`wraps`), or is drawn a little
+/// smaller.
+struct HandCueSentence: View {
+    let line: HandCueLine
+    var wraps = false
+    var compact = false
+
+    var body: some View {
+        let parts = line.sentenceParts
+        let ink = HandsLayer.colour(line.hand)
+        let type: Font = compact ? .headline : .title3.weight(.semibold)
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            if line.kind == .next {
+                Text(parts.lead)
+                    .font(type.weight(.heavy)).foregroundStyle(ink)
+                    .padding(.horizontal, 6)
+                    .overlay(Capsule().strokeBorder(ink, style: StrokeStyle(lineWidth: 1.5, dash: [4, 2])).padding(.vertical, -1))
+                    .fixedSize()
+                Text(parts.rest).font(type)
+                    .lineLimit(wraps ? 2 : 1).minimumScaleFactor(0.7)
+            } else {
+                Text(parts.lead).font(type.weight(.heavy)).foregroundStyle(ink).fixedSize()
+                Text(parts.rest).font(type)
+                    .lineLimit(wraps ? 2 : 1).minimumScaleFactor(0.7)
+            }
+        }
     }
 }
 
