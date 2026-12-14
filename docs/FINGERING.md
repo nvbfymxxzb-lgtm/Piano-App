@@ -10,7 +10,8 @@ Finger 1 is the thumb and 5 the little finger, in both hands. In the right hand 
 |---|---|---|
 | Finger numbers for single notes | `tools/draft_fingerings.py`, run by `tools/build_songs.py` | Writes a finger on every single note of every song (hand-written and converted). |
 | Chord fingers | `PianoCore/Sources/PracticeEngine/FingeringRules.swift` | Chooses fingers for a chord the music leaves unfingered. The drawn hand (Hand guide: Full) uses it, drawn fainter. |
-| Fingering tips | `PianoCore/Sources/Curriculum/FingeringTips.swift` | One line per measure in the hint box: where a hand moves, where the thumb passes under, and a chord's fingers the first time it comes. |
+| Hand-position hints | `PianoCore/Sources/PracticeEngine/HandPlaces.swift` | Each hand's place at the start of a passage and at every change, in words and drawn: "Left hand: thumb (1) on G, 5 on C", "Move right hand 3 white keys to the left: thumb (1) on G", "Right hand: thumb (1) passes under to F". See "The hand-position hints" below. |
+| Fingering tips | `PianoCore/Sources/Curriculum/FingeringTips.swift` | One line per measure in the hint box: the hand-position hints' changes (moves, thumb passes, crossings), and a chord's fingers the first time it comes. |
 | Lesson | `tools/build_lessons.py`, lesson p2.5 "Choosing fingers" | Seven rules behind the numbers, each tied to a song. Lesson p3.2 gives the left-hand fingers for inversions. |
 | Tests | `FingeringRulesTests`, `FingeringTipsTests`, `FingeringLockTests`, `TeacherAuditTests`; `tools/test_draft_fingerings.py` | The hard rules on every song, the chord table in every key, the tips, the lock on the finger numbers, and the search checked against trying every fingering. |
 
@@ -102,6 +103,16 @@ That gives the usual fingers in all twelve keys (tested):
 | Octave, open fifth | 1 5 | 5 1 |
 
 A chord too wide for any fingering gets none. Only one chord in the library is in reach by the tenth rule but not by the table: Träumerei's right hand G4 A4 A5, which needs an octave between fingers 2 and 5. The drawn hand puts the outer notes on the outer fingers there, and a teacher may give the G to the left hand.
+
+## The hand-position hints
+
+Owner's request, 13 December 2026: "keep your left hand with your first finger on C … now shift your left hand 2 spots to the right with your first finger on E". Worked out once per passage by `HandPlaces` (PracticeEngine) from the same draft finger numbers as everything else, so they are drafts too. `swift run pianotool hand-cues <song-id>` prints every hint of a song (`notes` after the id also prints each bar's notes and fingers to check them against).
+
+- **Words.** Fingers 1 to 5, 1 = the thumb, always written "thumb (1)". A place is named by the thumb's key and one more finger so the span is clear: 5 when it plays there, otherwise the first note's finger, otherwise the highest finger used ("thumb (1) on C, 5 on G"). Same letter an octave apart: "5 on the A below". The thumb's key is the note the thumb plays in that place, or, if it plays none, the key it would rest on in a five-white-key position.
+- **Changes.** A move counts how far the thumb goes in white keys ("2 white keys to the right", "an octave to the left"); when a black key is under the thumb before or after, no count, only the way ("Move right hand to the right: thumb (1) on F♯"). Where the hand does not jump, no "move": "Right hand: thumb (1) passes under to F" (up for the right hand, down for the left, within a major third) or "Right hand: 2 crosses over the thumb to F♯". A change that keeps the thumb on its key is not said.
+- **When a place changes.** The lowest note at each moment with a finger places the hand (as the old move cue); an unfingered chord before the hand's first fingered note places it at the start with its suggested fingers (the Minuet in G's left hand: G B D, 5 3 1, "thumb (1) on D, 5 on G"). The hand stays in one place while each note fits the fingers placed since it began: in order, room for the fingers between, and at most a fourth from thumb to 2 and a white key and a half between the other neighbours (so thumb to 5 reaches an octave: Für Elise's left hand A–E–A, 5 2 1, is one place); a finger already placed may move one white key (4 on D♯, then D). This is tighter than the drawn hands' reach (`HandShape.maxStep`), which draws a hand at full stretch; the words say "move" where a beginner would. A hand with no finger numbers at all (chords only, as Ode to Joy's left hand) uses the suggested chord fingers and stays in one place while its chords fit in an octave, the thumb on the top key (bottom for the right hand).
+- **On screen.** One line per hand that plays, left hand on the left, under the message: where the hand is; on a change's own note, the change; on the hand's note before it, the change marked "Next" (dashed). On the keyboard a bar in the hand's colour over the keys the place covers and a "1" disc on the thumb's key, dashed for "Next". The hint strip's fingering line shows the same change for its measure. Not shown with the hand guide Off. When the hints show and how far ahead is the hint timing's work (`HandPlaces.lines`).
+- **Tests.** `HandPlacesTests` (Ode to Joy, Minuet in G, Für Elise, The Entertainer, one hand only, Next/now/position, the wording, every song) and `FingeringTipsTests`.
 
 ## The drawn hands
 

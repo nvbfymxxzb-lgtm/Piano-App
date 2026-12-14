@@ -275,6 +275,13 @@ jobs:
           # Full hand guide: a dashed outline of the five keys. Ode to Joy is one hand of melody; the minuet uses both.
           shoot 37-hand-guide-full practice:ode-to-joy -uiLandscape -uiHandGuide full
           shoot 38-hand-guide-both practice:minuet-in-g -uiLandscape -uiHandGuide full
+          # Hand-position hints (owner's request, 13 December): each hand's start ("thumb (1) on D, 5 on G"; the
+          # brackets and "1" on the keyboard), then a run waiting on the note before both hands change place ("Next").
+          shoot 54-hand-cues-start practice:minuet-in-g -uiLandscape
+          WAIT=14 shoot 54b-hand-cues-next practice:minuet-in-g -uiLandscape -uiAutoPlay wait-hand-move
+          WAIT=14 shoot 54c-hand-cues-next-drawn-hands practice:minuet-in-g -uiLandscape -uiHandGuide full -uiAutoPlay wait-hand-move
+          WAIT=14 shoot 54d-hand-cues-next-sideways-11in practice:minuet-in-g -uiPreviewSize 1180x820 -uiAutoPlay wait-hand-move
+          WAIT=14 shoot 54e-hand-cues-fur-elise-narrow practice:fur-elise -uiLandscape -uiNarrow -uiAutoPlay wait-hand-move
           # Sideways iPad layout (scaled to fit the portrait simulator): the drawn hands, and the music following a
           # later line with both staves in view.
           shoot 43-hands-landscape practice:minuet-in-g -uiLandscapePreview -uiHandGuide full
