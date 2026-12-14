@@ -114,10 +114,16 @@ public enum HandGuide {
         public let allShapes: [HandShape]
 
         public init(attacks: [ExpectedAttack], handSize: HandSize = .average) {
+            self.init(attacks: attacks, handSize: handSize, pictures: true)
+        }
+
+        /// `pictures`: false leaves `allShapes` empty, for the hints (`HandPlaces`), which read the drawn hands but
+        /// draw none.
+        init(attacks: [ExpectedAttack], handSize: HandSize, pictures: Bool) {
             shifts = HandGuide.shiftIds(attacks)
             let table = HandShapeTable(attacks: attacks, shifts: shifts, size: handSize)
             shapeTable = table
-            allShapes = table.firstUses
+            allShapes = pictures ? table.firstUses : []
             openingUs = attacks.map(\.timeUs).min() ?? 0
             var singles: [ExpectedAttack] = []
             var lastTime: [Hand: Int64] = [:]

@@ -56,12 +56,18 @@ public enum FingeringTips {
             let who = hand == .right ? "Right hand" : "Left hand"
             let mine = attacks.filter { $0.hand == hand }
             var shownChords = Set<String>()
+            // The same chord comes back often (a rag's left hand): its fingers are worked out once.
+            var chordFingers: [[Int]: [Int]?] = [:]
             for (_, group) in Dictionary(grouping: mine, by: \.timeUs).sorted(by: { $0.key < $1.key }) {
                 let midis = Array(Set(group.map(\.midi))).sorted()
                 let measure = group[0].measureIndex
                 if midis.count >= 2 {
                     guard group.allSatisfy({ $0.finger == nil }),
-                          let fingers = HandShape.suggestedChordFingers(midis, hand: hand, size: handSize) else { continue }
+                          let fingers = chordFingers[midis] ?? {
+                              let found = HandShape.suggestedChordFingers(midis, hand: hand, size: handSize)
+                              chordFingers[midis] = .some(found)
+                              return found
+                          }() else { continue }
                     let notes = midis.map { m in group.first { $0.midi == m }.map(name) ?? MIDINote.name(m) }
                     var text = "\(who) chord \(notes.joined(separator: " ")): fingers \(fingers.map(String.init).joined(separator: " "))"
                     if let shape = triadShape(midis) { text += " (\(shape))" }

@@ -183,7 +183,7 @@ public struct HandPlaces: Sendable {
     public init(attacks: [ExpectedAttack], handSize: HandSize = .average, names: [String: String] = [:],
                 guide: HandGuide.Prepared? = nil, level: Int? = nil) {
         let rules = Rules.forLevel(level)
-        let guide = guide ?? HandGuide.Prepared(attacks: attacks, handSize: handSize)
+        let guide = guide ?? HandGuide.Prepared(attacks: attacks, handSize: handSize, pictures: false)
         var built: [Hand: ([HandPlace], [Int64])] = [:]
         for hand in [Hand.right, .left] {
             built[hand] = HandPlaces.build(hand: hand, attacks: attacks.filter { $0.hand == hand }, guide: guide, names: names, rules: rules)
