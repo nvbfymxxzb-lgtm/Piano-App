@@ -77,6 +77,13 @@ enum LaunchScreen {
         return HandGuideLevel(rawValue: args[i + 1])
     }
 
+    /// `-uiHandHints short` (or `sentences`) sets Settings' "Hand hints" before the first screen, for the screenshots.
+    static var handHints: HandHintStyle? {
+        let args = ProcessInfo.processInfo.arguments
+        guard let i = args.firstIndex(of: "-uiHandHints"), i + 1 < args.count else { return nil }
+        return HandHintStyle(rawValue: args[i + 1])
+    }
+
     /// Made-up progress so screenshots of the Progress and Songs screens have something to show.
     static func makeSampleProgress() -> AppProgress {
         var p = AppProgress()
@@ -148,7 +155,7 @@ struct DirectScreen: View {
             // progress:practise the coach's "Practise this now" passage.
             case "progress": ProgressScreen(launchOption: id.isEmpty ? nil : id)
             case "connection": NavigationStack { ConnectionView() }
-            // settings:end scrolls to the last row; settings:info opens the Hand guide ⓘ (UX plan 6.2 screenshots).
+            // settings:end scrolls to the last row, settings:hands to the Hands section; settings:info opens the Hand guide ⓘ (UX plan 6.2 screenshots).
             case "settings": NavigationStack { SettingsView(launchOption: id.isEmpty ? nil : id) }
             case "welcome": WelcomeView {}
             case "placement": PlacementView()

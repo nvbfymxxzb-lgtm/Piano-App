@@ -77,6 +77,9 @@ final class AppModel: ObservableObject {
         if let guide = LaunchScreen.handGuide {
             progress.settings.handGuide = guide
         }
+        if let hints = LaunchScreen.handHints {
+            progress.settings.handHints = hints
+        }
     }
 
     /// Where a scripted run writes what it saved, for the cloud build to check.
