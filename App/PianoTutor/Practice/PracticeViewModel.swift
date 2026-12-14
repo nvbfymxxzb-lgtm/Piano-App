@@ -38,14 +38,34 @@ final class PracticeViewModel: ObservableObject {
     @Published private(set) var keyMarks: [Int: KeyMark] = [:]
     /// The hint box: the chord at the current measure, what it does in the key, and a memory tip.
     @Published private(set) var harmonyHint: HarmonyHint?
-    /// Worked out once, on first use: a lookup per measure after that. Cleared when the hand size setting changes.
+    /// Worked out once, on first use, on another thread (for a long piece it reads the whole score's hand positions),
+    /// so opening the screen does not wait for it: a lookup per measure after that. Until it is ready the hint box is
+    /// empty, then the current measure's hint shows. Cleared when the hand size setting changes.
     private var harmonyHintsCache: [Int: HarmonyHint]?
+    /// Raised by each change that clears the hints, so an older piece of work still running is dropped.
+    private var harmonyHintsGeneration = 0
+    private var harmonyHintsPending = false
     private var harmonyHints: [Int: HarmonyHint] {
         if let harmonyHintsCache { return harmonyHintsCache }
-        let made = HarmonyHints.make(score: song.score, chordNames: song.chordNames, handSize: app.progress.settings.handSize,
-                                     level: song.level)
-        harmonyHintsCache = made
-        return made
+        startHarmonyHints()
+        return [:]
+    }
+
+    private func startHarmonyHints() {
+        guard !harmonyHintsPending else { return }
+        harmonyHintsPending = true
+        let generation = harmonyHintsGeneration
+        let score = song.score, chordNames = song.chordNames, level = song.level
+        let handSize = app.progress.settings.handSize
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let made = HarmonyHints.make(score: score, chordNames: chordNames, handSize: handSize, level: level)
+            DispatchQueue.main.async {
+                guard let self, self.harmonyHintsGeneration == generation else { return }
+                self.harmonyHintsCache = made
+                self.harmonyHintsPending = false
+                self.refreshHint()
+            }
+        }
     }
     /// Each pitch as the score spells it (B♭, not A♯), for the key labels and the messages.
     private lazy var spellings: [Int: SpelledPitch] = score.spellings()
@@ -279,6 +299,8 @@ final class PracticeViewModel: ObservableObject {
     /// Settings changed the hand size: chord fingers, the drawn hands and the moves all follow it.
     func handSizeChanged() {
         harmonyHintsCache = nil
+        harmonyHintsGeneration += 1
+        harmonyHintsPending = false
         handGuideCache = nil
         handPlacesCache = nil
         refreshHandPosition(atUs: nil)
