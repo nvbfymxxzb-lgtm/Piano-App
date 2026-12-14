@@ -846,7 +846,7 @@ struct ResultPanel: View {
             Group {
                 if songFinished {
                     // The whole song finished: its cover, ringed in gold (UX plan 8.4).
-                    SongCover(style: model.song.style, level: model.song.level, size: 52)
+                    SongCover(song: model.song, size: 52)
                         .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color.gold, lineWidth: 3).padding(-4))
                 } else {
                     Image(systemName: SummaryView.icon(report))

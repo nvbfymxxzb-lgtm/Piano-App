@@ -133,7 +133,7 @@ struct SessionPlanView: View {
         let goal = app.song(goalId)
         return VStack(alignment: .leading, spacing: 12) {
             CardHeading(goal?.title ?? "Goal for today", line: goal.map { "Goal for today · level \($0.level)" }) {
-                if let goal { SongCover(style: goal.style, level: goal.level, size: 52) }
+                if let goal { SongCover(song: goal, size: 52) }
             }
             .accessibilityElement(children: .combine)
             ViewThatFits(in: .horizontal) {
