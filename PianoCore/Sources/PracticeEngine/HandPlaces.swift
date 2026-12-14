@@ -266,7 +266,12 @@ public struct HandPlaces: Sendable {
         return MIDINote.name(midi).filter { !$0.isNumber && $0 != "-" }
     }
 
-    static func isBlack(_ midi: Int) -> Bool { [1, 3, 6, 8, 10].contains(((midi % 12) + 12) % 12) }
+    static func isBlack(_ midi: Int) -> Bool {
+        switch ((midi % 12) + 12) % 12 {
+        case 1, 3, 6, 8, 10: return true
+        default: return false
+        }
+    }
 
     /// The key under a drawn hand's thumb: the key it plays, or the key at its place (a white key, or the black key
     /// when it rests over one).
@@ -291,16 +296,21 @@ public struct HandPlaces: Sendable {
             guard let shape = table.shape(atUs: t) else { continue }
             // The notes due now with the finger the drawn hand puts on them; a note it does not cover (a chord wider
             // than a hand) with the nearest finger.
-            let fingered: [ExpectedAttack] = group.map { a in
+            var fingered: [ExpectedAttack] = []
+            fingered.reserveCapacity(group.count)
+            for a in group {
                 var n = a
                 if let i = shape.keys.firstIndex(of: a.midi) {
                     n.finger = i + 1
                 } else {
                     let at = HandShape.centre(of: a.midi)
-                    n.finger = (0..<5).min { abs(shape.positions[$0] - at) < abs(shape.positions[$1] - at) }! + 1
+                    var best = 0
+                    for f in 1..<5 where abs(shape.positions[f] - at) < abs(shape.positions[best] - at) { best = f }
+                    n.finger = best + 1
                 }
-                return n
-            }.sorted { ($0.finger!, $0.midi) < ($1.finger!, $1.midi) }
+                fingered.append(n)
+            }
+            if fingered.count > 1 { fingered.sort { ($0.finger!, $0.midi) < ($1.finger!, $1.midi) } }
             guard !fingered.isEmpty else { continue }
             moments.append(Moment(time: t, shape: shape, thumb: thumbKey(shape), notes: fingered))
         }
