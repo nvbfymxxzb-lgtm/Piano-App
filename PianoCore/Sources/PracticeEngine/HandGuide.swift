@@ -775,7 +775,7 @@ struct HandShapeTable: Sendable {
             var placedKey = [Int?](repeating: nil, count: 6)
             var placedSuggested = [Bool](repeating: false, count: 6)
             var current = 0
-            let groups = Dictionary(grouping: attacks.filter { $0.hand == hand }, by: \.timeUs).sorted { $0.key < $1.key }
+            let groups = ExpectedAttack.groupedByTime(attacks.filter { $0.hand == hand })
             var chordCache: [[Int]: [Int: Int]] = [:]
             // Whether this hand has finger numbers to go by: written ones, or chords, which get suggested ones.
             let handFingered = attacks.contains { $0.hand == hand && $0.finger != nil } || groups.contains { $0.value.count > 1 }
