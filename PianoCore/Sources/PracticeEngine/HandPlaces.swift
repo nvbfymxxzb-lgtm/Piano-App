@@ -286,8 +286,9 @@ public struct HandPlaces: Sendable {
                               rules: Rules) -> ([HandPlace], [Int64]) {
         struct Moment { var time: Int64; var shape: HandShape; var thumb: Int; var notes: [ExpectedAttack] }
         var moments: [Moment] = []
+        let table = hand == .right ? guide.shapeTable.right : guide.shapeTable.left
         for (t, group) in Dictionary(grouping: attacks, by: \.timeUs).sorted(by: { $0.key < $1.key }) {
-            guard let shape = guide.shapes(atUs: t).first(where: { $0.hand == hand }) else { continue }
+            guard let shape = table.shape(atUs: t) else { continue }
             // The notes due now with the finger the drawn hand puts on them; a note it does not cover (a chord wider
             // than a hand) with the nearest finger.
             let fingered: [ExpectedAttack] = group.map { a in

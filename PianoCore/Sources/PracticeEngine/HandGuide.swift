@@ -243,7 +243,7 @@ public struct HandShape: Equatable, Hashable, Sendable {
     /// the hand gets the outer notes on the outer fingers, so it is still drawn. Nil for a single note (no way to
     /// tell) or more than five notes.
     public static func suggestedChordFingers(_ midis: [Int], hand: Hand, size: HandSize = .average) -> [Int]? {
-        if let fingers = FingeringRules.chordFingers(midis, hand: hand, size: size) { return fingers }
+        if let fingers = ChordFingerMemo.shared.fingers(midis, hand: hand, size: size) { return fingers }
         let notes = Array(Set(midis)).sorted()
         guard notes.count >= 2, notes.count <= 5, let low = notes.first, let high = notes.last else { return nil }
         let span = high - low
@@ -381,7 +381,8 @@ public struct HandShape: Equatable, Hashable, Sendable {
         for g in 1...5 where g != f {
             guard let other = q[g] else { continue }
             let low = min(f, g), high = max(f, g)
-            let reach = (low..<high).map(maxStep(from:)).reduce(0, +)
+            // The sum of `maxStep` from `low` up to `high`, without building a list (this runs for every note).
+            let reach = 2.0 * Double(high - low) + (low == 1 ? maxStep(from: 1) - 2.0 : 0)
             let gap = g > f ? other - here : here - other
             if gap < minStep * Double(high - low) - 0.01 || gap > reach { return false }
         }
@@ -394,7 +395,7 @@ public struct HandShape: Equatable, Hashable, Sendable {
     static func make(hand: Hand, notes: [ExpectedAttack], atUs time: Int64, suggested: Set<String> = []) -> HandShape? {
         // q rises with the finger number in both hands: the left hand is mirrored.
         let sign: Double = hand == .right ? 1 : -1
-        let ordered = nearestFirst(notes.filter { $0.finger.map { (1...5).contains($0) } ?? false }, atUs: time)
+        let ordered = nearestFirst(notes.filter { ($0.finger ?? 0) >= 1 && ($0.finger ?? 0) <= 5 }, atUs: time)
         var q = [Double?](repeating: nil, count: 6)
         var keys = [Int?](repeating: nil, count: 6)
         var given = [Bool](repeating: false, count: 6)
@@ -402,10 +403,11 @@ public struct HandShape: Equatable, Hashable, Sendable {
             guard let f = note.finger, q[f] == nil else { continue }
             let here = sign * centre(of: note.midi)
             let now = note.timeUs <= time && time < note.timeUs + max(note.durationUs, 1)
-            guard fits(finger: f, at: here, with: q),
-                  now || !squeezes(note.midi, finger: f, given: !suggested.contains(note.id), keys: keys, givenFingers: given),
+            guard fits(finger: f, at: here, with: q) else { continue }
+            let written = !suggested.contains(note.id)
+            guard now || !squeezes(note.midi, finger: f, given: written, keys: keys, givenFingers: given),
                   now || !staleStretch(note, at: here, q: q, notes: notes, time: time) else { continue }
-            q[f] = here; keys[f] = note.midi; given[f] = !suggested.contains(note.id)
+            q[f] = here; keys[f] = note.midi; given[f] = written
         }
         let known = (1...5).filter { q[$0] != nil }
         guard let first = known.first, let last = known.last else { return nil }
@@ -942,5 +944,29 @@ struct HandShapeTable: Sendable {
             right.times.append(t); right.shapes.append(sr)
             left.times.append(t); left.shapes.append(sl)
         }
+    }
+}
+
+/// `FingeringRules.chordFingers` worked out once for each chord, hand and size, for any piece: the same chords come
+/// back often (a rag's left hand), and the drawn hands and the fingering tips both ask (docs/FINGERING.md). The answer
+/// depends on nothing else, so keeping it changes nothing but the time.
+final class ChordFingerMemo: @unchecked Sendable {
+    static let shared = ChordFingerMemo()
+    private struct Key: Hashable { var midis: [Int]; var hand: Hand; var size: HandSize }
+    private let lock = NSLock()
+    private var kept: [Key: [Int]?] = [:]
+
+    func fingers(_ midis: [Int], hand: Hand, size: HandSize) -> [Int]? {
+        let key = Key(midis: midis, hand: hand, size: size)
+        lock.lock()
+        if let known = kept[key] { lock.unlock(); return known }
+        lock.unlock()
+        let found = FingeringRules.chordFingers(midis, hand: hand, size: size)
+        lock.lock()
+        // A bound on what is kept: far more chords than every song has; past it, start again.
+        if kept.count > 20_000 { kept.removeAll() }
+        kept[key] = .some(found)
+        lock.unlock()
+        return found
     }
 }
