@@ -32,6 +32,8 @@ struct SongsView: View {
     @State private var pendingDelete: SongEntry?
     @State private var confirmDelete = false
     @State private var importPreview: PendingImport?
+    /// The song the welcome's "I'm new to the piano" asked for (UX plan 8.5): opened once, then cleared.
+    @AppStorage(WelcomeStart.songKey) private var welcomeSong = ""
 
     /// Where the Today card's button and its smaller links lead.
     enum TodayTarget: Hashable {
@@ -100,6 +102,8 @@ struct SongsView: View {
                 }
             }
             .searchable(text: $searchText, prompt: "Title or composer")
+            .onAppear { openWelcomeSong(welcomeSong) }
+            .onChange(of: welcomeSong) { _, id in openWelcomeSong(id) }
             .task(id: sightKey) {
                 let parts = sightKey.split(separator: "|").map(String.init)
                 guard parts.count == 3, let level = Int(parts[1]), let variant = Int(parts[2]) else { return }
@@ -202,6 +206,13 @@ struct SongsView: View {
                 Text("\(pendingDelete?.title ?? "This song") and its practice record on this iPad will be removed. The original file you imported is left where it is.")
             }
         }
+    }
+
+    /// Opens the song the welcome asked for, once.
+    private func openWelcomeSong(_ id: String) {
+        guard !id.isEmpty else { return }
+        welcomeSong = ""
+        if app.song(id) != nil { todayTarget = .song(id) }
     }
 
     // MARK: The library
