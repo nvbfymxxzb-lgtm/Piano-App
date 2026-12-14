@@ -114,10 +114,16 @@ public enum HandGuide {
         public let allShapes: [HandShape]
 
         public init(attacks: [ExpectedAttack], handSize: HandSize = .average) {
+            self.init(attacks: attacks, handSize: handSize, pictures: true)
+        }
+
+        /// `pictures`: false leaves `allShapes` empty, for the hints (`HandPlaces`), which read the drawn hands but
+        /// draw none.
+        init(attacks: [ExpectedAttack], handSize: HandSize, pictures: Bool) {
             shifts = HandGuide.shiftIds(attacks)
             let table = HandShapeTable(attacks: attacks, shifts: shifts, size: handSize)
             shapeTable = table
-            allShapes = table.firstUses
+            allShapes = pictures ? table.firstUses : []
             openingUs = attacks.map(\.timeUs).min() ?? 0
             var singles: [ExpectedAttack] = []
             var lastTime: [Hand: Int64] = [:]
@@ -237,7 +243,7 @@ public struct HandShape: Equatable, Hashable, Sendable {
     /// the hand gets the outer notes on the outer fingers, so it is still drawn. Nil for a single note (no way to
     /// tell) or more than five notes.
     public static func suggestedChordFingers(_ midis: [Int], hand: Hand, size: HandSize = .average) -> [Int]? {
-        if let fingers = FingeringRules.chordFingers(midis, hand: hand, size: size) { return fingers }
+        if let fingers = ChordFingerMemo.shared.fingers(midis, hand: hand, size: size) { return fingers }
         let notes = Array(Set(midis)).sorted()
         guard notes.count >= 2, notes.count <= 5, let low = notes.first, let high = notes.last else { return nil }
         let span = high - low
@@ -326,6 +332,34 @@ public struct HandShape: Equatable, Hashable, Sendable {
         return false
     }
 
+    /// How far apart neighbouring fingers lie in a hand at ease, in white keys: thumb to 2 a fourth (C to F), the
+    /// others a white key and a half. A hand reaches further (`maxStep`) for notes played together or soon again.
+    static func easyStep(from finger: Int) -> Double { finger == 1 ? 3.0 : 1.5 }
+
+    /// Whether a key from another moment, not sounding now, would hold the hand wider than at ease against the
+    /// fingers placed (`q`, mirrored scale): Ode to Joy's thumb on the low G, then E F G with 3 4 5 (the hand has gone
+    /// back to C, it does not stay stretched an octave for a note already over), or Minuet in G's thumb on the low G
+    /// still to come while 3 4 5 play E F♯ G (the hand moves when it gets there). A key the hand plays both before and
+    /// after now, a figure it keeps coming back to (The Entertainer's broken octaves), keeps the stretch.
+    static func staleStretch(_ note: ExpectedAttack, at here: Double, q: [Double?], notes: [ExpectedAttack], time: Int64) -> Bool {
+        guard note.timeUs != time, let f = note.finger else { return false }
+        var stretched = false
+        for g in 1...5 where g != f {
+            guard let there = q[g] else { continue }
+            let low = min(f, g), high = max(f, g)
+            var easy = 0.0
+            for k in low..<high { easy += easyStep(from: k) }
+            if abs(there - here) > easy + 0.01 { stretched = true; break }
+        }
+        guard stretched else { return false }
+        // Played again on the other side of now: a figure, which keeps the stretch.
+        var before = false, after = false
+        for n in notes where n.midi == note.midi && n.finger == f {
+            if n.timeUs < time { before = true } else if n.timeUs > time { after = true }
+        }
+        return !(before && after)
+    }
+
     /// Whether one hand can hold these keys with these fingers at once (`fits`, each against the others).
     static func holds(_ fingers: [Int: Int], hand: Hand) -> Bool {
         let sign: Double = hand == .right ? 1 : -1
@@ -347,7 +381,8 @@ public struct HandShape: Equatable, Hashable, Sendable {
         for g in 1...5 where g != f {
             guard let other = q[g] else { continue }
             let low = min(f, g), high = max(f, g)
-            let reach = (low..<high).map(maxStep(from:)).reduce(0, +)
+            // The sum of `maxStep` from `low` up to `high`, without building a list (this runs for every note).
+            let reach = 2.0 * Double(high - low) + (low == 1 ? maxStep(from: 1) - 2.0 : 0)
             let gap = g > f ? other - here : here - other
             if gap < minStep * Double(high - low) - 0.01 || gap > reach { return false }
         }
@@ -360,13 +395,7 @@ public struct HandShape: Equatable, Hashable, Sendable {
     static func make(hand: Hand, notes: [ExpectedAttack], atUs time: Int64, suggested: Set<String> = []) -> HandShape? {
         // q rises with the finger number in both hands: the left hand is mirrored.
         let sign: Double = hand == .right ? 1 : -1
-        let ordered = notes.filter { $0.finger.map { (1...5).contains($0) } ?? false }.sorted { a, b in
-            let la = a.timeUs > time, lb = b.timeUs > time
-            if la != lb { return !la }
-            let da = abs(a.timeUs - time), db = abs(b.timeUs - time)
-            if da != db { return da < db }
-            return a.midi < b.midi
-        }
+        let ordered = nearestFirst(notes.filter { ($0.finger ?? 0) >= 1 && ($0.finger ?? 0) <= 5 }, atUs: time)
         var q = [Double?](repeating: nil, count: 6)
         var keys = [Int?](repeating: nil, count: 6)
         var given = [Bool](repeating: false, count: 6)
@@ -374,9 +403,11 @@ public struct HandShape: Equatable, Hashable, Sendable {
             guard let f = note.finger, q[f] == nil else { continue }
             let here = sign * centre(of: note.midi)
             let now = note.timeUs <= time && time < note.timeUs + max(note.durationUs, 1)
-            guard fits(finger: f, at: here, with: q),
-                  now || !squeezes(note.midi, finger: f, given: !suggested.contains(note.id), keys: keys, givenFingers: given) else { continue }
-            q[f] = here; keys[f] = note.midi; given[f] = !suggested.contains(note.id)
+            guard fits(finger: f, at: here, with: q) else { continue }
+            let written = !suggested.contains(note.id)
+            guard now || !squeezes(note.midi, finger: f, given: written, keys: keys, givenFingers: given),
+                  now || !staleStretch(note, at: here, q: q, notes: notes, time: time) else { continue }
+            q[f] = here; keys[f] = note.midi; given[f] = written
         }
         let known = (1...5).filter { q[$0] != nil }
         guard let first = known.first, let last = known.last else { return nil }
@@ -393,6 +424,38 @@ public struct HandShape: Equatable, Hashable, Sendable {
             for f in (a + 1)..<b { q[f] = qa + (qb - qa) * Double(f - a) / Double(b - a) }
         }
         return HandShape(hand: hand, positions: (1...5).map { sign * q[$0]! }, keys: Array(keys[1...5]), fromMusic: Array(given[1...5]))
+    }
+
+    /// `notes` in the order they shape the hand at `time`: those at or before it, nearest first, then those after it,
+    /// nearest first; at the same time the lower key first. Notes already in time order (as `HandShapeTable` keeps
+    /// them) are put in that order without sorting, which a long piece calls tens of thousands of times.
+    static func nearestFirst(_ notes: [ExpectedAttack], atUs time: Int64) -> [ExpectedAttack] {
+        var inOrder = true
+        for i in notes.indices.dropFirst() where (notes[i - 1].timeUs, notes[i - 1].midi) > (notes[i].timeUs, notes[i].midi) {
+            inOrder = false
+            break
+        }
+        guard inOrder else {
+            return notes.sorted { a, b in
+                let la = a.timeUs > time, lb = b.timeUs > time
+                if la != lb { return !la }
+                let da = abs(a.timeUs - time), db = abs(b.timeUs - time)
+                if da != db { return da < db }
+                return a.midi < b.midi
+            }
+        }
+        var out: [ExpectedAttack] = []
+        out.reserveCapacity(notes.count)
+        // Up to `time`, latest first, each moment's notes lowest key first.
+        var end = notes.firstIndex { $0.timeUs > time } ?? notes.count
+        while end > 0 {
+            var start = end - 1
+            while start > 0, notes[start - 1].timeUs == notes[end - 1].timeUs { start -= 1 }
+            out.append(contentsOf: notes[start..<end])
+            end = start
+        }
+        out.append(contentsOf: notes[(notes.firstIndex { $0.timeUs > time } ?? notes.count)...])
+        return out
     }
 
     /// The closest two fingers of different hands may be drawn, in white keys, unless both play now: two thumbs on
@@ -449,6 +512,7 @@ public struct HandShape: Equatable, Hashable, Sendable {
             let at = centre(of: note.midi), here = sign(h) * at
             guard fits(finger: f, at: here, with: q[h]) else { continue }
             if !sounding(note), squeezes(note.midi, finger: f, given: !suggested.contains(note.id), keys: keys[h], givenFingers: given[h]) { continue }
+            if !sounding(note), staleStretch(note, at: here, q: q[h], notes: h == 0 ? right : left, time: time) { continue }
             if !sounding(note) {
                 // Clear of the other hand on this hand's side: right of the left hand, left of the right hand. A finger
                 // whose nearest note is not plays nothing here: a note further off would only mix two chords.
@@ -580,6 +644,31 @@ struct HandShapeTable: Sendable {
     /// How many notes either side of a moment can shape the hand.
     static let window = 16
 
+    /// A thumb that plays nothing stays on the key it was on while that still fits the hand (in order, within
+    /// reach of the fingers that play, and on its own side of the other hand's line), instead of following finger 2
+    /// one key at a time: the hand does not move for it, and the hints, read from the drawn hands (`HandPlaces`), do
+    /// not call it a move (the owner, 14 December 2026).
+    static func steadyThumb(_ table: PerHand) -> PerHand {
+        var out = table
+        var previous: HandShape?
+        for i in out.shapes.indices {
+            guard var shape = out.shapes[i] else { continue }
+            defer { previous = out.shapes[i] }
+            guard let before = previous, shape.keys[0] == nil, before.positions[0] != shape.positions[0] else { continue }
+            let sign: Double = shape.hand == .right ? 1 : -1
+            let kept = before.positions[0]
+            // Only a short way: a jump of the hand moves the thumb with it.
+            guard abs(kept - shape.positions[0]) <= 1.01 else { continue }
+            var q = [Double?](repeating: nil, count: 6)
+            for f in 2...5 where shape.keys[f - 1] != nil { q[f] = sign * shape.positions[f - 1] }
+            guard HandShape.fits(finger: 1, at: sign * kept, with: q), sign * kept < sign * shape.positions[1] - 0.49 else { continue }
+            if let room = shape.room, sign * (kept - room) < 0.5 { continue }
+            shape.positions[0] = kept
+            out.shapes[i] = shape
+        }
+        return out
+    }
+
     /// One hand's fingered notes (chords given suggested fingers), in time order, and the hand position each belongs to.
     struct Notes {
         var notes: [ExpectedAttack] = []
@@ -676,6 +765,7 @@ struct HandShapeTable: Sendable {
             var placedSuggested = [Bool](repeating: false, count: 6)
             var current = 0
             let groups = Dictionary(grouping: attacks.filter { $0.hand == hand }, by: \.timeUs).sorted { $0.key < $1.key }
+            var chordCache: [[Int]: [Int: Int]] = [:]
             // Whether this hand has finger numbers to go by: written ones, or chords, which get suggested ones.
             let handFingered = attacks.contains { $0.hand == hand && $0.finger != nil } || groups.contains { $0.value.count > 1 }
             for (_, group) in groups {
@@ -693,19 +783,27 @@ struct HandShapeTable: Sendable {
                     } else {
                         var given: [Int: Int] = [:]
                         for a in group { if let f = a.finger { given[a.midi] = f } }
-                        // A chord with no finger numbers: the usual chord fingers (`FingeringRules`) when a hand can hold
-                        // them. Otherwise, and for a chord fingered only in part, the fingers a hand can hold that keep
-                        // the music's (`chordFingers`); for a chord no hand can hold, the outer fingers on its outer notes.
-                        if given.isEmpty, let chord = HandShape.suggestedChordFingers(keys, hand: hand, size: size), chord.count == keys.count,
-                           HandShape.holds(Dictionary(zip(keys, chord), uniquingKeysWith: { a, _ in a }), hand: hand) {
-                            byMidi = Dictionary(zip(keys, chord), uniquingKeysWith: { a, _ in a })
-                        } else if let found = HandShape.chordFingers(keys, given: given, hand: hand) {
-                            byMidi = found
-                        } else if given.isEmpty, let lo = keys.first, let hi = keys.last,
-                                  let outer = HandShape.chordFingers([lo, hi], given: [:], hand: hand) {
-                            byMidi = outer
+                        // The same chord, fingered the same way, comes back often (a rag's left hand): worked out once.
+                        let cacheKey = keys + [-1] + given.sorted { $0.key < $1.key }.flatMap { [$0.key, $0.value] }
+                        if let known = chordCache[cacheKey] {
+                            byMidi = known
+                        } else {
+                            // A chord with no finger numbers: the usual chord fingers (`FingeringRules`) when a hand can
+                            // hold them. Otherwise, and for a chord fingered only in part, the fingers a hand can hold that
+                            // keep the music's (`chordFingers`); for a chord no hand can hold, the outer fingers on its
+                            // outer notes.
+                            if given.isEmpty, let chord = HandShape.suggestedChordFingers(keys, hand: hand, size: size), chord.count == keys.count,
+                               HandShape.holds(Dictionary(zip(keys, chord), uniquingKeysWith: { a, _ in a }), hand: hand) {
+                                byMidi = Dictionary(zip(keys, chord), uniquingKeysWith: { a, _ in a })
+                            } else if let found = HandShape.chordFingers(keys, given: given, hand: hand) {
+                                byMidi = found
+                            } else if given.isEmpty, let lo = keys.first, let hi = keys.last,
+                                      let outer = HandShape.chordFingers([lo, hi], given: [:], hand: hand) {
+                                byMidi = outer
+                            }
+                            for (midi, f) in given { byMidi[midi] = f }
+                            chordCache[cacheKey] = byMidi
                         }
-                        for (midi, f) in given { byMidi[midi] = f }
                     }
                     for note in unfingered {
                         if let f = byMidi[note.midi] { fingers[note.id] = f; suggested.insert(note.id) }
@@ -770,9 +868,10 @@ struct HandShapeTable: Sendable {
             }
         }
         guard !hands[0].notes.isEmpty, !hands[1].notes.isEmpty else {
-            (right, left) = (alone[0], alone[1])
+            (right, left) = (HandShapeTable.steadyThumb(alone[0]), HandShapeTable.steadyThumb(alone[1]))
             return
         }
+        defer { (right, left) = (HandShapeTable.steadyThumb(right), HandShapeTable.steadyThumb(left)) }
         // Both hands at every moment either hand's note starts, so a hand is never drawn on the other's keys
         // (`HandShape.pair`). Where the hands alone are `handGap` apart or more, nothing of one is on the other's keys:
         // together they are the same, with `room` when they are near, and are not worked out again.
@@ -845,5 +944,29 @@ struct HandShapeTable: Sendable {
             right.times.append(t); right.shapes.append(sr)
             left.times.append(t); left.shapes.append(sl)
         }
+    }
+}
+
+/// `FingeringRules.chordFingers` worked out once for each chord, hand and size, for any piece: the same chords come
+/// back often (a rag's left hand), and the drawn hands and the fingering tips both ask (docs/FINGERING.md). The answer
+/// depends on nothing else, so keeping it changes nothing but the time.
+final class ChordFingerMemo: @unchecked Sendable {
+    static let shared = ChordFingerMemo()
+    private struct Key: Hashable { var midis: [Int]; var hand: Hand; var size: HandSize }
+    private let lock = NSLock()
+    private var kept: [Key: [Int]?] = [:]
+
+    func fingers(_ midis: [Int], hand: Hand, size: HandSize) -> [Int]? {
+        let key = Key(midis: midis, hand: hand, size: size)
+        lock.lock()
+        if let known = kept[key] { lock.unlock(); return known }
+        lock.unlock()
+        let found = FingeringRules.chordFingers(midis, hand: hand, size: size)
+        lock.lock()
+        // A bound on what is kept: far more chords than every song has; past it, start again.
+        if kept.count > 20_000 { kept.removeAll() }
+        kept[key] = .some(found)
+        lock.unlock()
+        return found
     }
 }

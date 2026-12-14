@@ -60,6 +60,7 @@ final class HandSizeTests: XCTestCase {
         var changed = 0, chords = 0
         for song in pack.songs {
             let attacks = song.score.timeline(passage: song.score.wholePassage).attacks
+            var changedMeasures = Set<Int>()
             for (_, group) in Dictionary(grouping: attacks, by: { "\($0.timeUs) \($0.hand)" })
             where group.count >= 2 && group.allSatisfy({ $0.finger == nil }) {
                 let midis = Array(Set(group.map(\.midi))).sorted()
@@ -68,10 +69,16 @@ final class HandSizeTests: XCTestCase {
                 let average = HandShape.suggestedChordFingers(midis, hand: group[0].hand)
                 let smaller = HandShape.suggestedChordFingers(midis, hand: group[0].hand, size: .smaller)
                 XCTAssertNotNil(smaller, "\(song.id) \(midis)")
-                if average != smaller { changed += 1 }
+                if average != smaller { changed += 1; changedMeasures.insert(group[0].measureIndex) }
             }
+            // The tips match measure by measure, except next to a chord fingered differently for the smaller hand: the
+            // drawn hand sits differently on it, and the hand-place tips follow the drawn hand (`HandPlaces`).
             let tips = FingeringTips.make(score: song.score, handSize: .smaller)
-            XCTAssertEqual(tips.count, FingeringTips.make(score: song.score).count, song.id)
+            let usual = FingeringTips.make(score: song.score)
+            for measure in Set(tips.keys).symmetricDifference(usual.keys) {
+                XCTAssertTrue((measure - 1...measure + 1).contains { changedMeasures.contains($0) },
+                              "\(song.id) measure index \(measure): a tip with one hand size only, and no chord changed near it")
+            }
             _ = HandGuide.Prepared(attacks: attacks, handSize: .smaller).shapes(atUs: 0)
         }
         XCTAssertGreaterThan(changed, 0)

@@ -2101,6 +2101,23 @@ struct HandCueRow: View, Equatable {
     /// Full sentences only: a short screen (sideways), a slightly smaller type.
     var compact = false
 
+    /// Redrawn only when what it shows changes: the sentences, or the short line's text, with each line's kind and
+    /// hand ("Next" is drawn dashed). A new place worded the same (the hand told to stay on the same key) is not
+    /// laid out again.
+    static func == (a: HandCueRow, b: HandCueRow) -> Bool {
+        guard a.disc == b.disc, a.style == b.style, a.wraps == b.wraps, a.compact == b.compact,
+              a.lines.count == b.lines.count else { return false }
+        for (x, y) in zip(a.lines, b.lines) {
+            if x.kind != y.kind || x.place.hand != y.place.hand { return false }
+            if a.style == .sentences {
+                if x.sentence != y.sentence { return false }
+            } else if x != y {
+                return false
+            }
+        }
+        return true
+    }
+
     var body: some View {
         Group {
             if style == .sentences {
@@ -2199,6 +2216,13 @@ struct HandCueGlyph: View {
                     .overlay(Capsule().strokeBorder(ink, style: StrokeStyle(lineWidth: 1.5, dash: [4, 2])))
             }
             switch (line.kind, place.change) {
+            case _ where place.pattern != nil && (line.kind == .position || place.change == .jumps):
+                // A stride: "Jump" and the chord's thumb key, true while the hand goes back and forth.
+                Text("Jump").font(.subheadline.weight(.semibold))
+                Image(systemName: "arrow.left.and.right")
+                    .font(.system(size: disc * 0.7, weight: .bold)).foregroundStyle(ink)
+                FingerDisc(finger: 1, ink: ink, size: disc)
+                noteName(place.pattern?.chordName ?? place.thumbName)
             case (.position, _), (_, .start):
                 fingers(place, ink: ink)
             case let (_, .move(whiteKeys, direction)):
@@ -2221,6 +2245,8 @@ struct HandCueGlyph: View {
                 FingerDisc(finger: finger, ink: ink, size: disc)
                 Text("over to").font(.subheadline)
                 noteName(place.firstName)
+            case (_, .jumps):
+                fingers(place, ink: ink)
             }
         }
         .lineLimit(1)

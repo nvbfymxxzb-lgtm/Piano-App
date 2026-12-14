@@ -186,6 +186,25 @@ struct HandPlaceMarks: View, Equatable {
 
     private static func isBlack(_ midi: Int) -> Bool { [1, 3, 6, 8, 10].contains(((midi % 12) + 12) % 12) }
 
+    /// What the marks draw of each cue: its hand, whether it is the next place (dashed), the keys covered and the
+    /// thumb's key. A cue whose words change but whose marks do not (a hand that stays, then is told to stay) draws
+    /// nothing new, so the marks are not redrawn for it.
+    private static func drawn(_ cues: [HandCueLine]) -> [[Int]] {
+        var out: [[Int]] = []
+        for cue in cues {
+            let place = cue.place
+            let hand: Int = place.hand == .right ? 0 : 1
+            let next: Int = cue.kind == .next ? 1 : 0
+            out.append([hand, next, place.lowMidi, place.highMidi, place.thumbMidi])
+        }
+        return out
+    }
+
+    static func == (a: HandPlaceMarks, b: HandPlaceMarks) -> Bool {
+        guard a.whites == b.whites, a.whiteWidth == b.whiteWidth, a.keyHeight == b.keyHeight else { return false }
+        return drawn(a.cues) == drawn(b.cues)
+    }
+
     var body: some View {
         ZStack(alignment: .topLeading) {
             ForEach(cues, id: \.place.attackId) { cue in

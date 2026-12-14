@@ -92,10 +92,11 @@ public enum HarmonyHints {
     public static let lineLength = 4
 
     /// One hint per measure index (pickup included), with that measure's fingering tip.
+    /// `level`: the piece's level, for which hand changes are said as moves (`HandPlaces.Rules`).
     public static func make(score: Score, chordNames: [(position: ScorePosition, chord: ChordSpec)],
-                            handSize: HandSize = .average) -> [Int: HarmonyHint] {
+                            handSize: HandSize = .average, level: Int? = nil) -> [Int: HarmonyHint] {
         var out = harmony(score: score, chordNames: chordNames)
-        for (measure, tips) in FingeringTips.all(score: score, handSize: handSize) {
+        for (measure, tips) in FingeringTips.all(score: score, handSize: handSize, level: level) {
             out[measure]?.fingeringTips = tips
             out[measure]?.showFingering(tips.first)
         }

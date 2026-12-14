@@ -20,10 +20,18 @@ extension HandCueLine {
     /// - the thumb passing under: "Right hand: pass the thumb (1) under to F." / "Next: pass right thumb (1) under to F."
     /// - a finger crossing over: "Right hand: cross finger 2 over the thumb to F♯." /
     ///   "Next: cross right-hand finger 2 over the thumb to F♯."
+    /// - a stride, once, and while it lasts: "Left hand: jump between bass and chord, thumb (1) on C." /
+    ///   "Next: left hand jumps between bass and chord, thumb (1) on C."
     public var sentenceParts: (lead: String, rest: String) {
         let p = place
         let hand = p.hand == .right ? "right" : "left"
         let Hand = p.hand == .right ? "Right hand:" : "Left hand:"
+        if let pattern = p.pattern, kind == .position || p.change == .jumps {
+            let sides = p.hand == .left ? "bass and chord" : "low and high"
+            let words = "between \(sides), \(HandCueLine.fingerWords(1)) on \(pattern.chordName)."
+            if kind == .next { return ("Next:", "\(hand) hand jumps " + words) }
+            return (Hand, "jump " + words)
+        }
         switch (kind, p.change) {
         case (.position, _), (_, .start):
             if staying { return (Hand, "stay, \(HandCueLine.fingerWords(1)) on \(p.thumbName).") }
@@ -39,6 +47,8 @@ extension HandCueLine {
         case let (_, .crossOver(finger)):
             if kind == .next { return ("Next:", "cross \(hand)-hand finger \(finger) over the thumb to \(p.firstName).") }
             return (Hand, "cross finger \(finger) over the thumb to \(p.firstName).")
+        case (_, .jumps):
+            return (Hand, "\(HandCueLine.spanWords(p)).")
         }
     }
 

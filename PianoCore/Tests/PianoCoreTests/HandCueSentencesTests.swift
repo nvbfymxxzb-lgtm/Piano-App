@@ -13,14 +13,15 @@ final class HandCueSentencesTests: XCTestCase {
         let attacks = song.score.timeline(passage: song.score.wholePassage).attacks(for: hand)
         var names: [String: String] = [:]
         for n in song.score.notes { names[n.id] = n.pitch.name }
-        return (HandPlaces(attacks: attacks, names: names), attacks, song.score)
+        return (HandPlaces(attacks: attacks, names: names, level: song.level), attacks, song.score)
     }
 
     /// "bar N: sentence" for every change after the start, as said on its own note (`now`) or the note before (`next`).
     func changes(_ id: String, _ kind: HandCueLine.Kind, hand: HandSelection = .both) throws -> [String] {
         let (p, attacks, score) = try places(id, hand: hand)
         let bar = Dictionary(attacks.map { ($0.id, $0.measureIndex) }, uniquingKeysWith: { a, _ in a })
-        return p.all.filter { $0.change != .start }.map {
+        // The changes said as one: a place change that is not news (`HandPlace.announced`) only updates the position.
+        return p.all.filter { $0.change != .start && $0.announced }.map {
             "bar \(score.measures[bar[$0.attackId]!].number): \(HandCueLine(place: $0, kind: kind).sentence)"
         }
     }
@@ -29,18 +30,24 @@ final class HandCueSentencesTests: XCTestCase {
         let (p, _, _) = try places("minuet-in-g")
         XCTAssertEqual(p.startLines.map(\.sentence), ["Left hand: thumb (1) on D, little finger (5) on G.",
                                                       "Right hand: thumb (1) on G, little finger (5) on D."])
+        // 14 December 2026: the places are the drawn hands' (HandPlacesTests, the Minuet): the left hand's move to
+        // thumb on C in bar 1 is said now, as the drawn hand shows it.
         XCTAssertEqual(Array(try changes("minuet-in-g", .next).prefix(4)), [
+            "bar 1: Next: move left hand 1 white key to the left, thumb (1) on C.",
             "bar 3: Next: move right hand 3 white keys to the right, thumb (1) on C.",
             "bar 4: Next: move right hand 3 white keys to the left, thumb (1) on G.",
-            "bar 7: Next: cross right-hand finger 2 over the thumb to F♯.",
-            "bar 7: Next: pass right thumb (1) under to G.",
+            "bar 7: Next: move left hand 1 white key to the right, thumb (1) on D.",
         ])
-        XCTAssertEqual(Array(try changes("minuet-in-g", .now).prefix(4)), [
+        let now = try changes("minuet-in-g", .now)
+        XCTAssertEqual(Array(now.prefix(4)), [
+            "bar 1: Left hand: move 1 white key to the left, thumb (1) on C.",
             "bar 3: Right hand: move 3 white keys to the right, thumb (1) on C.",
             "bar 4: Right hand: move 3 white keys to the left, thumb (1) on G.",
-            "bar 7: Right hand: cross finger 2 over the thumb to F♯.",
-            "bar 7: Right hand: pass the thumb (1) under to G.",
+            "bar 7: Left hand: move 1 white key to the right, thumb (1) on D.",
         ])
+        XCTAssertTrue(now.contains("bar 7: Right hand: cross finger 2 over the thumb to F♯."))
+        XCTAssertTrue(now.contains("bar 7: Right hand: pass the thumb (1) under to G."))
+        XCTAssertTrue(try changes("minuet-in-g", .next).contains("bar 7: Next: cross right-hand finger 2 over the thumb to F♯."))
         XCTAssertTrue(try changes("minuet-in-g", .now).contains("bar 16: Left hand: move 4 white keys to the left, thumb (1) on D."))
     }
 
@@ -65,9 +72,10 @@ final class HandCueSentencesTests: XCTestCase {
     func testTheEntertainerThumbUnderAndBassMoves() throws {
         let now = try changes("the-entertainer", .now)
         XCTAssertTrue(now.contains("bar 5: Right hand: pass the thumb (1) under to E."), now.joined(separator: "\n"))
-        XCTAssertTrue(now.contains("bar 7: Left hand: move 3 white keys to the left, thumb (1) on D."))
+        // The stride left hand as the drawn hand jumps (14 December 2026): down an octave, thumb over D.
+        XCTAssertTrue(now.contains("bar 7: Left hand: move an octave to the left, thumb (1) on D."), now.joined(separator: "\n"))
         let next = try changes("the-entertainer", .next)
-        XCTAssertTrue(next.contains("bar 8: Next: move left hand 3 white keys to the right, thumb (1) on G."))
+        XCTAssertTrue(next.contains("bar 7: Next: move left hand an octave to the left, thumb (1) on D."))
     }
 
     /// A warm-up (the song page's "Warm up in A minor" for Für Elise): the scale's thumb passing under, then the chords.
