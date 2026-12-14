@@ -132,7 +132,7 @@ struct PlacementView: View {
     private func checkCard(_ song: SongEntry) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             CardHeading("A short check", line: "Optional, about a minute") {
-                SongCover(style: song.style, level: song.level, size: 44)
+                SongCover(song: song, size: 44)
             }
             .accessibilityElement(children: .combine)
             Button("Play a short check (about a minute)") { checking = song }

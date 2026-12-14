@@ -388,7 +388,7 @@ struct SongsView: View {
     @ViewBuilder private func todayPicture(_ choice: TodayChoice?, song: SongEntry?, size: CGFloat) -> some View {
         let shape = RoundedRectangle(cornerRadius: size * 0.22, style: .continuous)
         if let song {
-            SongCover(style: song.style, level: song.level, size: size)
+            SongCover(song: song, size: size)
                 .overlay(shape.stroke(Color.white.opacity(0.35), lineWidth: 2))
                 .accessibilityHidden(true)
         } else {
@@ -504,7 +504,7 @@ struct SongsView: View {
             Label(piece.started ? "Continue" : "A piece at your level", systemImage: piece.started ? "play.circle" : "music.note")
                 .font(.headline)
             HStack(alignment: .top, spacing: Space.m) {
-                if let song { SongCover(style: song.style, level: song.level, size: 44).accessibilityHidden(true) }
+                if let song { SongCover(song: song, size: 44).accessibilityHidden(true) }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(piece.title).font(.songTitle(.subheadline)).foregroundStyle(Color.ink)
                     if piece.started, let step = piece.step {
@@ -690,7 +690,7 @@ struct SongCard: View {
     }
 
     private var cover: some View {
-        SongCover(style: song.style, level: song.level, size: min(coverSize, 96))
+        SongCover(song: song, size: min(coverSize, 96))
     }
 
     private func words(done: Int, total: Int) -> some View {
@@ -866,7 +866,7 @@ struct SongDetailView: View {
         return Section {
             VStack(alignment: .leading, spacing: 16) {
                 HStack(alignment: .top, spacing: 16) {
-                    SongCover(style: song.style, level: song.level, size: 104)
+                    SongCover(song: song, size: 104)
                     VStack(alignment: .leading, spacing: 4) {
                         Text(song.title).font(.songTitle(.largeTitle))
                             .fixedSize(horizontal: false, vertical: true)
