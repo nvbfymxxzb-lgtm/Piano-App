@@ -60,7 +60,8 @@ public struct HardPart: Hashable, Sendable, Identifiable {
     /// The little piece a `.drill` stage plays: one strike per half note, two to a bar.
     public var drill: [[DrillKey]]
     public var stages: [HardPartStage]
-    /// For choosing between parts; not shown.
+    /// How much the part is needed, for choosing between parts (not shown): a chord's difficulty, a passage's score,
+    /// how many times a jump like it comes, 1 for a rhythm the piece is built on (else 0), 0 for the joining.
     public var weight: Double
 
     public var minutes: Int { stages.reduce(0) { $0 + $1.minutes } }
@@ -251,7 +252,6 @@ private struct Facts {
     let song: SongEntry
     let score: Score
     let strikes: [Strike]
-    let hasLeft: Bool, hasRight: Bool
     let fingers: [String: Int]   // note id → finger: the score's, or the app's chord fingers
     /// Per measure: how many times the thumb passes under or a finger crosses over, as the hand-position hints say it
     /// (each written note counted once, however often it is repeated).
@@ -287,7 +287,6 @@ private struct Facts {
             let secs = (start[n0.measureIndex] ?? 0) + n0.onset.doubleValue * (perWhole[n0.measureIndex] ?? 3)
             return Strike(measure: n0.measureIndex, onset: n0.onset, seconds: secs, hand: n0.hand, notes: byKey.keys.sorted().map { byKey[$0]! })
         }.sorted { ($0.seconds, $0.hand == .left ? 0 : 1) < ($1.seconds, $1.hand == .left ? 0 : 1) }
-        hasLeft = strikes.contains { $0.hand == .left }
         let attacks = score.timeline(passage: score.wholePassage).attacks
         let measureOf = Dictionary(attacks.map { ($0.id, ($0.noteId, $0.measureIndex)) }, uniquingKeysWith: { a, _ in a })
         var seenNotes: Set<String> = [], counted: [Int: Int] = [:], unders: [Int: Int] = [:]
@@ -303,7 +302,6 @@ private struct Facts {
         }
         passes = counted
         thumbUnders = unders
-        hasRight = strikes.contains { $0.hand == .right }
     }
 
     // MARK: Words
