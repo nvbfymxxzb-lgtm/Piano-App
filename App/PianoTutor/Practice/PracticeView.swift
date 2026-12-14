@@ -2026,6 +2026,10 @@ struct FingeringGlyph: View, Equatable {
         if let tip, let picture = tip.picture {
             let ink = HandsLayer.colour(tip.hand)
             HStack(spacing: 5) {
+                // A move for the notes after the ones due now: "Next", so the cue never reads as what to play now.
+                if tip.isNext {
+                    Text("Next:").font(.subheadline.weight(.bold)).foregroundStyle(Color.readableSecondary)
+                }
                 Text(tip.hand == .right ? "R" : "L")
                     .font(.system(size: disc * 0.62, weight: .heavy, design: .rounded))
                     .foregroundStyle(.white)
@@ -2063,7 +2067,7 @@ struct FingeringGlyph: View, Equatable {
             .lineLimit(1)
             .fixedSize()
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(tip.text)
+            .accessibilityLabel(tip.isNext ? "Next: \(tip.text)" : tip.text)
         } else if let tip {
             Text(tip.text).font(.subheadline).lineLimit(2).minimumScaleFactor(0.75)
         }

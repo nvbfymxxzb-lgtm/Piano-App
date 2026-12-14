@@ -12,9 +12,12 @@ public struct FingeringTip: Equatable, Sendable {
     public var moveNoteId: String?
     /// The same tip as a picture (finger numbers, an arrow), for the hint strip.
     public var picture: FingeringPicture?
+    /// True when the tip is for the notes after the ones due now (a hand move shown one note early): the strip marks it
+    /// "Next" so it never reads as what to play now (`DueNow.View.moveIsNext`).
+    public var isNext: Bool
 
-    public init(text: String, hand: Hand, moveNoteId: String? = nil, picture: FingeringPicture? = nil) {
-        self.text = text; self.hand = hand; self.moveNoteId = moveNoteId; self.picture = picture
+    public init(text: String, hand: Hand, moveNoteId: String? = nil, picture: FingeringPicture? = nil, isNext: Bool = false) {
+        self.text = text; self.hand = hand; self.moveNoteId = moveNoteId; self.picture = picture; self.isNext = isNext
     }
 }
 
