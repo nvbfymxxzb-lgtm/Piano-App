@@ -2107,10 +2107,15 @@ struct HandCueRow: View, Equatable {
     static func == (a: HandCueRow, b: HandCueRow) -> Bool {
         guard a.disc == b.disc, a.style == b.style, a.wraps == b.wraps, a.compact == b.compact,
               a.lines.count == b.lines.count else { return false }
-        return zip(a.lines, b.lines).allSatisfy { x, y in
-            x.kind == y.kind && x.place.hand == y.place.hand
-                && (a.style == .sentences ? x.sentence == y.sentence : x == y)
+        for (x, y) in zip(a.lines, b.lines) {
+            if x.kind != y.kind || x.place.hand != y.place.hand { return false }
+            if a.style == .sentences {
+                if x.sentence != y.sentence { return false }
+            } else if x != y {
+                return false
+            }
         }
+        return true
     }
 
     var body: some View {

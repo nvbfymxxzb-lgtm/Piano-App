@@ -190,11 +190,19 @@ struct HandPlaceMarks: View, Equatable {
     /// thumb's key. A cue whose words change but whose marks do not (a hand that stays, then is told to stay) draws
     /// nothing new, so the marks are not redrawn for it.
     private static func drawn(_ cues: [HandCueLine]) -> [[Int]] {
-        cues.map { [$0.place.hand == .right ? 0 : 1, $0.kind == .next ? 1 : 0, $0.place.lowMidi, $0.place.highMidi, $0.place.thumbMidi] }
+        var out: [[Int]] = []
+        for cue in cues {
+            let place = cue.place
+            let hand: Int = place.hand == .right ? 0 : 1
+            let next: Int = cue.kind == .next ? 1 : 0
+            out.append([hand, next, place.lowMidi, place.highMidi, place.thumbMidi])
+        }
+        return out
     }
 
     static func == (a: HandPlaceMarks, b: HandPlaceMarks) -> Bool {
-        a.whites == b.whites && a.whiteWidth == b.whiteWidth && a.keyHeight == b.keyHeight && drawn(a.cues) == drawn(b.cues)
+        guard a.whites == b.whites, a.whiteWidth == b.whiteWidth, a.keyHeight == b.keyHeight else { return false }
+        return drawn(a.cues) == drawn(b.cues)
     }
 
     var body: some View {
