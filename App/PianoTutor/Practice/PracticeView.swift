@@ -21,6 +21,10 @@ struct PracticeView: View {
     /// One line of the hint strip, at the current text size.
     @ScaledMetric(relativeTo: .subheadline) private var hintLine: CGFloat = 20
     private var narrow: Bool { screenSize.width > 0 && screenSize.width < 700 }
+    /// Hints, Hands and Loop go up beside the connection pill where the window is wide enough for them next to the
+    /// title (an iPad held sideways), so the controls under the keyboard fit one row and the music gets that row
+    /// (UX plan 8.1a). Upright and in Split View they stay at the end of the controls. Measured only while idle.
+    private var toolsUp: Bool { screenSize.width >= 1100 }
     private var hintLayout: ChordHintBox.Layout {
         if compact { return .oneLine }
         if narrow || dynamicTypeSize.isAccessibilitySize { return .stacked }
@@ -148,7 +152,7 @@ struct PracticeView: View {
                             .accessibilityHidden(model.handShapes.isEmpty)
                     }
                 }
-                ControlsBar(model: model, app: app, short: compact)
+                ControlsBar(model: model, app: app, short: compact, showsTools: !toolsUp)
                     .equatable()
             }
             .accessibilityHidden(model.showSummary)
@@ -169,7 +173,8 @@ struct PracticeView: View {
         .navigationBarTitleDisplayMode(.inline)
         // The top bar from its own Equatable view, so it is built again only when the passage changes, not on every
         // update of this screen during a run (speed budget).
-        .background(PracticeTopBar(title: model.song.title, passage: passageText).equatable())
+        .background(PracticeTopBar(title: model.song.title, passage: passageText,
+                                   tools: toolsUp ? PracticeTools(model: model, app: app, inTopBar: true) : nil).equatable())
         .onAppear { model.appear() }
         .onDisappear { model.disappear() }
         // Leaving the app during an in-time run stops it without saving (a paused run must not be graded).
@@ -417,6 +422,8 @@ struct NotationErrorOverlay: View {
 private struct PracticeTopBar: View, Equatable {
     let title: String
     let passage: String
+    /// Hints, Hands and Loop, where the window is wide enough for them up here (UX plan 8.1a); nil otherwise.
+    let tools: PracticeTools?
 
     var body: some View {
         Color.clear
@@ -429,7 +436,10 @@ private struct PracticeTopBar: View, Equatable {
                     .accessibilityElement(children: .combine)
                     .accessibilityAddTraits(.isHeader)
                 }
-                ToolbarItem(placement: .topBarTrailing) { ConnectionBadge() }
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    if let tools { tools.equatable() }
+                    ConnectionBadge()
+                }
             }
     }
 }
@@ -1381,16 +1391,16 @@ struct ControlsBar: View, Equatable {
     /// A short screen (an iPad held sideways): the same controls, a little less tall, so the music has more room
     /// (UX plan 6.5). Every button is still at least 44 points high.
     let short: Bool
-    @State private var showLoop = false
-    /// The loop editor's measured contents, so its popover is as tall as they are (only while it is open).
-    @State private var loopEditorSize: CGSize = .zero
+    /// Hints, Hands and Loop at the end of the controls; false where they sit in the top bar instead (UX plan 8.1a).
+    let showsTools: Bool
     @State private var showConnection = false
     @State private var showChoices = false
 
-    init(model: PracticeViewModel, app: AppModel, short: Bool = false) {
+    init(model: PracticeViewModel, app: AppModel, short: Bool = false, showsTools: Bool = true) {
         self.model = model
         self.app = app
         self.short = short
+        self.showsTools = showsTools
         phase = model.phase
         handsFreeGoal = model.handsFree?.goal
         hand = model.hand
@@ -1412,7 +1422,7 @@ struct ControlsBar: View, Equatable {
             && a.firstMeasure == b.firstMeasure && a.lastMeasure == b.lastMeasure && a.isFreePractice == b.isFreePractice
             && a.helpLevel == b.helpLevel && a.canStart == b.canStart
             && a.handGuide == b.handGuide && a.handGuideHidden == b.handGuideHidden && a.chordNames == b.chordNames
-            && a.short == b.short && a.handsFreeGoal == b.handsFreeGoal
+            && a.short == b.short && a.handsFreeGoal == b.handsFreeGoal && a.showsTools == b.showsTools
     }
 
     private var isBusy: Bool { phase.isBusy }
@@ -1439,15 +1449,15 @@ struct ControlsBar: View, Equatable {
                 HStack(spacing: 14) {
                     playButtons; Divider().frame(height: 36)
                     handPicker; modePicker; tempoStepper
-                    Spacer(minLength: 0); loopButton
+                    Spacer(minLength: 0); tools
                 }
                 VStack(spacing: short ? 6 : 10) {
-                    HStack(spacing: 14) { playButtons; Spacer(minLength: 0); loopButton }
+                    HStack(spacing: 14) { playButtons; Spacer(minLength: 0); tools }
                     HStack(spacing: 14) { handPicker; modePicker; tempoStepper; Spacer(minLength: 0) }
                 }
                 // Hand and mode on one row, speed on the next.
                 VStack(alignment: .leading, spacing: 10) {
-                    HStack(spacing: 14) { playButtons; Spacer(minLength: 0); loopButton }
+                    HStack(spacing: 14) { playButtons; Spacer(minLength: 0); tools }
                     HStack(spacing: 14) { handPicker; modePicker }
                     tempoStepper
                 }
@@ -1460,7 +1470,7 @@ struct ControlsBar: View, Equatable {
                         VStack(alignment: .leading, spacing: 10) { playButtons }
                     }
                     choicesButton
-                    loopButton
+                    tools
                 }
             }
             // Its own line, so the long sentence never pushes the controls into a narrower layout.
@@ -1626,59 +1636,122 @@ struct ControlsBar: View, Equatable {
         .accessibilityLabel("Free practice. The settings differ from the step, so this run will not complete it.")
     }
 
+    /// Hints, Hands and Loop at the end of the controls, where the top bar has no room for them (UX plan 8.1a).
+    @ViewBuilder private var tools: some View {
+        if showsTools { PracticeTools(model: model, app: app, inTopBar: false).equatable() }
+    }
+}
+
+/// Hints, Hands and Loop (UX plan 8.1a): changed between runs, never while playing. Where the window is wide enough (an
+/// iPad held sideways) they sit in the top bar beside the connection pill, so the controls under the keyboard fit one
+/// row and the music gets that row; otherwise at the end of the controls, as before. Equatable on the few values it
+/// shows, so a key press never redraws it; the model is used for actions and bindings only, never observed.
+struct PracticeTools: View, Equatable {
+    let model: PracticeViewModel
+    let app: AppModel
+    /// In the top bar: short labels in the toolbar's own style, and nothing at all during a run.
+    let inTopBar: Bool
+    let isRunning: Bool
+    let isBusy: Bool
+    let helpLevel: HelpLevel
+    let handGuide: HandGuideLevel
+    let handGuideHidden: Bool
+    let chordNames: Bool
+    let firstMeasure: Int
+    let lastMeasure: Int
+    @State private var showLoop = false
+    /// The loop editor's measured contents, so its popover is as tall as they are (only while it is open).
+    @State private var loopEditorSize: CGSize = .zero
+
+    init(model: PracticeViewModel, app: AppModel, inTopBar: Bool) {
+        self.model = model
+        self.app = app
+        self.inTopBar = inTopBar
+        isRunning = model.phase.isRunning || (model.handsFree?.goal != nil && model.phase == .observing)
+        isBusy = model.phase.isBusy
+        helpLevel = app.progress.settings.helpLevel
+        handGuide = app.progress.settings.handGuide
+        handGuideHidden = model.hideHandGuide || model.unassisted
+        chordNames = app.progress.settings.showChordNames
+        firstMeasure = model.firstMeasure
+        lastMeasure = model.lastMeasure
+    }
+
+    static func == (a: PracticeTools, b: PracticeTools) -> Bool {
+        a.model === b.model && a.inTopBar == b.inTopBar && a.isRunning == b.isRunning && a.isBusy == b.isBusy
+            && a.helpLevel == b.helpLevel && a.handGuide == b.handGuide && a.handGuideHidden == b.handGuideHidden
+            && a.chordNames == b.chordNames && a.firstMeasure == b.firstMeasure && a.lastMeasure == b.lastMeasure
+    }
+
+    var body: some View {
+        if inTopBar && isRunning {
+            // Nothing beside the music while playing; the toolbar's height does not change, so the music does not move.
+            EmptyView()
+        } else {
+            HStack(spacing: inTopBar ? 2 : 10) {
+                hintsMenu
+                if !handGuideHidden { handsMenu }
+                loopButton
+            }
+        }
+    }
+
+    private var hintsMenu: some View {
+        Menu {
+            Picker("Help while finding notes",
+                   selection: Binding(get: { app.progress.settings.helpLevel }, set: { app.progress.settings.helpLevel = $0 })) {
+                ForEach(HelpLevel.allCases, id: \.self) { level in
+                    Text(level.title).tag(level)
+                }
+            }
+            Text(helpLevel.explanation)
+            Text("Used in Wait for me. In time does not show note names while you play.")
+            // Chord names were only in Settings. Same setting, one tap away, to learn the chords as you play.
+            Section {
+                Toggle("Chord names above the music", isOn: Binding(get: { chordNames },
+                                                                     set: { app.progress.settings.showChordNames = $0 }))
+                Text(model.song.chordNames.isEmpty
+                     ? "This piece has no chord names: too few of its measures are plain chords the app can name."
+                     : "Worked out by the app from the notes, not checked by a teacher.")
+            }
+        } label: {
+            // "Hints: Some", not "Some help": as a button title, "Some help" read like a request for help.
+            Label(inTopBar ? "Hints" : "Hints: \(helpLevel.shortTitle)", systemImage: "lightbulb")
+                .labelStyle(.titleAndIcon).frame(minHeight: 44)
+        }
+        .modifier(ToolButtonLook(inTopBar: inTopBar))
+        .disabled(isRunning)
+        .accessibilityLabel("Note-name hints: \(helpLevel.title)")
+    }
+
+    // The hand guide used to be only in Settings, nine rows down. Same setting, one tap away.
+    private var handsMenu: some View {
+        Menu {
+            Picker("Hand guide", selection: Binding(get: { app.progress.settings.handGuide },
+                                                    set: { app.progress.settings.handGuide = $0 })) {
+                ForEach(HandGuideLevel.allCases, id: \.self) { level in Text(level.practiceTitle).tag(level) }
+            }
+            Text(handGuide.explanation)
+        } label: {
+            Label(inTopBar ? "Hands" : "Hands: \(handGuide.practiceTitle)", systemImage: "hand.raised")
+                .labelStyle(.titleAndIcon).frame(minHeight: 44)
+        }
+        .modifier(ToolButtonLook(inTopBar: inTopBar))
+        .disabled(isRunning)
+        .accessibilityLabel("Hand guide: \(handGuide.practiceTitle)")
+    }
+
     private var loopButton: some View {
-        HStack(spacing: 10) {
-            Menu {
-                Picker("Help while finding notes",
-                       selection: Binding(get: { app.progress.settings.helpLevel }, set: { app.progress.settings.helpLevel = $0 })) {
-                    ForEach(HelpLevel.allCases, id: \.self) { level in
-                        Text(level.title).tag(level)
-                    }
-                }
-                Text(helpLevel.explanation)
-                Text("Used in Wait for me. In time does not show note names while you play.")
-                // Chord names were only in Settings. Same setting, one tap away, to learn the chords as you play.
-                Section {
-                    Toggle("Chord names above the music", isOn: Binding(get: { chordNames },
-                                                                         set: { app.progress.settings.showChordNames = $0 }))
-                    Text(model.song.chordNames.isEmpty
-                         ? "This piece has no chord names: too few of its measures are plain chords the app can name."
-                         : "Worked out by the app from the notes, not checked by a teacher.")
-                }
-            } label: {
-                // "Hints: Some", not "Some help": as a button title, "Some help" read like a request for help.
-                Label("Hints: \(helpLevel.shortTitle)", systemImage: "lightbulb").frame(minHeight: 44)
-            }
-            .buttonStyle(.bordered)
-            .disabled(isRunning)
-            .accessibilityLabel("Note-name hints: \(helpLevel.title)")
-
-            if !handGuideHidden {
-                // The hand guide used to be only in Settings, nine rows down. Same setting, one tap away.
-                Menu {
-                    Picker("Hand guide", selection: Binding(get: { app.progress.settings.handGuide },
-                                                            set: { app.progress.settings.handGuide = $0 })) {
-                        ForEach(HandGuideLevel.allCases, id: \.self) { level in Text(level.practiceTitle).tag(level) }
-                    }
-                    Text(handGuide.explanation)
-                } label: {
-                    Label("Hands: \(handGuide.practiceTitle)", systemImage: "hand.raised").frame(minHeight: 44)
-                }
-                .buttonStyle(.bordered)
-                .disabled(isRunning)
-                .accessibilityLabel("Hand guide: \(handGuide.practiceTitle)")
-            }
-
-            Button { showLoop = true } label: {
-                Label("Loop", systemImage: "repeat").frame(minHeight: 44)
-            }
-            .buttonStyle(.bordered)
-            .disabled(isBusy)
-            .popover(isPresented: $showLoop) { loopEditor }
-            .onAppear {
-                // Cloud screenshots only: open the loop editor, with its hands-free options, once the screen has settled.
-                if LaunchScreen.openLoop { DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { showLoop = true } }
-            }
+        Button { showLoop = true } label: {
+            // Words as well as the picture, also in the top bar (a toolbar would otherwise show the picture alone).
+            Label("Loop", systemImage: "repeat").labelStyle(.titleAndIcon).frame(minHeight: 44)
+        }
+        .modifier(ToolButtonLook(inTopBar: inTopBar))
+        .disabled(isBusy)
+        .popover(isPresented: $showLoop) { loopEditor }
+        .onAppear {
+            // Cloud screenshots only: open the loop editor, with its hands-free options, once the screen has settled.
+            if LaunchScreen.openLoop { DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { showLoop = true } }
         }
     }
 
@@ -1717,6 +1790,15 @@ struct ControlsBar: View, Equatable {
             Text("Before you press Start, tap a measure to loop just that measure, then tap a later measure to end the loop. While you are playing, tap a measure you have already reached to go back to its start. Tapping further ahead does nothing.")
                 .font(.footnote).foregroundStyle(Color.readableSecondary)
         }
+    }
+}
+
+/// The tools' look: bordered under the keyboard, the toolbar's own plain style in the top bar.
+private struct ToolButtonLook: ViewModifier {
+    let inTopBar: Bool
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if inTopBar { content } else { content.buttonStyle(.bordered) }
     }
 }
 
