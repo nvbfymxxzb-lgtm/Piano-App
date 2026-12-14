@@ -74,7 +74,8 @@ struct UnitCard: View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 10) {
                 CardHeading(unit.title, line: overview.line) {
-                    LessonCover(track: unit.track, done: overview.count > 0 && overview.finished == overview.count, size: 52)
+                    LessonCover(track: unit.track, done: overview.count > 0 && overview.finished == overview.count, size: 52,
+                                symbol: LessonTrackLook.symbol(unitTitle: unit.title, track: unit.track))
                 }
                 ThinProgressBar(fraction: overview.fraction, color: look.color)
                 Text(unit.summary).font(.subheadline).foregroundStyle(Color.readableSecondary)

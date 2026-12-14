@@ -16,17 +16,33 @@ struct LessonTrackLook {
     }
 }
 
-/// A lesson's picture in its heading: the track's colour and picture, and a tick in a white disc once the lesson is
-/// finished (the heading also says "Finished" in words). Plain shapes drawn by SwiftUI, like the song covers.
+extension LessonTrackLook {
+    /// Each unit's own picture (UX plan 8.8), by the unit's title, so the cards of a track no longer all show the same
+    /// keyboard; the track's picture for a unit not listed here.
+    static func symbol(unitTitle: String?, track: Track?) -> String {
+        let symbols = ["Reading and rhythm basics": "music.quarternote.3", "Setting up": "hand.raised",
+                       "Hand positions and moving the hand": "arrow.left.and.right", "Scales and fingering": "chart.bar.fill",
+                       "Chords on the keyboard": "pianokeys", "Touch, balance and pedal": "hand.tap",
+                       "Playing from chord symbols": "textformat", "Rhythm and meter": "metronome", "Intervals": "ruler",
+                       "Keys": "key.fill", "Chords": "square.stack.3d.up"]
+        return unitTitle.flatMap { symbols[$0] } ?? LessonTrackLook(track).symbol
+    }
+}
+
+/// A lesson's picture in its heading: the track's colour and its unit's picture, and a tick in a white disc once the
+/// lesson is finished (the heading also says "Finished" in words). Plain shapes drawn by SwiftUI, like the song covers.
 struct LessonCover: View {
     let track: Track?
     let done: Bool
     let size: CGFloat
+    /// The unit's picture; the track's when nil.
+    let symbol: String?
 
-    init(track: Track?, done: Bool, size: CGFloat) {
+    init(track: Track?, done: Bool, size: CGFloat, symbol: String? = nil) {
         self.track = track
         self.done = done
         self.size = size
+        self.symbol = symbol
     }
 
     var body: some View {
@@ -34,7 +50,7 @@ struct LessonCover: View {
         let shape = RoundedRectangle(cornerRadius: size * 0.22, style: .continuous)
         ZStack {
             shape.fill(look.color)
-            Image(systemName: look.symbol)
+            Image(systemName: symbol ?? look.symbol)
                 .font(.system(size: size * 0.4, weight: .semibold))
                 .foregroundStyle(Color.white)
             if done {
@@ -77,7 +93,8 @@ struct LessonHeading: View {
         let parts: [String?] = [place?.track.tabTitle, "\(lesson.minutes) min", done ? "Finished" : nil]
         let facts = parts.compactMap { $0 }.joined(separator: " · ")
         layout {
-            LessonCover(track: place?.track, done: done, size: stacked ? 64 : 88)
+            LessonCover(track: place?.track, done: done, size: stacked ? 64 : 88,
+                        symbol: LessonTrackLook.symbol(unitTitle: place?.unitTitle, track: place?.track))
             VStack(alignment: .leading, spacing: 4) {
                 Text(lesson.title)
                     .font(.serifTitle(.largeTitle))
