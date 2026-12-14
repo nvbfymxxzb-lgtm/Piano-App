@@ -314,6 +314,18 @@ public struct HandShape: Equatable, Hashable, Sendable {
         return best?.fingers
     }
 
+    /// Whether a key from another moment would squeeze the hand: closer to a finger already placed than 1.25
+    /// semitones a finger step (Minuet in G: 5 on the chord's G while 3 plays A leaves finger 4 over G sharp), unless
+    /// the music writes both fingers (then it is the arrangement's own fingering, such as 2 on B then 4 on C). Such a
+    /// key is left out: its finger rests in its place in the hand instead.
+    static func squeezes(_ midi: Int, finger f: Int, given: Bool, keys: [Int?], givenFingers: [Bool]) -> Bool {
+        for g in 1...5 where g != f {
+            guard let k = keys[g], !(given && givenFingers[g]) else { continue }
+            if Double(abs(midi - k)) < 1.25 * Double(abs(f - g)) - 0.01 { return true }
+        }
+        return false
+    }
+
     /// Whether one hand can hold these keys with these fingers at once (`fits`, each against the others).
     static func holds(_ fingers: [Int: Int], hand: Hand) -> Bool {
         let sign: Double = hand == .right ? 1 : -1
@@ -361,7 +373,10 @@ public struct HandShape: Equatable, Hashable, Sendable {
         for note in ordered {
             guard let f = note.finger, q[f] == nil else { continue }
             let here = sign * centre(of: note.midi)
-            if fits(finger: f, at: here, with: q) { q[f] = here; keys[f] = note.midi; given[f] = !suggested.contains(note.id) }
+            let now = note.timeUs <= time && time < note.timeUs + max(note.durationUs, 1)
+            guard fits(finger: f, at: here, with: q),
+                  now || !squeezes(note.midi, finger: f, given: !suggested.contains(note.id), keys: keys, givenFingers: given) else { continue }
+            q[f] = here; keys[f] = note.midi; given[f] = !suggested.contains(note.id)
         }
         let known = (1...5).filter { q[$0] != nil }
         guard let first = known.first, let last = known.last else { return nil }
@@ -433,6 +448,7 @@ public struct HandShape: Equatable, Hashable, Sendable {
             guard let f = note.finger, q[h][f] == nil, !blocked[h][f] else { continue }
             let at = centre(of: note.midi), here = sign(h) * at
             guard fits(finger: f, at: here, with: q[h]) else { continue }
+            if !sounding(note), squeezes(note.midi, finger: f, given: !suggested.contains(note.id), keys: keys[h], givenFingers: given[h]) { continue }
             if !sounding(note) {
                 // Clear of the other hand on this hand's side: right of the left hand, left of the right hand. A finger
                 // whose nearest note is not plays nothing here: a note further off would only mix two chords.
@@ -655,6 +671,9 @@ struct HandShapeTable: Sendable {
             // within reach). A stretch stays one spread position; a thumb passing under, or a jump, starts a new one.
             var position: [Int] = []
             var placed = [Double?](repeating: nil, count: 6)
+            // The key and whether the finger is the app's suggestion, for each finger placed.
+            var placedKey = [Int?](repeating: nil, count: 6)
+            var placedSuggested = [Bool](repeating: false, count: 6)
             var current = 0
             let groups = Dictionary(grouping: attacks.filter { $0.hand == hand }, by: \.timeUs).sorted { $0.key < $1.key }
             // Whether this hand has finger numbers to go by: written ones, or chords, which get suggested ones.
@@ -701,10 +720,20 @@ struct HandShapeTable: Sendable {
                     return note
                 }
                 var trial = placed
+                let ownFingers = Set(struck.compactMap(\.finger))
                 let fitsAll = struck.allSatisfy { note in
                     let f = note.finger!, here = sign * HandShape.centre(of: note.midi)
                     var others = trial; others[f] = nil
                     guard HandShape.fits(finger: f, at: here, with: others) else { return false }
+                    // Against a finger placed by an earlier note (not this chord's), where either finger is the app's
+                    // suggestion: keys closer than 1.25 semitones a finger step mean the hand has moved (Minuet in G:
+                    // the chord G B D, suggested 5 3 1, then A with 3: the hand is now on F to C, not squeezing 4
+                    // between G and A). Fingers the music writes that close stay one hand (Greensleeves: 2 on B, then
+                    // 4 on C).
+                    for g in 1...5 where g != f && !ownFingers.contains(g) {
+                        guard let there = placedKey[g], placedSuggested[g] || suggested.contains(note.id) else { continue }
+                        if Double(abs(note.midi - there)) < 1.25 * Double(abs(f - g)) - 0.01 { return false }
+                    }
                     trial[f] = here
                     return true
                 }
@@ -713,11 +742,16 @@ struct HandShapeTable: Sendable {
                 } else {
                     current += 1
                     placed = [Double?](repeating: nil, count: 6)
+                    placedKey = [Int?](repeating: nil, count: 6)
                     for note in struck {
                         let f = note.finger!, here = sign * HandShape.centre(of: note.midi)
                         var others = placed; others[f] = nil
                         if HandShape.fits(finger: f, at: here, with: others) { placed[f] = here }
                     }
+                }
+                for note in struck where placed[note.finger!] != nil {
+                    placedKey[note.finger!] = note.midi
+                    placedSuggested[note.finger!] = suggested.contains(note.id)
                 }
                 for note in struck {
                     notes.append(note)
