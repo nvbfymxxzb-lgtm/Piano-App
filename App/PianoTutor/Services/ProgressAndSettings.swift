@@ -366,7 +366,8 @@ struct SettingsView: View {
     @State private var pendingRestore: AppProgress?
     @State private var showPlacement = false
     @State private var confirmDiagnostics = false
-    /// For the cloud build's screenshots only: `end` scrolls to the last row, `info` opens the Hand guide ⓘ.
+    /// For the cloud build's screenshots only: `end` scrolls to the last row, `hands` to the Hands section, `info`
+    /// opens the Hand guide ⓘ.
     var launchOption: String? = nil
 
     var body: some View {
@@ -376,8 +377,11 @@ struct SettingsView: View {
         GeometryReader { geometry in
             ScrollViewReader { proxy in
                 form.onAppear {
-                    guard launchOption == "end" else { return }
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { proxy.scrollTo("about", anchor: .bottom) }
+                    // `hands`: the Hands section at the top, for the Hand hints row's screenshot.
+                    guard launchOption == "end" || launchOption == "hands" else { return }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                        if launchOption == "hands" { proxy.scrollTo("hands", anchor: .top) } else { proxy.scrollTo("about", anchor: .bottom) }
+                    }
                 }
             }
             .environment(\.settingsAreNarrow, geometry.size.width < SettingsNarrowKey.width)
@@ -516,6 +520,17 @@ struct SettingsView: View {
                            openInfoAtLaunch: launchOption == "info", stacksWhenNarrow: true) {
                     Picker("Hand guide", selection: settings.handGuide) {
                         ForEach(HandGuideLevel.allCases, id: \.self) { Text($0.title).tag($0) }
+                    }
+                    .labelsHidden().tint(Color.secondary)
+                }
+                .id("hands")
+                SettingRow(title: "Hand hints", detail: current.handHints.shortExplanation,
+                           info: SettingInfo(title: "Hand hints",
+                                             choices: HandHintStyle.allCases.map { .init(name: $0.title, text: $0.explanation, chosen: $0 == current.handHints) },
+                                             note: "The line under the message on the practice screen: where each hand goes, and when to move it. Shown when the hand guide is on."),
+                           stacksWhenNarrow: true) {
+                    Picker("Hand hints", selection: settings.handHints) {
+                        ForEach(HandHintStyle.allCases, id: \.self) { Text($0.title).tag($0) }
                     }
                     .labelsHidden().tint(Color.secondary)
                 }

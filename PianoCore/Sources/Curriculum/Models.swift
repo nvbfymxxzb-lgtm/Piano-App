@@ -472,6 +472,34 @@ public enum HandGuideLevel: String, Codable, CaseIterable, Hashable, Sendable {
     }
 }
 
+/// How the hand-position hints read on the practice screen (owner's choice, 14 December: "Either abbreviated text or
+/// full text"). Full sentences by default, as the owner asked for them; Short is the drawn line of PR #73.
+public enum HandHintStyle: String, Codable, CaseIterable, Hashable, Sendable {
+    case sentences, short
+
+    public var title: String {
+        switch self {
+        case .sentences: return "Full sentences"
+        case .short: return "Short"
+        }
+    }
+
+    public var explanation: String {
+        switch self {
+        case .sentences: return "One sentence per hand, in larger type: \"Left hand: thumb (1) on D, little finger (5) on G.\" Before a move: \"Next: move right hand 3 white keys to the right, thumb (1) on C.\" Fingers are numbered 1 to 5 from the thumb."
+        case .short: return "Symbols in one line, for when you know them: the hand (L or R), finger numbers in circles and the key, an arrow and the distance for a move, \"Next\" before a move."
+        }
+    }
+
+    /// One sentence under the setting's name in Settings; `explanation` is the full text behind its ⓘ.
+    public var shortExplanation: String {
+        switch self {
+        case .sentences: return "Where each hand goes, in full sentences: \"Left hand: thumb (1) on D.\""
+        case .short: return "Where each hand goes, in symbols: L ①D ⑤G."
+        }
+    }
+}
+
 public struct AppSettings: Codable, Hashable, Sendable {
     public var strictChords = true
     public var calibrationOffsetMs = 0
@@ -492,11 +520,13 @@ public struct AppSettings: Codable, Hashable, Sendable {
     public var showChordHints = true
     /// The hand the chord fingers and stretch hints are sized for (`HandSize`).
     public var handSize: HandSize = .average
+    /// The hand-position hints in full sentences or short symbols (`HandHintStyle`).
+    public var handHints: HandHintStyle = .sentences
     public init() {}
 
     enum CodingKeys: String, CodingKey {
         case strictChords, calibrationOffsetMs, demoThroughPiano, metronomeOn, showNoteNames, accompanyOtherHand, keyTouchNote, helpLevel, showChordNames, handGuide, musicSize
-        case easierWaysIn, showChordHints, handSize
+        case easierWaysIn, showChordHints, handSize, handHints
     }
 
     public init(from decoder: Decoder) throws {
@@ -517,6 +547,8 @@ public struct AppSettings: Codable, Hashable, Sendable {
         easierWaysIn = (try? c.decodeIfPresent(Bool.self, forKey: .easierWaysIn)) ?? d.easierWaysIn
         showChordHints = (try? c.decodeIfPresent(Bool.self, forKey: .showChordHints)) ?? d.showChordHints
         handSize = (try? c.decodeIfPresent(HandSize.self, forKey: .handSize)) ?? d.handSize
+        // Settings saved before this existed: full sentences, the default.
+        handHints = (try? c.decodeIfPresent(HandHintStyle.self, forKey: .handHints)) ?? d.handHints
     }
 }
 

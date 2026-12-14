@@ -109,9 +109,13 @@ case "hand-cues":
             print("bar \(m.number): " + line.joined(separator: " "))
         }
     }
-    for place in places.all {
+    // Each change in the short words, then as the full sentences say it on its note and on the note before.
+    for line in places.startLines { print("start  \(line.sentence)") }
+    for place in places.all where place.change != .start {
         let m = bars[place.attackId].map { song.score.measures[$0].number } ?? "?"
         print("bar \(m)  \(HandCueLine(place: place, kind: .now).text)")
+        print("        \(HandCueLine(place: place, kind: .next).sentence)")
+        print("        \(HandCueLine(place: place, kind: .now).sentence)")
     }
 case "drills":
     // "New in this piece" spots for every skill a song names, or for every song.
