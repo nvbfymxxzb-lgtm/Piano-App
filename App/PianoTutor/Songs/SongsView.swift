@@ -102,6 +102,7 @@ struct SongsView: View {
                         .font(.footnote).foregroundStyle(Color.readableSecondary)
                 }
             }
+            .paperPage()
             .searchable(text: $searchText, prompt: "Title or composer")
             .task(id: sightKey) {
                 let parts = sightKey.split(separator: "|").map(String.init)
@@ -503,7 +504,7 @@ struct SongRow: View {
                 if !song.composer.isEmpty { Text(song.composer).font(.subheadline).foregroundStyle(Color.readableSecondary) }
                 HStack(spacing: 8) {
                     ProgressView(value: Double(done), total: Double(max(total, 1)))
-                        .tint(finished ? Color.green : Color.accentColor)
+                        .tint(finished ? Color.correct : Color.accentColor)
                         .frame(minWidth: 40, maxWidth: 160)
                     if finished {
                         Label("All \(total) steps done", systemImage: "checkmark.circle.fill")
@@ -530,12 +531,12 @@ struct SongRow: View {
     /// The song's own notes (imported, your rating, an estimated level), after the difficulty tags.
     private func badgeTexts(_ progress: SongProgress) -> [Badge] {
         var out: [Badge] = []
-        if song.origin == .imported { out.append(Badge(text: "Imported", color: .blue)) }
+        if song.origin == .imported { out.append(Badge(text: "Imported", color: .gray)) }
         if let rating = progress.userRating, rating > 0 {
-            out.append(Badge(text: "Your rating: \(SongsView.ratingNames[min(rating, 5)])", color: .purple))
+            out.append(Badge(text: "Your rating: \(SongsView.ratingNames[min(rating, 5)])", color: Color.brand))
         }
-        if song.levelIsEstimated { out.append(Badge(text: "Level estimated", color: .orange)) }
-        if !song.score.warnings.isEmpty { out.append(Badge(text: "Has import notes", color: .orange)) }
+        if song.levelIsEstimated { out.append(Badge(text: "Level estimated", color: Color.timing)) }
+        if !song.score.warnings.isEmpty { out.append(Badge(text: "Has import notes", color: Color.timing)) }
         return out
     }
 
@@ -683,6 +684,7 @@ struct SongDetailView: View {
             arrangementSection
             lessonsSection
         }
+        .paperPage()
     }
 
     /// The page's header: cover, title, composer, level, key and time; the steps ring and one big button that names the
@@ -1168,7 +1170,7 @@ struct EasierStepRow: View {
         HStack(alignment: .center, spacing: 12) {
             Image(systemName: done ? "checkmark.circle.fill" : "\(number).circle")
                 .font(.title3)
-                .foregroundStyle(done ? Color.green : Color.secondary)
+                .foregroundStyle(done ? Color.correct : Color.secondary)
                 .frame(width: markWidth)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
@@ -1198,7 +1200,7 @@ struct StepPathRow: View {
         HStack(alignment: .center, spacing: 12) {
             Image(systemName: done ? "checkmark.circle.fill" : (isNext ? "arrow.right.circle.fill" : "circle"))
                 .font(.title3)
-                .foregroundStyle(done ? Color.green : (isNext ? Color.accentColor : Color.secondary))
+                .foregroundStyle(done ? Color.correct : (isNext ? Color.accentColor : Color.secondary))
                 .frame(width: markWidth)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
@@ -1236,7 +1238,7 @@ struct FoldedPhraseRow: View {
         HStack(alignment: .center, spacing: 12) {
             Image(systemName: allDone ? "checkmark.circle.fill" : "circle.dashed")
                 .font(.title3)
-                .foregroundStyle(allDone ? Color.green : Color.secondary)
+                .foregroundStyle(allDone ? Color.correct : Color.secondary)
                 .frame(width: markWidth)
                 .accessibilityHidden(true)
             Text(summary).font(.body.weight(.medium)).foregroundStyle(.primary)
@@ -1294,6 +1296,7 @@ struct ImportPreviewSheet: View {
                     }
                 } header: { Text("Before you add it") }
             }
+            .paperPage()
             .navigationTitle("Import")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

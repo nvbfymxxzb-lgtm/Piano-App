@@ -92,11 +92,11 @@ struct StepsRing: View {
             Circle().stroke(Color.secondary.opacity(0.2), lineWidth: size * 0.1)
             Circle()
                 .trim(from: 0, to: fraction)
-                .stroke(finished ? Color.green : Color.accentColor, style: StrokeStyle(lineWidth: size * 0.1, lineCap: .round))
+                .stroke(finished ? Color.correct : Color.accentColor, style: StrokeStyle(lineWidth: size * 0.1, lineCap: .round))
                 .rotationEffect(.degrees(-90))
             VStack(spacing: 0) {
                 if finished {
-                    Image(systemName: "checkmark").font(.system(size: size * 0.3, weight: .bold)).foregroundStyle(Color.green)
+                    Image(systemName: "checkmark").font(.system(size: size * 0.3, weight: .bold)).foregroundStyle(Color.correct)
                 } else {
                     Text("\(done)").font(.system(size: size * 0.28, weight: .bold, design: .rounded)).monospacedDigit()
                     Text("of \(total)").font(.system(size: size * 0.15, weight: .medium)).foregroundStyle(Color.readableSecondary).monospacedDigit()
@@ -115,7 +115,7 @@ struct AppCard: ViewModifier {
         content
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(.systemBackground), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .background(Color(.systemBackground), in: RoundedRectangle(cornerRadius: Corner.card, style: .continuous))
     }
 }
 
@@ -125,11 +125,11 @@ struct AppTile: ViewModifier {
         content
             .padding(14)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .background(Color.paper, in: RoundedRectangle(cornerRadius: Corner.button, style: .continuous))
     }
 }
 
 extension Font {
     /// Song titles in the iPad's built-in serif type, like a printed score.
-    static func songTitle(_ style: Font.TextStyle) -> Font { .system(style, design: .serif).weight(.bold) }
+    static func songTitle(_ style: Font.TextStyle) -> Font { .serifTitle(style) }
 }

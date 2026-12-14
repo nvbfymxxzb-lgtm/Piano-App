@@ -1,7 +1,9 @@
 // Draws a score with OpenSheetMusicDisplay and lets the app colour notes by "measure:midi:onset" keys.
 (function () {
   "use strict";
-  var COLORS = { current: "#1565c0", correct: "#2e7d32", wrong: "#c62828", missed: "#c62828", late: "#ef6c00", early: "#ef6c00", slip: "#c62828", plain: "#000000", dropped: "#a8a8a8" };
+  // The app's named colours (App/PianoTutor/Services/Theme.swift, UX plan 8.2): Now for the note to play, Correct,
+  // Wrong, Timing for early and late (4.8 : 1 on white; the old orange was 3.1 : 1). Set once; nothing changes per note.
+  var COLORS = { current: "#1f64b5", correct: "#2e7d32", wrong: "#c62828", missed: "#c62828", late: "#b35a00", early: "#b35a00", slip: "#c62828", plain: "#000000", dropped: "#a8a8a8" };
   var osmd = null;
   var noteMap = {};      // key -> [svg elements]
   var measureBoxes = []; // per measure: [{x, y, w, h}] one per staff line it appears on

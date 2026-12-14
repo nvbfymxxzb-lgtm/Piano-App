@@ -134,6 +134,7 @@ struct ProgressScreen: View {
                     }
                 }
             }
+            .paperPage()
             .navigationTitle("Progress")
             .navigationDestination(for: CoachRoute.self) { route in
                 switch route {
@@ -221,7 +222,7 @@ struct ProgressScreen: View {
         Label {
             Text(title)
         } icon: {
-            Image(systemName: symbol).foregroundStyle(p == nil ? Color.secondary : (p!.isSecure ? Color.green : Color.orange))
+            Image(systemName: symbol).foregroundStyle(p == nil ? Color.secondary : (p!.isSecure ? Color.correct : Color.timing))
         }
         .foregroundStyle(p == nil ? Color.secondary : Color.primary)
         .accessibilityLabel(title)
@@ -323,8 +324,8 @@ struct SongLineRow: View {
 
     private var symbol: (name: String, color: Color) {
         switch line.trendKind {
-        case .fewer: return ("arrow.down.right.circle.fill", .green)
-        case .more: return ("arrow.up.right.circle.fill", .orange)
+        case .fewer: return ("arrow.down.right.circle.fill", Color.correct)
+        case .more: return ("arrow.up.right.circle.fill", Color.timing)
         default: return ("equal.circle.fill", .secondary)
         }
     }
@@ -581,6 +582,7 @@ struct SettingsView: View {
                     .id("about")
             }
         }
+        .paperPage()
     }
 }
 
@@ -799,7 +801,7 @@ struct CalibrationView: View {
                     Button(running ? "Stop" : (trials.isEmpty ? "Start" : "Another trial")) { running ? stop() : start() }
                         .buttonStyle(.bordered).frame(minHeight: 44).disabled(!app.isPianoConnected)
                     if !app.isPianoConnected {
-                        Label { Text("Connect the piano first.") } icon: { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
+                        Label { Text("Connect the piano first.") } icon: { Image(systemName: "cable.connector").foregroundStyle(Color.readableSecondary) }
                             .foregroundStyle(.primary)
                     }
                 }

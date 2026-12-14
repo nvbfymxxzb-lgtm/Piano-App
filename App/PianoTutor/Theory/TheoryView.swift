@@ -72,7 +72,7 @@ struct LessonRow: View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: done ? "checkmark.circle.fill" : (isNext ? "arrow.right.circle.fill" : "circle"))
                 .font(.title3)
-                .foregroundStyle(done ? Color.green : (isNext ? Color.accentColor : Color.secondary))
+                .foregroundStyle(done ? Color.correct : (isNext ? Color.accentColor : Color.secondary))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 if isNext { Text("Next").font(.caption.weight(.semibold)).foregroundStyle(Color.accentColor) }
@@ -160,7 +160,7 @@ struct LessonView: View {
                         Button("Answer the questions again") { results = [:]; round += 1 }.buttonStyle(.bordered)
                     }
                     .padding(14).frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color.blue.opacity(0.08), in: RoundedRectangle(cornerRadius: 12))
+                    .background(Color.brand.opacity(0.08), in: RoundedRectangle(cornerRadius: 12))
                 }
                 ForEach(Array(lesson.blocks.enumerated()), id: \.offset) { index, block in
                     BlockView(lessonId: lesson.id, index: index, block: block, isActive: activePianoBlock == index,
@@ -293,7 +293,7 @@ struct BlockView: View {
                     .buttonStyle(.plain)
                 }
             }
-            .padding(16).background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 14))
+            .padding(16).background(Color.paper, in: RoundedRectangle(cornerRadius: 14))
             .onAppear {
                 guard !restoredChecklist else { return }
                 restoredChecklist = true
@@ -311,7 +311,7 @@ struct BlockView: View {
                         Spacer()
                         Image(systemName: "chevron.right").foregroundStyle(Color.readableSecondary)
                     }
-                    .padding(14).background(Color.blue.opacity(0.08), in: RoundedRectangle(cornerRadius: 14))
+                    .padding(14).background(Color.brand.opacity(0.08), in: RoundedRectangle(cornerRadius: 14))
                 }
                 .buttonStyle(.plain)
             }
@@ -407,7 +407,7 @@ struct GeneratedSet: View {
                     Spacer()
                     Button("More questions") { round += 1; position = 0; firstTryCorrect = 0; anyAssisted = false; currentSolved = false }.buttonStyle(.bordered)
                 }
-                .padding(14).background(Color.green.opacity(0.1), in: RoundedRectangle(cornerRadius: 14))
+                .padding(14).background(Color.correct.opacity(0.1), in: RoundedRectangle(cornerRadius: 14))
             }
         }
     }
@@ -434,7 +434,7 @@ struct ExerciseCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top) {
-                Image(systemName: exercise.usesPiano ? "pianokeys" : "questionmark.circle").font(.title3).foregroundStyle(.blue)
+                Image(systemName: exercise.usesPiano ? "pianokeys" : "questionmark.circle").font(.title3).foregroundStyle(Color.brand)
                 Text(promptText).font(.headline).fixedSize(horizontal: false, vertical: true)
             }
             if let notes = exercise.staffNotes, !notes.isEmpty { StaffQuestionPicture(notes: notes, clef: exercise.clef) }
@@ -443,7 +443,7 @@ struct ExerciseCard: View {
                 Label {
                     Text(explanation)
                 } icon: {
-                    Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                    Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.correct)
                 }
                 .foregroundStyle(.primary)
                 .font(.subheadline)
@@ -451,8 +451,8 @@ struct ExerciseCard: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 14))
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(solved ? Color.green.opacity(0.6) : (isActive && exercise.usesPiano ? Color.blue.opacity(0.6) : Color.clear), lineWidth: 2))
+        .background(Color.paper, in: RoundedRectangle(cornerRadius: 14))
+        .overlay(RoundedRectangle(cornerRadius: 14).stroke(solved ? Color.correct.opacity(0.6) : (isActive && exercise.usesPiano ? Color.brand.opacity(0.6) : Color.clear), lineWidth: 2))
         .onChange(of: keys.notes) { _, held in pianoChanged(held) }
         .sheet(isPresented: $showScale) { scaleSheet }
     }
@@ -483,7 +483,7 @@ struct ExerciseCard: View {
                             if wrongPicks.contains(i) { Image(systemName: "xmark").accessibilityLabel("Not this one") }
                         }
                         .padding(.horizontal, 14).frame(maxWidth: .infinity, minHeight: 46)
-                        .background((solved && i == exercise.answer) ? Color.green.opacity(0.22) : (wrongPicks.contains(i) ? Color.red.opacity(0.16) : Color(.tertiarySystemBackground)),
+                        .background((solved && i == exercise.answer) ? Color.correct.opacity(0.18) : (wrongPicks.contains(i) ? Color.wrong.opacity(0.14) : Color(.systemBackground)),
                                     in: RoundedRectangle(cornerRadius: 10))
                     }
                     .buttonStyle(.plain)
@@ -498,7 +498,7 @@ struct ExerciseCard: View {
                     Label {
                         Text("Connect your piano to answer this on the keys.")
                     } icon: {
-                        Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                        Image(systemName: "cable.connector").foregroundStyle(Color.readableSecondary)
                     }
                     .font(.subheadline).foregroundStyle(.primary)
                     Button("Show me the answer") { reveal() }

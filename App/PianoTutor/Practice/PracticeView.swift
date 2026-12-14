@@ -118,7 +118,7 @@ struct PracticeView: View {
                     .equatable()
                     .frame(height: hintHeight)
             }
-            ProgressView(value: model.progressFraction).tint(.blue).accessibilityLabel("Progress through the passage")
+            ProgressView(value: model.progressFraction).tint(Color.brand).accessibilityLabel("Progress through the passage")
             // The feedback line, keyboard and controls are always in the view tree, at a height that does not change at
             // Start or during a run, so the web view with the music never resizes. After a run the result card is laid
             // over this whole region (and scrolls inside it if it needs more room), so the music stays fully visible
@@ -220,7 +220,7 @@ struct PracticeView: View {
                 idleHeader.modifier(RememberSize(size: $headerSize, measuring: showsStepStrip))
             }
         }
-        .background(Color(.secondarySystemBackground))
+        .background(Color.paper)
     }
 
     /// During a run the step strip (one view per step, over a hundred for a long piece, inside a ViewThatFits and a
@@ -358,7 +358,7 @@ struct PedalCueBadge: View, Equatable {
         .frame(width: Self.width - 8)
         .padding(.vertical, 4)
         .background(Color(.systemBackground), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Color.blue.opacity(0.6), lineWidth: 2))
+        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Color.brand.opacity(0.6), lineWidth: 2))
         .opacity(cue == nil ? 0 : 1)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(cue?.spoken ?? "")
@@ -434,26 +434,31 @@ private struct PracticeTopBar: View, Equatable {
     }
 }
 
-/// A small dot in the toolbar that shows whether the piano is connected.
+/// A small pill in the toolbar that says whether the piano is connected (UX plan 8.2): a coloured dot and the words on a
+/// neutral fill, never an orange warning, since "not connected" is an ordinary state. Plain style, so the toolbar does
+/// not tint its words. Tapping it opens the connection steps.
 struct ConnectionBadge: View {
     @EnvironmentObject private var app: AppModel
     @State private var showConnection = false
 
     var body: some View {
         Button { showConnection = true } label: {
-            HStack(spacing: 6) {
-                Image(systemName: app.isPianoConnected ? "pianokeys" : "exclamationmark.triangle.fill")
-                    .foregroundStyle(app.isPianoConnected ? Color.green : Color.orange)
+            HStack(spacing: 8) {
+                Circle()
+                    .fill(app.isPianoConnected ? Color.correct : Color.readableSecondary.opacity(0.55))
+                    .frame(width: 10, height: 10)
                     .accessibilityHidden(true)
                 Text(app.isPianoConnected ? "Piano connected" : "Not connected")
                     .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.ink)
             }
-            .foregroundStyle(.primary)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
+            .padding(.horizontal, 12)
+            .frame(minHeight: 36)
+            .background(Color.paperDeep, in: Capsule())
             .frame(minHeight: 44)
-            .background((app.isPianoConnected ? Color.green : Color.orange).opacity(0.18), in: Capsule())
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
         .accessibilityHint("Opens the piano connection steps.")
         .sheet(isPresented: $showConnection) { NavigationStack { ConnectionView() } }
     }
@@ -559,6 +564,7 @@ struct SummaryView: View {
                     }
                 }
             }
+            .paperPage()
             .navigationTitle("Result")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -611,9 +617,10 @@ struct SummaryView: View {
     }
     static func color(_ r: AttemptReport) -> Color {
         switch r.result {
-        case .pass: return .green
-        case .fail: return .orange
-        case .inconclusive, .interrupted: return .gray
+        // Named colours (UX plan 8.2): the system green and orange were 2.2 : 1 on white.
+        case .pass: return Color.correct
+        case .fail: return Color.timing
+        case .inconclusive, .interrupted: return Color.readableSecondary
         }
     }
 }
@@ -740,7 +747,7 @@ struct ResultPanel: View {
             .scrollBounceBehavior(.basedOnSize)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color(.secondarySystemBackground))
+        .background(Color.paper)
         .alert("What seemed wrong?", isPresented: $flagging) {
             TextField("Optional, for example: I played the last chord", text: $flagNote)
             Button("Save with the recording") { app.flagLastGrade(note: flagNote) }
@@ -802,7 +809,7 @@ struct ResultPanel: View {
                 .foregroundStyle(SummaryView.color(report))
                 .accessibilityHidden(true)
             Text(headline)
-                .font(.title.weight(.bold))
+                .font(.serifTitle(.title))
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 8)
@@ -978,7 +985,7 @@ struct WellDoneFlash: View {
                     .foregroundStyle(.primary)
                     .padding(.horizontal, 18).padding(.vertical, 10)
                     .background(Color(.systemBackground), in: Capsule())
-                    .overlay(Capsule().stroke(Color.green, lineWidth: 2))
+                    .overlay(Capsule().stroke(Color.correct, lineWidth: 2))
                     .transition(reduceMotion ? AnyTransition.identity : AnyTransition.scale(scale: 0.85).combined(with: .opacity))
             }
         }
@@ -1139,7 +1146,7 @@ struct StepStrip: View, Equatable {
             .lineLimit(1)
             .fixedSize(horizontal: false, vertical: true)
             if isDone {
-                Image(systemName: "checkmark.circle.fill").foregroundStyle(.green).accessibilityHidden(true)
+                Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.correct).accessibilityHidden(true)
             }
         }
         .padding(.horizontal, 10)
@@ -1156,7 +1163,7 @@ struct StepStrip: View, Equatable {
         let allDone = group.steps.allSatisfy { done.contains($0.id) }
         let face = HStack(spacing: 6) {
             Text(group.summary(done: done)).font(.subheadline).lineLimit(1)
-            if allDone { Image(systemName: "checkmark.circle.fill").foregroundStyle(.green).accessibilityHidden(true) }
+            if allDone { Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.correct).accessibilityHidden(true) }
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 3)
@@ -1422,7 +1429,7 @@ struct ControlsBar: View, Equatable {
                 idleLayout.modifier(RememberSize(size: $idleSize, measuring: true))
             }
         }
-        .background(Color(.secondarySystemBackground))
+        .background(Color.paper)
     }
 
     /// Before and after a run: every control, in whichever layout fits the width.
@@ -1506,7 +1513,8 @@ struct ControlsBar: View, Equatable {
                     .font(.title3.weight(.bold)).frame(minWidth: 130, minHeight: short ? 44 : 50)
             }
             .buttonStyle(.borderedProminent)
-            .tint(.orange)
+            // The app's blue like Start (UX plan 8.2): white on orange was 2.2 : 1.
+            .tint(Color.brand)
             .accessibilityHint("No piano is connected. Opens the connection steps. Listen works without one.")
             .sheet(isPresented: $showConnection) { NavigationStack { ConnectionView() } }
         } else {
@@ -1611,7 +1619,7 @@ struct ControlsBar: View, Equatable {
         Label {
             Text("Free practice: this is no longer the step you opened, so it will not be ticked off")
         } icon: {
-            Image(systemName: "slider.horizontal.3").foregroundStyle(.orange)
+            Image(systemName: "slider.horizontal.3").foregroundStyle(Color.timing)
         }
         .font(.footnote)
         .foregroundStyle(.primary)
@@ -1806,7 +1814,7 @@ struct ChordHintBox: View, Equatable {
             .padding(.horizontal, 12)
             .padding(.vertical, 5)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-            .background(Color(.secondarySystemBackground))
+            .background(Color.paper)
             .allowsHitTesting(false)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(hint.map { h in
@@ -2040,7 +2048,7 @@ struct FingeringGlyph: View, Equatable {
 
     var body: some View {
         if let tip, let picture = tip.picture {
-            let ink = HandsLayer.colour(tip.hand)
+            let ink = HandsLayer.textColour(tip.hand)
             HStack(spacing: 5) {
                 Text(tip.hand == .right ? "R" : "L")
                     .font(.system(size: disc * 0.62, weight: .heavy, design: .rounded))
@@ -2165,7 +2173,7 @@ struct HandCueSentence: View {
 
     var body: some View {
         let parts = line.sentenceParts
-        let ink = HandsLayer.colour(line.hand)
+        let ink = HandsLayer.textColour(line.hand)
         let type: Font = compact ? .headline : .title3.weight(.semibold)
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             if line.kind == .next {
@@ -2198,7 +2206,7 @@ struct HandCueGlyph: View {
 
     var body: some View {
         let place = line.place
-        let ink = HandsLayer.colour(place.hand)
+        let ink = HandsLayer.textColour(place.hand)
         HStack(spacing: 5) {
             if showsHand {
                 Text(place.hand == .right ? "R" : "L")
@@ -2295,7 +2303,7 @@ struct StepListSheet: View {
                         HStack(spacing: 12) {
                             Image(systemName: step.id == currentId ? "arrowtriangle.right.circle.fill"
                                   : (done.contains(step.id) ? "checkmark.circle.fill" : "circle"))
-                                .foregroundStyle(done.contains(step.id) && step.id != currentId ? Color.green : Color.accentColor)
+                                .foregroundStyle(done.contains(step.id) && step.id != currentId ? Color.correct : Color.accentColor)
                                 .accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("\(index + 1). \(step.title)")
@@ -2312,6 +2320,7 @@ struct StepListSheet: View {
                                         + (done.contains(step.id) ? ", done" : "") + (step.id == currentId ? ", the step you are on" : ""))
                 }
             }
+            .paperPage()
             .navigationTitle("All \(steps.count) steps")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }

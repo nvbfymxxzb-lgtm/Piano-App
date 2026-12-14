@@ -33,7 +33,7 @@ struct ConnectionHelp: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Image(systemName: app.isPianoConnected ? "checkmark.circle.fill" : "circle.dashed")
-                    .foregroundStyle(app.isPianoConnected ? Color.green : Color.orange).font(.title2)
+                    .foregroundStyle(app.isPianoConnected ? Color.correct : Color.readableSecondary).font(.title2)
                     .accessibilityHidden(true)
                 Text(app.isPianoConnected ? "Piano connected" : "Not connected yet").font(.headline)
             }
@@ -110,6 +110,7 @@ struct ConnectionView: View {
                 Button("Look for the piano again") { app.midi.refresh() }
             }
         }
+        .paperPage()
         .navigationTitle("Piano connection")
         .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
     }
