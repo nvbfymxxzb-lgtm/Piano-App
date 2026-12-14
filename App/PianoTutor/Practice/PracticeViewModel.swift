@@ -134,6 +134,8 @@ final class PracticeViewModel: ObservableObject {
     /// Which hand plays each key of the current step, for the dot colours.
     private var expectedHands: [Int: Hand] = [:]
     private var litAttacks: Set<String> = []
+    /// In time: which notes are due now (`DueNow.Cursor`), built once per run. Wait for me uses `wait.currentGroup`.
+    private var dueCursor: DueNow.Cursor?
     private var soundingDemo: Set<Int> = []
     /// During "Hear my run": keys sounding from a press the grader counted wrong, shown red on the keyboard.
     private var replayWrong: Set<Int> = []
@@ -369,6 +371,31 @@ final class PracticeViewModel: ObservableObject {
                 let pitch = wrong.contains(a.id) ? a.midi + 1 : a.midi
                 press(pitch, at: lead + Double(a.timeUs) / 1_000_000, hold: max(0.08, Double(a.durationUs) / 1_000_000 * 0.9))
             }
+        case "wait-hold-after-note", "wait-hold-before-shift":
+            // Screenshots of one moment (hint timing): a few notes played right in Wait for me, then the hands rest, so
+            // the screen holds. After-note: two notes played. Before-shift: played up to the note just before the first
+            // hand move, so the move cue shows marked "Next" while the dots are still on the note due now.
+            mode = .wait
+            start()
+            guard let session = wait else { break }
+            var count = 2
+            if script == "wait-hold-before-shift" {
+                let guide = guidePrepared()
+                count = session.groups.indices.first { $0 > 0 && DueNow.view(of: $0, in: session.groups, guide: guide).moveIsNext } ?? 2
+            }
+            for (i, group) in session.groups.prefix(count).enumerated() {
+                for p in group.pitches { press(p, at: 0.3 + Double(i) * 0.25) }
+            }
+        case "rhythm-hold-after-note":
+            // Screenshot of one moment (hint timing): In time, the first notes played on the beat, then the run's clock
+            // is stopped 0.1 s later, so the screen holds what it shows just after a correct note. Not graded.
+            mode = .rhythm
+            start()
+            let lead = Double(startUs - Clock.nowUs) / 1_000_000
+            guard let first = dueCursor?.current else { break }
+            let at = lead + Double(first.timeUs) / 1_000_000
+            for p in first.pitches { press(p, at: at, hold: 2) }
+            DispatchQueue.main.asyncAfter(deadline: .now() + at + 0.1) { [weak self] in self?.sequencer.stop() }
         case "rhythm-pedal-held", "rhythm-late-disconnect":
             // Pedal held from before the first note to beyond the end, and the last key let go while it is still down:
             // the review's crash case. Or: every note right, then the piano drops out at 95% of the run.
@@ -404,7 +431,9 @@ final class PracticeViewModel: ObservableObject {
             let whole = score.timeline(passage: score.wholePassage).attacks(for: .both)
             let wholePlaces = HandPlaces(attacks: whole, handSize: app.progress.settings.handSize, names: spelledNames)
             let moments = Dictionary(grouping: whole, by: \.timeUs).sorted { $0.key < $1.key }.map(\.value)
-            let nexts = moments.map { wholePlaces.lines(due: $0).filter { $0.kind == .next }.count }
+            let nexts = moments.indices.map { i in
+                wholePlaces.lines(due: moments[i], nextAtUs: i + 1 < moments.count ? moments[i + 1][0].timeUs : nil).filter { $0.kind == .next }.count
+            }
             guard let most = nexts.max(), most > 0, let at = nexts.firstIndex(of: most) else { break }
             let bar = moments[at][0].measureIndex
             hand = .both; mode = .wait; step = nil
@@ -415,7 +444,9 @@ final class PracticeViewModel: ObservableObject {
                 let t = self.makeTimeline(tempo: 100)
                 let places = self.placesPrepared()
                 let groups = Dictionary(grouping: t.attacks(for: .both), by: \.timeUs).sorted { $0.key < $1.key }.map(\.value)
-                let shown = groups.map { places.lines(due: $0).filter { $0.kind == .next }.count }
+                let shown = groups.indices.map { i in
+                    places.lines(due: groups[i], nextAtUs: i + 1 < groups.count ? groups[i + 1][0].timeUs : nil).filter { $0.kind == .next }.count
+                }
                 guard let stopAt = shown.firstIndex(of: shown.max() ?? 0) else { return }
                 self.start()
                 for (i, group) in groups.prefix(stopAt).enumerated() { for a in group { self.press(a.midi, at: 0.3 + Double(i) * 0.22) } }
@@ -748,15 +779,6 @@ final class PracticeViewModel: ObservableObject {
         if prepared.allShapes != upcomingHandShapes { upcomingHandShapes = prepared.allShapes }
     }
 
-    /// The hand-position hints for the notes due now (`HandPlaces.lines`): for each hand, where it is, the change it
-    /// makes on these notes, or its next change, marked "Next", on its note before. Full also moves the drawn hands to
-    /// the keys the notes now due use. Runs on every note: binary searches on lists built once per passage.
-    private func showHandHint(for due: [ExpectedAttack]) {
-        refreshHandPosition(atUs: due.map(\.timeUs).min())
-        guard handGuideLevel != .off else { return setHandCues([]) }
-        setHandCues(placesPrepared().lines(due: due))
-    }
-
     /// Published only when they change: every set redraws the screen's observers, and this runs on every note.
     private func setHandCues(_ lines: [HandCueLine]) {
         if lines != handCues { handCues = lines }
@@ -773,6 +795,27 @@ final class PracticeViewModel: ObservableObject {
             handPlacesCacheHand = hand
         }
         return places
+    }
+
+    /// Shows the notes due now on every display at once: the cursor on the music, the drawn hands, the hand-position
+    /// hints and the bar's hint, all from one `DueNow.View`, so they never disagree. The keyboard's dots are set by the
+    /// caller (Wait for me shows only the keys of a chord still to play). Each display publishes only on a change.
+    private func showDue(_ due: [ExpectedAttack], nextAtUs: Int64?, scroll: Bool = true) {
+        let view = DueNow.view(of: due, nextAtUs: nextAtUs, guide: handGuideLevel == .off ? nil : guidePrepared())
+        notation.setCurrent(view.matchKeys, scroll: scroll)
+        showHandHint(view, nextAtUs: nextAtUs)
+        if let m = view.measureIndex { showHarmonyHint(measure: m) }
+    }
+
+    /// The drawn hands at the notes due now, and the hand-position hints (`HandPlaces.lines`): for each hand, where it
+    /// is, the change it makes on these notes, or, on the notes just before a change (`nextAtUs`), that change marked
+    /// "Next" so it never reads as what to play now. Binary searches on lists built once per passage.
+    private func showHandHint(_ view: DueNow.View, nextAtUs: Int64?) {
+        // Nothing left to play: the hands stay where the last notes left them.
+        if let at = view.handsAtUs { refreshHandPosition(atUs: at) }
+        guard handGuideLevel != .off else { return setHandCues([]) }
+        guard !view.attacks.isEmpty else { return }
+        setHandCues(placesPrepared().lines(due: view.attacks, nextAtUs: nextAtUs))
     }
 
     /// The passage the music shows undimmed, as last sent to the page.
@@ -846,13 +889,10 @@ final class PracticeViewModel: ObservableObject {
         timeline = t
         var items: [Sequencer.Item] = []
         let attacks = t.attacks(for: hand)
-        for group in Dictionary(grouping: attacks, by: { $0.timeUs }).sorted(by: { $0.key < $1.key }) {
-            let keys = group.value.map { $0.matchKey }
-            let due = group.value
-            items.append(.init(timeUs: group.key) { [weak self] in
-                self?.notation.setCurrent(keys)
-                self?.showHandHint(for: due)
-            })
+        let groups = DueNow.groups(attacks)
+        for (k, group) in groups.enumerated() {
+            let due = group.attacks, next = k + 1 < groups.count ? groups[k + 1].timeUs : nil
+            items.append(.init(timeUs: group.timeUs) { [weak self] in self?.showDue(due, nextAtUs: next) })
         }
         for a in attacks {
             let velocity = a.hand == .right ? 78 : 62
@@ -975,6 +1015,7 @@ final class PracticeViewModel: ObservableObject {
         gradingTolerances = app.tolerances
         gradingTolerances.hintAfterWrongNotes = helpLevel.hintAfterWrongNotes
         wait = WaitModeSession(timeline: t, hand: hand, tolerances: gradingTolerances)
+        dueCursor = nil
         // Worked out once per run, before the first note: the run itself only looks the cue up.
         pedalCues = showsPedalCue ? PedalCue.cues(groups: wait?.groups ?? [], changes: song.chordChanges, tasks: song.pedalTasks) : [:]
         startUs = Clock.nowUs
@@ -986,9 +1027,7 @@ final class PracticeViewModel: ObservableObject {
     private func updateWaitCursor() {
         guard let wait else { return }
         if let group = wait.currentGroup {
-            notation.setCurrent(group.attacks.map { $0.matchKey })
-            showHandHint(for: group.attacks)
-            if let m = group.attacks.first?.measureIndex { showHarmonyHint(measure: m) }
+            showDue(group.attacks, nextAtUs: wait.groups.indices.contains(wait.index + 1) ? wait.groups[wait.index + 1].timeUs : nil)
             expectedNow = wait.keysToPlay
             setPedalCue(pedalCues[wait.index])
             expectedHands = Self.hands(of: group.attacks)
@@ -1012,6 +1051,7 @@ final class PracticeViewModel: ObservableObject {
         liveMatch = LiveMatch(timeline: t, hand: hand)
         gradingTolerances = app.tolerances
         gradingTolerances.hintAfterWrongNotes = helpLevel.hintAfterWrongNotes
+        dueCursor = DueNow.Cursor(attacks: t.attacks(for: hand), leadUs: gradingTolerances.acceptUs)
         wait = nil
         resumeAtUs = nil
         feedback = "Count in…"
@@ -1039,21 +1079,17 @@ final class PracticeViewModel: ObservableObject {
                 items.append(.init(timeUs: beat, skippableWhenLate: true) { [weak self] in self?.app.sound.click(accent: accent) })
             }
         }
-        let mine = t.attacks(for: hand)
-        for group in Dictionary(grouping: mine, by: { $0.timeUs }).sorted(by: { $0.key < $1.key }) where group.key >= fromUs {
-            let keys = group.value.map { $0.matchKey }
-            let pitches = Set(group.value.map { $0.midi })
-            let hands = Self.hands(of: group.value)
-            let fraction = t.totalUs > 0 ? Double(group.key) / Double(t.totalUs) : 0
-            items.append(.init(timeUs: group.key) { [weak self] in
-                self?.notation.setCurrent(keys)
-                self?.showHandHint(for: group.value)
-                if let m = group.value.first?.measureIndex { self?.showHarmonyHint(measure: m) }
-                self?.expectedNow = pitches
-                self?.expectedHands = hands
-                self?.progressFraction = fraction
-                self?.refreshKeyboard()
-            })
+        // The notes due now: from the count-in, the first notes to play; then each group as soon as the notes before it
+        // are played (`handleRhythmLive`), or shortly before its beat if they were not (`DueNow.showTimes`).
+        dueCursor?.seek(toUs: fromUs)
+        if let cursor = dueCursor {
+            for k in cursor.groups.indices where k > cursor.index {
+                let at = cursor.showTimesUs[k]
+                items.append(.init(timeUs: at) { [weak self] in
+                    guard let self, self.dueCursor?.reached(at) == true else { return }
+                    self.showInTimeDue()
+                })
+            }
         }
         if app.progress.settings.accompanyOtherHand {
             for a in t.otherHandAttacks(for: hand) where a.timeUs >= fromUs {
@@ -1069,13 +1105,21 @@ final class PracticeViewModel: ObservableObject {
         startUs = Clock.nowUs + 300_000 + Int64(countBeats) * beatUs - fromUs
         phase = .countIn
         countInText = nil
-        if fromUs > 0 {
-            refreshHandPosition(atUs: fromUs)
-            // Going back mid-run: where each hand sits at that point.
-            setHandCues(handGuideLevel == .off ? [] : placesPrepared().positions(atUs: fromUs))
-            notation.scrollToMeasure(countMeasure)
-        }
+        // The count-in already shows the first notes to play, on every display.
+        showInTimeDue(scroll: fromUs == 0)
+        if fromUs > 0 { notation.scrollToMeasure(countMeasure) }
         sequencer.start(items: items, startUs: startUs)
+    }
+
+    /// In time: shows the notes the cursor says are due now, on every display (keyboard dots included).
+    private func showInTimeDue(scroll: Bool = true) {
+        guard let cursor = dueCursor, let t = timeline else { return }
+        let due = cursor.due
+        showDue(due, nextAtUs: cursor.index + 1 < cursor.groups.count ? cursor.groups[cursor.index + 1].timeUs : nil, scroll: scroll)
+        expectedNow = Set(due.map(\.midi))
+        expectedHands = Self.hands(of: due)
+        if let at = cursor.current?.timeUs, t.totalUs > 0 { progressFraction = max(0, Double(at) / Double(t.totalUs)) }
+        refreshKeyboard()
     }
 
     /// Length of one counted beat. At the start of a run this is the first two clicks, as before.
@@ -1164,6 +1208,8 @@ final class PracticeViewModel: ObservableObject {
             litAttacks.insert(best.id)
             correctHeld.insert(pitch)
             notation.mark([best.matchKey], state: abs(best.timeUs - time) <= tolerances.onTimeUs ? "correct" : "late")
+            // The notes due now are all played: show the next ones at once, as Wait for me does.
+            if dueCursor?.played(best.id) == true { showInTimeDue() }
         } else if !live.isSetAside(pitch: pitch, timeUs: time, windowUs: tolerances.acceptUs) {
             // A note of the other hand, or a greyed note of an easier version, is not wrong either.
             wrongHeld.insert(pitch)
