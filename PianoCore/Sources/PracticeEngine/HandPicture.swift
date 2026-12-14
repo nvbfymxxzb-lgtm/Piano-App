@@ -685,6 +685,10 @@ extension HandPicture {
         /// than a hand's limits: the hand turns and tucks its thumb in to keep to its side, but never strains for it.
         func roomCost(_ f: Frame, _ p: Pose, base: Point, knuckle: Point, tip: Point) -> Double {
             guard let edge else { return 0 }
+            // Nothing on the thumb side reaches further than this from the thumb's knuckle and the index finger's
+            // knuckle (the ball of the thumb is the widest): far from the line, nothing to work out.
+            let reach = mm * 40
+            if d * (knuckle.x - edge) > reach, d * (f.point(u: knuckleU(1, p), v: 0).x - edge) > reach { return 0 }
             let w0 = Anatomy.width[0], w1 = Anatomy.width[1].base * mm
             let along = (tip - knuckle).unit
             var outer = along.normal
@@ -732,7 +736,16 @@ extension HandPicture {
                 let v = tips[i] - knuckles[i]
                 let reach = v.length / length
                 let held = min(max(reach, Limits.reach.lowerBound), Limits.reach.upperBound)
-                if held != reach { drawn[i] = knuckles[i] + v.unit * (held * length) }
+                guard held != reach else { continue }
+                // Shortened or lengthened front to back, staying over its place across the keys where the finger's
+                // length allows, so idle fingers keep their even spacing whichever way the hand is turned.
+                let along = held * length, dx = tips[i].x - knuckles[i].x
+                if abs(dx) < along {
+                    let dy = (along * along - dx * dx).squareRoot()
+                    drawn[i] = Point(tips[i].x, knuckles[i].y + (v.y < 0 ? -dy : dy))
+                } else {
+                    drawn[i] = knuckles[i] + v.unit * along
+                }
             }
             return drawn
         }

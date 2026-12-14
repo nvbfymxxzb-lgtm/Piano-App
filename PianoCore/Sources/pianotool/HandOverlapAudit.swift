@@ -25,14 +25,18 @@ enum HandOverlapAudit {
         var moments = 0, overlapping: [Moment] = [], touchingOnly = 0
         var perSong: [String: (moments: Int, over: Int, touch: Int, causes: [Cause: Int], worst: Double)] = [:]
         let started = Date()
+        var drawn = (plain: 0, plainSeconds: 0.0, room: 0, roomSeconds: 0.0)
         for song in songs {
             let attacks = song.score.timeline(passage: song.score.wholePassage).attacks
             let prepared = HandGuide.Prepared(attacks: attacks)
             var memo: [HandShape: (HandPicture, [[HandPicture.Point]])] = [:]
             func picture(_ s: HandShape) -> (HandPicture, [[HandPicture.Point]]) {
                 if let p = memo[s] { return p }
+                let clock = Date()
                 let p = HandPicture(hand: s.hand, positions: s.positions, lowestWhite: lowest, whiteWidth: w, keyHeight: h, rest: rest,
                                     resting: s.resting, room: s.room)
+                let took = Date().timeIntervalSince(clock)
+                if s.room == nil { drawn.plain += 1; drawn.plainSeconds += took } else { drawn.room += 1; drawn.roomSeconds += took }
                 let r = (p, HandOverlap.polygons(p))
                 memo[s] = r
                 return r
@@ -58,6 +62,8 @@ enum HandOverlapAudit {
         }
         print(String(format: "moments with both hands: %d; overlapping: %d; touching only (under 1.5 pt apart): %d; %.1f s",
                      moments, overlapping.count, touchingOnly, Date().timeIntervalSince(started)))
+        print(String(format: "pictures: %d without the other hand near, %.2f ms each; %d with it (room), %.2f ms each",
+                     drawn.plain, drawn.plainSeconds * 1000 / Double(max(drawn.plain, 1)), drawn.room, drawn.roomSeconds * 1000 / Double(max(drawn.room, 1))))
         var totals: [Cause: Int] = [:]
         for m in overlapping { totals[m.cause, default: 0] += 1 }
         print("by cause: " + Cause.allCases.map { "\($0.rawValue) \(totals[$0] ?? 0)" }.joined(separator: ", "))
