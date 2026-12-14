@@ -2101,6 +2101,18 @@ struct HandCueRow: View, Equatable {
     /// Full sentences only: a short screen (sideways), a slightly smaller type.
     var compact = false
 
+    /// Redrawn only when what it shows changes: the sentences, or the short line's text, with each line's kind and
+    /// hand ("Next" is drawn dashed). A new place worded the same (the hand told to stay on the same key) is not
+    /// laid out again.
+    static func == (a: HandCueRow, b: HandCueRow) -> Bool {
+        guard a.disc == b.disc, a.style == b.style, a.wraps == b.wraps, a.compact == b.compact,
+              a.lines.count == b.lines.count else { return false }
+        return zip(a.lines, b.lines).allSatisfy { x, y in
+            x.kind == y.kind && x.place.hand == y.place.hand
+                && (a.style == .sentences ? x.sentence == y.sentence : x == y)
+        }
+    }
+
     var body: some View {
         Group {
             if style == .sentences {
