@@ -32,10 +32,13 @@ public final class HandPictureCache: @unchecked Sendable {
         /// The fingers that play nothing: they pull the hand toward their places only a little, so they change the
         /// picture wherever they are.
         var resting: Set<Int>
+        /// The line between the hands, when the other is near: the hand keeps to its side of it.
+        var room: Double?
         init(_ shape: HandShape) {
             hand = shape.hand
             positions = shape.positions
             resting = shape.resting
+            room = shape.room
         }
     }
 
@@ -112,6 +115,6 @@ public final class HandPictureCache: @unchecked Sendable {
 
     private static func draw(_ shape: HandShape, in g: Geometry) -> HandPicture {
         HandPicture(hand: shape.hand, positions: shape.positions, lowestWhite: g.lowestWhite, whiteWidth: g.whiteWidth,
-                    keyHeight: g.keyHeight, rest: g.rest, resting: shape.resting)
+                    keyHeight: g.keyHeight, rest: g.rest, resting: shape.resting, room: shape.room)
     }
 }

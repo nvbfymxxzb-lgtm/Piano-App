@@ -15,12 +15,13 @@ final class HandPictureCacheTests: XCTestCase {
 
     /// What tells two pictures apart: the hand, the places, and the fingers that play nothing.
     static func pictureKey(_ shape: HandShape) -> [Double] {
-        [shape.hand == .right ? 1 : 0] + shape.positions + shape.resting.sorted().map { 10 + Double($0) }
+        // The line between the hands (`HandShape.room`) changes the picture too.
+        [shape.hand == .right ? 1 : 0] + shape.positions + shape.resting.sorted().map { 10 + Double($0) } + [shape.room ?? -1000]
     }
 
     private func direct(_ shape: HandShape, _ g: HandPictureCache.Geometry) -> HandPicture {
         HandPicture(hand: shape.hand, positions: shape.positions, lowestWhite: g.lowestWhite, whiteWidth: g.whiteWidth,
-                    keyHeight: g.keyHeight, rest: g.rest, resting: shape.resting)
+                    keyHeight: g.keyHeight, rest: g.rest, resting: shape.resting, room: shape.room)
     }
 
     /// Every shape the run shows, at every note, is in the list worked out ahead, and the list has each shape once.
