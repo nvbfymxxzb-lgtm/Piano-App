@@ -133,6 +133,9 @@ jobs:
           shoot 01b-welcome-connect welcome -uiWelcomePage connect
           shoot 01c-welcome-start welcome -uiWelcomePage start
           shoot 01d-welcome-narrow welcome -uiWelcomePage connect -uiNarrow
+          # The welcome (UX plan 8.5): the connection steps unfolded, and the two ways in at one-third width.
+          shoot 01e-welcome-connect-steps welcome -uiWelcomePage connect -uiOpenConnectSteps
+          shoot 01f-welcome-start-narrow welcome -uiWelcomePage start -uiNarrow
           shoot 02-songs songs -uiSampleProgress
           # The Songs page as a today card and song cards (UX plan 8.3): the owner's 11-inch iPad held sideways, and a
           # first day with no progress yet (today's card then offers the easiest new piece).
