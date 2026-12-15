@@ -73,7 +73,7 @@ Everything below is on `main`, checked by the automated tests and the cloud simu
 26. Minuet in G, both hands, drawn hands: in bars 1 and 2, after the first chord, does the left hand lie one finger to a key (F G A B C), with no fingers bunched?
 27. Hints and drawn hands together: Minuet in G and Für Elise, both hands, Wait for me, drawn hands and Full sentences. Each time the line says "Next: move …", does the drawn hand then move by that much, and does it never move without a word? In a beginner song (Auld Lang Syne), is a move of 2 white keys said?
 28. Look and feel (8.2): look round Songs, a song page, Theory, Progress and Settings. Is anything hard to read from the bench? With the piano off, does the grey "Not connected" pill feel calm, and is the blue "Connect piano" button still easy to find? On the music, can you tell the blue note to play from the deep orange early and late marks?
-29. Look and feel (8.1a), iPad held sideways: are Hints, Hands and Loop easy to find in the top bar, and is it clear they are gone while you play? Is the one row of controls under the keyboard easy to reach from the bench?
+29. Look and feel (8.1a), iPad held sideways: are Hints, Hands and Loop easy to find in the top bar, and is it clear they are gone while you play? Is the one row of controls under the keyboard easy to reach from the bench? Tap Loop up there: does its panel open just under Loop?
 
 ## Overnight list
 
