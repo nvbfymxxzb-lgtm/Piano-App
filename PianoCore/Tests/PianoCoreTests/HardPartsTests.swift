@@ -282,6 +282,8 @@ final class HardPartsTests: XCTestCase {
         XCTAssertTrue(drill.id.hasPrefix("hardparts-the-entertainer-"))
         XCTAssertFalse(drill.id.contains("|"), "a plain id for saving recordings under")
         XCTAssertTrue(MusicXMLWriter.write(drill.score).contains("<fingering>"))
+        XCTAssertTrue(drill.chordNames.isEmpty, "no chord names over a drill: the part's title names the chord")
+        XCTAssertFalse(drill.notation(chordNames: true, fingering: true).contains("<harmony"))
     }
 
     // MARK: Done
