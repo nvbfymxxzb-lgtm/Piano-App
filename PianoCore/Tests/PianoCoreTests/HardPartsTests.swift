@@ -176,7 +176,7 @@ final class HardPartsTests: XCTestCase {
         XCTAssertEqual(chord.drill.count, 8)
         XCTAssertEqual(chord.drill[4].map(\.pitch.midi), [48])
         XCTAssertEqual(chord.stages.last?.mode, .rhythm)
-        XCTAssertEqual(chord.stages.last?.tempoPercent, 70)
+        XCTAssertEqual(chord.stages.last?.tempoPercent, 100, "every part ends at full speed (the owner, 15 December)")
     }
 
     func testPlainTriadsAreNotHardChords() throws {
@@ -228,7 +228,7 @@ final class HardPartsTests: XCTestCase {
         let passage = try XCTUnwrap(Self.plans[song.id]!.parts.first { $0.kind == .passage })
         XCTAssertEqual(passage.stages.map(\.hand), [.right, .left, .both, .both, .both])
         XCTAssertEqual(passage.stages.map(\.mode), [.wait, .wait, .wait, .rhythm, .rhythm])
-        XCTAssertEqual(passage.stages.map(\.tempoPercent), [100, 100, 100, 60, 80])
+        XCTAssertEqual(passage.stages.map(\.tempoPercent), [100, 100, 100, 60, 100])
         XCTAssertLessThanOrEqual(passage.last - passage.first, 1, "one or two bars")
     }
 
@@ -291,7 +291,7 @@ final class HardPartsTests: XCTestCase {
                       onTimeCount: 8, excludedCount: 0, assisted: false, result: result, troubleMeasures: [], meanOnsetErrorUs: nil)
     }
 
-    func testAStageIsDoneByAPassOfExactlyItsBarsHandModeAndSpeed() throws {
+    func testAStageIsDoneByAPassOfExactlyItsBarsHandAndMode() throws {
         let song = try XCTUnwrap(pack.songs.first { $0.id == "the-entertainer" })
         let plan = try XCTUnwrap(Self.plans[song.id])
         let chord = try XCTUnwrap(plan.parts.first { $0.kind == .chord })
@@ -301,20 +301,72 @@ final class HardPartsTests: XCTestCase {
             AttemptSpec(songId: id, firstMeasure: first ?? s.first, lastMeasure: s.last, hand: hand ?? s.hand, mode: mode ?? s.mode,
                         tempoPercent: tempo ?? s.tempoPercent, helpLevel: "some")
         }
-        XCTAssertTrue(HardParts.completes(hold, part: chord, song: song, report: report(.pass, mode: .wait), spec: spec(hold, song: drillId)))
-        XCTAssertFalse(HardParts.completes(hold, part: chord, song: song, report: report(.fail, mode: .wait), spec: spec(hold, song: drillId)))
-        XCTAssertFalse(HardParts.completes(hold, part: chord, song: song, report: report(.inconclusive, mode: .wait), spec: spec(hold, song: drillId)))
-        XCTAssertFalse(HardParts.completes(hold, part: chord, song: song, report: report(.pass, mode: .wait), spec: spec(hold, song: song.id)), "the drill, not the piece")
-        XCTAssertFalse(HardParts.completes(hold, part: chord, song: song, report: report(.pass, mode: .wait), spec: spec(hold, song: drillId, hand: .both)))
-        XCTAssertTrue(HardParts.completes(music, part: chord, song: song, report: report(.pass, mode: .rhythm), spec: spec(music, song: song.id)))
-        XCTAssertTrue(HardParts.completes(music, part: chord, song: song, report: report(.pass, mode: .rhythm), spec: spec(music, song: song.id, tempo: 85)), "faster counts")
-        XCTAssertFalse(HardParts.completes(music, part: chord, song: song, report: report(.pass, mode: .rhythm), spec: spec(music, song: song.id, tempo: 60)), "slower does not")
-        XCTAssertFalse(HardParts.completes(music, part: chord, song: song, report: report(.pass, mode: .wait), spec: spec(music, song: song.id, mode: .wait)))
-        XCTAssertFalse(HardParts.completes(music, part: chord, song: song, report: report(.pass, mode: .rhythm), spec: spec(music, song: song.id, first: music.first - 1)))
+        func credit(_ s: HardPartStage, _ r: AttemptResult, _ sp: AttemptSpec) -> HardPartCredit? {
+            HardParts.credit(s, part: chord, song: song, report: report(r, mode: sp.mode), spec: sp)
+        }
+        XCTAssertEqual(credit(hold, .pass, spec(hold, song: drillId)), .full)
+        XCTAssertNil(credit(hold, .fail, spec(hold, song: drillId)))
+        XCTAssertNil(credit(hold, .inconclusive, spec(hold, song: drillId)))
+        XCTAssertNil(credit(hold, .pass, spec(hold, song: song.id)), "the drill, not the piece")
+        XCTAssertNil(credit(hold, .pass, spec(hold, song: drillId, hand: .both)))
+        XCTAssertEqual(music.tempoPercent, 100)
+        XCTAssertEqual(credit(music, .pass, spec(music, song: song.id)), .full)
+        XCTAssertEqual(credit(music, .pass, spec(music, song: song.id, tempo: 110)), .full, "faster counts")
+        XCTAssertNil(credit(music, .pass, spec(music, song: song.id, mode: .wait)))
+        XCTAssertNil(credit(music, .pass, spec(music, song: song.id, first: music.first - 1)))
         let tap = try XCTUnwrap(plan.parts.first { $0.kind == .rhythm }?.stages.first)
-        XCTAssertTrue(HardParts.completesTap(tap, report: report(.pass, mode: .rhythm)))
-        XCTAssertFalse(HardParts.completesTap(tap, report: report(.fail, mode: .rhythm)))
-        XCTAssertFalse(HardParts.completes(tap, part: chord, song: song, report: report(.pass, mode: .rhythm), spec: spec(tap, song: song.id)), "a tap is done on the tap screen")
+        XCTAssertEqual(HardParts.creditTap(tap, report: report(.pass, mode: .rhythm), tempoPercent: tap.tempoPercent), .full)
+        XCTAssertNil(HardParts.creditTap(tap, report: report(.fail, mode: .rhythm), tempoPercent: tap.tempoPercent))
+        XCTAssertNil(credit(tap, .pass, spec(tap, song: song.id)), "a tap is done on the tap screen")
+    }
+
+    /// The owner's "full speed, with an option to go slower": a pass slower than the step asks still ticks it, said
+    /// as "done at 80%", down to `slowestTick`; below that it is practice only. Wait for me has no speed to go below.
+    func testASlowerPassTicksTheStepAtItsSpeed() throws {
+        let song = try XCTUnwrap(pack.songs.first { $0.id == "the-entertainer" })
+        let passage = try XCTUnwrap(Self.plans[song.id]!.parts.first { $0.kind == .passage })
+        let fast = try XCTUnwrap(passage.stages.last)
+        XCTAssertEqual(fast.tempoPercent, 100)
+        func at(_ tempo: Int) -> HardPartCredit? {
+            HardParts.credit(fast, part: passage, song: song, report: report(.pass, mode: .rhythm),
+                             spec: AttemptSpec(songId: song.id, firstMeasure: fast.first, lastMeasure: fast.last, hand: fast.hand,
+                                               mode: .rhythm, tempoPercent: tempo, helpLevel: "some"))
+        }
+        XCTAssertEqual(at(100), .full)
+        XCTAssertEqual(at(80), .slower(percent: 80))
+        XCTAssertEqual(at(HardParts.slowestTick), .slower(percent: HardParts.slowestTick))
+        XCTAssertNil(at(HardParts.slowestTick - 5))
+        let tap = try XCTUnwrap(Self.plans[song.id]!.parts.first { $0.kind == .rhythm }?.stages.first)
+        XCTAssertEqual(HardParts.creditTap(tap, report: report(.pass, mode: .rhythm), tempoPercent: 60), .slower(percent: 60))
+
+        // Saved: the best so far is kept.
+        var progress = AppProgress()
+        XCTAssertTrue(progress.markHardPartStage(songId: song.id, stage: fast, credit: .slower(percent: 70)))
+        XCTAssertTrue(progress.markHardPartStage(songId: song.id, stage: fast, credit: .slower(percent: 85)))
+        XCTAssertFalse(progress.markHardPartStage(songId: song.id, stage: fast, credit: .slower(percent: 75)), "a slower one never replaces a faster")
+        XCTAssertEqual(progress.hardPartsDone[song.id], ["\(fast.id)@85"])
+        XCTAssertEqual(HardParts.stageCredit(fast, done: progress.hardPartsDone[song.id]!), .slower(percent: 85))
+        XCTAssertTrue(progress.markHardPartStage(songId: song.id, stage: fast, credit: .full))
+        XCTAssertEqual(progress.hardPartsDone[song.id], [fast.id], "full speed replaces the slower tick")
+        XCTAssertFalse(progress.markHardPartStage(songId: song.id, stage: fast, credit: .slower(percent: 90)))
+
+        // A part done with one step slower is ticked, "done at" the slowest of them.
+        var done = Set(passage.stages.map(\.id))
+        XCTAssertEqual(HardParts.partCredit(passage, done: done), .full)
+        done.remove(fast.id); done.insert(HardParts.savedId(fast, .slower(percent: 80)))
+        XCTAssertEqual(HardParts.partCredit(passage, done: done), .slower(percent: 80))
+        XCTAssertTrue(HardParts.isDone(passage, done: done))
+        XCTAssertNil(HardParts.nextStage(passage, done: done))
+    }
+
+    func testEveryPartEndsAtFullSpeed() {
+        for song in pack.songs {
+            for part in Self.plans[song.id]!.parts {
+                guard let last = part.stages.last else { continue }
+                XCTAssertEqual(last.mode, .rhythm, "\(song.id) \(part.id)")
+                XCTAssertEqual(last.tempoPercent, 100, "\(song.id) \(part.id)")
+            }
+        }
     }
 
     func testAPartIsTickedWhenEveryStageIsDone() throws {
@@ -323,9 +375,10 @@ final class HardPartsTests: XCTestCase {
         for stage in part.stages {
             XCTAssertFalse(HardParts.isDone(part, done: done))
             XCTAssertEqual(HardParts.nextStage(part, done: done), stage)
-            done.insert(stage.id)
+            done.insert(HardParts.savedId(stage, .full))
         }
         XCTAssertTrue(HardParts.isDone(part, done: done))
+        XCTAssertEqual(HardParts.partCredit(part, done: done), .full)
         XCTAssertNil(HardParts.nextStage(part, done: done))
     }
 
@@ -333,13 +386,17 @@ final class HardPartsTests: XCTestCase {
 
     func testTicksAreSavedApartFromTheSongAndOldFilesStillLoad() throws {
         var progress = AppProgress()
-        progress.markHardPartStageDone(songId: "the-entertainer", stageId: "x#hold")
+        let stage = try XCTUnwrap(Self.plans["the-entertainer"]?.parts.first?.stages.first)
+        progress.markHardPartStage(songId: "the-entertainer", stage: stage, credit: .full)
+        progress.markHardPartsOffered(songId: "the-entertainer")
         let data = try JSONEncoder().encode(progress)
         let back = try JSONDecoder().decode(AppProgress.self, from: data)
-        XCTAssertEqual(back.hardPartsDone["the-entertainer"], ["x#hold"])
+        XCTAssertEqual(back.hardPartsDone["the-entertainer"], [stage.id])
+        XCTAssertEqual(back.hardPartsOffered, ["the-entertainer"])
         XCTAssertTrue(back.songs.isEmpty, "no song progress is made")
         let old = try JSONDecoder().decode(AppProgress.self, from: Data(#"{"schemaVersion":1,"songs":{}}"#.utf8))
         XCTAssertTrue(old.hardPartsDone.isEmpty)
+        XCTAssertTrue(old.hardPartsOffered.isEmpty)
     }
 
     func testOfferedBeforeASongAboveThePlayersLevelUntilItsStepsStart() throws {
@@ -359,6 +416,10 @@ final class HardPartsTests: XCTestCase {
         var hp = SongProgress(songId: hard.id); hp.completedSteps = ["listen"]
         started.songs[hard.id] = hp
         XCTAssertFalse(HardParts.offerBeforeStarting(hard, plan: plan, progress: started, songs: pack.songs))
+        // Once only: after it was offered (taken or skipped), not again for that song.
+        var offered = progress
+        offered.markHardPartsOffered(songId: hard.id)
+        XCTAssertFalse(HardParts.offerBeforeStarting(hard, plan: plan, progress: offered, songs: pack.songs))
         // Not once every part is done.
         var finished = progress
         finished.hardPartsDone[hard.id] = Set(plan.stages.map(\.id))
@@ -373,6 +434,9 @@ final class HardPartsTests: XCTestCase {
         let familiar = HardParts.familiarChords(progress: progress, except: "another-song")
         XCTAssertEqual(familiar, ["D7"])
         XCTAssertTrue(HardParts.familiarChords(progress: progress, except: song.id).isEmpty, "its own song does not count")
+        // Done slower counts too: the chord is learned.
+        progress.hardPartsDone[song.id] = Set(chord.stages.map { HardParts.savedId($0, $0.mode == .rhythm ? .slower(percent: 70) : .full) })
+        XCTAssertEqual(HardParts.familiarChords(progress: progress, except: "another-song"), ["D7"])
         // A chord only partly practised is not familiar yet.
         progress.hardPartsDone[song.id] = [chord.stages[0].id]
         XCTAssertTrue(HardParts.familiarChords(progress: progress, except: "another-song").isEmpty)
