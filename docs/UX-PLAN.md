@@ -92,6 +92,8 @@ The music gains about 100 points upright and about 75 sideways (366 → 439 of 8
 
 **Risk: none.** Shown after the run has ended, over the controls, never over the music (5.1's rule).
 
+**As built (December 2026):** all of it in the result card, after the run. When the run had no mistakes, reached a hands-free goal, or finished a step or the song, the tick bounces once and three small gold marks fade (under a second in all; nothing with Reduce Motion). On a step of the song, the song's steps ring sits beside the headline, ringed in gold when this run finished a step; a finished song shows its cover, ringed in gold, in place of the tick. Kinder words after a clean run: "No mistakes. Every note right: on to the next step." and "No mistakes. Play it once more to make it stick." (it was "... to make sure it was not luck"). The buttons say what they do: "Once more" after a pass (it was "Try again", which read as if the run had failed), and "Next: In time, slowly" when the next step is in the same phrase. Headlines unchanged. Not built: a larger card for a finished song or a reached goal; the gold ring and the cover stand for it. Speed: the card exists only after the run, laid over the controls, never over the music; nothing of it runs during a run. Screenshot: `59-celebrate-sideways-11in`; the existing 14b, 29 and 51 show the card upright.
+
 ### 8.5 A warm first run (M)
 
 **Now** (01, 01b, 01c, 26b): a system "Welcome" bar; page 1 a feature list ending with what the app cannot do; page 2 the connection steps in small type around "Press any key"; page 3 one button on an empty page.
