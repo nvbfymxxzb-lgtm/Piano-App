@@ -157,27 +157,71 @@ public enum HardParts {
 
     // MARK: Done
 
+    /// The slowest speed, in percent, at which a pass still ticks an in-time step ("done at 50%"); below it a run is
+    /// practice only. The owner chose full speed with the option to go slower (14 December 2026).
+    public static let slowestTick = 50
+
     /// Whether a graded run completes a stage, as a learning step's task is completed (docs/GRADING.md, "Task credit"
-    /// and "Learn the hard parts first"): a pass of exactly its bars, hand and mode, in time at its speed or faster,
-    /// played on the piece or on the part's drill as the stage says. `songId` is the id of what was played.
-    public static func completes(_ stage: HardPartStage, part: HardPart, song: SongEntry, report: AttemptReport, spec: AttemptSpec) -> Bool {
-        guard stage.kind == .play, report.result == .pass else { return false }
+    /// and "Learn the hard parts first"): a pass of exactly its bars, hand and mode, played on the piece or on the
+    /// part's drill as the stage says (`spec.songId` is the id of what was played). In time, at the stage's speed or
+    /// faster it is `.full`; slower, down to `slowestTick`, it is `.slower` at the speed played. Nil otherwise.
+    public static func credit(_ stage: HardPartStage, part: HardPart, song: SongEntry, report: AttemptReport, spec: AttemptSpec) -> HardPartCredit? {
+        guard stage.kind == .play, report.result == .pass else { return nil }
         let expected = stage.source == .piece ? song.id : "hardparts-\(song.id)-\(drillSlug(part.id))"
-        return spec.songId == expected && spec.firstMeasure == stage.first && spec.lastMeasure == stage.last
-            && spec.hand == stage.hand && spec.mode == stage.mode
-            && (stage.mode == .wait || spec.tempoPercent >= stage.tempoPercent)
+        guard spec.songId == expected, spec.firstMeasure == stage.first, spec.lastMeasure == stage.last,
+              spec.hand == stage.hand, spec.mode == stage.mode else { return nil }
+        return stage.mode == .wait ? .full : speedCredit(stage, tempoPercent: spec.tempoPercent)
     }
 
-    /// A rhythm tap completes its stage when it passes (the tap screen is opened on the stage's bars, hand and speed).
-    public static func completesTap(_ stage: HardPartStage, report: AttemptReport) -> Bool {
-        stage.kind == .tap && report.result == .pass
+    /// A rhythm tap completes its stage when it passes, at the speed it was tapped (the tap screen is opened on the
+    /// stage's bars and hand).
+    public static func creditTap(_ stage: HardPartStage, report: AttemptReport, tempoPercent: Int) -> HardPartCredit? {
+        guard stage.kind == .tap, report.result == .pass else { return nil }
+        return speedCredit(stage, tempoPercent: tempoPercent)
     }
 
-    /// A part is done (ticked) when every one of its stages is.
-    public static func isDone(_ part: HardPart, done: Set<String>) -> Bool { part.stages.allSatisfy { done.contains($0.id) } }
+    static func speedCredit(_ stage: HardPartStage, tempoPercent: Int) -> HardPartCredit? {
+        if tempoPercent >= stage.tempoPercent { return .full }
+        return tempoPercent >= slowestTick ? .slower(percent: tempoPercent) : nil
+    }
+
+    /// What is saved for a stage: its id when done at its speed, "id@80" when done slower at 80%.
+    public static func savedId(_ stage: HardPartStage, _ credit: HardPartCredit) -> String {
+        switch credit {
+        case .full: return stage.id
+        case .slower(let percent): return "\(stage.id)@\(percent)"
+        }
+    }
+
+    /// How a stage is done, from what is saved: at its speed, or the fastest slower speed it passed at; nil when not.
+    public static func stageCredit(_ stage: HardPartStage, done: Set<String>) -> HardPartCredit? {
+        if done.contains(stage.id) { return .full }
+        let prefix = stage.id + "@"
+        let speeds = done.filter { $0.hasPrefix(prefix) }.compactMap { Int($0.dropFirst(prefix.count)) }
+        return speeds.max().map { .slower(percent: $0) }
+    }
+
+    /// How a part is done: every stage done, `.full` when all at their speed, otherwise `.slower` at the slowest of
+    /// them ("done at 80%"). Nil while a stage is not done.
+    public static func partCredit(_ part: HardPart, done: Set<String>) -> HardPartCredit? {
+        var slowest: Int?
+        for stage in part.stages {
+            switch stageCredit(stage, done: done) {
+            case nil: return nil
+            case .full: continue
+            case .slower(let p)?: slowest = min(slowest ?? p, p)
+            }
+        }
+        return slowest.map { .slower(percent: $0) } ?? .full
+    }
+
+    /// A part is done (ticked) when every one of its stages is, at its speed or slower.
+    public static func isDone(_ part: HardPart, done: Set<String>) -> Bool { partCredit(part, done: done) != nil }
 
     /// The first stage not done yet, or nil when the part is done.
-    public static func nextStage(_ part: HardPart, done: Set<String>) -> HardPartStage? { part.stages.first { !done.contains($0.id) } }
+    public static func nextStage(_ part: HardPart, done: Set<String>) -> HardPartStage? {
+        part.stages.first { stageCredit($0, done: done) == nil }
+    }
 
     // MARK: When to offer it
 
@@ -188,10 +232,12 @@ public enum HardParts {
         return played ?? progress.placement?.startLevel ?? 1
     }
 
-    /// Offered before starting a song (besides the song page, where it is always there) when the song is above the
-    /// player's level, none of its steps is done yet, and its hard parts are not all done.
+    /// Offered once before starting a song (besides the song page, where it is always there): when the song is above
+    /// the player's level, none of its steps is done yet, its hard parts are not all done, and it has not been offered
+    /// for this song before, whatever the answer was (`AppProgress.markHardPartsOffered`).
     public static func offerBeforeStarting(_ song: SongEntry, plan: HardPartsPlan, progress: AppProgress, songs: [SongEntry]) -> Bool {
-        guard !plan.parts.isEmpty, progress.songs[song.id]?.completedSteps.isEmpty ?? true else { return false }
+        guard !plan.parts.isEmpty, !progress.hardPartsOffered.contains(song.id),
+              progress.songs[song.id]?.completedSteps.isEmpty ?? true else { return false }
         let done = progress.hardPartsDone[song.id] ?? []
         guard !plan.parts.allSatisfy({ isDone($0, done: done) }) else { return false }
         return song.level > playerLevel(progress: progress, songs: songs)
@@ -203,7 +249,9 @@ public enum HardParts {
         for (song, ids) in progress.hardPartsDone where song != songId {
             for id in ids {
                 guard let hash = id.firstIndex(of: "#") else { continue }
-                stagesByPart[song + "@" + id[..<hash], default: []].insert(String(id[id.index(after: hash)...]))
+                // "hold" or "hold@80": done at its speed or slower, the chord is learned either way.
+                let stage = id[id.index(after: hash)...].split(separator: "@").first.map(String.init) ?? ""
+                stagesByPart[song + "@" + id[..<hash], default: []].insert(stage)
             }
         }
         var out: Set<String> = []
@@ -225,11 +273,36 @@ public enum HardParts {
     }
 }
 
+/// How a hard part's step (or the whole part) was done.
+public enum HardPartCredit: Hashable, Sendable {
+    /// At the step's speed or faster.
+    case full
+    /// Slower than the step asks, at this speed (the owner's "option to go slower"): ticked, and said as "done at 80%".
+    case slower(percent: Int)
+}
+
 extension AppProgress {
-    /// Ticks a stage of a song's hard parts. Kept apart from the song's own steps: it never changes them, nor a grade,
-    /// review, skill or the practice log.
-    public mutating func markHardPartStageDone(songId: String, stageId: String) {
-        hardPartsDone[songId, default: []].insert(stageId)
+    /// Ticks a stage of a song's hard parts, keeping the best: a pass at its speed replaces a slower one, a slower one
+    /// never replaces it, and of two slower ones the faster is kept. Returns true when this changed what is saved.
+    /// Kept apart from the song's own steps: it never changes them, nor a grade, review, skill or the practice log.
+    @discardableResult
+    public mutating func markHardPartStage(songId: String, stage: HardPartStage, credit: HardPartCredit) -> Bool {
+        var done = hardPartsDone[songId] ?? []
+        let before = HardParts.stageCredit(stage, done: done)
+        switch (before, credit) {
+        case (.full?, _): return false
+        case (.slower(let old)?, .slower(let new)) where new <= old: return false
+        default: break
+        }
+        done = done.filter { !$0.hasPrefix(stage.id + "@") }
+        done.insert(HardParts.savedId(stage, credit))
+        hardPartsDone[songId] = done
+        return true
+    }
+
+    /// The song's hard parts were offered before starting it (taken or skipped): not offered again.
+    public mutating func markHardPartsOffered(songId: String) {
+        hardPartsOffered.insert(songId)
     }
 }
 
@@ -486,8 +559,8 @@ private struct Facts {
         if best != nil {
             stages.append(stage(id, "change", "Change chords", changeDetail, .drill, first: 2, last: 3, hand: sel, mode: .wait))
         }
-        stages.append(stage(id, "music", "In the music", "\(bars(first, last).prefix(1).uppercased() + bars(first, last).dropFirst()), \(handWord(hand)) alone, in time at 70% speed.",
-                            .piece, first: first, last: last, hand: sel, mode: .rhythm, tempo: 70))
+        stages.append(stage(id, "music", "In the music", "\(bars(first, last).prefix(1).uppercased() + bars(first, last).dropFirst()), \(handWord(hand)) alone, in time at full speed.",
+                            .piece, first: first, last: last, hand: sel, mode: .rhythm, tempo: 100))
         return HardPart(id: id, kind: .chord, title: "\(name), \(handWord(hand))", why: why, hand: sel, first: first, last: last,
                         keys: [chordKeys], drill: best == nil ? Array(drill.prefix(4)) : drill, stages: stages, weight: weight)
     }
@@ -528,7 +601,7 @@ private struct Facts {
                   .drill, first: 0, last: 3, hand: sel, mode: .wait),
             stage(id, "slow", "In the music, slowly", "\(bars(first, last).prefix(1).uppercased() + bars(first, last).dropFirst()), \(handWord(hand)) alone, in time at 60% speed.",
                   .piece, first: first, last: last, hand: sel, mode: .rhythm, tempo: 60),
-            stage(id, "fast", "Nearly full speed", "The same bars at 80% speed.", .piece, first: first, last: last, hand: sel, mode: .rhythm, tempo: 80),
+            stage(id, "fast", "Full speed", "The same bars at full speed.", .piece, first: first, last: last, hand: sel, mode: .rhythm, tempo: 100),
         ]
         return HardPart(id: id, kind: .jump, title: "\(handWord(hand).prefix(1).uppercased() + handWord(hand).dropFirst()) jump, \(bars(first, last))",
                         why: why, hand: sel, first: first, last: last, keys: [a, b], drill: [a, b, a, b, a, b, a, b], stages: stages,
@@ -633,8 +706,8 @@ private struct Facts {
         let stages = [
             stage(id, "tap", "Tap it", "Tap the \(handWord(b.hand))'s rhythm of \(where_) on any key, with the beat, at 70% speed.", .piece, .tap,
                   first: b.measure, last: b.measure, hand: sel, mode: .rhythm, tempo: 70),
-            stage(id, "play", "Play it", "Now the notes: \(where_), \(handWord(b.hand)) alone, in time at 70% speed.", .piece,
-                  first: b.measure, last: b.measure, hand: sel, mode: .rhythm, tempo: 70),
+            stage(id, "play", "Play it", "Now the notes: \(where_), \(handWord(b.hand)) alone, in time at full speed.", .piece,
+                  first: b.measure, last: b.measure, hand: sel, mode: .rhythm, tempo: 100),
         ]
         return HardPart(id: id, kind: .rhythm, title: "The rhythm of \(where_)", why: why, hand: sel, first: b.measure, last: b.measure,
                         keys: [], drill: [], stages: stages, weight: builtOn || b.score >= HardParts.strongRhythm ? 1 : 0)
@@ -733,14 +806,14 @@ private struct Facts {
         stages.append(stage(id, "wait", together, both == .both ? "Both hands, at your own pace." : "\(where_.prefix(1).uppercased() + where_.dropFirst()) at your own pace.",
                             .piece, first: first, last: last, hand: both, mode: .wait))
         stages.append(stage(id, "slow", "In time, slowly", "With the beat at 60% speed.", .piece, first: first, last: last, hand: both, mode: .rhythm, tempo: 60))
-        stages.append(stage(id, "fast", "Nearly full speed", "With the beat at 80% speed.", .piece, first: first, last: last, hand: both, mode: .rhythm, tempo: 80))
+        stages.append(stage(id, "fast", "Full speed", "With the beat at full speed.", .piece, first: first, last: last, hand: both, mode: .rhythm, tempo: 100))
         return HardPart(id: id, kind: .passage, title: where_.prefix(1).uppercased() + where_.dropFirst(), why: why, hand: both,
                         first: first, last: last, keys: [], drill: [], stages: stages, weight: w.total)
     }
 
     // MARK: Joining
 
-    /// The phrases that hold the parts, each played in time at 70%: the hard spots back in the music around them.
+    /// The phrases that hold the parts, each played in time at full speed: the hard spots back in the music around them.
     func join(after parts: [HardPart]) -> HardPart? {
         guard !parts.isEmpty else { return nil }
         let phrases = song.phrases
@@ -755,8 +828,8 @@ private struct Facts {
         let id = "join|" + chosen.map { "\(phrases[$0].lowerBound)-\(phrases[$0].upperBound)" }.joined(separator: ",")
         let stages = chosen.map { i -> HardPartStage in
             let r = phrases[i]
-            return stage(id, "p\(i)", "Phrase \(i + 1)", "\(bars(r.lowerBound, r.upperBound).prefix(1).uppercased() + bars(r.lowerBound, r.upperBound).dropFirst()), in time at 70% speed, without stopping.",
-                         .piece, first: r.lowerBound, last: r.upperBound, hand: handsIn(r.lowerBound, r.upperBound), mode: .rhythm, tempo: 70, minutes: 2)
+            return stage(id, "p\(i)", "Phrase \(i + 1)", "\(bars(r.lowerBound, r.upperBound).prefix(1).uppercased() + bars(r.lowerBound, r.upperBound).dropFirst()), in time at full speed, without stopping.",
+                         .piece, first: r.lowerBound, last: r.upperBound, hand: handsIn(r.lowerBound, r.upperBound), mode: .rhythm, tempo: 100, minutes: 2)
         }
         let one = chosen.count == 1
         return HardPart(id: id, kind: .join, title: "Put it back together",
