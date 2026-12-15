@@ -129,7 +129,7 @@ struct WelcomeView: View {
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 14))
+            .background(Color.paper, in: RoundedRectangle(cornerRadius: Corner.button))
             Text("How to connect")
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)
@@ -158,7 +158,7 @@ struct WelcomeView: View {
 
     private func heading(_ text: String, large: Bool = false) -> some View {
         Text(text)
-            .font(large ? .largeTitle.weight(.bold) : .title.weight(.bold))
+            .font(large ? .serifTitle(.largeTitle) : .serifTitle(.title))
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityAddTraits(.isHeader)
             .accessibilityFocused($headingFocused)
@@ -350,7 +350,8 @@ private struct WelcomeKeyCheck: View {
     private var status: some View {
         let heard = !lastHeard.isEmpty
         let symbol = heard ? "checkmark.circle.fill" : (app.isPianoConnected ? "pianokeys" : "circle.dashed")
-        let tint: Color = heard ? .green : (app.isPianoConnected ? .primary : .orange)
+        // Not connected is an ordinary state, said in words: a grey dashed circle, not an orange one (UX plan 8.2).
+        let tint: Color = heard ? Color.correct : (app.isPianoConnected ? .primary : Color.readableSecondary)
         let text = heard ? Self.heardText(lastHeard)
             : (app.isPianoConnected ? "Your piano is connected. Press any key."
                : "Not connected yet. Follow the steps below, then press any key.")

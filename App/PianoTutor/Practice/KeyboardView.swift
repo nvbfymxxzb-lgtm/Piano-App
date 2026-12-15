@@ -44,16 +44,18 @@ struct KeyboardView: View {
     }
 
     private func dotColour(_ note: Int) -> Color {
-        keyHands[note].map { HandsLayer.colour($0) } ?? Color.blue
+        keyHands[note].map { HandsLayer.colour($0) } ?? Color.now
     }
 
     private func color(_ mark: KeyMark) -> Color {
         switch mark {
-        case .expected: return Color.blue
-        case .correct: return Color.green
-        case .wrong: return Color.red
+        // Named colours (UX plan 8.2): the keys to play and the demonstration's keys in the Now blue, not orange,
+        // which the left hand already uses.
+        case .expected: return Color.now
+        case .correct: return Color.correct
+        case .wrong: return Color.wrong
         case .neutral: return Color.gray
-        case .shown: return Color.orange
+        case .shown: return Color.now
         }
     }
 
@@ -258,7 +260,12 @@ struct HandsLayer: View, Equatable {
     let rest: CGFloat
 
     static func colour(_ hand: Hand) -> Color {
-        hand == .right ? Color(red: 0.36, green: 0.27, blue: 0.78) : Color(red: 0.78, green: 0.42, blue: 0.08)
+        hand == .right ? Color.rightHand : Color.leftHand
+    }
+    /// For words and small letters in the hand's colour: the left hand's orange a shade deeper, so text passes
+    /// 4.5 : 1 (UX plan 8.2); the right hand's violet already does (6.7 : 1).
+    static func textColour(_ hand: Hand) -> Color {
+        hand == .right ? Color.rightHand : Color.leftHandText
     }
     /// The skin: a light tint of the hand's colour, a little deeper toward the wrist.
     static func skin(_ hand: Hand) -> (light: Color, deep: Color) {

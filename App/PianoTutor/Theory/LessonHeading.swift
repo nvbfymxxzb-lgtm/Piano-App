@@ -80,7 +80,7 @@ struct LessonHeading: View {
             LessonCover(track: place?.track, done: done, size: stacked ? 64 : 88)
             VStack(alignment: .leading, spacing: 4) {
                 Text(lesson.title)
-                    .font(.largeTitle.weight(.bold))
+                    .font(.serifTitle(.largeTitle))
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
                 Group {
