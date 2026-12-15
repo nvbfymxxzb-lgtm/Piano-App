@@ -128,7 +128,12 @@ final class HandPictureCacheTests: XCTestCase {
         goOn.signal()
         wait(for: [done], timeout: 120)
         for shape in short { XCTAssertEqual(cache.picture(for: shape, in: geometry), direct(shape, geometry)) }
-        let all = Set((long + short).map { [$0.hand == .right ? 1 : 0] + $0.positions }).count
+        // Counted with the cache's own key (the line between the hands and the resting fingers change a picture too):
+        // a coarser key undercounted the pictures both passages need, so even a request that stopped could seem not to.
+        let all = Set((long + short).map(Self.pictureKey)).count
         XCTAssertLessThan(cache.count, all, "the older request stopped before working out all of its pictures")
+        // Exactly: the older request's ten pictures, and the newer passage's.
+        XCTAssertLessThanOrEqual(cache.count, 10 + Set(short.map(Self.pictureKey)).count,
+                                 "the older request worked out nothing after the newer one started")
     }
 }
