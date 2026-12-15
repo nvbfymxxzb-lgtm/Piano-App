@@ -574,12 +574,14 @@ struct SongDetailView: View {
     @State private var easier: EasierVersions?
     /// "How this piece is built", worked out once off the main thread when the page opens.
     @State private var outline: PieceOutline?
-    /// Where the header's buttons lead, and "New in this piece"'s practice spots and lessons.
-    enum HeaderTarget: Hashable { case step(LearningStep), warmUp, drill(PieceDrill), lesson(Lesson) }
-    /// "New in this piece": a practice spot in this piece for each skill, worked out once off the main thread.
-    @State private var drills: [String: PieceDrill] = [:]
-    /// The section waits for its spots: a row laid out before its button arrives keeps a layout that no longer fits.
-    @State private var drillsReady = false
+    /// Where the header's buttons lead, and the hard parts' parts and lessons.
+    enum HeaderTarget: Hashable { case step(LearningStep), warmUp, hardPart(String), lesson(Lesson) }
+    /// "Learn the hard parts first" (it took the place of "New in this piece", the owner, 15 December 2026): worked out
+    /// once off the main thread when the page opens. The card waits for it.
+    @State private var hardParts: HardPartsPlan?
+    /// The once-per-song offer before a step-up song (`HardParts.offerBeforeStarting`), and where its answer leads.
+    @State private var offerShown = false
+    @State private var afterOffer: HeaderTarget?
     @State private var headerTarget: HeaderTarget?
     /// Phrases opened on the steps list. The phrase with the next step is always open.
     @State private var openGroups: Set<Int> = []
@@ -610,8 +612,10 @@ struct SongDetailView: View {
                 .onChange(of: app.progress.settings.easierWaysIn) { _, _ in loadEasier() }
                 .task(id: song.id) {
                     let song = self.song
-                    drills = await Task.detached(priority: .userInitiated) { PieceDrills.all(for: song) }.value
-                    drillsReady = true
+                    let familiar = HardParts.familiarChords(progress: app.progress, except: song.id)
+                    hardParts = await Task.detached(priority: .userInitiated) { HardParts.plan(for: song, familiarChords: familiar) }.value
+                    // `-uiScreen song:<id>@offer` shows the offer as Start would, for a screenshot.
+                    if scrollTarget == "offer" { offerShown = true }
                     if scrollTarget == "new" {
                         try? await Task.sleep(for: .milliseconds(500))
                         proxy.scrollTo("new", anchor: .top)
@@ -632,27 +636,43 @@ struct SongDetailView: View {
             case .step(let step): PracticeView(app: app, song: song, step: step)
             // Practised like a lesson's scale: the closure makes it an exercise, so nothing is saved to the song.
             case .warmUp: PracticeView(app: app, song: WarmUp.entry(for: song), onExerciseFinished: { _, _, _ in })
-            case .drill(let drill): drillDestination(drill)
+            case .hardPart(let id): hardPartDestination(id)
             case .lesson(let lesson): LessonView(lesson: lesson)
+            }
+        }
+        .sheet(isPresented: $offerShown, onDismiss: {
+            if let target = afterOffer { afterOffer = nil; headerTarget = target }
+        }) {
+            if let plan = hardParts {
+                HardPartsOfferSheet(song: song, plan: plan,
+                                    playedLevel: app.songs.filter { !(app.progress.songs[$0.id]?.completedSteps.isEmpty ?? true) }.map(\.level).max(),
+                                    startLevel: app.progress.placement?.startLevel,
+                                    learn: { answerOffer(plan.parts.first { !HardParts.isDone($0, done: app.progress.hardPartsDone[song.id] ?? []) }.map { HeaderTarget.hardPart($0.id) }) },
+                                    skip: { answerOffer(app.songProgress(song.id).nextStep(in: song.steps).map { HeaderTarget.step($0) }) })
             }
         }
     }
 
-    /// A "New in this piece" spot, opened as an exercise: like a lesson's phrase, nothing is saved to the song.
-    @ViewBuilder private func drillDestination(_ drill: PieceDrill) -> some View {
-        switch drill.kind {
-        case .warmUp:
-            PracticeView(app: app, song: WarmUp.entry(for: song), onExerciseFinished: { _, _, _ in })
-        case .tapRhythm(let hand):
-            RhythmTapView(song: song, first: drill.first, last: drill.last, hand: hand, tempoPercent: 80) { _ in }
-        case .play(let hand):
-            let skill = app.pack.skill(drill.skillId)?.title ?? "New in this piece"
-            PracticeView(app: app, song: song,
-                         step: LearningStep(id: "drill.\(drill.skillId)", kind: .phrase,
-                                            title: "\(skill): \(PieceDrills.barsText(drill, in: song.score))",
-                                            detail: drill.reason, firstMeasure: drill.first, lastMeasure: drill.last,
-                                            hand: hand, mode: .wait, tempoPercent: 100),
-                         onExerciseFinished: { _, _, _ in })
+    /// Start, or the once-per-song offer of the hard parts first when this song is a step up (docs/UX-PLAN.md).
+    private func start(_ next: LearningStep) {
+        if let plan = hardParts, HardParts.offerBeforeStarting(song, plan: plan, progress: app.progress, songs: app.songs) {
+            offerShown = true
+        } else {
+            headerTarget = .step(next)
+        }
+    }
+
+    /// Either answer to the offer marks it offered for this song; the sheet closes, then the answer's screen opens.
+    private func answerOffer(_ target: HeaderTarget?) {
+        app.progress.markHardPartsOffered(songId: song.id)
+        afterOffer = target
+        offerShown = false
+    }
+
+    /// One hard part's page (`HardPartView`); its steps open the practice screen as exercises.
+    @ViewBuilder private func hardPartDestination(_ id: String) -> some View {
+        if let plan = hardParts, let part = plan.parts.first(where: { $0.id == id }) {
+            HardPartView(song: song, plan: plan, part: part)
         }
     }
 
@@ -670,7 +690,7 @@ struct SongDetailView: View {
         return List {
             headerSection(progress: progress, next: next)
             focusSection(progress: progress)
-            newInThisPiece
+            hardPartsCard
             if let outline { outlineSection(outline) }
             if let easier { easierSection(easier, proxy: proxy) }
             stepsSection(progress: progress, next: next)
@@ -713,7 +733,7 @@ struct SongDetailView: View {
                 HStack(spacing: 14) {
                     if total > 0 { StepsRing(done: done, total: total, size: 60) }
                     if let next {
-                        Button { headerTarget = .step(next) } label: {
+                        Button { start(next) } label: {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(progress.completedSteps.isEmpty ? "Start" : "Continue").font(.title3.weight(.bold))
                                 Text(next.title).font(.body).multilineTextAlignment(.leading)
@@ -1015,76 +1035,13 @@ struct SongDetailView: View {
         }
     }
 
-    /// The song's skills that are not yet Secure on the Progress page. Each has a button that practises it in this piece
-    /// (a spot of a few bars, the rhythm to tap, or the warm-up in the key) and its lesson below. Hidden when there are none.
-    @ViewBuilder private var newInThisPiece: some View {
-        let toLearn = app.pack.skillsToLearn(in: song, progress: app.progress)
-        if drillsReady && !toLearn.isEmpty {
-            Section {
-                SongCardHeading(title: "New in this piece", systemImage: "sparkles", color: cardColor,
-                                line: "Spots picked by the app, not a teacher",
-                                info: SettingInfo(title: "New in this piece", lines: [
-                                    "Skills you are still learning.",
-                                    "Each button practises a spot of this piece, picked by the app, not by a teacher. Nothing is saved to the song."]))
-                ForEach(toLearn) { item in skillRow(item) }
-            }
-            .id("new")
+    /// "Learn the hard parts first" (`HardPartsCard.swift`), with the skills "New in this piece" named as lesson links.
+    @ViewBuilder private var hardPartsCard: some View {
+        if let plan = hardParts, !plan.parts.isEmpty {
+            HardPartsSection(song: song, plan: plan, done: app.progress.hardPartsDone[song.id] ?? [],
+                             skills: app.pack.skillsToLearn(in: song, progress: app.progress), color: cardColor,
+                             openPart: { headerTarget = .hardPart($0.id) }, openLesson: { headerTarget = .lesson($0) })
         }
-    }
-
-    /// One skill: its name and why this spot, then its practice button with its lesson beside it, or under it when they
-    /// do not fit side by side. Buttons, not a row link, so each is its own tap target.
-    private func skillRow(_ item: SkillToLearn) -> some View {
-        let drill = drills[item.id]
-        return VStack(alignment: .leading, spacing: 8) {
-            skillWords(item, drill)
-            SideBySideOrUnder(spacing: 14, lineSpacing: 4) { skillButtons(item, drill) }
-        }
-        .padding(.vertical, 6)
-    }
-
-    @ViewBuilder private func skillButtons(_ item: SkillToLearn, _ drill: PieceDrill?) -> some View {
-        if let drill { drillButton(drill, skill: item.skill.title) }
-        HStack(spacing: 6) {
-            Button { headerTarget = .lesson(item.lesson) } label: {
-                Text("Lesson: \(item.lesson.title)").multilineTextAlignment(.leading)
-                    .frame(minHeight: 44, alignment: .leading).contentShape(Rectangle())
-            }
-            .buttonStyle(.borderless)
-            .accessibilityHint("Opens the lesson.")
-            Text("· \(item.started ? "Learning" : "Not started")").foregroundStyle(Color.readableSecondary)
-        }
-        .font(.subheadline)
-    }
-
-    private func skillWords(_ item: SkillToLearn, _ drill: PieceDrill?) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(item.skill.title).font(.headline)
-            Text(drill?.reason ?? PieceDrills.noSpotText(item.id))
-                .font(.subheadline).foregroundStyle(Color.readableSecondary)
-        }
-    }
-
-    private func drillButton(_ drill: PieceDrill, skill: String) -> some View {
-        let bars = PieceDrills.barsText(drill, in: song.score)
-        let first = song.score.measures.first
-        let (title, icon, spoken): (String, String, String) = {
-            switch drill.kind {
-            case .play(let hand):
-                let who = hand == .both ? "both hands" : (hand == .right ? "right hand" : "left hand")
-                return ("Play \(bars)", "play.fill", "Play \(bars), \(who)")
-            case .tapRhythm: return ("Tap \(bars)", "hand.tap", "Tap the rhythm of \(bars)")
-            case .warmUp:
-                let key = Theory.keyName(fifths: first?.keyFifths ?? 0, minor: first?.minor ?? false)
-                return ("Warm up in \(key)", "flame", "Warm up in \(key)")
-            }
-        }()
-        return Button { headerTarget = .drill(drill) } label: {
-            Label(title, systemImage: icon).font(.headline).frame(minHeight: 44)
-        }
-        .buttonStyle(.bordered)
-        .accessibilityLabel("\(skill): \(spoken)")
-        .accessibilityHint(drill.reason)
     }
 
     /// Review T13: where the arrangement comes from and what a musician has checked, folded closed.
