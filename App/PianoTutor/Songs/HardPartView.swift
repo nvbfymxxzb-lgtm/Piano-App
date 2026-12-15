@@ -124,11 +124,20 @@ struct HardPartView: View {
                 if stage.mode == .rhythm { speedPicker(stage) }
             }
             Spacer(minLength: 8)
+            // A fixed-size button of its own drawing: inside a list row the bordered style stretched to the row's height
+            // and dropped its word (cloud screenshot 57d, 15 December).
             Button { open(stage) } label: {
-                Label(stage.kind == .tap ? "Tap" : "Play", systemImage: stage.kind == .tap ? "hand.tap" : "play.fill")
-                    .font(.headline).frame(minHeight: 44)
+                HStack(spacing: 6) {
+                    Image(systemName: stage.kind == .tap ? "hand.tap" : "play.fill")
+                    Text(stage.kind == .tap ? "Tap" : "Play")
+                }
+                .font(.headline)
+                .foregroundStyle(Color.brand)
+                .padding(.horizontal, 16)
+                .frame(height: 44)
+                .background(Color.brand.opacity(0.12), in: RoundedRectangle(cornerRadius: Corner.button, style: .continuous))
             }
-            .secondaryButton()
+            .buttonStyle(.borderless)
             .fixedSize()
             .accessibilityLabel("\(stage.kind == .tap ? "Tap" : "Play"): \(stage.title)")
         }

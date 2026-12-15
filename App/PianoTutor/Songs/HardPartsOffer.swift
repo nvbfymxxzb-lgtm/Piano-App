@@ -17,12 +17,12 @@ struct HardPartsOfferSheet: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 14) {
                 Text("A step up").font(.serifTitle(.largeTitle)).accessibilityAddTraits(.isHeader)
                 Text(levelLine).font(.body)
                 Text("You could learn its \(HardPartsWords.count(plan.parts.count, "hard part").lowercased()) first, each one on its own, then put them back together. About \(plan.minutes) minutes in all, a part at a time.")
                     .font(.body)
-                VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: 6) {
                     ForEach(Array(plan.parts.enumerated()), id: \.element.id) { i, part in
                         HStack(alignment: .firstTextBaseline, spacing: 12) {
                             Text("\(i + 1)").font(.footnote.weight(.bold)).foregroundStyle(Color.readableSecondary)
@@ -32,7 +32,7 @@ struct HardPartsOfferSheet: View {
                         }
                     }
                 }
-                .padding(16)
+                .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(Color.paper, in: RoundedRectangle(cornerRadius: Corner.button, style: .continuous))
                 VStack(spacing: 12) {
@@ -50,7 +50,7 @@ struct HardPartsOfferSheet: View {
                 Text("This is offered once for this song. The hard parts stay on the song page.")
                     .font(.footnote).foregroundStyle(Color.readableSecondary)
             }
-            .padding(Space.xxl)
+            .padding(Space.xl)
         }
         .appLook()
         .presentationDetents([.large])
