@@ -614,12 +614,17 @@ public struct AppProgress: Codable, Hashable, Sendable {
     public var easierStepsDone: [String: Set<String>] = [:]
     /// Days (`PracticeLog.dayKey`) with a graded run of that day's sight-reading piece, newest kept.
     public var sightReadingDays: Set<String> = []
+    /// "Learn the hard parts first": the stages done, per song (`HardPartStage.id`). Kept apart from `songs`, like
+    /// `easierStepsDone`: they never change a song's steps, grades, reviews, skills, practice log or the Today card.
+    public var hardPartsDone: [String: Set<String>] = [:]
+    /// Songs whose hard parts were offered before starting them (taken or skipped), so the offer comes only once.
+    public var hardPartsOffered: Set<String> = []
     public static let sessionHistoryLength = 30
     public static let feedbackLength = 50
 
     public init() {}
 
-    enum CodingKeys: String, CodingKey { case schemaVersion, songs, lessons, skills, settings, practiceSeconds, techniqueHistory, placement, sessions, gradeFeedback, practiceLog, easierStepsDone, sightReadingDays }
+    enum CodingKeys: String, CodingKey { case schemaVersion, songs, lessons, skills, settings, practiceSeconds, techniqueHistory, placement, sessions, gradeFeedback, practiceLog, easierStepsDone, sightReadingDays, hardPartsDone, hardPartsOffered }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -639,6 +644,8 @@ public struct AppProgress: Codable, Hashable, Sendable {
         // Older files have none; a damaged entry is dropped rather than losing the rest of the progress.
         easierStepsDone = (try? c.decodeIfPresent([String: Set<String>].self, forKey: .easierStepsDone)) ?? [:]
         sightReadingDays = (try? c.decodeIfPresent(Set<String>.self, forKey: .sightReadingDays)) ?? []
+        hardPartsDone = (try? c.decodeIfPresent([String: Set<String>].self, forKey: .hardPartsDone)) ?? [:]
+        hardPartsOffered = (try? c.decodeIfPresent(Set<String>.self, forKey: .hardPartsOffered)) ?? []
     }
 
     /// Ticks today's sight-reading. Only the last 400 days are kept.

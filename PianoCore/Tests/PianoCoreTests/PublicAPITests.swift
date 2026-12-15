@@ -24,6 +24,33 @@ final class PublicAPITests: XCTestCase {
             _ = PieceDrill(skillId: drill.skillId, kind: drill.kind, first: drill.first, last: drill.last, reason: drill.reason)
         }
         _ = (PieceDrills.noSpotText("p.pedal"), PieceDrills.drill(for: "m.rhythm", in: song.score))
+        // "Learn the hard parts first": the parts, their steps, drills and ticks (screens to come).
+        let hard = HardParts.plan(for: song, familiarChords: HardParts.familiarChords(progress: AppProgress(), except: song.id))
+        _ = (hard.songId, hard.minutes, hard.stages.count, HardParts.maxParts(level: song.level))
+        for part in hard.parts {
+            _ = (part.id, part.kind, part.title, part.why, part.hand, part.first, part.last, part.minutes, HardParts.barsText(part.first, part.last, in: song.score))
+            _ = part.keys.map { $0.map { ($0.pitch.name, $0.finger) } }
+            _ = HardParts.drillEntry(for: part, in: song)?.score
+            for stage in part.stages {
+                _ = (stage.id, stage.title, stage.detail, stage.source == .drill, stage.kind == .tap, stage.first, stage.last, stage.hand, stage.mode, stage.tempoPercent, stage.minutes)
+            }
+            _ = (HardParts.isDone(part, done: []), HardParts.nextStage(part, done: []), HardParts.partCredit(part, done: []))
+            if let stage = part.stages.first {
+                _ = (HardParts.stageCredit(stage, done: []), HardParts.savedId(stage, .slower(percent: 80)), HardParts.slowestTick)
+                let report = AttemptReport(mode: .wait, evaluations: [], scoredCount: 1, matchedCount: 1, missedCount: 0, extraCount: 0, wrongCount: 0,
+                                           onTimeCount: 1, excludedCount: 0, assisted: false, result: .pass, troubleMeasures: [], meanOnsetErrorUs: nil)
+                let spec = AttemptSpec(songId: song.id, firstMeasure: stage.first, lastMeasure: stage.last, hand: stage.hand, mode: stage.mode,
+                                       tempoPercent: stage.tempoPercent, helpLevel: "some")
+                _ = (HardParts.credit(stage, part: part, song: song, report: report, spec: spec),
+                     HardParts.creditTap(stage, report: report, tempoPercent: 70))
+                var p = AppProgress()
+                _ = p.markHardPartStage(songId: song.id, stage: stage, credit: .full)
+            }
+        }
+        var hardProgress = AppProgress()
+        hardProgress.markHardPartsOffered(songId: song.id)
+        _ = (hardProgress.hardPartsDone, hardProgress.hardPartsOffered, HardParts.playerLevel(progress: hardProgress, songs: pack.songs),
+             HardParts.offerBeforeStarting(song, plan: hard, progress: hardProgress, songs: pack.songs))
 
         var progress = AppProgress()
         var sp = SongProgress(songId: song.id)

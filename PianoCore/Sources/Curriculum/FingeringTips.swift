@@ -58,7 +58,9 @@ public enum FingeringTips {
             var shownChords = Set<String>()
             // The same chord comes back often (a rag's left hand): its fingers are worked out once.
             var chordFingers: [[Int]: [Int]?] = [:]
-            for (_, group) in Dictionary(grouping: mine, by: \.timeUs).sorted(by: { $0.key < $1.key }) {
+            for (_, group) in ExpectedAttack.groupedByTime(mine) {
+                // A single note has no chord fingers to give.
+                guard group.count >= 2 else { continue }
                 let midis = Array(Set(group.map(\.midi))).sorted()
                 let measure = group[0].measureIndex
                 if midis.count >= 2 {

@@ -150,6 +150,33 @@ public enum DifficultyAnalyzer {
 
     public static func level(for score: Double) -> Int { 1 + levelBoundaries.filter { score >= $0 }.count }
 
+    /// How hard a stretch of measures is on its own, scored as `hardestWindows` scores them (length and key left out),
+    /// with each feature's share of that score (weight × scaled value), for saying why. Empty when nothing is played.
+    public struct Window: Hashable, Sendable {
+        public var measures: ClosedRange<Int>
+        public var total: Double
+        public var raw: [String: Double]
+        public var contributions: [String: Double]
+    }
+
+    /// Every stretch of `length` measures in a row (1 or 2), first time through, at the written tempo.
+    public static func windows(_ score: Score, length: Int) -> [Window] {
+        let timeline = score.timeline(passage: score.wholePassage)
+        let indexes = score.measures.map { $0.index }
+        guard length >= 1, indexes.count >= length else { return [] }
+        var out: [Window] = []
+        for i in 0...(indexes.count - length) {
+            let range = indexes[i]...indexes[i + length - 1]
+            let w = raw(score, timeline: timeline, measures: Set(range))
+            guard !w.isEmpty else { continue }
+            var s = scaled(w); s["length"] = 0; s["key"] = 0
+            var parts: [String: Double] = [:]
+            for f in features { parts[f.key] = f.weight * (s[f.key] ?? 0) }
+            out.append(Window(measures: range, total: total(s), raw: w, contributions: parts))
+        }
+        return out
+    }
+
     public static func analyze(_ score: Score) -> DifficultyReport {
         let timeline = score.timeline(passage: score.wholePassage)
         let rawValues = raw(score, timeline: timeline, measures: nil)
