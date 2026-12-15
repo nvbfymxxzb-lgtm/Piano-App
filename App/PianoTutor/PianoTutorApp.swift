@@ -137,9 +137,11 @@ struct DirectScreen: View {
             switch parts[0] {
             case "song":
                 // song:<id>, or song:<id>@easier to open scrolled to the "Easier ways in" section; @outline to "How this
-                // piece is built", @parts the same with "Part by part" open.
+                // piece is built", @parts the same with "Part by part" open; @new to "Learn the hard parts first";
+                // @offer with the hard parts' offer open, as Start shows it before a step-up song.
                 let bits = id.split(separator: "@").map(String.init)
-                let target = bits.count > 1 ? ["easier": "easy.melody", "outline": "outline", "parts": "outline.parts", "new": "new"][bits[1]] : nil
+                let target = bits.count > 1 ? ["easier": "easy.melody", "outline": "outline", "parts": "outline.parts", "new": "new",
+                                               "offer": "offer"][bits[1]] : nil
                 if let song = app.song(bits.first ?? "") {
                     NavigationStack { SongDetailView(song: song, scrollTarget: target) }
                 }
@@ -154,6 +156,13 @@ struct DirectScreen: View {
                         let step = bits.count > 1 ? song.steps.first { $0.id == bits[1] } : song.steps.dropFirst(3).first
                         NavigationStack { PracticeView(app: app, song: song, step: step) }
                     }
+                }
+            case "hardpart":
+                // hardpart:<song>@<n> opens the song's nth hard part; hardpart:<song>@<n>#<step> opens that step to play.
+                let bits = id.split(separator: "@").map(String.init)
+                let rest = (bits.count > 1 ? bits[1] : "1").split(separator: "#").map(String.init)
+                if let song = app.song(bits[0]) {
+                    NavigationStack { HardPartLaunchScreen(song: song, partNumber: Int(rest[0]) ?? 1, stageName: rest.count > 1 ? rest[1] : nil) }
                 }
             case "lesson":
                 if let lesson = app.pack.lesson(id) { NavigationStack { LessonView(lesson: lesson) } }

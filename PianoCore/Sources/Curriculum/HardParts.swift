@@ -147,8 +147,12 @@ public enum HardParts {
             }
         }
         let score = Score(title: "\(song.title): \(part.title)", measures: measures, notes: notes)
-        return SongEntry(id: "hardparts-\(song.id)-\(drillSlug(part.id))", origin: .bundled, level: 1, score: score,
-                         intent: MusicalIntent(melody: MusicalIntent.Melody.none, touch: .legato, dynamics: .even))
+        var entry = SongEntry(id: "hardparts-\(song.id)-\(drillSlug(part.id))", origin: .bundled, level: 1, score: score,
+                              intent: MusicalIntent(melody: MusicalIntent.Melody.none, touch: .legato, dynamics: .even))
+        // No chord names over a drill: the part's title names the chord, and two names a bar crowd each other.
+        entry.chordNames = []
+        entry.displayXMLWithChords = entry.displayXML
+        return entry
     }
 
     static func drillSlug(_ id: String) -> String {

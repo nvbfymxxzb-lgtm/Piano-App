@@ -243,6 +243,25 @@ jobs:
           DATA=$(xcrun simctl get_app_container "$DEVICE" "$BUNDLE_ID" data)
           cp "$DATA/Documents/autoplay-result.json" "results/wait-easier-grey.json" 2>/dev/null || echo '{"missing": true}' > "results/wait-easier-grey.json"
           echo "wait-easier-grey: $(cat results/wait-easier-grey.json)"
+          # Learn the hard parts first (docs/UX-PLAN.md): The Entertainer's card on the song page (upright, one-third width),
+          # the once-per-song offer Start shows before a step-up song, a chord part and a passage part, and sideways on
+          # the owner's 11-inch iPad. The plan is worked out when the page opens, so these wait a little longer.
+          WAIT=12 shoot 59-hard-parts-card "song:the-entertainer@new"
+          WAIT=12 shoot 59b-hard-parts-card-narrow "song:the-entertainer@new" -uiNarrow
+          WAIT=12 shoot 59c-hard-parts-offer "song:the-entertainer@offer"
+          WAIT=12 shoot 59d-hard-part-chord "hardpart:the-entertainer@1"
+          WAIT=12 shoot 59e-hard-part-chord-sideways-11in "hardpart:the-entertainer@1" -uiPreviewSize 1180x820
+          WAIT=12 shoot 59f-hard-part-passage "hardpart:the-entertainer@4"
+          # The chord part's first step played with no mistakes: only the step's tick is saved, nothing of the song.
+          WAIT=18 shoot 59g-hard-part-step-passed "hardpart:the-entertainer@1#hold" -uiAutoPlay wait-no-mistakes
+          DATA=$(xcrun simctl get_app_container "$DEVICE" "$BUNDLE_ID" data)
+          if [ ! -f "$DATA/Documents/autoplay-result.json" ]; then
+            for _ in $(seq 1 20); do [ -f "$DATA/Documents/autoplay-result.json" ] && break; sleep 1; done
+            sleep 1
+            xcrun simctl io "$DEVICE" screenshot "screenshots/59g-hard-part-step-passed.png"
+          fi
+          cp "$DATA/Documents/autoplay-result.json" "results/hardpart-hold.json" 2>/dev/null || echo '{"missing": true}' > "results/hardpart-hold.json"
+          echo "hardpart-hold: $(cat results/hardpart-hold.json)"
           tap 31-tap-in-time tap-in-time
           tap 32-tap-one-late tap-one-late
           tap 33-tap-disconnect tap-disconnect-half
@@ -395,6 +414,8 @@ jobs:
             "wait-help-me-fix":      {"result": "pass", "errorFree": True, "mistakes": 0, "attempts": 2, "gradedRuns": 2, "passedRuns": 2, "errorFreeRuns": 1, "recordings": 2, "praised": True},
             # Easier ways in: grey notes played along are set aside; the step ticks on its own and no song progress is saved.
             "wait-easier-grey":      {"result": "pass", "errorFree": True, "mistakes": 0, "credited": True, "easierDone": ["easy.melody"], "attempts": 0, "songsSaved": 0},
+            # Learn the hard parts first: a chord's "Find it and hold it" passed ticks that step in full; no song progress.
+            "hardpart-hold":         {"result": "pass", "credit": "full", "hardPartsDone": ["chord|L|D♯dim7/F♯|54.57.60.63#hold"], "attempts": 0, "songsSaved": 0},
             # R3 and R9 on the rhythm-only screen.
             "tap-in-time":           {"result": "pass", "headline": "Every tap in time."},
             "tap-one-late":          {"result": "pass", "headline": "Passed, with some taps early, late or missing."},
