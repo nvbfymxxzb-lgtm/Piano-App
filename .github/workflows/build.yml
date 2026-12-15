@@ -246,19 +246,19 @@ jobs:
           # Learn the hard parts first (docs/UX-PLAN.md): The Entertainer's card on the song page (upright, one-third width),
           # the once-per-song offer Start shows before a step-up song, a chord part and a passage part, and sideways on
           # the owner's 11-inch iPad. The plan is worked out when the page opens, so these wait a little longer.
-          WAIT=12 shoot 56-hard-parts-card "song:the-entertainer@new"
-          WAIT=12 shoot 56b-hard-parts-card-narrow "song:the-entertainer@new" -uiNarrow
-          WAIT=12 shoot 56c-hard-parts-offer "song:the-entertainer@offer"
-          WAIT=12 shoot 56d-hard-part-chord "hardpart:the-entertainer@1"
-          WAIT=12 shoot 56e-hard-part-chord-sideways-11in "hardpart:the-entertainer@1" -uiPreviewSize 1180x820
-          WAIT=12 shoot 56f-hard-part-passage "hardpart:the-entertainer@4"
+          WAIT=12 shoot 57-hard-parts-card "song:the-entertainer@new"
+          WAIT=12 shoot 57b-hard-parts-card-narrow "song:the-entertainer@new" -uiNarrow
+          WAIT=12 shoot 57c-hard-parts-offer "song:the-entertainer@offer"
+          WAIT=12 shoot 57d-hard-part-chord "hardpart:the-entertainer@1"
+          WAIT=12 shoot 57e-hard-part-chord-sideways-11in "hardpart:the-entertainer@1" -uiPreviewSize 1180x820
+          WAIT=12 shoot 57f-hard-part-passage "hardpart:the-entertainer@4"
           # The chord part's first step played with no mistakes: only the step's tick is saved, nothing of the song.
-          WAIT=18 shoot 56g-hard-part-step-passed "hardpart:the-entertainer@1#hold" -uiAutoPlay wait-no-mistakes
+          WAIT=18 shoot 57g-hard-part-step-passed "hardpart:the-entertainer@1#hold" -uiAutoPlay wait-no-mistakes
           DATA=$(xcrun simctl get_app_container "$DEVICE" "$BUNDLE_ID" data)
           if [ ! -f "$DATA/Documents/autoplay-result.json" ]; then
             for _ in $(seq 1 20); do [ -f "$DATA/Documents/autoplay-result.json" ] && break; sleep 1; done
             sleep 1
-            xcrun simctl io "$DEVICE" screenshot "screenshots/56g-hard-part-step-passed.png"
+            xcrun simctl io "$DEVICE" screenshot "screenshots/57g-hard-part-step-passed.png"
           fi
           cp "$DATA/Documents/autoplay-result.json" "results/hardpart-hold.json" 2>/dev/null || echo '{"missing": true}' > "results/hardpart-hold.json"
           echo "hardpart-hold: $(cat results/hardpart-hold.json)"
