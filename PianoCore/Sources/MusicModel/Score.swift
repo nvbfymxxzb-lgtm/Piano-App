@@ -203,6 +203,31 @@ public struct Passage: Codable, Hashable, Sendable {
     }
 }
 
+extension ExpectedAttack {
+    /// The attacks grouped by start time, earliest first, each group in the order given: the same as
+    /// `Dictionary(grouping: attacks, by: \.timeUs).sorted { $0.key < $1.key }`, without the dictionary and its sort
+    /// when the attacks are already in time order (a timeline's are), which the hand guide and the hints do for every
+    /// piece.
+    public static func groupedByTime(_ attacks: [ExpectedAttack]) -> [(key: Int64, value: [ExpectedAttack])] {
+        var inOrder = true
+        var i = 1
+        while i < attacks.count {
+            if attacks[i].timeUs < attacks[i - 1].timeUs { inOrder = false; break }
+            i += 1
+        }
+        guard inOrder else { return Dictionary(grouping: attacks, by: \.timeUs).sorted { $0.key < $1.key } }
+        var out: [(key: Int64, value: [ExpectedAttack])] = []
+        var start = 0
+        while start < attacks.count {
+            var end = start + 1
+            while end < attacks.count, attacks[end].timeUs == attacks[start].timeUs { end += 1 }
+            out.append((key: attacks[start].timeUs, value: Array(attacks[start..<end])))
+            start = end
+        }
+        return out
+    }
+}
+
 /// A note the learner is expected to strike, placed in time.
 public struct ExpectedAttack: Codable, Hashable, Sendable, Identifiable {
     public var id: String              // "noteId@occurrence"
@@ -310,7 +335,25 @@ extension Score {
 
     /// Microseconds per whole note at a measure, scaled by the practice tempo percentage.
     func microsPerWhole(measure: Int, tempoPercent: Int) -> Rational {
-        Rational(Int64(240_000_000) * 100, Int64(tempo(atMeasure: measure)) * Int64(max(tempoPercent, 1)))
+        microsPerWhole(bpm: tempo(atMeasure: measure), tempoPercent: tempoPercent)
+    }
+
+    func microsPerWhole(bpm: Int, tempoPercent: Int) -> Rational {
+        Rational(Int64(240_000_000) * 100, Int64(bpm) * Int64(max(tempoPercent, 1)))
+    }
+
+    /// `tempo(atMeasure:)` for each measure, by its position in `measures`, worked out in one pass rather than one
+    /// pass per measure (a long piece's timeline asked it for every measure). The same answers: when the measures are
+    /// in index order, the last tempo mark at or before each one; otherwise each is asked as before.
+    func temposByPosition() -> [Int] {
+        var inOrder = true
+        for i in measures.indices.dropFirst() where measures[i].index <= measures[i - 1].index { inOrder = false; break }
+        guard inOrder else { return measures.map { tempo(atMeasure: $0.index) } }
+        var bpm = Score.defaultTempoBPM
+        return measures.map { m in
+            if let t = m.tempoBPM { bpm = t }
+            return bpm
+        }
     }
 
     /// Practice speeds the app offers (the tempo control and lesson phrases).
@@ -321,11 +364,12 @@ extension Score {
     public func timingIsSafe(tempoPercents: [Int] = Score.practicePercents) -> Bool {
         let order = playbackOrder()
         let byMeasure = Dictionary(grouping: notes, by: { $0.measureIndex })
+        let tempos = temposByPosition()
         for percent in tempoPercents {
             var timeCursor = Rational.zero, positionCursor = Rational.zero
             for occ in order {
                 let m = measures[occ.measureIndex]
-                let perWhole = microsPerWhole(measure: m.index, tempoPercent: percent)
+                let perWhole = microsPerWhole(bpm: tempos[occ.measureIndex], tempoPercent: percent)
                 guard let measureUs = Rational.checkedProduct(m.length, perWhole),
                       let end = Rational.checkedSum(timeCursor, measureUs),
                       let nextPosition = Rational.checkedSum(positionCursor, m.length) else { return false }
@@ -360,9 +404,10 @@ extension Score {
         var positionCursor = Rational.zero
         var timeCursor = Rational.zero
 
+        let tempos = temposByPosition()
         for occ in order[lo...hi] {
             let m = measures[occ.measureIndex]
-            let perWhole = microsPerWhole(measure: m.index, tempoPercent: tempoPercent)
+            let perWhole = microsPerWhole(bpm: tempos[occ.measureIndex], tempoPercent: tempoPercent)
             let startUs = timeCursor.rounded
             measureStarts.append(startUs)
             // Metronome clicks. A pickup measure counts back from its end.
