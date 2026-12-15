@@ -304,6 +304,10 @@ jobs:
           # UX plan 8.1b: one band under the music. Sideways with Full sentences and the drawn hands, at a hand move: the
           # two hands' sentences side by side (the left hand's on the left), and the key in the title's second line.
           WAIT=14 shoot 57-one-band-sideways-11in-drawn-hands practice:minuet-in-g -uiPreviewSize 1180x820 -uiHandHints sentences -uiHandGuide full -uiAutoPlay wait-hand-move
+          # UX plan 8.1c: the phrase's steps on one line (its name once, a ring, play mark or tick per step, the step you
+          # are on in a blue pill), upright and at one-third width.
+          shoot 58-steps-line-portrait "practice:the-entertainer@p2.both.wait"
+          shoot 58b-steps-line-narrow "practice:the-entertainer@p2.both.wait" -uiNarrow
           # Sideways iPad layout (scaled to fit the portrait simulator): the drawn hands, and the music following a
           # later line with both staves in view.
           shoot 43-hands-landscape practice:minuet-in-g -uiLandscapePreview -uiHandGuide full
