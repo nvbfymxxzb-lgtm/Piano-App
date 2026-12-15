@@ -103,18 +103,37 @@ final class HandPictureCacheTests: XCTestCase {
         let long = try prepared("clair-de-lune").allShapes
         let short = try prepared("ode-to-joy").allShapes
         let cache = HandPictureCache()
-        let started = DispatchSemaphore(value: 0)
+        // The older request is held after its tenth picture, so it is certainly part way through when the newer one
+        // starts (letting the threads race made the test fail on a slow machine: the older one could finish first).
+        let partWay = DispatchSemaphore(value: 0)
+        let goOn = DispatchSemaphore(value: 0)
+        let held = NSLock()
+        var holding = true
+        cache.afterEachPrepared = { made in
+            held.lock()
+            let hold = holding && made == 10
+            if hold { holding = false }
+            held.unlock()
+            guard hold else { return }
+            partWay.signal()
+            goOn.wait()
+        }
         let done = expectation(description: "older stopped")
         DispatchQueue.global(qos: .utility).async {
-            started.signal()
             cache.prepare(long, in: self.geometry)
             done.fulfill()
         }
-        started.wait()
+        partWay.wait()
         cache.prepare(short, in: geometry)
+        goOn.signal()
         wait(for: [done], timeout: 120)
         for shape in short { XCTAssertEqual(cache.picture(for: shape, in: geometry), direct(shape, geometry)) }
-        let all = Set((long + short).map { [$0.hand == .right ? 1 : 0] + $0.positions }).count
+        // Counted with the cache's own key (the line between the hands and the resting fingers change a picture too):
+        // a coarser key undercounted the pictures both passages need, so even a request that stopped could seem not to.
+        let all = Set((long + short).map(Self.pictureKey)).count
         XCTAssertLessThan(cache.count, all, "the older request stopped before working out all of its pictures")
+        // Exactly: the older request's ten pictures, and the newer passage's.
+        XCTAssertLessThanOrEqual(cache.count, 10 + Set(short.map(Self.pictureKey)).count,
+                                 "the older request worked out nothing after the newer one started")
     }
 }
