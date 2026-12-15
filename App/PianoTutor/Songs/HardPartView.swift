@@ -33,7 +33,10 @@ struct HardPartView: View {
             }
             if let drill, part.stages.contains(where: { $0.source == .drill }) {
                 Section {
-                    NotationSnippet(xml: drill.notation(chordNames: false, fingering: true), height: 170)
+                    // One staff, the part's hand only, with its finger numbers: what the drill's steps play.
+                    NotationSnippet(xml: MusicXMLWriter.write(drill.score, singleStaff: true, showTempo: false,
+                                                              clef: part.hand == .left ? "bass" : "treble"),
+                                    height: 200)
                         .frame(maxWidth: .infinity)
                     Text(part.kind == .jump ? "What \"Land it\" plays: the two places in turn, as half notes."
                                             : "What steps 1 and 2 play: the chord four times, then the change, as half notes.")
@@ -96,11 +99,14 @@ struct HardPartView: View {
 
     private func keysBox(_ keys: [DrillKey], caption: String) -> some View {
         VStack(spacing: 6) {
-            ScrollView(.horizontal, showsIndicators: false) {
-                KeysPicture(keys: keys, hand: part.hand == .left ? .left : .right, whiteWidth: 34, height: 120, fingerSize: 20)
-                    .padding(.horizontal, 4)
+            // As large as fits: narrower keys at one-third width.
+            ViewThatFits(in: .horizontal) {
+                KeysPicture(keys: keys, hand: part.hand == .left ? .left : .right, whiteWidth: 40, height: 130, fingerSize: 22)
+                KeysPicture(keys: keys, hand: part.hand == .left ? .left : .right, whiteWidth: 26, height: 96, fingerSize: 18)
+                KeysPicture(keys: keys, hand: part.hand == .left ? .left : .right, whiteWidth: 18, height: 70, fingerSize: 14)
             }
-            Text(caption).font(.footnote).foregroundStyle(Color.readableSecondary)
+            .frame(maxWidth: .infinity)
+            Text(caption).font(.footnote).foregroundStyle(Color.readableSecondary).multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
         .padding(12)
@@ -109,27 +115,22 @@ struct HardPartView: View {
 
     @ViewBuilder private func stageRow(_ stage: HardPartStage, number: Int, isNext: Bool) -> some View {
         let credit = HardParts.stageCredit(stage, done: done)
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .top, spacing: 14) {
-                StageNumber(number: number, credit: credit, isNext: isNext)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(stage.title).font(.headline)
-                    Text(stage.detail).font(.subheadline).fixedSize(horizontal: false, vertical: true)
-                    Text(HardPartsWords.stageLine(stage, credit: credit)).font(.footnote).foregroundStyle(Color.readableSecondary)
-                }
-                Spacer(minLength: 0)
-            }
-            HStack(spacing: 12) {
+        HStack(alignment: .top, spacing: 14) {
+            StageNumber(number: number, credit: credit, isNext: isNext)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(stage.title).font(.headline)
+                Text(stage.detail).font(.subheadline).fixedSize(horizontal: false, vertical: true)
+                Text(HardPartsWords.stageLine(stage, credit: credit)).font(.footnote).foregroundStyle(Color.readableSecondary)
                 if stage.mode == .rhythm { speedPicker(stage) }
-                Spacer(minLength: 0)
-                Button { open(stage) } label: {
-                    Label(stage.kind == .tap ? "Tap" : "Play", systemImage: stage.kind == .tap ? "hand.tap" : "play.fill")
-                        .font(.headline).frame(minHeight: 44)
-                }
-                .secondaryButton()
-                .accessibilityLabel("\(stage.kind == .tap ? "Tap" : "Play"): \(stage.title)")
             }
-            .padding(.leading, 48)
+            Spacer(minLength: 8)
+            Button { open(stage) } label: {
+                Label(stage.kind == .tap ? "Tap" : "Play", systemImage: stage.kind == .tap ? "hand.tap" : "play.fill")
+                    .font(.headline).frame(minHeight: 44)
+            }
+            .secondaryButton()
+            .fixedSize()
+            .accessibilityLabel("\(stage.kind == .tap ? "Tap" : "Play"): \(stage.title)")
         }
         .padding(.vertical, 6)
     }
@@ -144,6 +145,8 @@ struct HardPartView: View {
             }
         }
         .pickerStyle(.menu)
+        .labelsHidden()
+        .padding(.leading, -12)
         .accessibilityHint("A slower pass still ticks the step, as done at that speed.")
     }
 

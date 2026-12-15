@@ -8,7 +8,10 @@ import PianoCore
 struct HardPartsOfferSheet: View {
     let song: SongEntry
     let plan: HardPartsPlan
-    let playerLevel: Int
+    /// The hardest level among songs with a finished step; nil when none has one yet.
+    let playedLevel: Int?
+    /// The placement's starting level, when the player answered the placement questions.
+    let startLevel: Int?
     let learn: () -> Void
     let skip: () -> Void
 
@@ -16,8 +19,7 @@ struct HardPartsOfferSheet: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 Text("A step up").font(.serifTitle(.largeTitle)).accessibilityAddTraits(.isHeader)
-                Text("\(song.title) is level \(song.level). The songs you have played go up to level \(playerLevel).")
-                    .font(.body)
+                Text(levelLine).font(.body)
                 Text("You could learn its \(HardPartsWords.count(plan.parts.count, "hard part").lowercased()) first, each one on its own, then put them back together. About \(plan.minutes) minutes in all, a part at a time.")
                     .font(.body)
                 VStack(alignment: .leading, spacing: 10) {
@@ -52,5 +54,12 @@ struct HardPartsOfferSheet: View {
         }
         .appLook()
         .presentationDetents([.large])
+    }
+
+    /// Why this is a step up, in what is known: the songs played, else the starting point, else the song's level.
+    private var levelLine: String {
+        if let playedLevel { return "\(song.title) is level \(song.level). The songs you have played go up to level \(playedLevel)." }
+        if let startLevel { return "\(song.title) is level \(song.level). Your starting point is level \(startLevel)." }
+        return "\(song.title) is level \(song.level), one of the harder pieces."
     }
 }

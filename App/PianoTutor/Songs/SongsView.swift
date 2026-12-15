@@ -644,7 +644,9 @@ struct SongDetailView: View {
             if let target = afterOffer { afterOffer = nil; headerTarget = target }
         }) {
             if let plan = hardParts {
-                HardPartsOfferSheet(song: song, plan: plan, playerLevel: HardParts.playerLevel(progress: app.progress, songs: app.songs),
+                HardPartsOfferSheet(song: song, plan: plan,
+                                    playedLevel: app.songs.filter { !(app.progress.songs[$0.id]?.completedSteps.isEmpty ?? true) }.map(\.level).max(),
+                                    startLevel: app.progress.placement?.startLevel,
                                     learn: { answerOffer(plan.parts.first { !HardParts.isDone($0, done: app.progress.hardPartsDone[song.id] ?? []) }.map { HeaderTarget.hardPart($0.id) }) },
                                     skip: { answerOffer(app.songProgress(song.id).nextStep(in: song.steps).map { HeaderTarget.step($0) }) })
             }
