@@ -52,6 +52,10 @@ public final class HandPictureCache: @unchecked Sendable {
     /// Raised by each `prepare` and each change of keyboard, so an earlier `prepare` still running stops.
     private var generation = 0
 
+    /// For the tests only: called after each picture a `prepare` works out, with how many that `prepare` has worked
+    /// out so far, outside the lock. Lets a test hold an older `prepare` part way while a newer one starts.
+    var afterEachPrepared: ((Int) -> Void)?
+
     public init() {}
 
     /// How many pictures are kept.
@@ -79,6 +83,7 @@ public final class HandPictureCache: @unchecked Sendable {
             generation += 1
             return generation
         }
+        var made = 0
         for shape in shapes {
             let key = Key(shape)
             let wanted = locked { generation == mine && kept[key] == nil }
@@ -88,6 +93,8 @@ public final class HandPictureCache: @unchecked Sendable {
             }
             let picture = Self.draw(shape, in: geometry)
             locked { keep(picture, as: key, in: geometry) }
+            made += 1
+            afterEachPrepared?(made)
         }
     }
 
