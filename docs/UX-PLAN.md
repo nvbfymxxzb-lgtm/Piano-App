@@ -126,6 +126,35 @@ The music gains about 100 points upright and about 75 sideways (366 → 439 of 8
 
 **Not proposed:** dark mode (dropped by the owner); new colours or a new look for the drawn hands (the owner kept them as they are on 14 December); falling-note bars, points or streak pressure; a mascot; celebration sounds; any animation during a run.
 
+## Learn the hard parts first (proposal, 14 December 2026)
+
+**The owner's request:** "an interface that breaks down complex pieces for me to learn … It breaks down the difficult pieces or hard chords that one needs to learn before diving into the song if the user wants to." The principle, not another app's look: before a hard song, a short, optional set of exercises that each take one thing that makes **this** piece hard, are quick to master, and are then joined back into the music. Mockups: `docs/ux-audit/hard-parts/` (`hp1-song-page.png`, `hp2-offer-and-part.png`), each labelled "mockup, not the app". **Status:** the analysis is built in PianoCore (`Curriculum/HardParts.swift`, `HardPartsTests`, `pianotool hard-parts`); no screen is built until the owner says yes.
+
+**What the player sees.**
+1. On the song page, a card **"Learn the hard parts first"** (with a "Draft" tag), listing the piece's parts in practice order, each with one plain sentence on why it is hard, how long it takes, and a tick when done (`hp1`). Start still starts the song as today.
+2. Pressing Start on a song **above your level** (harder than every song with a finished step, or the placement's level) whose steps are not started: a sheet "A step up" with **Learn the hard parts first** and **Skip: play the song** (`hp2`, left). Skipping starts the song exactly as today.
+3. A part opens on its own page: the keys and fingers (for a chord), the sentence, and its steps (`hp2`, right). Each step opens **the existing practice screen** on those notes with its hand, mode and speed set, as "Practise bar N" does; a tap step opens the existing rhythm tap. There is no second player.
+
+**What the app picks** (from the notes, once per song, off the main thread; automated drafts, not a teacher's picks). At most 2 parts for levels 1–2, 4 for levels 3–4, 5 from level 5, plus the joining:
+- **Hard chords** (up to 2): shapes one hand holds that are wide, use black keys, are inversions or sevenths, or come back often; plain triads are left out, and chords learned in another song's hard parts count as familiar. Steps: *Find it and hold it* (the chord 4 times, Wait for me), *Change chords* (to and from its neighbour in the piece, Wait for me), *In the music* (its bars, that hand, in time at 70%). About 1 minute each.
+- **The hardest bars** (1 or 2 chunks of 1–2 bars): the "Hardest spot" score plus thumb passes and crossings, never a repeat of the same music or two from one phrase. Steps: right hand, left hand, together (Wait for me), then in time at 60% and 80%. About 5 minutes.
+- **A tricky rhythm** (one bar): syncopation, triplets against ordinary notes, dotted rhythms. Steps: *Tap it* (the rhythm tap, 70%), *Play it* (in time, 70%). About 2 minutes.
+- **A big hand jump**: more than an octave that one hand cannot stretch, in little time (a stride left hand). Steps: *Land it* (the two places in turn, Wait for me), then its bars in time at 60% and 80%. About 3 minutes.
+- **Put it back together** (always last): each phrase that holds a part, in time at 70%. About 2 minutes a phrase.
+- Every song gets at least its hardest bars. Over the 53 songs: 2 to 6 parts, 5 to 25 minutes in all, done a part or two at a time.
+
+**On the owner's examples** (`pianotool hard-parts <song> -v`): *The Entertainer* (6 parts, about 24 min): the D♯ diminished seventh chord in the left hand (F♯ A C D♯, fingers 5 3 2 1, "it comes 6 times in the piece"); the left hand's jump between bass and chord ("again and again, all through the piece"); the rhythm of bar 5 ("notes start between the beats and carry over them (syncopation); the whole piece is full of it"); bars 88–89 and 98–99; then phrases 1, 22 and 25. *Für Elise (complete)* (5 parts, about 22 min): the A♯ diminished seventh chord in the right hand (E G A♯ C♯, fingers 1 2 3 5, bars 60–61); the left hand's leap from low A to the chord A C E (bar 77); bars 30–31 (up to 10 notes a second); bars 79–80 (the arpeggio: fast notes, the thumb passing under and fingers crossing over); then their phrases.
+
+**Done** means what a learning step's task means (`docs/GRADING.md`, "Learn the hard parts first"): a pass of exactly that step's bars, hand and mode, in time at its speed or faster. A part is ticked when all its steps are. Ticks are saved apart from the song (`AppProgress.hardPartsDone`, like the easier versions' ticks): they never change the song's steps, grades, reviews, skills, practice log or the Today card.
+
+**"New in this piece" (PR #44): absorb it (recommended).** Its skill spots and the hard parts would be two lists of "practise this spot first" on one page; Phase 8 asks to say things once. The card replaces it: its practice spots for chords, rhythm and broken chords are covered by the parts, and its skills stay as one line of lessons under the card ("New skills here: Note values and meter ›"). The other choice is to keep both cards. **The owner chooses.**
+
+**Speed:** the analysis takes under 0.1 s per song in a release build (The Entertainer, Linux), worked out once when the song page opens, off the main thread, cached; nothing runs per note or in `handle`. The new pages are not on the practice screen during a run.
+
+**Build order, each its own pull request:** (1) the PianoCore analysis and tests (this one); (2) after the owner's yes and once 8.2's shared look is on `main`: the card, the offer sheet and the part page as new files on 8.2's style, opening the existing practice screen and rhythm tap, with small hooks in the song page and the practice screen's exercise callback; (3) scripted runs and screenshots in `build.yml` (a chord step passed, the card with a tick, the offer, the part page, upright and sideways), with the speed check unchanged.
+
+**Questions for the owner:** (a) absorb "New in this piece", or keep both? (b) Is the offer before a step-up song welcome, or should the hard parts stay on the song page only? (c) "Nearly full speed" is 80%: enough, or should a part end at full speed?
+
 ## Built so far
 
 Each item's as-built detail is in its pull request, `git log` and this file's history (the full write-ups up to 14 December). Code comments cite these numbers.

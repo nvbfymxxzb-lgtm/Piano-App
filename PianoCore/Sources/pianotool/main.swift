@@ -14,6 +14,9 @@ import TheoryKit
 //                                  (`warmup:<song-id>` for that song's warm-up)
 //   pianotool hand-overlap [song-id] [-v]  every moment the two drawn hands overlap or touch, and why
 //   pianotool check <file>         import a MusicXML/MXL file and report what the app makes of it
+//   pianotool hard-parts [song-id] [-v] [-xml <folder>]  "Learn the hard parts first": each song's parts, why, (-v) their
+//                                  stages, and (-xml) each drill as MusicXML
+//   pianotool windows <song-id> [1|2]   the hardest stretches of bars, as "Hardest spot" scores them, and why
 //   pianotool positions <song-id>  per bar: each hand's five-key position, hand moves and chord fingers (for lessons)
 //   pianotool grade <song-id> <trace.jsonl>   grade a recorded performance
 //   pianotool chords                           list the chord names worked out for each song
@@ -116,6 +119,44 @@ case "hand-cues":
         print("bar \(m)  \(HandCueLine(place: place, kind: .now).text)")
         print("        \(HandCueLine(place: place, kind: .next).sentence)")
         print("        \(HandCueLine(place: place, kind: .now).sentence)")
+    }
+case "hard-parts":
+    // "Learn the hard parts first": the parts the app picks for a song (or every song), why, and with -v the stages.
+    let verbose = args.contains("-v")
+    // `-xml <folder>`: also write each part's drill as MusicXML, as the practice screen would draw it.
+    let xmlFolder = args.firstIndex(of: "-xml").flatMap { $0 + 1 < args.count ? URL(fileURLWithPath: args[$0 + 1]) : nil }
+    let rest = args.dropFirst().filter { $0 != "-v" && $0 != "-xml" && $0 != xmlFolder?.path }
+    let chosen = rest.first.map { id in pack.songs.filter { $0.id == id } } ?? pack.songs
+    if let xmlFolder { try FileManager.default.createDirectory(at: xmlFolder, withIntermediateDirectories: true) }
+    for song in chosen {
+        let plan = HardParts.plan(for: song)
+        if let xmlFolder {
+            for part in plan.parts {
+                guard let drill = HardParts.drillEntry(for: part, in: song) else { continue }
+                try Data(drill.notation(chordNames: false, fingering: true).utf8).write(to: xmlFolder.appendingPathComponent("\(drill.id).musicxml"))
+            }
+        }
+        print("\(song.id) (level \(song.level)): \(plan.parts.count) parts, about \(plan.minutes) min")
+        for part in plan.parts {
+            let keys = part.keys.map { k in k.map { "\($0.pitch.name)\($0.finger.map { "/\($0)" } ?? "")" }.joined(separator: " ") }
+            print("  [\(part.kind.rawValue)] \(part.title) (\(HardParts.barsText(part.first, part.last, in: song.score)), \(part.hand.rawValue))"
+                  + (keys.isEmpty ? "" : " keys: " + keys.joined(separator: " → ")))
+            print("      \(part.why)")
+            if verbose {
+                for s in part.stages {
+                    let whereText = s.source == .piece ? HardParts.barsText(s.first, s.last, in: song.score) : "drill bars \(s.first + 1)–\(s.last + 1)"
+                    print("      - \(s.title): \(whereText), \(s.hand.rawValue), \(s.kind == .tap ? "tap" : s.mode.rawValue)\(s.mode == .rhythm ? " \(s.tempoPercent)%" : ""). \(s.detail)")
+                }
+            }
+        }
+    }
+case "windows":
+    // The hardest stretches of measures, scored as "Hardest spot" scores them, with each feature's share.
+    guard args.count > 1, let song = pack.songs.first(where: { $0.id == args[1] }) else { print("usage: pianotool windows <song-id> [length]"); exit(2) }
+    let length = args.count > 2 ? Int(args[2]) ?? 2 : 2
+    for w in DifficultyAnalyzer.windows(song.score, length: length).sorted(by: { $0.total > $1.total }).prefix(12) {
+        let parts = w.contributions.filter { $0.value > 0.5 }.sorted { $0.value > $1.value }.map { "\($0.key) \(String(format: "%.1f", $0.value))" }
+        print("\(HardParts.barsText(w.measures.lowerBound, w.measures.upperBound, in: song.score))  \(String(format: "%.1f", w.total))  " + parts.joined(separator: ", "))
     }
 case "drills":
     // "New in this piece" spots for every skill a song names, or for every song.

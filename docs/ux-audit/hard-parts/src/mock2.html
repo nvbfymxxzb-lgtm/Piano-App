@@ -1,0 +1,123 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Hard parts first: offer and one part</title>
+<link rel="stylesheet" href="mock.css">
+<style>
+  .dim { position: absolute; inset: 0; background: rgba(27,34,51,.42); }
+  .sheet { position: absolute; left: 165px; right: 165px; top: 300px; background: var(--card); border-radius: 22px; padding: 34px 36px 30px; }
+  .sheet h3 { font-family: var(--serif); font-size: 34px; font-weight: 700; }
+  .sheet p { font-size: 18px; line-height: 1.45; margin-top: 12px; }
+  .mini { display: flex; flex-direction: column; gap: 10px; margin: 20px 0 24px; padding: 16px 18px; background: var(--paper); border-radius: 14px; }
+  .mini div { display: flex; gap: 12px; font-size: 17px; align-items: center; }
+  .mini span.k { width: 26px; height: 26px; border-radius: 7px; background: #EDE6D8; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: var(--ink2); }
+  .stack { display: flex; flex-direction: column; gap: 12px; }
+  .stack .btn { justify-content: center; font-size: 19px; padding: 17px 20px; }
+  .part-title { font-family: var(--serif); font-size: 36px; font-weight: 700; line-height: 1.1; }
+  .kbwrap { background: var(--paper); border-radius: 16px; padding: 18px 18px 8px; display: flex; justify-content: center; margin: 18px 0 6px; }
+  .step { display: flex; gap: 16px; padding: 18px 0; border-top: 1px solid var(--line); }
+  .num { width: 34px; height: 34px; border-radius: 50%; border: 2.5px solid #C9C4B8; flex: none; display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--ink2); font-size: 16px; }
+  .num.done { background: var(--right); border-color: var(--right); color: #fff; }
+  .num.now { border-color: var(--blue); color: var(--blue); }
+  .step .t { font-size: 19px; font-weight: 600; }
+  .step .d { font-size: 17px; line-height: 1.42; margin-top: 3px; }
+  .step .m { font-size: 15px; color: var(--ink2); margin-top: 6px; }
+  .music { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: #fff; }
+  .music img { display: block; width: 100%; }
+  .cap { font-size: 14px; color: var(--ink2); margin-top: 8px; }
+</style></head>
+<body>
+<div class="top">
+  <div class="badge">MOCKUP, NOT THE APP</div>
+  <div>
+    <h1>Learn the hard parts first: the offer, and one part</h1>
+    <p>Left: pressing Start on The Entertainer (level 6) when the songs played so far go up to level 4. Right: one part opened, the D♯ diminished seventh chord in the left hand, with its three steps. The music is the step's own little piece, drawn by the app's music page (OpenSheetMusicDisplay) from the analysis's MusicXML.</p>
+  </div>
+</div>
+<div class="cols">
+  <div class="col">
+    <h2>Before a song above your level <span>· mockup</span></h2>
+    <div class="ipad"><div class="screen app">
+      <div class="scaler" style="transform: scale(0.6153); position:relative">
+        <img src="before-34.jpg" style="width:1050px; height:1400px; display:block">
+        <div class="dim"></div>
+        <div class="sheet">
+          <div style="position:relative"><div class="co" style="right:-60px; top:-60px">1</div></div>
+          <h3>A step up</h3>
+          <p>The Entertainer is level 6. The songs you have played go up to level 4.</p>
+          <p>You could learn its six hard parts first, each one on its own, then put them back together. About 24 minutes in all, a part at a time.</p>
+          <div class="mini">
+            <div><span class="k">1</span>A chord: D♯ diminished seventh, left hand</div>
+            <div><span class="k">2</span>The left hand's jumps between bass and chord</div>
+            <div><span class="k">3</span>The syncopated rhythm, tapped first</div>
+            <div><span class="k">4</span>The hardest bars: 88–89</div>
+            <div><span class="k">5</span>The hardest bars: 98–99</div>
+            <div><span class="k">6</span>Put it back together</div>
+          </div>
+          <div class="stack" style="position:relative">
+            <div class="co" style="left:-64px; top:84px">2</div>
+            <span class="btn filled">Learn the hard parts first</span>
+            <span class="btn quiet">Skip: play the song</span>
+          </div>
+        </div>
+      </div>
+      <div class="stamp">MOCKUP, NOT THE APP</div>
+    </div></div>
+  </div>
+  <div class="col">
+    <h2>One part opened <span>· mockup</span></h2>
+    <div class="ipad"><div class="screen app">
+      <div class="scaler" style="transform: scale(0.6153)">
+        <div class="sb"><span>1:52 PM&nbsp;&nbsp;Mon Dec 14</span><span>100% ▮</span></div>
+        <div class="nav"><span class="back">‹ The Entertainer</span>Hard parts<span class="pill"><span class="dot" style="background:#2E7D32"></span>Piano on</span></div>
+        <div class="card" style="padding-top:26px">
+          <div class="small" style="font-weight:600; letter-spacing:.04em; text-transform:uppercase">Part 1 of 6 · chord</div>
+          <div style="display:flex; align-items:center; gap:14px; margin-top:6px"><div class="part-title">D♯ diminished seventh chord</div><span class="chip">Draft ⓘ</span></div>
+          <div class="sub" style="margin-top:6px"><span style="color:var(--left-words); font-weight:600">Left hand</span> · bars 49–50, and 5 more times in the piece</div>
+          <div class="kbwrap" id="kb" style="position:relative"><div class="co" style="right:-18px; top:-24px">3</div></div>
+          <div style="font-size:15px; color:var(--ink2); text-align:center">F♯ A C D♯ · fingers 5 3 2 1 (1 is the thumb)</div>
+          <p style="font-size:18px; line-height:1.45; margin-top:16px">Four notes at once, two black keys, and the root is not at the bottom (first inversion); it comes 6 times in the piece.</p>
+          <div style="margin-top:14px; position:relative">
+            <div class="co" style="right:-18px; top:40px">4</div>
+            <div class="step">
+              <div class="num done">✓</div>
+              <div style="flex:1"><div class="t">Find it and hold it</div>
+                <div class="d">Play F♯ A C D♯, fingers 5 3 2 1. Hold it, let go, play it again.</div>
+                <div class="m">Wait for me · about 1 min · done</div></div>
+            </div>
+            <div class="step">
+              <div class="num now">2</div>
+              <div style="flex:1"><div class="t">Change chords</div>
+                <div class="d">From this chord to G C E and back, as in bars 49–50, until the hand finds it at once.</div>
+                <div class="m">Wait for me · about 1 min</div></div>
+            </div>
+            <div class="step">
+              <div class="num">3</div>
+              <div style="flex:1"><div class="t">In the music</div>
+                <div class="d">Bars 49–50, left hand alone, in time at 70% speed.</div>
+                <div class="m">In time · 70% · about 1 min</div></div>
+            </div>
+          </div>
+          <div style="position:relative; margin-top:6px">
+            <div class="co" style="right:-18px; top:-10px">5</div>
+            <div class="music"><img src="drill-entertainer-chord.png"></div>
+            <div class="cap">What steps 1 and 2 play: the chord four times, then the change, as half notes. Drawn by the app's music page.</div>
+          </div>
+          <div style="display:flex; gap:14px; margin-top:20px; align-items:center"><span class="btn filled" style="font-size:19px; padding:17px 26px">Start step 2: Change chords</span><span class="btn text">Skip this part</span></div>
+        </div>
+      </div>
+    </div></div>
+  </div>
+</div>
+<div class="notes">
+  <div class="note"><div class="n">1</div><div><b>Offered once, before a step up</b>: when a song is above the level of the songs played so far and none of its steps is done yet. It is always on the song page as well.</div></div>
+  <div class="note"><div class="n">2</div><div><b>"Skip: play the song"</b> starts the song exactly as Start does today. Nothing is lost by skipping.</div></div>
+  <div class="note"><div class="n">3</div><div><b>The chord on the keys, with its fingers</b>: the same fingers the drawn hands and the music show (the app's chord rules, a draft).</div></div>
+  <div class="note"><div class="n">4</div><div><b>Three short steps, each on the practice screen you know</b>, opened on these notes with the hand, mode and speed set, as "Practise bar N" does. A step is done when it passes, as a song step does.</div></div>
+  <div class="note"><div class="n">5</div><div><b>The music of the step</b>: a tiny piece made of this chord and its neighbour from the piece, in the piece's key, nothing added that the piece does not play.</div></div>
+</div>
+<div class="foot">Chord, fingers, bars and sentences are the app's analysis of The Entertainer (automated, a draft: not checked by a teacher). The player's level and the tick on step 1 are sample progress. The background on the left is screenshot 34 as it is today; the sheet would follow Phase 8's look.</div>
+<script src="keys.js"></script>
+<script>
+  const kb = document.getElementById('kb');
+  kb.insertAdjacentHTML('beforeend', keyboardSVG({ low: 48, high: 71, marks: { 54: 5, 57: 3, 60: 2, 63: 1 }, whiteW: 40, whiteH: 150, fingerSize: 26 }));
+</script>
+</body></html>
