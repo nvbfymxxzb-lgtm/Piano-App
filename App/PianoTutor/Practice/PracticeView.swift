@@ -39,21 +39,28 @@ struct PracticeView: View {
     }
     /// Height of the feedback area's second line, at the current text size.
     @ScaledMetric(relativeTo: .subheadline) private var secondaryLineHeight: CGFloat = 22
-    /// One line of the feedback message, at the current text size.
-    @ScaledMetric(relativeTo: .title3) private var feedbackLineHeight: CGFloat = 26
+    /// One line of the feedback message, at the current text size (title 2, to be read from the bench: UX plan 8.1b).
+    @ScaledMetric(relativeTo: .title2) private var feedbackLineHeight: CGFloat = 28
     /// One line of the full-sentence hand hints: the hint's type is title 3 upright, headline on a short screen.
     @ScaledMetric(relativeTo: .title3) private var sentenceLineTall: CGFloat = 26
     @ScaledMetric(relativeTo: .headline) private var sentenceLineShort: CGFloat = 22
     private var handHints: HandHintStyle { app.progress.settings.handHints }
     /// A sentence may take two lines in a narrow window (Split View) or at the large text sizes; otherwise one.
     private var sentenceWraps: Bool { narrow || dynamicTypeSize.isAccessibilitySize }
-    /// The room the full sentences take: a line (or two) per hand that plays in the passage. Fixed while the passage
-    /// lasts (one line per hand throughout), so the music never moves during a run.
+    /// Sideways, with both hands in the passage: the two sentences side by side, the left hand's on the left, one line
+    /// in all and in the larger type (UX plan 8.1b). Not in a narrow window or with large text, where a sentence may
+    /// need two lines. Fixed for the passage, like the band's height.
+    private var sentencesSideBySide: Bool { compact && !sentenceWraps && model.handCues.count == 2 }
+    /// The room the full sentences take: a line (or two) per hand that plays in the passage, or one line for both side
+    /// by side. Fixed while the passage lasts, so the music never moves during a run.
     private var sentenceBandHeight: CGFloat {
-        let line = min(compact ? sentenceLineShort : sentenceLineTall, compact ? 34 : 40)
-        let hands = CGFloat(max(1, model.handCues.count))
+        let line = min(compact && !sentencesSideBySide ? sentenceLineShort : sentenceLineTall, compact ? 34 : 40)
+        let hands: CGFloat = sentencesSideBySide ? 1 : CGFloat(max(1, model.handCues.count))
         return hands * line * (sentenceWraps ? 2 : 1) + (hands - 1) * 2
     }
+    /// The hint strip leaves out its finger symbols for a hand's place or move when the full sentences under the music
+    /// already say it (UX plan 8.1b); a chord's fingers, which the sentences do not give, stay.
+    private var hintHidesHandMoves: Bool { handHints == .sentences && !model.handCues.isEmpty }
     private let showsSteps: Bool
     /// The step strip: only when the screen was opened on one of the song's own steps (not free practice,
     /// a lesson exercise, or a step made up for the screen such as Today's focus).
@@ -118,7 +125,7 @@ struct PracticeView: View {
                 // the setting is on, empty when the measure has no hint, so the music's web view never resizes.
                 // Sideways (short) it is one line, so the music has room for a whole line; in Split View or with large
                 // text the columns are stacked. The height follows the text size, so nothing is cut short.
-                ChordHintBox(hint: model.harmonyHint, layout: hintLayout)
+                ChordHintBox(hint: model.harmonyHint, layout: hintLayout, hidesHandMoves: hintHidesHandMoves)
                     .equatable()
                     .frame(height: hintHeight)
             }
@@ -155,6 +162,9 @@ struct PracticeView: View {
                 ControlsBar(model: model, app: app, short: compact, showsTools: !toolsUp)
                     .equatable()
             }
+            // One surface under the white music (UX plan 8.1b): the hint strip, the message, the keyboard and the
+            // controls all on the paper.
+            .background(Color.paper)
             .accessibilityHidden(model.showSummary)
             .overlay {
                 if model.showSummary, let report = model.report {
@@ -173,7 +183,7 @@ struct PracticeView: View {
         .navigationBarTitleDisplayMode(.inline)
         // The top bar from its own Equatable view, so it is built again only when the passage changes, not on every
         // update of this screen during a run (speed budget).
-        .background(PracticeTopBar(title: model.song.title, passage: passageText,
+        .background(PracticeTopBar(title: model.song.title, passage: passageAndKey,
                                    tools: toolsUp ? PracticeTools(model: model, app: app, inTopBar: true) : nil).equatable())
         .onAppear { model.appear() }
         .onDisappear { model.disappear() }
@@ -305,6 +315,14 @@ struct PracticeView: View {
         return a == b ? "Measure \(a)" : "Measures \(a)–\(b)"
     }
 
+    /// The top bar's second line: the passage and the key it starts in, "Measures 5–7 · G major" (UX plan 8.1b). It
+    /// changes only with the passage, so the top bar is still rebuilt only then.
+    private var passageAndKey: String {
+        guard model.score.measures.indices.contains(model.firstMeasure) else { return passageText }
+        let first = model.score.measures[model.firstMeasure]
+        return passageText + " · " + Theory.keyName(fifths: first.keyFifths, minor: first.minor)
+    }
+
     private var feedbackLine: some View {
         // A band of fixed height: two lines of message (one on a short screen) and a line for the hand's cue, so a
         // longer or shorter message never changes the height of the music. What there is sits in its middle, so a
@@ -313,7 +331,7 @@ struct PracticeView: View {
             + (handHints == .sentences && !model.handCues.isEmpty ? sentenceBandHeight : secondaryLineHeight)
         return VStack(spacing: 4) {
             Text(model.feedback.isEmpty ? " " : model.feedback)
-                .font(.title3.weight(.medium))
+                .font(.title2.weight(.semibold))
                 .lineLimit(compact ? 1 : 2).minimumScaleFactor(0.7)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity, alignment: .center)
@@ -323,7 +341,8 @@ struct PracticeView: View {
             // back. During a run one of the two is always there, so nothing moves while playing.
             if !model.handCues.isEmpty {
                 HandCueRow(lines: model.handCues, disc: secondaryLineHeight, style: handHints,
-                           wraps: sentenceWraps, compact: compact).equatable()
+                           wraps: sentenceWraps, compact: compact && !sentencesSideBySide,
+                           sideBySide: sentencesSideBySide).equatable()
                     .frame(minHeight: secondaryLineHeight)
                     .frame(height: handHints == .sentences ? sentenceBandHeight : nil)
             } else if model.phase == .playing || model.phase == .countIn {
@@ -1883,13 +1902,26 @@ struct ChordHintBox: View, Equatable {
     enum Layout: Equatable { case columns, stacked, oneLine }
     let hint: HarmonyHint?
     var layout: Layout = .columns
+    /// Leave out the finger symbols for a hand's place or move: the full sentences under the music say it (UX plan 8.1b).
+    var hidesHandMoves = false
     /// One line of the strip at the current text size; the pictures are sized from it so they fit the strip's height.
     @ScaledMetric(relativeTo: .subheadline) private var line: CGFloat = 20
 
-    init(hint: HarmonyHint?, layout: Layout = .columns) { self.hint = hint; self.layout = layout }
+    init(hint: HarmonyHint?, layout: Layout = .columns, hidesHandMoves: Bool = false) {
+        self.hint = hint; self.layout = layout; self.hidesHandMoves = hidesHandMoves
+    }
 
     /// Redrawn only when the measure's hint or the layout changes, never for a key press.
-    static func == (a: ChordHintBox, b: ChordHintBox) -> Bool { a.hint == b.hint && a.layout == b.layout }
+    static func == (a: ChordHintBox, b: ChordHintBox) -> Bool {
+        a.hint == b.hint && a.layout == b.layout && a.hidesHandMoves == b.hidesHandMoves
+    }
+
+    /// The fingering tip to draw: none for a hand's place or move when the sentences say it; a chord's fingers stay.
+    private func shownTip(_ hint: HarmonyHint) -> FingeringTip? {
+        guard let tip = hint.fingeringTip else { return nil }
+        if hidesHandMoves, case .hand? = tip.picture { return nil }
+        return tip
+    }
 
     var body: some View {
         content
@@ -1923,7 +1955,7 @@ struct ChordHintBox: View, Equatable {
                                       lines: hint.picture.line.isEmpty ? 2 : 1)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    FingeringGlyph(tip: hint.fingeringTip, disc: line * 1.1)
+                    FingeringGlyph(tip: shownTip(hint), disc: line * 1.1)
                         .equatable()
                         .fixedSize()
                 }
@@ -1931,8 +1963,8 @@ struct ChordHintBox: View, Equatable {
                 // Narrow or large text: the chord on one line; the fingering (or the line's chords) on the next.
                 VStack(alignment: .leading, spacing: 3) {
                     chordBlock(hint, keyboard: line * 0.95, oneRow: true)
-                    if hint.fingeringTip?.picture != nil {
-                        FingeringGlyph(tip: hint.fingeringTip, disc: line).equatable()
+                    if shownTip(hint)?.picture != nil {
+                        FingeringGlyph(tip: shownTip(hint), disc: line).equatable()
                     } else if !hint.picture.line.isEmpty {
                         lineChips(hint)
                     } else {
@@ -1944,15 +1976,15 @@ struct ChordHintBox: View, Equatable {
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 16) {
                         chordBlock(hint, keyboard: line, oneRow: true)
-                        FingeringGlyph(tip: hint.fingeringTip, disc: line * 0.95).equatable()
+                        FingeringGlyph(tip: shownTip(hint), disc: line * 0.95).equatable()
                         lineChips(hint)
                     }
                     HStack(spacing: 16) {
                         chordBlock(hint, keyboard: line, oneRow: true)
-                        FingeringGlyph(tip: hint.fingeringTip, disc: line * 0.95).equatable()
+                        FingeringGlyph(tip: shownTip(hint), disc: line * 0.95).equatable()
                     }
-                    if hint.fingeringTip?.picture != nil {
-                        FingeringGlyph(tip: hint.fingeringTip, disc: line * 0.95).equatable()
+                    if shownTip(hint)?.picture != nil {
+                        FingeringGlyph(tip: shownTip(hint), disc: line * 0.95).equatable()
                     } else {
                         chordBlock(hint, keyboard: line, oneRow: true)
                     }
@@ -2190,13 +2222,15 @@ struct HandCueRow: View, Equatable {
     var wraps = false
     /// Full sentences only: a short screen (sideways), a slightly smaller type.
     var compact = false
+    /// Full sentences only: the two hands' sentences side by side, the left hand's on the left (UX plan 8.1b).
+    var sideBySide = false
 
     /// Redrawn only when what it shows changes: the sentences, or the short line's text, with each line's kind and
     /// hand ("Next" is drawn dashed). A new place worded the same (the hand told to stay on the same key) is not
     /// laid out again.
     static func == (a: HandCueRow, b: HandCueRow) -> Bool {
         guard a.disc == b.disc, a.style == b.style, a.wraps == b.wraps, a.compact == b.compact,
-              a.lines.count == b.lines.count else { return false }
+              a.sideBySide == b.sideBySide, a.lines.count == b.lines.count else { return false }
         for (x, y) in zip(a.lines, b.lines) {
             if x.kind != y.kind || x.place.hand != y.place.hand { return false }
             if a.style == .sentences {
@@ -2210,7 +2244,16 @@ struct HandCueRow: View, Equatable {
 
     var body: some View {
         Group {
-            if style == .sentences {
+            if style == .sentences && sideBySide {
+                // Sideways: one line, the left hand's sentence on the left half and the right hand's on the right.
+                HStack(alignment: .firstTextBaseline, spacing: 24) {
+                    ForEach(lines, id: \.place.hand) { line in
+                        HandCueSentence(line: line, wraps: false, compact: compact)
+                            .frame(maxWidth: .infinity, alignment: line.place.hand == .left ? .leading : .trailing)
+                    }
+                }
+                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+            } else if style == .sentences {
                 // One sentence per hand, left hand first, as a block in the middle with the sentences lined up on
                 // the left; larger type than the short line, to be read from the bench.
                 VStack(alignment: .leading, spacing: 2) {
