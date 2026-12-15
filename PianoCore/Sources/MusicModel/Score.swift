@@ -208,6 +208,19 @@ extension ExpectedAttack {
     /// `Dictionary(grouping: attacks, by: \.timeUs).sorted { $0.key < $1.key }`, without the dictionary and its sort
     /// when the attacks are already in time order (a timeline's are), which the hand guide and the hints do for every
     /// piece.
+    /// Whether `attacks` are already in order of time, then key, as a timeline gives them. Sorting a list in that order
+    /// by time (and key) changes nothing, as Swift's sort is stable, so the callers skip it: a long piece has
+    /// thousands of notes, and sorting them is slow in a debug build.
+    public static func inTimeAndKeyOrder(_ attacks: [ExpectedAttack]) -> Bool {
+        var i = 1
+        while i < attacks.count {
+            let a = attacks[i - 1].timeUs, b = attacks[i].timeUs
+            if b < a || (b == a && attacks[i].midi < attacks[i - 1].midi) { return false }
+            i += 1
+        }
+        return true
+    }
+
     public static func groupedByTime(_ attacks: [ExpectedAttack]) -> [(key: Int64, value: [ExpectedAttack])] {
         var inOrder = true
         var i = 1
@@ -430,7 +443,20 @@ extension Score {
             timeCursor += m.length * perWhole
         }
 
-        placed.sort { ($0.timeUs, $0.note.midi, $0.note.id) < ($1.timeUs, $1.note.midi, $1.note.id) }
+        // In time order, then key, then id. Sorted by position with the keys in plain lists, so the comparison does
+        // not copy each placed note (a long piece sorts thousands).
+        do {
+            let times = placed.map(\.timeUs), midis = placed.map(\.note.midi)
+            let order = placed.indices.sorted { x, y in
+                if times[x] != times[y] { return times[x] < times[y] }
+                if midis[x] != midis[y] { return midis[x] < midis[y] }
+                return placed[x].note.id < placed[y].note.id
+            }
+            var inOrder: [Placed] = []
+            inOrder.reserveCapacity(placed.count)
+            for i in order { inOrder.append(placed[i]) }
+            placed = inOrder
+        }
         // Follow tie chains so a tied note sounds for its full length.
         var attacks: [ExpectedAttack] = []
         for p in placed where p.note.isAttack {
@@ -441,7 +467,21 @@ extension Score {
                 var searching = true
                 while searching {
                     searching = false
-                    if let next = placed.first(where: { $0.note.midi == p.note.midi && !$0.note.isAttack && abs($0.timeUs - endUs) <= 1 && $0.timeUs > p.timeUs && $0.endUs > endUs }) {
+                    // `placed` is in time order, so the tied-to note, which starts within 1 µs of `endUs`, is looked
+                    // for only there: the first such note in that order, as a search from the start would find.
+                    var lo = 0, hi = placed.count
+                    while lo < hi {
+                        let mid = lo + (hi - lo) / 2
+                        if placed[mid].timeUs < endUs - 1 { lo = mid + 1 } else { hi = mid }
+                    }
+                    var found: Placed?
+                    var k = lo
+                    while k < placed.count, placed[k].timeUs <= endUs + 1 {
+                        let c = placed[k]
+                        if c.note.midi == p.note.midi && !c.note.isAttack && c.timeUs > p.timeUs && c.endUs > endUs { found = c; break }
+                        k += 1
+                    }
+                    if let next = found {
                         endUs = next.endUs
                         written += next.note.duration
                         lastOfChain = next.note
