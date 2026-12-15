@@ -21,14 +21,8 @@ struct HardPartsSection: View {
 
     var body: some View {
         Section {
-            SongCardHeading(title: "Learn the hard parts first", systemImage: "flag.checkered", color: color,
-                            line: "\(HardPartsWords.count(plan.parts.count, "short part")) from this piece, about \(plan.minutes) minutes in all · a draft",
-                            info: SettingInfo(title: "Learn the hard parts first", lines: [
-                                "Optional: Start above plays the song as usual.",
-                                "Each part takes one thing that makes this piece hard: a chord, a jump, a rhythm or its hardest bars. Last, the parts go back into their phrases.",
-                                "The app picks them from the notes. They are drafts, not a teacher's choice.",
-                                "Every part ends at full speed. You can choose a slower speed: the step is then ticked as \"done at 80%\", and full speed later makes it a full tick.",
-                                "Ticks are kept for this song. They never change the song's own steps, grades or reviews."]))
+            HardPartsHeading(color: color,
+                             line: "\(HardPartsWords.count(plan.parts.count, "short part")) from this piece, about \(plan.minutes) minutes in all")
             VStack(alignment: .leading, spacing: 6) {
                 ProgressView(value: Double(partsDone), total: Double(max(plan.parts.count, 1)))
                     .tint(Color.correct)
@@ -76,6 +70,41 @@ struct HardPartsSection: View {
             .buttonStyle(.borderless)
             .accessibilityHint("Opens the lesson: \(item.lesson.title).")
         }
+    }
+}
+
+/// The card's title row, in the look of the song page's other cards (`SongCardHeading`), with the one "Draft" tag and
+/// its ⓘ for the drafts on this card (UX plan 8.7: a caution said once, where it matters; AGENTS.md rule 5 kept).
+struct HardPartsHeading: View {
+    let color: Color
+    let line: String
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 12) {
+            CardSymbol(systemName: "flag.checkered", color: color, size: 36)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Learn the hard parts first").font(.title3.weight(.bold))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                Text(line).font(.subheadline).foregroundStyle(Color.readableSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+            DraftTag()
+            InfoButton(info: HardPartsWords.draftInfo)
+        }
+        .padding(.vertical, 4)
+        .listRowSeparator(.hidden, edges: .bottom)
+    }
+}
+
+/// "Draft": the parts, their sentences and fingers are the app's, worked out from the notes. Its ⓘ says so.
+struct DraftTag: View {
+    var body: some View {
+        Text("Draft").font(.caption.weight(.semibold)).foregroundStyle(Color.readableSecondary)
+            .padding(.horizontal, 8).padding(.vertical, 3)
+            .background(Color.paperDeep, in: RoundedRectangle(cornerRadius: Corner.chip, style: .continuous))
+            .accessibilityLabel("Draft")
     }
 }
 
@@ -212,6 +241,14 @@ struct KeysPicture: View {
 
 /// The words the hard-parts screens share.
 enum HardPartsWords {
+    /// Behind the "Draft" tag's ⓘ: what the parts are, and that they are drafts (said once per screen).
+    static let draftInfo = SettingInfo(title: "Learn the hard parts first", lines: [
+        "Optional: Start plays the song as usual.",
+        "Each part takes one thing that makes this piece hard: a chord, a jump, a rhythm or its hardest bars. Last, the parts go back into their phrases.",
+        "A draft: the app picks the parts, writes why, and suggests the fingers from the notes. No teacher has checked them.",
+        "Every part ends at full speed. You can choose a slower speed: the step is then ticked as \"done at 80%\", and full speed later makes it a full tick.",
+        "Ticks are kept for this song. They never change the song's own steps, grades or reviews."])
+
     static func count(_ n: Int, _ thing: String) -> String {
         let words = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"]
         let number = n < words.count ? words[n] : "\(n)"

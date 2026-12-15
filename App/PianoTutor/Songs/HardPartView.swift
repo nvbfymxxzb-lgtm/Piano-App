@@ -73,10 +73,9 @@ struct HardPartView: View {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
                 Text(part.title).font(.serifTitle(.title)).fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
-                Text("Draft").font(.caption.weight(.semibold)).foregroundStyle(Color.readableSecondary)
-                    .padding(.horizontal, 8).padding(.vertical, 3)
-                    .background(Color.paperDeep, in: RoundedRectangle(cornerRadius: Corner.chip, style: .continuous))
-                    .accessibilityLabel("Draft: picked by the app, not a teacher")
+                Spacer(minLength: 0)
+                DraftTag()
+                InfoButton(info: HardPartsWords.draftInfo)
             }
             Text(whereLine).font(.subheadline).foregroundStyle(Color.readableSecondary)
             if part.kind == .chord, let keys = part.keys.first {
