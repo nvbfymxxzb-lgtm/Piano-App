@@ -296,6 +296,11 @@ jobs:
           WAIT=14 shoot 55h-large-text-hand-sentences-next practice:minuet-in-g -uiLandscape -uiHandHints sentences -uiAutoPlay wait-hand-move
           xcrun simctl ui "$DEVICE" content_size large || true
           shoot 55i-settings-hand-hints settings:hands
+          # UX plan 8.1a: where the screen is wide (the owner's 11-inch held sideways), Hints, Hands and Loop sit in the top
+          # bar and the controls under the keyboard are one row. A run held there (the tools hidden, Stop and the summary),
+          # and the Loop editor opened from the top bar.
+          WAIT=14 shoot 56-tools-top-sideways-11in-running "practice:minuet-in-g@p0.both.wait" -uiHoldPlaying -uiPreviewSize 1180x820
+          shoot 56b-tools-top-loop-sideways-11in "practice:ode-to-joy@p0.both.80" -uiPreviewSize 1180x820 -uiOpenLoop
           # Sideways iPad layout (scaled to fit the portrait simulator): the drawn hands, and the music following a
           # later line with both staves in view.
           shoot 43-hands-landscape practice:minuet-in-g -uiLandscapePreview -uiHandGuide full
