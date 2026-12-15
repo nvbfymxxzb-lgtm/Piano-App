@@ -34,11 +34,22 @@ final class PublicAPITests: XCTestCase {
             for stage in part.stages {
                 _ = (stage.id, stage.title, stage.detail, stage.source == .drill, stage.kind == .tap, stage.first, stage.last, stage.hand, stage.mode, stage.tempoPercent, stage.minutes)
             }
-            _ = (HardParts.isDone(part, done: []), HardParts.nextStage(part, done: []))
+            _ = (HardParts.isDone(part, done: []), HardParts.nextStage(part, done: []), HardParts.partCredit(part, done: []))
+            if let stage = part.stages.first {
+                _ = (HardParts.stageCredit(stage, done: []), HardParts.savedId(stage, .slower(percent: 80)), HardParts.slowestTick)
+                let report = AttemptReport(mode: .wait, evaluations: [], scoredCount: 1, matchedCount: 1, missedCount: 0, extraCount: 0, wrongCount: 0,
+                                           onTimeCount: 1, excludedCount: 0, assisted: false, result: .pass, troubleMeasures: [], meanOnsetErrorUs: nil)
+                let spec = AttemptSpec(songId: song.id, firstMeasure: stage.first, lastMeasure: stage.last, hand: stage.hand, mode: stage.mode,
+                                       tempoPercent: stage.tempoPercent, helpLevel: "some")
+                _ = (HardParts.credit(stage, part: part, song: song, report: report, spec: spec),
+                     HardParts.creditTap(stage, report: report, tempoPercent: 70))
+                var p = AppProgress()
+                _ = p.markHardPartStage(songId: song.id, stage: stage, credit: .full)
+            }
         }
         var hardProgress = AppProgress()
-        hardProgress.markHardPartStageDone(songId: song.id, stageId: "x#y")
-        _ = (hardProgress.hardPartsDone, HardParts.playerLevel(progress: hardProgress, songs: pack.songs),
+        hardProgress.markHardPartsOffered(songId: song.id)
+        _ = (hardProgress.hardPartsDone, hardProgress.hardPartsOffered, HardParts.playerLevel(progress: hardProgress, songs: pack.songs),
              HardParts.offerBeforeStarting(song, plan: hard, progress: hardProgress, songs: pack.songs))
 
         var progress = AppProgress()
