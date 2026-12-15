@@ -301,6 +301,9 @@ jobs:
           # and the Loop editor opened from the top bar.
           WAIT=14 shoot 56-tools-top-sideways-11in-running "practice:minuet-in-g@p0.both.wait" -uiHoldPlaying -uiPreviewSize 1180x820
           shoot 56b-tools-top-loop-sideways-11in "practice:ode-to-joy@p0.both.80" -uiPreviewSize 1180x820 -uiOpenLoop
+          # UX plan 8.1b: one band under the music. Sideways with Full sentences and the drawn hands, at a hand move: the
+          # two hands' sentences side by side (the left hand's on the left), and the key in the title's second line.
+          WAIT=14 shoot 57-one-band-sideways-11in-drawn-hands practice:minuet-in-g -uiPreviewSize 1180x820 -uiHandHints sentences -uiHandGuide full -uiAutoPlay wait-hand-move
           # Sideways iPad layout (scaled to fit the portrait simulator): the drawn hands, and the music following a
           # later line with both staves in view.
           shoot 43-hands-landscape practice:minuet-in-g -uiLandscapePreview -uiHandGuide full

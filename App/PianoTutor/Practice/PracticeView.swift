@@ -183,7 +183,7 @@ struct PracticeView: View {
         .navigationBarTitleDisplayMode(.inline)
         // The top bar from its own Equatable view, so it is built again only when the passage changes, not on every
         // update of this screen during a run (speed budget).
-        .background(PracticeTopBar(title: model.song.title, passage: passageText,
+        .background(PracticeTopBar(title: model.song.title, passage: passageAndKey,
                                    tools: toolsUp ? PracticeTools(model: model, app: app, inTopBar: true) : nil).equatable())
         .onAppear { model.appear() }
         .onDisappear { model.disappear() }
@@ -313,6 +313,14 @@ struct PracticeView: View {
         let a = model.score.measures.indices.contains(model.firstMeasure) ? model.score.measures[model.firstMeasure].number : "1"
         let b = model.score.measures.indices.contains(model.lastMeasure) ? model.score.measures[model.lastMeasure].number : a
         return a == b ? "Measure \(a)" : "Measures \(a)–\(b)"
+    }
+
+    /// The top bar's second line: the passage and the key it starts in, "Measures 5–7 · G major" (UX plan 8.1b). It
+    /// changes only with the passage, so the top bar is still rebuilt only then.
+    private var passageAndKey: String {
+        guard model.score.measures.indices.contains(model.firstMeasure) else { return passageText }
+        let first = model.score.measures[model.firstMeasure]
+        return passageText + " · " + Theory.keyName(fifths: first.keyFifths, minor: first.minor)
     }
 
     private var feedbackLine: some View {
