@@ -4,11 +4,11 @@ import SwiftUI
 /// grouped grey page, like the Progress tiles and the list's own boxes. Plain shapes; none of these screens is on
 /// screen during a run.
 enum CardStyle {
-    static let corner: CGFloat = 16
+    static let corner: CGFloat = Corner.card
     static let padding: CGFloat = 16
     static let spacing: CGFloat = 16
-    /// The page behind the cards.
-    static let page = Color(.systemGroupedBackground)
+    /// The page behind the cards: the warm paper (UX plan 8.2).
+    static let page = Color.paper
 }
 
 extension Color {

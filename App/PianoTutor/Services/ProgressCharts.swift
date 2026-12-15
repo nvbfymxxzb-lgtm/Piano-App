@@ -404,7 +404,7 @@ struct SongStepsRow: View {
                 }
             }
             ProgressView(value: row.fraction)
-                .tint(row.isFinished ? Color.green : Color.accentColor)
+                .tint(row.isFinished ? Color.correct : Color.accentColor)
         }
         .padding(.vertical, 2)
         .accessibilityElement(children: .ignore)
@@ -413,7 +413,7 @@ struct SongStepsRow: View {
 
     private var stepsLabel: some View {
         HStack(spacing: 4) {
-            if row.isFinished { Image(systemName: "checkmark.circle.fill").foregroundStyle(.green) }
+            if row.isFinished { Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.correct) }
             Text(row.text).monospacedDigit().foregroundStyle(Color.readableSecondary)
         }
     }

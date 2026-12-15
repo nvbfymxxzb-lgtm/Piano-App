@@ -7,6 +7,11 @@ struct PianoTutorApp: App {
     @AppStorage("didOnboard") private var didOnboard = false
     @Environment(\.scenePhase) private var scenePhase
 
+    init() {
+        // Large screen titles in the iPad's serif (UX plan 8.2), set before the first navigation bar is made.
+        NavigationTitleLook.apply()
+    }
+
     var body: some Scene {
         WindowGroup {
             RootView()
@@ -24,6 +29,8 @@ struct PianoTutorApp: App {
                 }
                 // Save as soon as the app is switched away from, not half a second later.
                 .onChange(of: scenePhase) { _, phase in if phase != .active { app.saveNow() } }
+                // Outermost, so the welcome sheet above is inside it too (UX plan 8.2).
+                .appLook()
         }
     }
 }

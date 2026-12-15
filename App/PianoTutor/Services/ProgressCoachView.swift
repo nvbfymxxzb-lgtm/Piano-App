@@ -18,7 +18,7 @@ struct ProgressCoachCard: View {
                 Text(coach.week).font(.headline).foregroundStyle(Color.readableSecondary)
             }
             if let win = coach.win {
-                tip(win, icon: "checkmark.circle.fill", color: .green)
+                tip(win, icon: "checkmark.circle.fill", color: Color.correct)
             }
             if let focus = coach.focus {
                 if focus.passage != coach.win?.passage {
@@ -99,6 +99,7 @@ struct SavedChecksView: View {
                 }
             }
         }
+        .paperPage()
         .navigationTitle("Saved checks")
     }
 }

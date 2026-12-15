@@ -237,7 +237,7 @@ struct SessionPlanView: View {
         return Button { start(item) } label: {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: complete ? "checkmark.circle.fill" : icon(item.kind)).font(.title3)
-                    .foregroundStyle(complete ? Color.green : Color.accentColor)
+                    .foregroundStyle(complete ? Color.correct : Color.accentColor)
                     .accessibilityLabel(complete ? "Done" : "Not done yet")
                 VStack(alignment: .leading, spacing: 3) {
                     Text(item.title).font(.headline)

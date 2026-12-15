@@ -30,7 +30,7 @@ struct PhraseBlockView: View {
                         Image(systemName: "chevron.right").foregroundStyle(Color.readableSecondary)
                     }
                     .padding(14).frame(minHeight: 56)
-                    .background(Color.blue.opacity(0.08), in: RoundedRectangle(cornerRadius: 14))
+                    .background(Color.brand.opacity(0.08), in: RoundedRectangle(cornerRadius: 14))
                 }
                 .buttonStyle(.plain)
                 .accessibilityHint("Opens the passage to play.")
@@ -141,7 +141,7 @@ struct RhythmTapView: View {
                     startStopButton
                 }
                 if !app.isPianoConnected {
-                    Label { Text("Connect the piano first.") } icon: { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
+                    Label { Text("Connect the piano first.") } icon: { Image(systemName: "cable.connector").foregroundStyle(Color.readableSecondary) }
                         .foregroundStyle(.primary)
                 }
             }
@@ -312,7 +312,7 @@ struct RhythmResultCard: View {
                     .foregroundStyle(SummaryView.color(report))
                     .accessibilityHidden(true)
                 Text(title)
-                    .font(.title.weight(.bold))
+                    .font(.serifTitle(.title))
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 0)
@@ -356,7 +356,7 @@ struct RhythmResultCard: View {
         .padding(.horizontal, 20).padding(.vertical, 16)
         .frame(maxWidth: .infinity, alignment: .leading)
         // The practice result card's shape: a plain fill and a hairline, no shadow.
-        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .background(Color.paper, in: RoundedRectangle(cornerRadius: Corner.card, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Color.primary.opacity(0.1), lineWidth: 1))
         .onAppear {
             // VoiceOver: say the result once the card is on screen.
