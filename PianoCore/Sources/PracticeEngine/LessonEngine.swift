@@ -158,11 +158,11 @@ public struct Coach: Codable, Hashable, Sendable {
             }
             if consecutivePasses >= 2 || report.mode == .wait {
                 return Suggestion(action: .nextStep, message: report.assisted ? "You got there with hints. Try once more without them, or move on."
-                                  : report.isErrorFree ? "No mistakes. Move on to the next step."
+                                  : report.isErrorFree ? "No mistakes. Every note right: on to the next step."
                                   : "Passed, with \(report.mistakeCount) slip\(report.mistakeCount == 1 ? "" : "s"). Move on, or play it once more for no mistakes.")
             }
             return Suggestion(action: .repeatSame, message: report.isErrorFree
-                              ? "No mistakes. Play it once more to make sure it was not luck."
+                              ? "No mistakes. Play it once more to make it stick."
                               : "Passed, with \(report.mistakeCount) slip\(report.mistakeCount == 1 ? "" : "s"). Once more, aiming for no mistakes.")
         case .fail:
             consecutiveFails += 1; consecutivePasses = 0; consecutiveCleanPasses = 0
