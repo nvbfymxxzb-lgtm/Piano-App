@@ -10,8 +10,9 @@ SWAN_LAKE = "tchaikovsky-swan-lake-theme"
 GNOSSIENNE = "satie-gnossienne-1"
 HABANERA = "bizet-habanera"
 THE_SWAN = "saint-saens-the-swan"
+RHAPSODY = "gershwin-rhapsody-love-theme"
 
-SONG_IDS = [SWAN_LAKE, GNOSSIENNE, HABANERA, THE_SWAN]
+SONG_IDS = [SWAN_LAKE, GNOSSIENNE, HABANERA, THE_SWAN, RHAPSODY]
 
 IMSLP = "tools/sources/imslp/"
 
@@ -144,6 +145,25 @@ def register(song):
         phrases=[[0, 4], [5, 8], [9, 12], [13, 14]],
     )
 
+    # Rhapsody in Blue, the Andantino moderato ("love theme"): George Gershwin's piano solo edition (New World Music
+    # Corp., New York, 1927, plate S-109; IMSLP #04305; tools/sources/imslp/IMSLP04305-rhapsody-in-blue-piano-solo-1927.pdf,
+    # printed page 20 = PDF page 18), edition measures 1-8, the theme's first phrase, which ends on the home chord.
+    # Transposed from E major to C major (down a major third) for ease. The right hand plays the melody: the top notes
+    # of the edition's chords, including measures 1 (beat 4) and 2, where the edition gives it to the right hand on the
+    # bass staff. The edition's inner chromatic line is left out. The left hand holds the edition's bass notes.
+    song(
+        RHAPSODY, 2, "Rhapsody in Blue (love theme)", "George Gershwin, easy piano",
+        "The slow, singing theme from Rhapsody in Blue, moved to C major so there are few black keys. The melody climbs "
+        "step by step, then holds long notes while the left hand changes the harmony underneath. Count all four beats "
+        "of every long note.",
+        ["p.legato", "m.rhythm", "m.seventhChords"], 0, "4/4", 72,
+        "E4:q F4 G4 G3~ | G3:q A3 B3 C4 | D4:w~ | D4:w | D#4:w~ | D#4:w | E4:w~ | E4:w",
+        "C2:w | E2:w | [D2 C3]:w~ | [D2 C3]:w | [G2 F3]:w~ | [G2 F3]:w | [C2 G2]:w~ | [C2 G2]:w",
+        rights="Composition by Gershwin (Rhapsody in Blue, 1924; this piano solo edition 1927), public domain in the US. "
+               "Easy arrangement made for this app from the 1927 edition, transposed to C major.",
+        phrases=[[0, 1], [2, 7]],
+    )
+
 
 # Finger numbers that replace the draft for single notes, as in tools/build_songs.py's FINGER_OVERRIDES:
 # {song id: {hand: {index among that hand's single-note attacks: finger}}}.
@@ -159,6 +179,7 @@ INTENT = {
     GNOSSIENNE: {"melody": "right", "touch": "legato"},
     HABANERA: {"melody": "right"},
     THE_SWAN: {"melody": "right", "touch": "legato"},
+    RHAPSODY: {"melody": "right", "touch": "legato"},
 }
 
 
@@ -245,6 +266,31 @@ PROVENANCE = {
             "measures the left hand holds a G chord in place of the edition's high broken chords.",
             "The piano's right-hand sixteenth notes are left out. The edition gives no metronome mark (Adagio); the app "
             "uses quarter note = 60. Draft fingering was added for the app.",
+        ],
+    ),
+    RHAPSODY: provenance(
+        "George Gershwin, Rhapsody in Blue (1924), the Andantino moderato theme, in Gershwin's piano solo version. "
+        "Public domain in the US (published 1924 and 1927). Not the 1942 orchestration, and no later arrangement.",
+        "New World Music Corp., New York (Harms), 1927, plate S-109, piano solo: IMSLP #04305, downloaded by the owner on "
+        f"16 December 2026. Kept in this repository: {IMSLP}IMSLP04305-rhapsody-in-blue-piano-solo-1927.pdf (printed "
+        "page 20 = PDF page 18).",
+        "App measures 1–8 follow edition measures 1–8 of the Andantino moderato (printed page 20, systems 2–3), the "
+        "theme's first phrase, ending on the home chord.",
+        [
+            "Easy arrangement AI-assisted, made for this app at the owner's request, checked and corrected against the "
+            "1927 New World Music piano solo edition by the new-songs chat. The owner has not compared it yet.",
+            "Transposed from E major to C major for ease (every note a major third lower).",
+            "The owner's AI-made easy sheet was checked first: its measures 1–4 matched the edition (from measure 2 an "
+            "octave higher); from measure 5 its long notes did not (D flat and C where the edition has, in C, D sharp "
+            "and E). So the arrangement was rewritten from the edition.",
+            "The right hand plays the melody, the top notes of the edition's chords, in the edition's rhythm. In "
+            "measures 1 (beat 4) and 2 the edition gives the melody to the right hand on the bass staff; the app keeps "
+            "it in the right hand, at the printed pitch.",
+            "The edition's inner chromatic line under the long notes, and its chords' inner notes, are left out.",
+            "The left hand holds the edition's bass notes, simplified: the upper note of each bass octave, and in "
+            "measures 3–8 one more note of the edition's left-hand chord.",
+            "The edition gives no metronome mark (Andantino moderato); the app uses quarter note = 72. Draft fingering "
+            "was added for the app.",
         ],
     ),
 }
