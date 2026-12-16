@@ -110,11 +110,14 @@ song("greensleeves", 3, "Greensleeves", "Traditional (16th century), arr.",
 song("minuet-in-g", 3, "Minuet in G (first half)", "Christian Petzold (from the Anna Magdalena Notebook)",
      "Two independent lines: the left hand has its own tune rather than chords. Play the quarter notes lightly detached and the eighths smoothly.",
      ["p.handIndependence", "p.scales", "m.majorKeys"], 1, "3/4", 108,
-     """D5:q G4:e A4 B4 C5 | D5:q G4 G4 | E5:q C5:e D5 E5 F#5 | G5:q G4 G4 | C5:q D5:e C5 B4 A4 | B4:q C5:e B4 A4 G4 | F#4:q G4:e A4 B4 G4 | B4:q A4:h |
+     """D5:q G4:e A4 B4 C5 | D5:q G4 G4 | E5:q C5:e D5 E5 F#5 | G5:q G4 G4 | C5:q D5:e C5 B4 A4 | B4:q C5:e B4 A4 G4 | F#4:q G4:e A4 B4 G4 | A4:h. |
         D5:q G4:e A4 B4 C5 | D5:q G4 G4 | E5:q C5:e D5 E5 F#5 | G5:q G4 G4 | C5:q D5:e C5 B4 A4 | B4:q C5:e B4 A4 G4 | A4:q B4:e A4 G4 F#4 | G4:h.""",
      """[G3 B3 D4]:h A3:q | B3:h. | C4:h. | B3:h. | A3:h. | G3:h. | D4:q B3 G3 | D4:q D3:e C4 B3 A3 |
         B3:h A3:q | G3:q B3 G3 | C4:h. | B3:q C4:e B3 A3 G3 | A3:h F#3:q | G3:h B3:q | C4:q D4 D3 | G3:h G2:q""",
-     rights="Composition by Petzold (died 1733), public domain. Written out from memory for this app: check it against a printed edition.",
+     rights=("Composition by Petzold (died 1733), public domain. Written out from memory for this app; on 16 December 2026 an automated "
+             "comparison with the app's Minuet in G (complete), converted from the Bach-Gesellschaft edition (Mutopia id 75), found "
+             "the same notes except bar 8 of the right hand, now set as that edition has it (one A, a dotted half note). "
+             "Not yet checked by a musician against a printed edition."),
      anchor="Commonly set at early grades in graded piano syllabuses (to verify)")
 
 def prelude_bar(n1, n2, a, b, c):
@@ -150,7 +153,10 @@ song("fur-elise", 5, "Für Elise (theme)", "Ludwig van Beethoven",
      """r:e | r:q. | A2:s E3 A3 r:s r:e | E2:s E3 G#3 r:s r:e | A2:s E3 A3 r:s r:e |
         r:q. | A2:s E3 A3 r:s r:e | E2:s E3 G#3 r:s r:e | A2:s E3 A3:e""",
      minor=True, pickup=True,
-     rights="Composition by Beethoven (died 1827), public domain. Opening theme written out from memory for this app: check it against a printed edition.")
+     rights=("Composition by Beethoven (died 1827), public domain. Opening theme written out from memory for this app; on 16 December "
+             "2026 an automated comparison with the app's Für Elise (complete), converted from the Breitkopf & Härtel edition of 1888 "
+             "(Mutopia id 931), found the same notes, apart from the length of the last note, which ends the excerpt. Not yet checked by "
+             "a musician against a printed edition."))
 
 # Review T9: what each arrangement intends, where the notes alone cannot say. Draft judgements for a teacher to review;
 # a field left out is unknown, and unknown intent is never graded or corrected.
@@ -264,6 +270,182 @@ PROVENANCE = {
         },
         "signedOffBy": None,
         "signedOffOn": None
+    },
+    "auld-lang-syne": {
+        "melodySource": "Traditional Scottish tune. Public domain.",
+        "referenceEdition": None,
+        "measureMap": None,
+        "arrangementChanges": [
+            "Written for this app; no printed source is recorded for its melody, and it has not been compared with one.",
+            "In F major, four-four time, with a one-note pickup.",
+            "Left hand plays broken chords in quarter notes, ending on an F major chord."
+        ],
+        "checks": {
+            "pitches": "pending",
+            "rhythm": "pending",
+            "bass": "pending",
+            "accidentals": "pending",
+            "repeats": "pending",
+            "ties": "pending",
+            "phrases": "pending",
+            "physicalSpans": "pending"
+        },
+        "signedOffBy": None,
+        "signedOffOn": None
+    },
+    "brahms-lullaby": {
+        "melodySource": "Brahms's Wiegenlied (Lullaby), Op. 49 No. 4. Public domain.",
+        "referenceEdition": None,
+        "measureMap": None,
+        "arrangementChanges": [
+            "Written for this app; no printed source is recorded for its melody, and it has not been compared with one.",
+            "In C major, three-four time, with a two-note pickup.",
+            "Left hand plays a waltz pattern: a low note, then two soft chords."
+        ],
+        "checks": {
+            "pitches": "pending",
+            "rhythm": "pending",
+            "bass": "pending",
+            "accidentals": "pending",
+            "repeats": "pending",
+            "ties": "pending",
+            "phrases": "pending",
+            "physicalSpans": "pending"
+        },
+        "signedOffBy": None,
+        "signedOffOn": None
+    },
+    "canon-in-d": {
+        "melodySource": "Pachelbel's Canon in D: its repeating bass and a theme above it. Public domain.",
+        "referenceEdition": None,
+        "measureMap": None,
+        "arrangementChanges": [
+            "A simplified arrangement written for this app; no printed source is recorded, and it has not been compared with one.",
+            "In D major, four-four time.",
+            "Left hand plays the eight-note bass in half notes; the right hand a theme in half notes, then quarter notes, ending on D."
+        ],
+        "checks": {
+            "pitches": "pending",
+            "rhythm": "pending",
+            "bass": "pending",
+            "accidentals": "pending",
+            "repeats": "pending",
+            "ties": "pending",
+            "phrases": "pending",
+            "physicalSpans": "pending"
+        },
+        "signedOffBy": None,
+        "signedOffOn": None
+    },
+    "fur-elise": {
+        "melodySource": "The opening theme of Beethoven's Bagatelle in A minor, WoO 59, \"Für Elise\". Public domain.",
+        "referenceEdition": None,
+        "measureMap": None,
+        "arrangementChanges": [
+            "Written out for this app from memory, not from a printed edition.",
+            "The opening theme only: the pickup and eight measures, ending on A.",
+            "On 16 December 2026 an automated comparison with the app's Für Elise (complete), converted from the Breitkopf & Härtel edition of 1888 (Mutopia id 931), found the same notes apart from the length of the last note."
+        ],
+        "checks": {
+            "pitches": "pending",
+            "rhythm": "pending",
+            "bass": "pending",
+            "accidentals": "pending",
+            "repeats": "pending",
+            "ties": "pending",
+            "phrases": "pending",
+            "physicalSpans": "pending"
+        },
+        "signedOffBy": None,
+        "signedOffOn": None
+    },
+    "greensleeves": {
+        "melodySource": "Traditional English tune (16th century). Public domain.",
+        "referenceEdition": None,
+        "measureMap": None,
+        "arrangementChanges": [
+            "Written for this app; no printed source is recorded for its melody, and it has not been compared with one.",
+            "In A minor, six-eight time, with a one-note pickup.",
+            "Left hand holds open fifths, one or two per measure."
+        ],
+        "checks": {
+            "pitches": "pending",
+            "rhythm": "pending",
+            "bass": "pending",
+            "accidentals": "pending",
+            "repeats": "pending",
+            "ties": "pending",
+            "phrases": "pending",
+            "physicalSpans": "pending"
+        },
+        "signedOffBy": None,
+        "signedOffOn": None
+    },
+    "gymnopedie-1": {
+        "melodySource": "Satie's Gymnopédie No. 1 (1888): its first 12 measures. Satie died in 1925: public domain in most countries, check your own.",
+        "referenceEdition": None,
+        "measureMap": None,
+        "arrangementChanges": [
+            "Written out for this app from memory, not from a printed edition, and not yet compared with one.",
+            "Four measures of the left hand alone, then the melody's first phrase.",
+            "Left hand: a low bass note, then a chord, in every measure, on G and D in turn."
+        ],
+        "checks": {
+            "pitches": "pending",
+            "rhythm": "pending",
+            "bass": "pending",
+            "accidentals": "pending",
+            "repeats": "pending",
+            "ties": "pending",
+            "phrases": "pending",
+            "physicalSpans": "pending"
+        },
+        "signedOffBy": None,
+        "signedOffOn": None
+    },
+    "minuet-in-g": {
+        "melodySource": "Minuet in G major, BWV Anh. 114, from the 1725 Notebook for Anna Magdalena Bach, now attributed to Christian Petzold: its first half. Public domain.",
+        "referenceEdition": None,
+        "measureMap": None,
+        "arrangementChanges": [
+            "Written out for this app from memory, not from a printed edition.",
+            "The first half only: 16 measures, played once, without its repeat.",
+            "Bar 8 of the right hand set as the Bach-Gesellschaft edition in the app's Minuet in G (complete, Mutopia id 75) has it, one A as a dotted half note (16 December 2026, after an automated comparison that found the other notes the same)."
+        ],
+        "checks": {
+            "pitches": "pending",
+            "rhythm": "pending",
+            "bass": "pending",
+            "accidentals": "pending",
+            "repeats": "pending",
+            "ties": "pending",
+            "phrases": "pending",
+            "physicalSpans": "pending"
+        },
+        "signedOffBy": None,
+        "signedOffOn": None
+    },
+    "prelude-in-c": {
+        "melodySource": "Bach's Prelude in C major, BWV 846, from The Well-Tempered Clavier, Book 1: its first 11 measures. Public domain.",
+        "referenceEdition": None,
+        "measureMap": None,
+        "arrangementChanges": [
+            "Written for this app; no printed source is recorded, and it has not been compared with one.",
+            "Each measure is one broken chord shared between the hands, with the held notes simplified.",
+            "A closing C major chord added."
+        ],
+        "checks": {
+            "pitches": "pending",
+            "rhythm": "pending",
+            "bass": "pending",
+            "accidentals": "pending",
+            "repeats": "pending",
+            "ties": "pending",
+            "phrases": "pending",
+            "physicalSpans": "pending"
+        },
+        "signedOffBy": None,
+        "signedOffOn": None
     }
 }
 
@@ -271,6 +453,10 @@ import beginner_classics
 beginner_classics.register(song)
 INTENT.update(beginner_classics.INTENT)
 PROVENANCE.update(beginner_classics.PROVENANCE)
+import new_classics
+new_classics.register(song)
+INTENT.update(new_classics.INTENT)
+PROVENANCE.update(new_classics.PROVENANCE)
 
 # Songs converted from a published public-domain score's MIDI file (see tools/sources/mutopia/SOURCES.md). The MusicXML
 # is written to Content/scores and the song's own JSON points at it. Unlike the songs above, there is no compact notation.
@@ -551,6 +737,7 @@ FINGER_OVERRIDES = {
     # the thumb and F takes finger 2. The draft gave G finger 2 and F finger 3, a needless move every other bar.
     "first-spark": {"lh": {0: 1, 1: 1, 2: 2, 3: 1, 4: 1, 5: 2, 6: 1, 7: 1, 8: 1}},
 }
+FINGER_OVERRIDES.update(new_classics.FINGER_OVERRIDES)
 
 # Original pieces live in their own modules. Each module is one line, so a parallel batch
 # (for example more originals in another file) can register beside this one.
@@ -581,7 +768,8 @@ STYLE = {
     "classical": ["brahms-lullaby", "burgmuller-arabesque", "canon-in-d", "chopin-prelude-e-minor", "clair-de-lune",
                   "fur-elise", "fur-elise-complete", "gluckes-genug", "grieg-mountain-king", "gymnopedie-1", "holst-mars",
                   "march-of-the-wooden-soldiers", "minuet-in-g", "minuet-in-g-complete", "morning-prayer", "musette-in-d",
-                  "ode-to-joy", "old-french-song", "prelude-in-c", "rondo-alla-turca", "schumann-foreign-lands", "traumerei"],
+                  "ode-to-joy", "old-french-song", "prelude-in-c", "rondo-alla-turca", "schumann-foreign-lands", "traumerei",
+                  *new_classics.SONG_IDS],
     "folk": ["amazing-grace", "auld-lang-syne", "greensleeves", "hatikvah", "when-the-saints"],
     "jazz": ["maple-leaf-rag", "solace", "the-easy-winners", "the-entertainer", "penny-rag", "lamplight-waltz",
              "late-bus-swing", "velvet-hour", "count-of-five", "october-steps", "rooftop-strut"],

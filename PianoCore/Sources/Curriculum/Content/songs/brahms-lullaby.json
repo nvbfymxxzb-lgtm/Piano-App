@@ -97,6 +97,28 @@
     "melody": "right",
     "touch": "legato"
   },
+  "provenance": {
+    "melodySource": "Brahms's Wiegenlied (Lullaby), Op. 49 No. 4. Public domain.",
+    "referenceEdition": null,
+    "measureMap": null,
+    "arrangementChanges": [
+      "Written for this app; no printed source is recorded for its melody, and it has not been compared with one.",
+      "In C major, three-four time, with a two-note pickup.",
+      "Left hand plays a waltz pattern: a low note, then two soft chords."
+    ],
+    "checks": {
+      "pitches": "pending",
+      "rhythm": "pending",
+      "bass": "pending",
+      "accidentals": "pending",
+      "repeats": "pending",
+      "ties": "pending",
+      "phrases": "pending",
+      "physicalSpans": "pending"
+    },
+    "signedOffBy": null,
+    "signedOffOn": null
+  },
   "source": {
     "title": "Lullaby (Wiegenlied)",
     "composer": "Johannes Brahms, arr.",

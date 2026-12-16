@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import SwiftUI
 import PianoCore
@@ -35,6 +36,14 @@ final class PracticeViewModel: ObservableObject {
     private(set) var passageMode: PracticeMode = .wait
     @Published var tempoPercent: Int
     @Published private(set) var phase: Phase = .idle
+    /// The music is being drawn (`NotationController.isDrawing`): Start waits for it, so a run never begins over a blank
+    /// page (audit finding 4, 16 December 2026; screenshot `44` showed a run under "Drawing the music…"). Changes twice
+    /// a drawing, never during a run's notes.
+    @Published private(set) var drawingMusic = false
+    private var drawingWatch: AnyCancellable?
+    /// Said when Start is pressed while the music is still being drawn.
+    static let drawingLine = "The music is still being drawn. Press Start as soon as it shows."
+
     @Published private(set) var keyMarks: [Int: KeyMark] = [:]
     /// The hint box: the chord at the current measure, what it does in the key, and a memory tip.
     @Published private(set) var harmonyHint: HarmonyHint?
@@ -216,6 +225,12 @@ final class PracticeViewModel: ObservableObject {
         notation.droppedKeys = easier?.part.droppedMatchKeys ?? []
         notation.onMeasureTapped = { [weak self] measure in self?.measureTapped(measure) }
         startMixIfNeeded()
+        drawingWatch = notation.$isDrawing.removeDuplicates().sink { [weak self] drawing in
+            guard let self else { return }
+            self.drawingMusic = drawing
+            // The music is there now: the line about waiting for it gives way to the screen's usual first line.
+            if !drawing && self.feedback == PracticeViewModel.drawingLine && self.phase == .idle { self.feedback = self.openingHint }
+        }
     }
 
     // MARK: Mixed-order practice
@@ -269,11 +284,31 @@ final class PracticeViewModel: ObservableObject {
         refreshHandPosition(atUs: nil)
         refreshKeyboard()
         showHarmonyHint(measure: firstMeasure)
-        if let script = LaunchScreen.autoPlay { DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in self?.runAutoPlay(script) } }
-        else if LaunchScreen.holdPlaying {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { [weak self] in self?.start() }
+        // Scripted runs start once the music is drawn, as Start now requires (audit finding 4).
+        if LaunchScreen.autoPlay == "sideways-draw" { checkStartWaitsForTheMusic() }
+        else if let script = LaunchScreen.autoPlay {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
+                self?.autoPlayWhen({ !$0.drawingMusic }) { $0.runAutoPlay(script) }
+            }
+        } else if LaunchScreen.holdPlaying {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { [weak self] in
+                self?.autoPlayWhen({ !$0.drawingMusic }) { $0.start() }
+            }
         }
         PerfProbe.shared?.attach(self)
+    }
+
+    /// The cloud build's check of a sideways drawing (`-uiAutoPlay sideways-draw`, audit finding 4): Start pressed while
+    /// the music is still being drawn does nothing, and once it is drawn, how many drawings it took.
+    private func checkStartWaitsForTheMusic() {
+        let drawing = drawingMusic
+        start()
+        let refused = drawing && phase == .idle && feedback == PracticeViewModel.drawingLine
+        autoPlayWhen({ !$0.drawingMusic }) { model in
+            var fields: [String: Any] = ["script": "sideways-draw", "startRefused": refused]
+            for (key, value) in model.notation.lastDrawing ?? [:] { fields[key] = value }
+            model.app.writeAutoPlayResult(fields)
+        }
     }
 
     /// Redraws the staff at the current music size, including the iPad's text size.
@@ -282,7 +317,15 @@ final class PracticeViewModel: ObservableObject {
         // what is drawn: both staves, notes far above or below them, and finger numbers. "Larger" keeps its size and
         // scrolls, as its explanation says. The notation browser test checks every piece in five iPad window sizes.
         let size = app.progress.settings.musicSize
-        notation.load(xml: notationXML, zoom: NotationScale.zoom(for: size), fitFloor: size == .larger ? nil : 0.75)
+        let xml = notationXML
+        let names = app.progress.settings.showChordNames
+        // Which score this is, so a fit found before (here, or shipped with the app) draws it once (audit finding 4).
+        // The shipped hints were measured from the music as `pianotool export-xml` writes it: a song that comes with
+        // the app, with its finger numbers, for an average hand.
+        let asShipped = song.origin == .bundled && handGuideLevel != .off && app.progress.settings.handSize == .average
+        let fit = NotationController.FitName(key: "\(song.id)|\(names ? "chords" : "plain")|\(xml.utf8.count)",
+                                             hints: !asShipped ? [] : names ? ["\(song.id)-chords", song.id] : [song.id])
+        notation.load(xml: xml, zoom: NotationScale.zoom(for: size), fitFloor: size == .larger ? nil : 0.75, fit: fit)
         showRange()
         // A fresh drawing starts at the top of the page, above the first line's tempo mark; bring the passage's first
         // line back into view, or a redraw (turning the iPad, a settled layout) leaves its bass staff below the screen.
@@ -418,7 +461,13 @@ final class PracticeViewModel: ObservableObject {
             guard let first = dueCursor?.current else { break }
             let at = lead + Double(first.timeUs) / 1_000_000
             for p in first.pitches { press(p, at: at, hold: 2) }
-            DispatchQueue.main.asyncAfter(deadline: .now() + at + 0.1) { [weak self] in self?.sequencer.stop() }
+            DispatchQueue.main.asyncAfter(deadline: .now() + at + 0.1) { [weak self] in
+                guard let self else { return }
+                self.sequencer.stop()
+                // What the screen says once the music has started (audit finding 3: "Count in…" used to stay).
+                self.app.writeAutoPlayResult(["script": script, "phase": "\(self.phase)", "feedback": self.feedback,
+                                              "countIn": self.countInText ?? ""])
+            }
         case "rhythm-pedal-held", "rhythm-late-disconnect":
             // Pedal held from before the first note to beyond the end, and the last key let go while it is still down:
             // the review's crash case. Or: every note right, then the piano drops out at 95% of the run.
@@ -452,7 +501,8 @@ final class PracticeViewModel: ObservableObject {
             // hand place, where "Next" shows (both hands at once where the piece has such a moment), and the dashed
             // brackets on the keyboard. The passage is the bar before that note to the bar after it.
             let whole = score.timeline(passage: score.wholePassage).attacks(for: .both)
-            let wholePlaces = HandPlaces(attacks: whole, handSize: app.progress.settings.handSize, names: spelledNames, level: song.level)
+            let wholePlaces = HandPlaces(attacks: whole, handSize: app.progress.settings.handSize, names: spelledNames, level: song.level,
+                                         preferFlats: score.prefersFlats)
             let moments = Dictionary(grouping: whole, by: \.timeUs).sorted { $0.key < $1.key }.map(\.value)
             let nexts = moments.indices.map { i in
                 wholePlaces.lines(due: moments[i], nextAtUs: i + 1 < moments.count ? moments[i + 1][0].timeUs : nil).filter { $0.kind == .next }.count
@@ -815,7 +865,7 @@ final class PracticeViewModel: ObservableObject {
         // Read from the drawn hands already worked out for this passage (`guidePrepared`), so the words say what the
         // picture shows and nothing is worked out twice.
         let places = HandPlaces(attacks: t.attacks(for: hand), handSize: app.progress.settings.handSize, names: spelledNames,
-                                guide: guidePrepared(), level: song.level)
+                                guide: guidePrepared(), level: song.level, preferFlats: score.prefersFlats)
         if timeline != nil {
             handPlacesCache = places
             handPlacesCacheHand = hand
@@ -1016,6 +1066,11 @@ final class PracticeViewModel: ObservableObject {
             feedback = "Connect your piano first: press Connect piano. You can still press Listen."
             return
         }
+        // Not over a blank page: Start waits until the music is drawn (audit finding 4). The button is greyed meanwhile.
+        guard !drawingMusic else {
+            feedback = PracticeViewModel.drawingLine
+            return
+        }
         stop()
         hideResult()
         syncRange()
@@ -1098,7 +1153,14 @@ final class PracticeViewModel: ObservableObject {
             items.append(.init(timeUs: time) { [weak self] in self?.countInText = "\(number)" })
             items.append(.init(timeUs: time, skippableWhenLate: true) { [weak self] in self?.app.sound.click(accent: number == 1) })
         }
-        items.append(.init(timeUs: fromUs) { [weak self] in self?.countInText = nil; self?.phase = .playing })
+        items.append(.init(timeUs: fromUs) { [weak self] in
+            guard let self else { return }
+            self.countInText = nil
+            self.phase = .playing
+            // "Count in…" (or "Back to measure N.") ends with the count-in, once (audit finding 3: it stayed for the
+            // whole run). A hands-free set keeps its own line ("Run 2 · 85% · Goal 90%").
+            if self.handsFree == nil { self.feedback = PracticeViewModel.inTimeLine }
+        })
         if app.progress.settings.metronomeOn {
             for beat in t.beatTimesUs where beat >= fromUs {
                 let accent = t.downbeatTimesUs.contains(beat)
@@ -1136,6 +1198,9 @@ final class PracticeViewModel: ObservableObject {
         if fromUs > 0 { notation.scrollToMeasure(countMeasure) }
         sequencer.start(items: items, startUs: startUs)
     }
+
+    /// The message under the music while an In time run plays, after the count-in.
+    static let inTimeLine = "Play in time with the beat."
 
     /// In time: shows the notes the cursor says are due now, on every display (keyboard dots included).
     private func showInTimeDue(scroll: Bool = true) {
@@ -1230,6 +1295,9 @@ final class PracticeViewModel: ObservableObject {
         guard let live = liveMatch else { return }
         let tolerances = gradingTolerances
         let time = event.timeUs - tolerances.calibrationOffsetUs
+        // A key during the count-in, before the first notes' acceptance window (or the bar tapped back to), is not
+        // graded (grader eval-3, audit finding 1): no mark on the music and no red key. A little early still counts.
+        if time < (resumeAtUs ?? 0) - tolerances.acceptUs { return }
         if let best = live.nearest(pitch: pitch, timeUs: time, windowUs: tolerances.acceptUs, excluding: litAttacks) {
             litAttacks.insert(best.id)
             correctHeld.insert(pitch)
@@ -1398,8 +1466,11 @@ final class PracticeViewModel: ObservableObject {
         let doneBefore = app.songProgress(song.id).completedSteps
         mixJustCompleted = false
         var celebration: String?
+        // What the run earned, so a free-practice pass is never sent on to the next step (audit finding 2).
+        let runCredit: RunCredit = credited ? .step : (startedAssignment == nil ? .noStep : .offStep)
         let advice = (credited ? advanceMix(after: result) : nil)
-            ?? coach.record(result, score: score, firstMeasure: spec.firstMeasure, lastMeasure: spec.lastMeasure, hand: spec.hand, tempoPercent: spec.tempoPercent)
+            ?? coach.record(result, score: score, firstMeasure: spec.firstMeasure, lastMeasure: spec.lastMeasure, hand: spec.hand,
+                            tempoPercent: spec.tempoPercent, credit: runCredit)
         suggestion = advice
         feedback = advice.message
         // The recording freezes everything needed to grade it again the same way (review T7).
@@ -1440,6 +1511,7 @@ final class PracticeViewModel: ObservableObject {
                     "recordings": app.traceStore.files(songId: song.id).count, "tailEvents": events.filter { $0.timeUs > t.totalUs }.count,
                     "credited": credited, "stepId": step?.id ?? "", "completedSteps": saved.completedSteps.count,
                     "playedHand": spec.hand.rawValue, "playedMode": spec.mode.rawValue, "praised": pitchPraise != nil,
+                    "suggestion": advice.action.rawValue, "button": suggestionButtonTitle,
                 ]
                 if let held = measured.heldFullShare { fields["heldFullShare"] = held }
                 app.writeAutoPlayResult(fields)
@@ -1619,6 +1691,13 @@ final class PracticeViewModel: ObservableObject {
             passageChanged()
         case .repeatSame, .checkConnection:
             passageChanged()
+        case .backToStep:
+            // Free practice passed on a step's screen (audit finding 2): the step's own bars, hand, mode and speed come
+            // back, for a run that counts. A mix keeps its order; its phrase is already the step's.
+            if let step {
+                if step.kind != .mix && (firstMeasure != step.firstMeasure || lastMeasure != step.lastMeasure) { apply(step: step) }
+                else { restoreStepSettings() }
+            }
         }
         showSummary = false
         // Another go at the same kind of run starts at once, with its count-in: no second tap on Start. Not a new step
@@ -1627,7 +1706,7 @@ final class PracticeViewModel: ObservableObject {
         let again: Bool
         switch s.action {
         case .repeatSame, .speedUp, .slowDown, .shortenLoop: again = true
-        case .nextStep, .oneHand, .checkConnection: again = false
+        case .nextStep, .oneHand, .checkConnection, .backToStep: again = false
         }
         if again && step?.kind != .mix && step?.kind != .listen && canStart { start() }
     }
@@ -1696,6 +1775,7 @@ final class PracticeViewModel: ObservableObject {
         case .shortenLoop: return "Loop the hard spot"
         case .oneHand: return "One hand"
         case .checkConnection: return "OK"
+        case .backToStep: return "Back to the step"
         // "Once more" after a pass: "Try again" read as if the run had failed (UX plan 8.4).
         case .repeatSame, .none: return report?.result == .pass ? "Once more" : "Try again"
         }

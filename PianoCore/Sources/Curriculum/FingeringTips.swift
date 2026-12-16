@@ -46,7 +46,7 @@ public enum FingeringTips {
         // Every place change of each hand, worded as the practice screen's hand cue says it.
         var found: [Int: [(Int, Int, FingeringTip)]] = [:]
         let measureOf = Dictionary(attacks.map { ($0.id, $0.measureIndex) }, uniquingKeysWith: { a, _ in a })
-        for place in HandPlaces(attacks: attacks, handSize: handSize, names: names, level: level).all {
+        for place in HandPlaces(attacks: attacks, handSize: handSize, names: names, level: level, preferFlats: score.prefersFlats).all {
             guard place.change != .start, place.announced, let measure = measureOf[place.attackId] else { continue }
             let line = HandCueLine(place: place, kind: .now)
             found[measure, default: []].append((place.isCrossing ? 1 : 0, place.hand == .right ? 0 : 1, FingeringTip(

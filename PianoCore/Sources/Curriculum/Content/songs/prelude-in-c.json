@@ -76,6 +76,28 @@
   "intent": {
     "melody": "none"
   },
+  "provenance": {
+    "melodySource": "Bach's Prelude in C major, BWV 846, from The Well-Tempered Clavier, Book 1: its first 11 measures. Public domain.",
+    "referenceEdition": null,
+    "measureMap": null,
+    "arrangementChanges": [
+      "Written for this app; no printed source is recorded, and it has not been compared with one.",
+      "Each measure is one broken chord shared between the hands, with the held notes simplified.",
+      "A closing C major chord added."
+    ],
+    "checks": {
+      "pitches": "pending",
+      "rhythm": "pending",
+      "bass": "pending",
+      "accidentals": "pending",
+      "repeats": "pending",
+      "ties": "pending",
+      "phrases": "pending",
+      "physicalSpans": "pending"
+    },
+    "signedOffBy": null,
+    "signedOffOn": null
+  },
   "source": {
     "title": "Prelude in C (opening)",
     "composer": "Johann Sebastian Bach, BWV 846, simplified",

@@ -28,7 +28,7 @@ Read this file and `docs/STATUS.md` first. Together they are enough to start; op
 | `PianoCore/` | Swift package with all logic, testable on Linux. Modules: `MusicModel` (notes, timing, MusicXML writer), `ScoreImport` (MusicXML/MXL import with safety limits), `PracticeEngine` (grading, hand guide, seek, lesson steps), `Difficulty`, `TheoryKit`, `Curriculum` (songs, lessons, progress), `pianotool` (CLI). |
 | `PianoCore/Sources/Curriculum/Content/` | Generated JSON songs and lessons, and `scores/*.musicxml` (converted pieces). **Generated: edit the Python in `tools/`, not these files.** |
 | `App/PianoTutor/` | SwiftUI iPad app. `Practice/PracticeViewModel.swift` runs a practice screen; `Services/` has MIDI, shared state, settings; `Resources/notation/` draws music (OpenSheetMusicDisplay in a web view). |
-| `tools/build_songs.py`, `beginner_classics.py`, `original_rock.py` | Song sources. Run `python3 -B tools/build_songs.py` after editing. |
+| `tools/build_songs.py`, `beginner_classics.py`, `new_classics.py`, `original_rock.py` | Song sources (`new_classics.py`: pieces copied from easy editions kept in `tools/sources/`). Run `python3 -B tools/build_songs.py` after editing. |
 | `tools/build_lessons.py` | Lesson sources. |
 | `tools/midi_to_musicxml.py` | Converts Mutopia public-domain MIDI to MusicXML, checking every note. Sources listed in `tools/sources/mutopia/SOURCES.md`. |
 | `tools/draft_fingerings.py` | Drafts finger numbers for single notes (Parncutt et al.'s model with a level policy; `docs/FINGERING.md`). Chord fingers come from `PracticeEngine/FingeringRules.swift`, the same span table. |
@@ -40,7 +40,7 @@ Read this file and `docs/STATUS.md` first. Together they are enough to start; op
 
 - Core tests: `cd PianoCore && swift test` (works on Linux with Swift 6.0).
 - Import crash probes: `cd PianoCore && swift build --product pianotool && ../tools/crash-probes/run.sh .build/debug/pianotool`
-- Music display test (every song drawn in a browser in five iPad window sizes; needs Playwright with Chromium, as in cloud sessions): after the crash probes' build, `.build/debug/pianotool export-xml /tmp/xml && node ../tools/notation-test/test.js /tmp/xml`. The cloud build runs it.
+- Music display test (every song drawn in a browser in five iPad window sizes; needs Playwright with Chromium, as in cloud sessions): after the crash probes' build, `.build/debug/pianotool export-xml /tmp/xml && node ../tools/notation-test/test.js /tmp/xml`. The cloud build runs it. It also checks every song is drawn once held sideways, using the shipped hints (`App/PianoTutor/Resources/notation/fit-hints.json`): after changing a song or the drawing, add `--write-hints=<song-id>,…` (or `--write-hints` for all, about fifteen minutes) and commit the file.
 - Check a score: `swift run pianotool check file.musicxml`
 - Before writing a lesson from a song's bars: `swift run pianotool positions <song-id>` prints each bar's hand positions, hand moves and chord fingers, as the app works them out.
 - See the drawn hands without an iPad: `swift run pianotool hand-svg out.svg [white key width] [key height]` (an SVG of the same shapes the app draws); `hand-svg-song out.svg <song-id> <first bar> [last bar]` draws the hands a song's bars show, as the app places them).
