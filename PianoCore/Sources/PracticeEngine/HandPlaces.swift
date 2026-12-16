@@ -200,7 +200,24 @@ public struct HandPlaces: Sendable {
 
     /// Every change in the passage, both hands, in time order (left hand first at the same moment).
     public var all: [HandPlace] {
-        (left + right).enumerated().sorted { ($0.element.timeUs, $0.offset) < ($1.element.timeUs, $1.offset) }.map(\.element)
+        // Each hand's places are in time order, as `build` makes them: merged, the left hand's first at the same time,
+        // which is what sorting both by time and then by their place in `left + right` gives.
+        func inOrder(_ list: [HandPlace]) -> Bool {
+            var i = 1
+            while i < list.count { if list[i].timeUs < list[i - 1].timeUs { return false }; i += 1 }
+            return true
+        }
+        guard inOrder(left), inOrder(right) else {
+            return (left + right).enumerated().sorted { ($0.element.timeUs, $0.offset) < ($1.element.timeUs, $1.offset) }.map(\.element)
+        }
+        var out: [HandPlace] = []
+        out.reserveCapacity(left.count + right.count)
+        var l = 0, r = 0
+        while l < left.count || r < right.count {
+            if r == right.count || (l < left.count && left[l].timeUs <= right[r].timeUs) { out.append(left[l]); l += 1 }
+            else { out.append(right[r]); r += 1 }
+        }
+        return out
     }
 
     /// The place in force at a moment: the latest one started at or before it, or the first one before the hand's
@@ -300,7 +317,10 @@ public struct HandPlaces: Sendable {
             fingered.reserveCapacity(group.count)
             for a in group {
                 var n = a
-                if let i = shape.keys.firstIndex(of: a.midi) {
+                // The first finger on this key (a loop: `firstIndex(of:)` on optionals is slow, and this runs for every note).
+                var onKey: Int?
+                for i in 0..<shape.keys.count where shape.keys[i] == a.midi { onKey = i; break }
+                if let i = onKey {
                     n.finger = i + 1
                 } else {
                     let at = HandShape.centre(of: a.midi)
@@ -310,7 +330,7 @@ public struct HandPlaces: Sendable {
                 }
                 fingered.append(n)
             }
-            if fingered.count > 1 { fingered.sort { ($0.finger!, $0.midi) < ($1.finger!, $1.midi) } }
+            if fingered.count > 1 { fingered.sort { $0.finger! != $1.finger! ? $0.finger! < $1.finger! : $0.midi < $1.midi } }
             guard !fingered.isEmpty else { continue }
             moments.append(Moment(time: t, shape: shape, thumb: thumbKey(shape), notes: fingered))
         }
@@ -325,17 +345,28 @@ public struct HandPlaces: Sendable {
         var places: [HandPlace] = []
         var previousRun: Range<Int>?
         for run in runs {
-            let mine = moments[run].flatMap(\.notes)
             let opening = moments[run.lowerBound]
             // The note the place starts with: the thumb's when it plays, else the finger nearest the thumb.
             let first = opening.notes[0], f = first.finger!
             let thumbMidi = opening.thumb
-            let thumbNote = mine.first { $0.finger == 1 && $0.midi == thumbMidi }
+            // One pass over the place's notes, in order: the thumb's note, the first note for 5, the first of the
+            // highest fingers other than the thumb, and the lowest and highest keys played.
+            var thumbNote: ExpectedAttack?, fifth: ExpectedAttack?, highest: ExpectedAttack?
+            var lowPlayed = Int.max, highPlayed = Int.min
+            for k in run {
+                for n in moments[k].notes {
+                    if thumbNote == nil, n.finger == 1, n.midi == thumbMidi { thumbNote = n }
+                    if fifth == nil, n.finger == 5 { fifth = n }
+                    if n.finger != 1, highest == nil || n.finger! > highest!.finger! { highest = n }
+                    lowPlayed = min(lowPlayed, n.midi)
+                    highPlayed = max(highPlayed, n.midi)
+                }
+            }
             // The second finger to name: 5, so the span is clear; else the first note's; else the highest that plays here.
-            var other = mine.first { $0.finger == 5 }
+            var other = fifth
             if other?.midi == thumbMidi { other = nil }
             if other == nil, f != 1 { other = first }
-            if other == nil, let top = mine.filter({ $0.finger != 1 }).max(by: { $0.finger! < $1.finger! }) { other = top }
+            if other == nil, let top = highest { other = top }
 
             var change = HandPlace.Change.start
             if let p = previousRun, let previous = places.last {
@@ -361,13 +392,14 @@ public struct HandPlaces: Sendable {
             // An octave: "thumb (1) on G, 5 on the G below".
             if otherName == thumbName, let o = other { otherName = "the \(thumbName) \(o.midi > thumbMidi ? "above" : "below")" }
             // The keys under the drawn hand, white keys at both ends, and every key played in the place.
-            let ends = opening.shape.positions.map { position -> Int in
+            for position in opening.shape.positions {
                 var tip = opening.shape
                 tip.keys = [nil, nil, nil, nil, nil]
                 tip.positions = [position, position, position, position, position]
-                return thumbKey(tip)
+                let end = thumbKey(tip)
+                lowPlayed = min(lowPlayed, end)
+                highPlayed = max(highPlayed, end)
             }
-            let played = mine.map(\.midi) + ends
             var keysMoved = 0
             var announced = true
             if case .move = change, let previous = places.last {
@@ -379,18 +411,20 @@ public struct HandPlaces: Sendable {
                 // The places within the window: only the last few, so a long piece stays quick.
                 var from = places.count
                 while from > 0, first.timeUs - places[from - 1].timeUs <= rules.repeatUs { from -= 1 }
-                let window = places[from...]
-                let recent = zip(window, window.dropFirst()).map { [$0.thumbMidi, $1.thumbMidi] }
-                let visits = window.filter { $0.thumbMidi == thumbMidi }.count
-                announced = keysMoved > rules.quietShift && !recent.contains([previous.thumbMidi, thumbMidi])
-                    && !(rules.quietFigures && visits >= 2)
+                var movedSoBefore = false
+                var visits = 0
+                for k in from..<places.count {
+                    if places[k].thumbMidi == thumbMidi { visits += 1 }
+                    if k > from, places[k - 1].thumbMidi == previous.thumbMidi, places[k].thumbMidi == thumbMidi { movedSoBefore = true }
+                }
+                announced = keysMoved > rules.quietShift && !movedSoBefore && !(rules.quietFigures && visits >= 2)
             }
             places.append(HandPlace(
                 hand: hand, change: change, attackId: first.id, noteId: first.noteId, timeUs: first.timeUs,
                 firstFinger: f, firstName: name(first.midi, noteId: first.noteId, names: names),
                 thumbMidi: thumbMidi, thumbName: thumbName,
                 otherFinger: other?.finger, otherMidi: other?.midi, otherName: otherName,
-                lowMidi: whiteAtOrBelow(played.min()!), highMidi: whiteAtOrAbove(played.max()!),
+                lowMidi: whiteAtOrBelow(lowPlayed), highMidi: whiteAtOrAbove(highPlayed),
                 keysMoved: keysMoved, announced: announced))
             previousRun = run
         }

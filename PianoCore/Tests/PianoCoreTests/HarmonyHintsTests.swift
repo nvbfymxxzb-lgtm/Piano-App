@@ -124,6 +124,9 @@ final class HarmonyHintsTests: XCTestCase {
             let h = HarmonyHints.make(score: s.score, chordNames: s.chordNames)
             for m in s.score.measures { XCTAssertNotNil(h[m.index], "\(s.id) m\(m.number)") }
         }
-        XCTAssertLessThan(Date().timeIntervalSince(start), 2.0)
+        let seconds = Date().timeIntervalSince(start)
+        // Printed when it passes too, so the build log shows how much room is left under the limit.
+        print(String(format: "Hints for every song worked out in %.3f s (limit 2.0 s)", seconds))
+        XCTAssertLessThan(seconds, 2.0)
     }
 }
