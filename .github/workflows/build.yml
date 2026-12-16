@@ -331,6 +331,9 @@ jobs:
           # are on in a blue pill), upright and at one-third width.
           shoot 58-steps-line-portrait "practice:the-entertainer@p2.both.wait"
           shoot 58b-steps-line-narrow "practice:the-entertainer@p2.both.wait" -uiNarrow
+          # UX plan 8.4: a clean run sideways: the tick (it bounces once and three gold marks fade, under a second), the
+          # song's steps ring with the finished step in gold, and the button that names the next step.
+          WAIT=12 shoot 60-celebrate-sideways-11in "practice:ode-to-joy@p0.both.wait" -uiAutoPlay wait-no-mistakes -uiPreviewSize 1180x820
           # Sideways iPad layout (scaled to fit the portrait simulator): the drawn hands, and the music following a
           # later line with both staves in view.
           shoot 43-hands-landscape practice:minuet-in-g -uiLandscapePreview -uiHandGuide full
