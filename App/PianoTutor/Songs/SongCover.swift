@@ -109,26 +109,6 @@ struct StepsRing: View {
     }
 }
 
-/// The shared card look for the new parts of the Songs screens: a white rounded panel on the grouped background.
-struct AppCard: ViewModifier {
-    func body(content: Content) -> some View {
-        content
-            .padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(.systemBackground), in: RoundedRectangle(cornerRadius: Corner.card, style: .continuous))
-    }
-}
-
-/// A small tile inside a card: a light fill on the white card.
-struct AppTile: ViewModifier {
-    func body(content: Content) -> some View {
-        content
-            .padding(14)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .background(Color.paper, in: RoundedRectangle(cornerRadius: Corner.button, style: .continuous))
-    }
-}
-
 extension Font {
     /// Song titles in the iPad's built-in serif type, like a printed score.
     static func songTitle(_ style: Font.TextStyle) -> Font { .serifTitle(style) }

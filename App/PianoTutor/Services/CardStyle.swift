@@ -29,6 +29,60 @@ extension View {
     }
 }
 
+extension View {
+    /// A white card that takes the height its row gives it, so the cards of a `BalancedCards` row line up, their
+    /// buttons at the bottom (UX plan 8.3).
+    func rowCard() -> some View {
+        self
+            .padding(CardStyle.padding)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(Color(.systemBackground), in: RoundedRectangle(cornerRadius: CardStyle.corner, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: CardStyle.corner, style: .continuous).stroke(Color.primary.opacity(0.08), lineWidth: 1))
+    }
+}
+
+/// Cards side by side at one width and one height where each gets at least `minWidth`, in as few rows as fit and the
+/// rows as even as they can be (four cards make two rows of two, not three and one; a last odd card takes its row's
+/// width). Decided from the width offered, so a squeezed row is never taken as fitting (UX plan 7.6's lesson).
+struct BalancedCards: Layout {
+    var minWidth: CGFloat
+    var spacing: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width ?? 1000
+        return CGSize(width: width, height: arrange(subviews, width: width).height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for (subview, frame) in zip(subviews, arrange(subviews, width: bounds.width).frames) {
+            subview.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), anchor: .topLeading,
+                          proposal: ProposedViewSize(frame.size))
+        }
+    }
+
+    private func arrange(_ subviews: Subviews, width: CGFloat) -> (frames: [CGRect], height: CGFloat) {
+        let count = subviews.count
+        guard count > 0 else { return ([], 0) }
+        let fit = max(1, min(count, Int((width + spacing) / (minWidth + spacing))))
+        let rows = (count + fit - 1) / fit
+        let perRow = (count + rows - 1) / rows
+        var frames = Array(repeating: CGRect.zero, count: count)
+        var y: CGFloat = 0
+        var start = 0
+        while start < count {
+            let row = start..<min(count, start + perRow)
+            let cardWidth = (width - spacing * CGFloat(row.count - 1)) / CGFloat(row.count)
+            let height = row.map { subviews[$0].sizeThatFits(ProposedViewSize(width: cardWidth, height: nil)).height }.max() ?? 0
+            for (k, i) in row.enumerated() {
+                frames[i] = CGRect(x: CGFloat(k) * (cardWidth + spacing), y: y, width: cardWidth, height: height)
+            }
+            y += height + spacing
+            start = row.upperBound
+        }
+        return (frames, y - spacing)
+    }
+}
+
 /// A card's title row: an optional picture, the title, and one line under it.
 struct CardHeading<Picture: View>: View {
     let title: String

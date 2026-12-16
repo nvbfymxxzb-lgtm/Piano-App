@@ -14,6 +14,8 @@ extension Color {
     static let paperDeep = Color(red: 0.925, green: 0.914, blue: 0.886)
     /// Only what can be tapped or is chosen (#28588F, the AccentColor asset; white on it is 7.3 : 1).
     static let brand = Color(red: 0.157, green: 0.345, blue: 0.561)
+    /// A deeper shade of the brand blue (#1C406E): the far end of the Songs page's today card, as in the welcome picture.
+    static let brandDeep = Color(red: 0.110, green: 0.251, blue: 0.431)
     /// Only the note and keys to play now, on the music and the keyboard (#1F64B5, 5.9 : 1 on white).
     static let now = Color(red: 0.122, green: 0.392, blue: 0.710)
     /// Right notes, a pass, a finished step, the piano connected (#2E7D32, 5.1 : 1 on white).
@@ -53,6 +55,21 @@ extension Font {
     /// Titles of songs, lessons and results, and the welcome's headline, in the iPad's serif (New York), bold, at a
     /// text style's size so it follows the iPad's text-size setting.
     static func serifTitle(_ style: Font.TextStyle) -> Font { .system(style, design: .serif).weight(.bold) }
+}
+
+/// The one button on the brand's blue (the Songs page's today card): white, its words in the brand blue (7.3 : 1).
+struct OnBrandButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        let shape = RoundedRectangle(cornerRadius: Corner.button, style: .continuous)
+        return configuration.label
+            .font(.headline)
+            .foregroundStyle(Color.brand)
+            .padding(.horizontal, Space.l + 4)
+            .padding(.vertical, Space.s + 2)
+            .frame(minHeight: 44)
+            .background(Color.white.opacity(configuration.isPressed ? 0.82 : 1), in: shape)
+            .contentShape(shape)
+    }
 }
 
 extension View {
