@@ -172,9 +172,11 @@ jobs:
           # Simulated piano: scripted performances through the same path real MIDI uses.
           # Each run saves what it recorded to the app's Documents; it is copied out and checked in the next step.
           mkdir -p results
-          play() {
-            name=$1; step=$2; script=$3
-            WAIT=$4 shoot "$name" "practice:ode-to-joy@$step" -uiAutoPlay "$script"
+          play() { play_screen "$1" "practice:ode-to-joy@$2" "$3" "$4"; }
+          # Any screen: name, screen, script, wait, then more launch options.
+          play_screen() {
+            name=$1; screen=$2; script=$3; wait=$4; shift 4
+            WAIT=$wait shoot "$name" "$screen" -uiAutoPlay "$script" "$@"
             DATA=$(xcrun simctl get_app_container "$DEVICE" "$BUNDLE_ID" data)
             # A slow cold launch can push a run past its fixed wait (stop-in-tail failed that way on main). The app
             # deletes the old result at launch, so wait for this run's own (up to 20 s more), then take the screenshot again.
@@ -210,6 +212,10 @@ jobs:
           WAIT=12 shoot 53b-sync-wait-before-move "practice:minuet-in-g@p0.both.wait" -uiAutoPlay wait-hold-before-shift
           # Through play(), so what the screen says once the music starts is checked below (audit finding 3).
           play 53c-sync-in-time-after-note p0.both.80 rhythm-hold-after-note 12
+          # Audit finding 4: The Entertainer sideways on the owner's 11-inch iPad, with no fit remembered from earlier
+          # launches, as on a first opening: Start pressed while the music is drawn does nothing, and it is drawn once
+          # (at the zoom the shipped hints predict), not three times.
+          play_screen 61-sideways-drawn-once "practice:the-entertainer@p2.both.wait" sideways-draw 14 -uiPreviewSize 1180x820 -uiForgetFits
           play 18-play-pedal-held p0.both.80 rhythm-pedal-held 26
           play 19-play-late-disconnect p0.both.80 rhythm-late-disconnect 24
           # Correction brief: the real screens, driven by the simulated piano.
@@ -418,6 +424,8 @@ jobs:
             # card offers the step again, never "on to the next step".
             "free-practice-pass":    {"result": "pass", "credited": False, "completedSteps": 0, "playedHand": "right", "playedMode": "wait",
                                       "suggestion": "backToStep", "button": "Back to the step"},
+            # Audit finding 4: sideways, Start waits for the music, which is drawn once.
+            "sideways-draw":         {"startRefused": True, "drawings": 1},
             # Audit finding 3: once the music starts, the message no longer says "Count in…".
             "rhythm-hold-after-note": {"phase": "playing", "feedback": "Play in time with the beat.", "countIn": ""},
             # R6: Stop during the release tail: nothing saved later, no summary.

@@ -1468,6 +1468,8 @@ struct ControlsBar: View, Equatable {
     let helpLevel: HelpLevel
     /// A piano is there to grade against. Without one, Start becomes Connect piano.
     let canStart: Bool
+    /// The music is still being drawn: Start waits for it (audit finding 4).
+    let drawing: Bool
     let handGuide: HandGuideLevel
     /// A step that hides the hand guide (a check without help): the Hands button is left out.
     let handGuideHidden: Bool
@@ -1497,6 +1499,7 @@ struct ControlsBar: View, Equatable {
         isFreePractice = model.phase.isRunning ? false : model.isFreePractice
         helpLevel = app.progress.settings.helpLevel
         canStart = model.canStart
+        drawing = model.drawingMusic
         handGuide = app.progress.settings.handGuide
         handGuideHidden = model.hideHandGuide || model.unassisted
         chordNames = app.progress.settings.showChordNames
@@ -1505,7 +1508,7 @@ struct ControlsBar: View, Equatable {
     static func == (a: ControlsBar, b: ControlsBar) -> Bool {
         a.model === b.model && a.phase == b.phase && a.hand == b.hand && a.mode == b.mode && a.tempoPercent == b.tempoPercent
             && a.firstMeasure == b.firstMeasure && a.lastMeasure == b.lastMeasure && a.isFreePractice == b.isFreePractice
-            && a.helpLevel == b.helpLevel && a.canStart == b.canStart
+            && a.helpLevel == b.helpLevel && a.canStart == b.canStart && a.drawing == b.drawing
             && a.handGuide == b.handGuide && a.handGuideHidden == b.handGuideHidden && a.chordNames == b.chordNames
             && a.short == b.short && a.handsFreeGoal == b.handsFreeGoal && a.showsTools == b.showsTools
     }
@@ -1618,8 +1621,9 @@ struct ControlsBar: View, Equatable {
                     .font(.title3.weight(.bold)).frame(minWidth: 130, minHeight: short ? 44 : 50)
             }
             .buttonStyle(.borderedProminent)
-            // Between automatic takes, Stop also cancels the release tail.
-            .disabled(phase == .demo || (phase == .observing && handsFreeGoal == nil))
+            // Between automatic takes, Stop also cancels the release tail. Start waits until the music is drawn; Stop never.
+            .disabled(phase == .demo || (phase == .observing && handsFreeGoal == nil) || (drawing && !isRunning))
+            .accessibilityHint(drawing && !isRunning ? "The music is still being drawn." : "")
         }
     }
 

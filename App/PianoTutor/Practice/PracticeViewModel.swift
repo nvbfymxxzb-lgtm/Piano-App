@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import SwiftUI
 import PianoCore
@@ -35,6 +36,14 @@ final class PracticeViewModel: ObservableObject {
     private(set) var passageMode: PracticeMode = .wait
     @Published var tempoPercent: Int
     @Published private(set) var phase: Phase = .idle
+    /// The music is being drawn (`NotationController.isDrawing`): Start waits for it, so a run never begins over a blank
+    /// page (audit finding 4, 16 December 2026; screenshot `44` showed a run under "Drawing the music…"). Changes twice
+    /// a drawing, never during a run's notes.
+    @Published private(set) var drawingMusic = false
+    private var drawingWatch: AnyCancellable?
+    /// Said when Start is pressed while the music is still being drawn.
+    static let drawingLine = "The music is still being drawn. Press Start as soon as it shows."
+
     @Published private(set) var keyMarks: [Int: KeyMark] = [:]
     /// The hint box: the chord at the current measure, what it does in the key, and a memory tip.
     @Published private(set) var harmonyHint: HarmonyHint?
@@ -216,6 +225,12 @@ final class PracticeViewModel: ObservableObject {
         notation.droppedKeys = easier?.part.droppedMatchKeys ?? []
         notation.onMeasureTapped = { [weak self] measure in self?.measureTapped(measure) }
         startMixIfNeeded()
+        drawingWatch = notation.$isDrawing.removeDuplicates().sink { [weak self] drawing in
+            guard let self else { return }
+            self.drawingMusic = drawing
+            // The music is there now: the line about waiting for it gives way to the screen's usual first line.
+            if !drawing && self.feedback == PracticeViewModel.drawingLine && self.phase == .idle { self.feedback = self.openingHint }
+        }
     }
 
     // MARK: Mixed-order practice
@@ -269,11 +284,31 @@ final class PracticeViewModel: ObservableObject {
         refreshHandPosition(atUs: nil)
         refreshKeyboard()
         showHarmonyHint(measure: firstMeasure)
-        if let script = LaunchScreen.autoPlay { DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in self?.runAutoPlay(script) } }
-        else if LaunchScreen.holdPlaying {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { [weak self] in self?.start() }
+        // Scripted runs start once the music is drawn, as Start now requires (audit finding 4).
+        if LaunchScreen.autoPlay == "sideways-draw" { checkStartWaitsForTheMusic() }
+        else if let script = LaunchScreen.autoPlay {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
+                self?.autoPlayWhen({ !$0.drawingMusic }) { $0.runAutoPlay(script) }
+            }
+        } else if LaunchScreen.holdPlaying {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { [weak self] in
+                self?.autoPlayWhen({ !$0.drawingMusic }) { $0.start() }
+            }
         }
         PerfProbe.shared?.attach(self)
+    }
+
+    /// The cloud build's check of a sideways drawing (`-uiAutoPlay sideways-draw`, audit finding 4): Start pressed while
+    /// the music is still being drawn does nothing, and once it is drawn, how many drawings it took.
+    private func checkStartWaitsForTheMusic() {
+        let drawing = drawingMusic
+        start()
+        let refused = drawing && phase == .idle && feedback == PracticeViewModel.drawingLine
+        autoPlayWhen({ !$0.drawingMusic }) { model in
+            var fields: [String: Any] = ["script": "sideways-draw", "startRefused": refused]
+            for (key, value) in model.notation.lastDrawing ?? [:] { fields[key] = value }
+            model.app.writeAutoPlayResult(fields)
+        }
     }
 
     /// Redraws the staff at the current music size, including the iPad's text size.
@@ -282,7 +317,15 @@ final class PracticeViewModel: ObservableObject {
         // what is drawn: both staves, notes far above or below them, and finger numbers. "Larger" keeps its size and
         // scrolls, as its explanation says. The notation browser test checks every piece in five iPad window sizes.
         let size = app.progress.settings.musicSize
-        notation.load(xml: notationXML, zoom: NotationScale.zoom(for: size), fitFloor: size == .larger ? nil : 0.75)
+        let xml = notationXML
+        let names = app.progress.settings.showChordNames
+        // Which score this is, so a fit found before (here, or shipped with the app) draws it once (audit finding 4).
+        // The shipped hints were measured from the music as `pianotool export-xml` writes it: a song that comes with
+        // the app, with its finger numbers, for an average hand.
+        let asShipped = song.origin == .bundled && handGuideLevel != .off && app.progress.settings.handSize == .average
+        let fit = NotationController.FitName(key: "\(song.id)|\(names ? "chords" : "plain")|\(xml.utf8.count)",
+                                             hints: !asShipped ? [] : names ? ["\(song.id)-chords", song.id] : [song.id])
+        notation.load(xml: xml, zoom: NotationScale.zoom(for: size), fitFloor: size == .larger ? nil : 0.75, fit: fit)
         showRange()
         // A fresh drawing starts at the top of the page, above the first line's tempo mark; bring the passage's first
         // line back into view, or a redraw (turning the iPad, a settled layout) leaves its bass staff below the screen.
@@ -1021,6 +1064,11 @@ final class PracticeViewModel: ObservableObject {
         // Without a piano a run could only end as all mistakes, saved to the song's history. Listen still works.
         guard canStart else {
             feedback = "Connect your piano first: press Connect piano. You can still press Listen."
+            return
+        }
+        // Not over a blank page: Start waits until the music is drawn (audit finding 4). The button is greyed meanwhile.
+        guard !drawingMusic else {
+            feedback = PracticeViewModel.drawingLine
             return
         }
         stop()
