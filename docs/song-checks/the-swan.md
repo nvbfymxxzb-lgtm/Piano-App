@@ -37,7 +37,7 @@ Source of record: `tools/sources/imslp/IMSLP526291-le-cygne-durand-1887.pdf`. Ap
 
 - **Bar 9**, right hand: beat 1: B5 6
   - left hand: beat 1: G2 quarter; beat 2: D3 quarter; beat 3: G3 quarter; beat 4: E2 quarter; beat 5: B2 quarter; beat 6: G♯3 quarter
-- **Bar 10**, right hand: beat 1: B5 quarter; beat 2: A5 quarter; beat 3: E5 quarter; beat 4: G5 quarter; beat 5: E5 quarter; beat 6: B4 quarter
+- **Bar 10**, right hand: beat 1: B5 quarter; beat 2: A5 quarter; beat 3: E5 quarter; beat 4: G5 quarter; beat 5: F♯5 quarter; beat 6: C5 quarter
   - left hand: beat 1: A2 quarter; beat 2: E3 quarter; beat 3: A3 quarter; beat 4: A2 quarter; beat 5: F♯3 quarter; beat 6: A3 quarter
 
 ## Page 3, system 3 (bars 11–12)

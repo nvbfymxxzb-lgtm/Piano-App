@@ -45,6 +45,7 @@
     "referenceEdition": "Gnossienne No. 1, easy piano, transposed to A minor: an arrangement shared on MuseScore by Didier RAZON under CC0 1.0 (via the PDMX collection), as printed by vivace-music.org (2 pages), downloaded by the owner on 16 December 2026. Kept in this repository: tools/sources/vivace/gnossienne-no-1-easy-piano.pdf",
     "measureMap": "App measures 1–31 follow the sheet's measures 1–31. Each repeated section (measures 1–9, 10–13, 14–19 and 20–23) is played once.",
     "arrangementChanges": [
+      "Compared with the source by the coordinator chat (automated, on the owner's request, 16 December 2026); the owner has not compared it yet.",
       "Both hands are copied note for note from the easy piano sheet, in its key of A minor (Satie wrote it in F minor) and its rhythm.",
       "The grace notes are left out: the app cannot grade them.",
       "The repeat signs are not followed: each section is played once.",

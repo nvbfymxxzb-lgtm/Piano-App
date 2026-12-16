@@ -737,6 +737,7 @@ FINGER_OVERRIDES = {
     # the thumb and F takes finger 2. The draft gave G finger 2 and F finger 3, a needless move every other bar.
     "first-spark": {"lh": {0: 1, 1: 1, 2: 2, 3: 1, 4: 1, 5: 2, 6: 1, 7: 1, 8: 1}},
 }
+FINGER_OVERRIDES.update(new_classics.FINGER_OVERRIDES)
 
 # Original pieces live in their own modules. Each module is one line, so a parallel batch
 # (for example more originals in another file) can register beside this one.

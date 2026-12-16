@@ -53,6 +53,7 @@
     "referenceEdition": "Habanera (Carmen), easy piano: the Vivace Music easy arrangement, simplified from James Brigham's CC0 1.0 MuseScore score (via PDMX), used on the owner's confirmation (16 December 2026) that it is public domain; printed by vivace-music.org (2 pages), downloaded by the owner on 16 December 2026. Kept in this repository: tools/sources/vivace/habanera-easy-piano.pdf",
     "measureMap": "App measures 1–60 follow the sheet's measures 1–60, all of it.",
     "arrangementChanges": [
+      "Compared with the source by the coordinator chat (automated, on the owner's request, 16 December 2026); the owner has not compared it yet.",
       "Both hands are copied note for note from the easy piano sheet, in its keys and rhythm.",
       "The sheet changes from D minor to D major at measure 20. The app keeps one key signature (D minor) throughout and writes the major section's F sharps and C sharps as accidentals: the notes are the same.",
       "The sheet's dynamics and its tempo words (Allegretto quasi Andantino) are not shown. The tempo is the sheet's, quarter note = 135. Draft fingering was added for the app; the sheet prints none."

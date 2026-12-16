@@ -128,7 +128,7 @@ def register(song):
         """r:w r:h | G5:q F#5 B4 E5 D5 G4 | A4:h~ A4:e B4 C5:h r:q | E4:h F#4:e G4 A4 B4 C5 D5 E5 F#5 |
            B5:h.~ B5:e r:e r:q r:q |
            G5:q F#5 B4 E5 D5 G4 | A4:h~ A4:e B4 C5:h r:q | E4:h F#4:e G4 A4 B4 C5 D5 E5 F#5 | B5:w. |
-           B5:q A5 E5 G5 E5 B4 | E5:q D5 G4 A4 B4 G4 | B4:h. C5:q D5 B4 | E5:h. E5:q F#5 D5 | G5:w.~ |
+           B5:q A5 E5 G5 F#5 C5 | E5:q D5 G4 A4 B4 G4 | B4:h. C5:q D5 B4 | E5:h. E5:q F#5 D5 | G5:w.~ |
            G5:h.~ G5:e r:e r:q r:q""",
         " | ".join([
             lh("G2", "D3", "G3", "G2", "D3", "G3"), lh("G2", "D3", "G3", "G2", "D3", "G3"),
@@ -144,6 +144,15 @@ def register(song):
         phrases=[[0, 4], [5, 8], [9, 12], [13, 14]],
     )
 
+
+# Finger numbers that replace the draft for single notes, as in tools/build_songs.py's FINGER_OVERRIDES:
+# {song id: {hand: {index among that hand's single-note attacks: finger}}}.
+# The Swan, bars 4 and 8: the rising G major scale (E4 up to F#5) takes the standard scale fingering, thumb on G and C
+# (tools/test_scale_runs.py); the draft generator had the thumb on E and A.
+_SCALE = {0: 3, 1: 4, 2: 1, 3: 2, 4: 3, 5: 1, 6: 2, 7: 3, 8: 4}
+FINGER_OVERRIDES = {
+    THE_SWAN: {"rh": {start + i: f for start in (9, 28) for i, f in _SCALE.items()}},
+}
 
 INTENT = {
     SWAN_LAKE: {"melody": "right"},
@@ -175,6 +184,7 @@ PROVENANCE = {
         f"Kept in this repository: {VIVACE}swan-lake-main-theme-easy-piano.pdf",
         "App measures 1–27 follow the sheet's measures 1–27. The five empty measures after measure 27 are left out.",
         [
+            "Compared with the source by the coordinator chat (automated, on the owner's request, 16 December 2026); the owner has not compared it yet.",
             "Both hands are copied note for note from the easy piano sheet, in its key of B minor and its rhythm.",
             "The sheet's dynamics and slurs are not shown. The tempo is the sheet's, quarter note = 100.",
             "Draft fingering was added for the app; the sheet prints none.",
@@ -188,6 +198,7 @@ PROVENANCE = {
         "App measures 1–31 follow the sheet's measures 1–31. Each repeated section (measures 1–9, 10–13, 14–19 and "
         "20–23) is played once.",
         [
+            "Compared with the source by the coordinator chat (automated, on the owner's request, 16 December 2026); the owner has not compared it yet.",
             "Both hands are copied note for note from the easy piano sheet, in its key of A minor (Satie wrote it in "
             "F minor) and its rhythm.",
             "The grace notes are left out: the app cannot grade them.",
@@ -203,6 +214,7 @@ PROVENANCE = {
         f"Kept in this repository: {VIVACE}habanera-easy-piano.pdf",
         "App measures 1–60 follow the sheet's measures 1–60, all of it.",
         [
+            "Compared with the source by the coordinator chat (automated, on the owner's request, 16 December 2026); the owner has not compared it yet.",
             "Both hands are copied note for note from the easy piano sheet, in its keys and rhythm.",
             "The sheet changes from D minor to D major at measure 20. The app keeps one key signature (D minor) "
             "throughout and writes the major section's F sharps and C sharps as accidentals: the notes are the same.",
@@ -219,8 +231,9 @@ PROVENANCE = {
         "App measures 1–5 follow edition measures 1–5; app measures 6–15 follow edition measures 18–27 (the last "
         "statement of the theme, to the final G). Edition measures 6–17 and the closing rest measure 28 are left out.",
         [
+            "Compared with the source by the coordinator chat (automated, on the owner's request, 16 December 2026); the owner has not compared it yet.",
             "Easy arrangement AI-assisted, made for this app at the owner's request, checked and corrected against the "
-            "Durand & Schoenewerk edition (1887) by the new-songs chat; compared by the coordinator chat (automated).",
+            "Durand & Schoenewerk edition (1887) by the new-songs chat.",
             "The owner's AI-made easy sheet (in C major, 16 measures) was checked first. Its measures 2–5 matched the "
             "edition's 2–5 a fourth higher; its measures 6–9 repeated 2–5 where the edition modulates, and its measures "
             "10–14 are not in the edition. So the arrangement was rewritten from the edition rather than corrected "

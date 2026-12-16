@@ -45,6 +45,7 @@
     "referenceEdition": "Swan Lake (Main Theme), easy piano, B minor: an arrangement shared on MuseScore by willdsc under CC0 1.0 (via the PDMX collection), as printed by vivace-music.org (3 pages), downloaded by the owner on 16 December 2026. Kept in this repository: tools/sources/vivace/swan-lake-main-theme-easy-piano.pdf",
     "measureMap": "App measures 1–27 follow the sheet's measures 1–27. The five empty measures after measure 27 are left out.",
     "arrangementChanges": [
+      "Compared with the source by the coordinator chat (automated, on the owner's request, 16 December 2026); the owner has not compared it yet.",
       "Both hands are copied note for note from the easy piano sheet, in its key of B minor and its rhythm.",
       "The sheet's dynamics and slurs are not shown. The tempo is the sheet's, quarter note = 100.",
       "Draft fingering was added for the app; the sheet prints none."
