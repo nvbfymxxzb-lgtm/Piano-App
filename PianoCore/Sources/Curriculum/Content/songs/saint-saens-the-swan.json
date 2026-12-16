@@ -1,0 +1,71 @@
+{
+  "id": "saint-saens-the-swan",
+  "level": 3,
+  "about": "The cello's famous slow song from The Carnival of the Animals, in G major. The right hand sings the long melody; the left hand rocks gently in even quarter notes underneath. Let every long note sound for its full count, and keep the left hand very soft.",
+  "skillIds": [
+    "p.legato",
+    "p.handIndependence",
+    "m.majorKeys",
+    "m.compoundMeter"
+  ],
+  "reviewState": "draft",
+  "rights": "Composition by Saint-Saëns (Le Cygne, published 1887), public domain. Easy arrangement made for this app from the Durand & Schoenewerk edition (1887).",
+  "phrases": [
+    [
+      0,
+      4
+    ],
+    [
+      5,
+      8
+    ],
+    [
+      9,
+      12
+    ],
+    [
+      13,
+      14
+    ]
+  ],
+  "style": "classical",
+  "intent": {
+    "melody": "right",
+    "touch": "legato"
+  },
+  "provenance": {
+    "melodySource": "Camille Saint-Saëns, Le Cygne (The Swan), No. 13 of Le Carnaval des animaux (1886; published separately for cello and piano in 1887). Public domain.",
+    "referenceEdition": "Durand & Schoenewerk, Paris [1887], plate D.S. 3767, cello and piano: IMSLP #526291 (BnF scan), downloaded by the owner on 16 December 2026. Kept in this repository: tools/sources/imslp/IMSLP526291-le-cygne-durand-1887.pdf (score pages 1–3 are PDF pages 7–9).",
+    "measureMap": "App measures 1–5 follow edition measures 1–5; app measures 6–15 follow edition measures 18–27 (the last statement of the theme, to the final G). Edition measures 6–17 and the closing rest measure 28 are left out.",
+    "arrangementChanges": [
+      "Easy arrangement AI-assisted, made for this app at the owner's request, checked and corrected against the Durand & Schoenewerk edition (1887) by the new-songs chat; compared by the coordinator chat (automated).",
+      "The owner's AI-made easy sheet (in C major, 16 measures) was checked first. Its measures 2–5 matched the edition's 2–5 a fourth higher; its measures 6–9 repeated 2–5 where the edition modulates, and its measures 10–14 are not in the edition. So the arrangement was rewritten from the edition rather than corrected note by note.",
+      "The right hand plays the cello melody exactly as printed, in the edition's key of G major and its rhythm, an octave higher (the cello part is in tenor clef).",
+      "The left hand plays, as quarter notes, the first three notes of each half-measure of the edition's broken-chord accompaniment; in measures 23–25 the edition's own left-hand notes, simplified. In the last two measures the left hand holds a G chord in place of the edition's high broken chords.",
+      "The piano's right-hand sixteenth notes are left out. The edition gives no metronome mark (Adagio); the app uses quarter note = 60. Draft fingering was added for the app."
+    ],
+    "checks": {
+      "pitches": "pending",
+      "rhythm": "pending",
+      "bass": "pending",
+      "accidentals": "pending",
+      "repeats": "pending",
+      "ties": "pending",
+      "phrases": "pending",
+      "physicalSpans": "pending"
+    },
+    "signedOffBy": null,
+    "signedOffOn": null
+  },
+  "source": {
+    "title": "The Swan (Le Cygne)",
+    "composer": "Camille Saint-Saëns, easy piano",
+    "keyFifths": 1,
+    "minor": false,
+    "time": "6/4",
+    "tempo": 60,
+    "pickup": false,
+    "rh": "r:w r:h | G5:q/3 F#5/2 B4/1 E5/4 D5/3 G4/1 | A4:h~/2 A4:e B4/3 C5:h/4 r:q | E4:h/1 F#4:e/2 G4/3 A4/1 B4/2 C5/3 D5/1 E5/2 F#5/3 | B5:h.~/5 B5:e r:e r:q r:q | G5:q/3 F#5/2 B4/1 E5/4 D5/3 G4/1 | A4:h~/2 A4:e B4/3 C5:h/4 r:q | E4:h/1 F#4:e/2 G4/3 A4/1 B4/2 C5/3 D5/1 E5/2 F#5/3 | B5:w./5 | B5:q/5 A5/4 E5/1 G5/3 E5/2 B4/1 | E5:q/4 D5/3 G4/1 A4/2 B4/3 G4/1 | B4:h./3 C5:q/4 D5/5 B4/1 | E5:h./2 E5:q/2 F#5/3 D5/1 | G5:w.~/4 | G5:h.~ G5:e r:e r:q r:q",
+    "lh": "G2:q/5 D3/2 G3/1 G2/5 D3/2 G3/1 | G2:q/5 D3/2 G3/1 G2/5 D3/2 G3/1 | G2:q/5 E3/2 A3/1 G2/5 E3/2 A3/1 | G2:q/5 E3/2 A3/1 G2/5 D3/2 A3/1 | G2:q/5 D3/2 G3/1 G2/5 D3/2 G3/1 | G2:q/5 D3/2 G3/1 G2/5 D3/2 G3/1 | G2:q/5 E3/2 A3/1 G2/5 E3/2 A3/1 | G2:q/5 E3/2 A3/1 G2/5 D3/2 A3/1 | G2:q/5 D3/2 G3/1 E2/5 B2/2 G#3/3 | A2:q/5 E3/2 A3/1 A2/5 F#3/2 A3/1 | B2:q/5 D3/3 G3/1 [E2 C3]:h. | D3:e/5 G3/3 B3/1 G3/3 D4/1 B3/2 r:h. | [D2 D3]:q r:q r:q r:h. | [G2 D3]:w.~ | [G2 D3]:h.~ [G2 D3]:e r:e r:q r:q"
+  }
+}

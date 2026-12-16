@@ -9,8 +9,11 @@ Every finger number is a draft made by tools/draft_fingerings.py.
 SWAN_LAKE = "tchaikovsky-swan-lake-theme"
 GNOSSIENNE = "satie-gnossienne-1"
 HABANERA = "bizet-habanera"
+THE_SWAN = "saint-saens-the-swan"
 
-SONG_IDS = [SWAN_LAKE, GNOSSIENNE, HABANERA]
+SONG_IDS = [SWAN_LAKE, GNOSSIENNE, HABANERA, THE_SWAN]
+
+IMSLP = "tools/sources/imslp/"
 
 VIVACE = "tools/sources/vivace/"
 
@@ -108,11 +111,45 @@ def register(song):
         phrases=[[0, 3], [4, 11], [12, 18], [19, 26], [27, 34], [35, 42], [43, 50], [51, 59]],
     )
 
+    # The Swan (Le Cygne), Saint-Saens: the cello melody of the Durand & Schoenewerk edition [1887], plate D.S. 3767
+    # (tools/sources/imslp/IMSLP526291-le-cygne-durand-1887.pdf, score pages 1-3 = PDF pages 7-9), edition measures
+    # 1-5 and 18-27: the introduction, the first phrase, then the last statement of the theme to the end. The cello
+    # line (tenor clef) is played an octave higher by the right hand. The left hand takes the first three notes of
+    # each half-measure of the piano's broken chords, as quarter notes. An easy sheet the owner had ChatGPT make
+    # was checked against this edition first; most of it did not match (see the provenance), so this replaces it.
+    def lh(a, b, c, d, e, f):
+        return f"{a}:q {b} {c} {d} {e} {f}"
+    song(
+        THE_SWAN, 3, "The Swan (Le Cygne)", "Camille Saint-Saëns, easy piano",
+        "The cello's famous slow song from The Carnival of the Animals, in G major. The right hand sings the long "
+        "melody; the left hand rocks gently in even quarter notes underneath. Let every long note sound for its full "
+        "count, and keep the left hand very soft.",
+        ["p.legato", "p.handIndependence", "m.majorKeys", "m.compoundMeter"], 1, "6/4", 60,
+        """r:w r:h | G5:q F#5 B4 E5 D5 G4 | A4:h~ A4:e B4 C5:h r:q | E4:h F#4:e G4 A4 B4 C5 D5 E5 F#5 |
+           B5:h.~ B5:e r:e r:q r:q |
+           G5:q F#5 B4 E5 D5 G4 | A4:h~ A4:e B4 C5:h r:q | E4:h F#4:e G4 A4 B4 C5 D5 E5 F#5 | B5:w. |
+           B5:q A5 E5 G5 E5 B4 | E5:q D5 G4 A4 B4 G4 | B4:h. C5:q D5 B4 | E5:h. E5:q F#5 D5 | G5:w.~ |
+           G5:h.~ G5:e r:e r:q r:q""",
+        " | ".join([
+            lh("G2", "D3", "G3", "G2", "D3", "G3"), lh("G2", "D3", "G3", "G2", "D3", "G3"),
+            lh("G2", "E3", "A3", "G2", "E3", "A3"), lh("G2", "E3", "A3", "G2", "D3", "A3"),
+            lh("G2", "D3", "G3", "G2", "D3", "G3"),
+            lh("G2", "D3", "G3", "G2", "D3", "G3"), lh("G2", "E3", "A3", "G2", "E3", "A3"),
+            lh("G2", "E3", "A3", "G2", "D3", "A3"), lh("G2", "D3", "G3", "E2", "B2", "G#3"),
+            lh("A2", "E3", "A3", "A2", "F#3", "A3"), "B2:q D3 G3 [E2 C3]:h.", "D3:e G3 B3 G3 D4 B3 r:h.",
+            "[D2 D3]:q r:q r:q r:h.", "[G2 D3]:w.~", "[G2 D3]:h.~ [G2 D3]:e r:e r:q r:q",
+        ]),
+        rights="Composition by Saint-Saëns (Le Cygne, published 1887), public domain. Easy arrangement made for this app "
+               "from the Durand & Schoenewerk edition (1887).",
+        phrases=[[0, 4], [5, 8], [9, 12], [13, 14]],
+    )
+
 
 INTENT = {
     SWAN_LAKE: {"melody": "right"},
     GNOSSIENNE: {"melody": "right", "touch": "legato"},
     HABANERA: {"melody": "right"},
+    THE_SWAN: {"melody": "right", "touch": "legato"},
 }
 
 
@@ -171,6 +208,30 @@ PROVENANCE = {
             "throughout and writes the major section's F sharps and C sharps as accidentals: the notes are the same.",
             "The sheet's dynamics and its tempo words (Allegretto quasi Andantino) are not shown. The tempo is the "
             "sheet's, quarter note = 135. Draft fingering was added for the app; the sheet prints none.",
+        ],
+    ),
+    THE_SWAN: provenance(
+        "Camille Saint-Saëns, Le Cygne (The Swan), No. 13 of Le Carnaval des animaux (1886; published separately for "
+        "cello and piano in 1887). Public domain.",
+        "Durand & Schoenewerk, Paris [1887], plate D.S. 3767, cello and piano: IMSLP #526291 (BnF scan), downloaded by "
+        f"the owner on 16 December 2026. Kept in this repository: {IMSLP}IMSLP526291-le-cygne-durand-1887.pdf (score pages "
+        "1–3 are PDF pages 7–9).",
+        "App measures 1–5 follow edition measures 1–5; app measures 6–15 follow edition measures 18–27 (the last "
+        "statement of the theme, to the final G). Edition measures 6–17 and the closing rest measure 28 are left out.",
+        [
+            "Easy arrangement AI-assisted, made for this app at the owner's request, checked and corrected against the "
+            "Durand & Schoenewerk edition (1887) by the new-songs chat; compared by the coordinator chat (automated).",
+            "The owner's AI-made easy sheet (in C major, 16 measures) was checked first. Its measures 2–5 matched the "
+            "edition's 2–5 a fourth higher; its measures 6–9 repeated 2–5 where the edition modulates, and its measures "
+            "10–14 are not in the edition. So the arrangement was rewritten from the edition rather than corrected "
+            "note by note.",
+            "The right hand plays the cello melody exactly as printed, in the edition's key of G major and its rhythm, an "
+            "octave higher (the cello part is in tenor clef).",
+            "The left hand plays, as quarter notes, the first three notes of each half-measure of the edition's "
+            "broken-chord accompaniment; in measures 23–25 the edition's own left-hand notes, simplified. In the last two "
+            "measures the left hand holds a G chord in place of the edition's high broken chords.",
+            "The piano's right-hand sixteenth notes are left out. The edition gives no metronome mark (Adagio); the app "
+            "uses quarter note = 60. Draft fingering was added for the app.",
         ],
     ),
 }

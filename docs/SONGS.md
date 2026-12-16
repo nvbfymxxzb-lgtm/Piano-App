@@ -1,6 +1,6 @@
 # Songs
 
-56 songs, levels 1–6. Levels follow the app's difficulty score and are kept within one step of it. The arrangements, fingerings and levels are teacher-unchecked drafts.
+57 songs, levels 1–6. Levels follow the app's difficulty score and are kept within one step of it. The arrangements, fingerings and levels are teacher-unchecked drafts.
 
 Where they are made: starter arrangements in `tools/build_songs.py`, beginner classics and Hatikvah in `tools/beginner_classics.py`, the easy-piano pieces of December 2026 in `tools/new_classics.py`, originals in `tools/original_rock.py` and `tools/original_jazz.py`, converted pieces by `tools/midi_to_musicxml.py` from the files in `tools/sources/mutopia/` (sources in its `SOURCES.md`). Each song's JSON carries its full provenance and rights note.
 
@@ -40,6 +40,7 @@ The song list's style filter reads each song's `style` (classical, folk & hymns,
 | 3 | Prelude in E minor (opening) | Chopin | Beginner classic |
 | 3 | Rusted Weathervane Blues | Original (slow minor blues) | Original |
 | 3 | Swan Lake (main theme) | Tchaikovsky; easy piano edition (CC0) | Copied from an easy edition |
+| 3 | The Swan (Le Cygne) | Saint-Saëns; Durand & Schoenewerk edition, 1887 | Easy arrangement from a printed edition |
 | 3 | Velvet Hour | Original (jazz ballad, seventh chords) | Original |
 | 4 | Dust and Diesel | Original (blues-rock, 12/8) | Original |
 | 4 | Habanera (Carmen) | Bizet; Vivace Music easy arrangement | Copied from an easy edition |
@@ -113,7 +114,8 @@ The owner asked for Swan Lake, Gnossienne No. 1, the Habanera from *Carmen*, The
 - **Swan Lake (main theme)**, Tchaikovsky (1877): easy piano in B minor, shared on MuseScore by willdsc under CC0 1.0 (via PDMX), printed by vivace-music.org: `tools/sources/vivace/swan-lake-main-theme-easy-piano.pdf`. Bars 1–27, both hands as printed; the five empty bars at the end are left out. Level 3 (difficulty score 27.9).
 - **Gnossienne No. 1**, Satie (1890, published 1893): easy piano, transposed to A minor, shared on MuseScore by Didier RAZON under CC0 1.0 (via PDMX), printed by vivace-music.org: `tools/sources/vivace/gnossienne-no-1-easy-piano.pdf`. Bars 1–31, both hands as printed, each repeated section once. Level 3 (difficulty score 28.1).
 - **Habanera (Carmen)**, Bizet (1875): the Vivace Music easy arrangement, simplified from James Brigham's CC0 1.0 MuseScore score (via PDMX), used on the owner's confirmation (16 December 2026) that it is public domain: `tools/sources/vivace/habanera-easy-piano.pdf`. All 60 bars, both hands as printed. The sheet changes from D minor to D major at bar 20; the app keeps one key signature (D minor) and writes the major section's sharps as accidentals. Level 4 (difficulty score 40.0, which lies in both level 3's and level 4's range; the app's own estimate is level 4).
-- Not yet added: The Swan and the Rhapsody in Blue love theme (AI-assisted arrangements the owner had made for this app; they wait until their notes are checked against the 1887 Durand & Schoenewerk edition, IMSLP #526291, and the 1927 New World Music piano solo edition, IMSLP #04305 or #10262, whose downloads need a human check).
+- **The Swan (Le Cygne)**, Saint-Saëns: easy arrangement made for this app from the Durand & Schoenewerk edition (Paris, 1887, plate D.S. 3767, IMSLP #526291): `tools/sources/imslp/IMSLP526291-le-cygne-durand-1887.pdf`. Edition bars 1–5 and 18–27 (introduction, first phrase, then the last statement of the theme to the end): the cello melody exactly as printed, an octave higher, in G major; the left hand is the edition's piano bass, simplified to quarter notes. The AI-made easy sheet the owner sent first was checked against this edition: its bars 2–5 matched, but its bars 6–14 did not (a repeat where the edition modulates, and a melody that is not Saint-Saëns's), so the arrangement was rewritten from the edition. Level 3 (difficulty score 36.8).
+- Not yet added: the Rhapsody in Blue love theme. The owner's AI-made easy sheet is being checked against the 1927 piano solo edition (IMSLP #04305), kept in `tools/sources/imslp/`.
 - Source check (rule 4): pending.
 
 ## Original pieces

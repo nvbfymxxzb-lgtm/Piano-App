@@ -372,6 +372,17 @@ rusted-weathervane-blues
     rh piece 9-10 right wait 100; lh piece 9-10 left wait 100; wait piece 9-10 both wait 100; slow piece 9-10 both rhythm 60; fast piece 9-10 both rhythm 100
   join|0-3,4-7,8-11 — Put it back together. Play each hard spot inside its phrase, so it joins the music around it.
     p0 piece 0-3 both rhythm 100; p1 piece 4-7 both rhythm 100; p2 piece 8-11 both rhythm 100
+saint-saens-the-swan
+  chord|L|shape 0-12|38.50 — Octave D, left hand. The hand stretches a whole octave.
+    hold drill 0-1 left wait 100; change drill 2-3 left wait 100; music piece 11-12 left rhythm 100
+  jump|L|57>43|m2 — Left hand jump, bar 3. The left hand leaps down more than an octave, from A to G, in a quarter note, and does it 9 times in the piece.
+    land drill 0-3 left wait 100; slow piece 2-2 left rhythm 60; fast piece 2-2 left rhythm 100
+  passage|m2-3 — Bars 3–4. The hands play different rhythms, and the hand keeps changing place.
+    rh piece 2-3 right wait 100; lh piece 2-3 left wait 100; wait piece 2-3 both wait 100; slow piece 2-3 both rhythm 60; fast piece 2-3 both rhythm 100
+  passage|m11-12 — Bars 12–13. The hands play different rhythms, and quick leaps of more than an octave in the left hand.
+    rh piece 11-12 right wait 100; lh piece 11-12 left wait 100; wait piece 11-12 both wait 100; slow piece 11-12 both rhythm 60; fast piece 11-12 both rhythm 100
+  join|0-4,9-12 — Put it back together. Play each hard spot inside its phrase, so it joins the music around it.
+    p0 piece 0-4 both rhythm 100; p2 piece 9-12 both rhythm 100
 satie-gnossienne-1
   jump|L|60.64>50|m8 — Left hand jump, bars 9–10. The left hand leaps down an octave, from C and E to D, in a quarter note.
     land drill 0-3 left wait 100; slow piece 8-9 left rhythm 60; fast piece 8-9 left rhythm 100
