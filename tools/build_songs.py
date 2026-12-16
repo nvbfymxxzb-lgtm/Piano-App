@@ -453,6 +453,10 @@ import beginner_classics
 beginner_classics.register(song)
 INTENT.update(beginner_classics.INTENT)
 PROVENANCE.update(beginner_classics.PROVENANCE)
+import new_classics
+new_classics.register(song)
+INTENT.update(new_classics.INTENT)
+PROVENANCE.update(new_classics.PROVENANCE)
 
 # Songs converted from a published public-domain score's MIDI file (see tools/sources/mutopia/SOURCES.md). The MusicXML
 # is written to Content/scores and the song's own JSON points at it. Unlike the songs above, there is no compact notation.
@@ -733,6 +737,7 @@ FINGER_OVERRIDES = {
     # the thumb and F takes finger 2. The draft gave G finger 2 and F finger 3, a needless move every other bar.
     "first-spark": {"lh": {0: 1, 1: 1, 2: 2, 3: 1, 4: 1, 5: 2, 6: 1, 7: 1, 8: 1}},
 }
+FINGER_OVERRIDES.update(new_classics.FINGER_OVERRIDES)
 
 # Original pieces live in their own modules. Each module is one line, so a parallel batch
 # (for example more originals in another file) can register beside this one.
@@ -763,7 +768,8 @@ STYLE = {
     "classical": ["brahms-lullaby", "burgmuller-arabesque", "canon-in-d", "chopin-prelude-e-minor", "clair-de-lune",
                   "fur-elise", "fur-elise-complete", "gluckes-genug", "grieg-mountain-king", "gymnopedie-1", "holst-mars",
                   "march-of-the-wooden-soldiers", "minuet-in-g", "minuet-in-g-complete", "morning-prayer", "musette-in-d",
-                  "ode-to-joy", "old-french-song", "prelude-in-c", "rondo-alla-turca", "schumann-foreign-lands", "traumerei"],
+                  "ode-to-joy", "old-french-song", "prelude-in-c", "rondo-alla-turca", "schumann-foreign-lands", "traumerei",
+                  *new_classics.SONG_IDS],
     "folk": ["amazing-grace", "auld-lang-syne", "greensleeves", "hatikvah", "when-the-saints"],
     "jazz": ["maple-leaf-rag", "solace", "the-easy-winners", "the-entertainer", "penny-rag", "lamplight-waltz",
              "late-bus-swing", "velvet-hour", "count-of-five", "october-steps", "rooftop-strut"],

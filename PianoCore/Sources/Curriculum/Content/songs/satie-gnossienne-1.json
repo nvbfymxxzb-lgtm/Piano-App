@@ -1,0 +1,78 @@
+{
+  "id": "satie-gnossienne-1",
+  "level": 3,
+  "about": "Slow and free: Satie's score has no bar lines, so here each measure is one bass note and its chord. The left hand plays a low note, then the same two-note chord twice; the right hand plays the melody alone. Keep it quiet and even, and let the long notes hang.",
+  "skillIds": [
+    "m.minorKeys",
+    "p.handIndependence",
+    "p.legato"
+  ],
+  "reviewState": "draft",
+  "rights": "Composition by Satie (1890, first published 1893), public domain. This easy piano arrangement in A minor was shared on MuseScore by Didier RAZON under CC0 1.0 (via PDMX) and printed by vivace-music.org.",
+  "phrases": [
+    [
+      0,
+      8
+    ],
+    [
+      9,
+      12
+    ],
+    [
+      13,
+      18
+    ],
+    [
+      19,
+      22
+    ],
+    [
+      23,
+      26
+    ],
+    [
+      27,
+      30
+    ]
+  ],
+  "style": "classical",
+  "intent": {
+    "melody": "right",
+    "touch": "legato"
+  },
+  "provenance": {
+    "melodySource": "Erik Satie, Gnossienne No. 1 (1890, first published 1893). Public domain.",
+    "referenceEdition": "Gnossienne No. 1, easy piano, transposed to A minor: an arrangement shared on MuseScore by Didier RAZON under CC0 1.0 (via the PDMX collection), as printed by vivace-music.org (2 pages), downloaded by the owner on 16 December 2026. Kept in this repository: tools/sources/vivace/gnossienne-no-1-easy-piano.pdf",
+    "measureMap": "App measures 1–31 follow the sheet's measures 1–31. Each repeated section (measures 1–9, 10–13, 14–19 and 20–23) is played once.",
+    "arrangementChanges": [
+      "Compared with the source by the coordinator chat (automated, on the owner's request, 16 December 2026); the owner has not compared it yet.",
+      "Both hands are copied note for note from the easy piano sheet, in its key of A minor (Satie wrote it in F minor) and its rhythm.",
+      "The grace notes are left out: the app cannot grade them.",
+      "The repeat signs are not followed: each section is played once.",
+      "The tempo is the sheet's, quarter note = 85. Draft fingering was added for the app; the sheet prints none."
+    ],
+    "checks": {
+      "pitches": "pending",
+      "rhythm": "pending",
+      "bass": "pending",
+      "accidentals": "pending",
+      "repeats": "pending",
+      "ties": "pending",
+      "phrases": "pending",
+      "physicalSpans": "pending"
+    },
+    "signedOffBy": null,
+    "signedOffOn": null
+  },
+  "source": {
+    "title": "Gnossienne No. 1",
+    "composer": "Erik Satie, easy piano",
+    "keyFifths": 0,
+    "minor": true,
+    "time": "4/4",
+    "tempo": 85,
+    "pickup": false,
+    "rh": "r:q E5:e/3 G5/5 F#5:q/4 E5/3 | D#5:h/2 D#5/2 | r:q E5:e/3 G5/5 F#5:q/4 E5/3 | A5:h/5 A5/5 | r:q E5:e/3 G5/5 F#5:q/4 E5/3 | D#5:h/2 B4/1 | B4:q/1 B4:h./1 | B4:q/1 A4:h.~/2 | A4:w | D5:h/5 B4/3 | D5:h/5 B4/3 | B4:q/3 A4:h.~/2 | A4:w | r:e E5/1 F#5/2 G#5/3 A5/1 B5/2 D#6/4 B5/2 | A5:q/1 A5:h./1 | A5:h/1 G#5/2 | E5:h/1 D#5/4 | B4:q/2 A4:h.~/1 | A4:w | D5:h/4 B4/2 | D5:h/4 B4/2 | B4:q/2 A4:h.~/1 | A4:w | r:q E5:e/3 G5/5 F#5:q/4 E5/3 | D#5:w/2 | r:q E5:e/3 G5/5 F#5:q/4 E5/3 | A5:w/5 | D5:h/2 B4/1 | D5:h/3 B4/2 | B4:q/2 A4:h.~/1 | A4:w",
+    "lh": "A3:q/5 [C4 E4]:h [C4 E4]:q | A3:q/5 [C4 E4]:h [C4 E4]:q | A3:q/5 [C4 E4]:h [C4 E4]:q | A3:q/5 [C4 E4]:h [C4 E4]:q | A3:q/5 [C4 E4]:h [C4 E4]:q | A3:q/5 [C4 E4]:h [C4 E4]:q | E3:q/5 [G3 B3]:h [G3 B3]:q | A3:q/5 [C4 E4]:h [C4 E4]:q | A3:q/5 [C4 E4]:h [C4 E4]:q | D3:q/5 [F3 A3]:h [F3 A3]:q | D3:q/5 [F3 A3]:h [F3 A3]:q | A2:q/5 [E3 A3]:h [E3 A3]:q | A2:q/5 [E3 A3]:h [E3 A3]:q | A3:q/5 [C4 E4]:h [C4 E4]:q | A3:q/5 [C4 E4]:h [C4 E4]:q | A3:q/5 [C4 E4]:h [C4 E4]:q | A3:q/5 [C4 E4]:h [C4 E4]:q | A3:q/5 [C4 E4]:h [C4 E4]:q | A3:q/5 [C4 E4]:h [C4 E4]:q | D3:q/5 [F3 A3]:h [F3 A3]:q | D3:q/5 [F3 A3]:h [F3 A3]:q | A2:q/5 [E3 A3]:h [E3 A3]:q | A2:q/5 [E3 A3]:h [E3 A3]:q | A2:q/5 [E3 A3]:h [E3 A3]:q | A2:q/5 [E3 A3]:h [E3 A3]:q | A2:q/5 [E3 A3]:h [E3 A3]:q | A2:q/5 [E3 A3]:h [E3 A3]:q | D3:q/5 [F3 A3]:h [F3 A3]:q | D3:q/5 [F3 A3]:h [F3 A3]:q | A2:q/5 [E3 A3]:h.~ | [E3 A3]:w"
+  }
+}

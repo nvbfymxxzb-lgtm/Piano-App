@@ -1,8 +1,8 @@
 # Songs
 
-53 songs, levels 1–6. Levels follow the app's difficulty score and are kept within one step of it. The arrangements, fingerings and levels are teacher-unchecked drafts.
+57 songs, levels 1–6. Levels follow the app's difficulty score and are kept within one step of it. The arrangements, fingerings and levels are teacher-unchecked drafts.
 
-Where they are made: starter arrangements in `tools/build_songs.py`, beginner classics and Hatikvah in `tools/beginner_classics.py`, originals in `tools/original_rock.py` and `tools/original_jazz.py`, converted pieces by `tools/midi_to_musicxml.py` from the files in `tools/sources/mutopia/` (sources in its `SOURCES.md`). Each song's JSON carries its full provenance and rights note.
+Where they are made: starter arrangements in `tools/build_songs.py`, beginner classics and Hatikvah in `tools/beginner_classics.py`, the easy-piano pieces of December 2026 in `tools/new_classics.py`, originals in `tools/original_rock.py` and `tools/original_jazz.py`, converted pieces by `tools/midi_to_musicxml.py` from the files in `tools/sources/mutopia/` (sources in its `SOURCES.md`). Each song's JSON carries its full provenance and rights note.
 
 The song list's style filter reads each song's `style` (classical, folk & hymns, ragtime & jazz, rock & blues), set in the `STYLE` table of `tools/build_songs.py`. A new song needs an entry there, or the build stops.
 
@@ -26,6 +26,7 @@ The song list's style filter reads each song's `style` (classical, folk & hymns,
 | 3 | Count of Five | Original (cool jazz, 5/4) | Original |
 | 3 | Cypress Porch Shuffle | Original (Southern rock shuffle, 12/8) | Original |
 | 3 | Foundation Fire | Original (heavy rock) | Original |
+| 3 | Gnossienne No. 1 | Satie; easy piano edition (CC0) | Copied from an easy edition |
 | 3 | Greensleeves | Traditional | Starter arrangement |
 | 3 | In the Hall of the Mountain King (theme) | Grieg | Beginner classic |
 | 3 | Lamplight Waltz | Original (jazz waltz) | Original |
@@ -38,8 +39,11 @@ The song list's style filter reads each song's `style` (classical, folk & hymns,
 | 3 | October Steps | Original (minor-key jazz ballad) | Original |
 | 3 | Prelude in E minor (opening) | Chopin | Beginner classic |
 | 3 | Rusted Weathervane Blues | Original (slow minor blues) | Original |
+| 3 | Swan Lake (main theme) | Tchaikovsky; easy piano edition (CC0) | Copied from an easy edition |
+| 3 | The Swan (Le Cygne) | Saint-Saëns; Durand & Schoenewerk edition, 1887 | Easy arrangement from a printed edition |
 | 3 | Velvet Hour | Original (jazz ballad, seventh chords) | Original |
 | 4 | Dust and Diesel | Original (blues-rock, 12/8) | Original |
+| 4 | Habanera (Carmen) | Bizet; Vivace Music easy arrangement | Copied from an easy edition |
 | 4 | Gymnopédie No. 1 (opening) | Satie | Starter arrangement |
 | 4 | March of the Wooden Soldiers | Tchaikovsky | Converted |
 | 4 | Minuet in G (complete) | Petzold (BWV Anh. 114) | Converted |
@@ -109,6 +113,17 @@ Back on 13 December 2026, from a printed edition this time. On 13 December the o
 - The right hand is the printed voice part, verse 1 and chorus, note for note, in the edition's key (D minor) and rhythm: 16 measures (edition measures 5–20, after the piano introduction). The second verse is left out.
 - The left hand is a simple bass written for this app (slow D, G, C, F and A notes), not Zagler's accompaniment. Finger numbers are the app's draft.
 - IMSLP's edition (Russotto, Hebrew Publishing Company, about 1910) could not be used: its download sits behind a human check.
+
+## Easy piano editions (December 2026)
+
+The owner asked for Swan Lake, Gnossienne No. 1, the Habanera from *Carmen*, The Swan (*Le Cygne*) and the Rhapsody in Blue love theme, simplified. Each is copied bar by bar from a printed sheet kept in `tools/sources/` (made in `tools/new_classics.py`). Grace notes are left out, because the app cannot grade them. Repeated sections are played once. Finger numbers are the app's draft; the sheets print none. Side-by-side pictures and bar-by-bar note lists are in `docs/song-checks/`.
+
+- **Swan Lake (main theme)**, Tchaikovsky (1877): easy piano in B minor, shared on MuseScore by willdsc under CC0 1.0 (via PDMX), printed by vivace-music.org: `tools/sources/vivace/swan-lake-main-theme-easy-piano.pdf`. Bars 1–27, both hands as printed; the five empty bars at the end are left out. Level 3 (difficulty score 27.9).
+- **Gnossienne No. 1**, Satie (1890, published 1893): easy piano, transposed to A minor, shared on MuseScore by Didier RAZON under CC0 1.0 (via PDMX), printed by vivace-music.org: `tools/sources/vivace/gnossienne-no-1-easy-piano.pdf`. Bars 1–31, both hands as printed, each repeated section once. Level 3 (difficulty score 28.1).
+- **Habanera (Carmen)**, Bizet (1875): the Vivace Music easy arrangement, simplified from James Brigham's CC0 1.0 MuseScore score (via PDMX), used on the owner's confirmation (16 December 2026) that it is public domain: `tools/sources/vivace/habanera-easy-piano.pdf`. All 60 bars, both hands as printed. The sheet changes from D minor to D major at bar 20; the app keeps one key signature (D minor) and writes the major section's sharps as accidentals. Level 4 (difficulty score 40.0, which lies in both level 3's and level 4's range; the app's own estimate is level 4).
+- **The Swan (Le Cygne)**, Saint-Saëns: easy arrangement made for this app from the Durand & Schoenewerk edition (Paris, 1887, plate D.S. 3767, IMSLP #526291): `tools/sources/imslp/IMSLP526291-le-cygne-durand-1887.pdf`. Edition bars 1–5 and 18–27 (introduction, first phrase, then the last statement of the theme to the end): the cello melody exactly as printed, an octave higher, in G major; the left hand is the edition's piano bass, simplified to quarter notes. The AI-made easy sheet the owner sent first was checked against this edition: its bars 2–5 matched, but its bars 6–14 did not (a repeat where the edition modulates, and a melody that is not Saint-Saëns's), so the arrangement was rewritten from the edition. Level 3 (difficulty score 36.8).
+- Not yet added: the Rhapsody in Blue love theme. The owner's AI-made easy sheet is being checked against the 1927 piano solo edition (IMSLP #04305), kept in `tools/sources/imslp/`.
+- Source check (rule 4): compared with the sources by the coordinator chat (automated, on the owner's request, 16 December 2026): Swan Lake, Gnossienne No. 1 and the Habanera matched; The Swan matched after one correction (bar 10, the last two melody notes are F♯ and C). The owner has not compared them yet.
 
 ## Original pieces
 

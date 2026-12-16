@@ -1,0 +1,85 @@
+{
+  "id": "bizet-habanera",
+  "level": 4,
+  "about": "Carmen's song from the opera. The left hand keeps the habanera rhythm all the way through: a low D, a short rest, then three notes; play it alone until it swings. The tune slides down by half steps in D minor, then turns bright in D major for the refrain.",
+  "skillIds": [
+    "m.minorKeys",
+    "m.majorKeys",
+    "m.rhythm",
+    "p.handIndependence"
+  ],
+  "reviewState": "draft",
+  "rights": "Composition by Bizet (Carmen, 1875), public domain. Easy arrangement by Vivace Music (vivace-music.org), simplified from James Brigham's CC0 1.0 MuseScore score; used on the owner's confirmation (16 December 2026) that it is public domain.",
+  "phrases": [
+    [
+      0,
+      3
+    ],
+    [
+      4,
+      11
+    ],
+    [
+      12,
+      18
+    ],
+    [
+      19,
+      26
+    ],
+    [
+      27,
+      34
+    ],
+    [
+      35,
+      42
+    ],
+    [
+      43,
+      50
+    ],
+    [
+      51,
+      59
+    ]
+  ],
+  "style": "classical",
+  "intent": {
+    "melody": "right"
+  },
+  "provenance": {
+    "melodySource": "Georges Bizet, Carmen (1875), Act I, the Habanera (\"L'amour est un oiseau rebelle\"). Public domain.",
+    "referenceEdition": "Habanera (Carmen), easy piano: the Vivace Music easy arrangement, simplified from James Brigham's CC0 1.0 MuseScore score (via PDMX), used on the owner's confirmation (16 December 2026) that it is public domain; printed by vivace-music.org (2 pages), downloaded by the owner on 16 December 2026. Kept in this repository: tools/sources/vivace/habanera-easy-piano.pdf",
+    "measureMap": "App measures 1–60 follow the sheet's measures 1–60, all of it.",
+    "arrangementChanges": [
+      "Compared with the source by the coordinator chat (automated, on the owner's request, 16 December 2026); the owner has not compared it yet.",
+      "Both hands are copied note for note from the easy piano sheet, in its keys and rhythm.",
+      "The sheet changes from D minor to D major at measure 20. The app keeps one key signature (D minor) throughout and writes the major section's F sharps and C sharps as accidentals: the notes are the same.",
+      "The sheet's dynamics and its tempo words (Allegretto quasi Andantino) are not shown. The tempo is the sheet's, quarter note = 135. Draft fingering was added for the app; the sheet prints none."
+    ],
+    "checks": {
+      "pitches": "pending",
+      "rhythm": "pending",
+      "bass": "pending",
+      "accidentals": "pending",
+      "repeats": "pending",
+      "ties": "pending",
+      "phrases": "pending",
+      "physicalSpans": "pending"
+    },
+    "signedOffBy": null,
+    "signedOffOn": null
+  },
+  "source": {
+    "title": "Habanera (Carmen)",
+    "composer": "Georges Bizet, easy piano",
+    "keyFifths": -1,
+    "minor": true,
+    "time": "4/4",
+    "tempo": 135,
+    "pickup": false,
+    "rh": "r:w | r:w | r:w | r:h D5:q/3 C#5/2 | C5:e/1 C5:q/1 C5:e/4 B4:q/3 Bb4/2 | A4:q./1 A4:e/5 G#4:q/4 G4/3 | F4:e/2 G4/3 E4/1 F4/2 G4:q/3 F4/2 | E4:q/1 r:q D5:q/3 C#5/2 | C5:e/1 C5:q/1 C5:e/4 B4:q/3 Bb4/2 | A4:q./1 A4:e/5 G4:q/4 F4/3 | E4:e/2 F4/3 D4/1 E4/2 F4:q/3 E4/2 | [A3 D4]:h D4:q/1 C#5/5 | C5:e/4 C5:q/4 C5:e/4 B4:q/3 Bb4/2 | A4:q./1 A4:e/5 G#4:q/4 G4/3 | F4:e/2 G4/3 E4/1 F4/2 G4:q/3 F4/2 | E4:q/1 r:q D5:q/4 C#5/3 | C5:e/1 C5:q/1 C5:e/4 B4:q/3 Bb4/2 | A4:q./1 A4:e/5 G4:q/4 F4/3 | E4:e/2 F4/3 D4/1 E4/2 F4:q/3 E4/2 | D4:q/1 r:q D4:q/1 C#5/5 | C5:e/4 C5:q/4 C5:e/4 B4:q/3 Bb4/2 | A4:q/1 r:e A4:e/5 G#4:q/4 G4/3 | F#4:e/2 G4/3 E4/1 F#4/2 G4:q/3 F#4/2 | E4:q/1 r:q D5:q/4 C#5/3 | C5:e/1 C5:q/1 C5:e/4 B4:q/3 A#4/2 | A4:q/1 r:e A4:e/1 G5:q/4 F#5/3 | E5:e/2 F#5/3 D5/1 E5/2 F#5:q/4 E5/3 | D5:q/2 r:e A4:e/2 D4:q/1 E4/2 | F#4:q./3 A4:e/5 F#4:q/3 E4/2 | D4:q./1 E4:e/2 F#4:q/3 G4/4 | A4:e/5 A4/1 A4/1 A4/1 B4:q/4 A4/3 | G4:q/2 r:e B4:e/4 E4:q/1 F#4/2 | G4:q./3 B4:e/5 G4:q/3 F#4/2 | E4:q./1 F#4:e/2 G4:q/3 A4/4 | B4:e/5 B4/1 B4/1 B4/1 C#5:q/3 B4/2 | A4:q/1 r:e A5:e/5 D5:q/2 E5/3 | F#5:q/4 r:e A4:e/1 F#4:q/3 E4/2 | D4:q./1 E4:e/2 F#4:q/3 G4/4 | A4:e/5 A4/1 A4/1 A4/1 D5:q/4 C#5/3 | G4:q/1 r:e B4:e/1 E5:q/3 F#5/4 | G5:q/5 r:e B4:e/5 G4:q/3 F#4/2 | E4:q./1 F#4:e/2 G4:q/1 A4/2 | C#5:e/4 B4:q/3 A4:e/2 G4/1 F#4:q/3 E4:e/2 | D4:q/1 r:e A4:e/1 D5:q/2 E5/3 | F#5:q/4 r:e A5:e/5 F#5:q/3 E5/2 | D5:q/1 r:e E5:e/2 F#5:q/3 G5/4 | A5:e/5 A5/1 A5/1 A5/4 B5:q/5 A5/4 | G5:q/3 r:e B4:e/1 E5:q/2 F#5/3 | G5:q/1 r:e B5:e/5 G5:q/3 F#5/2 | E5:q/1 r:e F#5:e/2 G5:q/3 A5/4 | B4:e/1 B4/1 B4/1 B4/1 C#5:q/3 B4/2 | A4:q/1 r:e A4:e/1 D5:q/2 E5/3 | F#5:q/4 r:e A4:e/1 F#4:q/3 E4/2 | D4:q./1 E4:e/2 F#4:q/3 G4/4 | A4:e/5 A4/1 A4/1 A4/1 D5:q/4 C#5/3 | G4:q/1 r:e B4:e/1 E5:q/3 F#5/4 | G5:q/5 r:e B4:e/5 G4:q/3 F#4/2 | E4:q./1 F#4:e/2 G4:q/1 A4/2 | C#5:e/4 B4/3 G#4/2 A4/1 F#5:q./3 E5:e/2 | D5:q/1 r:e A5:e/5 D5:h/1",
+    "lh": "D2:q/5 r:e A2:e/2 F3:q/1 A2:q/2 | D2:q/5 r:e A2:e/2 F3:q/1 A2:q/2 | D2:q/5 r:e A2:e/2 F3:q/1 A2:q/2 | D2:q/5 r:e A2:e/2 F3:q/1 A2:q/2 | D2:q/5 r:e A2:e/2 F3:q/1 A2:q/2 | D2:q/5 r:e A2:e/2 F3:q/1 A2:q/2 | D2:q/5 r:e A2:e/2 F3:q/1 A2:q/2 | D2:q/5 r:e Bb2:e/4 G3:q/1 Bb2:q/4 | D2:q/5 r:e Bb2:e/4 G3:q/1 Bb2:q/4 | D2:q/5 r:e Bb2:e/4 G3:q/1 Bb2:q/4 | D2:q/5 r:e A2:e/4 G3:q/1 A2:q/4 | D2:q/5 r:e A2:e/4 F3:q/1 A2:q/2 | D2:q/5 r:e A2:e/2 F3:q/1 A2:q/2 | D2:q/5 r:e A2:e/2 F3:q/1 A2:q/2 | D2:q/5 r:e A2:e/2 F3:q/1 A2:q/2 | D2:q/5 r:e Bb2:e/4 G3:q/1 Bb2:q/4 | D2:q/5 r:e Bb2:e/4 G3:q/1 Bb2:q/4 | D2:q/5 r:e Bb2:e/4 G3:q/1 Bb2:q/4 | D2:q/5 r:e A2:e/4 G3:q/1 A2:q/4 | D2:q/5 r:e A2:e/4 F#3:q/1 A2:q/4 | D2:q/5 r:e A2:e/4 F#3:q/1 A2:q/4 | D2:q/5 r:e A2:e/4 F#3:q/1 A2:q/4 | D2:q/5 r:e A2:e/4 F#3:q/1 A2:q/4 | D2:q/5 r:e B2:e/3 G3:q/1 B2:q/3 | D2:q/5 r:e B2:e/3 G3:q/1 B2:q/3 | D2:q/5 r:e B2:e/3 G3:q/1 B2:q/3 | D2:q/5 r:e A2:e/4 G3:q/1 A2:q/4 | D2:q/5 r:e A2:e/4 F#3:q/1 A2:q/4 | D2:q/5 r:e A2:e/4 F#3:q/1 A2:q/4 | D2:q/5 r:e A2:e/4 F#3:q/1 A2:q/4 | D2:q/5 r:e A2:e/4 F#3:q/1 A2:q/4 | D2:q/5 r:e B2:e/3 G3:q/1 B2:q/3 | D2:q/5 r:e B2:e/3 G3:q/1 B2:q/3 | D2:q/5 r:e B2:e/3 G3:q/1 B2:q/3 | D2:q/5 r:e C#3:e/2 A3:q/1 A2/4 | D2:q/5 r:e A2:e/4 F#3:q/1 A2:q/4 | D2:q/5 r:e A2:e/4 F#3:q/1 A2:q/4 | D2:q/5 r:e A2:e/4 F#3:q/1 A2:q/4 | D2:q/5 r:e A2:e/4 F#3:q/1 A2:q/4 | D2:q/5 r:e B2:e/3 G3:q/1 B2:q/3 | D2:q/5 r:e B2:e/3 G3:q/1 B2:q/3 | D2:q/5 r:e B2:e/3 G3:q/1 B2:q/3 | D2:q/5 r:q r:h | D2:q/5 r:e A2:e/4 F#3:q/1 A2:q/4 | D2:q/5 r:e A2:e/4 F#3:q/1 A2:q/4 | D2:q/5 r:e A2:e/4 F#3:q/1 A2:q/4 | D2:q/5 r:e A2:e/4 F#3:q/1 A2:q/4 | D2:q/5 r:e B2:e/3 G3:q/1 B2:q/3 | D2:q/5 r:e B2:e/3 G3:q/1 B2:q/3 | D2:q/5 r:e B2:e/3 G3:q/1 B2:q/3 | D2:q/5 r:e A2:e/4 G3:q/1 A2:q/4 | D2:q/5 r:e A2:e/4 F#3:q/1 A2:q/4 | D2:q/5 r:e A2:e/4 F#3:q/1 A2:q/4 | D2:q/5 r:e A2:e/4 F#3:q/1 A2:q/4 | D2:q/5 r:e A2:e/4 F#3:q/1 A2:q/4 | D2:q/5 r:e B2:e/3 G3:q/1 B2:q/3 | D2:q/5 r:e B2:e/3 G3:q/1 B2:q/3 | D2:q/5 r:e B2:e/3 G3:q/1 B2:q/3 | D2:h./5 r:q | D3:q/1 r:e A2:e/2 D2:h/5"
+  }
+}
