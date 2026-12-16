@@ -180,13 +180,16 @@ public struct HandPlaces: Sendable {
     /// `guide`: the drawn hands for the same attacks (`HandGuide.Prepared`), when already worked out; the places are
     /// read from them, so the words and the picture always agree.
     /// `level`: the piece's level, for which changes are said as moves (`Rules.forLevel`).
+    /// `preferFlats`: a key no note names (a thumb resting on a black key it does not play) is spelled with a flat, as
+    /// in a piece with flats in its key signature (`Score.prefersFlats`; audit finding 5).
     public init(attacks: [ExpectedAttack], handSize: HandSize = .average, names: [String: String] = [:],
-                guide: HandGuide.Prepared? = nil, level: Int? = nil) {
+                guide: HandGuide.Prepared? = nil, level: Int? = nil, preferFlats: Bool = false) {
         let rules = Rules.forLevel(level)
         let guide = guide ?? HandGuide.Prepared(attacks: attacks, handSize: handSize, pictures: false)
         var built: [Hand: ([HandPlace], [Int64])] = [:]
         for hand in [Hand.right, .left] {
-            built[hand] = HandPlaces.build(hand: hand, attacks: attacks.filter { $0.hand == hand }, guide: guide, names: names, rules: rules)
+            built[hand] = HandPlaces.build(hand: hand, attacks: attacks.filter { $0.hand == hand }, guide: guide, names: names,
+                                           preferFlats: preferFlats, rules: rules)
         }
         right = built[.right]?.0 ?? []
         rightTimes = built[.right]?.1 ?? []
@@ -277,10 +280,11 @@ public struct HandPlaces: Sendable {
 
     // MARK: Working it out
 
-    /// A note's name without its octave: the score's spelling when known.
-    static func name(_ midi: Int, noteId: String?, names: [String: String]) -> String {
+    /// A note's name without its octave: the score's spelling when known, else from the piece's key (B♭, not A♯, in a
+    /// piece with flats).
+    static func name(_ midi: Int, noteId: String?, names: [String: String], preferFlats: Bool = false) -> String {
         if let noteId, let n = names[noteId] { return n }
-        return MIDINote.name(midi).filter { !$0.isNumber && $0 != "-" }
+        return MIDINote.name(midi, preferFlats: preferFlats).filter { !$0.isNumber && $0 != "-" }
     }
 
     static func isBlack(_ midi: Int) -> Bool {
@@ -305,6 +309,7 @@ public struct HandPlaces: Sendable {
     /// picture must agree). How the hand gets there is worded from the notes either side, as before: the thumb
     /// passing under, a finger crossing over the thumb, or a move counted in white keys.
     private static func build(hand: Hand, attacks: [ExpectedAttack], guide: HandGuide.Prepared, names: [String: String],
+                              preferFlats: Bool,
                               rules: Rules) -> ([HandPlace], [Int64]) {
         struct Moment { var time: Int64; var shape: HandShape; var thumb: Int; var notes: [ExpectedAttack] }
         var moments: [Moment] = []
@@ -387,8 +392,8 @@ public struct HandPlaces: Sendable {
                     change = .move(whiteKeys: clear ? abs(step) : nil, direction: direction)
                 }
             }
-            var otherName = other.map { name($0.midi, noteId: $0.noteId, names: names) }
-            let thumbName = name(thumbMidi, noteId: thumbNote?.noteId, names: names)
+            var otherName = other.map { name($0.midi, noteId: $0.noteId, names: names, preferFlats: preferFlats) }
+            let thumbName = name(thumbMidi, noteId: thumbNote?.noteId, names: names, preferFlats: preferFlats)
             // An octave: "thumb (1) on G, 5 on the G below".
             if otherName == thumbName, let o = other { otherName = "the \(thumbName) \(o.midi > thumbMidi ? "above" : "below")" }
             // The keys under the drawn hand, white keys at both ends, and every key played in the place.
@@ -421,7 +426,7 @@ public struct HandPlaces: Sendable {
             }
             places.append(HandPlace(
                 hand: hand, change: change, attackId: first.id, noteId: first.noteId, timeUs: first.timeUs,
-                firstFinger: f, firstName: name(first.midi, noteId: first.noteId, names: names),
+                firstFinger: f, firstName: name(first.midi, noteId: first.noteId, names: names, preferFlats: preferFlats),
                 thumbMidi: thumbMidi, thumbName: thumbName,
                 otherFinger: other?.finger, otherMidi: other?.midi, otherName: otherName,
                 lowMidi: whiteAtOrBelow(lowPlayed), highMidi: whiteAtOrAbove(highPlayed),
