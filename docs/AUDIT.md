@@ -6,17 +6,19 @@ The owner asked for an audit of the whole app at maximum effort. This is a fresh
 
 **What ran (all automated, Linux):** the 600 core tests (all pass, 225 s; the hint time test took 0.97 s against its 2.0 s limit), the 14 crash probes (all pass), the music display test (all 538 checks pass, 3 min 27 s), and 10 scratch tests written for this audit. The 18 scripted runs of the screenshot build all match what `build.yml` expects (`ci-screenshots/results.json`, compared field by field).
 
+**The owner's choice (16 December 2026):** fix findings 1, 2, 3, 4, 5, 6, 8 and 10; not 7, 9 or 11 to 19 for now. Built by the audit chat in three pull requests, one at a time: **A** (findings 1, 2, 3, 5), **B** (6, 8, 10), **C** (4). A finding is marked **Fixed** below when its pull request lands, with what changed.
+
 **Sizes**, as in `docs/UX-PLAN.md`: **S** about a day of agent work or less, **M** a few days, **L** a week or more. "Smoothness" is the risk the fix carries for how practice feels (`docs/UX-PLAN.md`, "Speed budget").
 
 ## The ranked list
 
 | # | Finding | Checked? | Size | Smoothness risk |
 |---|---|---|---|---|
-| 1 | Keys pressed during an In time count-in are graded as mistakes; tapping along with the count-in fails a rhythm tap | Checked | S | None |
-| 2 | After a free-practice run the card says "Move on to the next step" and offers "Next step", though the step was not ticked | Checked | S | None |
-| 3 | "Count in…" stays as the message for the whole of every In time run | Checked | S | None |
+| 1 | Keys pressed during an In time count-in are graded as mistakes; tapping along with the count-in fails a rhythm tap **Fixed (A)** | Checked | S | None |
+| 2 | After a free-practice run the card says "Move on to the next step" and offers "Next step", though the step was not ticked **Fixed (A)** | Checked | S | None |
+| 3 | "Count in…" stays as the message for the whole of every In time run **Fixed (A)** | Checked | S | None |
 | 4 | Sideways, most songs are drawn 2 or 3 times before the music shows, and Start works while it still says "Drawing the music…" | Checked | M | Improves it |
-| 5 | Wrong-note advice names sharps in flat keys ("A♯4" where the music shows B♭4) | Checked | S | None |
+| 5 | Wrong-note advice names sharps in flat keys ("A♯4" where the music shows B♭4) **Fixed (A)** | Checked | S | None |
 | 6 | Minuet in G (first half), written from memory, differs at bar 8 from the edition the app already has; 8 songs have empty provenance | Checked | S | None |
 | 7 | The "later check" rule: a slower warm-up the same day stops the full-speed run counting as a later check, unlike `GRADING.md` | Checked | S | None |
 | 8 | An imported song loses its name when the app restarts ("Imported song") | Checked | S | None |
@@ -36,6 +38,8 @@ The owner asked for an audit of the whole app at maximum effort. This is a fresh
 
 ### 1. Keys pressed during the count-in are graded as mistakes
 
+**Fixed** (16 December 2026, pull request A, branch `claude/audit-fixes-practice`): grader **eval-3** leaves out keys pressed during an In time count-in, more than 0.2 s before the first notes, as it already did after a tap back (`Evaluator.ignoresCountIn`, `RhythmEvaluator.evaluate`); the rhythm tap the same, and its tap count leaves out the count-in; a key during the count-in no longer turns red on the keyboard. Recordings of eval-1 and eval-2 replay with their own rule and keep their grade. `CountInTests` (8 tests).
+
 **What is wrong.** In an In time run, every key pressed during the count-in is recorded and graded. A note more than 0.2 s before the first beat matches nothing, so it becomes an "extra" note: a mistake. A learner who finds the first chord during the count-in, lets go and then plays every note perfectly gets "Not yet". After tapping back to an earlier bar the same keys are ignored, so the rule differs between the start and a restart. On the rhythm-tap screen ("Tap the rhythm of bar N", the hard parts' "Tap it"), tapping along with the count-in clicks fails the run, and each early tap is described as "a tap where the music has none (a rest, or a held or tied note)", which is not what happened. Hands-free practice needs clean runs, so a learner who does this never speeds up.
 
 **Evidence (checked).** Scratch tests on Ode to Joy, bars 1–4, both hands, 80%: a perfect run is "No mistakes"; the same run plus the first chord (4 keys) pressed 1.5 s before the first beat is "Not yet" (4 extra notes); one key instead is "Passed, with 1 slip". Rhythm tap of the same bars with 4 taps on the count-in clicks, then every tap on time: "Not yet: try it again." and four remarks "Measure 1: a tap where the music has none…". Code: `PracticeViewModel.swift:1187` records note-ons in `.countIn`; `Evaluator.swift:480–492` drops early notes only after a seek (line 489); `BridgeViews.swift:219–223` and `RhythmOnly.taps` keep count-in taps. `docs/GRADING.md` does not say count-in keys count.
@@ -44,6 +48,8 @@ The owner asked for an audit of the whole app at maximum effort. This is a fresh
 
 ### 2. After free practice the card says "Move on to the next step"
 
+**Fixed** (16 December 2026, pull request A): the coach knows what the run earned (`RunCredit`). A free-practice pass on a step's screen says "This was free practice, so the step is not ticked yet." and its button is "Back to the step" (the step's bars, hand, mode and speed again; "Once more" stays beside it); with no step on the screen it offers "Once more". Only a run that earned its step hears "on to the next step". `CoachAdviceTests`; the scripted run `free-practice-pass` now also expects `"suggestion": "backToStep"` and the button's words.
+
 **What is wrong.** When the controls no longer match the step (another hand, mode or slower speed), runs are free practice and tick nothing: that is right, and the controls say so before the run. But after a passing free-practice run the result card says "No mistakes. Move on to the next step." with a big blue "Next step", which skips to the following step while the step the screen was opened on stays unticked. The learner is told they are done when they are not. An easier version ("Melody only") shows "Move on to the next step." over a "Done" button.
 
 **Evidence (checked).** Screenshot `29-free-practice-pass` (opened on "Full speed", played right hand in Wait for me: the card says "Move on to the next step." and "Next step"; the strip shows "Full speed" not ticked); its scripted result: `credited: false`, `completedSteps: 0`. Screenshot `42-easier-grey-played`. Code: `LessonEngine.swift:159–162` (the coach suggests the next step on any Wait for me pass, credited or not); `PracticeViewModel.swift:1401–1404` (credit is not passed to the coach), `:1688` (button title).
@@ -51,6 +57,8 @@ The owner asked for an audit of the whole app at maximum effort. This is a fresh
 **Fix (S).** When the run was not credited, say so on the card ("Free practice: this step is not ticked yet") and offer "Back to the step" (`restoreStepSettings`) or Try again instead of Next step. **Overlap:** UX plan 8.4 (the look chat's next item) owns the result card's words and the buttons' names in `PracticeViewModel.swift` and `LessonEngine.swift`; best done inside 8.4 or straight after it. **Smoothness:** none.
 
 ### 3. "Count in…" stays on screen for the whole In time run
+
+**Fixed** (16 December 2026, pull request A): at the first beat the message becomes "Play in time with the beat.", once (also after a tap back); a hands-free set keeps its own line. The scripted run behind screenshot `53c` now saves what the screen says and the cloud build expects that line.
 
 **What is wrong.** Start in In time sets the message under the music to "Count in…". Nothing replaces it when the music starts, so it reads "Count in…" until the result, every In time run (hands-free runs show their own line instead). After tapping back it reads "Back to measure N." for the rest of the run.
 
@@ -67,6 +75,8 @@ The owner asked for an audit of the whole app at maximum effort. This is a fresh
 **Fix (M).** Keep Start as "Drawing the music…" (disabled) until the page reports it drawn; save the fitted zoom per song and window size across launches, so the second visit draws once; consider a sideways perf run in the speed check. **Smoothness:** better, not worse; no work moves into a run.
 
 ### 5. Wrong-note advice spells sharps in flat keys
+
+**Fixed** (16 December 2026, pull request A), for the coach's advice: the written note is named as the music writes it and a played key as the piece writes that key, else from its key signature (`Score.spelledName`): "you played A4 where B♭4 is written". `CoachAdviceTests`. Not changed: a thumb resting on a black key it does not play (`HandPlaces.swift:266`), rare, left for after PR #90, which edits that file.
 
 **What is wrong.** After a failed run, the coach's line names notes with sharps whatever the key: in a flat key the music shows B♭ but the advice says A♯. On a Wait for me card the line above it (the slip line) uses the music's own spelling, so one card can name the same key two ways.
 

@@ -105,9 +105,21 @@ public enum LearningPath {
     }
 }
 
+/// What a run earned, so the advice after a pass never sends the learner on from a step the run did not tick (audit
+/// finding 2, 16 December 2026: after a free-practice pass the card said "on to the next step").
+public enum RunCredit: String, Codable, Sendable {
+    /// The run was the task the screen was opened on (a song's step, a plan's or a lesson's): a pass completes it.
+    case step
+    /// The screen is on a step, but the run's hand, mode, speed or bars were not the step's: free practice.
+    case offStep
+    /// No step on the screen (a loop tapped on the music, Practise bar N, free practice of the piece).
+    case noStep
+}
+
 /// What the app suggests after an attempt.
 public struct Suggestion: Codable, Hashable, Sendable {
-    public enum Action: String, Codable, Sendable { case nextStep, repeatSame, speedUp, slowDown, shortenLoop, oneHand, checkConnection }
+    /// `backToStep`: free practice passed on a step's screen; the step's own bars, hand, mode and speed come back.
+    public enum Action: String, Codable, Sendable { case nextStep, repeatSame, speedUp, slowDown, shortenLoop, oneHand, checkConnection, backToStep }
     public var action: Action
     public var message: String
     public var tempoPercent: Int?
@@ -136,8 +148,10 @@ public struct Coach: Codable, Hashable, Sendable {
 
     public mutating func reset() { consecutivePasses = 0; consecutiveFails = 0; consecutiveCleanPasses = 0 }
 
+    /// `credit`: what the run earned (`RunCredit`). Only a run that was the step's own task is sent on to the next step;
+    /// a free-practice pass on a step's screen is offered the step again, and one with no step simply once more.
     public mutating func record(_ report: AttemptReport, score: Score, firstMeasure: Int, lastMeasure: Int,
-                                hand: HandSelection, tempoPercent: Int) -> Suggestion {
+                                hand: HandSelection, tempoPercent: Int, credit: RunCredit = .step) -> Suggestion {
         switch report.result {
         case .interrupted:
             return Suggestion(action: .checkConnection, message: "The piano disconnected, so this run was stopped and not graded. Nothing counts against you. Reconnect and start again.")
@@ -157,6 +171,19 @@ public struct Coach: Codable, Hashable, Sendable {
                 return Suggestion(action: .repeatSame, message: "Passed twice, with slips. Once more at this speed, aiming for no mistakes, before going faster.")
             }
             if consecutivePasses >= 2 || report.mode == .wait {
+                // The headline's sentence first, so the card shows only what follows it (`ResultCardText.line`).
+                let opener = report.assisted ? "You got there with hints."
+                    : report.isErrorFree ? "No mistakes."
+                    : "Passed, with \(report.mistakeCount) slip\(report.mistakeCount == 1 ? "" : "s")."
+                switch credit {
+                case .step: break
+                case .offStep:
+                    return Suggestion(action: .backToStep, message: "\(opener) This was free practice, so the step is not ticked yet.")
+                case .noStep:
+                    return Suggestion(action: .repeatSame, message: report.assisted ? "\(opener) Try once more without them."
+                                      : report.isErrorFree ? "\(opener) Every note right."
+                                      : "\(opener) Once more, aiming for no mistakes.")
+                }
                 return Suggestion(action: .nextStep, message: report.assisted ? "You got there with hints. Try once more without them, or move on."
                                   : report.isErrorFree ? "No mistakes. Every note right: on to the next step."
                                   : "Passed, with \(report.mistakeCount) slip\(report.mistakeCount == 1 ? "" : "s"). Move on, or play it once more for no mistakes.")
@@ -186,9 +213,11 @@ public struct Coach: Codable, Hashable, Sendable {
                 let missed = report.evaluations.filter { $0.measureIndex == worst && ($0.classification == .missed || $0.classification == .wrongPitch) }
                 if let m = missed.first, let midi = m.expectedMidi {
                     let wrong = m.classification == .wrongPitch && m.playedMidi != nil
+                    // Named as the music writes them: B♭, not A♯, in a flat key (audit finding 5).
+                    let written = score.spelledName(midi, attackId: m.expectedId)
                     let text = wrong
-                        ? "In measure \(name(worst)) you played \(MIDINote.name(m.playedMidi!)) where \(MIDINote.name(midi)) is written\(m.octaveError ? " (right note, wrong octave)" : "")."
-                        : "In measure \(name(worst)) the \(MIDINote.name(midi)) was missed."
+                        ? "In measure \(name(worst)) you played \(score.spelledName(m.playedMidi!)) where \(written) is written\(m.octaveError ? " (right note, wrong octave)" : "")."
+                        : "In measure \(name(worst)) the \(written) was missed."
                     return Suggestion(action: .repeatSame, message: text + " Try again.")
                 }
                 if let advice = TimingAdvice.advise(report: report, firstMeasure: firstMeasure, lastMeasure: lastMeasure,

@@ -418,7 +418,13 @@ final class PracticeViewModel: ObservableObject {
             guard let first = dueCursor?.current else { break }
             let at = lead + Double(first.timeUs) / 1_000_000
             for p in first.pitches { press(p, at: at, hold: 2) }
-            DispatchQueue.main.asyncAfter(deadline: .now() + at + 0.1) { [weak self] in self?.sequencer.stop() }
+            DispatchQueue.main.asyncAfter(deadline: .now() + at + 0.1) { [weak self] in
+                guard let self else { return }
+                self.sequencer.stop()
+                // What the screen says once the music has started (audit finding 3: "Count in…" used to stay).
+                self.app.writeAutoPlayResult(["script": script, "phase": "\(self.phase)", "feedback": self.feedback,
+                                              "countIn": self.countInText ?? ""])
+            }
         case "rhythm-pedal-held", "rhythm-late-disconnect":
             // Pedal held from before the first note to beyond the end, and the last key let go while it is still down:
             // the review's crash case. Or: every note right, then the piano drops out at 95% of the run.
@@ -1098,7 +1104,14 @@ final class PracticeViewModel: ObservableObject {
             items.append(.init(timeUs: time) { [weak self] in self?.countInText = "\(number)" })
             items.append(.init(timeUs: time, skippableWhenLate: true) { [weak self] in self?.app.sound.click(accent: number == 1) })
         }
-        items.append(.init(timeUs: fromUs) { [weak self] in self?.countInText = nil; self?.phase = .playing })
+        items.append(.init(timeUs: fromUs) { [weak self] in
+            guard let self else { return }
+            self.countInText = nil
+            self.phase = .playing
+            // "Count in…" (or "Back to measure N.") ends with the count-in, once (audit finding 3: it stayed for the
+            // whole run). A hands-free set keeps its own line ("Run 2 · 85% · Goal 90%").
+            if self.handsFree == nil { self.feedback = PracticeViewModel.inTimeLine }
+        })
         if app.progress.settings.metronomeOn {
             for beat in t.beatTimesUs where beat >= fromUs {
                 let accent = t.downbeatTimesUs.contains(beat)
@@ -1136,6 +1149,9 @@ final class PracticeViewModel: ObservableObject {
         if fromUs > 0 { notation.scrollToMeasure(countMeasure) }
         sequencer.start(items: items, startUs: startUs)
     }
+
+    /// The message under the music while an In time run plays, after the count-in.
+    static let inTimeLine = "Play in time with the beat."
 
     /// In time: shows the notes the cursor says are due now, on every display (keyboard dots included).
     private func showInTimeDue(scroll: Bool = true) {
@@ -1230,6 +1246,9 @@ final class PracticeViewModel: ObservableObject {
         guard let live = liveMatch else { return }
         let tolerances = gradingTolerances
         let time = event.timeUs - tolerances.calibrationOffsetUs
+        // A key during the count-in, before the first notes' acceptance window (or the bar tapped back to), is not
+        // graded (grader eval-3, audit finding 1): no mark on the music and no red key. A little early still counts.
+        if time < (resumeAtUs ?? 0) - tolerances.acceptUs { return }
         if let best = live.nearest(pitch: pitch, timeUs: time, windowUs: tolerances.acceptUs, excluding: litAttacks) {
             litAttacks.insert(best.id)
             correctHeld.insert(pitch)
@@ -1398,8 +1417,11 @@ final class PracticeViewModel: ObservableObject {
         let doneBefore = app.songProgress(song.id).completedSteps
         mixJustCompleted = false
         var celebration: String?
+        // What the run earned, so a free-practice pass is never sent on to the next step (audit finding 2).
+        let runCredit: RunCredit = credited ? .step : (startedAssignment == nil ? .noStep : .offStep)
         let advice = (credited ? advanceMix(after: result) : nil)
-            ?? coach.record(result, score: score, firstMeasure: spec.firstMeasure, lastMeasure: spec.lastMeasure, hand: spec.hand, tempoPercent: spec.tempoPercent)
+            ?? coach.record(result, score: score, firstMeasure: spec.firstMeasure, lastMeasure: spec.lastMeasure, hand: spec.hand,
+                            tempoPercent: spec.tempoPercent, credit: runCredit)
         suggestion = advice
         feedback = advice.message
         // The recording freezes everything needed to grade it again the same way (review T7).
@@ -1440,6 +1462,7 @@ final class PracticeViewModel: ObservableObject {
                     "recordings": app.traceStore.files(songId: song.id).count, "tailEvents": events.filter { $0.timeUs > t.totalUs }.count,
                     "credited": credited, "stepId": step?.id ?? "", "completedSteps": saved.completedSteps.count,
                     "playedHand": spec.hand.rawValue, "playedMode": spec.mode.rawValue, "praised": pitchPraise != nil,
+                    "suggestion": advice.action.rawValue, "button": suggestionButtonTitle,
                 ]
                 if let held = measured.heldFullShare { fields["heldFullShare"] = held }
                 app.writeAutoPlayResult(fields)
@@ -1619,6 +1642,13 @@ final class PracticeViewModel: ObservableObject {
             passageChanged()
         case .repeatSame, .checkConnection:
             passageChanged()
+        case .backToStep:
+            // Free practice passed on a step's screen (audit finding 2): the step's own bars, hand, mode and speed come
+            // back, for a run that counts. A mix keeps its order; its phrase is already the step's.
+            if let step {
+                if step.kind != .mix && (firstMeasure != step.firstMeasure || lastMeasure != step.lastMeasure) { apply(step: step) }
+                else { restoreStepSettings() }
+            }
         }
         showSummary = false
         // Another go at the same kind of run starts at once, with its count-in: no second tap on Start. Not a new step
@@ -1627,7 +1657,7 @@ final class PracticeViewModel: ObservableObject {
         let again: Bool
         switch s.action {
         case .repeatSame, .speedUp, .slowDown, .shortenLoop: again = true
-        case .nextStep, .oneHand, .checkConnection: again = false
+        case .nextStep, .oneHand, .checkConnection, .backToStep: again = false
         }
         if again && step?.kind != .mix && step?.kind != .listen && canStart { start() }
     }
@@ -1696,6 +1726,7 @@ final class PracticeViewModel: ObservableObject {
         case .shortenLoop: return "Loop the hard spot"
         case .oneHand: return "One hand"
         case .checkConnection: return "OK"
+        case .backToStep: return "Back to the step"
         // "Once more" after a pass: "Try again" read as if the run had failed (UX plan 8.4).
         case .repeatSame, .none: return report?.result == .pass ? "Once more" : "Try again"
         }

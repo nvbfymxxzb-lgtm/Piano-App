@@ -165,7 +165,11 @@ public struct RhythmOnlySession: Sendable {
         self.timeline = timeline; self.hand = hand; self.tolerances = tolerances
     }
 
-    public var taps: Int { events.filter { $0.type == .noteOn }.count }
+    /// Key presses since the count-in ended: taps during the count-in, before the first tap's acceptance window, are not
+    /// graded (eval-3), so they are not counted on screen either.
+    public var taps: Int {
+        events.filter { $0.type == .noteOn && $0.timeUs - tolerances.calibrationOffsetUs >= -tolerances.acceptUs }.count
+    }
     public var wasInterrupted: Bool { events.contains { $0.type == .disconnect } }
 
     /// A key press at `timeUs` from the passage start (negative during the count-in).

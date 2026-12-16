@@ -200,7 +200,8 @@ jobs:
           # played on the beat (the screen already on the next notes). Shot while the screen holds; nothing is saved.
           WAIT=10 shoot 53-sync-wait-after-note "practice:ode-to-joy@p0.both.wait" -uiAutoPlay wait-hold-after-note
           WAIT=12 shoot 53b-sync-wait-before-move "practice:minuet-in-g@p0.both.wait" -uiAutoPlay wait-hold-before-shift
-          WAIT=12 shoot 53c-sync-in-time-after-note "practice:ode-to-joy@p0.both.80" -uiAutoPlay rhythm-hold-after-note
+          # Through play(), so what the screen says once the music starts is checked below (audit finding 3).
+          play 53c-sync-in-time-after-note p0.both.80 rhythm-hold-after-note 12
           play 18-play-pedal-held p0.both.80 rhythm-pedal-held 26
           play 19-play-late-disconnect p0.both.80 rhythm-late-disconnect 24
           # Correction brief: the real screens, driven by the simulated piano.
@@ -386,7 +387,7 @@ jobs:
           expect = {
             # A forgiving pass with one wrong note is a pass, never "no mistakes".
             "wait-one-slip":         {"result": "pass", "errorFree": False, "mistakes": 1, "gradedRuns": 1, "passedRuns": 1, "errorFreeRuns": 0, "recordings": 1},
-            "wait-no-mistakes":      {"result": "pass", "errorFree": True, "mistakes": 0, "errorFreeRuns": 1},
+            "wait-no-mistakes":      {"result": "pass", "errorFree": True, "mistakes": 0, "errorFreeRuns": 1, "suggestion": "nextStep"},
             # Still disconnected: paused, nothing recorded.
             "wait-disconnect":       {"state": "paused", "attempts": 0},
             # Reconnected and finished: graded normally, nothing marked wrong for the gap.
@@ -405,8 +406,12 @@ jobs:
             "rhythm-pedal-held":     {"result": "pass", "recordings": 1},
             # Disconnect at 95%: interrupted, never graded, nothing advances.
             "rhythm-late-disconnect":{"result": "interrupted", "gradedRuns": 0, "interruptedRuns": 1, "reviewBox": 0, "recordings": 1},
-            # R1: an easier hand and mode on the full-speed step passes, but completes nothing.
-            "free-practice-pass":    {"result": "pass", "credited": False, "completedSteps": 0, "playedHand": "right", "playedMode": "wait"},
+            # R1: an easier hand and mode on the full-speed step passes, but completes nothing; and (audit finding 2) the
+            # card offers the step again, never "on to the next step".
+            "free-practice-pass":    {"result": "pass", "credited": False, "completedSteps": 0, "playedHand": "right", "playedMode": "wait",
+                                      "suggestion": "backToStep", "button": "Back to the step"},
+            # Audit finding 3: once the music starts, the message no longer says "Count in…".
+            "rhythm-hold-after-note": {"phase": "playing", "feedback": "Play in time with the beat.", "countIn": ""},
             # R6: Stop during the release tail: nothing saved later, no summary.
             "stop-in-tail":          {"attempts": 0, "gradedRuns": 0, "summaryShown": False, "recordings": 0},
             # "Help me fix this": the slip run and the passage again after the drill are saved; the drill's three takes are not.
