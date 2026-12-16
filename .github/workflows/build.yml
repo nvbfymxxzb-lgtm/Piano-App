@@ -44,6 +44,9 @@ jobs:
             tail -80 test.log
             exit 1
           }
+          # The hint time test's own line ("Hints for every song worked out in … s", limit 2.0 s), so the log shows its
+          # margin (audit finding 14 a). Its own grep: the summary above keeps only the last 20 of its lines.
+          grep -E "Hints for every song" test.log || true
       - name: Import crash probes, each in its own process
         working-directory: PianoCore
         run: |
@@ -591,6 +594,8 @@ jobs:
             status=0
             swift test > test.log 2>&1 || status=$?
             grep -E "error:|Executed [0-9]+ tests" test.log | tail -20 || true
+            # The hint time test's own line, so the log shows the Mac's margin under its 2.0 s limit (audit finding 14 a).
+            grep -E "Hints for every song" test.log || true
             executed=$(grep -oE "Executed [0-9]+ tests?" test.log | tail -1 | grep -oE "[0-9]+" || true)
             executed=${executed:-0}
           }

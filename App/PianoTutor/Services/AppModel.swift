@@ -391,7 +391,8 @@ final class AppModel: ObservableObject {
 
     var recordingCount: Int { traceStore.allFiles().count }
 
-    func resetProgress() { progress = AppProgress() }
+    /// Settings → "Reset all progress": the settings stay, the timing correction among them (`AppProgress.resetKeepingSettings`).
+    func resetProgress() { progress.resetKeepingSettings() }
 
     /// Writes progress at once. Called when the app leaves the screen, because iOS may close it before
     /// the half-second save below runs (audit, 30 November). A save still pending afterwards just writes the same again.
