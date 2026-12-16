@@ -142,18 +142,30 @@ public enum HarmonyHints {
             guard let seq = lines[l], seq.count > 1 else { continue }
             if let earlier = lines.keys.sorted().first(where: { $0 < l && lines[$0] == seq }) { sameAs[l] = earlier }
         }
+        // Each line's chords, and its first and last full measures' numbers, gathered in one pass (they were looked up
+        // again for every measure, which a long piece pays for many times over).
+        var lineChords: [Int: [ChordSpec]] = [:]
+        var lineBars: [Int: (first: String, last: String)] = [:]
+        for m in score.measures {
+            let l = line(of: m.index)
+            lineChords[l, default: []].append(contentsOf: chords(in: m.index))
+            if !m.isPickup { lineBars[l] = (lineBars[l]?.first ?? m.number, m.number) }
+        }
         func measureNumbers(ofLine l: Int) -> String {
-            let inLine = score.measures.filter { !$0.isPickup && line(of: $0.index) == l }
-            guard let a = inLine.first?.number, let b = inLine.last?.number else { return "" }
+            guard let (a, b) = lineBars[l] else { return "" }
             return a == b ? "bar \(a)" : "bars \(a)–\(b)"
         }
+        // The key of each line, for each key signature found in it.
+        struct LineKey: Hashable { var line: Int; var fifths: Int; var minor: Bool }
+        var keys: [LineKey: Key] = [:]
 
         for m in score.measures {
             let here = chords(in: m.index)
             guard let first = here.first else { out[m.index] = keyHint(fifths: m.keyFifths, minor: m.minor); continue }
             let written = Key(fifths: m.keyFifths, minor: m.minor)
-            let lineChords = score.measures.filter { line(of: $0.index) == line(of: m.index) }.flatMap { chords(in: $0.index) }
-            let key = localKey(written: written, chords: lineChords)
+            let lineKey = LineKey(line: line(of: m.index), fifths: m.keyFifths, minor: m.minor)
+            let key = keys[lineKey] ?? localKey(written: written, chords: lineChords[lineKey.line] ?? [])
+            keys[lineKey] = key
             var titles: [String] = []
             for c in here where titles.last != c.title { titles.append(c.title) }
             let numerals = here.compactMap { key.roman(of: $0) }
@@ -169,9 +181,10 @@ public enum HarmonyHints {
                 tip = "Same chords as \(measureNumbers(ofLine: earlier)): play this line the same way."
                 picture.sameAs = capitalized(measureNumbers(ofLine: earlier))
             } else if let next = nextChord(after: m.index, current: here.last!, score: score, chords: chords) {
-                tip = commonToneTip(from: here.last!, to: next)
+                let kept = keptNotes(from: here.last!, to: next)
+                tip = commonToneTip(to: next, kept: kept)
                 picture.next = shortName(next)
-                picture.keep = keptNotes(from: here.last!, to: next)
+                picture.keep = kept
             }
             out[m.index] = HarmonyHint(title: titles.joined(separator: ", then "),
                                        roman: romans.isEmpty ? nil : romans.joined(separator: " – "),
@@ -216,7 +229,10 @@ public enum HarmonyHints {
     }
 
     static func commonToneTip(from a: ChordSpec, to b: ChordSpec) -> String {
-        let kept = keptNotes(from: a, to: b)
+        commonToneTip(to: b, kept: keptNotes(from: a, to: b))
+    }
+
+    static func commonToneTip(to b: ChordSpec, kept: [String]) -> String {
         let names = kept.count == 2 ? "\(kept[0]) and \(kept[1])" : kept.joined(separator: ", ")
         switch kept.count {
         case 0: return "Next: \(b.title). No notes are shared, so the whole hand moves."
@@ -245,6 +261,9 @@ public enum HarmonyHints {
             self.tonic = NoteName(minor ? minors[i] : majors[i]) ?? NoteName(.c)
             self.minor = minor
             self.fifths = fifths
+            let steps = minor ? [0, 2, 3, 5, 7, 8, 10, 11] : [0, 2, 4, 5, 7, 9, 11]
+            let home = tonic.pitchClass
+            self.scale = Set(steps.map { (home + $0) % 12 })
         }
 
         var name: String { "\(tonic) \(minor ? "minor" : "major")" }
@@ -267,10 +286,8 @@ public enum HarmonyHints {
 
         /// The key's own notes: the major scale, or for a minor key the natural minor with its raised 7th (the 7th that
         /// makes V a major chord).
-        var scale: Set<Int> {
-            let steps = minor ? [0, 2, 3, 5, 7, 8, 10, 11] : [0, 2, 4, 5, 7, 9, 11]
-            return Set(steps.map { (tonic.pitchClass + $0) % 12 })
-        }
+        /// Worked out once, in `init`: every chord is checked against it.
+        let scale: Set<Int>
 
         /// Every note of the chord belongs to the key.
         func isOwn(_ c: ChordSpec) -> Bool { c.pitchClasses.isSubset(of: scale) }

@@ -103,7 +103,7 @@ case "hand-cues":
     let attacks = song.score.timeline(passage: song.score.wholePassage).attacks
     var names: [String: String] = [:]
     for n in song.score.notes { names[n.id] = n.pitch.name }
-    let places = HandPlaces(attacks: attacks, names: names, level: song.level)
+    let places = HandPlaces(attacks: attacks, names: names, level: song.level, preferFlats: song.score.prefersFlats)
     let bars = Dictionary(attacks.map { ($0.id, $0.measureIndex) }, uniquingKeysWith: { a, _ in a })
     if args.count > 2, args[2] == "notes" {
         // Every note with its hand and finger, bar by bar, to check the cues against.

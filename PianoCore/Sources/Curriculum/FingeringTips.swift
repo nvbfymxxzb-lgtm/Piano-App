@@ -46,7 +46,7 @@ public enum FingeringTips {
         // Every place change of each hand, worded as the practice screen's hand cue says it.
         var found: [Int: [(Int, Int, FingeringTip)]] = [:]
         let measureOf = Dictionary(attacks.map { ($0.id, $0.measureIndex) }, uniquingKeysWith: { a, _ in a })
-        for place in HandPlaces(attacks: attacks, handSize: handSize, names: names, level: level).all {
+        for place in HandPlaces(attacks: attacks, handSize: handSize, names: names, level: level, preferFlats: score.prefersFlats).all {
             guard place.change != .start, place.announced, let measure = measureOf[place.attackId] else { continue }
             let line = HandCueLine(place: place, kind: .now)
             found[measure, default: []].append((place.isCrossing ? 1 : 0, place.hand == .right ? 0 : 1, FingeringTip(
@@ -84,8 +84,16 @@ public enum FingeringTips {
         var out: [Int: [FingeringTip]] = [:]
         for (measure, items) in found {
             // Ties keep the order the tips were found in, as the single-tip version did.
-            out[measure] = items.enumerated().sorted { ($0.element.0, $0.element.1, $0.offset) < ($1.element.0, $1.element.1, $1.offset) }
-                .map(\.element.2)
+            // Sorted by position in `items`, with explicit comparisons (tuple comparisons are slow in a debug build).
+            let order = items.indices.sorted { x, y in
+                if items[x].0 != items[y].0 { return items[x].0 < items[y].0 }
+                if items[x].1 != items[y].1 { return items[x].1 < items[y].1 }
+                return x < y
+            }
+            var tips: [FingeringTip] = []
+            tips.reserveCapacity(items.count)
+            for i in order { tips.append(items[i].2) }
+            out[measure] = tips
         }
         return out
     }

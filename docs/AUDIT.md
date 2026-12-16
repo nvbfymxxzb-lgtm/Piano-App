@@ -78,7 +78,7 @@ The owner asked for an audit of the whole app at maximum effort. This is a fresh
 
 ### 5. Wrong-note advice spells sharps in flat keys
 
-**Fixed** (16 December 2026, pull request A), for the coach's advice: the written note is named as the music writes it and a played key as the piece writes that key, else from its key signature (`Score.spelledName`): "you played A4 where B♭4 is written". `CoachAdviceTests`. Not changed: a thumb resting on a black key it does not play (`HandPlaces.swift:266`), rare, left for after PR #90, which edits that file.
+**Fixed** (16 December 2026, pull request A), for the coach's advice: the written note is named as the music writes it and a played key as the piece writes that key, else from its key signature (`Score.spelledName`): "you played A4 where B♭4 is written". `CoachAdviceTests`. The hand-position words name a thumb resting on a black key it does not play from the piece's key too (`HandPlaces(preferFlats:)`, after PR #90, which edited that file).
 
 **What is wrong.** After a failed run, the coach's line names notes with sharps whatever the key: in a flat key the music shows B♭ but the advice says A♯. On a Wait for me card the line above it (the slip line) uses the music's own spelling, so one card can name the same key two ways.
 
