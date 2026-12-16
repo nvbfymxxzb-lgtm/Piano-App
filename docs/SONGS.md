@@ -1,6 +1,6 @@
 # Songs
 
-57 songs, levels 1–6. Levels follow the app's difficulty score and are kept within one step of it. The arrangements, fingerings and levels are teacher-unchecked drafts.
+58 songs, levels 1–6. Levels follow the app's difficulty score and are kept within one step of it. The arrangements, fingerings and levels are teacher-unchecked drafts.
 
 Where they are made: starter arrangements in `tools/build_songs.py`, beginner classics and Hatikvah in `tools/beginner_classics.py`, the easy-piano pieces of December 2026 in `tools/new_classics.py`, originals in `tools/original_rock.py` and `tools/original_jazz.py`, converted pieces by `tools/midi_to_musicxml.py` from the files in `tools/sources/mutopia/` (sources in its `SOURCES.md`). Each song's JSON carries its full provenance and rights note.
 
@@ -19,6 +19,7 @@ The song list's style filter reads each song's `style` (classical, folk & hymns,
 | 2 | Gravel Road | Original (driving rock) | Original |
 | 2 | Night Drive | Original (driving rock) | Original |
 | 2 | Of Foreign Lands and Peoples (theme) | Schumann | Beginner classic |
+| 2 | Rhapsody in Blue (love theme) | Gershwin; 1927 piano solo edition, in C | Easy arrangement from a printed edition |
 | 2 | Penny Rag | Original (easy ragtime, 2/4) | Original |
 | 2 | Piston Row | Original (palm-muted rock) | Original |
 | 2 | Tidewater Lantern | Original (power-chord ballad) | Original |
@@ -122,8 +123,8 @@ The owner asked for Swan Lake, Gnossienne No. 1, the Habanera from *Carmen*, The
 - **Gnossienne No. 1**, Satie (1890, published 1893): easy piano, transposed to A minor, shared on MuseScore by Didier RAZON under CC0 1.0 (via PDMX), printed by vivace-music.org: `tools/sources/vivace/gnossienne-no-1-easy-piano.pdf`. Bars 1–31, both hands as printed, each repeated section once. Level 3 (difficulty score 28.1).
 - **Habanera (Carmen)**, Bizet (1875): the Vivace Music easy arrangement, simplified from James Brigham's CC0 1.0 MuseScore score (via PDMX), used on the owner's confirmation (16 December 2026) that it is public domain: `tools/sources/vivace/habanera-easy-piano.pdf`. All 60 bars, both hands as printed. The sheet changes from D minor to D major at bar 20; the app keeps one key signature (D minor) and writes the major section's sharps as accidentals. Level 4 (difficulty score 40.0, which lies in both level 3's and level 4's range; the app's own estimate is level 4).
 - **The Swan (Le Cygne)**, Saint-Saëns: easy arrangement made for this app from the Durand & Schoenewerk edition (Paris, 1887, plate D.S. 3767, IMSLP #526291): `tools/sources/imslp/IMSLP526291-le-cygne-durand-1887.pdf`. Edition bars 1–5 and 18–27 (introduction, first phrase, then the last statement of the theme to the end): the cello melody exactly as printed, an octave higher, in G major; the left hand is the edition's piano bass, simplified to quarter notes. The AI-made easy sheet the owner sent first was checked against this edition: its bars 2–5 matched, but its bars 6–14 did not (a repeat where the edition modulates, and a melody that is not Saint-Saëns's), so the arrangement was rewritten from the edition. Level 3 (difficulty score 36.8).
-- Not yet added: the Rhapsody in Blue love theme. The owner's AI-made easy sheet is being checked against the 1927 piano solo edition (IMSLP #04305), kept in `tools/sources/imslp/`.
-- Source check (rule 4): compared with the sources by the coordinator chat (automated, on the owner's request, 16 December 2026): Swan Lake, Gnossienne No. 1 and the Habanera matched; The Swan matched after one correction (bar 10, the last two melody notes are F♯ and C). The owner has not compared them yet.
+- **Rhapsody in Blue (love theme)**, Gershwin: easy arrangement made for this app from Gershwin's piano solo edition (New World Music, New York, 1927, plate S-109, IMSLP #04305): `tools/sources/imslp/IMSLP04305-rhapsody-in-blue-piano-solo-1927.pdf`, printed page 20, Andantino moderato bars 1–8 (the theme's first phrase). Transposed from E major to C major for ease. The right hand plays the melody (the edition's chord tops, including bars 1–2 where the edition writes it for the right hand on the bass staff); the inner chromatic line is left out; the left hand holds the edition's bass notes. The AI-made easy sheet the owner sent first matched the edition for bars 1–4 only. Not the 1942 orchestration. Level 2 (difficulty score 22.1).
+- Source check (rule 4): compared with the sources by the coordinator chat (automated, on the owner's request, 16 December 2026): Swan Lake, Gnossienne No. 1 and the Habanera matched; The Swan matched after one correction (bar 10, the last two melody notes are F♯ and C); the Rhapsody matched. The owner has not compared them yet.
 
 ## Original pieces
 
