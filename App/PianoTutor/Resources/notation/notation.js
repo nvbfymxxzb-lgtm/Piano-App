@@ -331,6 +331,7 @@
     drawings++;
     styleBarNumbers(o);
     buildMaps();
+    measured(z, tallestLine());
   }
 
   // The tallest line is taller than the window: draw again, smaller, until it fits. Height grows about in step with
@@ -355,6 +356,46 @@
     }
     return 0;
   }
+
+  // Audit finding 4 (16 December 2026): sideways, most pieces were drawn two or three times before the music showed,
+  // full size first, then smaller until the tallest line fitted. Hints are this piece's tallest line as drawn at some
+  // zooms in a window of this width ([{width, zoom, tallest}]: measured on this iPad, or shipped with the app from the
+  // browser test). A line's height depends on the window's width and the zoom, not on its height. When the largest
+  // zoom measured, up to the one asked for, was too tall for this window, the first drawing is at the largest zoom
+  // measured whose tallest line fits. Otherwise it is at the zoom asked for, as before. `fitToView` still checks the
+  // drawing, and draws again if it does not fit. Returns the zoom to draw at, or 0 to keep the one asked for.
+  // A line fits as the fit itself decides (`tallest > view` draws again), less 2 points for a browser that measures a
+  // little differently from the one that made the shipped hints.
+  var HINT_WIDTH = 8, HINT_SPARE = 2;
+  function predictedZoom(hints, zoom, floor) {
+    var room = window.innerHeight - HINT_SPARE, width = null, i, h;
+    for (i = 0; hints && i < hints.length; i++) {
+      h = hints[i];
+      if (!h || !(h.zoom > 0) || !(h.tallest > 0) || Math.abs(h.width - window.innerWidth) > HINT_WIDTH) { continue; }
+      if (width === null || Math.abs(h.width - window.innerWidth) < Math.abs(width - window.innerWidth)) { width = h.width; }
+    }
+    if (width === null || !(room > 0)) { return 0; }
+    // One measurement per zoom, the first given (the app puts this iPad's own before the shipped ones).
+    var seen = {}, near = null, fits = 0, smallest = null;
+    for (i = 0; i < hints.length; i++) {
+      h = hints[i];
+      if (!h || h.width !== width || !(h.zoom > 0) || !(h.tallest > 0) || seen[h.zoom]) { continue; }
+      seen[h.zoom] = true;
+      if (h.zoom > zoom) { continue; }
+      if (!near || h.zoom > near.zoom) { near = h; }
+      if (h.tallest <= room && h.zoom > fits) { fits = h.zoom; }
+      if (!smallest || h.zoom < smallest.zoom) { smallest = h; }
+    }
+    // Nothing measured at or below the zoom asked for, or the nearest one fits: draw as asked.
+    if (!near || near.tallest <= room) { return 0; }
+    if (fits) { return Math.max(floor, fits); }
+    // Even the smallest drawing measured was too tall here: scale it down (it may take another drawing).
+    return Math.max(floor, Math.min(zoom, Math.floor(smallest.zoom * room / smallest.tallest * 100) / 100));
+  }
+
+  // Every drawing of the latest load: its zoom and tallest line, reported so the app can keep them as hints.
+  var measuredDrawings = [];
+  function measured(z, tallest) { measuredDrawings.push({ zoom: z, tallest: Math.round(tallest) }); }
 
   // Keeps the line being played whole on screen, both staves, not only the top one. When it is not fully visible,
   // the line moves to the top of the screen (like turning a page). A line taller than the screen shows from its top,
@@ -395,7 +436,9 @@
     // when the zoom asked for would put it on more lines than at the floor.
     // `fittedBefore`, from the app: [{width, height, zoom}], the zoom this score was fitted to before in windows of
     // those sizes. In a window of the same size the first drawing is at that zoom, and when it fits, the only one.
-    load: function (xml, zoom, fitFloor, exampleFloor, fittedBefore) {
+    // `hints`, from the app: [{width, zoom, tallest}], this score's tallest line drawn at some zooms in windows of those
+    // widths (`predictedZoom`); used when no window of this exact size has fitted it before.
+    load: function (xml, zoom, fitFloor, exampleFloor, fittedBefore, hints) {
       var container = document.getElementById("score");
       var message = document.getElementById("message");
       container.innerHTML = ""; message.style.display = "none";
@@ -421,11 +464,14 @@
         if (seq !== loadSeq) { return superseded; }
         mine.zoom = zoom || 1.0;
         var before = fitFloor ? fittedAt(fittedBefore, mine.zoom, fitFloor) : 0;
-        if (before) { mine.zoom = before; }
+        var predicted = (fitFloor && !before) ? predictedZoom(hints, mine.zoom, fitFloor) : 0;
+        if (before) { mine.zoom = before; } else if (predicted) { mine.zoom = predicted; }
         mine.render();
         drawings = 1;
         styleBarNumbers(mine);
         buildMaps();
+        measuredDrawings = [];
+        measured(mine.zoom, tallestLine());
         // A line taller than the window would lose its bass staff (or its highest notes) off the screen: an iPad held
         // sideways, mostly, or a piece that reaches far above or below the staves. With a fit floor, draw again,
         // smaller, so the tallest line fits whole, measured from what is drawn (`fitToView`: at most four more
@@ -454,9 +500,10 @@
           tallest = tallestLine();
         }
         centerMusic();
+        // `measured`: each drawing's zoom and tallest line, hints for the next first drawing at this width.
         var info = { type: "loaded", measures: measureBoxes.length, notes: Object.keys(noteMap).length,
                      zoom: mine.zoom, tallestLine: Math.round(tallest), view: view, width: window.innerWidth,
-                     drawings: drawings };
+                     drawings: drawings, measured: measuredDrawings.slice(), predicted: !!predicted };
         post(info);
         return info;
       }).catch(function (error) {

@@ -32,13 +32,18 @@ final class NotationController: NSObject, ObservableObject, WKNavigationDelegate
     var keyStampUs: Int64?
     private var drawSignpost: ScoreDrawSignpost?
     private var firstNote = FirstNoteSignpost()
-    /// The zoom a score was drawn at after shrinking to fit its window (an iPad held sideways), per window size, kept
-    /// while the app runs: drawing the same score again in a window of the same size (opening the piece again, turning
-    /// the iPad back) starts at that zoom, one drawing instead of two to five (UX plan 6.5). The page checks it fits.
-    private struct FitKey: Hashable { let xml: Int; let zoom: Double; let floor: Double }
-    private static var fitted: [FitKey: [[String: Double]]] = [:]
+    /// Which score a drawing is, for the fits remembered on this iPad (`NotationFits`): `key` names the score as drawn
+    /// here (song, chord names, and the length of its MusicXML, which changes with its fingers), `hints` the shipped
+    /// hints to try, best first ("the-entertainer-chords", then "the-entertainer").
+    struct FitName: Equatable { let key: String; let hints: [String] }
+    private var pendingFit: FitName?
     /// The fit of the drawing in progress, recorded once the page reports it drawn.
-    private var drawingFit: FitKey?
+    private struct DrawingFit { let name: FitName; let asked: Double; let floor: Double }
+    private var drawingFit: DrawingFit?
+    /// The last drawing the page reported: how many drawings it took, at which zoom, whether a hint gave the zoom, and how
+    /// long it took. Read by the cloud build's scripted check of a sideways drawing (audit finding 4).
+    private(set) var lastDrawing: [String: Any]?
+    private var drawStartedUs: Int64 = 0
 
     override init() {
         let configuration = WKWebViewConfiguration()
@@ -76,7 +81,7 @@ final class NotationController: NSObject, ObservableObject, WKNavigationDelegate
         loadWork?.cancel()
         pageReady = false
         scoreLoaded = false
-        if let (xml, zoom, fit) = lastLoad { load(xml: xml, zoom: zoom, fitFloor: fit) }
+        if let (xml, zoom, floor) = lastLoad { load(xml: xml, zoom: zoom, fitFloor: floor, fit: pendingFit) }
         webView.reload()
     }
 
@@ -103,6 +108,8 @@ final class NotationController: NSObject, ObservableObject, WKNavigationDelegate
             scoreLoaded = true
             isDrawing = false
             rememberFit(body)
+            lastDrawing = ["drawings": body["drawings"] ?? 0, "zoom": body["zoom"] ?? 0, "predicted": body["predicted"] ?? false,
+                           "drawMs": Int((Clock.nowUs - drawStartedUs) / 1000)]
             errorMessage = nil
             drawSignpost?.drawn()
             drawSignpost = nil
@@ -135,8 +142,10 @@ final class NotationController: NSObject, ObservableObject, WKNavigationDelegate
     }
 
     /// `fitFloor`: when a line of music is taller than the view, draw it smaller, down to this zoom, so both staves of
-    /// every line fit (an iPad held sideways). Nil keeps the zoom as given.
-    func load(xml: String, zoom: Double = 1.0, fitFloor: Double? = nil) {
+    /// every line fit (an iPad held sideways). Nil keeps the zoom as given. `fit`: which score this is, so a fit found
+    /// before (on this iPad, or shipped with the app) lets the page draw it once (audit finding 4).
+    func load(xml: String, zoom: Double = 1.0, fitFloor: Double? = nil, fit: FitName? = nil) {
+        pendingFit = fit
         scoreLoaded = false
         queued = []
         // A redraw (Music size, text size, hand guide) keeps the outline around the measure to work on,
@@ -155,24 +164,34 @@ final class NotationController: NSObject, ObservableObject, WKNavigationDelegate
     /// Draws the score; commands queued since `load` was called run once drawing finishes.
     private func startLoad(xml: String, zoom: Double, fitFloor: Double?) {
         drawSignpost = ScoreDrawSignpost()
-        let key = fitFloor.map { FitKey(xml: xml.hashValue, zoom: zoom, floor: $0) }
-        drawingFit = key
+        drawStartedUs = Clock.nowUs
+        let name = fitFloor == nil ? nil : pendingFit
+        if let name, let fitFloor { drawingFit = DrawingFit(name: name, asked: zoom, floor: fitFloor) } else { drawingFit = nil }
         var arguments: [String: Any] = ["xml": xml, "zoom": zoom]
         arguments["fit"] = fitFloor ?? NSNull()
         arguments["example"] = exampleFloor ?? NSNull()
-        arguments["before"] = key.flatMap { Self.fitted[$0] } ?? NSNull()
-        run("window.notation.load(xml, zoom, fit, example, before);", arguments)
+        // The zoom fitted before in a window of exactly this size, and the hints for the first drawing in another one.
+        let kept = name.map { NotationFits.remembered($0.key) } ?? NotationFits.Kept()
+        let before = kept.fits.filter { $0.asked == zoom && $0.floor == fitFloor }
+        arguments["before"] = before.isEmpty ? NSNull() as Any : before.map { ["width": $0.width, "height": $0.height, "zoom": $0.zoom] } as Any
+        let hints = kept.drawings.map { ["width": $0.width, "zoom": $0.zoom, "tallest": $0.tallest] }
+            + (name.map { NotationFits.shippedHints(for: $0.hints) } ?? [])
+        arguments["hints"] = hints.isEmpty ? NSNull() as Any : hints as Any
+        run("window.notation.load(xml, zoom, fit, example, before, hints);", arguments)
     }
 
-    /// A drawing shrunk to fit: keep its zoom for this window size (`fitted`). Only the newest load reports.
+    /// Keeps on this iPad (`NotationFits`) each drawing's zoom and tallest line, and, for a drawing shrunk to fit, the
+    /// zoom it fitted at in this window. Only the newest load reports.
     private func rememberFit(_ body: [String: Any]) {
         defer { drawingFit = nil }
-        guard let key = drawingFit, let zoom = body["zoom"] as? Double, zoom < key.zoom,
+        guard let fit = drawingFit, let zoom = body["zoom"] as? Double,
               let width = body["width"] as? Double, let height = body["view"] as? Double else { return }
-        var sizes = (Self.fitted[key] ?? []).filter { $0["width"] != width || $0["height"] != height }
-        sizes.append(["width": width, "height": height, "zoom": zoom])
-        if Self.fitted[key] == nil, Self.fitted.count >= 60 { Self.fitted.removeAll() }
-        Self.fitted[key] = sizes
+        let drawings = ((body["measured"] as? [[String: Any]]) ?? []).compactMap { d -> NotationFits.Drawing? in
+            guard let z = d["zoom"] as? Double, let tallest = d["tallest"] as? Double, z > 0, tallest > 0 else { return nil }
+            return NotationFits.Drawing(width: width, zoom: z, tallest: tallest)
+        }
+        let fitted = zoom < fit.asked ? NotationFits.Fit(width: width, height: height, asked: fit.asked, floor: fit.floor, zoom: zoom) : nil
+        NotationFits.remember(fit: fitted, drawings: drawings, key: fit.name.key)
     }
 
     func setCurrent(_ keys: [String], scroll: Bool = true) {
@@ -206,6 +225,84 @@ final class NotationController: NSObject, ObservableObject, WKNavigationDelegate
     func setRange(first: Int, last: Int) { call("window.notation.setRange(first, last);", ["first": first, "last": last]) }
     func clearRange() { call("window.notation.setRange(null, null);") }
     func scrollToMeasure(_ index: Int) { call("window.notation.scrollToMeasure(m);", ["m": index]) }
+}
+
+/// Fits of the music to its window, so a score held sideways is drawn once, not two or three times (audit finding 4,
+/// 16 December 2026). Every drawing the page makes of a score held to a fit tells its zoom and its tallest line, and
+/// each fit the window's size and the zoom it ended at; this iPad keeps them (UserDefaults, a few hundred bytes a
+/// score). The same window then draws at the zoom it fitted before; another one draws at the largest zoom whose line
+/// is known to fit (a line's height depends on the window's width and the zoom, not its height). A song that comes with
+/// the app and has not been drawn here yet uses `fit-hints.json`: its tallest line at each zoom in the 11-inch iPad's
+/// width, measured in a browser (`tools/notation-test/test.js --write-hints`). The page checks every predicted zoom
+/// fits, and draws again if it does not.
+enum NotationFits {
+    /// One drawing: the window's width, the zoom, and the tallest line as drawn.
+    struct Drawing: Codable, Equatable { var width: Double; var zoom: Double; var tallest: Double }
+    /// A fit: the window's size, the zoom asked for and the fit's floor, and the zoom the score was fitted to.
+    struct Fit: Codable, Equatable { var width: Double; var height: Double; var asked: Double; var floor: Double; var zoom: Double }
+    struct Kept: Codable, Equatable { var fits: [Fit] = []; var drawings: [Drawing] = [] }
+
+    private static let defaultsKey = "notation.fits.1"
+    /// Scores kept, the most recently drawn last: a few kilobytes in all.
+    private static let keep = 60
+    /// Saving waits for nothing on the main thread, and saves in order.
+    private static let saving = DispatchQueue(label: "notation.fits.save", qos: .utility)
+
+    private static var memory: [String: Kept] = {
+        // `-uiForgetFits`: the cloud build's check of a first sideways drawing starts with nothing remembered.
+        if ProcessInfo.processInfo.arguments.contains("-uiForgetFits") { UserDefaults.standard.removeObject(forKey: defaultsKey) }
+        guard let data = UserDefaults.standard.data(forKey: defaultsKey),
+              let saved = try? JSONDecoder().decode([String: Kept].self, from: data) else { return [:] }
+        return saved
+    }()
+    private static var order: [String] = Array(memory.keys)
+
+    static func remembered(_ key: String) -> Kept { memory[key] ?? Kept() }
+
+    static func remember(fit: Fit?, drawings: [Drawing], key: String) {
+        let old = memory[key]
+        var kept = old ?? Kept()
+        if let fit, !kept.fits.contains(fit) {
+            kept.fits.removeAll { $0.width == fit.width && $0.height == fit.height && $0.asked == fit.asked && $0.floor == fit.floor }
+            kept.fits = Array((kept.fits + [fit]).suffix(8))
+        }
+        for d in drawings where !kept.drawings.contains(d) {
+            kept.drawings.removeAll { $0.width == d.width && $0.zoom == d.zoom }
+            kept.drawings.append(d)
+        }
+        kept.drawings = Array(kept.drawings.suffix(24))
+        if order.last != key {
+            order.removeAll { $0 == key }
+            order.append(key)
+        }
+        // Drawn again as before (the same window, the zoom it fitted at): nothing new to save.
+        guard old == nil || old!.fits != kept.fits || old!.drawings != kept.drawings else { return }
+        memory[key] = kept
+        while order.count > keep { memory[order.removeFirst()] = nil }
+        let snapshot = memory
+        saving.async {
+            if let data = try? JSONEncoder().encode(snapshot) { UserDefaults.standard.set(data, forKey: defaultsKey) }
+        }
+    }
+
+    /// The drawings measured in a browser for the songs that come with the app (`fit-hints.json`: song, then
+    /// [width, zoom, tallest line] for each drawing), by name.
+    private static let shipped: [String: [[Double]]] = {
+        guard let url = Bundle.main.url(forResource: "fit-hints", withExtension: "json", subdirectory: "notation")
+                ?? Bundle.main.url(forResource: "fit-hints", withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let table = try? JSONDecoder().decode([String: [[Double]]].self, from: data) else { return [:] }
+        return table
+    }()
+
+    /// The shipped drawings of the first of `names` that has them ("the-entertainer-chords", then "the-entertainer").
+    static func shippedHints(for names: [String]) -> [[String: Double]] {
+        for name in names {
+            let hints = (shipped[name] ?? []).filter { $0.count == 3 }
+            if !hints.isEmpty { return hints.map { ["width": $0[0], "zoom": $0[1], "tallest": $0[2]] } }
+        }
+        return []
+    }
 }
 
 /// Avoids the web view keeping its controller alive for ever.

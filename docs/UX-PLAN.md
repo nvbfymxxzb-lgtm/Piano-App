@@ -18,7 +18,7 @@
 
 **Across sizes and access.** Sideways on the owner's 11-inch iPad (47b, 47c, 49b, 55c, 55d) the practice screen gives the music about 366 of 820 points; the two rows of controls take 133. In Split View (02b, 05b, 09b, 12d, 20c, 34c, 40b, 52b, 55f) and with large text (26 to 28b, 50e, 52c, 55g) every screen adapts and nothing is cut, except the step boxes at the practice screen's edge (28, 55g). Contrast below AA: "Connect piano" 2.2 : 1; the connection pill's icons 1.7 : 1 and the result icons 2.2 : 1 (the words carry the meaning, so these are weak rather than failing); the left hand's label 3.8 : 1 when it is 17 point (sideways, where 4.5 : 1 applies). VoiceOver: the practice controls, the connection pill, covers and rings have labels in the code; not tried with VoiceOver on (the cloud simulator cannot show it).
 
-**Also found (not about looks):** screenshot `04` (the practice screen opened at launch) is blank in this build (26 KB; the build log flags anything under 30 KB), and `44` shows "Drawing the music…" during a run. Check first whether this is screenshot timing, as `12d` was, or a blank start.
+**Also found (not about looks):** screenshot `04` (the practice screen opened at launch) is blank in this build (26 KB; the build log flags anything under 30 KB), and `44` shows "Drawing the music…" during a run. Check first whether this is screenshot timing, as `12d` was, or a blank start. *Since:* `04` draws (audit, 15 December); `44` was a run started over a blank page, fixed by the audit's finding 4 (16 December): Start waits until the music is drawn, and a score held sideways is drawn once, at the zoom remembered on the iPad or shipped in `fit-hints.json` (`docs/AUDIT.md`).
 
 ### Design direction
 
