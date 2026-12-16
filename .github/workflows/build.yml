@@ -30,7 +30,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Python for the tool checks
-        run: command -v python3 >/dev/null || { apt-get update -qq && apt-get install -y -qq python3 >/dev/null; }
+        # Ubuntu's mirrors are sometimes caught half way through an update: "404 Not Found" for a package the index has
+        # just listed (PR #99's build of 87482c7, 16 December 2026). Three tries, 30 s apart, before failing.
+        run: |
+          command -v python3 >/dev/null && exit 0
+          for try in 1 2 3; do
+            apt-get update -qq && apt-get install -y -qq python3 >/dev/null && exit 0
+            [ "$try" -lt 3 ] && { echo "apt-get failed (try $try of 3); trying again in 30 s"; sleep 30; }
+          done
+          exit 1
       - name: Run core tests
         working-directory: PianoCore
         run: |
