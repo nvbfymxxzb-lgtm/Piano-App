@@ -1,6 +1,11 @@
 // Checks the notation page in a real browser: every note the app expects must be found in the drawing, and every
 // line of music must be whole on screen while it is played.
-// Run: node tools/notation-test/test.js <folder of exported xml> [screenshot folder]
+// Run: node tools/notation-test/test.js <folder of exported xml> [screenshot folder] [--write-hints[=song,song]]
+// Held sideways on the owner's iPad, every song must be drawn once, at the zoom the shipped hints give
+// (App/PianoTutor/Resources/notation/fit-hints.json, audit finding 4), at two heights of the music area. After a change
+// to a song or to the drawing, make the hints again: --write-hints draws every song at each zoom of HINT_ZOOMS in the
+// 11-inch width (about fifteen minutes), writes the file, then runs the checks with it; --write-hints=minuet-in-g,fur-elise
+// measures only those songs (and their -chords files) and keeps the others.
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
@@ -25,6 +30,16 @@ const WINDOWS = [{ name: '11-inch sideways', width: 1180, height: 333 }, { name:
 // sideways (UX plan 6.5), the same in main, where the export left out the chord fingers that make them taller. Printed
 // on every run; any other piece too tall still fails, and so does a listed piece that fits.
 const TOO_TALL_AT_FIT = { 'mini sideways': ['clair-de-lune', 'the-entertainer-chords'] };
+// The hints the app ships: each song's tallest line, drawn at each of these zooms in the 11-inch iPad's width held
+// sideways (a line's height depends on the width and the zoom, not on the window's height). The practice screen's music
+// area there is about 333 points high with the drawn hands and full sentences, more without: both are checked.
+const HINTS_FILE = path.resolve(__dirname, '../../App/PianoTutor/Resources/notation/fit-hints.json');
+// Every 0.025 from the fit's floor to "Music stand" (1.5): a line's height jumps with its line breaks, so a coarser
+// grid can leave the first drawing well below the zoom the fit would find.
+const HINT_ZOOMS = Array.from({ length: 31 }, (_, i) => Math.round((0.75 + 0.025 * i) * 1000) / 1000);
+// In the file: song -> [[width, zoom, tallest line], ...]. The page takes {width, zoom, tallest}.
+const hintObjects = list => (list || []).map(([width, zoom, tallest]) => ({ width, zoom, tallest }));
+const ONCE_HEIGHTS = [333, 400];
 
 // Run inside the page. Every notehead on the line of measure m, and the line as measured, are inside the window.
 // Noteheads are read from the drawing itself, so this does not only trust the page's own measurement.
@@ -98,8 +113,12 @@ function readAhead([keys, byMeasure]) {
 }
 
 (async () => {
-  const xmlDir = process.argv[2];
-  const shots = process.argv[3];
+  const args = process.argv.slice(2);
+  const hintsArg = args.find(a => a === '--write-hints' || a.startsWith('--write-hints='));
+  const writeHints = !!hintsArg;
+  // Only these songs, or all when none are named.
+  const hintSongs = hintsArg && hintsArg.includes('=') ? hintsArg.split('=')[1].split(',').filter(Boolean) : null;
+  const [xmlDir, shots] = args.filter(a => a !== hintsArg);
   const page = path.resolve(__dirname, '../../App/PianoTutor/Resources/notation/notation.html');
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width: WINDOWS[0].width, height: WINDOWS[0].height }, deviceScaleFactor: 1 });
@@ -171,6 +190,56 @@ function readAhead([keys, byMeasure]) {
     if (!ok) failed++;
     console.log(`${ok ? 'ok  ' : 'FAIL'} drawn again at a remembered fit: zoom ${again.first.zoom} in ${again.first.drawings} drawings, then ${again.second.zoom} in ${again.second.drawings}`);
   }
+
+  // The hints (audit finding 4): made with --write-hints, otherwise read from the file the app ships.
+  let hints = fs.existsSync(HINTS_FILE) ? JSON.parse(fs.readFileSync(HINTS_FILE, 'utf8')) : {};
+  if (writeHints) {
+    if (!hintSongs) hints = {};
+    for (const f of files) {
+      const { id, xml } = read(f);
+      if (hintSongs && !hintSongs.includes(id.replace(/-chords$/, ''))) continue;
+      hints[id] = [];
+      for (const z of HINT_ZOOMS) {
+        const info = await p.evaluate(([xml, z]) => window.notation.load(xml, z), [xml, z]);
+        if (info.type === 'loaded') hints[id].push([info.width, z, info.tallestLine]);
+      }
+    }
+    // One line per song, so a change to one song changes one line.
+    const lines = Object.keys(hints).sort().map(id => ` ${JSON.stringify(id)}: ${JSON.stringify(hints[id])}`);
+    fs.writeFileSync(HINTS_FILE, '{\n' + lines.join(',\n') + '\n}\n');
+    console.log(`wrote hints for ${Object.keys(hints).length} songs to ${path.relative(process.cwd(), HINTS_FILE)}`);
+  }
+  // Hints are trusted only as far as they go: hints from another window width are not used, and a wrong hint (from a
+  // changed song, say) still ends with the music fitting, drawn again as before.
+  {
+    const { xml } = read(files.find(f => f.startsWith('the-entertainer')) || files[0]);
+    const res = await p.evaluate(async ([xml, z, f]) => {
+      const w = window.innerWidth, h = window.innerHeight;
+      const other = await window.notation.load(xml, z, f, null, null, [{ width: w - 100, zoom: z, tallest: 9999 }, { width: w - 100, zoom: 1, tallest: 10 }]);
+      const wrong = await window.notation.load(xml, z, f, null, null, [{ width: w, zoom: z, tallest: 9999 }, { width: w, zoom: z - 0.05, tallest: 10 }]);
+      return { other, wrong, h };
+    }, [xml, ZOOM, FIT]);
+    const okOther = !res.other.predicted && res.other.tallestLine <= res.h;
+    const okWrong = res.wrong.predicted && (res.wrong.tallestLine <= res.h || res.wrong.zoom === FIT);
+    if (!okOther) failed++;
+    if (!okWrong) failed++;
+    console.log(`${okOther ? 'ok  ' : 'FAIL'} hints from another width are not used (zoom ${res.other.zoom}, ${res.other.drawings} drawings)`);
+    console.log(`${okWrong ? 'ok  ' : 'FAIL'} a wrong hint still ends with the music fitting (zoom ${res.wrong.zoom}, ${res.wrong.drawings} drawings, tallest line ${res.wrong.tallestLine} in ${res.h})`);
+  }
+  // Each song opened sideways with the hints is drawn once, and that drawing passes the usual checks, at two heights.
+  for (const height of ONCE_HEIGHTS) {
+    const win = { name: `11-inch sideways, ${height} high`, width: WINDOWS[0].width, height };
+    await p.setViewportSize({ width: win.width, height: win.height });
+    for (const f of files) {
+      const { id, xml, keys } = read(f);
+      const once = await p.evaluate(([xml, z, f, h]) => window.notation.load(xml, z, f, null, null, h), [xml, ZOOM, FIT, hintObjects(hints[id])]);
+      const first = await p.evaluate(firstLine, [keys]);
+      const ok = once.type === 'loaded' && once.drawings === 1 && once.tallestLine <= win.height && filled(once, win) && first;
+      if (!ok) failed++;
+      console.log(`${ok ? 'ok  ' : 'FAIL'} ${id}: drawn once with the hints (${win.name}, zoom ${once.zoom}, ${once.drawings} drawings, tallest line ${once.tallestLine})${ok ? '' : '; if a song or the drawing changed, run this test with --write-hints'}`);
+    }
+  }
+  await p.setViewportSize({ width: WINDOWS[0].width, height: WINDOWS[0].height });
 
   for (const f of files) {
     const { id, xml, keys, byMeasure } = read(f);

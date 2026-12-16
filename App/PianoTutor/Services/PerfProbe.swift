@@ -160,6 +160,11 @@ final class PerfProbe: NSObject {
 
     private func beginRun() {
         guard let model, !started, !finished else { return }
+        // Start waits while the music is drawn again (audit finding 4): so does the run, or its keys would go unheard.
+        if model.drawingMusic {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in self?.beginRun() }
+            return
+        }
         started = true
         model.start()
         let startUs = model.startUs
