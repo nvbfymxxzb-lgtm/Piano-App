@@ -277,8 +277,10 @@ PROVENANCE = {
         "App measures 1–8 follow edition measures 1–8 of the Andantino moderato (printed page 20, systems 2–3), the "
         "theme's first phrase, ending on the home chord.",
         [
+            "Compared with the source by the coordinator chat (automated, on the owner's request, 16 December 2026); "
+            "the owner has not compared it yet.",
             "Easy arrangement AI-assisted, made for this app at the owner's request, checked and corrected against the "
-            "1927 New World Music piano solo edition by the new-songs chat. The owner has not compared it yet.",
+            "1927 New World Music piano solo edition by the new-songs chat.",
             "Transposed from E major to C major for ease (every note a major third lower).",
             "The owner's AI-made easy sheet was checked first: its measures 1–4 matched the edition (from measure 2 an "
             "octave higher); from measure 5 its long notes did not (D flat and C where the edition has, in C, D sharp "

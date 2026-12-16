@@ -105,7 +105,7 @@ If an item's build gets no Mac runner or its speed check fails twice with no app
 - Fingerings and arrangements are teacher-unchecked drafts; open questions at the end of `docs/TEACHER-AUDIT.md`. Since 11 December every song has a section there (automated, not a teacher's).
 - Known, not fixed (would change existing grades): in Wait for me a wrong note exactly between two chord notes can match either.
 - Dark mode is dropped (owner's choice). The owner's iPad is the regular 11-inch iPad (1180 × 820 points sideways; owner, 11 December). Add no converted song until the owner checks it against the source.
-- **Owner check still owed:** Swan Lake (main theme), Gnossienne No. 1, the Habanera and The Swan (16 December, branch `claude/new-songs-five`) were compared with their sources by the coordinator chat on the owner's request, not by the owner. To check them: open `docs/song-checks/` (a picture of each source page beside the app's music, and a bar-by-bar note list) and say if any bar differs.
+- **Owner check still owed:** Swan Lake (main theme), Gnossienne No. 1, the Habanera, The Swan (PR #95) and Rhapsody in Blue (love theme, branch `claude/new-songs-rhapsody`) were compared with their sources by the coordinator chat on the owner's request, not by the owner. To check them: open `docs/song-checks/` (a picture of each source page beside the app's music, and a bar-by-bar note list) and say if any bar differs.
 - **Owner check still owed:** the three Joplin rags of PR #17 were added before that check. Compare Maple Leaf Rag, The Easy Winners and Solace with Mutopia pieces 23, 352 and 482 (links in `tools/sources/mutopia/SOURCES.md`); say if any should come out.
 
 ## Who owns what
