@@ -209,6 +209,23 @@ function readAhead([keys, byMeasure]) {
     fs.writeFileSync(HINTS_FILE, '{\n' + lines.join(',\n') + '\n}\n');
     console.log(`wrote hints for ${Object.keys(hints).length} songs to ${path.relative(process.cwd(), HINTS_FILE)}`);
   }
+  // Hints are trusted only as far as they go: hints from another window width are not used, and a wrong hint (from a
+  // changed song, say) still ends with the music fitting, drawn again as before.
+  {
+    const { xml } = read(files.find(f => f.startsWith('the-entertainer')) || files[0]);
+    const res = await p.evaluate(async ([xml, z, f]) => {
+      const w = window.innerWidth, h = window.innerHeight;
+      const other = await window.notation.load(xml, z, f, null, null, [{ width: w - 100, zoom: z, tallest: 9999 }, { width: w - 100, zoom: 1, tallest: 10 }]);
+      const wrong = await window.notation.load(xml, z, f, null, null, [{ width: w, zoom: z, tallest: 9999 }, { width: w, zoom: z - 0.05, tallest: 10 }]);
+      return { other, wrong, h };
+    }, [xml, ZOOM, FIT]);
+    const okOther = !res.other.predicted && res.other.tallestLine <= res.h;
+    const okWrong = res.wrong.predicted && (res.wrong.tallestLine <= res.h || res.wrong.zoom === FIT);
+    if (!okOther) failed++;
+    if (!okWrong) failed++;
+    console.log(`${okOther ? 'ok  ' : 'FAIL'} hints from another width are not used (zoom ${res.other.zoom}, ${res.other.drawings} drawings)`);
+    console.log(`${okWrong ? 'ok  ' : 'FAIL'} a wrong hint still ends with the music fitting (zoom ${res.wrong.zoom}, ${res.wrong.drawings} drawings, tallest line ${res.wrong.tallestLine} in ${res.h})`);
+  }
   // Each song opened sideways with the hints is drawn once, and that drawing passes the usual checks, at two heights.
   for (const height of ONCE_HEIGHTS) {
     const win = { name: `11-inch sideways, ${height} high`, width: WINDOWS[0].width, height };
