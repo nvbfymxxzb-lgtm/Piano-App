@@ -179,7 +179,14 @@ public struct AttemptReport: Codable, Hashable, Sendable {
 public enum Evaluator {
     /// eval-2 (December 8, 2026): a slip or two passes in In time too (`slipAllowance`), and Wait for me allows two
     /// stray keys from 20 notes up (was one). eval-1 recordings replay with the eval-1 rule, so they keep their grade.
-    public static let version = "eval-2"
+    /// eval-3 (December 16, 2026, audit finding 1): keys pressed during an In time count-in, before the first notes'
+    /// acceptance window, are not graded, as they already were not after a tap back to an earlier bar. Before, a chord
+    /// found during the count-in made a perfect run "Not yet". eval-1 and eval-2 recordings replay with their own rule.
+    public static let version = "eval-3"
+
+    /// Whether keys pressed during the count-in at the start of an In time run are left out (eval-3 and later). The
+    /// recordings of earlier graders counted them as extra notes, and replay that way, so they keep their grade.
+    public static func ignoresCountIn(grader: String) -> Bool { grader != "eval-1" && grader != "eval-2" }
 
     /// Missed or wrong notes an In time run may have and still pass, and the least stray keys a Wait for me run may
     /// have: one for a passage under 20 notes, else two, or one per 100 notes in a long piece. A pass with slips is
@@ -477,6 +484,10 @@ public enum RhythmEvaluator {
             cutoff = min(cutoff, drop.timeUs) - tolerances.calibrationOffsetUs
         }
 
+        // Where the notes start to count: the start of the bar tapped back to, or (eval-3) the start of the passage, so
+        // keys pressed during a count-in are not graded. A note a little early on that downbeat still counts.
+        let countFrom: Int64? = resumeAt ?? (Evaluator.ignoresCountIn(grader: grader) ? 0 : nil)
+
         var observed: [Observed] = events.filter { event in
             guard event.type == .noteOn, event.pitch != nil else { return false }
             if let seekSeq, event.seq <= seekSeq { return false }
@@ -485,8 +496,8 @@ public enum RhythmEvaluator {
             .map { Observed(seq: $0.seq, midi: $0.pitch!, timeUs: $0.timeUs - tolerances.calibrationOffsetUs) }
             .filter { note in
                 guard note.timeUs <= cutoff else { return false }
-                // `note.timeUs` is already shifted by the calibration. Keep a note a little early on the resumed downbeat.
-                if let resumeAt, note.timeUs < resumeAt - tolerances.acceptUs { return false }
+                // `note.timeUs` is already shifted by the calibration.
+                if let countFrom, note.timeUs < countFrom - tolerances.acceptUs { return false }
                 return true
             }
             .sorted { ($0.timeUs, $0.seq) < ($1.timeUs, $1.seq) }
