@@ -1,0 +1,65 @@
+{
+  "id": "gershwin-rhapsody-love-theme",
+  "level": 2,
+  "about": "The slow, singing theme from Rhapsody in Blue, moved to C major so there are few black keys. The melody climbs step by step, then holds long notes while the left hand changes the harmony underneath. Count all four beats of every long note.",
+  "skillIds": [
+    "p.legato",
+    "m.rhythm",
+    "m.seventhChords"
+  ],
+  "reviewState": "draft",
+  "rights": "Composition by Gershwin (Rhapsody in Blue, 1924; this piano solo edition 1927), public domain in the US. Easy arrangement made for this app from the 1927 edition, transposed to C major.",
+  "phrases": [
+    [
+      0,
+      1
+    ],
+    [
+      2,
+      7
+    ]
+  ],
+  "style": "classical",
+  "intent": {
+    "melody": "right",
+    "touch": "legato"
+  },
+  "provenance": {
+    "melodySource": "George Gershwin, Rhapsody in Blue (1924), the Andantino moderato theme, in Gershwin's piano solo version. Public domain in the US (published 1924 and 1927). Not the 1942 orchestration, and no later arrangement.",
+    "referenceEdition": "New World Music Corp., New York (Harms), 1927, plate S-109, piano solo: IMSLP #04305, downloaded by the owner on 16 December 2026. Kept in this repository: tools/sources/imslp/IMSLP04305-rhapsody-in-blue-piano-solo-1927.pdf (printed page 20 = PDF page 18).",
+    "measureMap": "App measures 1–8 follow edition measures 1–8 of the Andantino moderato (printed page 20, systems 2–3), the theme's first phrase, ending on the home chord.",
+    "arrangementChanges": [
+      "Compared with the source by the coordinator chat (automated, on the owner's request, 16 December 2026); the owner has not compared it yet.",
+      "Easy arrangement AI-assisted, made for this app at the owner's request, checked and corrected against the 1927 New World Music piano solo edition by the new-songs chat.",
+      "Transposed from E major to C major for ease (every note a major third lower).",
+      "The owner's AI-made easy sheet was checked first: its measures 1–4 matched the edition (from measure 2 an octave higher); from measure 5 its long notes did not (D flat and C where the edition has, in C, D sharp and E). So the arrangement was rewritten from the edition.",
+      "The right hand plays the melody, the top notes of the edition's chords, in the edition's rhythm. In measures 1 (beat 4) and 2 the edition gives the melody to the right hand on the bass staff; the app keeps it in the right hand, at the printed pitch.",
+      "The edition's inner chromatic line under the long notes, and its chords' inner notes, are left out.",
+      "The left hand holds the edition's bass notes, simplified: the upper note of each bass octave, and in measures 3–8 one more note of the edition's left-hand chord.",
+      "The edition gives no metronome mark (Andantino moderato); the app uses quarter note = 72. Draft fingering was added for the app."
+    ],
+    "checks": {
+      "pitches": "pending",
+      "rhythm": "pending",
+      "bass": "pending",
+      "accidentals": "pending",
+      "repeats": "pending",
+      "ties": "pending",
+      "phrases": "pending",
+      "physicalSpans": "pending"
+    },
+    "signedOffBy": null,
+    "signedOffOn": null
+  },
+  "source": {
+    "title": "Rhapsody in Blue (love theme)",
+    "composer": "George Gershwin, easy piano",
+    "keyFifths": 0,
+    "minor": false,
+    "time": "4/4",
+    "tempo": 72,
+    "pickup": false,
+    "rh": "E4:q/3 F4/4 G4/5 G3~/1 | G3:q A3/2 B3/1 C4/2 | D4:w~/3 | D4:w | D#4:w~/4 | D#4:w | E4:w~/5 | E4:w",
+    "lh": "C2:w/3 | E2:w/1 | [D2 C3]:w~ | [D2 C3]:w | [G2 F3]:w~ | [G2 F3]:w | [C2 G2]:w~ | [C2 G2]:w"
+  }
+}

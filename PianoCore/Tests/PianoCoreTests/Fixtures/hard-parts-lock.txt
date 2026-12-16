@@ -135,6 +135,11 @@ fur-elise-complete
     rh piece 79-80 right wait 100; lh piece 79-80 left wait 100; wait piece 79-80 both wait 100; slow piece 79-80 both rhythm 60; fast piece 79-80 both rhythm 100
   join|29-32,57-60,77-80 — Put it back together. Play each hard spot inside its phrase, so it joins the music around it.
     p7 piece 29-32 both rhythm 100; p14 piece 57-60 both rhythm 100; p19 piece 77-80 both rhythm 100
+gershwin-rhapsody-love-theme
+  passage|m1-2 — Bars 2–3. The hands play different rhythms, and wide stretches.
+    wait piece 1-2 both wait 100; slow piece 1-2 both rhythm 60; fast piece 1-2 both rhythm 100
+  join|0-1 — Put it back together. Play the hard spot inside its phrase, so it joins the music around it.
+    p0 piece 0-1 both rhythm 100
 gluckes-genug
   chord|L|shape 0-12|37.49 — Octave C♯, left hand. Two black keys and the hand stretches a whole octave; it comes 3 times in the piece.
     hold drill 0-1 left wait 100; change drill 2-3 left wait 100; music piece 8-9 left rhythm 100
