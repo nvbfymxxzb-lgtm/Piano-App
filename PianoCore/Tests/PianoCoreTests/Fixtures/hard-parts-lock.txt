@@ -363,6 +363,13 @@ rusted-weathervane-blues
     rh piece 9-10 right wait 100; lh piece 9-10 left wait 100; wait piece 9-10 both wait 100; slow piece 9-10 both rhythm 60; fast piece 9-10 both rhythm 100
   join|0-3,4-7,8-11 — Put it back together. Play each hard spot inside its phrase, so it joins the music around it.
     p0 piece 0-3 both rhythm 100; p1 piece 4-7 both rhythm 100; p2 piece 8-11 both rhythm 100
+satie-gnossienne-1
+  passage|m0-1 — Bars 1–2. The hands play different rhythms, and two notes at once in one hand.
+    rh piece 0-1 right wait 100; lh piece 0-1 left wait 100; wait piece 0-1 both wait 100; slow piece 0-1 both rhythm 60; fast piece 0-1 both rhythm 100
+  passage|m8-9 — Bars 9–10. The hands play different rhythms, and notes an octave apart, one after the other, in the left hand.
+    wait piece 8-9 both wait 100; slow piece 8-9 both rhythm 60; fast piece 8-9 both rhythm 100
+  join|0-3,4-8 — Put it back together. Play each hard spot inside its phrase, so it joins the music around it.
+    p0 piece 0-3 both rhythm 100; p1 piece 4-8 both rhythm 100
 schumann-foreign-lands
   passage|m1-2 — Bars 2–3. The hands play different rhythms, and the hand keeps changing place.
     wait piece 1-2 both wait 100; slow piece 1-2 both rhythm 60; fast piece 1-2 both rhythm 100

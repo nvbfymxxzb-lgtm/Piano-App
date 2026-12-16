@@ -1,0 +1,68 @@
+{
+  "id": "satie-gnossienne-1",
+  "level": 3,
+  "about": "Slow and free, with no bar lines in Satie's score: here each measure is one bass note and its chord. The right hand plays only the melody; the left hand plays a low note, then the same two-note chord twice. Keep it quiet and even, and let the long notes hang.",
+  "skillIds": [
+    "m.minorKeys",
+    "p.handIndependence",
+    "p.legato"
+  ],
+  "reviewState": "draft",
+  "rights": "Erik Satie (died 1925), Gnossienne No. 1, first published 1893; this follows the Rouart, Lerolle & Cie. edition (Paris, 1913), public domain. Left hand simplified for this app.",
+  "phrases": [
+    [
+      0,
+      3
+    ],
+    [
+      4,
+      8
+    ],
+    [
+      9,
+      12
+    ],
+    [
+      13,
+      16
+    ]
+  ],
+  "style": "classical",
+  "intent": {
+    "melody": "right",
+    "touch": "legato"
+  },
+  "provenance": {
+    "melodySource": "Erik Satie, Gnossienne No. 1 (1890, first published 1893). Public domain.",
+    "referenceEdition": "Rouart, Lerolle & Cie. (Paris, 1913), plates R.L. 9884-9886, as typeset by the Mutopia Project, piece 2035 (from the Salabert reprint, Paris, 1913): https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=2035",
+    "measureMap": "App measures 1–9 follow edition measures 1–9 (the first theme); app measures 10–17 follow edition measures 19–26 (the second theme, twice). Satie printed no bar lines: the measures are the Mutopia typesetting's, one bass note each. The repeat of the first theme (edition measures 10–18) is left out.",
+    "arrangementChanges": [
+      "The right hand plays Satie's melody as printed, without its grace notes and without the two-note chords under it.",
+      "The left hand keeps the printed bass note and chord of each measure, moved close together: the bass note on beat 1, then the chord's other two notes on beats 2 and 4, so the hand no longer leaps.",
+      "A steady practice tempo and draft fingering were added for the app."
+    ],
+    "checks": {
+      "pitches": "pending",
+      "rhythm": "pending",
+      "bass": "pending",
+      "accidentals": "pending",
+      "repeats": "pending",
+      "ties": "pending",
+      "phrases": "pending",
+      "physicalSpans": "pending"
+    },
+    "signedOffBy": null,
+    "signedOffOn": null
+  },
+  "source": {
+    "title": "Gnossienne No. 1 (opening)",
+    "composer": "Erik Satie, arr.",
+    "keyFifths": -4,
+    "minor": true,
+    "time": "4/4",
+    "tempo": 60,
+    "pickup": false,
+    "rh": "r:q C5:e/2 Eb5/4 D5:q/3 C5/2 | B4:h/1 B4/1 | r:q C5:e/2 Eb5/4 D5:q/3 C5/2 | F5:h/5 F5/5 | r:q C5:e/3 Eb5/5 D5:q/4 C5/3 | B4:h/2 G4/1 | G4:q/1 G4:h~/1 G4:e r:e | G4:q/1 F4~/2 F4:h~ | F4:w | Bb4:h/4 G4/2 | Bb4:h/4 G4/2 | G4:q/2 F4~/1 F4:h~ | F4:w | Bb4:h/4 G4/2 | Bb4:h/4 G4/2 | G4:q/2 F4~/1 F4:h~ | F4:w",
+    "lh": "F3:q/5 [Ab3 C4]:h [Ab3 C4]:q | F3:q/5 [Ab3 C4]:h [Ab3 C4]:q | F3:q/5 [Ab3 C4]:h [Ab3 C4]:q | F3:q/5 [Ab3 C4]:h [Ab3 C4]:q | F3:q/5 [Ab3 C4]:h [Ab3 C4]:q | F3:q/5 [Ab3 C4]:h [Ab3 C4]:q | C3:q/5 [Eb3 G3]:h [Eb3 G3]:q | F3:q/5 [Ab3 C4]:h [Ab3 C4]:q | F3:q/5 [Ab3 C4]:h [Ab3 C4]:q | Bb2:q/4 [Db3 F3]:h [Db3 F3]:q | Bb2:q/4 [Db3 F3]:h [Db3 F3]:q | F3:q/5 [Ab3 C4]:h [Ab3 C4]:q | F3:q/5 [Ab3 C4]:h [Ab3 C4]:q | Bb2:q/4 [Db3 F3]:h [Db3 F3]:q | Bb2:q/4 [Db3 F3]:h [Db3 F3]:q | F3:q/5 [Ab3 C4]:h [Ab3 C4]:q | F3:q/5 [Ab3 C4]:h [Ab3 C4]:q"
+  }
+}

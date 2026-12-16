@@ -271,6 +271,10 @@ import beginner_classics
 beginner_classics.register(song)
 INTENT.update(beginner_classics.INTENT)
 PROVENANCE.update(beginner_classics.PROVENANCE)
+import new_classics
+new_classics.register(song)
+INTENT.update(new_classics.INTENT)
+PROVENANCE.update(new_classics.PROVENANCE)
 
 # Songs converted from a published public-domain score's MIDI file (see tools/sources/mutopia/SOURCES.md). The MusicXML
 # is written to Content/scores and the song's own JSON points at it. Unlike the songs above, there is no compact notation.
@@ -581,7 +585,8 @@ STYLE = {
     "classical": ["brahms-lullaby", "burgmuller-arabesque", "canon-in-d", "chopin-prelude-e-minor", "clair-de-lune",
                   "fur-elise", "fur-elise-complete", "gluckes-genug", "grieg-mountain-king", "gymnopedie-1", "holst-mars",
                   "march-of-the-wooden-soldiers", "minuet-in-g", "minuet-in-g-complete", "morning-prayer", "musette-in-d",
-                  "ode-to-joy", "old-french-song", "prelude-in-c", "rondo-alla-turca", "schumann-foreign-lands", "traumerei"],
+                  "ode-to-joy", "old-french-song", "prelude-in-c", "rondo-alla-turca", "schumann-foreign-lands", "traumerei",
+                  *new_classics.SONG_IDS],
     "folk": ["amazing-grace", "auld-lang-syne", "greensleeves", "hatikvah", "when-the-saints"],
     "jazz": ["maple-leaf-rag", "solace", "the-easy-winners", "the-entertainer", "penny-rag", "lamplight-waltz",
              "late-bus-swing", "velvet-hour", "count-of-five", "october-steps", "rooftop-strut"],
