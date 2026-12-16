@@ -243,27 +243,47 @@ public struct ImportedSongStore: Sendable {
     public var folder: URL
     public init(folder: URL) { self.folder = folder }
 
+    /// What is kept beside each imported score: the file's name (never its path), so a score with no title inside keeps
+    /// the name it had when imported after the app restarts (audit finding 8, 16 December 2026; it became "Imported song").
     struct Record: Codable { var id: String; var filename: String; var importedAt: Date }
 
-    public func add(data: Data, filename: String) throws -> SongEntry {
+    private func scoreURL(_ id: String) -> URL { folder.appendingPathComponent("\(id).musicxml") }
+    private func recordURL(_ id: String) -> URL { folder.appendingPathComponent("\(id).json") }
+
+    /// The name a song takes from its file when the score has no title of its own: the file name without its extension.
+    static func title(fromFilename filename: String) -> String {
+        ((filename as NSString).lastPathComponent as NSString).deletingPathExtension
+    }
+
+    public func add(data: Data, filename: String, now: Date = Date()) throws -> SongEntry {
         let result = try ScoreImporter.importFile(data: data, filename: filename)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let id = "import-" + UUID().uuidString.prefix(8).lowercased()
+        let name = (filename as NSString).lastPathComponent
         // Keep the readable XML (already unpacked if the file was compressed) and never the original path.
-        try Data(result.displayXML.utf8).write(to: folder.appendingPathComponent("\(id).musicxml"), options: .atomic)
-        return SongEntry(id: id, origin: .imported, about: "Imported from \((filename as NSString).lastPathComponent).", score: result.score, displayXML: result.displayXML)
+        try Data(result.displayXML.utf8).write(to: scoreURL(id), options: .atomic)
+        let encoder = JSONEncoder(); encoder.dateEncodingStrategy = .iso8601
+        try encoder.encode(Record(id: id, filename: name, importedAt: now)).write(to: recordURL(id), options: .atomic)
+        return SongEntry(id: id, origin: .imported, about: "Imported from \(name).", score: result.score, displayXML: result.displayXML)
     }
 
     public func loadAll() -> [SongEntry] {
         let files = ((try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? [])
             .filter { $0.pathExtension == "musicxml" }.sorted { $0.lastPathComponent < $1.lastPathComponent }
+        let decoder = JSONDecoder(); decoder.dateDecodingStrategy = .iso8601
         return files.compactMap { url in
-            guard let data = try? Data(contentsOf: url), let r = try? ScoreImporter.importXML(data, fallbackTitle: "Imported song") else { return nil }
-            return SongEntry(id: url.deletingPathExtension().lastPathComponent, origin: .imported, about: "Imported score.", score: r.score, displayXML: r.displayXML)
+            let id = url.deletingPathExtension().lastPathComponent
+            // Imports saved before the record existed have none: they keep the old generic name.
+            let record = (try? Data(contentsOf: recordURL(id))).flatMap { try? decoder.decode(Record.self, from: $0) }
+            let title = record.map { Self.title(fromFilename: $0.filename) } ?? "Imported song"
+            guard let data = try? Data(contentsOf: url), let r = try? ScoreImporter.importXML(data, fallbackTitle: title) else { return nil }
+            return SongEntry(id: id, origin: .imported, about: record.map { "Imported from \($0.filename)." } ?? "Imported score.",
+                             score: r.score, displayXML: r.displayXML)
         }
     }
 
     public func delete(id: String) {
-        try? FileManager.default.removeItem(at: folder.appendingPathComponent("\(id).musicxml"))
+        try? FileManager.default.removeItem(at: scoreURL(id))
+        try? FileManager.default.removeItem(at: recordURL(id))
     }
 }

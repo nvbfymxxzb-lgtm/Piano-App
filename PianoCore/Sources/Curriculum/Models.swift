@@ -648,6 +648,14 @@ public struct AppProgress: Codable, Hashable, Sendable {
         hardPartsOffered = (try? c.decodeIfPresent(Set<String>.self, forKey: .hardPartsOffered)) ?? []
     }
 
+    /// Settings → "Reset all progress": everything learned and recorded starts again, but the settings stay, the measured
+    /// timing correction among them (audit finding 10, 16 December 2026: Reset used to put every setting back too).
+    public mutating func resetKeepingSettings() {
+        let kept = settings
+        self = AppProgress()
+        settings = kept
+    }
+
     /// Ticks today's sight-reading. Only the last 400 days are kept.
     public mutating func markSightReadingDone(day: String) {
         sightReadingDays.insert(day)
@@ -738,6 +746,14 @@ public struct AppProgress: Codable, Hashable, Sendable {
             skills[id] = p
         }
     }
+}
+
+/// The words of Settings' "Reset all progress?" dialog: exactly what `AppProgress.resetKeepingSettings` clears and what
+/// stays (audit finding 10). `ProgressResetTests` fails when a new kind of progress is added without being named here.
+public enum ProgressResetText {
+    public static let message = "This clears every song's steps, runs and reviews, lesson answers, skills, the practice log, practice plans, "
+        + "technique history, hard-parts and easier-version ticks, sight-reading days, your starting point and the grades you flagged. "
+        + "Your settings stay, the timing correction among them, and so do imported songs and saved recordings."
 }
 
 public enum ProgressStore {

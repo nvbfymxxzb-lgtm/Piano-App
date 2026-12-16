@@ -77,6 +77,28 @@
     "melody": "right",
     "touch": "legato"
   },
+  "provenance": {
+    "melodySource": "Satie's Gymnopédie No. 1 (1888): its first 12 measures. Satie died in 1925: public domain in most countries, check your own.",
+    "referenceEdition": null,
+    "measureMap": null,
+    "arrangementChanges": [
+      "Written out for this app from memory, not from a printed edition, and not yet compared with one.",
+      "Four measures of the left hand alone, then the melody's first phrase.",
+      "Left hand: a low bass note, then a chord, in every measure, on G and D in turn."
+    ],
+    "checks": {
+      "pitches": "pending",
+      "rhythm": "pending",
+      "bass": "pending",
+      "accidentals": "pending",
+      "repeats": "pending",
+      "ties": "pending",
+      "phrases": "pending",
+      "physicalSpans": "pending"
+    },
+    "signedOffBy": null,
+    "signedOffOn": null
+  },
   "source": {
     "title": "Gymnopédie No. 1 (opening)",
     "composer": "Erik Satie",

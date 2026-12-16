@@ -86,6 +86,13 @@ Added 9 December 2026 (owner: "more ragtime"), each Mutopia piece page and LilyP
 
 Skipped: Mozart K. 545 (the Mutopia edition is Creative Commons Share-Alike). The full *In the Hall of the Mountain King* score remains unconverted because the Mutopia MIDI changes the written rhythms.
 
+## Starter arrangements and where their notes come from
+
+The starter arrangements in `tools/build_songs.py` were written for this app, and none was taken from a printed edition. Their provenance records (16 December 2026, audit finding 6) say so plainly; no musician has checked any of them yet.
+- **Written out from memory:** Für Elise (theme), Minuet in G (first half) and Gymnopédie No. 1 (opening). The first two can be compared with the converted Mutopia editions in the library, and `FromMemoryPiecesTests` keeps them the same, note for note: Für Elise (theme) matches *Für Elise (complete)* apart from the length of its last note; Minuet in G (first half) matched *Minuet in G (complete)* except bar 8 of the right hand, set on 16 December 2026 as that edition has it (one A, a dotted half note; it was B then A). Gymnopédie No. 1 has no edition in the app to compare with.
+- **No printed source recorded:** Auld Lang Syne, Brahms' Lullaby, Canon in D (theme), Greensleeves and Prelude in C (opening). Their tunes are public domain; whether their notes match a printed edition is not known.
+- The owner can check any of these against a printed public-domain edition. Until then they stay drafts, like every arrangement.
+
 ## Beginner classics
 
 - **Of Foreign Lands and Peoples** uses the opening eight measures of Schumann's *Kinderszenen*, Op. 15 No. 1. Its dotted melody sits over a simplified bass. [Mutopia public-domain edition from the 1900 collection](https://www.mutopiaproject.org/ftp/SchumannR/O15/SchumannOp15No01/)

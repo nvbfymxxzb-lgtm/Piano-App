@@ -242,7 +242,7 @@ march-of-the-wooden-soldiers
   join|4-7,28-31 — Put it back together. Play each hard spot inside its phrase, so it joins the music around it.
     p1 piece 4-7 both rhythm 100; p7 piece 28-31 both rhythm 100
 minuet-in-g
-  passage|m6-7 — Bars 7–8. Notes an octave apart, one after the other, in the left hand, and the thumb passes under once and a finger crosses over once.
+  passage|m6-7 — Bars 7–8. Notes an octave apart, one after the other, in the left hand, and the hands play different rhythms.
     rh piece 6-7 right wait 100; lh piece 6-7 left wait 100; wait piece 6-7 both wait 100; slow piece 6-7 both rhythm 60; fast piece 6-7 both rhythm 100
   passage|m10-11 — Bars 11–12. Notes an octave apart, one after the other, in the right hand, and the hands play different rhythms.
     rh piece 10-11 right wait 100; lh piece 10-11 left wait 100; wait piece 10-11 both wait 100; slow piece 10-11 both rhythm 60; fast piece 10-11 both rhythm 100

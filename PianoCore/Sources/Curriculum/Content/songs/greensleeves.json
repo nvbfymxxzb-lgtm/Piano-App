@@ -14,6 +14,28 @@
     "melody": "right",
     "touch": "legato"
   },
+  "provenance": {
+    "melodySource": "Traditional English tune (16th century). Public domain.",
+    "referenceEdition": null,
+    "measureMap": null,
+    "arrangementChanges": [
+      "Written for this app; no printed source is recorded for its melody, and it has not been compared with one.",
+      "In A minor, six-eight time, with a one-note pickup.",
+      "Left hand holds open fifths, one or two per measure."
+    ],
+    "checks": {
+      "pitches": "pending",
+      "rhythm": "pending",
+      "bass": "pending",
+      "accidentals": "pending",
+      "repeats": "pending",
+      "ties": "pending",
+      "phrases": "pending",
+      "physicalSpans": "pending"
+    },
+    "signedOffBy": null,
+    "signedOffOn": null
+  },
   "source": {
     "title": "Greensleeves",
     "composer": "Traditional (16th century), arr.",
