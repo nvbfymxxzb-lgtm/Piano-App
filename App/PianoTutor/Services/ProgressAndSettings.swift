@@ -390,7 +390,7 @@ struct SettingsView: View {
         .navigationTitle("Settings")
         .confirmationDialog("Reset all progress?", isPresented: $confirmReset) {
             Button("Reset", role: .destructive) { app.resetProgress() }
-        } message: { Text("Song steps, lesson results and technique history will be cleared. Imported songs stay.") }
+        } message: { Text(ProgressResetText.message) }
         .sheet(isPresented: $calibrating) { CalibrationView() }
         .confirmationDialog("What the diagnostics file contains", isPresented: $confirmDiagnostics, titleVisibility: .visible) {
             Button("Create the file") { share { try app.makeDiagnostics() } }

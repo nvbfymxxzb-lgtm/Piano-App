@@ -14,6 +14,28 @@
   "intent": {
     "melody": "right"
   },
+  "provenance": {
+    "melodySource": "Traditional Scottish tune. Public domain.",
+    "referenceEdition": null,
+    "measureMap": null,
+    "arrangementChanges": [
+      "Written for this app; no printed source is recorded for its melody, and it has not been compared with one.",
+      "In F major, four-four time, with a one-note pickup.",
+      "Left hand plays broken chords in quarter notes, ending on an F major chord."
+    ],
+    "checks": {
+      "pitches": "pending",
+      "rhythm": "pending",
+      "bass": "pending",
+      "accidentals": "pending",
+      "repeats": "pending",
+      "ties": "pending",
+      "phrases": "pending",
+      "physicalSpans": "pending"
+    },
+    "signedOffBy": null,
+    "signedOffOn": null
+  },
   "source": {
     "title": "Auld Lang Syne",
     "composer": "Traditional, arr.",

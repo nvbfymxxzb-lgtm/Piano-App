@@ -19,11 +19,11 @@ The owner asked for an audit of the whole app at maximum effort. This is a fresh
 | 3 | "Count in…" stays as the message for the whole of every In time run **Fixed (A)** | Checked | S | None |
 | 4 | Sideways, most songs are drawn 2 or 3 times before the music shows, and Start works while it still says "Drawing the music…" | Checked | M | Improves it |
 | 5 | Wrong-note advice names sharps in flat keys ("A♯4" where the music shows B♭4) **Fixed (A)** | Checked | S | None |
-| 6 | Minuet in G (first half), written from memory, differs at bar 8 from the edition the app already has; 8 songs have empty provenance | Checked | S | None |
+| 6 | Minuet in G (first half), written from memory, differs at bar 8 from the edition the app already has; 8 songs have empty provenance **Fixed (B)** | Checked | S | None |
 | 7 | The "later check" rule: a slower warm-up the same day stops the full-speed run counting as a later check, unlike `GRADING.md` | Checked | S | None |
-| 8 | An imported song loses its name when the app restarts ("Imported song") | Checked | S | None |
+| 8 | An imported song loses its name when the app restarts ("Imported song") **Fixed (B)** | Checked | S | None |
 | 9 | Imported files are read on the main thread, at import and again at every launch, with no size the practice screen can cope with | Checked (Linux), device judgement | M | None during a run |
-| 10 | "Reset all progress" also resets every setting, the timing correction included, and does not say so | Checked (code) | S | None |
+| 10 | "Reset all progress" also resets every setting, the timing correction included, and does not say so **Fixed (B)** | Checked (code) | S | None |
 | 11 | Each saved recording carries the whole score: about 1 MB per run of The Entertainer, written on the main thread as the result appears | Checked | S–M | Improves the moment the result appears |
 | 12 | A change of hand, mode or loop on a long piece works out the hand guide three times on the main thread; the keyboard's range is recomputed on every key press | Checked (code, Linux timing) | S | Low; improves taps before a run |
 | 13 | Guards for progress surviving updates are thin: no real old progress file in the tests, one damaged song entry sets all progress aside, step ticks are tied to phrase numbers | Judgement | S | None |
@@ -86,6 +86,8 @@ The owner asked for an audit of the whole app at maximum effort. This is a fresh
 
 ### 6. A piece written from memory differs from the edition the app already has
 
+**Fixed** (16 December 2026, pull request B, branch `claude/audit-fixes-songs`): bar 8 of Minuet in G (first half) is one A, a dotted half note, as in the Bach-Gesellschaft edition in the app, and its rights note says how that was found; the eight empty provenance records say only what is known, "no printed source is recorded" where none is (`tools/build_songs.py`, `PROVENANCE`). `FromMemoryPiecesTests` keeps Für Elise (theme) and the Minuet's first half the same as the converted editions, note for note, and checks every song has a provenance record. `docs/SONGS.md`, "Starter arrangements and where their notes come from", lists what the owner could still compare with a printed edition.
+
 **What is wrong.** Three starter pieces say in their rights note that they were written out from memory and should be checked against a printed edition, and eight songs have an empty provenance record (no source edition, no checks), although `docs/SONGS.md` says every song's JSON carries its full provenance. Two of them can be compared with the converted, checked Mutopia editions already in the app. Für Elise (theme) matches. Minuet in G (first half) matches in the left hand, but in the right hand bar 8 is B4 then A4 (a quarter and a half note), where the Bach-Gesellschaft edition in the app has one A4 lasting the whole bar. This is the kind of mismatch that led to the removal of the eight Jewish songs earlier in December (`docs/SONGS.md`, "Removed").
 
 **Evidence (checked).** Scratch test comparing every note's key, start and length: Minuet in G (first half) left hand 37 of 37 the same; right hand the same up to bar 8, which differs as above (the notes after it are the same, shifted by the extra note); Für Elise (theme) the same apart from its last note's length. Empty `provenance` in `auld-lang-syne`, `brahms-lullaby`, `canon-in-d`, `fur-elise`, `greensleeves`, `gymnopedie-1`, `minuet-in-g`, `prelude-in-c` (`PianoCore/Sources/Curriculum/Content/songs/*.json`); "from memory" in the rights notes of `fur-elise`, `gymnopedie-1` and `minuet-in-g`.
@@ -102,6 +104,8 @@ The owner asked for an audit of the whole app at maximum effort. This is a fresh
 
 ### 8. Imported songs lose their name after a restart
 
+**Fixed** (16 December 2026, pull request B): the file's name (never its path) is kept in a small record beside each imported score, so the song keeps its name and its "Imported from …" line after a restart; imports saved before keep the old generic name; Delete removes both files (`ImportedSongStore`, `ImportedSongNameTests`).
+
 **What is wrong.** A MusicXML file without a title inside takes its name from the file ("My Own Piece"). The app keeps only the score, so after the app restarts it is called "Imported song", and its note "Imported from My Own Piece.musicxml." becomes "Imported score.". Several such imports all end up with the same name.
 
 **Evidence (checked).** Scratch test with `ImportedSongStore`: the title is "My Own Piece" when added and "Imported song" after `loadAll()`. Code: `ContentPack.swift:249–263`.
@@ -117,6 +121,8 @@ The owner asked for an audit of the whole app at maximum effort. This is a fresh
 **Fix (M).** Read imports off the main thread and keep them read; warn or refuse to practise above a size the page can draw; retry a stopped page once, then show the error with Retry. **Smoothness:** none during a run.
 
 ### 10. "Reset all progress" also resets every setting
+
+**Fixed** (16 December 2026, pull request B): Reset keeps the settings, the timing correction among them (`AppProgress.resetKeepingSettings`), and the dialog says exactly what is cleared and what stays (`ProgressResetText`). `ProgressResetTests` fails if a new kind of progress is added without being named in the dialog.
 
 **What is wrong.** Settings live inside the saved progress, so Reset replaces them too: the measured timing correction, hand size, help level, hand guide, hand hints, music size and the rest go back to their defaults. The dialog says only "Song steps, lesson results and technique history will be cleared. Imported songs stay." The placement, practice log, hard-parts ticks and easier-version ticks are cleared as well; the recordings stay.
 

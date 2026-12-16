@@ -14,6 +14,28 @@
     "melody": "right",
     "touch": "legato"
   },
+  "provenance": {
+    "melodySource": "Pachelbel's Canon in D: its repeating bass and a theme above it. Public domain.",
+    "referenceEdition": null,
+    "measureMap": null,
+    "arrangementChanges": [
+      "A simplified arrangement written for this app; no printed source is recorded, and it has not been compared with one.",
+      "In D major, four-four time.",
+      "Left hand plays the eight-note bass in half notes; the right hand a theme in half notes, then quarter notes, ending on D."
+    ],
+    "checks": {
+      "pitches": "pending",
+      "rhythm": "pending",
+      "bass": "pending",
+      "accidentals": "pending",
+      "repeats": "pending",
+      "ties": "pending",
+      "phrases": "pending",
+      "physicalSpans": "pending"
+    },
+    "signedOffBy": null,
+    "signedOffOn": null
+  },
   "source": {
     "title": "Canon in D (theme)",
     "composer": "Johann Pachelbel, arr.",
