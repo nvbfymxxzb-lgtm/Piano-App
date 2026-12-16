@@ -35,6 +35,8 @@ struct ProgressScreen: View {
                     }
                 }
                 Section {
+                    // Card headings instead of the list's small capitals (UX plan 8.8), as on the song page.
+                    SongCardHeading(title: "How cleanly you play", systemImage: "checkmark.seal", color: Color.ink)
                     let p = app.progress
                     if p.totalGradedRuns > 0 {
                         // Review T12: no single percentage across unlike tasks. Later unassisted checks (what stayed) are
@@ -69,10 +71,11 @@ struct ProgressScreen: View {
                         Text("Once you have played a few graded runs, this shows how many had no mistakes. Playing a passage correctly several times tends to stick better than playing it many times with mistakes.")
                             .foregroundStyle(Color.readableSecondary)
                     }
-                } header: { Text("How cleanly you play") } footer: {
+                } footer: {
                     Text("Runs stopped by a disconnect, or that could not be graded, are not counted. Trends compare runs of the same passage, hand and mode.")
                 }
-                Section("Practice") {
+                Section {
+                    SongCardHeading(title: "Practice", systemImage: "calendar", color: Color.ink)
                     PracticeCalendarView(calendar: summary.calendar).equatable()
                     // One total (UX plan 5.6): the calendar's own "minutes since" sentence used to give a second,
                     // different-looking total. The app keeps no first day for this one, so it says "in all".
@@ -81,13 +84,15 @@ struct ProgressScreen: View {
                 }
                 if !summary.songSteps.isEmpty {
                     Section {
+                        SongCardHeading(title: "Steps done in each song", systemImage: "music.note.list", color: Color.ink)
                         ForEach(summary.songSteps) { row in SongStepsRow(row: row) }
-                    } header: { Text("Steps done in each song") } footer: {
+                    } footer: {
                         Text("A step is ticked when you pass it (a slip or two is allowed), or, for Listen, when you hear it through.")
                     }
                 }
                 if !summary.dueSkills.isEmpty {
-                    Section("Due for review") {
+                    Section {
+                        SongCardHeading(title: "Due for review", systemImage: "arrow.clockwise", color: Color.ink)
                         ForEach(summary.dueSkills) { due in
                             if let lesson = due.lesson {
                                 NavigationLink { LessonView(lesson: lesson) } label: { Label(due.skill.title, systemImage: "arrow.clockwise") }
@@ -97,7 +102,9 @@ struct ProgressScreen: View {
                 }
                 ForEach(summary.tracks) { group in
                     let waiting = group.waiting
-                    Section(group.track.title) {
+                    Section {
+                        SongCardHeading(title: group.track.title, systemImage: LessonTrackLook(group.track).symbol,
+                                        color: LessonTrackLook(group.track).color)
                         ForEach(group.started) { skill in
                             HStack {
                                 Text(skill.title)
@@ -120,6 +127,7 @@ struct ProgressScreen: View {
                 }
                 if !summary.technique.isEmpty {
                     Section {
+                        SongCardHeading(title: "Recent clean runs: evenness", systemImage: "metronome", color: Color.ink)
                         ForEach(summary.technique) { line in
                             HStack {
                                 Text(line.title).lineLimit(1)
@@ -129,7 +137,7 @@ struct ProgressScreen: View {
                             }
                             .font(.subheadline)
                         }
-                    } header: { Text("Recent clean runs: evenness") } footer: {
+                    } footer: {
                         Text("Lower timing spread means more even playing. Compare like with like: the same piece at the same speed.")
                     }
                 }

@@ -199,6 +199,8 @@ struct LessonView: View {
             .frame(maxWidth: 820, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
+        // The paper page, with each question a white card on it (UX plan 8.8).
+        .background(Color.paper)
         .navigationTitle(lesson.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .topBarTrailing) { ConnectionBadge() } }
@@ -293,7 +295,10 @@ struct BlockView: View {
                     .buttonStyle(.plain)
                 }
             }
-            .padding(16).background(Color.paper, in: RoundedRectangle(cornerRadius: 14))
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color(.systemBackground), in: RoundedRectangle(cornerRadius: Corner.card, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: Corner.card, style: .continuous).stroke(Color.primary.opacity(0.08), lineWidth: 1))
             .onAppear {
                 guard !restoredChecklist else { return }
                 restoredChecklist = true
@@ -311,7 +316,10 @@ struct BlockView: View {
                         Spacer()
                         Image(systemName: "chevron.right").foregroundStyle(Color.readableSecondary)
                     }
-                    .padding(14).background(Color.brand.opacity(0.08), in: RoundedRectangle(cornerRadius: 14))
+                    .padding(14)
+                    .background(Color(.systemBackground), in: RoundedRectangle(cornerRadius: Corner.card, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: Corner.card, style: .continuous).stroke(Color.primary.opacity(0.08), lineWidth: 1))
+                    .contentShape(RoundedRectangle(cornerRadius: Corner.card, style: .continuous))
                 }
                 .buttonStyle(.plain)
             }
@@ -451,8 +459,11 @@ struct ExerciseCard: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.paper, in: RoundedRectangle(cornerRadius: 14))
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(solved ? Color.correct.opacity(0.6) : (isActive && exercise.usesPiano ? Color.brand.opacity(0.6) : Color.clear), lineWidth: 2))
+        // A white card on the lesson's paper page (UX plan 8.8): a hairline, green once solved, blue while it listens.
+        .background(Color(.systemBackground), in: RoundedRectangle(cornerRadius: Corner.card, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Corner.card, style: .continuous)
+            .stroke(solved ? Color.correct.opacity(0.6) : (isActive && exercise.usesPiano ? Color.brand.opacity(0.6) : Color.primary.opacity(0.08)),
+                    lineWidth: solved || (isActive && exercise.usesPiano) ? 2 : 1))
         .onChange(of: keys.notes) { _, held in pianoChanged(held) }
         .sheet(isPresented: $showScale) { scaleSheet }
     }
