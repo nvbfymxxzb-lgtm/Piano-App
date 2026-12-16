@@ -7,10 +7,10 @@ final class ResultCardTextTests: XCTestCase {
         XCTAssertEqual(ResultCardText.line(headline: "Passed, with 1 slip",
                                            message: "Passed, with 1 slip. Move on, or play it once more for no mistakes."),
                        "Move on, or play it once more for no mistakes.")
-        XCTAssertEqual(ResultCardText.line(headline: "No mistakes", message: "No mistakes. Move on to the next step."),
-                       "Move on to the next step.")
-        XCTAssertEqual(ResultCardText.line(headline: "No mistakes", message: "no mistakes.  Play it once more to make sure it was not luck."),
-                       "Play it once more to make sure it was not luck.")
+        XCTAssertEqual(ResultCardText.line(headline: "No mistakes", message: "No mistakes. Every note right: on to the next step."),
+                       "Every note right: on to the next step.")
+        XCTAssertEqual(ResultCardText.line(headline: "No mistakes", message: "no mistakes.  Play it once more to make it stick."),
+                       "Play it once more to make it stick.")
     }
 
     func testOtherAdviceIsKeptWhole() {
@@ -32,7 +32,7 @@ final class ResultCardTextTests: XCTestCase {
     func testCoachMessagesAfterAPassDropTheRepeat() {
         for (headline, message) in [
             ("Passed, with 3 slips", "Passed, with 3 slips. Once more, aiming for no mistakes."),
-            ("No mistakes", "No mistakes. Play it once more to make sure it was not luck."),
+            ("No mistakes", "No mistakes. Play it once more to make it stick."),
         ] {
             let line = ResultCardText.line(headline: headline, message: message)
             XCTAssertFalse(line.lowercased().hasPrefix(headline.lowercased()), line)
