@@ -129,4 +129,14 @@ final class CoachAdviceTests: XCTestCase {
         XCTAssertFalse(unwritten.isEmpty)
         for midi in unwritten { XCTAssertTrue(hatikvah.score.spelledName(midi).contains("♭"), "\(midi): \(hatikvah.score.spelledName(midi))") }
     }
+
+    /// The hand-position words name a key no note names (a thumb resting on a black key it does not play) from the
+    /// piece's key: B♭ in Hatikvah, not A♯. The music's own spelling still comes first.
+    func testHandPlacesSpellAnUnnamedKeyFromThePiecesKey() throws {
+        let hatikvah = try song("hatikvah")
+        XCTAssertTrue(hatikvah.score.prefersFlats)
+        XCTAssertEqual(HandPlaces.name(70, noteId: nil, names: [:], preferFlats: hatikvah.score.prefersFlats), "B♭")
+        XCTAssertEqual(HandPlaces.name(70, noteId: nil, names: [:]), "A♯", "a piece with sharps, or none, as before")
+        XCTAssertEqual(HandPlaces.name(70, noteId: "n1", names: ["n1": "A♯"], preferFlats: true), "A♯")
+    }
 }

@@ -458,7 +458,8 @@ final class PracticeViewModel: ObservableObject {
             // hand place, where "Next" shows (both hands at once where the piece has such a moment), and the dashed
             // brackets on the keyboard. The passage is the bar before that note to the bar after it.
             let whole = score.timeline(passage: score.wholePassage).attacks(for: .both)
-            let wholePlaces = HandPlaces(attacks: whole, handSize: app.progress.settings.handSize, names: spelledNames, level: song.level)
+            let wholePlaces = HandPlaces(attacks: whole, handSize: app.progress.settings.handSize, names: spelledNames, level: song.level,
+                                         preferFlats: score.prefersFlats)
             let moments = Dictionary(grouping: whole, by: \.timeUs).sorted { $0.key < $1.key }.map(\.value)
             let nexts = moments.indices.map { i in
                 wholePlaces.lines(due: moments[i], nextAtUs: i + 1 < moments.count ? moments[i + 1][0].timeUs : nil).filter { $0.kind == .next }.count
@@ -821,7 +822,7 @@ final class PracticeViewModel: ObservableObject {
         // Read from the drawn hands already worked out for this passage (`guidePrepared`), so the words say what the
         // picture shows and nothing is worked out twice.
         let places = HandPlaces(attacks: t.attacks(for: hand), handSize: app.progress.settings.handSize, names: spelledNames,
-                                guide: guidePrepared(), level: song.level)
+                                guide: guidePrepared(), level: song.level, preferFlats: score.prefersFlats)
         if timeline != nil {
             handPlacesCache = places
             handPlacesCacheHand = hand

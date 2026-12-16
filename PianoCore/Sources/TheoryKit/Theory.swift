@@ -107,8 +107,10 @@ public struct ChordSpec: Hashable, Codable, Sendable {
 
     /// Chord tones from the root up, correctly spelled.
     public var tones: [NoteName] {
-        var result = [rootName]
-        for (i, semis) in quality.intervals.enumerated() { result.append(rootName.up(letters: 2 * (i + 1), semitones: semis)) }
+        // The root's name read once (it is parsed from text).
+        let root = rootName
+        var result = [root]
+        for (i, semis) in quality.intervals.enumerated() { result.append(root.up(letters: 2 * (i + 1), semitones: semis)) }
         return result
     }
     public var pitchClasses: Set<Int> { Set(tones.map { $0.pitchClass }) }

@@ -8,7 +8,8 @@ public struct Rational: Hashable, Comparable, Codable, Sendable, CustomStringCon
     public init(_ n: Int64, _ d: Int64 = 1) {
         precondition(d != 0, "Rational with zero denominator")
         precondition(n != .min && d != .min, "Rational outside the representable range")
-        let g = Rational.gcd(abs(n), abs(d))
+        // Magnitudes without the generic `abs` (slow in a debug build; every fraction made goes through here).
+        let g = Rational.gcd(n < 0 ? -n : n, d < 0 ? -d : d)
         let sign: Int64 = d < 0 ? -1 : 1
         self.n = sign * n / max(g, 1)
         self.d = sign * d / max(g, 1)
@@ -46,7 +47,7 @@ public struct Rational: Hashable, Comparable, Codable, Sendable, CustomStringCon
         return Rational(a.n * (b.d / g) - b.n * (a.d / g), a.d / g * b.d)
     }
     public static func * (a: Rational, b: Rational) -> Rational {
-        let g1 = max(gcd(abs(a.n), b.d), 1), g2 = max(gcd(abs(b.n), a.d), 1)
+        let g1 = max(gcd(a.n < 0 ? -a.n : a.n, b.d), 1), g2 = max(gcd(b.n < 0 ? -b.n : b.n, a.d), 1)
         return Rational((a.n / g1) * (b.n / g2), (a.d / g2) * (b.d / g1))
     }
     public static func / (a: Rational, b: Rational) -> Rational { a * Rational(b.d, b.n) }
