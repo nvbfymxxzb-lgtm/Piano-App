@@ -11,8 +11,8 @@ auld-lang-syne
 bizet-habanera
   rhythm|R|m42 — The rhythm of bar 43. Notes start between the beats and carry over them (syncopation).
     tap piece 42-42 right tap 70; play piece 42-42 right rhythm 100
-  passage|m10-11 — Bars 11–12. Wide jumps between notes in the right hand, and the hand keeps changing place.
-    rh piece 10-11 right wait 100; lh piece 10-11 left wait 100; wait piece 10-11 both wait 100; slow piece 10-11 both rhythm 60; fast piece 10-11 both rhythm 100
+  passage|m8-9 — Bars 9–10. Wide jumps between notes in the left hand, and a finger crosses over the thumb twice.
+    rh piece 8-9 right wait 100; lh piece 8-9 left wait 100; wait piece 8-9 both wait 100; slow piece 8-9 both rhythm 60; fast piece 8-9 both rhythm 100
   passage|m57-58 — Bars 58–59. Wide jumps between notes in the left hand, and the hand keeps changing place.
     rh piece 57-58 right wait 100; lh piece 57-58 left wait 100; wait piece 57-58 both wait 100; slow piece 57-58 both rhythm 60; fast piece 57-58 both rhythm 100
   join|4-11,35-42,51-59 — Put it back together. Play each hard spot inside its phrase, so it joins the music around it.
