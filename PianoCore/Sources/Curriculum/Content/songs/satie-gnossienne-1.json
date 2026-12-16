@@ -1,21 +1,17 @@
 {
   "id": "satie-gnossienne-1",
   "level": 3,
-  "about": "Slow and free, with no bar lines in Satie's score: here each measure is one bass note and its chord. The right hand plays only the melody; the left hand plays a low note, then the same two-note chord twice. Keep it quiet and even, and let the long notes hang.",
+  "about": "Slow and free: Satie's score has no bar lines, so here each measure is one bass note and its chord. The left hand plays a low note, then the same two-note chord twice; the right hand plays the melody alone. Keep it quiet and even, and let the long notes hang.",
   "skillIds": [
     "m.minorKeys",
     "p.handIndependence",
     "p.legato"
   ],
   "reviewState": "draft",
-  "rights": "Erik Satie (died 1925), Gnossienne No. 1, first published 1893; this follows the Rouart, Lerolle & Cie. edition (Paris, 1913), public domain. Left hand simplified for this app.",
+  "rights": "Composition by Satie (1890, first published 1893), public domain. This easy piano arrangement in A minor was shared on MuseScore by Didier RAZON under CC0 1.0 (via PDMX) and printed by vivace-music.org.",
   "phrases": [
     [
       0,
-      3
-    ],
-    [
-      4,
       8
     ],
     [
@@ -24,7 +20,19 @@
     ],
     [
       13,
-      16
+      18
+    ],
+    [
+      19,
+      22
+    ],
+    [
+      23,
+      26
+    ],
+    [
+      27,
+      30
     ]
   ],
   "style": "classical",
@@ -34,12 +42,13 @@
   },
   "provenance": {
     "melodySource": "Erik Satie, Gnossienne No. 1 (1890, first published 1893). Public domain.",
-    "referenceEdition": "Rouart, Lerolle & Cie. (Paris, 1913), plates R.L. 9884-9886, as typeset by the Mutopia Project, piece 2035 (from the Salabert reprint, Paris, 1913): https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=2035",
-    "measureMap": "App measures 1–9 follow edition measures 1–9 (the first theme); app measures 10–17 follow edition measures 19–26 (the second theme, twice). Satie printed no bar lines: the measures are the Mutopia typesetting's, one bass note each. The repeat of the first theme (edition measures 10–18) is left out.",
+    "referenceEdition": "Gnossienne No. 1, easy piano, transposed to A minor: an arrangement shared on MuseScore by Didier RAZON under CC0 1.0 (via the PDMX collection), as printed by vivace-music.org (2 pages), downloaded by the owner on 16 December 2026. Kept in this repository: tools/sources/vivace/gnossienne-no-1-easy-piano.pdf",
+    "measureMap": "App measures 1–31 follow the sheet's measures 1–31. Each repeated section (measures 1–9, 10–13, 14–19 and 20–23) is played once.",
     "arrangementChanges": [
-      "The right hand plays Satie's melody as printed, without its grace notes and without the two-note chords under it.",
-      "The left hand keeps the printed bass note and chord of each measure, moved close together: the bass note on beat 1, then the chord's other two notes on beats 2 and 4, so the hand no longer leaps.",
-      "A steady practice tempo and draft fingering were added for the app."
+      "Both hands are copied note for note from the easy piano sheet, in its key of A minor (Satie wrote it in F minor) and its rhythm.",
+      "The grace notes are left out: the app cannot grade them.",
+      "The repeat signs are not followed: each section is played once.",
+      "The tempo is the sheet's, quarter note = 85. Draft fingering was added for the app; the sheet prints none."
     ],
     "checks": {
       "pitches": "pending",
@@ -55,14 +64,14 @@
     "signedOffOn": null
   },
   "source": {
-    "title": "Gnossienne No. 1 (opening)",
-    "composer": "Erik Satie, arr.",
-    "keyFifths": -4,
+    "title": "Gnossienne No. 1",
+    "composer": "Erik Satie, easy piano",
+    "keyFifths": 0,
     "minor": true,
     "time": "4/4",
-    "tempo": 60,
+    "tempo": 85,
     "pickup": false,
-    "rh": "r:q C5:e/2 Eb5/4 D5:q/3 C5/2 | B4:h/1 B4/1 | r:q C5:e/2 Eb5/4 D5:q/3 C5/2 | F5:h/5 F5/5 | r:q C5:e/3 Eb5/5 D5:q/4 C5/3 | B4:h/2 G4/1 | G4:q/1 G4:h~/1 G4:e r:e | G4:q/1 F4~/2 F4:h~ | F4:w | Bb4:h/4 G4/2 | Bb4:h/4 G4/2 | G4:q/2 F4~/1 F4:h~ | F4:w | Bb4:h/4 G4/2 | Bb4:h/4 G4/2 | G4:q/2 F4~/1 F4:h~ | F4:w",
-    "lh": "F3:q/5 [Ab3 C4]:h [Ab3 C4]:q | F3:q/5 [Ab3 C4]:h [Ab3 C4]:q | F3:q/5 [Ab3 C4]:h [Ab3 C4]:q | F3:q/5 [Ab3 C4]:h [Ab3 C4]:q | F3:q/5 [Ab3 C4]:h [Ab3 C4]:q | F3:q/5 [Ab3 C4]:h [Ab3 C4]:q | C3:q/5 [Eb3 G3]:h [Eb3 G3]:q | F3:q/5 [Ab3 C4]:h [Ab3 C4]:q | F3:q/5 [Ab3 C4]:h [Ab3 C4]:q | Bb2:q/4 [Db3 F3]:h [Db3 F3]:q | Bb2:q/4 [Db3 F3]:h [Db3 F3]:q | F3:q/5 [Ab3 C4]:h [Ab3 C4]:q | F3:q/5 [Ab3 C4]:h [Ab3 C4]:q | Bb2:q/4 [Db3 F3]:h [Db3 F3]:q | Bb2:q/4 [Db3 F3]:h [Db3 F3]:q | F3:q/5 [Ab3 C4]:h [Ab3 C4]:q | F3:q/5 [Ab3 C4]:h [Ab3 C4]:q"
+    "rh": "r:q E5:e/3 G5/5 F#5:q/4 E5/3 | D#5:h/2 D#5/2 | r:q E5:e/3 G5/5 F#5:q/4 E5/3 | A5:h/5 A5/5 | r:q E5:e/3 G5/5 F#5:q/4 E5/3 | D#5:h/2 B4/1 | B4:q/1 B4:h./1 | B4:q/1 A4:h.~/2 | A4:w | D5:h/5 B4/3 | D5:h/5 B4/3 | B4:q/3 A4:h.~/2 | A4:w | r:e E5/1 F#5/2 G#5/3 A5/1 B5/2 D#6/4 B5/2 | A5:q/1 A5:h./1 | A5:h/1 G#5/2 | E5:h/1 D#5/4 | B4:q/2 A4:h.~/1 | A4:w | D5:h/4 B4/2 | D5:h/4 B4/2 | B4:q/2 A4:h.~/1 | A4:w | r:q E5:e/3 G5/5 F#5:q/4 E5/3 | D#5:w/2 | r:q E5:e/3 G5/5 F#5:q/4 E5/3 | A5:w/5 | D5:h/2 B4/1 | D5:h/3 B4/2 | B4:q/2 A4:h.~/1 | A4:w",
+    "lh": "A3:q/5 [C4 E4]:h [C4 E4]:q | A3:q/5 [C4 E4]:h [C4 E4]:q | A3:q/5 [C4 E4]:h [C4 E4]:q | A3:q/5 [C4 E4]:h [C4 E4]:q | A3:q/5 [C4 E4]:h [C4 E4]:q | A3:q/5 [C4 E4]:h [C4 E4]:q | E3:q/5 [G3 B3]:h [G3 B3]:q | A3:q/5 [C4 E4]:h [C4 E4]:q | A3:q/5 [C4 E4]:h [C4 E4]:q | D3:q/5 [F3 A3]:h [F3 A3]:q | D3:q/5 [F3 A3]:h [F3 A3]:q | A2:q/5 [E3 A3]:h [E3 A3]:q | A2:q/5 [E3 A3]:h [E3 A3]:q | A3:q/5 [C4 E4]:h [C4 E4]:q | A3:q/5 [C4 E4]:h [C4 E4]:q | A3:q/5 [C4 E4]:h [C4 E4]:q | A3:q/5 [C4 E4]:h [C4 E4]:q | A3:q/5 [C4 E4]:h [C4 E4]:q | A3:q/5 [C4 E4]:h [C4 E4]:q | D3:q/5 [F3 A3]:h [F3 A3]:q | D3:q/5 [F3 A3]:h [F3 A3]:q | A2:q/5 [E3 A3]:h [E3 A3]:q | A2:q/5 [E3 A3]:h [E3 A3]:q | A2:q/5 [E3 A3]:h [E3 A3]:q | A2:q/5 [E3 A3]:h [E3 A3]:q | A2:q/5 [E3 A3]:h [E3 A3]:q | A2:q/5 [E3 A3]:h [E3 A3]:q | D3:q/5 [F3 A3]:h [F3 A3]:q | D3:q/5 [F3 A3]:h [F3 A3]:q | A2:q/5 [E3 A3]:h.~ | [E3 A3]:w"
   }
 }

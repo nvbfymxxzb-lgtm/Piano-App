@@ -8,6 +8,15 @@ auld-lang-syne
     rh piece 15-16 right wait 100; lh piece 15-16 left wait 100; wait piece 15-16 both wait 100; slow piece 15-16 both rhythm 60; fast piece 15-16 both rhythm 100
   join|13-16 — Put it back together. Play the hard spot inside its phrase, so it joins the music around it.
     p3 piece 13-16 both rhythm 100
+bizet-habanera
+  rhythm|R|m42 — The rhythm of bar 43. Notes start between the beats and carry over them (syncopation).
+    tap piece 42-42 right tap 70; play piece 42-42 right rhythm 100
+  passage|m10-11 — Bars 11–12. Wide jumps between notes in the right hand, and the hand keeps changing place.
+    rh piece 10-11 right wait 100; lh piece 10-11 left wait 100; wait piece 10-11 both wait 100; slow piece 10-11 both rhythm 60; fast piece 10-11 both rhythm 100
+  passage|m57-58 — Bars 58–59. Wide jumps between notes in the left hand, and the hand keeps changing place.
+    rh piece 57-58 right wait 100; lh piece 57-58 left wait 100; wait piece 57-58 both wait 100; slow piece 57-58 both rhythm 60; fast piece 57-58 both rhythm 100
+  join|4-11,35-42,51-59 — Put it back together. Play each hard spot inside its phrase, so it joins the music around it.
+    p1 piece 4-11 both rhythm 100; p5 piece 35-42 both rhythm 100; p7 piece 51-59 both rhythm 100
 brahms-lullaby
   passage|m2-3 — Bars 2–3. The hands play different rhythms, and two notes at once in one hand.
     rh piece 2-3 right wait 100; lh piece 2-3 left wait 100; wait piece 2-3 both wait 100; slow piece 2-3 both rhythm 60; fast piece 2-3 both rhythm 100
@@ -364,12 +373,14 @@ rusted-weathervane-blues
   join|0-3,4-7,8-11 — Put it back together. Play each hard spot inside its phrase, so it joins the music around it.
     p0 piece 0-3 both rhythm 100; p1 piece 4-7 both rhythm 100; p2 piece 8-11 both rhythm 100
 satie-gnossienne-1
-  passage|m0-1 — Bars 1–2. The hands play different rhythms, and two notes at once in one hand.
-    rh piece 0-1 right wait 100; lh piece 0-1 left wait 100; wait piece 0-1 both wait 100; slow piece 0-1 both rhythm 60; fast piece 0-1 both rhythm 100
-  passage|m8-9 — Bars 9–10. The hands play different rhythms, and notes an octave apart, one after the other, in the left hand.
-    wait piece 8-9 both wait 100; slow piece 8-9 both rhythm 60; fast piece 8-9 both rhythm 100
-  join|0-3,4-8 — Put it back together. Play each hard spot inside its phrase, so it joins the music around it.
-    p0 piece 0-3 both rhythm 100; p1 piece 4-8 both rhythm 100
+  jump|L|60.64>50|m8 — Left hand jump, bars 9–10. The left hand leaps down an octave, from C and E to D, in a quarter note.
+    land drill 0-3 left wait 100; slow piece 8-9 left rhythm 60; fast piece 8-9 left rhythm 100
+  passage|m12-13 — Bars 13–14. The hands play different rhythms, and wide jumps between notes in the left hand.
+    rh piece 12-13 right wait 100; lh piece 12-13 left wait 100; wait piece 12-13 both wait 100; slow piece 12-13 both rhythm 60; fast piece 12-13 both rhythm 100
+  passage|m23-24 — Bars 24–25. The hands play different rhythms, and wide jumps between notes in the left hand.
+    rh piece 23-24 right wait 100; lh piece 23-24 left wait 100; wait piece 23-24 both wait 100; slow piece 23-24 both rhythm 60; fast piece 23-24 both rhythm 100
+  join|0-8,9-12,23-26 — Put it back together. Play each hard spot inside its phrase, so it joins the music around it.
+    p0 piece 0-8 both rhythm 100; p1 piece 9-12 both rhythm 100; p4 piece 23-26 both rhythm 100
 schumann-foreign-lands
   passage|m1-2 — Bars 2–3. The hands play different rhythms, and the hand keeps changing place.
     wait piece 1-2 both wait 100; slow piece 1-2 both rhythm 60; fast piece 1-2 both rhythm 100
@@ -397,6 +408,13 @@ steel-horizon
     rh piece 14-15 right wait 100; lh piece 14-15 left wait 100; wait piece 14-15 both wait 100; slow piece 14-15 both rhythm 60; fast piece 14-15 both rhythm 100
   join|0-3,12-15 — Put it back together. Play each hard spot inside its phrase, so it joins the music around it.
     p0 piece 0-3 both rhythm 100; p3 piece 12-15 both rhythm 100
+tchaikovsky-swan-lake-theme
+  passage|m8-9 — Bars 9–10. The thumb passes under twice and a finger crosses over once, and the hands play different rhythms.
+    rh piece 8-9 right wait 100; lh piece 8-9 left wait 100; wait piece 8-9 both wait 100; slow piece 8-9 both rhythm 60; fast piece 8-9 both rhythm 100
+  passage|m13-14 — Bars 14–15. The thumb passes under once and a finger crosses over once.
+    rh piece 13-14 right wait 100; lh piece 13-14 left wait 100; wait piece 13-14 both wait 100; slow piece 13-14 both rhythm 60; fast piece 13-14 both rhythm 100
+  join|6-9,10-13 — Put it back together. Play each hard spot inside its phrase, so it joins the music around it.
+    p1 piece 6-9 both rhythm 100; p2 piece 10-13 both rhythm 100
 the-easy-winners
   chord|R|E♭7/D♭|61.63.67.70 — E♭ dominant seventh chord, right hand. Four notes at once, three black keys, and the root is not at the bottom (third inversion); it comes 4 times in the piece.
     hold drill 0-1 right wait 100; change drill 2-3 right wait 100; music piece 51-51 right rhythm 100

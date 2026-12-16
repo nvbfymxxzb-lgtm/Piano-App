@@ -440,7 +440,8 @@ final class T13CheckedPiecesTests: XCTestCase {
                                       "old-french-song", "morning-prayer", "gluckes-genug", "burgmuller-arabesque",
                                       "minuet-in-g-complete", "musette-in-d", "fur-elise-complete"]
         let beginnerClassics: Set<String> = ["schumann-foreign-lands", "grieg-mountain-king", "chopin-prelude-e-minor", "holst-mars",
-                                                      "hatikvah", "satie-gnossienne-1"]
+                                                      "hatikvah", "satie-gnossienne-1", "tchaikovsky-swan-lake-theme",
+                                                      "bizet-habanera"]
         let recordedIds = Set(recorded.map { $0.id })
         XCTAssertTrue(original.isSubset(of: recordedIds))
         XCTAssertTrue(converted.isSubset(of: recordedIds))
@@ -464,7 +465,7 @@ final class T13CheckedPiecesTests: XCTestCase {
                 // Pieces based on a published score carry its edition and measure numbering.
                 XCTAssertNotNil(p.referenceEdition, song.id); XCTAssertNotNil(p.measureMap, song.id)
                 let source = song.id == "holst-mars" ? "Goodwin & Tabb (1921)" : song.id == "hatikvah" ? "Zion Songs (S. Schenker, 1910)"
-                    : song.id == "satie-gnossienne-1" ? "Rouart, Lerolle & Cie. (Paris, 1913)" : "Mutopia"
+                    : ["satie-gnossienne-1", "tchaikovsky-swan-lake-theme", "bizet-habanera"].contains(song.id) ? "vivace-music.org" : "Mutopia"
                 XCTAssertTrue(p.referenceEdition?.contains(source) == true, song.id)
             } else {
                 // Another piece written for this app (rock pieces), not a published edition.
