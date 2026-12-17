@@ -45,7 +45,7 @@ struct ProgressScreen: View {
                             if p.totalRetentionChecks > 0 {
                                 Text(ProgressScreen.laterCheckLead(passes: p.totalRetentionPasses, checks: p.totalRetentionChecks))
                                     .font(.title2.weight(.bold))
-                                Text("A check is a run without help, on a later day than the last time you played that passage the same way.")
+                                Text("A check is your first run of a passage without help on a new day, at least as fast as on an earlier day. A slower warm-up first does not stop it counting.")
                                     .foregroundStyle(Color.readableSecondary)
                                 LaterChecksChartView(data: summary.laterChecks).equatable()
                             } else {
