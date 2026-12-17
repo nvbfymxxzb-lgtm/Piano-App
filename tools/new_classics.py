@@ -368,9 +368,10 @@ PROVENANCE[TOCCATA] = provenance(
     "5–8, measure 3, beats 1–2 = app measures 9–10. The rest of measure 3 (two beats of rest and the sixteenth note "
     "that leads into the Prestissimo) and everything after it are left out, the Fugue included.",
     [
+        "Compared with the source by the coordinator chat (automated, on the owner's request, 17 December 2026); "
+        "the owner has not compared it yet.",
         "Easy arrangement AI-assisted, made for this app at the owner's request by the new-songs chat; every pitch "
-        "and length was read from the Mutopia MIDI and checked against Mutopia's printed page 1. Not yet compared "
-        "with the source by the coordinator or the owner.",
+        "and length was read from the Mutopia MIDI and checked against Mutopia's printed page 1.",
         "Note values are written four times longer than the edition's (64th notes become sixteenths), because the "
         "app's shortest note is a sixteenth; the rhythm keeps its proportions. The tempo, quarter note = 72 in the "
         "app's longer values, is the app's choice for learning (the edition says Adagio, then Prestissimo from "
