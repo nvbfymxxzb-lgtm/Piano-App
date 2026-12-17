@@ -136,12 +136,13 @@ final class PracticeViewModel: ObservableObject {
     @Published private(set) var handShapes: [HandShape] = []
     /// Every hand shape this passage will show, for Full: the keyboard works out their pictures ahead of the run.
     @Published private(set) var upcomingHandShapes: [HandShape] = []
-    /// Built once for the timeline now stored. Each note looks this up instead of sorting the passage again.
-    private var handGuideCache: HandGuide.Prepared?
-    private var handGuideCacheHand: HandSelection?
-    /// The hand-position hints for the same timeline, built once with it (`placesPrepared`).
-    private var handPlacesCache: HandPlaces?
-    private var handPlacesCacheHand: HandSelection?
+    /// The prepared hand guide and hand-position hints, built once per passage, speed, hand and hand size
+    /// (`PassagePrepKey`; audit finding 12). Each note looks them up instead of sorting the passage again.
+    private var prep = PassagePrepCache()
+    /// The passage and speed the stored timeline was made with (`makeTimeline`), nil while there is none.
+    private var timelineMade: (first: Int, last: Int, tempo: Int)?
+    /// The keyboard's range, worked out once per passage (audit finding 12).
+    private var keyboardRangeMemo = KeyboardRangeMemo()
     /// The score's spelling of each note ("F♯"), for the hints' note names.
     private lazy var spelledNames: [String: String] = noteSpellings.mapValues(\.name)
 
@@ -358,8 +359,7 @@ final class PracticeViewModel: ObservableObject {
         harmonyHintsCache = nil
         harmonyHintsGeneration += 1
         harmonyHintsPending = false
-        handGuideCache = nil
-        handPlacesCache = nil
+        prep.clear()   // the key has the hand size too; this only frees the old ones
         refreshHandPosition(atUs: nil)
         refreshHint()
         reloadNotation()   // the chord finger numbers on the music follow the hand size too
@@ -700,6 +700,7 @@ final class PracticeViewModel: ObservableObject {
         report = nil; suggestion = nil; technique = nil; heardRun = nil
         phase = .idle
         timeline = nil
+        timelineMade = nil
         refreshHandPosition(atUs: nil)
         refreshKeyboard()
         hintMeasure = nil   // a new hand or passage can change which fingering tip applies
@@ -811,12 +812,10 @@ final class PracticeViewModel: ObservableObject {
         passageChanged()
     }
 
-    /// The range of piano keys worth drawing for this passage.
+    /// The range of piano keys worth drawing for this passage (`KeyboardRange.forPassage`), worked out again only when
+    /// the passage changes: the screen reads it on every update, which includes every key press during a run.
     var keyboardRange: ClosedRange<Int> {
-        let notes = score.notes.filter { $0.measureIndex >= firstMeasure && $0.measureIndex <= lastMeasure }.map { $0.midi }
-        var low = (notes.min() ?? 48) - 3, high = (notes.max() ?? 84) + 3
-        while high - low < 36 { low -= 2; high += 2 }
-        return max(21, low - (low % 12))...min(108, high + (11 - high % 12))
+        keyboardRangeMemo.range(score, firstMeasure: firstMeasure, lastMeasure: lastMeasure)
     }
 
     /// The passage placed in time. In an easier step, only its kept notes are left to play (worked out once per run).
@@ -829,23 +828,29 @@ final class PracticeViewModel: ObservableObject {
     private func makeTimeline(tempo: Int) -> PassageTimeline {
         let t = passageTimeline(tempo: tempo)
         timeline = t
-        handGuideCache = nil
-        handPlacesCache = nil
+        timelineMade = (firstMeasure, lastMeasure, tempo)
         refreshHandPosition(atUs: nil)
         return t
     }
 
-    /// The prepared guide for the timeline now stored, or a fresh one when the passage has not been started.
-    /// A new timeline clears the cache in `makeTimeline`. Changing hand or passage clears `timeline` first.
+    /// What the guide and hints are worked out from now: the stored timeline's passage and speed, or, when the passage
+    /// has not been started, the passage chosen at the speed chosen, as `prepTimeline` places it.
+    private var prepKey: PassagePrepKey {
+        let made = timelineMade ?? (firstMeasure, lastMeasure, tempoPercent)
+        return PassagePrepKey(firstMeasure: made.first, lastMeasure: made.last, tempoPercent: made.tempo, hand: hand,
+                              handSize: app.progress.settings.handSize)
+    }
+
+    /// The timeline `prepKey` names. Read only when the guide or hints for that key are not stored.
+    private func prepTimeline() -> PassageTimeline {
+        timeline ?? passageTimeline(tempo: tempoPercent)
+    }
+
+    /// The prepared guide for the stored timeline, or for the passage chosen when it has not been started; built once
+    /// per `prepKey`, so a change of hand, loop, speed or hand size builds it again and nothing else does.
     private func guidePrepared() -> HandGuide.Prepared {
-        if let timeline, let handGuideCache, handGuideCacheHand == hand { return handGuideCache }
-        let t = timeline ?? passageTimeline(tempo: tempoPercent)
-        let prepared = HandGuide.Prepared(attacks: t.attacks(for: hand), handSize: app.progress.settings.handSize)
-        if timeline != nil {
-            handGuideCache = prepared
-            handGuideCacheHand = hand
-        }
-        return prepared
+        let handSize = app.progress.settings.handSize
+        return prep.guide(for: prepKey) { HandGuide.Prepared(attacks: prepTimeline().attacks(for: hand), handSize: handSize) }
     }
 
     /// The drawn hands for Full, and the shift list the "Move your hand" line uses.
@@ -871,20 +876,18 @@ final class PracticeViewModel: ObservableObject {
         if lines != handCues { handCues = lines }
     }
 
-    /// The hints for the timeline now stored, built once with it, or fresh ones when the passage has not been started.
-    /// A new timeline (`makeTimeline`) or hand size clears the cache.
+    /// The hints for the same passage as `guidePrepared`, built once per `prepKey`.
     private func placesPrepared() -> HandPlaces {
-        if timeline != nil, let handPlacesCache, handPlacesCacheHand == hand { return handPlacesCache }
-        let t = timeline ?? passageTimeline(tempo: tempoPercent)
-        // Read from the drawn hands already worked out for this passage (`guidePrepared`), so the words say what the
-        // picture shows and nothing is worked out twice.
-        let places = HandPlaces(attacks: t.attacks(for: hand), handSize: app.progress.settings.handSize, names: spelledNames,
-                                guide: guidePrepared(), level: song.level, preferFlats: score.prefersFlats)
-        if timeline != nil {
-            handPlacesCache = places
-            handPlacesCacheHand = hand
-        }
-        return places
+        let handSize = app.progress.settings.handSize, names = spelledNames
+        let level = song.level, flats = score.prefersFlats
+        // Read from the drawn hands worked out for the same key, so the words say what the picture shows and nothing is
+        // worked out twice.
+        return prep.places(for: prepKey,
+                           buildGuide: { HandGuide.Prepared(attacks: prepTimeline().attacks(for: hand), handSize: handSize) },
+                           build: { guide in
+                               HandPlaces(attacks: prepTimeline().attacks(for: hand), handSize: handSize, names: names,
+                                          guide: guide, level: level, preferFlats: flats)
+                           })
     }
 
     /// Shows the notes due now on every display at once: the cursor on the music, the drawn hands, the hand-position
