@@ -356,6 +356,8 @@ PROVENANCE = {
         "measures 10–12 follow edition measures 58–60 (the closing cadence back to the home key); app measure 13 is the "
         "edition's last chord, measure 69. Edition measures 10–57 and 61–68 are left out.",
         [
+            "Compared with the source by the coordinator chat (automated, on the owner's request, 17 December 2026); "
+            "the owner has not compared it yet.",
             "Easy arrangement made for this app at the owner's request (17 December 2026) by the new-songs chat; every "
             "note checked against the pianomi.app transcription. It is a modern transcription, not a historical edition.",
             "Transposed from C sharp minor (four sharps) to A minor (no sharps or flats) for ease: every note a major "

@@ -34,6 +34,7 @@
     "referenceEdition": "Moonlight Sonata (1st movement), the complete movement in C sharp minor as Beethoven wrote it (not simplified): a MuseScore transcription by Timbo101, dedicated to the public domain (CC0 1.0), \"checked and corrected by Pianomi\", as printed by pianomi.app (5 pages), downloaded by the owner on 17 December 2026. Kept in this repository: tools/sources/pianomi/moonlight-sonata-1st-movement.pdf (bars 1–9 on page 1, bars 58–60 on page 4, bar 69 on page 5).",
     "measureMap": "App measures 1–9 follow edition measures 1–9 (the four-measure opening and the melody's first phrase); app measures 10–12 follow edition measures 58–60 (the closing cadence back to the home key); app measure 13 is the edition's last chord, measure 69. Edition measures 10–57 and 61–68 are left out.",
     "arrangementChanges": [
+      "Compared with the source by the coordinator chat (automated, on the owner's request, 17 December 2026); the owner has not compared it yet.",
       "Easy arrangement made for this app at the owner's request (17 December 2026) by the new-songs chat; every note checked against the pianomi.app transcription. It is a modern transcription, not a historical edition.",
       "Transposed from C sharp minor (four sharps) to A minor (no sharps or flats) for ease: every note a major third lower.",
       "Measures 1–4: the right hand plays the edition's triplet broken chords an octave higher; the left hand plays the edition's bass octaves.",
