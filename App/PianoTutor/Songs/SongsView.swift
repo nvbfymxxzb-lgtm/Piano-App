@@ -87,7 +87,7 @@ struct SongsView: View {
                     ForEach(1...6, id: \.self) { level in
                         if let songs = byLevel[level], !songs.isEmpty { levelShelf(level, songs: songs) }
                     }
-                    CardFootnote("Songs are ordered by level, and within a level by a difficulty score the app works out from the notes. The levels and scores are this app's own estimates and have not been checked by a teacher.")
+                    CardFootnote("Songs are ordered by level, then by how hard the app finds the notes: the app's own estimate, not a teacher's.")
                 }
                 .padding(.horizontal, pageWidth > 0 && pageWidth < 600 ? Space.l : Space.xl)
                 .padding(.top, Space.s)
@@ -903,7 +903,10 @@ struct SongDetailView: View {
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityAddTraits(.isHeader)
                         if !song.composer.isEmpty { Text(song.composer).font(.title3).foregroundStyle(Color.readableSecondary) }
-                        Text(facts).font(.subheadline).foregroundStyle(Color.readableSecondary)
+                        HStack(alignment: .firstTextBaseline, spacing: 10) {
+                            Text(facts).font(.subheadline).foregroundStyle(Color.readableSecondary)
+                            if let draftInfo { DraftInfoTag(info: draftInfo) }
+                        }
                     }
                     Spacer(minLength: 0)
                 }
@@ -934,6 +937,21 @@ struct SongDetailView: View {
             }
             .padding(.vertical, 8)
         }
+    }
+
+    /// The page's one "Draft" tag (UX plan 8.7): an arrangement not yet checked, and the app's own notes on this page,
+    /// said once at the top instead of on each card. Nil for a checked arrangement; each card's ⓘ still says who made it.
+    private var draftInfo: SettingInfo? {
+        let draft = song.reviewState == .draft && song.origin == .bundled
+        let pending = song.provenance.map { !$0.isChecked } ?? false
+        guard draft || pending else { return nil }
+        var lines: [String] = []
+        if draft { lines.append(SongDetailView.draftNote(song)) }
+        if let p = song.provenance, !p.isChecked, !p.pendingChecks.isEmpty {
+            lines.append("Not yet checked by a musician: \(p.pendingChecks.map(SongsView.checkTitle).joined(separator: ", ")).")
+        }
+        lines.append("How the piece is built, its hard parts, its chords and the hand moves on this page are worked out by the app from the notes, not by a teacher.")
+        return SettingInfo(title: "A draft", lines: lines)
     }
 
     @ViewBuilder private func headerButtons(listen: LearningStep?, key: String) -> some View {
@@ -1069,7 +1087,7 @@ struct SongDetailView: View {
         if let line = outline.keySignature { about.insert("Key: \(outline.keyName). \(line)", at: 0) }
         return Section {
             SongCardHeading(title: "How this piece is built", systemImage: "square.grid.2x2", color: color,
-                            line: "Worked out by the app, not a teacher",
+                            line: "Its parts, from the notes",
                             info: SettingInfo(title: "How this piece is built", lines: about))
             VStack(alignment: .leading, spacing: 10) {
                 Text(outline.summary).font(.body)
@@ -1245,11 +1263,11 @@ struct SongDetailView: View {
                         Text(SongDetailView.draftNote(song)).font(.footnote).foregroundStyle(Color.readableSecondary)
                     }
                 } label: {
+                    // Whether it is a draft is the header's "Draft" tag (UX plan 8.7); here, where it comes from.
                     VStack(alignment: .leading, spacing: 2) {
                         Text("About this arrangement")
-                        if unchecked {
-                            Text("A draft, not yet checked by a musician.").font(.subheadline).foregroundStyle(Color.readableSecondary)
-                        }
+                        Text(unchecked ? "Where it comes from, and what is still to check" : "Where it comes from, and who checked it")
+                            .font(.subheadline).foregroundStyle(Color.readableSecondary)
                     }
                     .frame(minHeight: 44, alignment: .leading)
                 }

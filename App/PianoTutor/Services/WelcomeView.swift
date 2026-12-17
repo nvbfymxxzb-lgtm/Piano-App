@@ -351,9 +351,11 @@ private struct WelcomeConnectionSteps: View {
                 .padding(.top, 6)
                 .padding(.bottom, 10)
         } label: {
+            // Left-aligned when it wraps (one-third width, large text): a label's lines are centred otherwise.
             Text("How to connect, by Bluetooth or by cable")
                 .font(.headline)
-                .frame(minHeight: 44, alignment: .leading)
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
         }
         .padding(.horizontal, 16)
         .frame(maxWidth: .infinity, alignment: .leading)

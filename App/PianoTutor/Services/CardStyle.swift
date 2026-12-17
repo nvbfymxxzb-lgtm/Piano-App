@@ -83,6 +83,36 @@ struct BalancedCards: Layout {
     }
 }
 
+/// A screen's one "Draft" tag (UX plan 8.7): what the app worked out and nobody has checked yet, said once, in its ⓘ,
+/// instead of a caution on every card. The honesty is unchanged (owner rule 5); only the repeats go.
+struct DraftInfoTag: View {
+    let info: SettingInfo
+    @State private var shown = false
+
+    var body: some View {
+        Button { shown = true } label: {
+            HStack(spacing: 4) {
+                Text("Draft")
+                Image(systemName: "info.circle").accessibilityHidden(true)
+            }
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(Color.ink)
+            .padding(.horizontal, 10)
+            .frame(minHeight: 26)
+            .background(Color.paperDeep, in: Capsule())
+            // A 44-point target without making the line taller.
+            .contentShape(Capsule().inset(by: -9))
+        }
+        .buttonStyle(.plain)
+        .fixedSize()
+        .accessibilityLabel("Draft")
+        .accessibilityHint("Says what is not yet checked.")
+        .popover(isPresented: $shown) {
+            InfoCard(info: info).presentationCompactAdaptation(.popover)
+        }
+    }
+}
+
 /// A card's title row: an optional picture, the title, and one line under it.
 struct CardHeading<Picture: View>: View {
     let title: String
