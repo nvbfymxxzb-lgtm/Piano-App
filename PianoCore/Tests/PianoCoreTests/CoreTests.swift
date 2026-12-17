@@ -78,6 +78,21 @@ final class MusicModelTests: XCTestCase {
         XCTAssertEqual(Set(t.attacks.map { $0.id }).count, 5, "each time through gets its own id")
     }
 
+    func testWriterMarksWholeTripletGroups() throws {
+        // Two whole triplet groups, a quarter, then a group broken by a rest: only the whole groups are marked.
+        let s = try tiny("E4:et A4 C5 [E4 G4]:et A4 C5 D5:q r:et A4 C5")
+        let xml = MusicXMLWriter.write(s)
+        func count(_ needle: String) -> Int { xml.components(separatedBy: needle).count - 1 }
+        XCTAssertEqual(count("<tuplet type=\"start\""), 2)
+        XCTAssertEqual(count("<tuplet type=\"stop\""), 2)
+        XCTAssertEqual(count("<beam number=\"1\">begin</beam>"), 2)
+        XCTAssertEqual(count("<beam number=\"1\">continue</beam>"), 2)
+        XCTAssertEqual(count("<beam number=\"1\">end</beam>"), 2)
+        // Still reads back to the same notes.
+        let back = try ScoreImporter.importXML(Data(xml.utf8)).score
+        XCTAssertEqual(back.notes.map { $0.onset }.sorted(), s.notes.map { $0.onset }.sorted())
+    }
+
     func testWriterImporterRoundTrip() throws {
         let s = try tiny("G4:q | C5:et D5 E5 F#5:q. G5:e A5:q~ | A5:h [C5 E5]:q r:q | C5:h.",
                          "r:q | [C3 E3 G3]:h Bb2:q. C3:e | F2:w | C3:h.", pickup: true, key: 1, rh2: "- | E4:w | C5:h r:h | E4:h.")

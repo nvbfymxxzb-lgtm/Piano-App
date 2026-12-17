@@ -8,6 +8,17 @@ auld-lang-syne
     rh piece 15-16 right wait 100; lh piece 15-16 left wait 100; wait piece 15-16 both wait 100; slow piece 15-16 both rhythm 60; fast piece 15-16 both rhythm 100
   join|13-16 — Put it back together. Play the hard spot inside its phrase, so it joins the music around it.
     p3 piece 13-16 both rhythm 100
+beethoven-moonlight-sonata
+  jump|L|60>33.40.45|m11 — Left hand jump, bars 12–13. The left hand leaps down 2 octaves, from C to the chord A E A, with no time to look.
+    land drill 0-3 left wait 100; slow piece 11-12 left rhythm 60; fast piece 11-12 left rhythm 100
+  rhythm|L|m4 — The rhythm of bar 5. Triplets: three notes in the time of two.
+    tap piece 4-4 left tap 70; play piece 4-4 left rhythm 100
+  passage|m3-4 — Bars 4–5. The hands play different rhythms, and quick leaps of more than an octave in the left hand.
+    rh piece 3-4 right wait 100; lh piece 3-4 left wait 100; wait piece 3-4 both wait 100; slow piece 3-4 both rhythm 60; fast piece 3-4 both rhythm 100
+  passage|m11-12 — Bars 12–13. Quick leaps of 2 octaves in the left hand, and the hand keeps changing place.
+    wait piece 11-12 both wait 100; slow piece 11-12 both rhythm 60; fast piece 11-12 both rhythm 100
+  join|0-3,4-8,9-12 — Put it back together. Play each hard spot inside its phrase, so it joins the music around it.
+    p0 piece 0-3 both rhythm 100; p1 piece 4-8 both rhythm 100; p2 piece 9-12 both rhythm 100
 bizet-habanera
   rhythm|R|m42 — The rhythm of bar 43. Notes start between the beats and carry over them (syncopation).
     tap piece 42-42 right tap 70; play piece 42-42 right rhythm 100
