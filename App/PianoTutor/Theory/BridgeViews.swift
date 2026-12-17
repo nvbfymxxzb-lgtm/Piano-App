@@ -30,7 +30,10 @@ struct PhraseBlockView: View {
                         Image(systemName: "chevron.right").foregroundStyle(Color.readableSecondary)
                     }
                     .padding(14).frame(minHeight: 56)
-                    .background(Color.brand.opacity(0.08), in: RoundedRectangle(cornerRadius: 14))
+                    // A white card on the lesson's paper page, like the questions (UX plan 8.8).
+                    .background(Color(.systemBackground), in: RoundedRectangle(cornerRadius: Corner.card, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: Corner.card, style: .continuous).stroke(Color.primary.opacity(0.08), lineWidth: 1))
+                    .contentShape(RoundedRectangle(cornerRadius: Corner.card, style: .continuous))
                 }
                 .buttonStyle(.plain)
                 .accessibilityHint("Opens the passage to play.")
@@ -116,10 +119,11 @@ struct RhythmTapView: View {
     }
 
     var body: some View {
+        GeometryReader { page in
         ScrollView {
             // The music large and in the middle, one large button (UX plan 5.7). The music stays put during a run:
             // everything that changes is below it, and the count-in and tap count share one slot of fixed height,
-            // so the Stop button does not move either.
+            // so the Stop button does not move either. Centred on the page when it is shorter (UX plan 8.8).
             VStack(spacing: 20) {
                 NotationSnippet(xml: MusicXMLWriter.write(excerpt, singleStaff: hand != .both, showTempo: false),
                                 height: hand == .both ? 330 : 220, scale: 1.3)
@@ -147,8 +151,10 @@ struct RhythmTapView: View {
             }
             .padding(24)
             .frame(maxWidth: 820)
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, minHeight: page.size.height)
         }
+        }
+        .background(Color.paper)
         .navigationTitle("Rhythm only")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { if let script = LaunchScreen.autoPlay, script.hasPrefix("tap-") { runAutoPlay(script) } }
@@ -355,9 +361,9 @@ struct RhythmResultCard: View {
         }
         .padding(.horizontal, 20).padding(.vertical, 16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        // The practice result card's shape: a plain fill and a hairline, no shadow.
-        .background(Color.paper, in: RoundedRectangle(cornerRadius: Corner.card, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Color.primary.opacity(0.1), lineWidth: 1))
+        // The practice result card's shape: a plain fill and a hairline, no shadow; white on the paper page (UX plan 8.8).
+        .background(Color(.systemBackground), in: RoundedRectangle(cornerRadius: Corner.card, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Corner.card, style: .continuous).stroke(Color.primary.opacity(0.1), lineWidth: 1))
         .onAppear {
             // VoiceOver: say the result once the card is on screen.
             let text = line.isEmpty ? "Result: \(title)." : "Result: \(title). \(line)"

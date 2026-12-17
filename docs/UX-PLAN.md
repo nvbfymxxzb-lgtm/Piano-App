@@ -136,6 +136,8 @@ The music gains about 100 points upright and about 75 sideways (366 → 439 of 8
 
 **Risk: none.**
 
+**As built (December 2026):** each lesson unit has its own picture, in its track's colour, on the Theory page's cards and in a lesson's heading (`LessonTrackLook.symbol(unitTitle:track:)`, by the unit's title; the track's picture for a unit not listed). A lesson is a paper page with each question, checklist and passage link a white card with a hairline (green once solved, blue while it listens). The Progress page's sections open with card headings (a picture and the title, as on the song page) instead of the list's small capitals, each lesson track's in its colour. The rhythm-tap page sits on the paper, centred when it is shorter than the screen, and its result has the practice result card's shape, white on the paper. Files: `Theory/LessonHeading.swift`, `Theory/TheoryCards.swift`, `Theory/TheoryView.swift`, `Theory/BridgeViews.swift`, and `ProgressScreen` in `Services/ProgressAndSettings.swift`. Speed: none of these screens is on screen during a run of a song. Screenshots: the existing `05` to `09f`, `22` to `24` and `31` to `33`.
+
 ### Suggested order
 
 8.2 first, as one pull request (every later change then uses the same colours, type and buttons, and it fixes the contrast); then 8.1 in its three parts (the screen used most); 8.4 (small, seen after every run); 8.3; 8.6; 8.5; 8.7 alongside; 8.8 last. Each is its own pull request with before and after screenshots, merged once the cloud build passes with every speed median within its limit; 8.1 also needs the owner's five-minute check at the piano.
