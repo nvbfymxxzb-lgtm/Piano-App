@@ -286,6 +286,7 @@ final class PracticeViewModel: ObservableObject {
         showHarmonyHint(measure: firstMeasure)
         // Scripted runs start once the music is drawn, as Start now requires (audit finding 4).
         if LaunchScreen.autoPlay == "sideways-draw" { checkStartWaitsForTheMusic() }
+        else if LaunchScreen.autoPlay?.hasPrefix("draw-lost") == true { checkNeverStuckDrawing() }
         else if let script = LaunchScreen.autoPlay {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
                 self?.autoPlayWhen({ !$0.drawingMusic }) { $0.runAutoPlay(script) }
@@ -308,6 +309,19 @@ final class PracticeViewModel: ObservableObject {
             var fields: [String: Any] = ["script": "sideways-draw", "startRefused": refused]
             for (key, value) in model.notation.lastDrawing ?? [:] { fields[key] = value }
             model.app.writeAutoPlayResult(fields)
+        }
+    }
+
+    /// The cloud build's checks that the music never leaves Start grey for good (16 December 2026; main's build of
+    /// e260dda once waited 30 s and more): `-uiAutoPlay draw-lost-answer` loses the page's first answer, and
+    /// `draw-lost-requests` every request (`NotationController`). Once the drawing is done or given up: how often it was
+    /// asked for again, whether the music area gave up, and whether Start then works.
+    private func checkNeverStuckDrawing() {
+        autoPlayWhen({ !$0.drawingMusic }) { model in
+            let gaveUp = model.notation.errorMessage != nil
+            model.start()
+            model.app.writeAutoPlayResult(["script": LaunchScreen.autoPlay ?? "", "resent": model.notation.drawResent,
+                                           "gaveUp": gaveUp, "started": model.phase.isRunning])
         }
     }
 

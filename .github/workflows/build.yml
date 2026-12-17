@@ -144,6 +144,9 @@ jobs:
           shoot 01b-welcome-connect welcome -uiWelcomePage connect
           shoot 01c-welcome-start welcome -uiWelcomePage start
           shoot 01d-welcome-narrow welcome -uiWelcomePage connect -uiNarrow
+          # The welcome (UX plan 8.5): the connection steps unfolded, and the two ways in at one-third width.
+          shoot 01e-welcome-connect-steps welcome -uiWelcomePage connect -uiOpenConnectSteps
+          shoot 01f-welcome-start-narrow welcome -uiWelcomePage start -uiNarrow
           # The Songs page on a first day, with no progress yet: today's card then offers the easiest new piece (UX plan
           # 8.3). It must come before any -uiSampleProgress launch: the sample progress is saved, and later launches show it.
           shoot 02d-songs-first-day songs
@@ -195,6 +198,11 @@ jobs:
             fi
             cp "$DATA/Documents/autoplay-result.json" "results/$script.json" 2>/dev/null || echo '{"missing": true}' > "results/$script.json"
             echo "$script: $(cat results/$script.json)"
+            # No result: what the music page went through, if anything went wrong with it ("notation:" lines).
+            if grep -q '"missing"' "results/$script.json"; then
+              xcrun simctl spawn "$DEVICE" log show --last 2m --style compact \
+                --predicate 'process == "PianoTutor" AND eventMessage CONTAINS "notation:"' 2>/dev/null | tail -20 || true
+            fi
           }
           play 14-play-wait-one-slip p0.both.wait wait-one-slip 12
           play 14b-play-wait-no-mistakes p0.both.wait wait-no-mistakes 12
@@ -224,6 +232,11 @@ jobs:
           # launches, as on a first opening: Start pressed while the music is drawn does nothing, and it is drawn once
           # (at the zoom the shipped hints predict), not three times.
           play_screen 61-sideways-drawn-once "practice:the-entertainer@p2.both.wait" sideways-draw 14 -uiPreviewSize 1180x820 -uiForgetFits
+          # A drawing that never reports must not leave Start grey for good (main's build of e260dda waited 30 s and more):
+          # the page's first answer lost (asked for again, then drawn), and every request lost (given up: Start works,
+          # Try again shows). The app waits a quarter as long in these runs.
+          play_screen 62-draw-lost-answer "practice:ode-to-joy@p0.both.wait" draw-lost-answer 10
+          play_screen 62b-draw-lost-requests "practice:ode-to-joy@p0.both.wait" draw-lost-requests 10
           play 18-play-pedal-held p0.both.80 rhythm-pedal-held 26
           play 19-play-late-disconnect p0.both.80 rhythm-late-disconnect 24
           # Correction brief: the real screens, driven by the simulated piano.
@@ -434,6 +447,10 @@ jobs:
                                       "suggestion": "backToStep", "button": "Back to the step"},
             # Audit finding 4: sideways, Start waits for the music, which is drawn once.
             "sideways-draw":         {"startRefused": True, "drawings": 1},
+            # A drawing never leaves Start grey for good: a lost answer is asked for again and drawn; every request lost
+            # ends in Try again, with Start working.
+            "draw-lost-answer":      {"resent": 1, "gaveUp": False, "started": True},
+            "draw-lost-requests":    {"resent": 1, "gaveUp": True, "started": True},
             # Audit finding 3: once the music starts, the message no longer says "Count in…".
             "rhythm-hold-after-note": {"phase": "playing", "feedback": "Play in time with the beat.", "countIn": ""},
             # R6: Stop during the release tail: nothing saved later, no summary.
