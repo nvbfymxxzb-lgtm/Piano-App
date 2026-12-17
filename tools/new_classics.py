@@ -19,7 +19,7 @@ IMSLP = "tools/sources/imslp/"
 
 VIVACE = "tools/sources/vivace/"
 
-EDITION_MOONLIGHT = "PENDING: the public-domain scan the owner is asked to download from IMSLP."
+PIANOMI = "tools/sources/pianomi/"
 
 
 def register(song):
@@ -167,7 +167,8 @@ def register(song):
         phrases=[[0, 1], [2, 7]],
     )
 
-    # Moonlight Sonata, first movement (Piano Sonata No. 14 in C sharp minor, Op. 27 No. 2, Adagio sostenuto):
+    # Moonlight Sonata, first movement (Piano Sonata No. 14 in C sharp minor, Op. 27 No. 2, Adagio sostenuto), from
+    # tools/sources/pianomi/moonlight-sonata-1st-movement.pdf (Timbo101's CC0 transcription, printed by pianomi.app):
     # edition measures 1-9 (the four-bar opening and the melody's first phrase), then 58-60 (the closing cadence
     # back to the home key) and the last chord, measure 69. Transposed from C sharp minor to A minor (every note a
     # major third lower) for ease. Measures 1-4: the right hand plays the edition's triplet broken chords an octave
@@ -182,7 +183,7 @@ def register(song):
         "(triplets) flow all the way through: the right hand plays them in the first four measures over deep bass "
         "octaves, then the left hand takes them over while the right hand sings the quiet tune. Keep the triplets "
         "soft and even, and fit the short note before each long one just after the last triplet note.",
-        ["p.brokenChords", "p.handIndependence", "m.minorKeys", "m.rhythm"], 0, "2/2", 52,
+        ["p.brokenChords", "p.handIndependence", "m.minorKeys", "m.rhythm"], 0, "2/2", 54,
         " | ".join([
             trip(("E4", "A4", "C5"), ("E4", "A4", "C5"), ("E4", "A4", "C5"), ("E4", "A4", "C5")),
             trip(("E4", "A4", "C5"), ("E4", "A4", "C5"), ("E4", "A4", "C5"), ("E4", "A4", "C5")),
@@ -205,7 +206,7 @@ def register(song):
         ]),
         minor=True,
         rights="Composition by Beethoven (Op. 27 No. 2, published 1802), public domain. Easy arrangement made for this "
-               "app from a public-domain edition, transposed to A minor.",
+               "app from Timbo101's CC0 1.0 transcription (printed by pianomi.app), transposed to A minor.",
         phrases=[[0, 3], [4, 8], [9, 12]],
     )
 
@@ -347,26 +348,29 @@ PROVENANCE = {
     MOONLIGHT: provenance(
         "Ludwig van Beethoven, Piano Sonata No. 14 in C sharp minor, Op. 27 No. 2 (\"Sonata quasi una fantasia\", "
         "published 1802), first movement, Adagio sostenuto. Public domain.",
-        EDITION_MOONLIGHT,
+        "Moonlight Sonata (1st movement), the complete movement in C sharp minor as Beethoven wrote it (not simplified): "
+        "a MuseScore transcription by Timbo101, dedicated to the public domain (CC0 1.0), \"checked and corrected by "
+        "Pianomi\", as printed by pianomi.app (5 pages), downloaded by the owner on 17 December 2026. Kept in this "
+        f"repository: {PIANOMI}moonlight-sonata-1st-movement.pdf (bars 1–9 on page 1, bars 58–60 on page 4, bar 69 on page 5).",
         "App measures 1–9 follow edition measures 1–9 (the four-measure opening and the melody's first phrase); app "
         "measures 10–12 follow edition measures 58–60 (the closing cadence back to the home key); app measure 13 is the "
         "edition's last chord, measure 69. Edition measures 10–57 and 61–68 are left out.",
         [
-            "Easy arrangement made for this app at the owner's request (17 December 2026) by the new-songs chat, every "
-            "note checked against the edition.",
+            "Easy arrangement made for this app at the owner's request (17 December 2026) by the new-songs chat; every "
+            "note checked against the pianomi.app transcription. It is a modern transcription, not a historical edition.",
             "Transposed from C sharp minor (four sharps) to A minor (no sharps or flats) for ease: every note a major "
             "third lower.",
             "Measures 1–4: the right hand plays the edition's triplet broken chords an octave higher; the left hand "
             "plays the edition's bass octaves.",
             "Measures 5–12: the left hand plays the edition's triplet broken chords at the printed pitch, and the right "
             "hand plays the melody an octave higher, in the edition's rhythm (the dotted eighth and sixteenth kept). "
-            "The bass octaves are left out there. In measures 5 and 12 the first triplet is the one the edition writes "
-            "across the staves; in measure 9 the triplet's top note, which the edition shares with the melody, is "
-            "played by the left hand.",
+            "The bass octaves are left out there. In measures 5 and 12 the first triplet starts lower, as in the edition "
+            "(E3-G#3-C#4 there, C3-E3-A3 in the app). In measure 9 the triplet's top note, which the edition shares "
+            "with the melody, is played by the left hand.",
             "Measure 13: the edition's last chord, the right hand's notes an octave higher.",
             "In measure 12 the left hand's coda figure (the dotted rhythm on the low G sharp) is left out.",
-            "The edition's dynamics, slurs and pedal marking (senza sordino) are not shown. It gives no metronome mark "
-            "(Adagio sostenuto, alla breve); the app uses quarter note = 52. Draft fingering was added for the app.",
+            "The edition's dynamics (sempre pp), pedal marks and fermata are not shown. The tempo is the edition's, "
+            "quarter note = 54, alla breve. Draft fingering was added for the app; the edition prints none.",
         ],
     ),
 }

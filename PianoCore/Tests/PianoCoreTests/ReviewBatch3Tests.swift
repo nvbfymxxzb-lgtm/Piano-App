@@ -469,7 +469,7 @@ final class T13CheckedPiecesTests: XCTestCase {
                     : ["satie-gnossienne-1", "tchaikovsky-swan-lake-theme", "bizet-habanera"].contains(song.id) ? "vivace-music.org"
                     : song.id == "saint-saens-the-swan" ? "Durand & Schoenewerk"
                     : song.id == "gershwin-rhapsody-love-theme" ? "New World Music"
-                    : song.id == "beethoven-moonlight-sonata" ? "IMSLP #" : "Mutopia"
+                    : song.id == "beethoven-moonlight-sonata" ? "pianomi.app" : "Mutopia"
                 XCTAssertTrue(p.referenceEdition?.contains(source) == true, song.id)
             } else {
                 // Another piece written for this app (rock pieces), not a published edition.

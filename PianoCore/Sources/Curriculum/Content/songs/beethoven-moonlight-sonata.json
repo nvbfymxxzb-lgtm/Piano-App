@@ -9,7 +9,7 @@
     "m.rhythm"
   ],
   "reviewState": "draft",
-  "rights": "Composition by Beethoven (Op. 27 No. 2, published 1802), public domain. Easy arrangement made for this app from a public-domain edition, transposed to A minor.",
+  "rights": "Composition by Beethoven (Op. 27 No. 2, published 1802), public domain. Easy arrangement made for this app from Timbo101's CC0 1.0 transcription (printed by pianomi.app), transposed to A minor.",
   "phrases": [
     [
       0,
@@ -31,16 +31,16 @@
   },
   "provenance": {
     "melodySource": "Ludwig van Beethoven, Piano Sonata No. 14 in C sharp minor, Op. 27 No. 2 (\"Sonata quasi una fantasia\", published 1802), first movement, Adagio sostenuto. Public domain.",
-    "referenceEdition": "PENDING: the public-domain scan the owner is asked to download from IMSLP.",
+    "referenceEdition": "Moonlight Sonata (1st movement), the complete movement in C sharp minor as Beethoven wrote it (not simplified): a MuseScore transcription by Timbo101, dedicated to the public domain (CC0 1.0), \"checked and corrected by Pianomi\", as printed by pianomi.app (5 pages), downloaded by the owner on 17 December 2026. Kept in this repository: tools/sources/pianomi/moonlight-sonata-1st-movement.pdf (bars 1–9 on page 1, bars 58–60 on page 4, bar 69 on page 5).",
     "measureMap": "App measures 1–9 follow edition measures 1–9 (the four-measure opening and the melody's first phrase); app measures 10–12 follow edition measures 58–60 (the closing cadence back to the home key); app measure 13 is the edition's last chord, measure 69. Edition measures 10–57 and 61–68 are left out.",
     "arrangementChanges": [
-      "Easy arrangement made for this app at the owner's request (17 December 2026) by the new-songs chat, every note checked against the edition.",
+      "Easy arrangement made for this app at the owner's request (17 December 2026) by the new-songs chat; every note checked against the pianomi.app transcription. It is a modern transcription, not a historical edition.",
       "Transposed from C sharp minor (four sharps) to A minor (no sharps or flats) for ease: every note a major third lower.",
       "Measures 1–4: the right hand plays the edition's triplet broken chords an octave higher; the left hand plays the edition's bass octaves.",
-      "Measures 5–12: the left hand plays the edition's triplet broken chords at the printed pitch, and the right hand plays the melody an octave higher, in the edition's rhythm (the dotted eighth and sixteenth kept). The bass octaves are left out there. In measures 5 and 12 the first triplet is the one the edition writes across the staves; in measure 9 the triplet's top note, which the edition shares with the melody, is played by the left hand.",
+      "Measures 5–12: the left hand plays the edition's triplet broken chords at the printed pitch, and the right hand plays the melody an octave higher, in the edition's rhythm (the dotted eighth and sixteenth kept). The bass octaves are left out there. In measures 5 and 12 the first triplet starts lower, as in the edition (E3-G#3-C#4 there, C3-E3-A3 in the app). In measure 9 the triplet's top note, which the edition shares with the melody, is played by the left hand.",
       "Measure 13: the edition's last chord, the right hand's notes an octave higher.",
       "In measure 12 the left hand's coda figure (the dotted rhythm on the low G sharp) is left out.",
-      "The edition's dynamics, slurs and pedal marking (senza sordino) are not shown. It gives no metronome mark (Adagio sostenuto, alla breve); the app uses quarter note = 52. Draft fingering was added for the app."
+      "The edition's dynamics (sempre pp), pedal marks and fermata are not shown. The tempo is the edition's, quarter note = 54, alla breve. Draft fingering was added for the app; the edition prints none."
     ],
     "checks": {
       "pitches": "pending",
@@ -61,7 +61,7 @@
     "keyFifths": 0,
     "minor": true,
     "time": "2/2",
-    "tempo": 52,
+    "tempo": 54,
     "pickup": false,
     "rh": "E4:et/1 A4/3 C5/5 E4:et/1 A4/3 C5/5 E4:et/1 A4/3 C5/5 E4:et/1 A4/3 C5/5 | E4:et/1 A4/3 C5/5 E4:et/1 A4/3 C5/5 E4:et/1 A4/3 C5/5 E4:et/1 A4/3 C5/5 | F4:et/1 A4/3 C5/5 F4:et/1 A4/3 C5/5 F4:et/1 Bb4/3 D5/5 F4:et/1 Bb4/3 D5/5 | E4:et/1 G#4/2 D5/5 E4:et/1 A4/3 C5/5 E4:et/1 A4/4 B4/5 D4:et/1 G#4/3 B4/5 | r:h r:q E5:e./5 E5:s/5 | E5:h./3 E5:e./3 E5:s/3 | E5:h/3 F5:h/4 | E5:h/3 D5:q/2 G5:q/5 | C5:q/1 r:q r:h | D5:h/2 E5:q/3 F5:q/4 | E5:h/3 E5:h/3 | A4:q/1 r:q r:h | [C4 E4 A4]:w",
     "lh": "[A1 A2]:w | [G1 G2]:w | [F1 F2]:h [D1 D2]:h | [E1 E2]:h [E1 E2]:h | C3:et/5 E3/3 A3/1 E3:et/5 A3/2 C4/1 E3:et/5 A3/2 C4/1 E3:et/5 A3/2 C4/1 | E3:et/5 B3/2 D4/1 E3:et/5 B3/2 D4/1 E3:et/5 B3/2 D4/1 E3:et/5 B3/2 D4/1 | E3:et/5 A3/2 C4/1 E3:et/5 A3/2 C4/1 F3:et/5 A3/3 D4/1 F3:et/5 A3/3 D4/1 | E3:et/5 G3/3 C4/1 E3:et/5 G3/3 C4/1 F3:et/4 G3/3 B3/1 F3:et/4 G3/3 B3/1 | E3:et/5 G3/3 C4/1 E3:et/5 G3/3 C4/1 E3:et/5 G3/3 C4/1 E3:et/5 G3/3 C4/1 | D3:et/5 A3/2 B3/1 D3:et/5 A3/2 B3/1 E3:et/5 A3/2 B3/1 F3:et/4 A3/2 B3/1 | E3:et/5 A3/2 C4/1 E3:et/5 A3/2 C4/1 D3:et/5 G#3/2 B3/1 D3:et/5 G#3/2 B3/1 | C3:et/5 E3/3 A3/1 E3:et/5 A3/2 C4/1 E3:et/5 A3/2 C4/1 E3:et/5 A3/2 C4/1 | [A1 E2 A2]:w"
