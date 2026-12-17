@@ -397,10 +397,21 @@ public struct WaitModeSession: Sendable {
         let octave = group.pitches.contains { abs($0 - midi) % 12 == 0 }
         wrongOnCurrent += 1
         if needsHint { assisted = true }
-        let nearest = group.pitches.min { abs($0 - midi) < abs($1 - midi) }
+        let nearest = WaitModeSession.nearestDue(to: midi, in: group.attacks.lazy.map { $0.midi })
         evaluations.append(Evaluation(observedSeqs: [e.seq], classification: .wrongPitch, expectedMidi: nearest, playedMidi: midi,
                                       octaveError: octave, measureIndex: group.measureIndex))
         return .wrong(midi: midi, octaveError: octave)
+    }
+
+    /// The chord key a wrong key is pinned on: the nearest one, and of two equally near, the lower (audit 17). Before,
+    /// a key exactly between two chord keys went to whichever a `Set` listed first, which changed from launch to launch,
+    /// so the × on the music, the slip line and Help me fix this could name either note, and a replay could differ.
+    /// One pass over the chord's keys, as before; the order they come in does not matter.
+    static func nearestDue<C: Sequence>(to midi: Int, in pitches: C) -> Int? where C.Element == Int {
+        pitches.min { a, b in
+            let da = abs(a - midi), db = abs(b - midi)
+            return da != db ? da < db : a < b
+        }
     }
 
     /// The grade so far. Notes not yet reached count as missed. Notes before a jump back are set aside.
