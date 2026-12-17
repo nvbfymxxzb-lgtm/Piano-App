@@ -18,7 +18,10 @@ final class AppModel: ObservableObject {
     let pack: ContentPack
     private let importStore: ImportedSongStore
     private let progressURL: URL
-    let traceStore: TraceStore
+    /// Saves recordings off the main thread (audit finding 11).
+    private let recordings: RecordingWriter
+    /// The recordings folder, once every recording handed over so far is written, so what is read here includes it.
+    var traceStore: TraceStore { recordings.flush(); return recordings.store }
     private let supportFolder: URL
 
     @Published private(set) var songs: [SongEntry] = []
@@ -51,7 +54,7 @@ final class AppModel: ObservableObject {
             ?? FileManager.default.temporaryDirectory
         let root = support.appendingPathComponent("PianoTutor", isDirectory: true)
         progressURL = root.appendingPathComponent("progress.json")
-        traceStore = TraceStore(folder: root.appendingPathComponent("recordings", isDirectory: true))
+        recordings = RecordingWriter(store: TraceStore(folder: root.appendingPathComponent("recordings", isDirectory: true)))
         supportFolder = root
         importStore = ImportedSongStore(folder: root.appendingPathComponent("imported", isDirectory: true))
         pack = ContentPack.loadBundled()
@@ -209,18 +212,18 @@ final class AppModel: ObservableObject {
     /// Saves an attempt. Returns a note about the next-day review when this run scheduled one.
     @discardableResult
     func recordAttempt(song: SongEntry, step: LearningStep?, report: AttemptReport, context: RunContext?, technique: TechniqueReport?,
-                       seconds: Double, trace: PerformanceTrace) -> String? {
+                       seconds: Double, trace: TraceDraft) -> String? {
         var p = songProgress(song.id)
         let now = Date()
         p.record(report, context: context, now: now)
         if let step, report.result == .pass { p.completedSteps.insert(step.id) }
-        let wholePiece = trace.header.passage == song.score.wholePassage
+        let wholePiece = trace.passage == song.score.wholePassage
         if report.result == .pass, report.mode == .rhythm, wholePiece {
-            p.bestFullTempoPercent = max(p.bestFullTempoPercent, trace.header.tempoPercent)
+            p.bestFullTempoPercent = max(p.bestFullTempoPercent, trace.tempoPercent)
         }
         // A run of the whole piece, both hands, in time, at full speed, starts or advances the review schedule.
         var note: String? = nil
-        let fullRun = report.mode == .rhythm && wholePiece && trace.header.hand == .both && trace.header.tempoPercent >= 100
+        let fullRun = report.mode == .rhythm && wholePiece && trace.hand == .both && trace.tempoPercent >= 100
         if fullRun && report.result.isGraded {
             let wasDue = p.isReviewDue(now: now)
             let firstTime = p.reviewBox == 0
@@ -246,15 +249,24 @@ final class AppModel: ObservableObject {
             if progress.techniqueHistory.count > 500 { progress.techniqueHistory.removeFirst(progress.techniqueHistory.count - 500) }
         }
         // Keep recent performances so grading can be checked and tuned later (Settings → Export diagnostics).
-        do {
-            // Recordings the learner flagged as graded wrongly are never pruned.
-            let url = try traceStore.save(trace, songId: song.id, at: now, protecting: Set(progress.gradeFeedback.map { $0.traceFile }))
-            lastRecording = LastRecording(songId: song.id, file: url.lastPathComponent, result: report.result)
-        } catch {
-            lastRecording = nil
-            saveProblem = "This run was graded, but its recording could not be saved: \(error.localizedDescription)"
-        }
+        // Recordings the learner flagged as graded wrongly are never pruned.
+        saveRecording(trace, songId: song.id, at: now, result: report.result, sayIfItFails: true)
         return note
+    }
+
+    /// Hands the recording to the background writer. Its file name is known now, so the result card can point at it
+    /// (to flag its grade) while it is still being written; if the save fails, the card stops pointing at it.
+    private func saveRecording(_ trace: TraceDraft, songId: String, storeName: String? = nil, at date: Date, result: AttemptResult,
+                               sayIfItFails: Bool) {
+        let name = storeName ?? songId
+        let file = TraceStore.fileName(songId: name, at: date)
+        let last = LastRecording(songId: songId, file: file, result: result)
+        lastRecording = last
+        recordings.save(trace, songId: name, at: date, protecting: Set(progress.gradeFeedback.map { $0.traceFile })) { [weak self] error in
+            guard let self, let error else { return }
+            if self.lastRecording == last { self.lastRecording = nil }
+            if sayIfItFails { self.saveProblem = "This run was graded, but its recording could not be saved: \(error.localizedDescription)" }
+        }
     }
 
     struct LastRecording: Equatable { let songId: String; let file: String; let result: AttemptResult }
@@ -310,18 +322,13 @@ final class AppModel: ObservableObject {
     /// The recording is kept under its own name, so it never pushes out the song's ordinary recordings.
     /// Returns true when this run ticked the step for the first time.
     @discardableResult
-    func recordEasierAttempt(song: SongEntry, step: EasierStep, report: AttemptReport, credited: Bool, trace: PerformanceTrace) -> Bool {
+    func recordEasierAttempt(song: SongEntry, step: EasierStep, report: AttemptReport, credited: Bool, trace: TraceDraft) -> Bool {
         var newlyDone = false
         if credited && report.result == .pass && !(progress.easierStepsDone[song.id]?.contains(step.id) ?? false) {
             progress.markEasierStepDone(songId: song.id, stepId: step.id)
             newlyDone = true
         }
-        do {
-            let url = try traceStore.save(trace, songId: "\(song.id).easier", protecting: Set(progress.gradeFeedback.map { $0.traceFile }))
-            lastRecording = LastRecording(songId: song.id, file: url.lastPathComponent, result: report.result)
-        } catch {
-            lastRecording = nil
-        }
+        saveRecording(trace, songId: song.id, storeName: "\(song.id).easier", at: Date(), result: report.result, sayIfItFails: false)
         return newlyDone
     }
 
@@ -397,6 +404,7 @@ final class AppModel: ObservableObject {
     /// Writes progress at once. Called when the app leaves the screen, because iOS may close it before
     /// the half-second save below runs (audit, 30 November). A save still pending afterwards just writes the same again.
     func saveNow() {
+        recordings.flush()
         do { try ProgressStore.save(progress, to: progressURL) }
         catch { saveProblem = "Your progress could not be saved just now (\(error.localizedDescription)). The app will try again after your next change." }
     }

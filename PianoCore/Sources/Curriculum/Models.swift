@@ -831,10 +831,19 @@ public enum ProgressStore {
 }
 
 /// Keeps the most recent recordings of each song, so grading problems can be replayed and tolerances tuned.
+///
+/// Since 17 December 2026 (audit finding 11) the song's notes are kept once per song version, in `scores/` beside the
+/// recordings, named `<store name>__<hash>.json` (the store name is the `songId` a recording is saved under), and each
+/// recording names its copy by `scoreHash` instead of carrying it (a whole-piece Entertainer recording went from about
+/// 1 MB to under half that). A copy is removed once no recording of that name uses it. Older recordings, with the notes
+/// inside, load and replay as before.
 public struct TraceStore: Sendable {
     public static let keepPerSong = 10
     public var folder: URL
     public init(folder: URL) { self.folder = folder }
+
+    /// Where the shared copies of the notes are kept.
+    public var scoresFolder: URL { folder.appendingPathComponent("scores", isDirectory: true) }
 
     static func stamp(_ date: Date) -> String {
         let f = DateFormatter()
@@ -842,19 +851,118 @@ public struct TraceStore: Sendable {
         return f.string(from: date)
     }
 
-    /// Saves a recording and removes the oldest ones beyond the limit for that song.
-    @discardableResult
+    /// The file a recording saved under `songId` at `date` gets. Known before the recording is written, so the result
+    /// card can point at it while it is still being saved.
+    public static func fileName(songId: String, at date: Date) -> String { "\(songId)__\(stamp(date)).jsonl" }
+
     /// Saves a recording and drops the oldest beyond the limit, except files named in `protecting`
-    /// (recordings the learner flagged as graded wrongly).
+    /// (recordings the learner flagged as graded wrongly), then removes copies of the notes no recording uses any more.
+    /// The notes are written before the recording that points to them, each file whole or not at all (atomic writes),
+    /// so a recording on disk always finds its notes.
+    @discardableResult
     public func save(_ trace: PerformanceTrace, songId: String, at date: Date = Date(), protecting: Set<String> = []) throws -> URL {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let url = folder.appendingPathComponent("\(songId)__\(TraceStore.stamp(date)).jsonl")
-        try Data(try trace.jsonLines().utf8).write(to: url, options: .atomic)
+        let url = folder.appendingPathComponent(TraceStore.fileName(songId: songId, at: date))
+        var header = trace.header
+        var usedHash: String?
+        if let score = header.scoreSnapshot {
+            let data = try Replay.canonical(score)
+            let hash = Replay.hash(bytes: data)
+            // The header's hash is taken over the same bytes; if it ever is not, keep the notes inside the recording.
+            if header.scoreHash == nil || header.scoreHash == hash {
+                let shared = scoreURL(songId: songId, hash: hash)
+                if !FileManager.default.fileExists(atPath: shared.path) {
+                    try FileManager.default.createDirectory(at: scoresFolder, withIntermediateDirectories: true)
+                    try data.write(to: shared, options: .atomic)
+                }
+                header.scoreSnapshot = nil
+                header.scoreHash = hash
+                header.traceVersion = TraceHeader.currentVersion
+                usedHash = hash
+            }
+        }
+        try Data(try PerformanceTrace(header: header, events: trace.events).jsonLines().utf8).write(to: url, options: .atomic)
         let old = files(songId: songId).filter { !protecting.contains($0.lastPathComponent) }
         if old.count > TraceStore.keepPerSong {
             for extra in old.prefix(old.count - TraceStore.keepPerSong) { try? FileManager.default.removeItem(at: extra) }
         }
+        removeUnusedScores(songId: songId, justUsed: usedHash)
         return url
+    }
+
+    /// Reads a recording and, for one that names a shared copy of its notes, puts that copy back in `scoreSnapshot`, so
+    /// `Replay.run` grades it exactly as it was graded live. A copy that is missing or does not match its hash is left out:
+    /// the replay then says so (or uses the song, when the song's hash still matches).
+    public func load(_ url: URL) throws -> PerformanceTrace {
+        let trace = try PerformanceTrace(jsonLines: String(contentsOf: url, encoding: .utf8))
+        return resolved(trace, songId: TraceStore.storeName(of: url.lastPathComponent))
+    }
+
+    /// The recording with its shared notes put back, when it names them and they are here.
+    public func resolved(_ trace: PerformanceTrace, songId: String) -> PerformanceTrace {
+        guard trace.header.scoreSnapshot == nil, let hash = trace.header.scoreHash,
+              let data = try? Data(contentsOf: scoreURL(songId: songId, hash: hash)),
+              let score = TraceStore.score(from: data, hash: hash) else { return trace }
+        var out = trace
+        out.header.scoreSnapshot = score
+        return out
+    }
+
+    /// The notes in `data`, only if they are exactly the ones named by `hash`.
+    static func score(from data: Data, hash: String) -> Score? {
+        guard Replay.hash(bytes: data) == hash else { return nil }
+        return try? JSONDecoder().decode(Score.self, from: data)
+    }
+
+    /// The name a recording file was saved under (`songId` in `save`): everything before its last "__".
+    static func storeName(of fileName: String) -> String {
+        guard let r = fileName.range(of: "__", options: .backwards) else { return fileName }
+        return String(fileName[..<r.lowerBound])
+    }
+
+    func scoreURL(songId: String, hash: String) -> URL { scoresFolder.appendingPathComponent("\(songId)__\(hash).json") }
+
+    /// Shared copies of the notes kept for recordings saved under `songId`.
+    public func scoreFiles(songId: String) -> [URL] {
+        ((try? FileManager.default.contentsOfDirectory(at: scoresFolder, includingPropertiesForKeys: nil)) ?? [])
+            .filter { $0.pathExtension == "json" && TraceStore.storeName(of: $0.lastPathComponent) == songId }
+            .sorted { $0.lastPathComponent < $1.lastPathComponent }
+    }
+
+    /// Removes the copies of the notes that no recording saved under `songId` names any more. When the only copy left is
+    /// the one just used, there is nothing to read.
+    func removeUnusedScores(songId: String, justUsed: String?) {
+        let copies = scoreFiles(songId: songId)
+        if copies.isEmpty { return }
+        if let justUsed, copies.count == 1, copies[0].lastPathComponent == "\(songId)__\(justUsed).json" { return }
+        var used = Set<String>()
+        for url in files(songId: songId) {
+            // A recording that cannot be read keeps every copy: never remove notes a recording might still need.
+            guard let hash = TraceStore.headerScoreHash(url) else { return }
+            if let hash { used.insert(hash) }
+        }
+        for copy in copies {
+            let name = copy.deletingPathExtension().lastPathComponent
+            let hash = String(name.dropFirst(songId.count + 2))
+            if !used.contains(hash) { try? FileManager.default.removeItem(at: copy) }
+        }
+    }
+
+    private struct HeaderRef: Decodable { var scoreHash: String? }
+
+    /// The `scoreHash` in a recording's first line: `.some(nil)` when it names none, nil when the file cannot be read.
+    static func headerScoreHash(_ url: URL) -> String?? {
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? handle.close() }
+        var line = Data()
+        while true {
+            guard let chunk = try? handle.read(upToCount: 64 * 1024) else { return nil }
+            if chunk.isEmpty { break }
+            if let nl = chunk.firstIndex(of: UInt8(ascii: "\n")) { line.append(chunk[chunk.startIndex..<nl]); break }
+            line.append(chunk)
+        }
+        guard let ref = try? JSONDecoder().decode(HeaderRef.self, from: line) else { return nil }
+        return .some(ref.scoreHash)
     }
 
     /// Recordings for one song, oldest first.
@@ -870,12 +978,21 @@ public struct TraceStore: Sendable {
 }
 
 /// Everything needed to tune grading for one piano, in one file the learner can send back.
+///
+/// Format 2 (17 December 2026, audit finding 11) adds `scores`: the shared copies of the notes that version-3 recordings
+/// name by hash, each once. Format-1 files, whose recordings carry their notes, read as before.
 public struct DiagnosticsBundle: Codable, Hashable, Sendable {
-    public static let currentFormat = 1
+    public static let currentFormat = 2
     public struct Recording: Codable, Hashable, Sendable {
         public var fileName: String
         public var jsonLines: String
         public init(fileName: String, jsonLines: String) { self.fileName = fileName; self.jsonLines = jsonLines }
+    }
+    /// A shared copy of a song's notes, as saved beside the recordings (`TraceStore.scoresFolder`).
+    public struct SharedScore: Codable, Hashable, Sendable {
+        public var fileName: String
+        public var json: String
+        public init(fileName: String, json: String) { self.fileName = fileName; self.json = json }
     }
     public var format = DiagnosticsBundle.currentFormat
     public var createdAt: Date
@@ -890,12 +1007,14 @@ public struct DiagnosticsBundle: Codable, Hashable, Sendable {
     public var recordings: [Recording]
     /// Grades the learner flagged, each naming its recording above.
     public var feedback: [GradeFeedback]?
+    /// The notes the recordings above name by hash. Nil in format 1.
+    public var scores: [SharedScore]?
 
     public init(createdAt: Date, appVersion: String, device: String, system: String, midiInputs: [String], midiOutputs: [String],
-                settings: AppSettings, recordings: [Recording], feedback: [GradeFeedback]? = nil) {
+                settings: AppSettings, recordings: [Recording], feedback: [GradeFeedback]? = nil, scores: [SharedScore]? = nil) {
         self.createdAt = createdAt; self.appVersion = appVersion; self.device = device; self.system = system
         self.midiInputs = midiInputs; self.midiOutputs = midiOutputs; self.settings = settings; self.recordings = recordings
-        self.feedback = feedback
+        self.feedback = feedback; self.scores = scores
     }
 
     public static func collect(from store: TraceStore, createdAt: Date = Date(), appVersion: String, device: String, system: String,
@@ -905,9 +1024,27 @@ public struct DiagnosticsBundle: Codable, Hashable, Sendable {
             guard let text = try? String(contentsOf: url, encoding: .utf8) else { return nil }
             return Recording(fileName: url.lastPathComponent, jsonLines: text)
         }
+        let scores = ((try? FileManager.default.contentsOfDirectory(at: store.scoresFolder, includingPropertiesForKeys: nil)) ?? [])
+            .filter { $0.pathExtension == "json" }.sorted { $0.lastPathComponent < $1.lastPathComponent }
+            .compactMap { url -> SharedScore? in
+                guard let text = try? String(contentsOf: url, encoding: .utf8) else { return nil }
+                return SharedScore(fileName: url.lastPathComponent, json: text)
+            }
         return DiagnosticsBundle(createdAt: createdAt, appVersion: appVersion, device: device, system: system,
                                  midiInputs: midiInputs, midiOutputs: midiOutputs, settings: settings, recordings: recordings,
-                                 feedback: feedback.isEmpty ? nil : feedback)
+                                 feedback: feedback.isEmpty ? nil : feedback, scores: scores.isEmpty ? nil : scores)
+    }
+
+    /// One recording read back, with the shared notes it names put back (see `TraceStore.load`).
+    public func trace(_ recording: Recording) throws -> PerformanceTrace {
+        let trace = try PerformanceTrace(jsonLines: recording.jsonLines)
+        guard trace.header.scoreSnapshot == nil, let hash = trace.header.scoreHash else { return trace }
+        let wanted = "\(TraceStore.storeName(of: recording.fileName))__\(hash).json"
+        guard let shared = scores?.first(where: { $0.fileName == wanted }),
+              let score = TraceStore.score(from: Data(shared.json.utf8), hash: hash) else { return trace }
+        var out = trace
+        out.header.scoreSnapshot = score
+        return out
     }
 
     public func encoded() throws -> Data { try ProgressStore.encoder.encode(self) }

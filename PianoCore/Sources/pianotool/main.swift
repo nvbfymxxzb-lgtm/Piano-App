@@ -251,7 +251,7 @@ case "diagnostics":
     var errorsMs: [Double] = []
     var matched = 0, differed = 0, unknown = 0
     for recording in bundle.recordings {
-        guard let trace = try? PerformanceTrace(jsonLines: recording.jsonLines) else { print("unreadable \(recording.fileName)"); continue }
+        guard let trace = try? bundle.trace(recording) else { print("unreadable \(recording.fileName)"); continue }
         let fallback = pack.songs.first { $0.id == trace.header.songId }?.score
         var overrides: Tolerances? = nil
         if experimental {
