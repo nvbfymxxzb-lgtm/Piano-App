@@ -16,6 +16,7 @@
   var lineOfMeasure = []; // measure index -> index into lines
   var loadSeq = 0;      // a newer load makes an older one stop before drawing again
   var drawings = 0;     // drawings made by the latest load, reported with it
+  var drawGen = null;   // the app's number for the drawing being made, sent back with every word about it
 
   function post(message) {
     try {
@@ -24,6 +25,18 @@
       }
     } catch (e) { /* not inside the app */ }
     window.lastNotationMessage = message;
+  }
+
+  // The app waits for the music before it lets Start work, so it must never wait for an answer that is not coming. The
+  // page says it has a request at once, again after every drawing, and with the result, each time with the request's
+  // number (`gen`); a request or an answer lost on the way is then told apart from a long drawing, and asked for again
+  // (16 December 2026, after main's build of e260dda waited 30 s and more). Not kept as the last message.
+  function stillDrawing(gen) {
+    try {
+      if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.notation) {
+        window.webkit.messageHandlers.notation.postMessage({ type: "drawing", gen: gen });
+      }
+    } catch (e) { /* not inside the app */ }
   }
 
   function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { var t = b; b = a % b; a = t; } return a || 1; }
@@ -329,6 +342,7 @@
     if (typeof o.updateGraphic === "function") { o.updateGraphic(); }
     o.render();
     drawings++;
+    stillDrawing(drawGen);
     styleBarNumbers(o);
     buildMaps();
     measured(z, tallestLine());
@@ -438,7 +452,10 @@
     // those sizes. In a window of the same size the first drawing is at that zoom, and when it fits, the only one.
     // `hints`, from the app: [{width, zoom, tallest}], this score's tallest line drawn at some zooms in windows of those
     // widths (`predictedZoom`); used when no window of this exact size has fitted it before.
-    load: function (xml, zoom, fitFloor, exampleFloor, fittedBefore, hints) {
+    // `gen`, from the app: this request's number, sent back at once, after every drawing, and with the result.
+    load: function (xml, zoom, fitFloor, exampleFloor, fittedBefore, hints, gen) {
+      var myGen = (gen === undefined) ? null : gen;
+      stillDrawing(myGen);
       var container = document.getElementById("score");
       var message = document.getElementById("message");
       container.innerHTML = ""; message.style.display = "none";
@@ -466,8 +483,10 @@
         var before = fitFloor ? fittedAt(fittedBefore, mine.zoom, fitFloor) : 0;
         var predicted = (fitFloor && !before) ? predictedZoom(hints, mine.zoom, fitFloor) : 0;
         if (before) { mine.zoom = before; } else if (predicted) { mine.zoom = predicted; }
+        drawGen = myGen;
         mine.render();
         drawings = 1;
+        stillDrawing(myGen);
         styleBarNumbers(mine);
         buildMaps();
         measuredDrawings = [];
@@ -501,7 +520,7 @@
         }
         centerMusic();
         // `measured`: each drawing's zoom and tallest line, hints for the next first drawing at this width.
-        var info = { type: "loaded", measures: measureBoxes.length, notes: Object.keys(noteMap).length,
+        var info = { type: "loaded", gen: myGen, measures: measureBoxes.length, notes: Object.keys(noteMap).length,
                      zoom: mine.zoom, tallestLine: Math.round(tallest), view: view, width: window.innerWidth,
                      drawings: drawings, measured: measuredDrawings.slice(), predicted: !!predicted };
         post(info);
@@ -510,7 +529,7 @@
         if (seq !== loadSeq) { return superseded; }
         message.textContent = "This score could not be drawn: " + (error && error.message ? error.message : error);
         message.style.display = "block";
-        var info = { type: "error", message: String(error && error.message ? error.message : error) };
+        var info = { type: "error", gen: myGen, message: String(error && error.message ? error.message : error) };
         post(info);
         return info;
       });

@@ -45,6 +45,32 @@ final class NotationController: NSObject, ObservableObject, WKNavigationDelegate
     private(set) var lastDrawing: [String: Any]?
     private var drawStartedUs: Int64 = 0
 
+    // Never stuck drawing (16 December 2026). Since audit finding 4's fix, Start waits until the music is drawn, so a
+    // drawing that never reports would leave Start grey for good: main's build of e260dda showed it once in the
+    // simulator, "Drawing the music…" for 30 s and more. The page now answers every request at once, again after every
+    // drawing, and with the result, each with the request's number (`drawGen`). Nothing heard for a while: the request
+    // is sent once more (the page loaded again first if it is not there); nothing heard again: Start is let go and the
+    // music area offers Try again. A drawing that is merely long keeps saying so, and is never asked for twice.
+    private var pageURL: URL?
+    /// Each request to the page (`startLoad`), numbered; only the newest one's answers count.
+    private var drawGen = 0
+    /// Each score asked for (`load`); a watchdog left from an older one does nothing.
+    private var drawRequest = 0
+    /// How many times the score being drawn has been asked for again: 0 or 1. Read by the cloud build's checks.
+    private(set) var drawResent = 0
+    private var watchdog: DispatchWorkItem?
+    /// Seconds to wait for the page to take a request, and for its next word while it draws (a drawing of the longest
+    /// piece takes about 3 s in the cloud simulator, five of them at most); and for the page itself to load, which a
+    /// cold start of WebKit makes slower (never shortened, so a slow start is never mistaken for a lost one).
+    private static let answerSeconds = 8.0, quietSeconds = 20.0, pageSeconds = 15.0
+    /// What the music area says when it gives up: Start works again, and Try again draws once more.
+    static let notFinishedLine = "The music did not finish drawing."
+    /// The cloud build's checks (`-uiAutoPlay draw-lost-answer` or `draw-lost-requests`): the page's first answer, or
+    /// every request, is lost on the way, with the waits four times shorter.
+    private static var answersToLose = LaunchScreen.autoPlay == "draw-lost-answer" ? 1 : 0
+    private static let losesRequests = LaunchScreen.autoPlay == "draw-lost-requests"
+    private static let watchdogScale = LaunchScreen.autoPlay?.hasPrefix("draw-lost") == true ? 0.25 : 1.0
+
     override init() {
         let configuration = WKWebViewConfiguration()
         let controller = WKUserContentController()
@@ -62,6 +88,7 @@ final class NotationController: NSObject, ObservableObject, WKNavigationDelegate
         webView.scrollView.bounces = true
         if let page = Bundle.main.url(forResource: "notation", withExtension: "html")
             ?? Bundle.main.url(forResource: "notation", withExtension: "html", subdirectory: "notation") {
+            pageURL = page
             webView.loadFileURL(page, allowingReadAccessTo: page.deletingLastPathComponent())
         } else {
             errorMessage = "The notation page is missing from the app bundle."
@@ -78,11 +105,78 @@ final class NotationController: NSObject, ObservableObject, WKNavigationDelegate
     /// iOS can stop the page's process (to free memory, mostly), which leaves a blank white page: load the page
     /// again and redraw the last score, with its grey notes and outline queued as before.
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        Self.log("the page's process stopped; loading the page again")
         loadWork?.cancel()
         pageReady = false
         scoreLoaded = false
         if let (xml, zoom, floor) = lastLoad { load(xml: xml, zoom: zoom, fitFloor: floor, fit: pendingFit) }
-        webView.reload()
+        // Loaded again, not `reload()`: a process stopped before the page had loaded once leaves nothing to reload.
+        reloadPage()
+    }
+
+    /// The page did not load (WebKit's own failure, not one of ours): the drawing waiting for it is asked for again
+    /// at once, which loads the page again, and then given up if that fails too. A load we replaced is not a failure.
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { pageFailed(error) }
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        pageFailed(error)
+    }
+
+    private func pageFailed(_ error: Error) {
+        guard (error as NSError).code != NSURLErrorCancelled else { return }
+        Self.log("the page did not load: \(error.localizedDescription)")
+        pageReady = false
+        if isDrawing { drawTimedOut(drawRequest, reason: error.localizedDescription) }
+    }
+
+    private func reloadPage() {
+        pageReady = false
+        guard let pageURL else { return }
+        webView.loadFileURL(pageURL, allowingReadAccessTo: pageURL.deletingLastPathComponent())
+    }
+
+    /// Waits `seconds` for the page's next word about the score being drawn; then `drawTimedOut`. `scaled`: false for
+    /// the page's own load, which the cloud build's checks do not shorten.
+    private func armWatchdog(_ seconds: Double, scaled: Bool = true) {
+        watchdog?.cancel()
+        let request = drawRequest
+        let work = DispatchWorkItem { [weak self] in self?.drawTimedOut(request) }
+        watchdog = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds * (scaled ? Self.watchdogScale : 1), execute: work)
+    }
+
+    private func disarmWatchdog() {
+        watchdog?.cancel()
+        watchdog = nil
+    }
+
+    /// Rare events only, so the cloud build can say why a drawing was stuck ("notation:" in the app's log).
+    private static func log(_ text: String) { NSLog("notation: %@", text) }
+
+    /// No word from the page: ask once more (loading the page again first if it is not there), then give up.
+    private func drawTimedOut(_ request: Int, reason: String? = nil) {
+        guard request == drawRequest, isDrawing else { return }
+        guard drawResent == 0, let (xml, zoom, floor) = lastLoad else { giveUpDrawing(reason); return }
+        Self.log("no answer to drawing request \(drawGen)\(reason.map { " (\($0))" } ?? ""); asking again, the page \(pageReady ? "ready" : "loaded again")")
+        drawResent += 1
+        loadWork?.cancel()
+        if pageReady {
+            startLoad(xml: xml, zoom: zoom, fitFloor: floor)
+        } else {
+            pendingXML = (xml, zoom, floor)
+            reloadPage()
+            armWatchdog(Self.pageSeconds, scaled: false)
+        }
+    }
+
+    /// As before audit finding 4's fix: Start works whether or not the music shows. The music area says so and offers
+    /// Try again; an answer that comes after all still draws the music and clears the message.
+    private func giveUpDrawing(_ reason: String?) {
+        Self.log("no answer to drawing request \(drawGen) after asking again\(reason.map { " (\($0))" } ?? ""); Start works without it")
+        disarmWatchdog()
+        isDrawing = false
+        drawSignpost?.failed(reason ?? "no answer from the page")
+        drawSignpost = nil
+        errorMessage = reason.map { "\(Self.notFinishedLine) \($0)" } ?? Self.notFinishedLine
     }
 
     /// The page already scrolls without animation when this is set. It does not change taps on the music.
@@ -98,13 +192,23 @@ final class NotationController: NSObject, ObservableObject, WKNavigationDelegate
     }
 
     deinit {
+        watchdog?.cancel()
         if let motionObserver { NotificationCenter.default.removeObserver(motionObserver) }
     }
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
         guard let body = message.body as? [String: Any], let type = body["type"] as? String else { return }
+        // An answer to an older request (one asked for again, or replaced): the newest request's answer is the one.
+        let current = (body["gen"] as? Int).map { $0 == drawGen } ?? true
         switch type {
+        case "drawing":
+            // At work, on this request or on an older one it will finish first: either way the page is alive.
+            if isDrawing { armWatchdog(Self.quietSeconds) }
         case "loaded":
+            // An older drawing finished: the newest request comes next.
+            guard current else { if isDrawing { armWatchdog(Self.answerSeconds) }; return }
+            if Self.answersToLose > 0 { Self.answersToLose -= 1; return }
+            disarmWatchdog()
             scoreLoaded = true
             isDrawing = false
             rememberFit(body)
@@ -117,6 +221,8 @@ final class NotationController: NSObject, ObservableObject, WKNavigationDelegate
             queued = []
             for (script, arguments) in calls { run(script, arguments) }
         case "error":
+            guard current else { if isDrawing { armWatchdog(Self.answerSeconds) }; return }
+            disarmWatchdog()
             isDrawing = false
             drawSignpost?.failed(body["message"] as? String ?? "")
             drawSignpost = nil
@@ -153,8 +259,17 @@ final class NotationController: NSObject, ObservableObject, WKNavigationDelegate
         if !droppedKeys.isEmpty { queued.append(("window.notation.setDropped(keys);", ["keys": droppedKeys])) }
         if let outlined { queued.append(("window.notation.outline(m);", ["m": outlined])) }
         if !isDrawing { isDrawing = true }
+        // Try again after giving up: "Drawing the music…" again, not the message about the last try.
+        if errorMessage?.hasPrefix(Self.notFinishedLine) == true { errorMessage = nil }
         lastLoad = (xml, zoom, fitFloor)
-        guard pageReady else { pendingXML = (xml, zoom, fitFloor); return }
+        drawRequest += 1
+        drawResent = 0
+        guard pageReady else {
+            pendingXML = (xml, zoom, fitFloor)
+            armWatchdog(Self.pageSeconds, scaled: false)
+            return
+        }
+        armWatchdog(Self.answerSeconds)
         loadWork?.cancel()
         let work = DispatchWorkItem { [weak self] in self?.startLoad(xml: xml, zoom: zoom, fitFloor: fitFloor) }
         loadWork = work
@@ -177,7 +292,17 @@ final class NotationController: NSObject, ObservableObject, WKNavigationDelegate
         let hints = kept.drawings.map { ["width": $0.width, "zoom": $0.zoom, "tallest": $0.tallest] }
             + (name.map { NotationFits.shippedHints(for: $0.hints) } ?? [])
         arguments["hints"] = hints.isEmpty ? NSNull() as Any : hints as Any
-        run("window.notation.load(xml, zoom, fit, example, before, hints);", arguments)
+        drawGen += 1
+        arguments["gen"] = drawGen
+        armWatchdog(Self.answerSeconds)
+        if Self.losesRequests { return }
+        // The page's script failed before it could answer (it was not there, say): as no answer, at once.
+        let gen = drawGen, request = drawRequest
+        webView.callAsyncJavaScript("window.notation.load(xml, zoom, fit, example, before, hints, gen);", arguments: arguments,
+                                    in: nil, in: .page) { [weak self] result in
+            guard case .failure(let error) = result, let self, gen == self.drawGen else { return }
+            self.drawTimedOut(request, reason: error.localizedDescription)
+        }
     }
 
     /// Keeps on this iPad (`NotationFits`) each drawing's zoom and tallest line, and, for a drawing shrunk to fit, the

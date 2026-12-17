@@ -32,6 +32,8 @@ struct SongsView: View {
     @State private var pendingDelete: SongEntry?
     @State private var confirmDelete = false
     @State private var importPreview: PendingImport?
+    /// The song the welcome's "I'm new to the piano" asked for (UX plan 8.5): opened once, then cleared.
+    @AppStorage(WelcomeStart.songKey) private var welcomeSong = ""
 
     /// Where the Today card's button and its smaller links lead.
     enum TodayTarget: Hashable {
@@ -100,6 +102,8 @@ struct SongsView: View {
                 }
             }
             .searchable(text: $searchText, prompt: "Title or composer")
+            .onAppear { openWelcomeSong(welcomeSong) }
+            .onChange(of: welcomeSong) { _, id in openWelcomeSong(id) }
             .task(id: sightKey) {
                 let parts = sightKey.split(separator: "|").map(String.init)
                 guard parts.count == 3, let level = Int(parts[1]), let variant = Int(parts[2]) else { return }
@@ -202,6 +206,13 @@ struct SongsView: View {
                 Text("\(pendingDelete?.title ?? "This song") and its practice record on this iPad will be removed. The original file you imported is left where it is.")
             }
         }
+    }
+
+    /// Opens the song the welcome asked for, once.
+    private func openWelcomeSong(_ id: String) {
+        guard !id.isEmpty else { return }
+        welcomeSong = ""
+        if app.song(id) != nil { todayTarget = .song(id) }
     }
 
     // MARK: The library
@@ -388,7 +399,7 @@ struct SongsView: View {
     @ViewBuilder private func todayPicture(_ choice: TodayChoice?, song: SongEntry?, size: CGFloat) -> some View {
         let shape = RoundedRectangle(cornerRadius: size * 0.22, style: .continuous)
         if let song {
-            SongCover(style: song.style, level: song.level, size: size)
+            SongCover(song: song, size: size)
                 .overlay(shape.stroke(Color.white.opacity(0.35), lineWidth: 2))
                 .accessibilityHidden(true)
         } else {
@@ -504,7 +515,7 @@ struct SongsView: View {
             Label(piece.started ? "Continue" : "A piece at your level", systemImage: piece.started ? "play.circle" : "music.note")
                 .font(.headline)
             HStack(alignment: .top, spacing: Space.m) {
-                if let song { SongCover(style: song.style, level: song.level, size: 44).accessibilityHidden(true) }
+                if let song { SongCover(song: song, size: 44).accessibilityHidden(true) }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(piece.title).font(.songTitle(.subheadline)).foregroundStyle(Color.ink)
                     if piece.started, let step = piece.step {
@@ -690,7 +701,7 @@ struct SongCard: View {
     }
 
     private var cover: some View {
-        SongCover(style: song.style, level: song.level, size: min(coverSize, 96))
+        SongCover(song: song, size: min(coverSize, 96))
     }
 
     private func words(done: Int, total: Int) -> some View {
@@ -886,7 +897,7 @@ struct SongDetailView: View {
         return Section {
             VStack(alignment: .leading, spacing: 16) {
                 HStack(alignment: .top, spacing: 16) {
-                    SongCover(style: song.style, level: song.level, size: 104)
+                    SongCover(song: song, size: 104)
                     VStack(alignment: .leading, spacing: 4) {
                         Text(song.title).font(.songTitle(.largeTitle))
                             .fixedSize(horizontal: false, vertical: true)

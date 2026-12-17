@@ -104,6 +104,8 @@ The music gains about 100 points upright and about 75 sideways (366 → 439 of 8
 
 **Risk: none.**
 
+**As built (December 2026):** no system bar on the welcome. Page 1: the headline "Sit down at your piano. The music waits for you." and one line in white on the app's blue (running to the top edge), the welcome picture, then three promises on the paper ("The music waits for you", "Small steps", "Fair, kind results") and "Get started". Page 2: "Press any key on your piano", the key lit and named ("You played E4. The app can hear your piano."), the Bluetooth and cable steps folded under "How to connect, by Bluetooth or by cable" (the same steps as the Piano connection screen), and "Connect later" ("Skip to the songs" once connected). Page 3: two cards side by side where they fit, "I'm new to the piano" (the easiest song, First Spark, with its cover; it opens as soon as the welcome closes) and "I can play a little" (the starting-point check, as before), and "Skip: show me all the songs". "The app cannot see your hands" is no longer on the welcome: the Hand guide's ⓘ in Settings and the line under the drawn hands say it where the hands are shown. Files: `Services/WelcomeView.swift`; the Songs page opens the welcome's song once (`WelcomeStart.songKey`). Speed: the welcome is never on screen during a run. Screenshots: the existing `01` to `01d` and `26b`, and new `01e-welcome-connect-steps` (the steps unfolded) and `01f-welcome-start-narrow` (the two ways in at one-third width).
+
 ### 8.6 Covers and an icon of its own (M)
 
 **Now** (02, 03, 34, the icon): covers in one style look alike; the icon is the commonest piano-app picture.
@@ -113,6 +115,8 @@ The music gains about 100 points upright and about 75 sideways (366 → 439 of 8
 **The name:** another iPad app on the App Store is already called "Piano Tutor App", and others use "piano tutor" in their names. Nothing needs to change while the app is unreleased; before any release the owner picks a name of its own, and an agent checks it against the App Store and the web first.
 
 **Risk: none.** Plain shapes, worked out once per song; never on the practice screen during a run.
+
+**As built (December 2026):** each song's cover is drawn by the app from its own opening notes: the right hand's top note at each of its first attacks (tied-over and grace notes left out, a chord by its top note; the left hand when there is no right hand), drawn as tilted note heads with stems on five faint staff lines and joined by the tune's line, higher notes higher (over at least a fifth, so a tune of three notes is not stretched), on the style's colour with the level in a white disc; a small cover shows fewer notes (`Songs/SongCover.swift`, `MusicModel/OpeningMelody.swift`, `OpeningMelodyTests`). The notes are worked out the first time a cover is drawn and kept while the app runs (`CoverMelodies`); a song with no notes (an empty import) keeps its style's music shape. The new icon, drawn by `tools/icon/draw_icon.py`: a tune's notes rising in gold over the keys, on the app's blue. Original drawings, nothing licensed. The name is unchanged (see "The name"). Speed: plain shapes in one Canvas per cover, worked out once per song; no cover is on the practice screen during a run (the result card's cover appears after it). Screenshots: the existing `02`, `02c`, `03`, `21` and `34` show the covers; the icon shows on the iPad's Home Screen, not in the screenshots.
 
 ### 8.7 Words: say it once, short and warm (S)
 
