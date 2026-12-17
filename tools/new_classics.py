@@ -296,3 +296,103 @@ PROVENANCE = {
         ],
     ),
 }
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Bach, Toccata in D minor, BWV 565: the opening (added 17 December 2026, branch claude/new-song-bach-toccata). Its own
+# block, so other songs can be added to this file without touching it.
+#
+# Copied from Mutopia piece 1780 (typeset from the Bach-Gesellschaft Ausgabe, Band 15, 1867), edition measures 1-3:
+# tools/sources/mutopia/toccata-and-fugue-bwv565.pdf (page 1), .ly and .mid; every pitch and length below was read from
+# that MIDI and checked against the printed page. The app's shortest note is a sixteenth, so every note value is written
+# four times longer (the edition's 64th notes become sixteenths, its eighth notes half notes): one beat of the edition
+# is one app measure, and the rhythm keeps its exact proportions. Edition measure 1 = app measures 1-4, 2 = 5-8,
+# 3 (beats 1-2) = 9-10. The edition's octaves are thinned to one note per hand: the first falling figure (manual, both
+# octaves) is the right hand's lower line (A4), the second keeps the edition's own split (right hand A4 line, left hand A3
+# line), the third (left hand, both octaves) the left hand's bottom line. The pedal's low D is the left hand's in
+# measure 7; under the chord it keeps sounding with the sustain pedal (one hand cannot hold D2 and the chord).
+TOCCATA = "bach-toccata-d-minor"
+SONG_IDS.append(TOCCATA)
+MUTOPIA = "tools/sources/mutopia/"
+
+_register_before_toccata = register
+
+
+def register(song):
+    _register_before_toccata(song)
+    song(
+        TOCCATA, 3, "Toccata in D minor (opening)", "Johann Sebastian Bach, BWV 565, simplified",
+        "The famous start of Bach's organ Toccata. A long A, then a fast fall to D, three times: "
+        "first the right hand, then both hands an octave apart, then the left hand, lower still. Then a low D, and a dark chord "
+        "that turns to D major. Press the sustain pedal on the low D and keep it down to the end, so the D sounds "
+        "under the chord. Hold each long A for its full count.",
+        ["m.minorKeys", "p.handIndependence", "p.pedal", "m.seventhChords"], -1, "4/4", 72,
+        """A4:h r:e G4:s F4 E4 D4 C#4:e | D4:q r:q r:h |
+           A4:h r:e E4:e F4 C#4 | D4:q r:q r:h |
+           r:w | r:w |
+           r:w | [Bb3 C#4 E4]:w~ | [Bb3 C#4 E4]:w | [A3 D4]:w""",
+        """r:w | r:w |
+           A3:h r:e E3:e F3 C#3 | D3:q r:q r:h |
+           A2:h r:e G2:s F2 E2 D2 C#2:e | D2:q r:q r:h |
+           D2:w | [C#3 E3]:w~ | [C#3 E3]:w | D3:w""",
+        lh2="- | - | - | - | - | - | - | G3:w~ | G3:w~ | G3:q E3 F#3:h",
+        minor=True,
+        rights="Composition by J. S. Bach (died 1750), public domain. Easy arrangement made for this app from the "
+               "Bach-Gesellschaft edition (1867) as typeset by the Mutopia Project (piece 1780, public domain).",
+        phrases=[[0, 1], [2, 3], [4, 5], [6, 9]],
+    )
+
+
+# Index = position among that hand's single-note attacks. Right hand, bar 3 (A4, then E4 F4 C#4 D4): the draft had the
+# thumb on A4 and again on E4, then 5 on the F beside it; here 5 on A4, then the hand C#4-2 D4-3 E4-4 F4-5 (no thumb on
+# the black key, levels 1-3). Left hand, bar 10: the draft put the thumb on D3 while the thumb holds G3 in the second
+# voice; D3 takes 5.
+FINGER_OVERRIDES[TOCCATA] = {
+    "rh": {7: 5, 8: 4, 9: 5, 10: 2, 11: 3},
+    "lh": {13: 5},
+}
+
+INTENT[TOCCATA] = {}
+
+PROVENANCE[TOCCATA] = provenance(
+    "Johann Sebastian Bach, Toccata and Fugue in D minor, BWV 565, for organ: the Toccata's opening (Adagio). "
+    "Public domain.",
+    "Bach-Gesellschaft Ausgabe, Band 15 (ed. Wilhelm Rust; Leipzig: Breitkopf & Härtel, 1867), pages 267–275, as "
+    "typeset by the Mutopia Project: piece 1780 (Mutopia-2011/09/11-1780, typesetter Anonymous, LilyPond header "
+    "source \"Bach-Gesellschaft Ausgabe, 1867\", copyright \"Public Domain\"), downloaded 17 December 2026. Kept in "
+    f"this repository: {MUTOPIA}toccata-and-fugue-bwv565.pdf (measures 1–3 are on page 1), with its .ly and .mid. The "
+    "Bach-Gesellschaft scan itself is IMSLP #01335; it was not downloaded (IMSLP asks a person to confirm each "
+    "download), so the Mutopia typesetting is the edition of record.",
+    "App measures 1–10 follow edition measures 1–3 (to beat 2 of measure 3), with every note value four times "
+    "longer: one edition beat is one app measure. Edition measure 1 = app measures 1–4, measure 2 = app measures "
+    "5–8, measure 3, beats 1–2 = app measures 9–10. The rest of measure 3 (two beats of rest and the sixteenth note "
+    "that leads into the Prestissimo) and everything after it are left out, the Fugue included.",
+    [
+        "Easy arrangement AI-assisted, made for this app at the owner's request by the new-songs chat; every pitch "
+        "and length was read from the Mutopia MIDI and checked against Mutopia's printed page 1. Not yet compared "
+        "with the source by the coordinator or the owner.",
+        "Note values are written four times longer than the edition's (64th notes become sixteenths), because the "
+        "app's shortest note is a sixteenth; the rhythm keeps its proportions. The tempo, quarter note = 72 in the "
+        "app's longer values, is the app's choice for learning (the edition says Adagio, then Prestissimo from "
+        "measure 4, and gives no metronome mark).",
+        "The organ's octaves are thinned to one note per hand. App measures 1–2 (the first figure, both octaves in "
+        "the manual): the right hand plays the lower line, from A4; the A5 line is left out, so the hand stays in "
+        "one place for the first two figures. Measures 3–4: as the "
+        "edition splits them, the right hand plays the A4 line and the left hand the A3 line. Measures 5–6 (the "
+        "third figure, both octaves in the left hand): the left hand plays the bottom line, from A2; the A3 line is "
+        "left out.",
+        "The ornament the edition marks on each opening A (with a fermata) is left out: the app cannot grade "
+        "ornaments, so each A is played once and held. The fermatas are not shown; the rests after each figure "
+        "give the pause.",
+        "The pedal's low D (D2) is played by the left hand in app measure 7. In the edition it sounds on under the "
+        "chord until app measure 9; on the piano one hand cannot hold it and the chord, so the app writes it once "
+        "and the player keeps it sounding with the sustain pedal (the description says so).",
+        "The chord (edition measure 2, beat 4) is arpeggiated in the edition; the app plays it as one block chord: "
+        "right hand B♭3 C♯4 E4, left hand C♯3 E3 G3, exactly the edition's notes. Its resolution in app measure 10 is "
+        "as printed: right hand A3 and D4; left hand D3, with the held G3 moving to E3 and F♯3 above it (a second "
+        "voice).",
+        "Draft fingering was added for the app; the edition prints none.",
+        "The Fugue is not included: it fills most of the edition's 143 measures with four-voice counterpoint, far "
+        "beyond this song's level, and cannot be thinned to a learner's two hands without rewriting it.",
+    ],
+)

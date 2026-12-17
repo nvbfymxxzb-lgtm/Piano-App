@@ -8,6 +8,15 @@ auld-lang-syne
     rh piece 15-16 right wait 100; lh piece 15-16 left wait 100; wait piece 15-16 both wait 100; slow piece 15-16 both rhythm 60; fast piece 15-16 both rhythm 100
   join|13-16 — Put it back together. Play the hard spot inside its phrase, so it joins the music around it.
     p3 piece 13-16 both rhythm 100
+bach-toccata-d-minor
+  chord|R|shape 0-3-6|58.61.64 — Chord B♭ C♯ E, right hand. Two black keys.
+    hold drill 0-1 right wait 100; music piece 7-7 right rhythm 100
+  passage|m0-1 — Bars 1–2. The thumb passes under once and a finger crosses over once.
+    wait piece 0-1 right wait 100; slow piece 0-1 right rhythm 60; fast piece 0-1 right rhythm 100
+  passage|m3-4 — Bars 4–5. The hands play different rhythms.
+    wait piece 3-4 both wait 100; slow piece 3-4 both rhythm 60; fast piece 3-4 both rhythm 100
+  join|0-1,2-3,6-9 — Put it back together. Play each hard spot inside its phrase, so it joins the music around it.
+    p0 piece 0-1 right rhythm 100; p1 piece 2-3 both rhythm 100; p3 piece 6-9 both rhythm 100
 bizet-habanera
   rhythm|R|m42 — The rhythm of bar 43. Notes start between the beats and carry over them (syncopation).
     tap piece 42-42 right tap 70; play piece 42-42 right rhythm 100
