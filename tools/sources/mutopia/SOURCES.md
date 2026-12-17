@@ -70,3 +70,7 @@ not Public Domain, which would put conditions on the app. Not used.
 In the Hall of the Mountain King (Grieg, Op. 46 No. 4) is available from Mutopia, but the MIDI file Mutopia publishes
 shortens staccato notes and moves grace notes (it is rendered with LilyPond's `articulate` step), so it does not match
 the printed rhythm. It needs the notes read from the LilyPond source instead.
+
+## Reference scores (read by eye, not converted)
+
+`toccata-and-fugue-bwv565.pdf`: J. S. Bach, Toccata and Fugue in D minor, BWV 565, for organ (two manual staves and a pedal staff), 11 pages, A4. Mutopia reference `Mutopia-2011/09/11-1780`, typeset with LilyPond by Anonymous. The page says "Public Domain" and "This sheet music has been placed in the public domain by the typesetter". The owner downloaded it on 17 December 2026 from `www.mutopiaproject.org/ftp/BachJS/BWV565/ToccataFugue/ToccataFugue-a4.pdf` and sent it to the coordinator chat. It is the source for the simplified Toccata in D minor.
