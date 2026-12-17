@@ -359,7 +359,7 @@ PROVENANCE[TOCCATA] = provenance(
     "Public domain.",
     "Bach-Gesellschaft Ausgabe, Band 15 (ed. Wilhelm Rust; Leipzig: Breitkopf & Härtel, 1867), pages 267–275, as "
     "typeset by the Mutopia Project: piece 1780 (Mutopia-2011/09/11-1780, typesetter Anonymous, LilyPond header "
-    "source \"Bach-Gesellschaft Ausgabe, 1867\", copyright \"Public Domain\"), downloaded 17 December 2026. Kept in "
+    "source \"Bach-Gesellschaft Ausgabe, 1867\", copyright \"Public Domain\"), downloaded 17 December 2026 by the owner (the PDF) and the new-songs chat. Kept in "
     f"this repository: {MUTOPIA}toccata-and-fugue-bwv565.pdf (measures 1–3 are on page 1), with its .ly and .mid. The "
     "Bach-Gesellschaft scan itself is IMSLP #01335; it was not downloaded (IMSLP asks a person to confirm each "
     "download), so the Mutopia typesetting is the edition of record.",

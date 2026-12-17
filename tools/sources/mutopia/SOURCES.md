@@ -41,17 +41,6 @@ Source pages (on https://www.mutopiaproject.org/ftp/):
 - `BeethovenLv/WoO59/fur_Elise_WoO59/` (file `fur_Elise_WoO59.mid`, saved as `fur-elise.mid`; downloaded unchanged on December 6, 2026, after the owner checked the piece page `piece-info.cgi?id=931`)
 - `JoplinS/maple/` (file `maple.mid`), `JoplinS/winners/` (file `winners.mid`), `JoplinS/solace/` (file `solace.mid`): downloaded unchanged on December 9, 2026, and saved as `maple-leaf-rag.mid`, `the-easy-winners.mid` and `solace.mid`. The LilyPond headers (`maple.ly`, `winners.ly`, and `header.ly` in `solace-lys.zip`) and the Joplin listing say Public Domain.
 
-## Arranged by hand, not converted
-
-- `toccata-and-fugue-bwv565.pdf`, `.ly`, `.mid`: J. S. Bach, Toccata and Fugue in D minor, BWV 565, for organ (Mutopia id
-  1780, Mutopia-2011/09/11-1780), from `BachJS/BWV565/ToccataFugue/` (files `ToccataFugue-a4.pdf`, `ToccataFugue.ly`,
-  `ToccataFugue.mid`, linked from `piece-info.cgi?id=1780`), downloaded unchanged on December 17, 2026 and renamed. The
-  LilyPond header says source "Bach-Gesellschaft Ausgabe, 1867" (Band 15, ed. Wilhelm Rust), maintainer "Anonymous",
-  copyright "Public Domain"; the listing page says Public Domain too. Not run through the converter: the app's
-  "Toccata in D minor (opening)" (`tools/new_classics.py`) is an easy arrangement of measures 1–3, with every pitch and
-  length read from this MIDI and checked against page 1 of the PDF. The MIDI does not play the ornaments marked on the
-  opening A's. Check picture and note list: `docs/song-checks/bach-toccata-d-minor.png` and `.md`.
-
 ## What the conversion keeps and does not keep
 
 Kept: every note's pitch, start and length; the time signature, key signature and tempo.
@@ -84,4 +73,4 @@ the printed rhythm. It needs the notes read from the LilyPond source instead.
 
 ## Reference scores (read by eye, not converted)
 
-`toccata-and-fugue-bwv565.pdf`: J. S. Bach, Toccata and Fugue in D minor, BWV 565, for organ (two manual staves and a pedal staff), 11 pages, A4. Mutopia reference `Mutopia-2011/09/11-1780`, typeset with LilyPond by Anonymous. The page says "Public Domain" and "This sheet music has been placed in the public domain by the typesetter". The owner downloaded it on 17 December 2026 from `www.mutopiaproject.org/ftp/BachJS/BWV565/ToccataFugue/ToccataFugue-a4.pdf` and sent it to the coordinator chat. It is the source for the simplified Toccata in D minor.
+`toccata-and-fugue-bwv565.pdf`: J. S. Bach, Toccata and Fugue in D minor, BWV 565, for organ (two manual staves and a pedal staff), 11 pages, A4. Mutopia reference `Mutopia-2011/09/11-1780`, typeset with LilyPond by Anonymous. The page says "Public Domain" and "This sheet music has been placed in the public domain by the typesetter". The owner downloaded it on 17 December 2026 from `www.mutopiaproject.org/ftp/BachJS/BWV565/ToccataFugue/ToccataFugue-a4.pdf` and sent it to the coordinator chat. It is the source for the simplified Toccata in D minor. The new-songs chat downloaded the same file the same day (byte for byte the same) with the piece's LilyPond source and MIDI, from the same folder (`ToccataFugue.ly`, `ToccataFugue.mid`, linked from `piece-info.cgi?id=1780`), kept unchanged as `toccata-and-fugue-bwv565.ly` and `.mid`. The LilyPond header says source "Bach-Gesellschaft Ausgabe, 1867" and copyright "Public Domain". Not run through the converter: the app's "Toccata in D minor (opening)" (`tools/new_classics.py`) is an easy arrangement of measures 1–3, with every pitch and length read from the MIDI and checked against page 1 of the PDF. The MIDI does not play the ornaments marked on the opening A's. Check picture and note list: `docs/song-checks/bach-toccata-d-minor.png` and `.md`.
