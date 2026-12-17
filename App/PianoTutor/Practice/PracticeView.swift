@@ -152,7 +152,7 @@ struct PracticeView: View {
                         // The drawn hands' caution, said once in a "Draft" tag's ⓘ instead of a sentence under the keys
                         // in every run (UX plan 8.7); the Hands menu and Settings say it too. Kept in place (only
                         // hidden) while no hand shows, so nothing comes and goes mid-run; no popover during a run.
-                        DraftTag(info: Self.drawnHandsDraft)
+                        DraftInfoTag(info: Self.drawnHandsDraft)
                             .frame(maxWidth: .infinity, alignment: .trailing)
                             .padding(.horizontal, 12)
                             .padding(.bottom, 2)

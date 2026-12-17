@@ -85,7 +85,7 @@ struct BalancedCards: Layout {
 
 /// A screen's one "Draft" tag (UX plan 8.7): what the app worked out and nobody has checked yet, said once, in its ⓘ,
 /// instead of a caution on every card. The honesty is unchanged (owner rule 5); only the repeats go.
-struct DraftTag: View {
+struct DraftInfoTag: View {
     let info: SettingInfo
     @State private var shown = false
 

@@ -905,7 +905,7 @@ struct SongDetailView: View {
                         if !song.composer.isEmpty { Text(song.composer).font(.title3).foregroundStyle(Color.readableSecondary) }
                         HStack(alignment: .firstTextBaseline, spacing: 10) {
                             Text(facts).font(.subheadline).foregroundStyle(Color.readableSecondary)
-                            if let draftInfo { DraftTag(info: draftInfo) }
+                            if let draftInfo { DraftInfoTag(info: draftInfo) }
                         }
                     }
                     Spacer(minLength: 0)
