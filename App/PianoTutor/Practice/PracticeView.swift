@@ -18,6 +18,10 @@ struct PracticeView: View {
     private var compact: Bool { screenSize.height > 0 && screenSize.height < 900 }
     /// Hand guide set to Drawn hands, and this screen shows the guide.
     private var drawsHands: Bool { app.progress.settings.handGuide == .full && !model.hideHandGuide }
+    /// What the drawn hands' "Draft" tag says (UX plan 8.7).
+    private static let drawnHandsDraft = SettingInfo(title: "The drawn hands", lines: [
+        "Suggested hand positions, worked out from the music's finger numbers. A teacher has not checked them.",
+        "The app can't see your hands: it hears only the keys you play."])
     /// One line of the hint strip, at the current text size.
     @ScaledMetric(relativeTo: .subheadline) private var hintLine: CGFloat = 20
     private var narrow: Bool { screenSize.width > 0 && screenSize.width < 700 }
@@ -145,16 +149,14 @@ struct PracticeView: View {
                         .frame(height: (compact ? 100 : 128) + handRoom)
                         .padding(.horizontal, 6)
                     if drawsHands {
-                        // Kept in place (only hidden) while no hand shows, so the line does not come and go mid-run.
-                        // Short, and allowed two lines, so the honest part is never the part cut off (Split View).
-                        Text("Suggested hand position, from the music. The app can't see your hands.")
-                            .font(.footnote.weight(.medium))
-                            .foregroundStyle(Color.readableSecondary)
-                            .multilineTextAlignment(.center)
-                            .lineLimit(2).minimumScaleFactor(0.85)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .frame(maxWidth: .infinity, alignment: .center)
+                        // The drawn hands' caution, said once in a "Draft" tag's ⓘ instead of a sentence under the keys
+                        // in every run (UX plan 8.7); the Hands menu and Settings say it too. Kept in place (only
+                        // hidden) while no hand shows, so nothing comes and goes mid-run; no popover during a run.
+                        DraftInfoTag(info: Self.drawnHandsDraft)
+                            .frame(maxWidth: .infinity, alignment: .trailing)
+                            .padding(.horizontal, 12)
                             .padding(.bottom, 2)
+                            .disabled(model.isRunning)
                             .opacity(model.handShapes.isEmpty ? 0 : 1)
                             .accessibilityHidden(model.handShapes.isEmpty)
                     }
@@ -854,7 +856,7 @@ struct ResultPanel: View {
             Group {
                 if songFinished {
                     // The whole song finished: its cover, ringed in gold (UX plan 8.4).
-                    SongCover(style: model.song.style, level: model.song.level, size: 52)
+                    SongCover(song: model.song, size: 52)
                         .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color.gold, lineWidth: 3).padding(-4))
                 } else {
                     Image(systemName: SummaryView.icon(report))

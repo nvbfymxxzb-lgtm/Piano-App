@@ -32,6 +32,8 @@ struct SongsView: View {
     @State private var pendingDelete: SongEntry?
     @State private var confirmDelete = false
     @State private var importPreview: PendingImport?
+    /// The song the welcome's "I'm new to the piano" asked for (UX plan 8.5): opened once, then cleared.
+    @AppStorage(WelcomeStart.songKey) private var welcomeSong = ""
 
     /// Where the Today card's button and its smaller links lead.
     enum TodayTarget: Hashable {
@@ -85,7 +87,7 @@ struct SongsView: View {
                     ForEach(1...6, id: \.self) { level in
                         if let songs = byLevel[level], !songs.isEmpty { levelShelf(level, songs: songs) }
                     }
-                    CardFootnote("Songs are ordered by level, and within a level by a difficulty score the app works out from the notes. The levels and scores are this app's own estimates and have not been checked by a teacher.")
+                    CardFootnote("Songs are ordered by level, then by how hard the app finds the notes: the app's own estimate, not a teacher's.")
                 }
                 .padding(.horizontal, pageWidth > 0 && pageWidth < 600 ? Space.l : Space.xl)
                 .padding(.top, Space.s)
@@ -100,6 +102,8 @@ struct SongsView: View {
                 }
             }
             .searchable(text: $searchText, prompt: "Title or composer")
+            .onAppear { openWelcomeSong(welcomeSong) }
+            .onChange(of: welcomeSong) { _, id in openWelcomeSong(id) }
             .task(id: sightKey) {
                 let parts = sightKey.split(separator: "|").map(String.init)
                 guard parts.count == 3, let level = Int(parts[1]), let variant = Int(parts[2]) else { return }
@@ -202,6 +206,13 @@ struct SongsView: View {
                 Text("\(pendingDelete?.title ?? "This song") and its practice record on this iPad will be removed. The original file you imported is left where it is.")
             }
         }
+    }
+
+    /// Opens the song the welcome asked for, once.
+    private func openWelcomeSong(_ id: String) {
+        guard !id.isEmpty else { return }
+        welcomeSong = ""
+        if app.song(id) != nil { todayTarget = .song(id) }
     }
 
     // MARK: The library
@@ -388,7 +399,7 @@ struct SongsView: View {
     @ViewBuilder private func todayPicture(_ choice: TodayChoice?, song: SongEntry?, size: CGFloat) -> some View {
         let shape = RoundedRectangle(cornerRadius: size * 0.22, style: .continuous)
         if let song {
-            SongCover(style: song.style, level: song.level, size: size)
+            SongCover(song: song, size: size)
                 .overlay(shape.stroke(Color.white.opacity(0.35), lineWidth: 2))
                 .accessibilityHidden(true)
         } else {
@@ -504,7 +515,7 @@ struct SongsView: View {
             Label(piece.started ? "Continue" : "A piece at your level", systemImage: piece.started ? "play.circle" : "music.note")
                 .font(.headline)
             HStack(alignment: .top, spacing: Space.m) {
-                if let song { SongCover(style: song.style, level: song.level, size: 44).accessibilityHidden(true) }
+                if let song { SongCover(song: song, size: 44).accessibilityHidden(true) }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(piece.title).font(.songTitle(.subheadline)).foregroundStyle(Color.ink)
                     if piece.started, let step = piece.step {
@@ -690,7 +701,7 @@ struct SongCard: View {
     }
 
     private var cover: some View {
-        SongCover(style: song.style, level: song.level, size: min(coverSize, 96))
+        SongCover(song: song, size: min(coverSize, 96))
     }
 
     private func words(done: Int, total: Int) -> some View {
@@ -886,13 +897,16 @@ struct SongDetailView: View {
         return Section {
             VStack(alignment: .leading, spacing: 16) {
                 HStack(alignment: .top, spacing: 16) {
-                    SongCover(style: song.style, level: song.level, size: 104)
+                    SongCover(song: song, size: 104)
                     VStack(alignment: .leading, spacing: 4) {
                         Text(song.title).font(.songTitle(.largeTitle))
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityAddTraits(.isHeader)
                         if !song.composer.isEmpty { Text(song.composer).font(.title3).foregroundStyle(Color.readableSecondary) }
-                        Text(facts).font(.subheadline).foregroundStyle(Color.readableSecondary)
+                        HStack(alignment: .firstTextBaseline, spacing: 10) {
+                            Text(facts).font(.subheadline).foregroundStyle(Color.readableSecondary)
+                            if let draftInfo { DraftInfoTag(info: draftInfo) }
+                        }
                     }
                     Spacer(minLength: 0)
                 }
@@ -923,6 +937,21 @@ struct SongDetailView: View {
             }
             .padding(.vertical, 8)
         }
+    }
+
+    /// The page's one "Draft" tag (UX plan 8.7): an arrangement not yet checked, and the app's own notes on this page,
+    /// said once at the top instead of on each card. Nil for a checked arrangement; each card's ⓘ still says who made it.
+    private var draftInfo: SettingInfo? {
+        let draft = song.reviewState == .draft && song.origin == .bundled
+        let pending = song.provenance.map { !$0.isChecked } ?? false
+        guard draft || pending else { return nil }
+        var lines: [String] = []
+        if draft { lines.append(SongDetailView.draftNote(song)) }
+        if let p = song.provenance, !p.isChecked, !p.pendingChecks.isEmpty {
+            lines.append("Not yet checked by a musician: \(p.pendingChecks.map(SongsView.checkTitle).joined(separator: ", ")).")
+        }
+        lines.append("How the piece is built, its hard parts, its chords and the hand moves on this page are worked out by the app from the notes, not by a teacher.")
+        return SettingInfo(title: "A draft", lines: lines)
     }
 
     @ViewBuilder private func headerButtons(listen: LearningStep?, key: String) -> some View {
@@ -1058,7 +1087,7 @@ struct SongDetailView: View {
         if let line = outline.keySignature { about.insert("Key: \(outline.keyName). \(line)", at: 0) }
         return Section {
             SongCardHeading(title: "How this piece is built", systemImage: "square.grid.2x2", color: color,
-                            line: "Worked out by the app, not a teacher",
+                            line: "Its parts, from the notes",
                             info: SettingInfo(title: "How this piece is built", lines: about))
             VStack(alignment: .leading, spacing: 10) {
                 Text(outline.summary).font(.body)
@@ -1234,11 +1263,11 @@ struct SongDetailView: View {
                         Text(SongDetailView.draftNote(song)).font(.footnote).foregroundStyle(Color.readableSecondary)
                     }
                 } label: {
+                    // Whether it is a draft is the header's "Draft" tag (UX plan 8.7); here, where it comes from.
                     VStack(alignment: .leading, spacing: 2) {
                         Text("About this arrangement")
-                        if unchecked {
-                            Text("A draft, not yet checked by a musician.").font(.subheadline).foregroundStyle(Color.readableSecondary)
-                        }
+                        Text(unchecked ? "Where it comes from, and what is still to check" : "Where it comes from, and who checked it")
+                            .font(.subheadline).foregroundStyle(Color.readableSecondary)
                     }
                     .frame(minHeight: 44, alignment: .leading)
                 }

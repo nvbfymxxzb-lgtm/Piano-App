@@ -1,8 +1,10 @@
 import SwiftUI
 import PianoCore
 
-/// The first-run welcome: three short pages (what the app does, connect, where to start).
-/// "Continue without the piano for now" is on every page, and every way out calls `done`, which marks the welcome as seen.
+/// The first-run welcome (UX plan 8.5): three short pages. The first in the app's blue says what the app is for; the
+/// second asks for one key and lights it (the steps for connecting are folded until needed); the third offers two
+/// ways in, "I'm new to the piano" (the first song) and "I can play a little" (find a starting point), or all the songs.
+/// "Connect later" and "Skip: show me all the songs" call `done`, which marks the welcome as seen.
 ///
 /// Speed: this view does not observe `AppModel`. Only the small views at the bottom of this file do,
 /// so a key press redraws the key check and a few small views, not the whole page.
@@ -56,18 +58,16 @@ struct WelcomeView: View {
         NavigationStack {
             ZStack {
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 24) {
+                    VStack(spacing: 0) {
                         pageBody(page)
-                        if inlineFooter { footer.padding(.top, 12) }
+                        if inlineFooter { column { footer } }
                     }
-                    .padding(28)
-                    .frame(maxWidth: 720, alignment: .leading)
-                    .frame(maxWidth: .infinity)
                 }
                 // A new page starts at the top.
                 .id(page)
                 .transition(pageTransition)
             }
+            .background(Color.paper)
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 if !inlineFooter {
                     footer
@@ -75,12 +75,12 @@ struct WelcomeView: View {
                         .padding(.vertical, 14)
                         .frame(maxWidth: 720)
                         .frame(maxWidth: .infinity)
-                        .background(.bar)
+                        .background(Color.paper)
                         .overlay(alignment: .top) { Divider() }
                 }
             }
-            .navigationTitle("Welcome")
-            .navigationBarTitleDisplayMode(.inline)
+            // The pages carry their own headings; the first page's blue runs to the top edge.
+            .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $showPlacement) { PlacementView() }
         }
         .interactiveDismissDisabled()
@@ -96,63 +96,112 @@ struct WelcomeView: View {
         }
     }
 
-    /// A picture and larger type, so the first page is not three lines on an empty screen (UX plan 5.7).
+    /// A page's words in one readable column, centred on a wide screen.
+    private func column<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 20) { content() }
+            .padding(28)
+            .frame(maxWidth: 720, alignment: .leading)
+            .frame(maxWidth: .infinity)
+    }
+
+    /// The headline and picture on the app's blue, then three promises in plain words (UX plan 8.5). What the app cannot
+    /// see is said where the drawn hands are turned on (Settings, Hand guide), when it matters.
     private var aboutPage: some View {
-        VStack(alignment: .leading, spacing: 26) {
-            WelcomePicture(height: dynamicTypeSize.isAccessibilitySize ? 160 : 240)
-            heading("Learn pieces step by step on your own piano.", large: true)
-            VStack(alignment: .leading, spacing: 22) {
-                aboutLine("Songs in small steps: one hand, then both, slowly, then up to speed.", "music.note.list")
-                aboutLine("Theory is practised at the piano. Most answers are played, not typed.", "book")
-                aboutLine("The app hears your keys and the pedal. It cannot see your hands, so finger numbers and the hand guide are only suggestions.", "ear")
+        VStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 18) {
+                heading("Sit down at your piano. The music waits for you.", large: true)
+                    .foregroundStyle(Color.white)
+                Text("Pieces in small steps, lessons you answer on the keys, and an app that hears every note you play.")
+                    .font(.title3)
+                    .foregroundStyle(Color.white.opacity(0.9))
+                    .fixedSize(horizontal: false, vertical: true)
+                WelcomePicture(height: dynamicTypeSize.isAccessibilitySize ? 150 : 220)
+                    .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Color.white.opacity(0.22), lineWidth: 1))
+                    .padding(.top, 6)
             }
-            .font(.title2)
+            .padding(.horizontal, 28)
+            .padding(.top, 40)
+            .padding(.bottom, 28)
+            .frame(maxWidth: 720, alignment: .leading)
+            .frame(maxWidth: .infinity)
+            .background(LinearGradient(colors: [Color.brand, Color.brandDeep], startPoint: .top, endPoint: .bottom)
+                .ignoresSafeArea(edges: .top))
+            column {
+                promise("The music waits for you", "In Wait for me, nothing moves on until you play the right key.", "hand.raised")
+                promise("Small steps", "One hand, then both, slowly, then up to speed.", "list.number")
+                promise("Fair, kind results", "Right notes turn green, and a slip or two still passes.", "checkmark")
+            }
         }
     }
 
-    private func aboutLine(_ text: String, _ symbol: String) -> some View {
-        Label {
-            Text(text).fixedSize(horizontal: false, vertical: true)
-        } icon: {
-            Image(systemName: symbol).foregroundStyle(Color.accentColor)
+    private func promise(_ title: String, _ line: String, _ symbol: String) -> some View {
+        HStack(alignment: .top, spacing: 14) {
+            Image(systemName: symbol)
+                .font(.body.weight(.semibold))
+                .foregroundStyle(Color.ink)
+                .frame(width: 40, height: 40)
+                .background(Color.paperDeep, in: RoundedRectangle(cornerRadius: Corner.chip, style: .continuous))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title).font(.headline)
+                Text(line).font(.body).foregroundStyle(Color.readableSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
+        .accessibilityElement(children: .combine)
     }
 
+    /// The first success first: one key, lit and named. The Bluetooth and cable steps are folded under it.
     private var connectPage: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            heading("Connect your piano")
-            VStack(alignment: .leading, spacing: 12) {
-                Text("Press any key")
-                    .font(.title3.weight(.semibold))
-                    .accessibilityAddTraits(.isHeader)
-                WelcomeKeyCheck()
-            }
-            .padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.paper, in: RoundedRectangle(cornerRadius: Corner.button))
-            Text("How to connect")
-                .font(.headline)
-                .accessibilityAddTraits(.isHeader)
+        column {
+            heading("Press any key on your piano")
+            Text("Turn the piano on. When the app can hear it, the key you press lights up here.")
+                .font(.title3)
+                .foregroundStyle(Color.readableSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            WelcomeKeyCheck()
+                .pageCard()
             WelcomeConnectionSteps()
         }
     }
 
+    /// Two ways in, each with its own button, and a way to see every song.
     private var startPage: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            heading("Where to start")
-            Text("A few questions about what you can already play suggest where to begin.")
+        column {
+            heading("Where would you like to start?")
+            Text("You can change this any time in Settings.")
                 .font(.title3)
-            Button { showPlacement = true } label: {
-                Label("Find my starting point (about a minute)", systemImage: "scope")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity, minHeight: 48)
-            }
-            // The page's own step is the main button; the way out below is the plain one (UX plan 7.8).
-            .buttonStyle(.borderedProminent)
-            WelcomePlacementNote()
-            Text("Or skip it and start with the first songs. You can find your starting point later in Settings.")
-                .font(.subheadline)
                 .foregroundStyle(Color.readableSecondary)
+            BalancedCards(minWidth: 260, spacing: 16) {
+                WelcomeFirstSongCard(done: done)
+                VStack(alignment: .leading, spacing: 10) {
+                    Image(systemName: "gauge.with.dots.needle.33percent")
+                        .font(.title2.weight(.semibold))
+                        .foregroundStyle(Color.brand)
+                        .frame(width: 52, height: 52)
+                        .background(Color.paperDeep, in: RoundedRectangle(cornerRadius: Corner.button, style: .continuous))
+                        .accessibilityHidden(true)
+                    Text("I can play a little").font(.title3.weight(.semibold))
+                    Text("A few questions and a short check, about a minute, suggest where to begin.")
+                        .font(.body).foregroundStyle(Color.readableSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                    Button { showPlacement = true } label: {
+                        Label("Find my starting point", systemImage: "scope")
+                            .font(.headline)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.bordered)
+                }
+                .rowCard()
+            }
+            WelcomePlacementNote()
+            Button { done() } label: {
+                Text("Skip: show me all the songs")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .buttonStyle(.borderless)
         }
     }
 
@@ -167,7 +216,7 @@ struct WelcomeView: View {
     // MARK: Back, Next and the way out
 
     private var footer: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 8) {
             // The first layout that fits the width: one row, one row with a shorter page indicator, or a column.
             ViewThatFits(in: .horizontal) {
                 navigationRow(compactIndicator: false)
@@ -178,7 +227,8 @@ struct WelcomeView: View {
                     if previous != nil { backButton }
                 }
             }
-            WelcomeFinishButton(lastPage: next == nil, done: done)
+            // "Connect later" where connecting is asked; the last page has its own Skip.
+            if page == .connect { WelcomeFinishButton(done: done) }
         }
     }
 
@@ -205,7 +255,7 @@ struct WelcomeView: View {
             .font(.headline)
             .frame(minWidth: 100, minHeight: 44)
         }
-        .buttonStyle(.bordered)
+        .buttonStyle(.borderless)
         .disabled(previous == nil)
         .accessibilityHint(Text(verbatim: previous.map { "Goes back to \($0.title)." } ?? ""))
     }
@@ -213,7 +263,7 @@ struct WelcomeView: View {
     private var nextButton: some View {
         Button { if let next { go(to: next) } } label: {
             HStack(spacing: 6) {
-                Text("Next")
+                Text(page == .about ? "Get started" : "Next")
                 Image(systemName: "chevron.right").accessibilityHidden(true)
             }
             .font(.headline)
@@ -271,35 +321,87 @@ private struct WelcomePageIndicator: View {
     }
 }
 
-/// The way out, on every page. It observes the app only to say "Start" once the piano is connected.
+/// The way out on the connect page. It observes the app only to say "Skip to the songs" once the piano is connected.
 private struct WelcomeFinishButton: View {
     @EnvironmentObject private var app: AppModel
-    let lastPage: Bool
     let done: () -> Void
 
-    private var title: String {
-        if !app.isPianoConnected { return "Continue without the piano for now" }
-        return lastPage ? "Start" : "Skip to the songs"
-    }
-
-    /// Always the plain style: on the last page the main button is "Find my starting point" (UX plan 7.8), and on the
-    /// others it is Next.
     var body: some View {
-        Button { done() } label: { label }.buttonStyle(.bordered)
-    }
-
-    private var label: some View {
-        Text(title)
-            .font(.headline)
-            .multilineTextAlignment(.center)
-            .frame(maxWidth: .infinity, minHeight: 48)
+        Button { done() } label: {
+            Text(app.isPianoConnected ? "Skip to the songs" : "Connect later")
+                .font(.headline)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity, minHeight: 44)
+        }
+        .buttonStyle(.borderless)
+        .accessibilityHint("Closes the welcome and shows the songs.")
     }
 }
 
-/// The connection steps, shared with the Piano connection screen. A thin wrapper so the welcome itself need not observe the app.
+/// The connection steps, shared with the Piano connection screen, folded until needed. A thin wrapper so the welcome
+/// itself need not observe the app.
 private struct WelcomeConnectionSteps: View {
     @EnvironmentObject private var app: AppModel
-    var body: some View { ConnectionSteps(midi: app.midi) }
+    /// Open for the `-uiOpenConnectSteps` screenshot; folded otherwise.
+    @State private var open = ProcessInfo.processInfo.arguments.contains("-uiOpenConnectSteps")
+
+    var body: some View {
+        DisclosureGroup(isExpanded: $open) {
+            ConnectionSteps(midi: app.midi)
+                .padding(.top, 6)
+                .padding(.bottom, 10)
+        } label: {
+            // Left-aligned when it wraps (one-third width, large text): a label's lines are centred otherwise.
+            Text("How to connect, by Bluetooth or by cable")
+                .font(.headline)
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        }
+        .padding(.horizontal, 16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color(.systemBackground), in: RoundedRectangle(cornerRadius: CardStyle.corner, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: CardStyle.corner, style: .continuous).stroke(Color.primary.opacity(0.08), lineWidth: 1))
+    }
+}
+
+/// "I'm new to the piano": the library's first song, opened as soon as the welcome closes. The Songs page picks the
+/// song up from `WelcomeStart.songKey`.
+private struct WelcomeFirstSongCard: View {
+    @EnvironmentObject private var app: AppModel
+    @AppStorage(WelcomeStart.songKey) private var startSong = ""
+    let done: () -> Void
+
+    var body: some View {
+        let first = app.songs.first { $0.origin == .bundled }
+        VStack(alignment: .leading, spacing: 10) {
+            if let first {
+                SongCover(song: first, size: 52).accessibilityHidden(true)
+            }
+            Text("I'm new to the piano").font(.title3.weight(.semibold))
+            Text(first.map { "Begin with \($0.title), the first and easiest song: one hand at a time, and the music waits for you." }
+                 ?? "Begin with the first and easiest song: one hand at a time, and the music waits for you.")
+                .font(.body).foregroundStyle(Color.readableSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            Button {
+                startSong = first?.id ?? ""
+                done()
+            } label: {
+                Text(first.map { "Start with \($0.title)" } ?? "Start with the first song")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .buttonStyle(.borderedProminent)
+            .accessibilityHint("Closes the welcome and opens the song.")
+        }
+        .rowCard()
+    }
+}
+
+/// The song "I'm new to the piano" opens once the welcome has closed: written by the welcome, read and cleared by the
+/// Songs page.
+enum WelcomeStart {
+    static let songKey = "welcomeStartSong"
 }
 
 /// Shown after the starting-point check has been saved.
@@ -354,7 +456,7 @@ private struct WelcomeKeyCheck: View {
         let tint: Color = heard ? Color.correct : (app.isPianoConnected ? .primary : Color.readableSecondary)
         let text = heard ? Self.heardText(lastHeard)
             : (app.isPianoConnected ? "Your piano is connected. Press any key."
-               : "Not connected yet. Follow the steps below, then press any key.")
+               : "Not connected yet. The steps are under How to connect, below.")
         return HStack(alignment: .firstTextBaseline, spacing: 10) {
             Image(systemName: symbol).foregroundStyle(tint).accessibilityHidden(true)
             Text(text).font(.headline).fixedSize(horizontal: false, vertical: true)
@@ -370,12 +472,13 @@ private struct WelcomeKeyCheck: View {
         return low...high
     }
 
+    /// "You played E4. The app can hear your piano." The first success, said as one (UX plan 8.5).
     static func heardText(_ notes: [Int]) -> String {
         guard !notes.isEmpty else { return "" }
-        if notes.count > 4 { return "Heard \(notes.count) keys together. Your piano is connected." }
+        if notes.count > 4 { return "You played \(notes.count) keys together. The app can hear your piano." }
         let names = notes.map { $0 == 60 ? "middle C (C4)" : MIDINote.name($0) }
         let list = names.count == 1 ? names[0] : names.dropLast().joined(separator: ", ") + " and " + names[names.count - 1]
-        return "Heard \(list). Your piano is connected."
+        return "You played \(list). The app can hear your piano."
     }
 }
 
