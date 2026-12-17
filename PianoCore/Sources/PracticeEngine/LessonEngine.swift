@@ -280,19 +280,31 @@ public struct RunRecord: Codable, Hashable, Sendable {
     public var phase: PracticePhase?
 }
 
-/// Review T12. Immediate repeats build a passage up (acquisition); an unassisted run on a later day than the last
-/// comparable run shows whether it stayed (retention). The two are never mixed in one ratio.
+/// Review T12. Immediate repeats build a passage up (acquisition); the first unassisted run on a later day shows
+/// whether it stayed (retention). The two are never mixed in one ratio.
 public enum PracticePhase: String, Codable, Hashable, Sendable {
     case acquisition, retention
 
-    /// Retention (review R8): no hint triggered and no note names on screen, the same passage, hand and mode as an
-    /// earlier run on an earlier calendar day, and at that run's speed or faster. A slower or helped check is practice.
+    /// Retention, a later check (review R8, docs/GRADING.md "Later check"): no hint triggered and no note names on
+    /// screen, the same passage, hand and mode as a run from an earlier calendar day, at that run's speed or faster
+    /// (it is compared with the latest such run). Runs earlier the same day only matter when they would make this one
+    /// a repeat: one at this speed or faster, or one that was already a later check. So a slower warm-up does not stop
+    /// the full-speed run after it counting (audit finding 7). A slower or helped run is practice.
     public static func classify(assisted: Bool, context: RunContext?, previous: [RunRecord], now: Date) -> PracticePhase {
         guard !assisted, let context, !context.noteNamesShown else { return .acquisition }
-        guard let last = previous.last(where: { $0.context.map { $0.isComparable(to: context) } ?? false }),
-              let before = last.context, context.tempoPercent >= before.tempoPercent else { return .acquisition }
         let cal = Calendar(identifier: .gregorian)
-        return cal.startOfDay(for: last.date) < cal.startOfDay(for: now) ? .retention : .acquisition
+        let today = cal.startOfDay(for: now)
+        var earlierDay = false
+        for run in previous {
+            guard let c = run.context, c.isComparable(to: context) else { continue }
+            if run.date >= today {
+                // Already played today at this speed or faster, or already checked today: a repeat, so practice.
+                if c.tempoPercent >= context.tempoPercent || run.phase == .retention { return .acquisition }
+            } else if c.tempoPercent <= context.tempoPercent {
+                earlierDay = true
+            }
+        }
+        return earlierDay ? .retention : .acquisition
     }
 }
 
