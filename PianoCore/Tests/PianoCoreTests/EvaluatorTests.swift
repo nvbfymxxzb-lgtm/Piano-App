@@ -126,6 +126,30 @@ final class WaitModeTests: XCTestCase {
         XCTAssertNil(WaitModeSession.nearestDue(to: 60, in: [Int]()))
     }
 
+    func testRecordingWithATieReplaysTheSameEveryTime() throws {
+        // Audit 17, from the finding-11 chat: with the tie, a replayed recording's expectedMidi, and so its report hash,
+        // came out different about half the time (from one launch to the next). Now every replay gives the same hash,
+        // matches the recorded original, and names C4.
+        let s = try tiny("[C4 E4]:w")
+        let t = s.timeline(passage: s.wholePassage)
+        let events: [PerformanceEvent] = [.noteOn(62, at: 0, seq: 1), .noteOn(60, at: 1000, seq: 2), .noteOn(64, at: 1001, seq: 3)]
+        var live = WaitModeSession(timeline: t, hand: .right, tolerances: Tolerances())
+        for e in events { _ = live.handle(e) }
+        let original = live.report()
+        let header = TraceHeader(songId: "x", passage: s.wholePassage, hand: .right, mode: .wait, tempoPercent: 100,
+                                 tolerances: Tolerances(), score: s, originalReport: original)
+        let text = try PerformanceTrace(header: header, events: events).jsonLines()
+        var hashes: Set<String> = []
+        for run in 0..<20 {
+            let replay = try XCTUnwrap(Replay.run(try PerformanceTrace(jsonLines: text), fallbackScore: nil))
+            XCTAssertEqual(replay.matchesOriginal, true, "replay \(run)")
+            XCTAssertEqual(replay.report.evaluations.filter { $0.classification == .wrongPitch }.map(\.expectedMidi), [60],
+                           "replay \(run): the lower key")
+            hashes.insert(Replay.hash(replay.report))
+        }
+        XCTAssertEqual(hashes, [Replay.hash(original)])
+    }
+
     func testHintAfterThreeWrongNotes() throws {
         var w = try session("C4:w", hand: .right)
         for i in 0..<3 { _ = w.handle(.noteOn(61, at: Int64(i), seq: Int64(i))) }
