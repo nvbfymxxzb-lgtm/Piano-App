@@ -381,8 +381,8 @@ PROVENANCE[TOCCATA] = provenance(
         "edition splits them, the right hand plays the A4 line and the left hand the A3 line. Measures 5–6 (the "
         "third figure, both octaves in the left hand): the left hand plays the bottom line, from A2; the A3 line is "
         "left out.",
-        "The ornament the edition marks on each opening A (with a fermata) is left out: the app cannot grade "
-        "ornaments, so each A is played once and held. The fermatas are not shown; the rests after each figure "
+        "The edition (Mutopia's typesetting) marks a short-trill sign (Pralltriller), under a fermata, on each "
+        "opening A; it is left out because the app cannot grade ornaments, so each A is played once and held. The fermatas are not shown; the rests after each figure "
         "give the pause.",
         "The pedal's low D (D2) is played by the left hand in app measure 7. In the edition it sounds on under the "
         "chord until app measure 9; on the piano one hand cannot hold it and the chord, so the app writes it once "
