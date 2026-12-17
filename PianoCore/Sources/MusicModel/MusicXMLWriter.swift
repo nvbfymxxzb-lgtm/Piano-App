@@ -140,9 +140,28 @@ public enum MusicXMLWriter {
                             x += "<note><rest/><duration>\(units(piece))</duration><voice>\(xmlVoice)</voice>\(typeXML(piece))<staff>\(staff)</staff></note>\n"
                         }
                     }
+                    // A whole triplet group (three notes or chords of one triplet length, nothing else between) is
+                    // marked as one: a "3" over it and, for eighths and shorter, one beam. Without this the drawing
+                    // beamed triplet eighths in twos, so they read as plain eighths.
+                    func tripletPlace(_ onset: Rational, _ d: Rational) -> Int? {
+                        guard noteTypes.contains(where: { $0.0 == d && $0.3 }) else { return nil }
+                        let span = d * Rational(3, 1)
+                        let q = onset / span
+                        let first = Rational(q.n / q.d, 1) * span          // onsets are never negative
+                        let at = (onset - first) / d
+                        guard at.d == 1 else { return nil }
+                        for k in 0..<3 {
+                            let here = voiceNotes.filter { $0.onset == first + d * Rational(k, 1) }
+                            if here.isEmpty || here.contains(where: { $0.duration != d }) { return nil }
+                        }
+                        let inside = voiceNotes.filter { $0.onset > first && $0.onset < first + span }
+                        if inside.contains(where: { (($0.onset - first) / d).d != 1 }) { return nil }
+                        return Int(at.n)
+                    }
                     for onset in onsets {
                         if onset > cursor { rest(onset - cursor) }
                         let chord = voiceNotes.filter { $0.onset == onset }.sorted { $0.midi < $1.midi }
+                        let place = chord.first.flatMap { tripletPlace(onset, $0.duration) }
                         for (i, n) in chord.enumerated() {
                             x += "<note>"
                             if i > 0 { x += "<chord/>" }
@@ -152,7 +171,11 @@ public enum MusicXMLWriter {
                             if n.tie == .stop || n.tie == .continue { x += "<tie type=\"stop\"/>" }
                             if n.tie == .start || n.tie == .continue { x += "<tie type=\"start\"/>" }
                             x += "<voice>\(xmlVoice)</voice>\(typeXML(n.duration))<staff>\(singleStaff ? 1 : n.staff)</staff>"
+                            if i == 0, let place, n.duration <= Rational(1, 12) {
+                                x += "<beam number=\"1\">\(place == 0 ? "begin" : place == 2 ? "end" : "continue")</beam>"
+                            }
                             var notations = ""
+                            if i == 0, let place, place != 1 { notations += "<tuplet type=\"\(place == 0 ? "start" : "stop")\" bracket=\"no\"/>" }
                             if n.tie == .stop || n.tie == .continue { notations += "<tied type=\"stop\"/>" }
                             if n.tie == .start || n.tie == .continue { notations += "<tied type=\"start\"/>" }
                             if showFingering, let f = n.finger { notations += "<technical><fingering>\(f)</fingering></technical>" }

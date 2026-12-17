@@ -442,7 +442,7 @@ final class T13CheckedPiecesTests: XCTestCase {
         let beginnerClassics: Set<String> = ["schumann-foreign-lands", "grieg-mountain-king", "chopin-prelude-e-minor", "holst-mars",
                                                       "hatikvah", "satie-gnossienne-1", "tchaikovsky-swan-lake-theme",
                                                       "bizet-habanera", "saint-saens-the-swan",
-                                                      "gershwin-rhapsody-love-theme", "bach-toccata-d-minor"]
+                                                      "gershwin-rhapsody-love-theme", "bach-toccata-d-minor", "beethoven-moonlight-sonata"]
         let recordedIds = Set(recorded.map { $0.id })
         XCTAssertTrue(original.isSubset(of: recordedIds))
         XCTAssertTrue(converted.isSubset(of: recordedIds))
@@ -468,7 +468,8 @@ final class T13CheckedPiecesTests: XCTestCase {
                 let source = song.id == "holst-mars" ? "Goodwin & Tabb (1921)" : song.id == "hatikvah" ? "Zion Songs (S. Schenker, 1910)"
                     : ["satie-gnossienne-1", "tchaikovsky-swan-lake-theme", "bizet-habanera"].contains(song.id) ? "vivace-music.org"
                     : song.id == "saint-saens-the-swan" ? "Durand & Schoenewerk"
-                    : song.id == "gershwin-rhapsody-love-theme" ? "New World Music" : "Mutopia"
+                    : song.id == "gershwin-rhapsody-love-theme" ? "New World Music"
+                    : song.id == "beethoven-moonlight-sonata" ? "pianomi.app" : "Mutopia"
                 XCTAssertTrue(p.referenceEdition?.contains(source) == true, song.id)
             } else {
                 // Another piece written for this app (rock pieces), not a published edition.

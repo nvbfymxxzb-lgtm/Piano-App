@@ -11,12 +11,15 @@ GNOSSIENNE = "satie-gnossienne-1"
 HABANERA = "bizet-habanera"
 THE_SWAN = "saint-saens-the-swan"
 RHAPSODY = "gershwin-rhapsody-love-theme"
+MOONLIGHT = "beethoven-moonlight-sonata"
 
-SONG_IDS = [SWAN_LAKE, GNOSSIENNE, HABANERA, THE_SWAN, RHAPSODY]
+SONG_IDS = [SWAN_LAKE, GNOSSIENNE, HABANERA, THE_SWAN, RHAPSODY, MOONLIGHT]
 
 IMSLP = "tools/sources/imslp/"
 
 VIVACE = "tools/sources/vivace/"
+
+PIANOMI = "tools/sources/pianomi/"
 
 
 def register(song):
@@ -164,14 +167,60 @@ def register(song):
         phrases=[[0, 1], [2, 7]],
     )
 
+    # Moonlight Sonata, first movement (Piano Sonata No. 14 in C sharp minor, Op. 27 No. 2, Adagio sostenuto), from
+    # tools/sources/pianomi/moonlight-sonata-1st-movement.pdf (Timbo101's CC0 transcription, printed by pianomi.app):
+    # edition measures 1-9 (the four-bar opening and the melody's first phrase), then 58-60 (the closing cadence
+    # back to the home key) and the last chord, measure 69. Transposed from C sharp minor to A minor (every note a
+    # major third lower) for ease. Measures 1-4: the right hand plays the edition's triplet broken chords an octave
+    # higher, the left hand the bass octaves. From measure 5 the left hand takes over the triplets at the printed
+    # pitch and the right hand plays the melody an octave higher; the bass octaves are left out there.
+    def trip(*chords):
+        return " ".join(f"{a}:et {b} {c}" for a, b, c in chords)
+    am, am_lo = ("E3", "A3", "C4"), ("C3", "E3", "A3")
+    song(
+        MOONLIGHT, 4, "Moonlight Sonata (opening)", "Ludwig van Beethoven, easy piano",
+        "The famous slow opening, moved to A minor so there are few black keys. Even three-note broken chords "
+        "(triplets) flow all the way through: the right hand plays them in the first four measures over deep bass "
+        "octaves, then the left hand takes them over while the right hand sings the quiet tune. Keep the triplets "
+        "soft and even, and fit the short note before each long one just after the last triplet note.",
+        ["p.brokenChords", "p.handIndependence", "m.minorKeys", "m.rhythm"], 0, "2/2", 54,
+        " | ".join([
+            trip(("E4", "A4", "C5"), ("E4", "A4", "C5"), ("E4", "A4", "C5"), ("E4", "A4", "C5")),
+            trip(("E4", "A4", "C5"), ("E4", "A4", "C5"), ("E4", "A4", "C5"), ("E4", "A4", "C5")),
+            trip(("F4", "A4", "C5"), ("F4", "A4", "C5"), ("F4", "Bb4", "D5"), ("F4", "Bb4", "D5")),
+            trip(("E4", "G#4", "D5"), ("E4", "A4", "C5"), ("E4", "A4", "B4"), ("D4", "G#4", "B4")),
+            "r:h r:q E5:e. E5:s", "E5:h. E5:e. E5:s", "E5:h F5:h", "E5:h D5:q G5:q", "C5:q r:q r:h",
+            "D5:h E5:q F5:q", "E5:h E5:h", "A4:q r:q r:h", "[C4 E4 A4]:w",
+        ]),
+        " | ".join([
+            "[A1 A2]:w", "[G1 G2]:w", "[F1 F2]:h [D1 D2]:h", "[E1 E2]:h [E1 E2]:h",
+            trip(am_lo, am, am, am),
+            trip(("E3", "B3", "D4"), ("E3", "B3", "D4"), ("E3", "B3", "D4"), ("E3", "B3", "D4")),
+            trip(am, am, ("F3", "A3", "D4"), ("F3", "A3", "D4")),
+            trip(("E3", "G3", "C4"), ("E3", "G3", "C4"), ("F3", "G3", "B3"), ("F3", "G3", "B3")),
+            trip(("E3", "G3", "C4"), ("E3", "G3", "C4"), ("E3", "G3", "C4"), ("E3", "G3", "C4")),
+            trip(("D3", "A3", "B3"), ("D3", "A3", "B3"), ("E3", "A3", "B3"), ("F3", "A3", "B3")),
+            trip(am, am, ("D3", "G#3", "B3"), ("D3", "G#3", "B3")),
+            trip(am_lo, am, am, am),
+            "[A1 E2 A2]:w",
+        ]),
+        minor=True,
+        rights="Composition by Beethoven (Op. 27 No. 2, published 1802), public domain. Easy arrangement made for this "
+               "app from Timbo101's CC0 1.0 transcription (printed by pianomi.app), transposed to A minor.",
+        phrases=[[0, 3], [4, 8], [9, 12]],
+    )
+
 
 # Finger numbers that replace the draft for single notes, as in tools/build_songs.py's FINGER_OVERRIDES:
 # {song id: {hand: {index among that hand's single-note attacks: finger}}}.
 # The Swan, bars 4 and 8: the rising G major scale (E4 up to F#5) takes the standard scale fingering, thumb on G and C
 # (tools/test_scale_runs.py); the draft generator had the thumb on E and A.
 _SCALE = {0: 3, 1: 4, 2: 1, 3: 2, 4: 3, 5: 1, 6: 2, 7: 3, 8: 4}
+# Moonlight Sonata, bar 4: the last right-hand triplet, D4-G#4-B4, takes 1-3-5 (the draft had 1-2-3, which puts
+# 2 and 3 a minor third apart on G# and B); attacks 45-47 (bars 1-3 hold 36 single notes, then six in bar 4).
 FINGER_OVERRIDES = {
     THE_SWAN: {"rh": {start + i: f for start in (9, 28) for i, f in _SCALE.items()}},
+    MOONLIGHT: {"rh": {45: 1, 46: 3, 47: 5}},
 }
 
 INTENT = {
@@ -180,6 +229,7 @@ INTENT = {
     HABANERA: {"melody": "right"},
     THE_SWAN: {"melody": "right", "touch": "legato"},
     RHAPSODY: {"melody": "right", "touch": "legato"},
+    MOONLIGHT: {"melody": "right", "touch": "legato"},
 }
 
 
@@ -293,6 +343,36 @@ PROVENANCE = {
             "measures 3–8 one more note of the edition's left-hand chord.",
             "The edition gives no metronome mark (Andantino moderato); the app uses quarter note = 72. Draft fingering "
             "was added for the app.",
+        ],
+    ),
+    MOONLIGHT: provenance(
+        "Ludwig van Beethoven, Piano Sonata No. 14 in C sharp minor, Op. 27 No. 2 (\"Sonata quasi una fantasia\", "
+        "published 1802), first movement, Adagio sostenuto. Public domain.",
+        "Moonlight Sonata (1st movement), the complete movement in C sharp minor as Beethoven wrote it (not simplified): "
+        "a MuseScore transcription by Timbo101, dedicated to the public domain (CC0 1.0), \"checked and corrected by "
+        "Pianomi\", as printed by pianomi.app (5 pages), downloaded by the owner on 17 December 2026. Kept in this "
+        f"repository: {PIANOMI}moonlight-sonata-1st-movement.pdf (bars 1–9 on page 1, bars 58–60 on page 4, bar 69 on page 5).",
+        "App measures 1–9 follow edition measures 1–9 (the four-measure opening and the melody's first phrase); app "
+        "measures 10–12 follow edition measures 58–60 (the closing cadence back to the home key); app measure 13 is the "
+        "edition's last chord, measure 69. Edition measures 10–57 and 61–68 are left out.",
+        [
+            "Compared with the source by the coordinator chat (automated, on the owner's request, 17 December 2026); "
+            "the owner has not compared it yet.",
+            "Easy arrangement made for this app at the owner's request (17 December 2026) by the new-songs chat; every "
+            "note checked against the pianomi.app transcription. It is a modern transcription, not a historical edition.",
+            "Transposed from C sharp minor (four sharps) to A minor (no sharps or flats) for ease: every note a major "
+            "third lower.",
+            "Measures 1–4: the right hand plays the edition's triplet broken chords an octave higher; the left hand "
+            "plays the edition's bass octaves.",
+            "Measures 5–12: the left hand plays the edition's triplet broken chords at the printed pitch, and the right "
+            "hand plays the melody an octave higher, in the edition's rhythm (the dotted eighth and sixteenth kept). "
+            "The bass octaves are left out there. In measures 5 and 12 the first triplet starts lower, as in the edition "
+            "(E3-G#3-C#4 there, C3-E3-A3 in the app). In measure 9 the triplet's top note, which the edition shares "
+            "with the melody, is played by the left hand.",
+            "Measure 13: the edition's last chord, the right hand's notes an octave higher.",
+            "In measure 12 the left hand's coda figure (the dotted rhythm on the low G sharp) is left out.",
+            "The edition's dynamics (sempre pp), pedal marks and fermata are not shown. The tempo is the edition's, "
+            "quarter note = 54, alla breve. Draft fingering was added for the app; the edition prints none.",
         ],
     ),
 }
