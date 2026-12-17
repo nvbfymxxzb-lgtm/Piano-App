@@ -92,6 +92,40 @@ final class WaitModeTests: XCTestCase {
         XCTAssertEqual(w.report().wrongCount, 0)
     }
 
+    func testWrongKeyBetweenTwoChordKeysGoesToTheLowerOne() throws {
+        // Audit 17: D4 is exactly between the C4 and E4 of the chord due. It used to be pinned on whichever key a Set
+        // listed first, which changed from one launch (and one chord) to the next. Now always the lower key, C4, in
+        // every session, whatever order the chord is written in, and the pass rule is unchanged.
+        for chord in ["[C4 E4]:w", "[E4 C4]:w", "[C4 E4 B4]:w", "[B4 E4 C4]:w"] {
+            var results: Set<AttemptResult> = []
+            for run in 0..<100 {
+                var w = try session(chord, hand: .right)
+                XCTAssertEqual(w.handle(.noteOn(62, at: 0, seq: 1)), .wrong(midi: 62, octaveError: false))
+                for (i, key) in w.keysToPlay.enumerated() { _ = w.handle(.noteOn(key, at: 1000 + Int64(i), seq: 2 + Int64(i))) }
+                XCTAssertTrue(w.isFinished)
+                let r = w.report()
+                let wrong = r.evaluations.filter { $0.classification == .wrongPitch }
+                XCTAssertEqual(wrong.map(\.expectedMidi), [60], "\(chord), run \(run): the lower key")
+                XCTAssertEqual(SlipMarks.make(r).map(\.expectedMidi), [60], "\(chord), run \(run): the slip line names C4")
+                let spec = AttemptSpec(songId: "test", firstMeasure: 0, lastMeasure: 0, hand: .right, mode: .wait,
+                                       tempoPercent: 100, helpLevel: "some")
+                XCTAssertEqual(PitchCorrection.choose(r, spec: spec, previous: nil)?.expected, 60, "\(chord), run \(run): Help me fix this")
+                results.insert(r.result)
+            }
+            XCTAssertEqual(results.count, 1, "\(chord): the grade never depends on the order")
+        }
+        // The rule itself, with the keys in every order: nearest first, the lower of two equally near.
+        for keys in [[60, 64, 67], [64, 60, 67], [67, 64, 60], [67, 60, 64]] {
+            XCTAssertEqual(WaitModeSession.nearestDue(to: 62, in: keys), 60)
+            XCTAssertEqual(WaitModeSession.nearestDue(to: 63, in: keys), 64)
+            XCTAssertEqual(WaitModeSession.nearestDue(to: 66, in: keys), 67)
+            XCTAssertEqual(WaitModeSession.nearestDue(to: 70, in: keys), 67)
+            XCTAssertEqual(WaitModeSession.nearestDue(to: 57, in: keys), 60)
+        }
+        XCTAssertEqual(WaitModeSession.nearestDue(to: 65, in: [67, 63]), 63)
+        XCTAssertNil(WaitModeSession.nearestDue(to: 60, in: [Int]()))
+    }
+
     func testHintAfterThreeWrongNotes() throws {
         var w = try session("C4:w", hand: .right)
         for i in 0..<3 { _ = w.handle(.noteOn(61, at: Int64(i), seq: Int64(i))) }
