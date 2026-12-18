@@ -1490,13 +1490,13 @@ final class PracticeViewModel: ObservableObject {
                             tempoPercent: spec.tempoPercent, credit: runCredit)
         suggestion = advice
         feedback = advice.message
-        // The recording freezes everything needed to grade it again the same way (review T7).
-        let trace = PerformanceTrace(header: TraceHeader(songId: song.id, passage: t.passage, hand: spec.hand, mode: spec.mode, tempoPercent: spec.tempoPercent,
-                                                         inputName: app.midi.sourceNames.first ?? "", tolerances: gradingTolerances,
-                                                         helpLevel: spec.helpLevel, score: song.score,
-                                                         originalReport: result, source: app.inputSource, intent: song.intent,
-                                                         keptNoteIds: easier?.keptNoteIds),
-                                     events: events)
+        // The recording freezes everything needed to grade it again the same way (review T7); it is made and written
+        // off the main thread (audit finding 11).
+        let trace = TraceDraft(songId: song.id, passage: t.passage, hand: spec.hand, mode: spec.mode, tempoPercent: spec.tempoPercent,
+                               inputName: app.midi.sourceNames.first ?? "", tolerances: gradingTolerances,
+                               helpLevel: spec.helpLevel, score: song.score,
+                               originalReport: result, source: app.inputSource, intent: song.intent,
+                               keptNoteIds: easier?.keptNoteIds, events: events)
         if let onExerciseFinished {
             onExerciseFinished(result, measured, spec)
         } else if let easier {

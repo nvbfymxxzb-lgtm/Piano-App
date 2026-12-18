@@ -177,7 +177,8 @@ final class T7ReplayContractTests: XCTestCase {
         // A version-1 recording: no settings, no snapshot.
         let old = PerformanceTrace(header: TraceHeader(songId: "x", passage: trace.header.passage, hand: .right, mode: .wait, tempoPercent: 100), events: trace.events)
         var text = try old.jsonLines()
-        text = text.replacingOccurrences(of: "\"traceVersion\":2", with: "\"traceVersion\":1")
+        text = text.replacingOccurrences(of: "\"traceVersion\":\(TraceHeader.currentVersion)", with: "\"traceVersion\":1")
+        XCTAssertTrue(text.contains("\"traceVersion\":1"))
         let decoded = try PerformanceTrace(jsonLines: text)
         XCTAssertNil(Replay.run(decoded, fallbackScore: nil), "no snapshot and no song: cannot replay, and says so by returning nothing")
         let replay = try XCTUnwrap(Replay.run(decoded, fallbackScore: s))
