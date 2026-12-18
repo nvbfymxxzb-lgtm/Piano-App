@@ -30,6 +30,7 @@ Read this file and `docs/STATUS.md` first. Together they are enough to start; op
 | `App/PianoTutor/` | SwiftUI iPad app. `Practice/PracticeViewModel.swift` runs a practice screen; `Services/` has MIDI, shared state, settings; `Resources/notation/` draws music (OpenSheetMusicDisplay in a web view). |
 | `tools/build_songs.py`, `beginner_classics.py`, `new_classics.py`, `original_rock.py` | Song sources (`new_classics.py`: pieces copied from easy editions kept in `tools/sources/`). Run `python3 -B tools/build_songs.py` after editing. |
 | `tools/build_lessons.py` | Lesson sources. |
+| `.claude/skills/add-song-from-pdf/` | Skill: how to add a song from a public-domain or CC0 PDF score (licence check, source filing, `tools/new_classics.py`, check picture, every test, source check and merge). |
 | `tools/midi_to_musicxml.py` | Converts Mutopia public-domain MIDI to MusicXML, checking every note. Sources listed in `tools/sources/mutopia/SOURCES.md`. |
 | `tools/draft_fingerings.py` | Drafts finger numbers for single notes (Parncutt et al.'s model with a level policy; `docs/FINGERING.md`). Chord fingers come from `PracticeEngine/FingeringRules.swift`, the same span table. |
 | `.github/workflows/build.yml` | Cloud build, once per push to any branch. Linux: core tests, crash probes, Python checks, music display test. macOS: iPad simulator build, scripted runs, speed check, screenshots (to branch `ci-screenshots`), and on builds of `main` the core tests again. |
