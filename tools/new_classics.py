@@ -477,3 +477,210 @@ PROVENANCE[TOCCATA] = provenance(
         "beyond this song's level, and cannot be thinned to a learner's two hands without rewriting it.",
     ],
 )
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Simplified Moonlight Sonata (added 19 December 2026, branch claude/new-song-simplified-moonlight). Its own block, so other
+# songs can be added to this file without touching it. A separate song from the Moonlight opening above.
+#
+# Copied note for note from the owner's own arrangement, tools/sources/own-arrangements/simplified-moonlight-sonata.pdf
+# (70 measures, 9 pages, D minor, 4/4, quarter = 58; made by the owner with ChatGPT, no copyright claimed; see SOURCES.md
+# there). Every note, rest, accidental and length was read from the PDF's own drawing data and checked bar by bar against
+# the page at 300 dpi. Triplets are written :et, as in the Moonlight opening. The bars are listed one per line so a single
+# bar can be found and changed; each bar states its first duration. Because an AI made the arrangement, it was also
+# compared bar by bar with Beethoven's text (tools/sources/pianomi/, one semitone higher in D minor); the differences are
+# listed in docs/song-checks/simplified-moonlight-sonata.md and wait for the owner's decision.
+MOONLIGHT_SIMPLIFIED = "beethoven-moonlight-sonata-simplified"
+SONG_IDS.append(MOONLIGHT_SIMPLIFIED)
+OWN = "tools/sources/own-arrangements/"
+
+_MS_RH = [
+    "A3:et D4 F4 A3 D4 F4 A3 D4 F4 A3 D4 F4",  # 1
+    "A3:et D4 F4 A3 D4 F4 A3 D4 F4 A3 D4 F4",  # 2
+    "Bb3:et D4 F4 Bb3 D4 F4 Bb3 Eb4 G4 Bb3 Eb4 G4",  # 3
+    "A3:et C#4 G4 A3 D4 F4 A3 D4 E4 G3 C#4 E4",  # 4
+    "A3:et D4 F4 A3 D4 F4 r:q A4:et r A4",  # 5
+    "A4:q r r A4:et r A4",  # 6
+    "A4:q r Bb4 r",  # 7
+    "[G4 A4]:q r G4 C5",  # 8
+    "F4:q r r r",  # 9
+    "r:q r r Ab4:et r Ab4",  # 10
+    "Ab4:q r r Ab4:et r Ab4",  # 11
+    "Ab4:q r r G4:et r G4",  # 12
+    "G4:q r Ab4 F4",  # 13
+    "G4:q r G4 r",  # 14
+    "C5:q r G4 D4",  # 15
+    "E4:w",  # 16
+    "C#5:h. B4:q",  # 17
+    "C5:h. C5:q",  # 18
+    "C#5:h. B4:q",  # 19
+    "C5:h C5",  # 20
+    "C5:h Bb4",  # 21
+    "Ab4:h G4",  # 22
+    "D4:h D4:q D4",  # 23
+    "G4:q r r D5:et r D5",  # 24
+    "D5:h. D5:et r D5",  # 25
+    "D5:h C#5:q D5",  # 26
+    "E5:h. E5:q",  # 27
+    "F5:h E5:q D5",  # 28
+    "C#5:q A3 Bb4 G4",  # 29
+    "r:q A3 Bb4 G4",  # 30
+    "r:q D5 F5 D5",  # 31
+    "r:q D4 F4 D4",  # 32
+    "E4:et Bb4 G4 C#4 Bb4 E4 C#4 G4 E4 Bb4 G4 C#5",  # 33
+    "F4:et D4 A3 F4 D4 A3 F4 D5 A4 F5 D5 A4",  # 34
+    "D4:et Ab4 F4 B4 Ab4 D4 B4 F4 D4 Ab4 B4 F4",  # 35
+    "G4:et C#5 Bb4 E5 C#5 G5 E5 C#5 G5 E5 C#5 G5",  # 36
+    "C#5:et G5 Bb4 E5 G5 C#5 E5 Bb4 C#5 G4 Bb4 E4",  # 37
+    "G4:et C#4 E4 Bb4 C#4 G4 Bb4 E4 G4 D4 G4 Bb4",  # 38
+    "C#4:et G4 A4 Bb4 A4 G4 E4 G4 Bb4 D4 G4 Bb4",  # 39
+    "C#4:et G4 A4 Bb4 A4 G4 Eb4 G4 Bb4 D4 G4 Bb4",  # 40
+    "C#4:et G4 A4 Bb4 A4 G4 D4 F4 A3 D4 F4 A3",  # 41
+    "E4:et Bb4 D4 E4 Bb4 D4 E4 A3 C#4 E4 G4 C#4",  # 42
+    "F4:et A3 D4 A3 D4 F4 A3 D4 F4 A3 D4 F4",  # 43
+    "A3:h. A3:et r A3",  # 44
+    "A3:h Bb4",  # 45
+    "A3:h G4:q C5",  # 46
+    "F4:q r r C5:et r C5",  # 47
+    "C5:h. C5:et r C5",  # 48
+    "C5:h C#5:q D5",  # 49
+    "E5:h F5",  # 50
+    "Eb5:h C#5",  # 51
+    "D5:h. D5:q",  # 52
+    "Eb5:h. C#5:q",  # 53
+    "D5:h. D5:q",  # 54
+    "Eb5:h. C#5:q",  # 55
+    "D5:h D5",  # 56
+    "C5:h. C5:q",  # 57
+    "Bb4:q Bb4 A3 A3",  # 58
+    "G4:h A3:q Bb4",  # 59
+    "A3:h A3",  # 60
+    "A3:et D4 F4 A3 D4 F4 A3 D4 F4 A3 D4 F4",  # 61
+    "A3:et E4 G4 A3 E4 G4 A3 E4 G4 A3 E4 G4",  # 62
+    "A3:et F4 D4 A4 F4 D5 A4 F5 D5 A5 F5 D5",  # 63
+    "C#5:et E5 Bb4 C#5 G4 Bb4 E4 G4 Bb4 Bb4 A4 G4",  # 64
+    "A3:et F4 D4 A4 F4 D5 A4 F5 D5 A5 F5 D5",  # 65
+    "C#5:et E5 Bb4 C#5 G4 Bb4 E4 G4 Bb4 Bb4 A4 G4",  # 66
+    "F4:et A3 D4 F4 D4 A3 D4 F4 A3 A3 F4 D4",  # 67
+    "r:w",  # 68
+    "r:h D4",  # 69
+    "F4:w",  # 70
+]
+_MS_LH = [
+    "D3:w",  # 1
+    "C3:w",  # 2
+    "Bb2:h G2",  # 3
+    "A2:w",  # 4
+    "D3:h D3:et F3 A3 D3 F3 A3",  # 5
+    "C#3:et E3 A3 C#3 E3 A3 C#3 E3 G3 C#3 E3 A3",  # 6
+    "D3:et F3 A3 D3 F3 A3 D3 G3 Bb3 D3 G3 Bb3",  # 7
+    "C3:et F3 A3 C3 F3 A3 C3 E3 G3 C3 E3 G3",  # 8
+    "F3:et A2 C4 F3 A2 C4 F3 A2 C4 F3 A2 C4",  # 9
+    "F3:et Ab3 C4 F3 Ab3 C4 F3 Ab3 C4 F3 Ab3 C4",  # 10
+    "Eb3:et Gb3 C4 Eb3 Gb3 C4 Eb3 Gb3 C4 Eb3 Gb3 C4",  # 11
+    "Db3:et F3 Ab3 Db3 F3 Ab3 D3 F3 Ab3 D3 F3 G3",  # 12
+    "C3:et Eb3 G3 C3 Eb3 G3 C3 D3 F3 Ab2 C3 F3",  # 13
+    "G2:et C3 Eb3 G2 C3 Eb3 G2 B2 D3 G2 B2 D3",  # 14
+    "G2:et C3 Eb3 G2 C3 Eb3 G2 C3 G2 G2:q",  # 15
+    "C3:et E3 G3 C3 E3 G3 C3 E3 G3 C3 E3 G3",  # 16
+    "C3:et F3 Ab3 C3 F3 Ab3 C3 F3 Ab3 C3 F3 Ab3",  # 17
+    "C3:et E3 G3 C3 E3 G3 C3 E3 G3 C3 E3 G3",  # 18
+    "C3:et F3 Ab3 C3 F3 Ab3 C3 F3 Ab3 C3 F3 Ab3",  # 19
+    "C3:et E3 G3 C3 E3 G3 C3 Eb3 Gb3 C3 Eb3 Gb3",  # 20
+    "C3:et D3 F3 C3 D3 F3 Bb2 D3 G3 Bb2 D3 G3",  # 21
+    "C3:et Eb3 Ab3 C3 Eb3 Ab3 C3 C#3 G3 C3 C#3 G3",  # 22
+    "D3:et G3 Bb2 D3 G3 Bb2 D3 G3 A3 D3 Gb3 A3",  # 23
+    "G2:et Bb2 D3 Bb2 D3 G3 D3 G3 Bb3 D3 G3 Bb3",  # 24
+    "Gb3:et A3 C4 Gb3 A3 C4 Gb3 A3 C4 Gb3 A3 C4",  # 25
+    "D3:et G3 Bb3 D3 G3 Bb3 C#3 G3 Bb3 D3 G3 Bb3",  # 26
+    "E3:et G3 A3 E3 G3 A3 E3 G3 A3 E3 G3 A3",  # 27
+    "D3:et F3 A3 D3 F3 A3 E3 G3 Bb2 D3 Gb3 A3",  # 28
+    "A2:et C#3 E3 A2 C#3 E3 A2 C#3 E3 A2 C#3 E3",  # 29
+    "A2:et C#3 E3 A2 C#3 E3 A2 C#3 E3 A2 C#3 E3",  # 30
+    "A2:et F3 D3 A2 F3 D3 A2 F3 D3 A2 F3 D3",  # 31
+    "A2:et F3 D3 A2 F3 D3 A2 F3 D3 A2 F3 D3",  # 32
+    "A2:w",  # 33
+    "A2:w",  # 34
+    "A2:w",  # 35
+    "A2:w",  # 36
+    "A2:w",  # 37
+    "A2:w",  # 38
+    "A2:w",  # 39
+    "A2:w",  # 40
+    "A2:h Bb2",  # 41
+    "G2:h A2",  # 42
+    "D3:w",  # 43
+    "C#3:et E3 G3 C#3 E3 G3 C#3 E3 G3 C#3 E3 G3",  # 44
+    "D3:et F3 A3 D3 F3 A3 D3 G3 Bb3 D3 G3 Bb3",  # 45
+    "C3:et F3 A3 C3 F3 A3 C3 E3 G3 C3 E3 G3",  # 46
+    "F3:et A3 C4 F3 A3 C4 F3 A3 C4 F3 A3 C4",  # 47
+    "E3:et G3 Bb3 E3 G3 Bb3 E3 G3 Bb3 E3 G3 Bb3",  # 48
+    "F3:et A3 C4 F3 A3 C4 E3 C#3 G3 D3 F3 A3",  # 49
+    "C#3:et E3 G3 C#3 E3 G3 D3 F3 A3 D3 F3 A3",  # 50
+    "Eb3:et G3 Bb3 Eb3 G3 Bb3 C#3 E3 G3 C#3 E3 G3",  # 51
+    "D3:et F3 A3 D3 F3 A3 D3 Gb3 A3 D3 Gb3 A3",  # 52
+    "D3:et G3 Bb3 D3 G3 Bb3 D3 G3 Bb3 D3 G3 Bb3",  # 53
+    "D3:et Gb3 A3 D3 Gb3 A3 D3 Gb3 A3 D3 Gb3 A3",  # 54
+    "D3:et G3 Bb3 D3 G3 Bb3 D3 G3 Bb3 D3 G3 Bb3",  # 55
+    "D3:et Gb3 A3 D3 Gb3 A3 D3 G3 Bb3 D3 G3 Bb3",  # 56
+    "E3:et G3 Bb3 E3 G3 Bb3 E3 G3 Bb3 F3 A3 C4",  # 57
+    "D3:et F3 A3 E3 G3 Bb3 C#3 E3 G3 D3 F3 A3",  # 58
+    "Bb2:et D3 E3 Bb2 D3 E3 A2 D3 E3 G3 D3 E3",  # 59
+    "A2:et D3 F3 A2 D3 F3 C#3 E3 G3 C#3 E3 G3",  # 60
+    "D3:w",  # 61
+    "C#3:w",  # 62
+    "A2:w",  # 63
+    "A2:w",  # 64
+    "A2:w",  # 65
+    "A2:w",  # 66
+    "D3:w",  # 67
+    "D3:et F3 A2 F3 D3 A2 A2 D3 F3 A2 F3 A2",  # 68
+    "D2:h D3",  # 69
+    "D2:w",  # 70
+]
+
+_register_before_moonlight_simplified = register
+
+
+def register(song):
+    _register_before_moonlight_simplified(song)
+    song(
+        MOONLIGHT_SIMPLIFIED, 5, "Simplified Moonlight Sonata", "Ludwig van Beethoven, simplified",
+        "The whole first movement of the Moonlight Sonata, simplified and moved to D minor. Soft three-note broken "
+        "chords (triplets) flow from the first measure to the last, first in the right hand, then mostly in the left "
+        "hand under the slow tune. Learn the left-hand triplets alone until they are even and quiet, then add the "
+        "tune on top. The middle climbs through wide broken chords in the right hand over a long low A.",
+        ["p.brokenChords", "p.handIndependence", "m.minorKeys", "m.rhythm"], -1, "4/4", 58,
+        " | ".join(_MS_RH), " | ".join(_MS_LH),
+        minor=True,
+        rights="Composition by Beethoven (Op. 27 No. 2, published 1802), public domain. Simplified arrangement in D minor "
+               "made by the owner with an AI tool (ChatGPT); the owner claims no copyright on it.",
+        phrases=[[0, 3], [4, 8], [9, 13], [14, 22], [23, 27], [28, 31], [32, 42], [43, 50], [51, 59], [60, 66], [67, 69]],
+    )
+
+
+FINGER_OVERRIDES[MOONLIGHT_SIMPLIFIED] = {}
+
+INTENT[MOONLIGHT_SIMPLIFIED] = {"melody": "right", "touch": "legato"}
+
+PROVENANCE[MOONLIGHT_SIMPLIFIED] = provenance(
+    "Ludwig van Beethoven, Piano Sonata No. 14 in C sharp minor, Op. 27 No. 2 (\"Sonata quasi una fantasia\", "
+    "published 1802), first movement, Adagio sostenuto. Public domain.",
+    "\"Moonlight Sonata — Simplified piano arrangement — I. Adagio sostenuto — D minor\": the owner's own arrangement, "
+    "made with ChatGPT (70 measures, 9 pages, quarter note = 58; no copyright claimed; received 19 December 2026). Kept in "
+    f"this repository: {OWN}simplified-moonlight-sonata.pdf. Compared with Beethoven's text as transcribed by Timbo101 "
+    f"(CC0 1.0, printed by pianomi.app): {PIANOMI}moonlight-sonata-1st-movement.pdf.",
+    "App measures 1–70 are the arrangement's measures 1–70. Against Beethoven's 69 measures: app measures 1–14 follow "
+    "his measures 1–14, app measures 15–16 stand for his measure 15, and app measures 17–70 follow his measures 16–69.",
+    [
+        "Copied note for note from the owner's arrangement, in its key (D minor), meter (4/4), tempo (quarter note = 58) "
+        "and measures; every note checked against the PDF at 300 dpi.",
+        "The arrangement is AI-made, not a checked edition: compared bar by bar with Beethoven's text (one semitone higher "
+        "in D minor). The places where it differs by more than simplification are listed in "
+        "docs/song-checks/simplified-moonlight-sonata.md; none has been changed yet, awaiting the owner's decision.",
+        "The arrangement's simplifications, kept: Beethoven's dotted eighth and sixteenth is written as a triplet eighth, "
+        "a triplet eighth rest and a triplet eighth; long melody notes are shortened to quarter notes with rests; the bass "
+        "octaves are single notes; the triplets pass between the hands.",
+        "The arrangement prints no dynamics, pedal marks or fermatas. Draft fingering was added for the app.",
+    ],
+)

@@ -28,6 +28,15 @@ beethoven-moonlight-sonata
     wait piece 11-12 both wait 100; slow piece 11-12 both rhythm 60; fast piece 11-12 both rhythm 100
   join|0-3,4-8,9-12 — Put it back together. Play each hard spot inside its phrase, so it joins the music around it.
     p0 piece 0-3 both rhythm 100; p1 piece 4-8 both rhythm 100; p2 piece 9-12 both rhythm 100
+beethoven-moonlight-sonata-simplified
+  jump|L|45>60|m8 — Left hand jump, bar 9. The left hand leaps up more than an octave, from A to C, with no time to look, and does it 5 times in the piece.
+    land drill 0-3 left wait 100; slow piece 8-8 left rhythm 60; fast piece 8-8 left rhythm 100
+  passage|m31-32 — Bars 32–33. The hands play different rhythms, and wide jumps between notes in the right hand.
+    rh piece 31-32 right wait 100; lh piece 31-32 left wait 100; wait piece 31-32 both wait 100; slow piece 31-32 both rhythm 60; fast piece 31-32 both rhythm 100
+  passage|m66-67 — Bars 67–68. The hands play different rhythms, and the hand keeps changing place.
+    rh piece 66-67 right wait 100; lh piece 66-67 left wait 100; wait piece 66-67 both wait 100; slow piece 66-67 both rhythm 60; fast piece 66-67 both rhythm 100
+  join|4-8,28-31,60-66 — Put it back together. Play each hard spot inside its phrase, so it joins the music around it.
+    p1 piece 4-8 both rhythm 100; p5 piece 28-31 both rhythm 100; p9 piece 60-66 both rhythm 100
 bizet-habanera
   rhythm|R|m42 — The rhythm of bar 43. Notes start between the beats and carry over them (syncopation).
     tap piece 42-42 right tap 70; play piece 42-42 right rhythm 100
