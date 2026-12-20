@@ -1,0 +1,101 @@
+{
+  "id": "beethoven-moonlight-sonata-simplified",
+  "level": 5,
+  "about": "The whole first movement of the Moonlight Sonata, simplified and moved to D minor. Soft three-note broken chords (triplets) flow from the first measure to the last, first in the right hand, then mostly in the left hand under the slow tune. Learn the left-hand triplets alone until they are even and quiet, then add the tune on top. The middle climbs through wide broken chords in the right hand over a long low A.",
+  "skillIds": [
+    "p.brokenChords",
+    "p.handIndependence",
+    "m.minorKeys",
+    "m.rhythm"
+  ],
+  "reviewState": "draft",
+  "rights": "Composition by Beethoven (Op. 27 No. 2, published 1802), public domain. Simplified arrangement in D minor made by the owner with an AI tool (ChatGPT), with wrong notes corrected from Beethoven's text; the owner claims no copyright on it.",
+  "phrases": [
+    [
+      0,
+      3
+    ],
+    [
+      4,
+      8
+    ],
+    [
+      9,
+      13
+    ],
+    [
+      14,
+      21
+    ],
+    [
+      22,
+      26
+    ],
+    [
+      27,
+      30
+    ],
+    [
+      31,
+      41
+    ],
+    [
+      42,
+      49
+    ],
+    [
+      50,
+      58
+    ],
+    [
+      59,
+      65
+    ],
+    [
+      66,
+      68
+    ]
+  ],
+  "style": "classical",
+  "intent": {
+    "melody": "right",
+    "touch": "legato"
+  },
+  "provenance": {
+    "melodySource": "Ludwig van Beethoven, Piano Sonata No. 14 in C sharp minor, Op. 27 No. 2 (\"Sonata quasi una fantasia\", published 1802), first movement, Adagio sostenuto. Public domain.",
+    "referenceEdition": "\"Moonlight Sonata — Simplified piano arrangement — I. Adagio sostenuto — D minor\": the owner's own arrangement, made with ChatGPT (70 measures, 9 pages, quarter note = 58; no copyright claimed; received 19 December 2026). Kept in this repository: tools/sources/own-arrangements/simplified-moonlight-sonata.pdf. Compared with Beethoven's text as transcribed by Timbo101 (CC0 1.0, printed by pianomi.app): tools/sources/pianomi/moonlight-sonata-1st-movement.pdf.",
+    "measureMap": "App measures 1–69 are Beethoven's measures 1–69. Against the arrangement's 70 measures: app measures 1–14 are its measures 1–14, app measure 15 replaces its measures 15–16, and app measures 16–69 are its measures 17–70.",
+    "arrangementChanges": [
+      "Compared with the source by the coordinator chat (automated, on the owner's request, 2026-12-20); the owner has not compared it yet.",
+      "Copied from the owner's arrangement, in its key (D minor), meter (4/4) and tempo (quarter note = 58); every note checked against the PDF at 300 dpi.",
+      "The arrangement is AI-made, not a checked edition, so it was compared bar by bar with Beethoven's text (one semitone higher in D minor). Where it differed by more than simplification, the app follows Beethoven: the owner left the choice to this chat (20 December 2026: \"proceed as you see best\"). Fixed (arrangement measure numbers): 8, the melody's A4 alone (printed with G4 under it); 15–16, an invented tune over two measures made one measure as Beethoven's 15 (C minor, then C major triplets, C5 on beat 4), so the song has 69 measures, not 70; 21, F#3 for F3 (D7 over F#); 22, C#3 E3 G3 on beats 3–4 (printed C3 C#3 G3); 28, D3 F3 B3 on beat 4 (printed D major, D3 Gb3 A3); A4 for the printed A3 in 29, 30, 44–46, 58–60; 41, Bb3 for A3 (Bb major); 68, the right hand's broken D minor chord on beats 1–2 (printed a whole rest); C7 (Bb3) for C E G in 8 and 46; 9, F3 A3 C4 (printed F3 A2 C4).",
+      "Respelled, same sound: F#3 for Gb3 (20, 23, 25, 52, 54, 56), Db5 for C#5 (17, 19), G#4 for Ab4 (35).",
+      "Kept as printed although Beethoven differs a little: the added F4 on beat 4 of 13; no A4 pickup on beat 4 of 43 (it would cost the right hand's triplet there); the single F4 in the last measure (Beethoven: F3 A3 D4).",
+      "The arrangement's simplifications, kept: Beethoven's dotted eighth and sixteenth is written as a triplet eighth, a triplet eighth rest and a triplet eighth; long melody notes are shortened to quarter notes with rests; the bass octaves are single notes; the triplets pass between the hands.",
+      "The arrangement prints no dynamics, pedal marks or fermatas. Draft fingering was added for the app."
+    ],
+    "checks": {
+      "pitches": "pending",
+      "rhythm": "pending",
+      "bass": "pending",
+      "accidentals": "pending",
+      "repeats": "pending",
+      "ties": "pending",
+      "phrases": "pending",
+      "physicalSpans": "pending"
+    },
+    "signedOffBy": null,
+    "signedOffOn": null
+  },
+  "source": {
+    "title": "Simplified Moonlight Sonata",
+    "composer": "Ludwig van Beethoven, simplified",
+    "keyFifths": -1,
+    "minor": true,
+    "time": "4/4",
+    "tempo": 58,
+    "pickup": false,
+    "rh": "A3:et/1 D4/3 F4/5 A3/1 D4/3 F4/5 A3/1 D4/3 F4/5 A3/1 D4/3 F4/5 | A3:et/1 D4/3 F4/5 A3/1 D4/3 F4/5 A3/1 D4/3 F4/5 A3/1 D4/3 F4/5 | Bb3:et/1 D4/3 F4/5 Bb3/1 D4/3 F4/5 Bb3/1 Eb4/3 G4/5 Bb3/1 Eb4/3 G4/5 | A3:et/1 C#4/2 G4/5 A3/1 D4/3 F4/5 A3/1 D4/4 E4/5 G3/1 C#4/3 E4/5 | A3:et/1 D4/3 F4/5 A3/1 D4/2 F4/3 r:q A4:et/5 r A4/1 | A4:q/5 r r A4:et/1 r A4/1 | A4:q/2 r Bb4/3 r | A4:q/2 r G4/1 C5/3 | F4:q/1 r r r | r:q r r Ab4:et/2 r Ab4/2 | Ab4:q/2 r r Ab4:et/2 r Ab4/2 | Ab4:q/2 r r G4:et/1 r G4/1 | G4:q/2 r Ab4/3 F4/1 | G4:q/2 r G4/1 r | r:h r:q C5:q/2 | Db5:h./3 B4:q/1 | C5:h./2 C5:q/2 | Db5:h./3 B4:q/1 | C5:h/2 C5/5 | C5:h/5 Bb4/4 | Ab4:h/3 G4/2 | D4:h/1 D4:q/1 D4/1 | G4:q/2 r r D5:et/3 r D5/3 | D5:h./3 D5:et/3 r D5/3 | D5:h/3 C#5:q/2 D5/3 | E5:h./4 E5:q/4 | F5:h/5 E5:q/4 D5/3 | C#5:q/2 A4/1 Bb4/2 G4/1 | r:q A4/2 Bb4/3 G4/1 | r:q D5/3 F5/5 D5/3 | r:q D4/1 F4/2 D4/1 | E4:et/2 Bb4/5 G4/3 C#4/1 Bb4/5 E4/2 C#4/1 G4/3 E4/1 Bb4/4 G4/2 C#5/5 | F4:et/4 D4/2 A3/1 F4/4 D4/2 A3/1 F4/3 D5/4 A4/1 F5/5 D5/4 A4/2 | D4:et/1 G#4/4 F4/2 B4/5 G#4/3 D4/1 B4/5 F4/2 D4/1 G#4/3 B4/5 F4/2 | G4:et/1 C#5/3 Bb4/1 E5/4 C#5/2 G5/5 E5/4 C#5/2 G5/5 E5/4 C#5/2 G5/5 | C#5:et/2 G5/5 Bb4/1 E5/3 G5/5 C#5/3 E5/5 Bb4/2 C#5/4 G4/1 Bb4/3 E4/1 | G4:et/2 C#4/1 E4/2 Bb4/5 C#4/1 G4/2 Bb4/4 E4/1 G4/2 D4/1 G4/2 Bb4/4 | C#4:et/1 G4/2 A4/3 Bb4/4 A4/3 G4/2 E4/1 G4/2 Bb4/4 D4/1 G4/2 Bb4/4 | C#4:et/1 G4/2 A4/3 Bb4/4 A4/3 G4/2 Eb4/1 G4/2 Bb4/4 D4/1 G4/2 Bb4/4 | C#4:et/1 G4/2 A4/3 Bb4/4 A4/3 G4/2 D4/1 F4/3 Bb3/1 D4/2 F4/4 Bb3/1 | E4:et/2 Bb4/5 D4/1 E4/2 Bb4/5 D4/1 E4/3 A3/1 C#4/2 E4/3 G4/5 C#4/2 | F4:et/4 A3/1 D4/3 A3/1 D4/3 F4/5 A3/1 D4/3 F4/5 A3/1 D4/2 F4/3 | A4:h./5 A4:et/1 r A4/1 | A4:h/2 Bb4/3 | A4:h/2 G4:q/1 C5/3 | F4:q/1 r r C5:et/3 r C5/3 | C5:h./3 C5:et/3 r C5/1 | C5:h/1 C#5:q/2 D5/1 | E5:h/2 F5/3 | Eb5:h/2 C#5/1 | D5:h./2 D5:q/2 | Eb5:h./3 C#5:q/1 | D5:h./2 D5:q/2 | Eb5:h./3 C#5:q/2 | D5:h/3 D5/3 | C5:h./1 C5:q/4 | Bb4:q/3 Bb4/3 A4/2 A4/2 | G4:h/1 A4:q/2 Bb4/3 | A4:h/2 A4/5 | A3:et/1 D4/3 F4/5 A3/1 D4/3 F4/5 A3/1 D4/3 F4/5 A3/1 D4/3 F4/5 | A3:et/1 E4/3 G4/5 A3/1 E4/3 G4/5 A3/1 E4/3 G4/5 A3/1 E4/3 G4/5 | A3:et/1 F4/3 D4/1 A4/3 F4/1 D5/4 A4/1 F5/4 D5/2 A5/5 F5/3 D5/1 | C#5:et/3 E5/5 Bb4/2 C#5/4 G4/1 Bb4/3 E4/1 G4/2 Bb4/4 Bb4/5 A4/4 G4/3 | A3:et/1 F4/3 D4/1 A4/3 F4/1 D5/4 A4/1 F5/4 D5/2 A5/5 F5/3 D5/1 | C#5:et/3 E5/5 Bb4/2 C#5/4 G4/1 Bb4/3 E4/1 G4/2 Bb4/4 Bb4/5 A4/4 G4/3 | F4:et/2 A3/1 D4/3 F4/5 D4/3 A3/1 D4/3 F4/5 A3/1 A3/1 F4/4 D4/2 | r:et D4/1 F4/3 A4/5 F4/3 D4/1 r:h | r:h D4/1 | F4:w/3",
+    "lh": "D3:w/1 | C3:w/2 | Bb2:h/3 G2/5 | A2:w/4 | D3:h/1 D3:et/4 F3/2 A3/1 D3/4 F3/2 A3/1 | C#3:et/4 E3/2 A3/1 C#3/4 E3/2 A3/1 C#3/4 E3/2 G3/1 C#3/4 E3/2 A3/1 | D3:et/4 F3/2 A3/1 D3/4 F3/2 A3/1 D3/5 G3/2 Bb3/1 D3/5 G3/2 Bb3/1 | C3:et/5 F3/2 A3/1 C3/5 F3/2 A3/1 C3/5 E3/3 Bb3/1 C3/5 E3/3 Bb3/1 | F3:et/4 A3/2 C4/1 F3/4 A3/2 C4/1 F3/4 A3/2 C4/1 F3/4 A3/2 C4/1 | F3:et/5 Ab3/3 C4/1 F3/5 Ab3/3 C4/1 F3/5 Ab3/3 C4/1 F3/5 Ab3/3 C4/1 | Eb3:et/4 Gb3/2 C4/1 Eb3/4 Gb3/2 C4/1 Eb3/4 Gb3/2 C4/1 Eb3/4 Gb3/2 C4/1 | Db3:et/4 F3/2 Ab3/1 Db3/4 F3/2 Ab3/1 D3/5 F3/3 Ab3/2 D3/5 F3/3 G3/1 | C3:et/5 Eb3/3 G3/1 C3/5 Eb3/3 G3/1 C3/3 D3/2 F3/1 Ab2/4 C3/2 F3/1 | G2:et/5 C3/2 Eb3/1 G2/5 C3/2 Eb3/1 G2/5 B2/3 D3/1 G2/5 B2/3 D3/1 | C3:et/3 Eb3/2 G3/1 C3/3 Eb3/2 G3/1 C3/5 E3/3 G3/1 C3/5 E3/3 G3/1 | C3:et/5 F3/2 Ab3/1 C3/5 F3/2 Ab3/1 C3/5 F3/2 Ab3/1 C3/5 F3/2 Ab3/1 | C3:et/5 E3/3 G3/1 C3/5 E3/3 G3/1 C3/5 E3/3 G3/1 C3/5 E3/3 G3/1 | C3:et/5 F3/2 Ab3/1 C3/5 F3/2 Ab3/1 C3/5 F3/2 Ab3/1 C3/5 F3/2 Ab3/1 | C3:et/5 E3/3 G3/1 C3/5 E3/3 G3/1 C3/5 Eb3/3 F#3/2 C3/5 Eb3/3 F#3/2 | C3:et/5 D3/4 F#3/2 C3/5 D3/3 F#3/1 Bb2/4 D3/2 G3/1 Bb2/4 D3/2 G3/1 | C3:et/5 Eb3/3 Ab3/1 C3/5 Eb3/3 Ab3/1 C#3/4 E3/2 G3/1 C#3/4 E3/2 G3/1 | D3:et/2 G3/1 Bb2/4 D3/2 G3/1 Bb2/4 D3/2 G3/1 A3/2 D3/5 F#3/3 A3/1 | G2:et/5 Bb2/4 D3/2 Bb2/4 D3/2 G3/1 D3/5 G3/2 Bb3/1 D3/5 G3/2 Bb3/1 | F#3:et/4 A3/2 C4/1 F#3/4 A3/2 C4/1 F#3/4 A3/2 C4/1 F#3/4 A3/2 C4/1 | D3:et/5 G3/2 Bb3/1 D3/5 G3/2 Bb3/1 C#3/5 G3/2 Bb3/1 D3/5 G3/2 Bb3/1 | E3:et/5 G3/3 A3/1 E3/4 G3/2 A3/1 E3/4 G3/2 A3/1 E3/4 G3/2 A3/1 | D3:et/4 F3/2 A3/1 D3/4 F3/2 A3/1 E3/3 G3/1 Bb2/5 D3/3 F3/2 B3/1 | A2:et/5 C#3/3 E3/1 A2/5 C#3/3 E3/1 A2/5 C#3/3 E3/1 A2/5 C#3/3 E3/1 | A2:et/5 C#3/3 E3/1 A2/5 C#3/3 E3/1 A2/5 C#3/3 E3/1 A2/5 C#3/3 E3/1 | A2:et/5 F3/1 D3/2 A2/5 F3/1 D3/2 A2/5 F3/1 D3/2 A2/5 F3/1 D3/2 | A2:et/5 F3/1 D3/2 A2/5 F3/1 D3/2 A2/5 F3/1 D3/2 A2/5 F3/1 D3/2 | A2:w/5 | A2:w/3 | A2:w/3 | A2:w/3 | A2:w/3 | A2:w/3 | A2:w/3 | A2:w/3 | A2:h/3 Bb2/2 | G2:h/4 A2/3 | D3:w/1 | C#3:et/4 E3/2 G3/1 C#3/4 E3/2 G3/1 C#3/4 E3/2 G3/1 C#3/4 E3/2 G3/1 | D3:et/4 F3/2 A3/1 D3/4 F3/2 A3/1 D3/5 G3/2 Bb3/1 D3/5 G3/2 Bb3/1 | C3:et/5 F3/2 A3/1 C3/5 F3/2 A3/1 C3/5 E3/3 Bb3/1 C3/5 E3/3 Bb3/1 | F3:et/4 A3/2 C4/1 F3/4 A3/2 C4/1 F3/4 A3/2 C4/1 F3/4 A3/2 C4/1 | E3:et/5 G3/3 Bb3/2 E3/5 G3/3 Bb3/2 E3/5 G3/3 Bb3/2 E3/5 G3/3 Bb3/2 | F3:et/4 A3/2 C4/1 F3/4 A3/2 C4/1 E3/2 C#3/4 G3/1 D3/4 F3/2 A3/1 | C#3:et/4 E3/2 G3/1 C#3/4 E3/2 G3/1 D3/4 F3/2 A3/1 D3/4 F3/2 A3/1 | Eb3:et/4 G3/2 Bb3/1 Eb3/4 G3/2 Bb3/1 C#3/4 E3/2 G3/1 C#3/4 E3/2 G3/1 | D3:et/4 F3/2 A3/1 D3/4 F3/2 A3/1 D3/5 F#3/3 A3/1 D3/5 F#3/3 A3/1 | D3:et/5 G3/2 Bb3/1 D3/5 G3/2 Bb3/1 D3/5 G3/2 Bb3/1 D3/5 G3/2 Bb3/1 | D3:et/5 F#3/3 A3/1 D3/5 F#3/3 A3/1 D3/5 F#3/3 A3/1 D3/5 F#3/3 A3/1 | D3:et/5 G3/2 Bb3/1 D3/5 G3/2 Bb3/1 D3/5 G3/2 Bb3/1 D3/5 G3/2 Bb3/1 | D3:et/5 F#3/3 A3/1 D3/5 F#3/3 A3/1 D3/5 G3/2 Bb3/1 D3/5 G3/2 Bb3/1 | E3:et/5 G3/3 Bb3/2 E3/5 G3/3 Bb3/2 E3/5 G3/3 Bb3/2 F3/5 A3/3 C4/1 | D3:et/5 F3/3 A3/1 E3/4 G3/2 Bb3/1 C#3/4 E3/2 G3/1 D3/4 F3/2 A3/1 | Bb2:et/4 D3/2 E3/1 Bb2/4 D3/2 E3/1 A2/5 D3/3 E3/2 G3/1 D3/3 E3/1 | A2:et/5 D3/2 F3/1 A2/5 D3/2 F3/1 C#3/4 E3/2 G3/1 C#3/4 E3/2 G3/1 | D3:w/2 | C#3:w/3 | A2:w/5 | A2:w/5 | A2:w/5 | A2:w/5 | D3:w/2 | D3:et/2 F3/1 A2/5 F3/1 D3/2 A2/5 A2/5 D3/2 F3/1 A2/4 F3/1 A2/2 | D2:h/5 D3/1 | D2:w/5"
+  }
+}

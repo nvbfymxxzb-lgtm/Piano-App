@@ -477,3 +477,222 @@ PROVENANCE[TOCCATA] = provenance(
         "beyond this song's level, and cannot be thinned to a learner's two hands without rewriting it.",
     ],
 )
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Simplified Moonlight Sonata (added 19 December 2026, branch claude/new-song-simplified-moonlight). Its own block, so other
+# songs can be added to this file without touching it. A separate song from the Moonlight opening above.
+#
+# Copied note for note from the owner's own arrangement, tools/sources/own-arrangements/simplified-moonlight-sonata.pdf
+# (70 measures, 9 pages, D minor, 4/4, quarter = 58; made by the owner with ChatGPT, no copyright claimed; see SOURCES.md
+# there). Every note, rest, accidental and length was read from the PDF's own drawing data and checked bar by bar against
+# the page at 300 dpi. Triplets are written :et, as in the Moonlight opening. The bars are listed one per line so a single
+# bar can be found and changed; each bar states its first duration. Because an AI made the arrangement, it was also
+# compared bar by bar with Beethoven's text (tools/sources/pianomi/, one semitone higher in D minor); the differences are
+# listed in docs/song-checks/simplified-moonlight-sonata.md and wait for the owner's decision.
+MOONLIGHT_SIMPLIFIED = "beethoven-moonlight-sonata-simplified"
+SONG_IDS.append(MOONLIGHT_SIMPLIFIED)
+OWN = "tools/sources/own-arrangements/"
+
+# One string per app measure. Where a measure says "fixed", the owner's PDF prints something else (shown in
+# brackets) and the app follows Beethoven instead: see the provenance and docs/song-checks/simplified-moonlight-sonata.md.
+_MS_RH = [
+    "A3:et D4 F4 A3 D4 F4 A3 D4 F4 A3 D4 F4",  # 1
+    "A3:et D4 F4 A3 D4 F4 A3 D4 F4 A3 D4 F4",  # 2
+    "Bb3:et D4 F4 Bb3 D4 F4 Bb3 Eb4 G4 Bb3 Eb4 G4",  # 3
+    "A3:et C#4 G4 A3 D4 F4 A3 D4 E4 G3 C#4 E4",  # 4
+    "A3:et D4 F4 A3 D4 F4 r:q A4:et r A4",  # 5
+    "A4:q r r A4:et r A4",  # 6
+    "A4:q r Bb4 r",  # 7
+    "A4:q r G4 C5",  # 8, fixed (printed bar 8: [G4 A4]; Beethoven A4 only)
+    "F4:q r r r",  # 9
+    "r:q r r Ab4:et r Ab4",  # 10
+    "Ab4:q r r Ab4:et r Ab4",  # 11
+    "Ab4:q r r G4:et r G4",  # 12
+    "G4:q r Ab4 F4",  # 13
+    "G4:q r G4 r",  # 14
+    "r:h r:q C5:q",  # 15, fixed (printed bars 15-16: an invented tune over two bars, made one bar as in Beethoven)
+    "Db5:h. B4:q",  # 16, fixed (printed bar 17: C#5)
+    "C5:h. C5:q",  # 17
+    "Db5:h. B4:q",  # 18, fixed (printed bar 19: C#5)
+    "C5:h C5",  # 19
+    "C5:h Bb4",  # 20
+    "Ab4:h G4",  # 21
+    "D4:h D4:q D4",  # 22
+    "G4:q r r D5:et r D5",  # 23
+    "D5:h. D5:et r D5",  # 24
+    "D5:h C#5:q D5",  # 25
+    "E5:h. E5:q",  # 26
+    "F5:h E5:q D5",  # 27
+    "C#5:q A4 Bb4 G4",  # 28, fixed (printed bar 29: A3)
+    "r:q A4 Bb4 G4",  # 29, fixed (printed bar 30: A3)
+    "r:q D5 F5 D5",  # 30
+    "r:q D4 F4 D4",  # 31
+    "E4:et Bb4 G4 C#4 Bb4 E4 C#4 G4 E4 Bb4 G4 C#5",  # 32
+    "F4:et D4 A3 F4 D4 A3 F4 D5 A4 F5 D5 A4",  # 33
+    "D4:et G#4 F4 B4 G#4 D4 B4 F4 D4 G#4 B4 F4",  # 34, fixed (printed bar 35: Ab4)
+    "G4:et C#5 Bb4 E5 C#5 G5 E5 C#5 G5 E5 C#5 G5",  # 35
+    "C#5:et G5 Bb4 E5 G5 C#5 E5 Bb4 C#5 G4 Bb4 E4",  # 36
+    "G4:et C#4 E4 Bb4 C#4 G4 Bb4 E4 G4 D4 G4 Bb4",  # 37
+    "C#4:et G4 A4 Bb4 A4 G4 E4 G4 Bb4 D4 G4 Bb4",  # 38
+    "C#4:et G4 A4 Bb4 A4 G4 Eb4 G4 Bb4 D4 G4 Bb4",  # 39
+    "C#4:et G4 A4 Bb4 A4 G4 D4 F4 Bb3 D4 F4 Bb3",  # 40, fixed (printed bar 41: A3; Beethoven Bb major)
+    "E4:et Bb4 D4 E4 Bb4 D4 E4 A3 C#4 E4 G4 C#4",  # 41
+    "F4:et A3 D4 A3 D4 F4 A3 D4 F4 A3 D4 F4",  # 42
+    "A4:h. A4:et r A4",  # 43, fixed (printed bar 44: A3)
+    "A4:h Bb4",  # 44, fixed (printed bar 45: A3)
+    "A4:h G4:q C5",  # 45, fixed (printed bar 46: A3)
+    "F4:q r r C5:et r C5",  # 46
+    "C5:h. C5:et r C5",  # 47
+    "C5:h C#5:q D5",  # 48
+    "E5:h F5",  # 49
+    "Eb5:h C#5",  # 50
+    "D5:h. D5:q",  # 51
+    "Eb5:h. C#5:q",  # 52
+    "D5:h. D5:q",  # 53
+    "Eb5:h. C#5:q",  # 54
+    "D5:h D5",  # 55
+    "C5:h. C5:q",  # 56
+    "Bb4:q Bb4 A4 A4",  # 57, fixed (printed bar 58: A3)
+    "G4:h A4:q Bb4",  # 58, fixed (printed bar 59: A3)
+    "A4:h A4",  # 59, fixed (printed bar 60: A3)
+    "A3:et D4 F4 A3 D4 F4 A3 D4 F4 A3 D4 F4",  # 60
+    "A3:et E4 G4 A3 E4 G4 A3 E4 G4 A3 E4 G4",  # 61
+    "A3:et F4 D4 A4 F4 D5 A4 F5 D5 A5 F5 D5",  # 62
+    "C#5:et E5 Bb4 C#5 G4 Bb4 E4 G4 Bb4 Bb4 A4 G4",  # 63
+    "A3:et F4 D4 A4 F4 D5 A4 F5 D5 A5 F5 D5",  # 64
+    "C#5:et E5 Bb4 C#5 G4 Bb4 E4 G4 Bb4 Bb4 A4 G4",  # 65
+    "F4:et A3 D4 F4 D4 A3 D4 F4 A3 A3 F4 D4",  # 66
+    "r:et D4 F4 A4 F4 D4 r:h",  # 67, fixed (printed bar 68: whole rest; Beethoven's broken chord)
+    "r:h D4",  # 68
+    "F4:w",  # 69
+]
+_MS_LH = [
+    "D3:w",  # 1
+    "C3:w",  # 2
+    "Bb2:h G2",  # 3
+    "A2:w",  # 4
+    "D3:h D3:et F3 A3 D3 F3 A3",  # 5
+    "C#3:et E3 A3 C#3 E3 A3 C#3 E3 G3 C#3 E3 A3",  # 6
+    "D3:et F3 A3 D3 F3 A3 D3 G3 Bb3 D3 G3 Bb3",  # 7
+    "C3:et F3 A3 C3 F3 A3 C3 E3 Bb3 C3 E3 Bb3",  # 8, fixed (printed bar 8: C E G; Beethoven C7)
+    "F3:et A3 C4 F3 A3 C4 F3 A3 C4 F3 A3 C4",  # 9, fixed (printed bar 9: F3 A2 C4)
+    "F3:et Ab3 C4 F3 Ab3 C4 F3 Ab3 C4 F3 Ab3 C4",  # 10
+    "Eb3:et Gb3 C4 Eb3 Gb3 C4 Eb3 Gb3 C4 Eb3 Gb3 C4",  # 11
+    "Db3:et F3 Ab3 Db3 F3 Ab3 D3 F3 Ab3 D3 F3 G3",  # 12
+    "C3:et Eb3 G3 C3 Eb3 G3 C3 D3 F3 Ab2 C3 F3",  # 13
+    "G2:et C3 Eb3 G2 C3 Eb3 G2 B2 D3 G2 B2 D3",  # 14
+    "C3:et Eb3 G3 C3 Eb3 G3 C3 E3 G3 C3 E3 G3",  # 15, fixed (printed bars 15-16: G2 C3 Eb3, G2 C3 G2, then C E G)
+    "C3:et F3 Ab3 C3 F3 Ab3 C3 F3 Ab3 C3 F3 Ab3",  # 16
+    "C3:et E3 G3 C3 E3 G3 C3 E3 G3 C3 E3 G3",  # 17
+    "C3:et F3 Ab3 C3 F3 Ab3 C3 F3 Ab3 C3 F3 Ab3",  # 18
+    "C3:et E3 G3 C3 E3 G3 C3 Eb3 F#3 C3 Eb3 F#3",  # 19, fixed (printed bar 20: Gb3)
+    "C3:et D3 F#3 C3 D3 F#3 Bb2 D3 G3 Bb2 D3 G3",  # 20, fixed (printed bar 21: F3; Beethoven D7 over F#)
+    "C3:et Eb3 Ab3 C3 Eb3 Ab3 C#3 E3 G3 C#3 E3 G3",  # 21, fixed (printed bar 22: C3 C#3 G3; Beethoven C# diminished)
+    "D3:et G3 Bb2 D3 G3 Bb2 D3 G3 A3 D3 F#3 A3",  # 22, fixed (printed bar 23: Gb3)
+    "G2:et Bb2 D3 Bb2 D3 G3 D3 G3 Bb3 D3 G3 Bb3",  # 23
+    "F#3:et A3 C4 F#3 A3 C4 F#3 A3 C4 F#3 A3 C4",  # 24, fixed (printed bar 25: Gb3)
+    "D3:et G3 Bb3 D3 G3 Bb3 C#3 G3 Bb3 D3 G3 Bb3",  # 25
+    "E3:et G3 A3 E3 G3 A3 E3 G3 A3 E3 G3 A3",  # 26
+    "D3:et F3 A3 D3 F3 A3 E3 G3 Bb2 D3 F3 B3",  # 27, fixed (printed bar 28: D3 Gb3 A3; Beethoven G# diminished seventh)
+    "A2:et C#3 E3 A2 C#3 E3 A2 C#3 E3 A2 C#3 E3",  # 28
+    "A2:et C#3 E3 A2 C#3 E3 A2 C#3 E3 A2 C#3 E3",  # 29
+    "A2:et F3 D3 A2 F3 D3 A2 F3 D3 A2 F3 D3",  # 30
+    "A2:et F3 D3 A2 F3 D3 A2 F3 D3 A2 F3 D3",  # 31
+    "A2:w",  # 32
+    "A2:w",  # 33
+    "A2:w",  # 34
+    "A2:w",  # 35
+    "A2:w",  # 36
+    "A2:w",  # 37
+    "A2:w",  # 38
+    "A2:w",  # 39
+    "A2:h Bb2",  # 40
+    "G2:h A2",  # 41
+    "D3:w",  # 42
+    "C#3:et E3 G3 C#3 E3 G3 C#3 E3 G3 C#3 E3 G3",  # 43
+    "D3:et F3 A3 D3 F3 A3 D3 G3 Bb3 D3 G3 Bb3",  # 44
+    "C3:et F3 A3 C3 F3 A3 C3 E3 Bb3 C3 E3 Bb3",  # 45, fixed (printed bar 46: C E G; Beethoven C7)
+    "F3:et A3 C4 F3 A3 C4 F3 A3 C4 F3 A3 C4",  # 46
+    "E3:et G3 Bb3 E3 G3 Bb3 E3 G3 Bb3 E3 G3 Bb3",  # 47
+    "F3:et A3 C4 F3 A3 C4 E3 C#3 G3 D3 F3 A3",  # 48
+    "C#3:et E3 G3 C#3 E3 G3 D3 F3 A3 D3 F3 A3",  # 49
+    "Eb3:et G3 Bb3 Eb3 G3 Bb3 C#3 E3 G3 C#3 E3 G3",  # 50
+    "D3:et F3 A3 D3 F3 A3 D3 F#3 A3 D3 F#3 A3",  # 51, fixed (printed bar 52: Gb3)
+    "D3:et G3 Bb3 D3 G3 Bb3 D3 G3 Bb3 D3 G3 Bb3",  # 52
+    "D3:et F#3 A3 D3 F#3 A3 D3 F#3 A3 D3 F#3 A3",  # 53, fixed (printed bar 54: Gb3)
+    "D3:et G3 Bb3 D3 G3 Bb3 D3 G3 Bb3 D3 G3 Bb3",  # 54
+    "D3:et F#3 A3 D3 F#3 A3 D3 G3 Bb3 D3 G3 Bb3",  # 55, fixed (printed bar 56: Gb3)
+    "E3:et G3 Bb3 E3 G3 Bb3 E3 G3 Bb3 F3 A3 C4",  # 56
+    "D3:et F3 A3 E3 G3 Bb3 C#3 E3 G3 D3 F3 A3",  # 57
+    "Bb2:et D3 E3 Bb2 D3 E3 A2 D3 E3 G3 D3 E3",  # 58
+    "A2:et D3 F3 A2 D3 F3 C#3 E3 G3 C#3 E3 G3",  # 59
+    "D3:w",  # 60
+    "C#3:w",  # 61
+    "A2:w",  # 62
+    "A2:w",  # 63
+    "A2:w",  # 64
+    "A2:w",  # 65
+    "D3:w",  # 66
+    "D3:et F3 A2 F3 D3 A2 A2 D3 F3 A2 F3 A2",  # 67
+    "D2:h D3",  # 68
+    "D2:w",  # 69
+]
+
+_register_before_moonlight_simplified = register
+
+
+def register(song):
+    _register_before_moonlight_simplified(song)
+    song(
+        MOONLIGHT_SIMPLIFIED, 5, "Simplified Moonlight Sonata", "Ludwig van Beethoven, simplified",
+        "The whole first movement of the Moonlight Sonata, simplified and moved to D minor. Soft three-note broken "
+        "chords (triplets) flow from the first measure to the last, first in the right hand, then mostly in the left "
+        "hand under the slow tune. Learn the left-hand triplets alone until they are even and quiet, then add the "
+        "tune on top. The middle climbs through wide broken chords in the right hand over a long low A.",
+        ["p.brokenChords", "p.handIndependence", "m.minorKeys", "m.rhythm"], -1, "4/4", 58,
+        " | ".join(_MS_RH), " | ".join(_MS_LH),
+        minor=True,
+        rights="Composition by Beethoven (Op. 27 No. 2, published 1802), public domain. Simplified arrangement in D minor "
+               "made by the owner with an AI tool (ChatGPT), with wrong notes corrected from Beethoven's text; the owner "
+               "claims no copyright on it.",
+        phrases=[[0, 3], [4, 8], [9, 13], [14, 21], [22, 26], [27, 30], [31, 41], [42, 49], [50, 58], [59, 65], [66, 68]],
+    )
+
+
+FINGER_OVERRIDES[MOONLIGHT_SIMPLIFIED] = {}
+
+INTENT[MOONLIGHT_SIMPLIFIED] = {"melody": "right", "touch": "legato"}
+
+PROVENANCE[MOONLIGHT_SIMPLIFIED] = provenance(
+    "Ludwig van Beethoven, Piano Sonata No. 14 in C sharp minor, Op. 27 No. 2 (\"Sonata quasi una fantasia\", "
+    "published 1802), first movement, Adagio sostenuto. Public domain.",
+    "\"Moonlight Sonata — Simplified piano arrangement — I. Adagio sostenuto — D minor\": the owner's own arrangement, "
+    "made with ChatGPT (70 measures, 9 pages, quarter note = 58; no copyright claimed; received 19 December 2026). Kept in "
+    f"this repository: {OWN}simplified-moonlight-sonata.pdf. Compared with Beethoven's text as transcribed by Timbo101 "
+    f"(CC0 1.0, printed by pianomi.app): {PIANOMI}moonlight-sonata-1st-movement.pdf.",
+    "App measures 1–69 are Beethoven's measures 1–69. Against the arrangement's 70 measures: app measures 1–14 are "
+    "its measures 1–14, app measure 15 replaces its measures 15–16, and app measures 16–69 are its measures 17–70.",
+    [
+        "Compared with the source by the coordinator chat (automated, on the owner's request, 2026-12-20); the owner has "
+        "not compared it yet.",
+        "Copied from the owner's arrangement, in its key (D minor), meter (4/4) and tempo (quarter note = 58); every "
+        "note checked against the PDF at 300 dpi.",
+        "The arrangement is AI-made, not a checked edition, so it was compared bar by bar with Beethoven's text (one "
+        "semitone higher in D minor). Where it differed by more than simplification, the app follows Beethoven: the owner "
+        "left the choice to this chat (20 December 2026: \"proceed as you see best\"). Fixed (arrangement measure "
+        "numbers): 8, the melody's A4 alone (printed with G4 under it); 15–16, an invented tune over two measures made one "
+        "measure as Beethoven's 15 (C minor, then C major triplets, C5 on beat 4), so the song has 69 measures, not 70; "
+        "21, F#3 for F3 (D7 over F#); 22, C#3 E3 G3 on beats 3–4 (printed C3 C#3 G3); 28, D3 F3 B3 on beat 4 (printed "
+        "D major, D3 Gb3 A3); A4 for the printed A3 in 29, 30, 44–46, 58–60; 41, Bb3 for A3 (Bb major); 68, the right "
+        "hand's broken D minor chord on beats 1–2 (printed a whole rest); C7 (Bb3) for C E G in 8 and 46; 9, F3 A3 C4 "
+        "(printed F3 A2 C4).",
+        "Respelled, same sound: F#3 for Gb3 (20, 23, 25, 52, 54, 56), Db5 for C#5 (17, 19), G#4 for Ab4 (35).",
+        "Kept as printed although Beethoven differs a little: the added F4 on beat 4 of 13; no A4 pickup on beat 4 of 43 "
+        "(it would cost the right hand's triplet there); the single F4 in the last measure (Beethoven: F3 A3 D4).",
+        "The arrangement's simplifications, kept: Beethoven's dotted eighth and sixteenth is written as a triplet eighth, "
+        "a triplet eighth rest and a triplet eighth; long melody notes are shortened to quarter notes with rests; the bass "
+        "octaves are single notes; the triplets pass between the hands.",
+        "The arrangement prints no dynamics, pedal marks or fermatas. Draft fingering was added for the app.",
+    ],
+)
