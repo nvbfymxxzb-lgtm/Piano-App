@@ -1,7 +1,7 @@
 # Status
 
 Replace each section when it changes; keep this file to about 60 lines. Last updated 17 December 2026.
-Older detail is in `git log` and `docs/archive/`.
+Older detail is in `git log` and `docs/archive/`. Read-only audits for Claude: `docs/audits/README.md`.
 
 ## Where the code is
 
