@@ -674,6 +674,8 @@ PROVENANCE[MOONLIGHT_SIMPLIFIED] = provenance(
     "App measures 1–69 are Beethoven's measures 1–69. Against the arrangement's 70 measures: app measures 1–14 are "
     "its measures 1–14, app measure 15 replaces its measures 15–16, and app measures 16–69 are its measures 17–70.",
     [
+        "Compared with the source by the coordinator chat (automated, on the owner's request, 2026-12-20); the owner has "
+        "not compared it yet.",
         "Copied from the owner's arrangement, in its key (D minor), meter (4/4) and tempo (quarter note = 58); every "
         "note checked against the PDF at 300 dpi.",
         "The arrangement is AI-made, not a checked edition, so it was compared bar by bar with Beethoven's text (one "
