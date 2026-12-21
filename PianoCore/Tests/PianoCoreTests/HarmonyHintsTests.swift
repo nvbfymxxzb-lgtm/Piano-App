@@ -70,6 +70,28 @@ final class HarmonyHintsTests: XCTestCase {
         XCTAssertEqual(HarmonyHints.Key(fifths: 0, minor: true).roman(of: ChordSpec(root: "E")), "V", "raised 7th in minor")
     }
 
+    func testUnlabelledMeasureShowsKeyAndBreaksChordAdvice() throws {
+        let score = try tiny("[C4 E4 G4]:w | D4:w | [F4 A4 C5]:w")
+        let chords = ChordFinder.labels(for: score).sorted { $0.key.measureIndex < $1.key.measureIndex }
+            .map { (position: $0.key, chord: $0.value) }
+        let hints = HarmonyHints.harmony(score: score, chordNames: chords)
+        XCTAssertEqual(hints[0]?.title, "C major")
+        XCTAssertNil(hints[0]?.picture.next)
+        XCTAssertEqual(hints[1]?.title, "Key of C major")
+        XCTAssertNil(hints[1]?.roman)
+        XCTAssertEqual(hints[2]?.title, "F major")
+    }
+
+    func testRoleAndNumeralDescribeTheSameChordInASplitBar() throws {
+        let score = try tiny("[C4 Eb4 G4]:h [F4 A4 C5]:h")
+        let chords = ChordFinder.labels(for: score).sorted { $0.key.onset < $1.key.onset }
+            .map { (position: $0.key, chord: $0.value) }
+        let hint = try XCTUnwrap(HarmonyHints.harmony(score: score, chordNames: chords)[0])
+        XCTAssertEqual(hint.title, "C minor, then F major")
+        XCTAssertNil(hint.roman, "The borrowed C minor role must not be paired with IV for F major")
+        XCTAssertEqual(hint.picture.role, .borrowed)
+    }
+
     func testASongWithoutChordNamesGetsItsKey() {
         let s = song("neon-pinwheel-boogie")
         XCTAssertTrue(s.chordNames.isEmpty)

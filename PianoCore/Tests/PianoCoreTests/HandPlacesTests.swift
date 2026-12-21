@@ -40,6 +40,43 @@ final class HandPlacesTests: XCTestCase {
                                    "bar 13: Move right hand 3 white keys to the right: thumb (1) on C, 5 on G"])
     }
 
+    func testChangingFingersOnARepeatedKeyDoesNotAnnounceAMove() throws {
+        let score = try tiny("C4:h C4", "C3:h C3")
+        let timeline = score.timeline(passage: score.wholePassage)
+        for hand in [HandSelection.left, .right] {
+            var attacks = timeline.attacks(for: hand)
+            XCTAssertEqual(attacks.count, 2)
+            for fingers in [[1, 5], [5, 1]] {
+                for (index, finger) in fingers.enumerated() { attacks[index].finger = finger }
+                let places = HandPlaces(attacks: attacks, level: 1)
+                let change = try XCTUnwrap(places.all.last)
+                XCTAssertEqual(change.timeUs, attacks[1].timeUs, "The drawn hand changes position")
+                XCTAssertFalse(change.isCrossing)
+                XCTAssertFalse(change.announced)
+                XCTAssertEqual(places.lines(due: [attacks[0]]).last?.kind, .position)
+                XCTAssertEqual(places.lines(due: [attacks[1]]).last?.kind, .position)
+            }
+        }
+    }
+
+    func testDrawnSubstitutionDoesNotAnnounceAThumbCrossingAgainstTheScore() throws {
+        // Use separate written and drawn fingerings to exercise the same discrepancy that can follow
+        // after the hand guide substitutes a finger on a stretch.
+        let score = try tiny("C4:h D4")
+        var written = score.timeline(passage: score.wholePassage).attacks(for: .right)
+        written[0].finger = 3
+        written[1].finger = 2
+        var drawn = written
+        drawn[1].finger = 1
+        let guide = HandGuide.Prepared(attacks: drawn)
+        let places = HandPlaces(attacks: written, guide: guide, level: 1)
+        let second = try XCTUnwrap(places.right.last)
+        XCTAssertEqual(second.timeUs, written[1].timeUs)
+        XCTAssertFalse(second.isCrossing)
+        XCTAssertFalse(second.announced)
+        XCTAssertEqual(places.lines(due: [written[1]]).last?.kind, .position)
+    }
+
     func testMinuetInGNamesMovesThumbUnderAndCrossing() throws {
         let s = try song("minuet-in-g")
         XCTAssertEqual(s.places.startLines.map(\.text), ["Left hand: thumb (1) on D, 5 on G",
