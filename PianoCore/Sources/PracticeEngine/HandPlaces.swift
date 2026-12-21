@@ -378,7 +378,7 @@ public struct HandPlaces: Sendable {
 
             var change = HandPlace.Change.start
             var repeatedKey = false
-            var reliableDirection = true
+            var uncertainCrossing = false
             if let p = previousRun, let previous = places.last {
                 // The last note before, the highest at its moment (the lowest for the left hand), for a thumb passing.
                 let last = moments[p.upperBound - 1].notes
@@ -388,16 +388,21 @@ public struct HandPlaces: Sendable {
                 // crossover or a move the player needs to prepare. Keep the position in sync with the picture.
                 repeatedKey = last.count == 1 && opening.notes.count == 1 && interval == 0
                 let along = hand == .right ? interval > 0 : interval < 0
-                // A drawn hand may use another finger when a chord is too wide. Its position is
-                // still useful, but that substitution cannot establish a written thumb crossing.
-                reliableDirection = !uncertainFingering.contains(first.id)
                 let near = interval != 0 && abs(interval) <= 4 && first.timeUs > before.timeUs
-                    && reliableDirection && !uncertainFingering.contains(before.id)
+                let crossing: HandPlace.Change?
                 if near, f == 1, before.finger != 1, along {
-                    change = .thumbUnder(after: before.finger!)
+                    crossing = .thumbUnder(after: before.finger!)
                 } else if near, before.finger == 1, f != 1, !along {
-                    change = .crossOver(finger: f)
+                    crossing = .crossOver(finger: f)
                 } else {
+                    crossing = nil
+                }
+                // A substitution in the drawn hand cannot establish a written crossing.
+                // Keep ordinary moves, which describe the change in the hand's position.
+                if let crossing, !uncertainFingering.contains(first.id), !uncertainFingering.contains(before.id) {
+                    change = crossing
+                } else {
+                    uncertainCrossing = crossing != nil
                     let step = HandGuide.whiteIndex(thumbMidi) - HandGuide.whiteIndex(previous.thumbMidi)
                     let clear = step != 0 && !isBlack(thumbMidi) && !isBlack(previous.thumbMidi)
                     let direction = step != 0 ? (step > 0 ? 1 : -1) : (thumbMidi > previous.thumbMidi ? 1 : -1)
@@ -434,7 +439,7 @@ public struct HandPlaces: Sendable {
                     if places[k].thumbMidi == thumbMidi { visits += 1 }
                     if k > from, places[k - 1].thumbMidi == previous.thumbMidi, places[k].thumbMidi == thumbMidi { movedSoBefore = true }
                 }
-                announced = reliableDirection && !repeatedKey && keysMoved > rules.quietShift && !movedSoBefore
+                announced = !uncertainCrossing && !repeatedKey && keysMoved > rules.quietShift && !movedSoBefore
                     && !(rules.quietFigures && visits >= 2)
             }
             places.append(HandPlace(
