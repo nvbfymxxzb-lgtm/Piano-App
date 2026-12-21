@@ -1,6 +1,6 @@
 # Status
 
-Replace each section when it changes; keep this file to about 60 lines. Last updated 17 December 2026.
+Replace each section when it changes; keep this file to about 60 lines. Last updated 21 December 2026.
 Older detail is in `git log` and `docs/archive/`. Read-only audits for Claude: `docs/audits/README.md`.
 
 ## Where the code is
@@ -119,7 +119,8 @@ If an item's build gets no Mac runner or its speed check fails twice with no app
 
 ## Who owns what
 
-- Codex hand and chord cues review (21 December; audit in PR #111): **review in PR #112** (`codex/hand-cues-and-chord-hints`). Owns `PracticeEngine/HandPlaces.swift`, `TheoryKit/Theory.swift`, `Curriculum/HarmonyHints.swift`, their regression tests and the hard-parts fixture. Corrected crossing counts change some recommended passages. Song fingerings and remaining position cues wait for review at the piano.
+- Hand and chord cues (21 December): **done**, PR #112 merged as 4b353ff. Its Linux core tests, music display check and iPad simulator build passed. Corrected crossing counts change some recommended passages. Song fingerings and remaining position cues wait for review at the piano. Branch `codex/hand-cues-and-chord-hints` can be deleted.
+- Green app icon and read-only audits (21 December): **done**, PR #111 merged as bf83e13 with the owner's approval. Its cloud checks passed. The audit index is in `docs/audits/README.md`. Branch `cursor/green-icon-and-audits` can be deleted.
 
 - Simplified Moonlight chat (19 December; coordinator's task: add the owner's own 70-bar simplified Moonlight Sonata, `tools/sources/own-arrangements/`): **done**, PR #110 merged as 1cc6fe8 (source check passed, coordinator, 20 December; cloud build green, speed check passed); branch `claude/new-song-simplified-moonlight` can be deleted. New song `beethoven-moonlight-sonata-simplified` (level 5, D minor, 69 bars: the PDF's 70 with its differences from Beethoven corrected, as the owner left to the chat on 20 December; list in `docs/song-checks/simplified-moonlight-sonata.md`); the old "Moonlight Sonata (opening)" is unchanged. Owns: its block at the end of `tools/new_classics.py`, `docs/song-checks/simplified-moonlight-sonata.*`, its generated song file, its lines in `fit-hints.json` and the two locks, the song count in `ContentTests` and its entry in `ReviewBatch3Tests` (`T13CheckedPiecesTests`), its rows in `docs/SONGS.md` and `docs/FINGERING.md`, and `.claude/skills/add-song-from-pdf/SKILL.md` (fixes found by this first use).
 - Bach Toccata chat (17 December; the owner asked for a simplified Toccata and Fugue in D minor, BWV 565): **done**, PR #104 merged as 05e5ab8 (source check passed, coordinator, 17 December); branch `claude/new-song-bach-toccata` can be deleted. "Toccata in D minor (opening)": edition bars 1–3 from the Bach-Gesellschaft edition (1867) as typeset by Mutopia (piece 1780; `tools/sources/mutopia/toccata-and-fugue-bwv565.*`); the Fugue is left out. Its files: its block at the end of `tools/new_classics.py`, `docs/song-checks/bach-toccata-d-minor.*`. Possible later, if the owner asks after playing it: the opening short trill written out as notes.
