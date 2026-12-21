@@ -309,7 +309,7 @@ public enum ChordFinder {
     }
 
     /// One label per measure, or two for a clear mid-measure chord change in a full two- or four-beat measure.
-    /// A left-hand chord can keep its label under a melody, or gain a seventh when both hands spell it exactly.
+    /// A left-hand chord can gain a seventh when both hands spell it and the added note supports the harmony.
     public static func labels(for score: Score) -> [ScorePosition: ChordSpec] {
         var result: [ScorePosition: ChordSpec] = [:]
         for m in score.measures {
@@ -336,7 +336,20 @@ public enum ChordFinder {
                 if bassChord.chord.tones.count == 3,
                    let fullChord = identifyGroup(sounding), fullChord.chord.tones.count == 4,
                    fullChord.chord.rootName == bassChord.chord.rootName {
-                    return fullChord
+                    let bassTones = bassChord.chord.pitchClasses
+                    let hasVoicedSeventh = sounding.contains { note in
+                        guard note.hand == .right, !bassTones.contains(note.pitch.pitchClass) else { return false }
+                        let end = note.onset + note.duration
+                        if note.duration >= m.time.beatLength,
+                           left.contains(where: { $0.onset < end && $0.onset + $0.duration > note.onset }) {
+                            return true
+                        }
+                        // A short seventh can still be part of a struck chord. A passing note over
+                        // a single walking-bass tone is not enough to relabel the accompaniment.
+                        let underNote = left.filter { $0.onset <= note.onset && $0.onset + $0.duration > note.onset }
+                        return Set(underNote.map { $0.pitch.pitchClass }).count >= 2
+                    }
+                    if hasVoicedSeventh { return fullChord }
                 }
                 return bassChord
             }

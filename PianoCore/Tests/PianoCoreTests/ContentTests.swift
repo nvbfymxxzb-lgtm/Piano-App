@@ -356,6 +356,16 @@ final class ChordFinderTests: XCTestCase {
         XCTAssertEqual(labels[ScorePosition(measureIndex: 1)]?.symbol, "C", "Melody notes do not erase the accompaniment chord")
     }
 
+    func testASeventhIsDistinguishedFromAShortMelodyNote() throws {
+        let score = try tiny(
+            "r:q B4:e G4:e E4:h | r:h. B4:q | B4:e r:e r:h.",
+            "C3:q E3 G3 E3 | C3:q E3 G3 E3 | [C3 E3 G3]:e r:e r:h.")
+        let labels = ChordFinder.labels(for: score)
+        XCTAssertEqual(labels[ScorePosition(measureIndex: 0)]?.symbol, "C", "A passing seventh over a walking bass")
+        XCTAssertEqual(labels[ScorePosition(measureIndex: 1)]?.symbol, "Cmaj7", "A seventh held for a beat")
+        XCTAssertEqual(labels[ScorePosition(measureIndex: 2)]?.symbol, "Cmaj7", "A short seventh struck with the triad")
+    }
+
     func testBothHalfBarChordsSurviveAWholeBarLeftHandMatch() throws {
         let score = try tiny("r:h [F4 A4 C5]:h", "[C3 E3 G3]:h r:h")
         let labels = ChordFinder.labels(for: score)
