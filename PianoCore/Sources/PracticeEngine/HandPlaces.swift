@@ -386,7 +386,7 @@ public struct HandPlaces: Sendable {
                 let interval = first.midi - before.midi
                 // Bringing another finger to the same key can change the drawn position without a
                 // crossover or a move the player needs to prepare. Keep the position in sync with the picture.
-                repeatedKey = last.count == 1 && opening.notes.count == 1 && interval == 0
+                repeatedKey = last.count == 1 && opening.notes.count == 1 && interval == 0 && f != before.finger
                 let along = hand == .right ? interval > 0 : interval < 0
                 let near = interval != 0 && abs(interval) <= 4 && first.timeUs > before.timeUs
                 let crossing: HandPlace.Change?
