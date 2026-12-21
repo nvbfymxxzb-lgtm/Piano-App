@@ -110,16 +110,11 @@ public enum HarmonyHints {
             for m in score.measures { out[m.index] = keyHint(fifths: m.keyFifths, minor: m.minor) }
             return out
         }
-        // The chords that start in each measure, and the one still sounding from before.
+        // Chord labels identify spans of notes, with no duration beyond their measure.
+        // A measure with no label may have different harmony from the one before it.
         var starting: [Int: [ChordSpec]] = [:]
         for c in chordNames { starting[c.position.measureIndex, default: []].append(c.chord) }
-        var carried: [Int: ChordSpec] = [:]
-        var last: ChordSpec?
-        for m in score.measures {
-            if let first = starting[m.index]?.first, last == nil { carried[m.index] = first } else if let last { carried[m.index] = last }
-            if let here = starting[m.index]?.last { last = here }
-        }
-        func chords(in m: Int) -> [ChordSpec] { starting[m] ?? carried[m].map { [$0] } ?? [] }
+        func chords(in m: Int) -> [ChordSpec] { starting[m] ?? [] }
 
         // Lines of four measures, counted from the first full measure.
         let firstFull = score.measures.first { !$0.isPickup }?.index ?? 0
@@ -138,9 +133,12 @@ public enum HarmonyHints {
         }
         // The first earlier line with the same chords, for "same as bars …".
         var sameAs: [Int: Int] = [:]
+        let incompleteLines = Set(score.measures.filter { !$0.isPickup && starting[$0.index] == nil }.map { line(of: $0.index) })
         for l in lines.keys.sorted() {
-            guard let seq = lines[l], seq.count > 1 else { continue }
-            if let earlier = lines.keys.sorted().first(where: { $0 < l && lines[$0] == seq }) { sameAs[l] = earlier }
+            guard let seq = lines[l], seq.count > 1, !incompleteLines.contains(l) else { continue }
+            if let earlier = lines.keys.sorted().first(where: { $0 < l && !incompleteLines.contains($0) && lines[$0] == seq }) {
+                sameAs[l] = earlier
+            }
         }
         // Each line's chords, and its first and last full measures' numbers, gathered in one pass (they were looked up
         // again for every measure, which a long piece pays for many times over).
@@ -168,9 +166,8 @@ public enum HarmonyHints {
             keys[lineKey] = key
             var titles: [String] = []
             for c in here where titles.last != c.title { titles.append(c.title) }
-            let numerals = here.compactMap { key.roman(of: $0) }
-            var romans: [String] = []
-            for r in numerals where romans.last != r { romans.append(r) }
+            // The single role chip and its picture describe the opening chord.
+            let roman = key.roman(of: first)
             let l = line(of: m.index)
             let pattern = (lines[l]?.count ?? 0) > 1 ? lines[l]!.joined(separator: " → ") : nil
             var tip: String?
@@ -187,7 +184,7 @@ public enum HarmonyHints {
                 picture.keep = kept
             }
             out[m.index] = HarmonyHint(title: titles.joined(separator: ", then "),
-                                       roman: romans.isEmpty ? nil : romans.joined(separator: " – "),
+                                       roman: roman,
                                        role: (key.fifths != written.fifths ? "The music has moved to \(key.name). " : "") + roleText,
                                        pattern: pattern,
                                        patternBars: pattern == nil ? nil : capitalized(measureNumbers(ofLine: l)), tip: tip,
@@ -218,7 +215,9 @@ public enum HarmonyHints {
 
     static func nextChord(after m: Int, current: ChordSpec, score: Score, chords: (Int) -> [ChordSpec]) -> ChordSpec? {
         for later in score.measures where later.index > m {
-            for c in chords(later.index) where c.pitchClasses != current.pitchClasses { return c }
+            let known = chords(later.index)
+            guard !known.isEmpty else { return nil }
+            if let next = known.first(where: { $0.pitchClasses != current.pitchClasses }) { return next }
         }
         return nil
     }

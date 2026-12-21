@@ -308,36 +308,76 @@ public enum ChordFinder {
         return matches.count == 1 ? matches[0] : nil
     }
 
-    /// One label per measure where the whole measure spells a chord, otherwise per half measure (4/4 and 2/2 only).
-    /// The left hand is tried first; if it alone is not a full chord, both hands together.
+    /// One label per measure, or two for a clear mid-measure chord change in a full two- or four-beat measure.
+    /// A left-hand chord can gain a seventh when both hands spell it and the added note supports the harmony.
     public static func labels(for score: Score) -> [ScorePosition: ChordSpec] {
         var result: [ScorePosition: ChordSpec] = [:]
         for m in score.measures {
             let notes = score.notes(inMeasure: m.index).filter { !$0.isGrace }
             guard !notes.isEmpty else { continue }
-            var spans: [(Rational, Rational)] = [(.zero, m.length)]
-            func label(_ from: Rational, _ to: Rational) -> (ScorePosition, ChordSpec)? {
-                // A note counts if it sounds during the span (held notes from earlier in the measure included).
-                let sounding = notes.filter { $0.onset < to && $0.onset + $0.duration > from }
+            typealias Label = (position: ScorePosition, chord: ChordSpec)
+            func label(_ sounding: [ScoreNote], from: Rational) -> Label? {
                 let left = sounding.filter { $0.hand == .left }
-                for group in [left, sounding] where !group.isEmpty {
+                func identifyGroup(_ group: [ScoreNote]) -> Label? {
+                    guard let bass = group.min(by: { $0.midi < $1.midi }) else { return nil }
                     var spellings: [Int: NoteName] = [:]
-                    for n in group { spellings[n.pitch.pitchClass] = NoteName(n.pitch.step, n.pitch.alter) }
-                    let pcs = Set(group.map { $0.pitch.pitchClass })
-                    guard let bass = group.min(by: { $0.midi < $1.midi }) else { continue }
-                    if let spec = identify(pitchClasses: pcs, bassPitchClass: bass.pitch.pitchClass, spellings: spellings) {
-                        let at = group.filter { $0.onset >= from }.map { $0.onset }.min() ?? from
-                        return (ScorePosition(measureIndex: m.index, onset: at), spec)
+                    var firstOnset: Rational?
+                    for n in group {
+                        spellings[n.pitch.pitchClass] = NoteName(n.pitch.step, n.pitch.alter)
+                        if n.onset >= from { firstOnset = min(firstOnset ?? n.onset, n.onset) }
                     }
+                    guard let chord = identify(pitchClasses: Set(spellings.keys), bassPitchClass: bass.pitch.pitchClass,
+                                               spellings: spellings) else { return nil }
+                    return (ScorePosition(measureIndex: m.index, onset: firstOnset ?? from), chord)
                 }
-                return nil
+                let bassChord = identifyGroup(left)
+                guard left.count < sounding.count else { return bassChord }
+                guard let bassChord else { return identifyGroup(sounding) }
+                if bassChord.chord.tones.count == 3,
+                   let fullChord = identifyGroup(sounding), fullChord.chord.tones.count == 4,
+                   fullChord.chord.rootName == bassChord.chord.rootName {
+                    let bassTones = bassChord.chord.pitchClasses
+                    let hasVoicedSeventh = sounding.contains { note in
+                        guard note.hand == .right, !bassTones.contains(note.pitch.pitchClass) else { return false }
+                        let end = note.onset + note.duration
+                        if note.duration >= m.time.beatLength,
+                           left.contains(where: { $0.onset < end && $0.onset + $0.duration > note.onset }) {
+                            return true
+                        }
+                        // A short seventh can still be part of a struck chord. A passing note over
+                        // a single walking-bass tone is not enough to relabel the accompaniment.
+                        let underNote = left.filter { $0.onset <= note.onset && $0.onset + $0.duration > note.onset }
+                        return Set(underNote.map { $0.pitch.pitchClass }).count >= 2
+                    }
+                    if hasVoicedSeventh { return fullChord }
+                }
+                return bassChord
             }
-            if let (pos, spec) = label(.zero, m.length) { result[pos] = spec; continue }
+            func spanLabel(_ from: Rational, _ to: Rational) -> Label? {
+                // A note counts if it sounds during the span, including one held from earlier in the measure.
+                label(notes.filter { $0.onset < to && $0.onset + $0.duration > from }, from: from)
+            }
+            let whole = spanLabel(.zero, m.length)
             if !m.isPickup && (m.time.beats == 4 || m.time.beats == 2) && m.length == m.time.length {
                 let half = m.length * Rational(1, 2)
-                spans = [(.zero, half), (half, m.length)]
-                for (a, b) in spans { if let (pos, spec) = label(a, b) { result[pos] = spec } }
+                let second = spanLabel(half, m.length)
+                var first = spanLabel(.zero, half)
+                if first == nil, second != nil {
+                    // Passing notes can obscure a complete opening chord. Require the chord at
+                    // the opening itself before adding a label to the first half (The Easy Winners).
+                    first = label(notes.filter { $0.onset == .zero }, from: .zero)
+                }
+                if let first, let second, first.chord.rootName != second.chord.rootName {
+                    result[first.position] = first.chord
+                    result[second.position] = second.chord
+                    continue
+                }
+                if whole == nil {
+                    if let first { result[first.position] = first.chord }
+                    if let second { result[second.position] = second.chord }
+                }
             }
+            if let whole { result[whole.position] = whole.chord }
         }
         return result
     }

@@ -313,6 +313,7 @@ public struct HandPlaces: Sendable {
                               rules: Rules) -> ([HandPlace], [Int64]) {
         struct Moment { var time: Int64; var shape: HandShape; var thumb: Int; var notes: [ExpectedAttack] }
         var moments: [Moment] = []
+        var uncertainFingering = Set<String>()
         let table = hand == .right ? guide.shapeTable.right : guide.shapeTable.left
         for (t, group) in ExpectedAttack.groupedByTime(attacks) {
             guard let shape = table.shape(atUs: t) else { continue }
@@ -327,7 +328,9 @@ public struct HandPlaces: Sendable {
                 for i in 0..<shape.keys.count where shape.keys[i] == a.midi { onKey = i; break }
                 if let i = onKey {
                     n.finger = i + 1
+                    if let written = a.finger, written != i + 1 { uncertainFingering.insert(a.id) }
                 } else {
+                    uncertainFingering.insert(a.id)
                     let at = HandShape.centre(of: a.midi)
                     var best = 0
                     for f in 1..<5 where abs(shape.positions[f] - at) < abs(shape.positions[best] - at) { best = f }
@@ -374,18 +377,32 @@ public struct HandPlaces: Sendable {
             if other == nil, let top = highest { other = top }
 
             var change = HandPlace.Change.start
+            var repeatedKey = false
+            var uncertainCrossing = false
             if let p = previousRun, let previous = places.last {
                 // The last note before, the highest at its moment (the lowest for the left hand), for a thumb passing.
                 let last = moments[p.upperBound - 1].notes
                 let before = (hand == .right ? last.max { $0.midi < $1.midi } : last.min { $0.midi < $1.midi })!
-                let up = first.midi > before.midi
-                let along = hand == .right ? up : !up       // the way a thumb passes under
-                let near = abs(first.midi - before.midi) <= 4 && first.timeUs > before.timeUs
+                let interval = first.midi - before.midi
+                // Bringing another finger to the same key can change the drawn position without a
+                // crossover or a move the player needs to prepare. Keep the position in sync with the picture.
+                repeatedKey = last.count == 1 && opening.notes.count == 1 && interval == 0 && f != before.finger
+                let along = hand == .right ? interval > 0 : interval < 0
+                let near = interval != 0 && abs(interval) <= 4 && first.timeUs > before.timeUs
+                let crossing: HandPlace.Change?
                 if near, f == 1, before.finger != 1, along {
-                    change = .thumbUnder(after: before.finger!)
+                    crossing = .thumbUnder(after: before.finger!)
                 } else if near, before.finger == 1, f != 1, !along {
-                    change = .crossOver(finger: f)
+                    crossing = .crossOver(finger: f)
                 } else {
+                    crossing = nil
+                }
+                // A substitution in the drawn hand cannot establish a written crossing.
+                // Keep ordinary moves, which describe the change in the hand's position.
+                if let crossing, !uncertainFingering.contains(first.id), !uncertainFingering.contains(before.id) {
+                    change = crossing
+                } else {
+                    uncertainCrossing = crossing != nil
                     let step = HandGuide.whiteIndex(thumbMidi) - HandGuide.whiteIndex(previous.thumbMidi)
                     let clear = step != 0 && !isBlack(thumbMidi) && !isBlack(previous.thumbMidi)
                     let direction = step != 0 ? (step > 0 ? 1 : -1) : (thumbMidi > previous.thumbMidi ? 1 : -1)
@@ -422,7 +439,8 @@ public struct HandPlaces: Sendable {
                     if places[k].thumbMidi == thumbMidi { visits += 1 }
                     if k > from, places[k - 1].thumbMidi == previous.thumbMidi, places[k].thumbMidi == thumbMidi { movedSoBefore = true }
                 }
-                announced = keysMoved > rules.quietShift && !movedSoBefore && !(rules.quietFigures && visits >= 2)
+                announced = !uncertainCrossing && !repeatedKey && keysMoved > rules.quietShift && !movedSoBefore
+                    && !(rules.quietFigures && visits >= 2)
             }
             places.append(HandPlace(
                 hand: hand, change: change, attackId: first.id, noteId: first.noteId, timeUs: first.timeUs,

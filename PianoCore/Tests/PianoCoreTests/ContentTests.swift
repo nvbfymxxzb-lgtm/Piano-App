@@ -349,6 +349,38 @@ final class ChordFinderTests: XCTestCase {
         XCTAssertEqual(name(["C", "E", "Ab"], bass: "C"), "A♭aug/C", "the same keys spelled with A♭ are A♭ augmented")
     }
 
+    func testRightHandCanCompleteTheLeftHandsSeventhChord() throws {
+        let score = try tiny("B4:w | A4:q D5 E5 A4", "[C3 E3 G3]:w | [C3 E3 G3]:w")
+        let labels = ChordFinder.labels(for: score)
+        XCTAssertEqual(labels[ScorePosition(measureIndex: 0)]?.symbol, "Cmaj7")
+        XCTAssertEqual(labels[ScorePosition(measureIndex: 1)]?.symbol, "C", "Melody notes do not erase the accompaniment chord")
+    }
+
+    func testASeventhIsDistinguishedFromAShortMelodyNote() throws {
+        let score = try tiny(
+            "r:q B4:e G4:e E4:h | r:h. B4:q | B4:e r:e r:h.",
+            "C3:q E3 G3 E3 | C3:q E3 G3 E3 | [C3 E3 G3]:e r:e r:h.")
+        let labels = ChordFinder.labels(for: score)
+        XCTAssertEqual(labels[ScorePosition(measureIndex: 0)]?.symbol, "C", "A passing seventh over a walking bass")
+        XCTAssertEqual(labels[ScorePosition(measureIndex: 1)]?.symbol, "Cmaj7", "A seventh held for a beat")
+        XCTAssertEqual(labels[ScorePosition(measureIndex: 2)]?.symbol, "Cmaj7", "A short seventh struck with the triad")
+    }
+
+    func testBothHalfBarChordsSurviveAWholeBarLeftHandMatch() throws {
+        let score = try tiny("r:h [F4 A4 C5]:h", "[C3 E3 G3]:h r:h")
+        let labels = ChordFinder.labels(for: score)
+        XCTAssertEqual(labels.count, 2)
+        XCTAssertEqual(labels[ScorePosition(measureIndex: 0)]?.symbol, "C")
+        XCTAssertEqual(labels[ScorePosition(measureIndex: 0, onset: Rational(1, 2))]?.symbol, "F")
+    }
+
+    func testPassingNotesDoNotHideTheOpeningChordBeforeAChange() throws {
+        let score = try tiny("r:q D4:e E4 [F4 A4 C5]:h", "[C3 E3 G3]:q D3:e E3 r:h")
+        let labels = ChordFinder.labels(for: score)
+        XCTAssertEqual(labels[ScorePosition(measureIndex: 0)]?.symbol, "C")
+        XCTAssertEqual(labels[ScorePosition(measureIndex: 0, onset: Rational(1, 2))]?.symbol, "F")
+    }
+
     func testBundledSongsGetSensibleChordNames() {
         let pack = ContentPack.loadBundled()
         func labels(_ id: String) -> [String] {
