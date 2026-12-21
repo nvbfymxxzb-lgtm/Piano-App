@@ -1,6 +1,6 @@
 """Draws the app icon (original, flat; UX plan 8.6): python3 tools/icon/draw_icon.py App/PianoTutor/Assets.xcassets/AppIcon.appiconset/AppIcon.png
 
-The idea the song covers use: a tune's notes rising in gold over the keys, on the app's blue. The keys run off the
+The idea the song covers use: a tune's notes rising in gold over the keys, on green. The keys run off the
 bottom edge, as on the welcome screen. No text, no transparency (the iPad rounds the corners itself).
 """
 import sys
@@ -11,8 +11,8 @@ u = S / 1024
 img = Image.new("RGB", (S, S))
 d = ImageDraw.Draw(img)
 
-# The app's blue (AccentColor #28588F), a little lighter at the top.
-top, bot = (52, 104, 164), (28, 64, 110)
+# Green with the same lightness and saturation as the old blue, a little lighter at the top.
+top, bot = (52, 164, 101), (28, 110, 64)
 for y in range(S):
     t = y / S
     d.line([(0, y), (S, y)], fill=tuple(round(a + (b - a) * t) for a, b in zip(top, bot)))
@@ -32,7 +32,7 @@ for i in (1, 2, 4):
 
 # The tune: four gold notes rising left to right, stems up, their heads joined by a thin line (as on the covers).
 GOLD = (242, 193, 78)
-LINE = (178, 160, 112)  # the gold, half over the blue
+LINE = (178, 160, 112)  # the gold, half over the green
 notes = [(236, 486), (408, 416), (580, 346), (752, 276)]
 d.line([(x * u, y * u) for x, y in notes], fill=LINE, width=round(12 * u), joint="curve")
 for x, y in notes:
