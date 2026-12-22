@@ -53,6 +53,14 @@ public struct SessionPlan: Hashable, Sendable {
             let p = progress.songs[goal.id] ?? SongProgress(songId: goal.id)
             let resume = continuation(songs: [goal], progress: progress)
             var focus = resume?.step ?? focusStep(goal, progress: p)
+            // A random order of phrases belongs to the song page. Use one fixed
+            // passage for the plan and its check, without awarding the mix.
+            if focus.kind == .mix, let bars = focus.segments?.first {
+                focus = LearningStep(id: "plan-mix-phrase", kind: .trouble, title: "One phrase from the mix",
+                                     detail: "Play this phrase before checking it without help.",
+                                     firstMeasure: bars.lowerBound, lastMeasure: bars.upperBound,
+                                     hand: focus.hand, mode: focus.mode, tempoPercent: focus.tempoPercent)
+            }
             if resume?.kind == .check {
                 focus.title = "Warm up the passage"
                 focus.detail = "Play the passage once before the check."

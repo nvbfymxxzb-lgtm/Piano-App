@@ -19,6 +19,11 @@ final class PracticeViewModel: ObservableObject {
     /// A plan's check (review T12): the least help whatever the setting, so the run counts as unassisted.
     var unassisted = false
     var hideHandGuide = false
+    var focusStep: LearningStep?
+    var guidedFocus: Bool { focusStep != nil }
+    private var focusCoach = FocusCoach()
+    private(set) var focusAction: FocusCoach.Action?
+    private var tapReturn: AttemptSpec?
     /// An easier step (melody only, or melody and bass): only its kept notes are played, graded and heard in Listen.
     /// The rest stay on the music, greyed once after it is drawn. Fixed for the screen; nil for every ordinary screen.
     let easier: EasierStep?
@@ -650,6 +655,7 @@ final class PracticeViewModel: ObservableObject {
     /// keep the beat: stop it like the Stop button, which records nothing. Without this, the paused stretch came back
     /// as a burst of clicks and notes and was graded as missed notes and saved. Wait for me simply waits.
     func appLeft() {
+        tapReturn = nil
         if handsFree != nil { stop(); return }
         pendingReturn = nil
         pitchLesson?.pause()
@@ -666,6 +672,7 @@ final class PracticeViewModel: ObservableObject {
     }
 
     func disappear() {
+        tapReturn = nil
         pendingReturn = nil
         pitchLesson?.pause()
         stop()
@@ -1482,6 +1489,10 @@ final class PracticeViewModel: ObservableObject {
         heardRun = events.contains { $0.type == .noteOn } ? (events, result, spec.mode) : nil
         // Credit only the task actually played, judged from what was frozen at Start (review R1).
         let credited = startedAssignment?.isSatisfied(by: spec) ?? false
+        if let focusStep {
+            let assigned = TaskAssignment(songId: song.id, step: focusStep).isSatisfied(by: spec)
+            focusAction = focusCoach.record(result, spec: spec, assigned: assigned, repeatedPitch: pitchTarget?.repeated == true)
+        }
         // Advice only where the music's intent is known (review T9): the song's stated melody hand, touch and dynamics.
         let measured = TechniqueMetrics.measure(timeline: t, report: result, events: events, intent: song.intent)
         technique = result.result.isGraded ? measured : nil
@@ -1776,16 +1787,60 @@ final class PracticeViewModel: ObservableObject {
 
     /// "Tap the rhythm of measure N" in the result, when the advice is about timing.
     var tapRhythmOffer: TapRhythm? {
+        if guidedFocus, focusAction == .rhythm, showSummary, canStart {
+            let bar = report?.troubleMeasures.first ?? firstMeasure
+            let index = min(lastMeasure, max(firstMeasure, bar))
+            return TapRhythm(first: index, last: index)
+        }
         guard showSummary, let s = suggestion, let a = s.tapFirstMeasure, let b = s.tapLastMeasure, canStart else { return nil }
         return TapRhythm(first: min(a, b), last: max(a, b))
     }
 
     /// Opens rhythm-only tapping for those measures, at this speed, for this hand. Free practice: it saves no run.
-    func openTapRhythm() { tapRhythm = tapRhythmOffer }
+    func openTapRhythm() {
+        tapReturn = nil
+        tapRhythm = tapRhythmOffer
+    }
+
+    func finishedTap(_ result: AttemptReport) {
+        guard guidedFocus, focusAction == .rhythm, result.result.isGraded else { return }
+        tapReturn = currentSpec
+        tapRhythm = nil
+    }
 
     /// The tapping sheet took the piano's keys; give them back to this screen. On the next turn of the main loop: the
     /// sheet's own disappear step lets go of the keys, and it can run after this.
-    func tapRhythmClosed() { DispatchQueue.main.async { [weak self] in self?.attachInput() } }
+    func tapRhythmClosed() {
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.attachInput()
+            defer { self.tapReturn = nil }
+            guard self.tapReturn == self.currentSpec, self.showSummary, self.canStart,
+                  self.app.readyForCountIn, !self.isBusy else { return }
+            self.tryAgain()
+        }
+    }
+
+    func takeFocusAction(_ action: FocusCoach.Action) {
+        guard guidedFocus, !isBusy, showSummary, action == focusAction else { return }
+        switch action {
+        case .pitch:
+            openPitchLesson()
+            if pitchLesson == nil { tryAgain() }
+        case .rhythm: openTapRhythm()
+        case .slower(let speed), .faster(let speed):
+            tempoPercent = speed
+            tryAgain()
+        case .isolate(let bar):
+            firstMeasure = bar
+            lastMeasure = bar
+            tryAgain()
+        case .restore:
+            if let focusStep { apply(step: focusStep) }
+        case .retry: tryAgain()
+        case .lessHelp, .proceed: break // The presenter opens the unassisted check.
+        }
+    }
 
     /// The result panel's plain "Try again": the same passage once more, starting at once.
     func tryAgain() {

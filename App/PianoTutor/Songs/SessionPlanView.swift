@@ -73,7 +73,7 @@ struct SessionPlanView: View {
                 }
             }
         }
-        .interactiveDismissDisabled(finished == nil && (lesson?.completedCount ?? 0) > 0)
+        .interactiveDismissDisabled(finished == nil && (lesson?.attemptedCount ?? 0) > 0)
     }
 
     @ViewBuilder private func practice(_ exercise: Exercise) -> some View {
@@ -84,7 +84,7 @@ struct SessionPlanView: View {
             })
         } else {
             PracticeView(app: app, song: exercise.song, step: item.step, unassisted: item.unassisted,
-                         hideHandGuide: item.kind == .check, onAttemptCompleted: { report, spec in
+                         hideHandGuide: item.kind == .check, guidedFocus: item.kind == .focus, onAttemptCompleted: { report, spec in
                 record(exercise, report, spec)
             })
         }
@@ -110,10 +110,10 @@ struct SessionPlanView: View {
                     pending = lesson?.next
                     playing = nil
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.bordered)
                 .frame(minHeight: 44)
             } else {
-                Button("Skip") {
+                Button(lesson?.attempted(item) == true ? "Move on" : "Skip") {
                     lesson?.skip(item)
                     pending = lesson?.next
                     playing = nil
@@ -139,7 +139,7 @@ struct SessionPlanView: View {
     private var goalCard: some View {
         let goal = app.song(goalId)
         return VStack(alignment: .leading, spacing: 12) {
-            if lesson?.completedCount == 0 {
+            if lesson?.attemptedCount == 0 {
                 Picker("Lesson length", selection: $length) {
                     ForEach(SessionPlan.Length.allCases) { value in
                         Text("\(value.rawValue) min").tag(value)
@@ -181,7 +181,7 @@ struct SessionPlanView: View {
 
     private func planCard(_ lesson: GuidedLesson) -> some View {
         let count = lesson.steps.count
-        let done = lesson.completedCount
+        let done = lesson.attemptedCount
         return VStack(alignment: .leading, spacing: 12) {
             if !lesson.canReflect {
                 if let next = lesson.next {
@@ -204,10 +204,10 @@ struct SessionPlanView: View {
                 } else {
                     Text("Choose a song to start a lesson.")
                 }
-                Text("Play at your own pace. You can repeat or skip any step.")
+                Text("Play at your own pace. For hands-free repeats, choose In time and open Loop during Focus.")
                     .font(.subheadline).foregroundStyle(Color.readableSecondary)
             }
-            Text("\(done) of \(count) done").font(.headline)
+            Text("\(done) of \(count) practised").font(.headline)
             ThinProgressBar(fraction: Double(done) / Double(max(1, count)), color: .accentColor)
             CardRows(lesson.steps) { item in row(item, lesson) }
         }
@@ -248,7 +248,7 @@ struct SessionPlanView: View {
     }
 
     private func row(_ item: SessionPlan.Item, _ lesson: GuidedLesson) -> some View {
-        let complete = lesson.completed(item)
+        let complete = lesson.outcomes[item.id] == .passed
         return Button { start(item) } label: {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: complete ? "checkmark.circle.fill" : icon(item.kind)).font(.title3)
@@ -258,7 +258,7 @@ struct SessionPlanView: View {
                     Text(item.title).font(.headline)
                     if let step = item.step { Text(step.title).font(.subheadline) }
                     if lesson.skipped.contains(item.id) {
-                        Text("Skipped").font(.subheadline)
+                        Text(lesson.attempted(item) ? "Moved on · try again later" : "Skipped").font(.subheadline)
                     } else if let outcome = lesson.outcomes[item.id] {
                         Text(Self.outcomeText(outcome, check: item.kind == .check)).font(.subheadline.weight(.medium))
                     } else {
@@ -307,7 +307,7 @@ struct SessionPlanView: View {
         guard playing?.id == exercise.id else { return }
         let outcome = lesson?.record(exercise.item, report: report, spec: spec)
         // The standard result card's Done button dismisses the exercise. Only queue a valid next step.
-        pending = outcome == .passed || outcome == .notYet ? lesson?.next : nil
+        pending = outcome == .passed || (outcome == .notYet && exercise.item.kind != .focus) ? lesson?.next : nil
     }
 
     static func outcomeText(_ outcome: SessionPlan.Item.Outcome, check: Bool) -> String {

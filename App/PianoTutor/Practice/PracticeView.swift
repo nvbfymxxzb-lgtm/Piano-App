@@ -73,25 +73,26 @@ struct PracticeView: View {
     /// on: their callbacks and help settings belong to that step.
     private let stepStripSwitches: Bool
 
-    init(app: AppModel, song: SongEntry, step: LearningStep? = nil, easier: EasierStep? = nil, unassisted: Bool = false, hideHandGuide: Bool = false,
+    init(app: AppModel, song: SongEntry, step: LearningStep? = nil, easier: EasierStep? = nil, unassisted: Bool = false, hideHandGuide: Bool = false, guidedFocus: Bool = false,
          onAttemptCompleted: ((AttemptReport, AttemptSpec) -> Void)? = nil,
          onExerciseFinished: ((AttemptReport, TechniqueReport?, AttemptSpec) -> Void)? = nil) {
         // Built inside the autoclosure, so it runs once per screen. A parent re-evaluates `PracticeView(...)` on every
         // key press (it observes AppModel); building the model here each time made a web view and a sequencer for nothing.
         _model = StateObject(wrappedValue: Self.makeModel(app: app, song: song, step: step, easier: easier, unassisted: unassisted,
-                                                          hideHandGuide: hideHandGuide, onAttemptCompleted: onAttemptCompleted,
+                                                          hideHandGuide: hideHandGuide, guidedFocus: guidedFocus, onAttemptCompleted: onAttemptCompleted,
                                                           onExerciseFinished: onExerciseFinished))
         showsSteps = onExerciseFinished == nil
         showsStepStrip = onExerciseFinished == nil && step.map { s in song.steps.contains { $0.id == s.id } } == true
         stepStripSwitches = onAttemptCompleted == nil && !unassisted && !hideHandGuide
     }
 
-    private static func makeModel(app: AppModel, song: SongEntry, step: LearningStep?, easier: EasierStep?, unassisted: Bool, hideHandGuide: Bool,
+    private static func makeModel(app: AppModel, song: SongEntry, step: LearningStep?, easier: EasierStep?, unassisted: Bool, hideHandGuide: Bool, guidedFocus: Bool,
                                   onAttemptCompleted: ((AttemptReport, AttemptSpec) -> Void)?,
                                   onExerciseFinished: ((AttemptReport, TechniqueReport?, AttemptSpec) -> Void)?) -> PracticeViewModel {
         let viewModel = PracticeViewModel(app: app, song: song, step: step, easier: easier)
         viewModel.unassisted = unassisted
         viewModel.hideHandGuide = hideHandGuide
+        viewModel.focusStep = guidedFocus ? step : nil
         viewModel.onAttemptCompleted = onAttemptCompleted
         viewModel.onExerciseFinished = onExerciseFinished
         return viewModel
@@ -223,7 +224,7 @@ struct PracticeView: View {
         }
         .sheet(item: $model.tapRhythm, onDismiss: { model.tapRhythmClosed() }) { tap in
             NavigationStack {
-                RhythmTapView(song: model.song, first: tap.first, last: tap.last, hand: model.hand, tempoPercent: model.tempoPercent) { _ in }
+                RhythmTapView(song: model.song, first: tap.first, last: tap.last, hand: model.hand, tempoPercent: model.tempoPercent) { model.finishedTap($0) }
                     .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { model.tapRhythm = nil } } }
             }
             .environmentObject(app)
@@ -741,7 +742,22 @@ struct ResultPanel: View {
     private var headline: String { RunLabel(report).title }
     private var message: String { model.suggestion?.message ?? "" }
     /// The advice without the headline said again in front of it.
-    private var line: String { model.handsFreeResult?.summary ?? ResultCardText.line(headline: headline, message: message) }
+    private var line: String {
+        if let summary = model.handsFreeResult?.summary { return summary }
+        if let action = model.focusAction {
+            switch action {
+            case .retry: return "Try the same passage again, or choose Move on above."
+            case .pitch: return "The same note caught you again. Practise it in its bar, then replay the passage."
+            case .rhythm: return "Most notes were right. Tap the rhythm on any key before playing the notes again."
+            case .slower, .isolate: return "Take one easier run, then return to the full assignment."
+            case .restore: return "That was free practice. Return to the original passage for credit."
+            case .faster: return "Two clean runs. Try a little faster or continue."
+            case .lessHelp: return "Two clean runs. See how it feels without help."
+            case .proceed: return "You passed this passage."
+            }
+        }
+        return ResultCardText.line(headline: headline, message: message)
+    }
     private var isDisconnect: Bool { model.suggestion?.action == .checkConnection }
     /// A run worth a small celebration (UX plan 8.4): no mistakes, a hands-free goal reached, or a step or the song finished.
     private var celebrates: Bool {
@@ -926,8 +942,36 @@ struct ResultPanel: View {
         model.offersPitchLesson && (model.pitchTarget?.repeated == true || report.result == .fail)
     }
 
+    private func focusLabel(_ action: FocusCoach.Action) -> String {
+        switch action {
+        case .retry: return "Try again"
+        case .pitch: return "Fix this note"
+        case .rhythm: return "Tap the beat, then replay"
+        case .slower(let speed): return "Practise at \(speed)%"
+        case .isolate(let bar): return "Practise bar \(measureName(bar))"
+        case .restore: return "Back to the focus passage"
+        case .faster(let speed): return "Try \(speed)%"
+        case .lessHelp: return "Check without help"
+        case .proceed: return "Continue lesson"
+        }
+    }
+
     @ViewBuilder private var mainButtons: some View {
-        if model.handsFreeResult?.goalReached == true {
+        if let action = model.focusAction, model.handsFreeResult?.goalReached != true {
+            Button {
+                if action == .proceed || action == .lessHelp { close() }
+                else { model.takeFocusAction(action) }
+            } label: {
+                Text(focusLabel(action)).font(.title3.bold()).frame(minHeight: 48)
+            }
+            .buttonStyle(.borderedProminent)
+            .disabled(!model.canStart && action != .proceed && action != .lessHelp && action != .restore)
+            if action == .proceed || action == .lessHelp {
+                Button("Once more") { model.tryAgain() }.frame(minHeight: 44)
+            } else if case .faster = action {
+                Button("Continue lesson") { close() }.frame(minHeight: 44)
+            }
+        } else if model.handsFreeResult?.goalReached == true {
             // A clean set has no wrong note, so Help me fix this is never hidden here. Inside a plan or Continue practice,
             // Done returns to it like the usual Done; elsewhere it closes the card and keeps the passage.
             Button { if model.onAttemptCompleted != nil { close() } else { model.showSummary = false } } label: {
@@ -987,7 +1031,7 @@ struct ResultPanel: View {
             .buttonStyle(.bordered)
             .accessibilityHint("Plays back the keys you just pressed, as you pressed them, with the music following. Press Stop to come back here.")
         }
-        if let tap = model.tapRhythmOffer {
+        if model.focusAction == nil, let tap = model.tapRhythmOffer {
             Button { model.openTapRhythm() } label: {
                 Label(tap.first == tap.last ? "Tap the rhythm of bar \(measureName(tap.first))"
                                             : "Tap the rhythm of bars \(measureName(tap.first))–\(measureName(tap.last))",
@@ -996,13 +1040,13 @@ struct ResultPanel: View {
             .buttonStyle(.bordered)
             .accessibilityHint("Tap the timing on any key with the clicks, before playing the notes again. Free practice: nothing is saved.")
         }
-        if model.offersPitchLesson && !prioritizePitch {
+        if model.focusAction == nil && model.offersPitchLesson && !prioritizePitch {
             Button { model.openPitchLesson() } label: {
                 Label("Help me fix this", systemImage: "wand.and.stars").frame(minHeight: 44)
             }
             .buttonStyle(.bordered)
             .accessibilityHint("Hear the bar slowly and play it twice before returning to this passage. Nothing is saved.")
-        } else if let bar = model.practiseBarMeasure {
+        } else if model.focusAction == nil, let bar = model.practiseBarMeasure {
             Button { model.practiseBar() } label: {
                 Label("Practise bar \(measureName(bar))", systemImage: "scope").frame(minHeight: 44)
             }
@@ -1010,7 +1054,7 @@ struct ResultPanel: View {
             .accessibilityHint("Plays just this bar in Wait for me, starting now. Free practice: it does not finish the step.")
         }
         Menu {
-            if prioritizePitch, model.suggestion?.action != .repeatSame {
+            if model.focusAction == nil, prioritizePitch, model.suggestion?.action != .repeatSame {
                 Button(model.suggestionButtonTitle) {
                     if model.suggestion?.action == .nextStep && (model.nextStep == nil || !showsSteps) { close() }
                     else { model.applySuggestion() }
@@ -1893,7 +1937,7 @@ struct PracticeTools: View, Equatable {
             Stepper("To measure \(measureName(lastMeasure))",
                     value: Binding(get: { model.lastMeasure }, set: { model.lastMeasure = $0 }), in: 0...last)
             Button("Whole piece") { model.selectWholePiece() }
-            if model.allowsHandsFree {
+            if model.allowsHandsFree || (model.guidedFocus && model.mode == .wait && !model.isFreePractice && model.step != nil) {
                 Divider()
                 HandsFreeOptions(model: model, close: { showLoop = false })
                 Divider()
@@ -1932,7 +1976,7 @@ private struct HandsFreeOptions: View {
             if model.mode != .rhythm {
                 Text("Use In time to repeat these bars with a count-in and build speed.")
                     .font(.subheadline)
-                if model.onAttemptCompleted == nil {
+                if model.onAttemptCompleted == nil || model.guidedFocus {
                     Button("Switch to In time") {
                         model.mode = .rhythm
                         model.modeChanged()
