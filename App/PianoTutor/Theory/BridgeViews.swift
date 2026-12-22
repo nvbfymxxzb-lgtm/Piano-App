@@ -137,8 +137,7 @@ struct RhythmTapView: View {
             // everything that changes is below it, and the count-in and tap count share one slot of fixed height,
             // so the Stop button does not move either. Centred on the page when it is shorter (UX plan 8.8).
             VStack(spacing: 20) {
-                NotationSnippet(xml: MusicXMLWriter.write(excerpt, singleStaff: hand != .both, showTempo: false),
-                                height: hand == .both ? 330 : 220, scale: 1.3)
+                notation(availableWidth: page.size.width - 48)
                 if let exercise {
                     Text(exercise.instruction)
                         .font(.headline)
@@ -197,6 +196,18 @@ struct RhythmTapView: View {
         .onAppear { if let script = LaunchScreen.autoPlay, script.hasPrefix("tap-") { runAutoPlay(script) } }
         .onChange(of: scenePhase) { _, phase in if phase != .active { stop() } }
         .onDisappear { stop() }
+    }
+
+    private func notation(availableWidth: CGFloat) -> some View {
+        let xml = MusicXMLWriter.write(excerpt, singleStaff: hand != .both, showTempo: false)
+        if exercise == nil {
+            return NotationSnippet(xml: xml, height: hand == .both ? 330 : 220, scale: 1.3)
+        }
+        // At Split View widths, leave space for two staff lines and cap the zoom
+        // so notes also fit horizontally when accessibility text is large.
+        let narrow = availableWidth < 600
+        let limit = narrow ? max(0.65, min(1, Double(availableWidth) / 315)) : 1.69
+        return NotationSnippet(xml: xml, height: narrow ? 270 : 245, scale: 1.3, maximumZoom: limit)
     }
 
     /// Start before the first run, Stop during one.
