@@ -119,7 +119,7 @@ If an item's build gets no Mac runner or its speed check fails twice with no app
 
 ## Who owns what
 
-- Passage reviews are in progress on `codex/passage-reviews`. Owns the passage review rules and their display in Today’s lesson.
+- **Short passage reviews (22 December, merged, PR #117).** Today's lesson can start with one short passage that was played cleanly. The check uses the same bars, hand, mode and learned tempo, with hand cues and note names hidden. A clean later check at that speed extends the gap and a difficult one brings the passage back the next day. Due full pieces take priority. Songs and Progress show the same review. [Cloud checks](https://github.com/nvbfymxxzb-lgtm/Piano-App/actions/runs/51152330672) passed 675 core tests, music display, iPad simulator and performance checks. Physical iPad and Roland testing remains. Merged branch `codex/passage-reviews` can be deleted.
 
 - **Rhythm practice (22 December, merged, PR #116).** Theory opens four original two-bar drills for steady beats, eighth notes, rests and ties. Hear the pattern, choose 60 or 80 BPM, and tap on the iPad or piano. Results show the taps that need work. A clean run offers the next exercise. The music fits narrow and wide windows. [Cloud build](https://github.com/nvbfymxxzb-lgtm/Piano-App/actions/runs/51100287344) passed 673 core tests, music display, iPad simulator and speed checks. Hardware testing on the iPad and Roland remains. Merged branch `codex/rhythm-practice` can be deleted.
 
