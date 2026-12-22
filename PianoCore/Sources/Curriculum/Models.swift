@@ -1050,3 +1050,22 @@ public struct DiagnosticsBundle: Codable, Hashable, Sendable {
     public func encoded() throws -> Data { try ProgressStore.encoder.encode(self) }
     public static func decode(_ data: Data) throws -> DiagnosticsBundle { try ProgressStore.decoder.decode(DiagnosticsBundle.self, from: data) }
 }
+
+/// A screen-local choice. Never overwrite the learner's saved preferences.
+public enum PracticePreset: String, Sendable, CaseIterable {
+    case custom = "My settings"
+    case teach = "Teach me"
+    case guide = "Guide me"
+    case play = "Let me play"
+
+    public func applying(to saved: AppSettings) -> AppSettings {
+        guard self != .custom else { return saved }
+        var settings = saved
+        settings.helpLevel = self == .teach ? .lots : .little
+        settings.handGuide = self == .teach ? .full : (self == .guide ? .light : .off)
+        settings.showNoteNames = self == .teach
+        settings.showChordNames = self == .teach
+        settings.showChordHints = self == .teach
+        return settings
+    }
+}
