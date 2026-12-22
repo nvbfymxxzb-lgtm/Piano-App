@@ -27,6 +27,11 @@ struct ProgressCoachCard: View {
                 Text(daily.title).font(.title3.bold())
                 Text(daily.passage)
                 Text(daily.reason).foregroundStyle(Color.readableSecondary)
+                if let review = daily.passageReviewSummary {
+                    Label(review, systemImage: "arrow.clockwise")
+                        .font(.subheadline).foregroundStyle(Color.readableSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 Button { selected = daily } label: {
                     Label("Open lesson · 10 min", systemImage: "play.fill")
                         .frame(maxWidth: .infinity, minHeight: 44)

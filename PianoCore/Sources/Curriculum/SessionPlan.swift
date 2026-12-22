@@ -3,8 +3,7 @@ import PracticeEngine
 import TheoryKit
 
 /// An optional short practice plan (review T12): one goal the learner chose, one due review, one focus loop,
-/// a short unassisted check and a one-tap reflection. It uses the app's existing steps, focus window and reviews,
-/// adds no repetition of its own, and can be left at any point.
+/// a short unassisted check and a one-tap reflection. It can be left at any point.
 public struct SessionPlan: Hashable, Sendable {
     public enum Length: Int, CaseIterable, Codable, Sendable, Identifiable {
         case five = 5, ten = 10, twenty = 20
@@ -44,10 +43,12 @@ public struct SessionPlan: Hashable, Sendable {
             }
         }()
         // One due review, never the goal itself (the goal gets its own time).
-        let due = progress.songsDueForReview(now: now).filter { $0 != goal?.id }
-        if let id = due.first, let song = songs.first(where: { $0.id == id }), let full = song.steps.first(where: { $0.kind == .wholeFull }) {
+        for id in progress.songsDueForReview(now: now) where id != goal?.id {
+            guard let song = songs.first(where: { $0.id == id }),
+                  let full = song.steps.first(where: { $0.kind == .wholeFull }) else { continue }
             items.append(Item(kind: .review, songId: id, step: full, minutes: share.review, title: "Review: \(song.title)",
                               detail: "Once through at full speed. Coming back after a break is what makes a piece stick.", unassisted: true))
+            break
         }
         if let goal {
             let p = progress.songs[goal.id] ?? SongProgress(songId: goal.id)
@@ -64,6 +65,15 @@ public struct SessionPlan: Hashable, Sendable {
             if resume?.kind == .check {
                 focus.title = "Warm up the passage"
                 focus.detail = "Play the passage once before the check."
+            }
+            if items.isEmpty,
+               let review = PassageReview.next(songs: songs, progress: progress, goalID: goal.id, focus: focus, now: now) {
+                let detail = "See how much you remember after a break. Play once with note names and hand cues hidden."
+                var step = review.step
+                step.id = "plan-passage-review"
+                step.detail = detail
+                items.append(Item(kind: .review, songId: review.songId, step: step, minutes: share.review,
+                                  title: "Revisit \(review.title)", detail: detail, unassisted: true))
             }
             // The song page's warm-up, as the plan's first step on the goal: a minute taken from the focus loop.
             let first = goal.score.measures.first
@@ -153,6 +163,8 @@ extension SessionPlan.Item {
 
     public func outcome(of report: AttemptReport, playing spec: AttemptSpec) -> Outcome {
         guard assignment?.isSatisfied(by: spec) == true else { return .differentTask }
+        // A later passage check needs the same playing mode as the original.
+        if kind == .review && step?.kind == .trouble && step?.mode != spec.mode { return .differentTask }
         switch report.result {
         case .pass: return .passed
         case .fail: return .notYet

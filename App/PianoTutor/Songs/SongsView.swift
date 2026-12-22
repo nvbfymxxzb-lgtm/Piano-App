@@ -371,6 +371,11 @@ struct SongsView: View {
                     if let daily {
                         Text(daily.passage).font(.headline).foregroundStyle(.white)
                         Text(daily.reason).foregroundStyle(.white)
+                        if let review = daily.passageReviewSummary {
+                            Label(review, systemImage: "arrow.clockwise")
+                                .font(.subheadline).foregroundStyle(.white)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                         Button { selectedLesson = daily } label: {
                             Label("Open lesson · 10 min", systemImage: "play.fill")
                         }
