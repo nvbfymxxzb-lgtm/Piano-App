@@ -111,3 +111,12 @@ If any run in this session got a grade that seemed wrong, tap **This grade seems
 3. Include this sheet's answers. A photo of the filled-in page is fine.
 
 From those, the next build uses timing windows fitted to your piano, and the README records the measured figures.
+
+
+## Practise a phrase transition
+
+1. Open Ode to Joy and choose **Join phrases 1 and 2**. At 70%, play bars 1–8. Arrive a little late on the first chord of bar 5 while keeping the other notes on the beat. Do it twice.
+2. Tap **Practise bars 4–5**. Hear bar 4 beat three, the held notes, and the arrival in bar 5. At 55%, play the short change three times cleanly, then both complete bars.
+3. Hold the sustain pedal after a take. The click should wait. Try **Stop** during the count-in, then **Resume**. Try disconnecting while it counts. Reconnect and start the take again.
+4. Return to bars 1–8 at 70%. Play the change on time. Look for “You came into bar 5 on time.” Check saved progress. It should have three graded runs.
+5. With both Bluetooth and USB when available, check that a clean join offers no drill and the music is readable from the bench.

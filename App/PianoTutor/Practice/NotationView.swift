@@ -347,6 +347,10 @@ final class NotationController: NSObject, ObservableObject, WKNavigationDelegate
     var exampleFloor: Double?
     /// Notes an easier version leaves out, greyed after every load. Set before `load`; never changed during a run.
     var droppedKeys: [String] = []
+    func clearDroppedNotes() {
+        droppedKeys = []
+        call("window.notation.setDropped([]);")
+    }
     func setRange(first: Int, last: Int) { call("window.notation.setRange(first, last);", ["first": first, "last": last]) }
     func clearRange() { call("window.notation.setRange(null, null);") }
     func scrollToMeasure(_ index: Int) { call("window.notation.scrollToMeasure(m);", ["m": index]) }
