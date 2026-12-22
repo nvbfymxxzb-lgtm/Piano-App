@@ -107,7 +107,9 @@ enum LaunchScreen {
         for (e, d) in zip([7, 5, 4, 4, 2, 1], [20, 20, 13, 13, 9, 9]) { ode.record(report(.fail, errors: e), context: odePassage, now: daysAgo(d)) }
         for d in [6, 6, 3, 3, 2] { ode.record(report(.pass, errors: 0), context: odePassage, now: daysAgo(d)) }
         ode.completedSteps = ["listen", "p0.rh", "p0.lh", "p0.both.wait"]
-        ode.recordFullRun(passed: true, now: past)
+        if !ProcessInfo.processInfo.arguments.contains("-uiPassageReviews") {
+            ode.recordFullRun(passed: true, now: past)
+        }
         ode.userRating = 2
         p.songs[ode.songId] = ode
         var saints = SongProgress(songId: "when-the-saints")

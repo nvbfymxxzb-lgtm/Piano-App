@@ -83,8 +83,9 @@ struct SessionPlanView: View {
                 record(exercise, report, spec)
             })
         } else {
+            let shortReview = item.kind == .review && item.step?.kind == .trouble
             PracticeView(app: app, song: exercise.song, step: item.step, unassisted: item.unassisted,
-                         hideHandGuide: item.kind == .check, guidedFocus: item.kind == .focus, onAttemptCompleted: { report, spec in
+                         hideHandGuide: item.kind == .check || shortReview, guidedFocus: item.kind == .focus, onAttemptCompleted: { report, spec in
                 record(exercise, report, spec)
             })
         }

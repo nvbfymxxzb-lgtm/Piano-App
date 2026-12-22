@@ -175,6 +175,12 @@ public struct TodayLesson: Identifiable, Sendable {
     public let reason: String
     public var id: String { plan.goalSongId ?? "" }
 
+    public var passageReviewSummary: String? {
+        guard let review = plan.items.first(where: { $0.kind == .review }),
+              let step = review.step, step.kind == .trouble else { return nil }
+        return "\(review.title) · \(step.title)"
+    }
+
     public static func make(choice: TodayChoice?, songs: [SongEntry], progress: AppProgress,
                             now: Date = Date()) -> TodayLesson? {
         guard let choice, let goal = songs.first(where: { $0.id == (choice.planGoalSongId ?? choice.songId) }) else { return nil }

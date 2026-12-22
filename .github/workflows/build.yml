@@ -309,6 +309,8 @@ jobs:
           # Review batch 3 screens: inspected by eye, not pass/fail evidence on their own.
           shoot 20-placement placement
           shoot 21-plan plan:ode-to-joy -uiSampleProgress
+          shoot 63-today-passage-review songs -uiSampleProgress -uiPassageReviews
+          shoot 63b-progress-passage-review progress -uiSampleProgress -uiPassageReviews -uiNarrow
           # "Where to start" and the plan as cards (UX plan 7.5), on the owner's 11-inch iPad held sideways and at one-third width.
           shoot 20b-placement-sideways-11in placement -uiPreviewSize 1180x820
           shoot 20c-placement-narrow placement -uiNarrow
