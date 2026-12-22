@@ -21,9 +21,7 @@ struct ProgressScreen: View {
         NavigationStack(path: $routes) {
             List {
                 Section {
-                    ProgressCoachCard(coach: summary.coach) { passage in
-                        routes.append(.practice(passage))
-                    }
+                    ProgressCoachCard(coach: summary.coach, daily: app.todayLesson())
                 }
                 // Keep the existing tiles and charts beneath the recommended practice.
                 if app.progress.totalGradedRuns > 0 || summary.calendar.practisedDays > 0 {

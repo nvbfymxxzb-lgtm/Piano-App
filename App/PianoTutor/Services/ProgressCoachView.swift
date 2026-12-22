@@ -6,10 +6,11 @@ enum CoachRoute: Hashable {
     case practice(ProgressCoach.Passage)
 }
 
-/// The recommendation is one action. The three minutes are a suggestion, never a timer.
+/// The same frozen plan as Songs, alongside the weekly win.
 struct ProgressCoachCard: View {
     let coach: ProgressCoach
-    let play: (ProgressCoach.Passage) -> Void
+    let daily: TodayLesson?
+    @State private var selected: TodayLesson?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -20,31 +21,21 @@ struct ProgressCoachCard: View {
             if let win = coach.win {
                 tip(win, icon: "checkmark.circle.fill", color: Color.correct)
             }
-            if let focus = coach.focus {
-                if focus.passage != coach.win?.passage {
-                    Divider()
-                    tip(focus, icon: "scope", color: .accentColor)
-                }
-                Button { play(focus.passage) } label: {
-                    Label {
-                        // Two lines, so a narrow window never breaks "3 min" across them (screenshot 09b).
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Practise this now").font(.headline)
-                            Text("3 minutes suggested").font(.subheadline)
-                        }
-                    } icon: {
-                        // White on purpose: in a list row the icon takes the accent colour, the button's own blue.
-                        Image(systemName: "play.fill").font(.headline).foregroundStyle(.white)
-                    }
-                    .multilineTextAlignment(.leading)
-                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            if let daily {
+                Divider()
+                Text("Today’s lesson").font(.headline)
+                Text(daily.title).font(.title3.bold())
+                Text(daily.passage)
+                Text(daily.reason).foregroundStyle(Color.readableSecondary)
+                Button { selected = daily } label: {
+                    Label("Open lesson · 10 min", systemImage: "play.fill")
+                        .frame(maxWidth: .infinity, minHeight: 44)
                 }
                 .buttonStyle(.borderedProminent)
-                .accessibilityHint("Opens \(focus.passage.title). \(focus.passage.description).")
-            } else {
-                Text("Play a phrase in Songs. After a graded run, come back here to see what to practise next.")
+                .accessibilityHint("Choose 5, 10 or 20 minutes, or change the song.")
             }
         }
+        .sheet(item: $selected) { SessionPlanView(today: $0) }
         .fixedSize(horizontal: false, vertical: true)
         .padding(.vertical, 8)
     }
