@@ -261,7 +261,7 @@ jobs:
           echo "wait-help-me-fix: $(cat results/wait-help-me-fix.json)"
           tap() {
             name=$1; script=$2
-            WAIT=14 shoot "$name" "rhythm:ode-to-joy@0-1" -uiAutoPlay "$script"
+            WAIT=14 shoot "$name" "${3:-rhythm:ode-to-joy@0-1}" -uiAutoPlay "$script"
             DATA=$(xcrun simctl get_app_container "$DEVICE" "$BUNDLE_ID" data)
             # The run takes about 9.3 s once the screen is up; a slow cold launch can push it past 14 s. The app deletes
             # the old result at launch, so wait for this run's own (up to 20 s more), then take the screenshot again.
@@ -301,6 +301,9 @@ jobs:
           tap 31-tap-in-time tap-in-time
           tap 32-tap-one-late tap-one-late
           tap 33-tap-disconnect tap-disconnect-half
+          tap 62-rhythm-practice-result tap-screen-pattern rhythm-practice:ties
+          shoot 62b-rhythm-practice-library rhythm-practice
+          shoot 62c-rhythm-practice-narrow rhythm-practice:eighths -uiNarrow
           shoot 10-connection connection
           shoot 11-practice-scale lesson:p2.4
           # Review batch 3 screens: inspected by eye, not pass/fail evidence on their own.
@@ -466,6 +469,7 @@ jobs:
             # Learn the hard parts first: a chord's "Find it and hold it" passed ticks that step in full; no song progress.
             "hardpart-hold":         {"result": "pass", "credit": "full", "hardPartsDone": ["chord|L|D♯dim7/F♯|54.57.60.63#hold"], "attempts": 0, "songsSaved": 0},
             # R3 and R9 on the rhythm-only screen.
+            "tap-screen-pattern":    {"result": "pass", "graded": True, "onTime": 8, "scored": 8, "headline": "Every tap in time."},
             "tap-in-time":           {"result": "pass", "headline": "Every tap in time."},
             "tap-one-late":          {"result": "pass", "headline": "Passed, with some taps early, late or missing."},
             "tap-disconnect-half":   {"result": "interrupted", "graded": False, "headline": "interrupted"},

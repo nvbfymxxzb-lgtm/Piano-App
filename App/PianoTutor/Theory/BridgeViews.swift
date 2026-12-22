@@ -101,7 +101,19 @@ struct RhythmTapView: View {
     let last: Int
     let hand: HandSelection
     let tempoPercent: Int
+    var exercise: RhythmExercise? = nil
+    var nextExercise: (() -> Void)? = nil
+    var exerciseInput: Binding<Input> = .constant(.screen)
+    var exerciseSlower: Binding<Bool> = .constant(false)
     let onFinished: (AttemptReport) -> Void
+
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var demonstrating = false
+    @State private var ownsPianoInput = false
+
+    enum Input: Hashable { case screen, piano }
+    private var usesScreen: Bool { exercise != nil && exerciseInput.wrappedValue == .screen }
+    private var speed: Int { exerciseSlower.wrappedValue ? 75 : tempoPercent }
 
     @State private var sequencer = Sequencer()
     @State private var running = false
@@ -115,7 +127,7 @@ struct RhythmTapView: View {
     @State private var taps = 0
 
     private var timeline: PassageTimeline {
-        song.score.timeline(passage: song.score.passage(measures: first, last), tempoPercent: tempoPercent)
+        song.score.timeline(passage: song.score.passage(measures: first, last), tempoPercent: speed)
     }
 
     var body: some View {
@@ -127,7 +139,15 @@ struct RhythmTapView: View {
             VStack(spacing: 20) {
                 NotationSnippet(xml: MusicXMLWriter.write(excerpt, singleStaff: hand != .both, showTempo: false),
                                 height: hand == .both ? 330 : 220, scale: 1.3)
-                Text("Tap the rhythm on any key, with the clicks. Count yourself in during the first measure of clicks.")
+                if let exercise {
+                    Text(exercise.instruction)
+                        .font(.headline)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: 600)
+                    exerciseControls
+                }
+                Text(usesScreen ? "After the count-in, tap the pad with the clicks."
+                     : "Tap the rhythm on any key, with the clicks. Count yourself in during the first measure of clicks.")
                     .font(.title3).multilineTextAlignment(.center).frame(maxWidth: 600)
                 if running || report == nil {
                     ZStack {
@@ -141,10 +161,27 @@ struct RhythmTapView: View {
                     // After a run: the result as a card like the one after a practice run, with Try again in it.
                     RhythmResultCard(report: report, remarks: remarks, canTryAgain: canPress) { start() }
                         .frame(maxWidth: 640)
+                    if report.isErrorFree, report.allOnTime, let nextExercise {
+                        Button("Next exercise", action: nextExercise)
+                            .buttonStyle(.bordered)
+                            .controlSize(.large)
+                            .disabled(demonstrating)
+                    }
                 } else {
+                    if usesScreen {
+                        RhythmTapPad(enabled: running) {
+                            receiveTap(pitch: 60, velocity: 64, timeUs: Clock.nowUs, token: token)
+                        }
+                        .frame(height: 66)
+                        .frame(maxWidth: 420)
+                    }
                     startStopButton
                 }
-                if !app.isPianoConnected {
+                if exercise != nil && !usesScreen && !app.isPianoConnected {
+                    NavigationLink("Connect piano") { ConnectionView() }
+                        .buttonStyle(.bordered)
+                        .controlSize(.large)
+                } else if exercise == nil && !app.isPianoConnected {
                     Label { Text("Connect the piano first.") } icon: { Image(systemName: "cable.connector").foregroundStyle(Color.readableSecondary) }
                         .foregroundStyle(.primary)
                 }
@@ -155,9 +192,10 @@ struct RhythmTapView: View {
         }
         }
         .background(Color.paper)
-        .navigationTitle("Rhythm only")
+        .navigationTitle(exercise?.song.title ?? "Rhythm only")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { if let script = LaunchScreen.autoPlay, script.hasPrefix("tap-") { runAutoPlay(script) } }
+        .onChange(of: scenePhase) { _, phase in if phase != .active { stop() } }
         .onDisappear { stop() }
     }
 
@@ -180,8 +218,59 @@ struct RhythmTapView: View {
         .disabled(!canPress)
     }
 
-    /// Start needs the piano; Stop always works.
-    private var canPress: Bool { app.isPianoConnected || running }
+    private var canPress: Bool { running || (!demonstrating && (usesScreen || app.isPianoConnected)) }
+
+    private var exerciseControls: some View {
+        VStack(spacing: 8) {
+            SideBySideOrUnder(spacing: 12, lineSpacing: 8) {
+                Picker("Tap on", selection: exerciseInput) {
+                    Text("iPad").tag(Input.screen)
+                    Text("Piano").tag(Input.piano)
+                }
+                .pickerStyle(.segmented)
+                .disabled(running || demonstrating)
+                .frame(idealWidth: 155, maxWidth: 250)
+                Picker("Tempo", selection: exerciseSlower) {
+                    Text("60 BPM").tag(true)
+                    Text("80 BPM").tag(false)
+                }
+                .pickerStyle(.segmented)
+                .disabled(running || demonstrating)
+                .frame(idealWidth: 195, maxWidth: 250)
+            }
+            Button {
+                if demonstrating { stop() }
+                else { hearPattern() }
+            } label: {
+                Label(demonstrating ? "Stop example" : "Hear the pattern",
+                      systemImage: demonstrating ? "stop.fill" : "speaker.wave.2")
+                    .frame(minHeight: 44)
+            }
+            .buttonStyle(.bordered)
+            .disabled(running)
+        }
+    }
+
+    private func hearPattern() {
+        guard !running, !demonstrating else { return }
+        let passage = timeline
+        let strikes = RhythmOnly.timeline(passage, hand: hand).attacks
+        app.sound.start()
+        var items = passage.beatTimesUs.map { beat in
+            Sequencer.Item(timeUs: beat, skippableWhenLate: true) {
+                app.sound.click(accent: passage.downbeatTimesUs.contains(beat))
+            }
+        }
+        for strike in strikes {
+            items.append(.init(timeUs: strike.timeUs, skippableWhenLate: true) {
+                app.sound.noteOn(71, velocity: 85)
+            })
+            items.append(.init(timeUs: strike.timeUs + 90_000) { app.sound.noteOff(71) })
+        }
+        items.append(.init(timeUs: passage.totalUs) { demonstrating = false })
+        demonstrating = true
+        sequencer.start(items: items, startUs: Clock.nowUs + 200_000)
+    }
 
     /// Review R9: the wording comes from the core rule, so it is tested.
     static func headline(_ r: AttemptReport) -> String { RhythmOnly.headline(r) }
@@ -202,14 +291,18 @@ struct RhythmTapView: View {
     private func start() {
         stop()
         report = nil; remarks = []; taps = 0
+        app.sound.start()
         let t = timeline
         guard let firstMeasure = song.score.measures.indices.contains(first) ? song.score.measures[first] : nil else { return }
         let beatUs = t.beatTimesUs.count > 1 ? t.beatTimesUs[1] - t.beatTimesUs[0] : 750_000
         let countBeats = max(2, Int((firstMeasure.time.length / firstMeasure.time.beatLength).doubleValue.rounded()))
         let mine = life.begin(AttemptSpec(songId: song.id, firstMeasure: first, lastMeasure: last, hand: hand, mode: .rhythm,
-                                          tempoPercent: tempoPercent, helpLevel: "rhythmOnly"))
+                                          tempoPercent: speed, helpLevel: "rhythmOnly"))
         token = mine
-        session = RhythmOnlySession(timeline: t, hand: hand, tolerances: app.tolerances)
+        var tolerances = app.tolerances
+        // The piano's timing correction accounts for MIDI and the player's connection.
+        if usesScreen { tolerances.calibrationOffsetUs = 0 }
+        session = RhythmOnlySession(timeline: t, hand: hand, tolerances: tolerances)
         var items: [Sequencer.Item] = []
         for i in 0..<countBeats {
             let number = i + 1
@@ -222,19 +315,33 @@ struct RhythmTapView: View {
         let zero = Clock.nowUs + Int64(countBeats) * beatUs + 500_000
         zeroUs = zero
         running = true
-        app.practiceHandler = { message, timeUs in
-            guard life.isCurrent(mine), message.type == .noteOn, let pitch = message.pitch else { return }
-            session?.keyDown(pitch: pitch, velocity: message.velocity ?? 64, timeUs: timeUs - zero)
-            taps = session?.taps ?? 0
-        }
-        // The same disconnect rule as in-time practice: record it and stop, interrupted.
-        app.practiceConnectionHandler = { connected in
-            guard !connected, life.isCurrent(mine), var s = session else { return }
-            let r = s.disconnected(timeUs: Clock.nowUs - zero)
-            session = s
-            conclude(mine, r)
+        if !usesScreen {
+            ownsPianoInput = true
+            app.practiceHandler = { message, timeUs in
+                guard message.type == .noteOn, let pitch = message.pitch else { return }
+                receiveTap(pitch: pitch, velocity: message.velocity ?? 64, timeUs: timeUs, token: mine)
+            }
+            app.practiceConnectionHandler = { connected in
+                guard !connected, life.isCurrent(mine), var s = session else { return }
+                let r = s.disconnected(timeUs: Clock.nowUs - zero)
+                session = s
+                conclude(mine, r)
+            }
         }
         sequencer.start(items: items, startUs: zero)
+    }
+
+    private func receiveTap(pitch: Int, velocity: Int, timeUs: Int64, token: Int) {
+        guard running, life.isCurrent(token) else { return }
+        session?.keyDown(pitch: pitch, velocity: velocity, timeUs: timeUs - zeroUs)
+        taps = session?.taps ?? 0
+    }
+
+    private func releasePianoInput() {
+        guard ownsPianoInput else { return }
+        app.practiceHandler = nil
+        app.practiceConnectionHandler = nil
+        ownsPianoInput = false
     }
 
     private func finish(_ mine: Int) {
@@ -249,8 +356,7 @@ struct RhythmTapView: View {
         sequencer.stop()
         running = false
         countIn = nil
-        app.practiceHandler = nil
-        app.practiceConnectionHandler = nil
+        releasePianoInput()
         report = r
         remarks = r.result.isGraded ? RhythmOnly.remarks(report: r, timeline: RhythmOnly.timeline(timeline, hand: hand), score: song.score) : []
         onFinished(r)
@@ -265,8 +371,11 @@ struct RhythmTapView: View {
         sequencer.stop()
         running = false
         countIn = nil
-        app.practiceHandler = nil
-        app.practiceConnectionHandler = nil
+        if demonstrating {
+            app.sound.noteOff(71)
+            demonstrating = false
+        }
+        releasePianoInput()
     }
 
     // MARK: Simulated piano (cloud build checks only)
@@ -281,7 +390,11 @@ struct RhythmTapView: View {
                 if script == "tap-disconnect-half" && i >= attacks.count / 2 { break }
                 let late = script == "tap-one-late" && i == 3 ? 0.15 : 0
                 DispatchQueue.main.asyncAfter(deadline: .now() + lead + Double(a.timeUs) / 1_000_000 + late) {
-                    if let on = MIDIDecoder.decode(status: 0x90, data1: 60, data2: 70) { app.receive(on, timeUs: Clock.nowUs) }
+                    if script == "tap-screen-pattern" {
+                        receiveTap(pitch: 60, velocity: 64, timeUs: Clock.nowUs, token: token)
+                    } else if let on = MIDIDecoder.decode(status: 0x90, data1: 60, data2: 70) {
+                        app.receive(on, timeUs: Clock.nowUs)
+                    }
                 }
                 DispatchQueue.main.asyncAfter(deadline: .now() + lead + Double(a.timeUs) / 1_000_000 + late + 0.1) {
                     if let off = MIDIDecoder.decode(status: 0x80, data1: 60, data2: 0) { app.receive(off, timeUs: Clock.nowUs) }
