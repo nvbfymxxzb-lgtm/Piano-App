@@ -61,9 +61,11 @@ final class TransitionLessonPlayer: ObservableObject, Identifiable {
 
     func draw(width: CGFloat) {
         let zoom = width < 500 ? max(0.68, min(0.88, width / 415)) : 1.15
-        notation.exampleFloor = min(zoom, 0.75)
+        // Leave room for both bars on one line in Split View, keeping the largest zoom that fits.
+        let floor = max(0.48, min(0.65, width / 610))
+        notation.exampleFloor = floor
         notation.droppedKeys = drill.stage == .short ? keysOutsideShort : []
-        notation.load(xml: xml, zoom: zoom)
+        notation.load(xml: xml, zoom: zoom, fitFloor: floor)
     }
 
     func pause(_ reason: String = "Practice paused.") {
