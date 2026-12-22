@@ -451,19 +451,26 @@ struct NotationSnippet: View {
     var height: CGFloat = 190
     /// How much larger than a lesson example to draw: the rhythm-tapping screen has the page to itself.
     var scale: Double = 1
+    var maximumZoom: Double?
     @StateObject private var controller = NotationController()
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    init(xml: String, height: CGFloat = 190, scale: Double = 1) { self.xml = xml; self.height = height; self.scale = scale }
+    init(xml: String, height: CGFloat = 190, scale: Double = 1, maximumZoom: Double? = nil) {
+        self.xml = xml
+        self.height = height
+        self.scale = scale
+        self.maximumZoom = maximumZoom
+    }
 
     /// Lesson examples follow the iPad's text size. The practice screen uses the Music size setting as well.
     /// They are drawn larger than before 5.7, but shrink back, never below the old size (the floor), when the larger
     /// size would wrap them onto another line.
     private func draw(_ size: DynamicTypeSize) {
         let factor = NotationScale.factor(for: size)
-        let oldSize = min(0.9 * factor, 1.7)
+        let cap = maximumZoom ?? 2.4
+        let oldSize = min(0.9 * factor, 1.7, cap)
         controller.exampleFloor = oldSize
-        controller.load(xml: xml, zoom: max(oldSize, min(1.3 * scale * factor, 2.4)))
+        controller.load(xml: xml, zoom: max(oldSize, min(1.3 * scale * factor, cap)))
     }
 
     var body: some View {
@@ -473,6 +480,7 @@ struct NotationSnippet: View {
             .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.secondary.opacity(0.25)))
             .onAppear { draw(dynamicTypeSize) }
             .onChange(of: dynamicTypeSize) { _, size in draw(size) }
+            .onChange(of: maximumZoom) { _, _ in draw(dynamicTypeSize) }
             .accessibilityLabel("Music notation example")
     }
 }
