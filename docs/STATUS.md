@@ -119,6 +119,8 @@ If an item's build gets no Mac runner or its speed check fails twice with no app
 
 ## Who owns what
 
+- Codex owns TodayChoice, SessionPlan, Songs and Progress cards on `codex/today-lesson`, then Practice controls on `codex/practice-presets` and GuidedLesson and Practice results on `codex/adaptive-lesson`.
+
 - Hand and chord cues (21 December): **done**, PR #112 merged as 4b353ff. Its Linux core tests, music display check and iPad simulator build passed. Corrected crossing counts change some recommended passages. Song fingerings and remaining position cues wait for review at the piano. Branch `codex/hand-cues-and-chord-hints` can be deleted.
 - Green app icon and read-only audits (21 December): **done**, PR #111 merged as bf83e13 with the owner's approval. Its cloud checks passed. The audit index is in `docs/audits/README.md`. Branch `cursor/green-icon-and-audits` can be deleted.
 

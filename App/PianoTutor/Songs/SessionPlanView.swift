@@ -5,7 +5,7 @@ import PianoCore
 struct SessionPlanView: View {
     @EnvironmentObject private var app: AppModel
     @Environment(\.dismiss) private var dismiss
-    let length: SessionPlan.Length
+    @State private var length: SessionPlan.Length
     @State private var goalId: String
     @State private var lesson: GuidedLesson?
     @State private var playing: Exercise?
@@ -23,8 +23,14 @@ struct SessionPlanView: View {
     }
 
     init(length: SessionPlan.Length, goalId: String) {
-        self.length = length
+        _length = State(initialValue: length)
         _goalId = State(initialValue: goalId)
+    }
+
+    init(today: TodayLesson) {
+        _length = State(initialValue: today.plan.length)
+        _goalId = State(initialValue: today.id)
+        _lesson = State(initialValue: GuidedLesson(plan: today.plan))
     }
 
     var body: some View {
@@ -49,6 +55,7 @@ struct SessionPlanView: View {
                 }
             }
             .onAppear { if lesson == nil { rebuild() } }
+            .onChange(of: length) { _, _ in rebuild() }
             .onChange(of: goalId) { _, _ in
                 save(nil)
                 rebuild()
@@ -132,6 +139,14 @@ struct SessionPlanView: View {
     private var goalCard: some View {
         let goal = app.song(goalId)
         return VStack(alignment: .leading, spacing: 12) {
+            if lesson?.completedCount == 0 {
+                Picker("Lesson length", selection: $length) {
+                    ForEach(SessionPlan.Length.allCases) { value in
+                        Text("\(value.rawValue) min").tag(value)
+                    }
+                }
+                .pickerStyle(.segmented)
+            }
             CardHeading(goal?.title ?? "Goal for today", line: goal.map { "Goal for today · level \($0.level)" }) {
                 if let goal { SongCover(song: goal, size: 52) }
             }
@@ -327,5 +342,12 @@ private struct LessonTime: View {
             Text(left > 0 ? "About \(left) min left" : "Take your time")
                 .font(.subheadline).monospacedDigit().foregroundStyle(Color.readableSecondary)
         }
+    }
+}
+
+extension AppModel {
+    func todayLesson(_ choice: TodayChoice? = nil) -> TodayLesson? {
+        let pick = choice ?? TodayChoice.make(songs: songs, progress: progress, lesson: { self.pack.lesson($0) })
+        return TodayLesson.make(choice: pick, songs: songs, progress: progress)
     }
 }

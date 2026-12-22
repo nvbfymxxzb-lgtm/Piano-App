@@ -25,8 +25,7 @@ struct SongsView: View {
     @State private var sight: SightReading.Piece?
     @State private var sightVariant = 0
     @State private var searchText = ""
-    @State private var planLength: SessionPlan.Length?
-    @State private var planGoalId = ""
+    @State private var selectedLesson: TodayLesson?
     @State private var activeContinuation: SessionPlan.Item?
     @State private var todayTarget: TodayTarget?
     @State private var pendingDelete: SongEntry?
@@ -136,7 +135,7 @@ struct SongsView: View {
                     if let piece = sight { sightReadingPractice(piece) } else { Text("Today's piece is still being made.") }
                 }
             }
-            .sheet(item: $planLength) { length in SessionPlanView(length: length, goalId: planGoalId) }
+            .sheet(item: $selectedLesson) { SessionPlanView(today: $0) }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { ConnectionBadge() }
                 ToolbarItem(placement: .topBarTrailing) {
@@ -344,21 +343,21 @@ struct SongsView: View {
     /// offered is out of reach: another review due is a link on the card; the piece and the lesson are small cards.
     private func todaySection(_ choice: TodayChoice?) -> some View {
         VStack(alignment: .leading, spacing: Space.l) {
-            todayCard(choice)
+            todayCard(choice, daily: app.todayLesson(choice))
             todayCards(choice)
         }
     }
 
     /// One choice on the brand's blue: the song's cover, what kind of practice it is, its title in the serif, what to
     /// play and why, one button, and the last seven days in gold. Any other review due follows as a slim link.
-    private func todayCard(_ choice: TodayChoice?) -> some View {
-        let song = choice?.songId.flatMap(app.song)
+    private func todayCard(_ choice: TodayChoice?, daily: TodayLesson?) -> some View {
+        let song = daily.flatMap { app.song($0.id) } ?? choice?.songId.flatMap(app.song)
         let wide = wideToday
         return VStack(alignment: .leading, spacing: Space.m) {
             HStack(alignment: .top, spacing: Space.xl) {
                 if wide { todayPicture(choice, song: song, size: 112) }
                 VStack(alignment: .leading, spacing: Space.s) {
-                    Text(todayEyebrow(choice))
+                    Text(daily == nil ? todayEyebrow(choice) : "Today’s lesson")
                         .font(.caption.weight(.bold)).tracking(1.2).textCase(.uppercase)
                         .foregroundStyle(Color.white.opacity(0.85))
                     HStack(alignment: .center, spacing: Space.m) {
@@ -369,8 +368,16 @@ struct SongsView: View {
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityAddTraits(.isHeader)
                     }
-                    todayWords(choice)
-                    if let choice {
+                    if let daily {
+                        Text(daily.passage).font(.headline).foregroundStyle(.white)
+                        Text(daily.reason).foregroundStyle(.white)
+                        Button { selectedLesson = daily } label: {
+                            Label("Open lesson · 10 min", systemImage: "play.fill")
+                        }
+                        .buttonStyle(OnBrandButtonStyle())
+                        .accessibilityHint("Choose 5, 10 or 20 minutes, or change the song.")
+                    } else if let choice {
+                        todayWords(choice)
                         Button { open(choice) } label: {
                             Label(choice.title, systemImage: SongsView.icon(choice.kind))
                                 .multilineTextAlignment(.leading)
@@ -378,7 +385,7 @@ struct SongsView: View {
                         .buttonStyle(OnBrandButtonStyle())
                         .accessibilityHint(SongsView.hint(choice))
                         .padding(.top, Space.xs)
-                    }
+                    } else { todayWords(nil) }
                 }
                 .frame(maxWidth: 680, alignment: .leading)
                 if wide {
@@ -496,12 +503,19 @@ struct SongsView: View {
     /// The smaller ways in, side by side where they fit: the piece to continue, the lesson to start with, the practice
     /// plan and today's sight-reading. The longer explanations are on the plan and practice screens.
     @ViewBuilder private func todayCards(_ choice: TodayChoice?) -> some View {
-        let goalId = choice?.planGoalSongId
-        if choice?.piece != nil || choice?.startHere != nil || goalId != nil || sight != nil {
+        let direct = choice.flatMap { $0.planGoalSongId == nil ? nil : $0 }
+        if choice?.piece != nil || choice?.startHere != nil || direct != nil || sight != nil {
             BalancedCards(minWidth: smallCardWidth, spacing: Space.l) {
                 if let piece = choice?.piece { pieceCard(piece) }
                 if let start = choice?.startHere { startHereCard(start) }
-                if let goalId { planCard(goalId: goalId) }
+                if let direct {
+                    Button { open(direct) } label: {
+                        Label(direct.title, systemImage: SongsView.icon(direct.kind))
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    }
+                    .accessibilityHint(SongsView.hint(direct))
+                    .rowCard()
+                }
                 if let sight { sightCard(sight) }
             }
         }
@@ -556,19 +570,6 @@ struct SongsView: View {
         .rowCard()
     }
 
-    /// The practice plan: 5, 10 or 20 minutes. What the plan holds is explained on the plan itself.
-    private func planCard(goalId: String) -> some View {
-        VStack(alignment: .leading, spacing: Space.s) {
-            Label("Practice plan", systemImage: "list.bullet.clipboard").font(.headline)
-            Text("A short session on your current song: review, focus, check.")
-                .font(.subheadline).foregroundStyle(Color.readableSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
-            SideBySideOrUnder(spacing: Space.s, lineSpacing: Space.s) { planButtons(goalId: goalId) }
-        }
-        .rowCard()
-    }
-
     /// Today's sight-reading piece: the key and time, a tick when today's is done, Play and Another one.
     private func sightCard(_ piece: SightReading.Piece) -> some View {
         let done = app.progress.sightReadingDays.contains(today)
@@ -597,14 +598,6 @@ struct SongsView: View {
             }
         }
         .rowCard()
-    }
-
-    @ViewBuilder private func planButtons(goalId: String) -> some View {
-        ForEach(SessionPlan.Length.allCases, id: \.self) { length in
-            Button("\(length.rawValue) min") { planGoalId = goalId; planLength = length }
-                .buttonStyle(.bordered).frame(minHeight: 44)
-                .accessibilityLabel("Start a \(length.rawValue) minute practice plan")
-        }
     }
 
     private func open(_ today: TodayChoice) {

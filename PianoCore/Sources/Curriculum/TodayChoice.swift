@@ -166,3 +166,40 @@ extension SongProgress {
         steps.reduce(0) { $0 + (completedSteps.contains($1.id) ? 1 : 0) }
     }
 }
+
+/// Both entry points present this exact snapshot. A change of goal starts a new plan.
+public struct TodayLesson: Identifiable, Sendable {
+    public let plan: SessionPlan
+    public let title: String
+    public let passage: String
+    public let reason: String
+    public var id: String { plan.goalSongId ?? "" }
+
+    public static func make(choice: TodayChoice?, songs: [SongEntry], progress: AppProgress,
+                            now: Date = Date()) -> TodayLesson? {
+        guard let choice, let goal = songs.first(where: { $0.id == (choice.planGoalSongId ?? choice.songId) }) else { return nil }
+        let plan = SessionPlan.make(length: .ten, goal: goal, songs: songs, progress: progress, now: now)
+        guard let focus = plan.items.first(where: { $0.kind == .focus })?.step,
+              goal.score.measures.indices.contains(focus.firstMeasure),
+              goal.score.measures.indices.contains(focus.lastMeasure) else { return nil }
+        let a = goal.score.measures[focus.firstMeasure].number
+        let b = goal.score.measures[focus.lastMeasure].number
+        let bars = a == b ? "Bar \(a)" : "Bars \(a)–\(b)"
+        let hand = focus.hand == .both ? "both hands" : (focus.hand == .left ? "left hand" : "right hand")
+        let reason: String
+        if let review = plan.items.first(where: { $0.kind == .review }), choice.kind == .review {
+            reason = "\(review.title) is due. Then work on this passage."
+        } else if choice.kind == .review {
+            reason = "This piece is due for review today."
+        } else if choice.kind == .continuePractice {
+            reason = "Pick up where you left off and check the passage without help."
+        } else if focus.id.hasPrefix("plan-focus-") {
+            reason = "This spot has caught you more than once. Take it slowly."
+        } else if choice.kind == .startHere {
+            reason = "This piece fits your starting point."
+        } else {
+            reason = choice.reason
+        }
+        return TodayLesson(plan: plan, title: goal.title, passage: "\(bars) · \(hand) · \(focus.title)", reason: reason)
+    }
+}

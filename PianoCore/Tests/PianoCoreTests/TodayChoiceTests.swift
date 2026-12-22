@@ -358,3 +358,26 @@ final class TodayChoiceTests: XCTestCase {
         XCTAssertEqual(pack.skillsToLearn(in: song, progress: progress).first { $0.id == id }?.lesson.id, teaching[1].id)
     }
 }
+
+extension TodayChoiceTests {
+    func testDailySnapshot() throws {
+        var p = AppProgress()
+        func daily() throws -> TodayLesson {
+            try XCTUnwrap(TodayLesson.make(choice: choose(p), songs: songs, progress: p, now: now))
+        }
+        let first = try daily()
+        XCTAssertEqual(first.id, songs[0].id)
+        XCTAssertEqual(first.plan.length, .ten)
+        markDue(songs[0], in: &p)
+        let review = try daily()
+        XCTAssertEqual(review.plan.items.first?.songId, songs[0].id)
+        XCTAssertEqual(review.id, songs[1].id)
+        savedSession(songs[2], in: &p)
+        let resumed = try daily()
+        XCTAssertEqual(resumed.id, songs[2].id)
+        XCTAssertEqual(resumed.plan.items.first { $0.kind == .focus }?.step?.firstMeasure, p.sessions.last?.lastPassage?.firstMeasure)
+        XCTAssertEqual(resumed.plan, try daily().plan)
+        XCTAssertEqual(first.plan.goalSongId, songs[0].id)
+        XCTAssertEqual(SessionPlan.make(length: .five, goal: songs[3], songs: songs, progress: p).goalSongId, songs[3].id)
+    }
+}
