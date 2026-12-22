@@ -1,6 +1,6 @@
 # Status
 
-Replace each section when it changes; keep this file to about 60 lines. Last updated 21 December 2026.
+Replace each section when it changes; keep this file to about 60 lines. Last updated 22 December 2026.
 Older detail is in `git log` and `docs/archive/`. Read-only audits for Claude: `docs/audits/README.md`.
 
 ## Where the code is
@@ -119,7 +119,7 @@ If an item's build gets no Mac runner or its speed check fails twice with no app
 
 ## Who owns what
 
-- Codex owns TodayChoice, SessionPlan, Songs and Progress cards on `codex/today-lesson`, PR #113. Practice controls on `codex/practice-presets`, PR #114. Codex owns GuidedLesson and Practice results on `codex/adaptive-lesson`.
+- **Daily lesson, practice help and adaptive coaching (22 December, done).** PRs #113, #114 and #115 merged to main through 66f259b. Songs and Progress open the same lesson, with 5, 10 or 20 minutes and a choice of goal. Hints offers Teach me, Guide me and Let me play for this screen. My settings restores the usual help. Focus offers retries, drills, easier runs or a challenge after two clean runs. Move on preserves the failed attempt in the recap. The check stays unassisted. [Combined build](https://github.com/nvbfymxxzb-lgtm/Piano-App/actions/runs/50997218958) passed with 672 tests each on Linux and macOS, music display, simulator, crash and speed checks. Still untested on a physical iPad and piano. Merged branches `codex/today-lesson`, `codex/practice-presets` and `codex/adaptive-lesson` can be deleted.
 
 - Hand and chord cues (21 December): **done**, PR #112 merged as 4b353ff. Its Linux core tests, music display check and iPad simulator build passed. Corrected crossing counts change some recommended passages. Song fingerings and remaining position cues wait for review at the piano. Branch `codex/hand-cues-and-chord-hints` can be deleted.
 - Green app icon and read-only audits (21 December): **done**, PR #111 merged as bf83e13 with the owner's approval. Its cloud checks passed. The audit index is in `docs/audits/README.md`. Branch `cursor/green-icon-and-audits` can be deleted.
