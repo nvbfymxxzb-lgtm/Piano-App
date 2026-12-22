@@ -119,7 +119,7 @@ If an item's build gets no Mac runner or its speed check fails twice with no app
 
 ## Who owns what
 
-- Rhythm practice is in progress on `codex/rhythm-practice`. Owns the Theory entry point, rhythm exercise library and optional touch input in the rhythm drill.
+- **Rhythm practice (22 December, merged, PR #116).** Theory opens four original two-bar drills for steady beats, eighth notes, rests and ties. Hear the pattern, choose 60 or 80 BPM, and tap on the iPad or piano. Results show the taps that need work. A clean run offers the next exercise. The music fits narrow and wide windows. [Cloud build](https://github.com/nvbfymxxzb-lgtm/Piano-App/actions/runs/51100287344) passed 673 core tests, music display, iPad simulator and speed checks. Hardware testing on the iPad and Roland remains. Merged branch `codex/rhythm-practice` can be deleted.
 
 - **Daily lesson, practice help and adaptive coaching (22 December, done).** PRs #113, #114 and #115 merged to main through 66f259b. Songs and Progress open the same lesson, with 5, 10 or 20 minutes and a choice of goal. Hints offers Teach me, Guide me and Let me play for this screen. My settings restores the usual help. Focus offers retries, drills, easier runs or a challenge after two clean runs. Move on preserves the failed attempt in the recap. The check stays unassisted. [Combined build](https://github.com/nvbfymxxzb-lgtm/Piano-App/actions/runs/50997218958) passed with 672 tests each on Linux and macOS, music display, simulator, crash and speed checks. Still untested on a physical iPad and piano. Merged branches `codex/today-lesson`, `codex/practice-presets` and `codex/adaptive-lesson` can be deleted.
 
