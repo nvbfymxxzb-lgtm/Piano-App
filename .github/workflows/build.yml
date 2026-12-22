@@ -98,7 +98,7 @@ jobs:
 
   ipad-app:
     name: iPad app build and screenshots
-    runs-on: macos-15
+    runs-on: macos-15-intel
     # The speed check adds about twenty minutes (a second app build, then sixteen launches of about a minute each:
     # four per song for this change and four for main), more if a run hangs. Builds of main add about twelve for the
     # core tests on the Mac.
