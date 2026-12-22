@@ -17,7 +17,7 @@ struct PracticeView: View {
     /// larger size (UX plan 6.5).
     private var compact: Bool { screenSize.height > 0 && screenSize.height < 900 }
     /// Hand guide set to Drawn hands, and this screen shows the guide.
-    private var drawsHands: Bool { app.progress.settings.handGuide == .full && !model.hideHandGuide }
+    private var drawsHands: Bool { model.handGuideLevel == .full }
     /// What the drawn hands' "Draft" tag says (UX plan 8.7).
     private static let drawnHandsDraft = SettingInfo(title: "The drawn hands", lines: [
         "Suggested hand positions, worked out from the music's finger numbers. A teacher has not checked them.",
@@ -104,7 +104,7 @@ struct PracticeView: View {
                 NotationView(controller: model.notation)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("Sheet music for \(model.song.title), \(passageText)")
-                    .accessibilityHint("The keys with a dot on the keyboard are the ones to play.")
+                    .accessibilityHint(model.preset == .play ? "Follow the score. Your results appear after you play." : "The keys with a dot on the keyboard are the ones to play.")
                 // Upright, the music area ends partway through the line after the current one: a short fade to the
                 // page's white instead of a staff cut off in mid-air at the hint strip (UX plan 7.7). Sideways the
                 // music is fitted to whole lines, so there is none.
@@ -124,7 +124,7 @@ struct PracticeView: View {
                 }
             }
             // Not on a test or a "no hand guide" step: the strip names chords and fingers, which those steps leave out.
-            if app.progress.settings.showChordHints && !model.unassisted && !model.hideHandGuide {
+            if model.helpSettings.showChordHints && !model.unassisted && !model.hideHandGuide {
                 // Under the music, not over it (laid over the corner it hid the last bar). Always this height while
                 // the setting is on, empty when the measure has no hint, so the music's web view never resizes.
                 // Sideways (short) it is one line, so the music has room for a whole line; in Split View or with large
@@ -141,24 +141,26 @@ struct PracticeView: View {
             VStack(spacing: 0) {
                 VStack(spacing: 0) {
                     feedbackLine
-                    // With drawn hands, a strip below the keys holds the backs of the hands (they fade out toward you).
-                    let handRoom: CGFloat = drawsHands ? CGFloat(HandPicture.restHeight(compact: compact)) : 0
-                    KeyboardView(lowest: model.keyboardRange.lowerBound, highest: model.keyboardRange.upperBound,
-                                 marks: model.keyMarks, labels: model.keyLabels, keyHands: model.keyHands, hands: model.handShapes,
-                                 upcomingHands: model.upcomingHandShapes, handRoom: handRoom, handCues: model.handCues)
-                        .frame(height: (compact ? 100 : 128) + handRoom)
-                        .padding(.horizontal, 6)
-                    if drawsHands {
-                        // The drawn hands' caution, said once in a "Draft" tag's ⓘ instead of a sentence under the keys
-                        // in every run (UX plan 8.7); the Hands menu and Settings say it too. Kept in place (only
-                        // hidden) while no hand shows, so nothing comes and goes mid-run; no popover during a run.
-                        DraftInfoTag(info: Self.drawnHandsDraft)
-                            .frame(maxWidth: .infinity, alignment: .trailing)
-                            .padding(.horizontal, 12)
-                            .padding(.bottom, 2)
-                            .disabled(model.isRunning)
-                            .opacity(model.handShapes.isEmpty ? 0 : 1)
-                            .accessibilityHidden(model.handShapes.isEmpty)
+                    if model.preset != .play {
+                        // With drawn hands, a strip below the keys holds the backs of the hands (they fade out toward you).
+                        let handRoom: CGFloat = drawsHands ? CGFloat(HandPicture.restHeight(compact: compact)) : 0
+                        KeyboardView(lowest: model.keyboardRange.lowerBound, highest: model.keyboardRange.upperBound,
+                                     marks: model.keyMarks, labels: model.keyLabels, keyHands: model.keyHands, hands: model.handShapes,
+                                     upcomingHands: model.upcomingHandShapes, handRoom: handRoom, handCues: model.handCues)
+                            .frame(height: (compact ? 100 : 128) + handRoom)
+                            .padding(.horizontal, 6)
+                        if drawsHands {
+                            // The drawn hands' caution, said once in a "Draft" tag's ⓘ instead of a sentence under the keys
+                            // in every run (UX plan 8.7); the Hands menu and Settings say it too. Kept in place (only
+                            // hidden) while no hand shows, so nothing comes and goes mid-run; no popover during a run.
+                            DraftInfoTag(info: Self.drawnHandsDraft)
+                                .frame(maxWidth: .infinity, alignment: .trailing)
+                                .padding(.horizontal, 12)
+                                .padding(.bottom, 2)
+                                .disabled(model.isRunning)
+                                .opacity(model.handShapes.isEmpty ? 0 : 1)
+                                .accessibilityHidden(model.handShapes.isEmpty)
+                        }
                     }
                 }
                 ControlsBar(model: model, app: app, short: compact, showsTools: !toolsUp)
@@ -1467,6 +1469,7 @@ struct ControlsBar: View, Equatable {
     let firstMeasure: Int
     let lastMeasure: Int
     let isFreePractice: Bool
+    let preset: PracticePreset
     let helpLevel: HelpLevel
     /// A piano is there to grade against. Without one, Start becomes Connect piano.
     let canStart: Bool
@@ -1499,18 +1502,19 @@ struct ControlsBar: View, Equatable {
         lastMeasure = model.lastMeasure
         // Shown only before and after a run, so not worked out on every key press during one.
         isFreePractice = model.phase.isRunning ? false : model.isFreePractice
-        helpLevel = app.progress.settings.helpLevel
+        preset = model.preset
+        helpLevel = model.helpSettings.helpLevel
         canStart = model.canStart
         drawing = model.drawingMusic
-        handGuide = app.progress.settings.handGuide
+        handGuide = model.handGuideLevel
         handGuideHidden = model.hideHandGuide || model.unassisted
-        chordNames = app.progress.settings.showChordNames
+        chordNames = model.helpSettings.showChordNames
     }
 
     static func == (a: ControlsBar, b: ControlsBar) -> Bool {
         a.model === b.model && a.phase == b.phase && a.hand == b.hand && a.mode == b.mode && a.tempoPercent == b.tempoPercent
             && a.firstMeasure == b.firstMeasure && a.lastMeasure == b.lastMeasure && a.isFreePractice == b.isFreePractice
-            && a.helpLevel == b.helpLevel && a.canStart == b.canStart && a.drawing == b.drawing
+            && a.preset == b.preset && a.helpLevel == b.helpLevel && a.canStart == b.canStart && a.drawing == b.drawing
             && a.handGuide == b.handGuide && a.handGuideHidden == b.handGuideHidden && a.chordNames == b.chordNames
             && a.short == b.short && a.handsFreeGoal == b.handsFreeGoal && a.showsTools == b.showsTools
     }
@@ -1744,6 +1748,7 @@ struct PracticeTools: View, Equatable {
     let inTopBar: Bool
     let isRunning: Bool
     let isBusy: Bool
+    let preset: PracticePreset
     let helpLevel: HelpLevel
     let handGuide: HandGuideLevel
     let handGuideHidden: Bool
@@ -1760,17 +1765,18 @@ struct PracticeTools: View, Equatable {
         self.inTopBar = inTopBar
         isRunning = model.phase.isRunning || (model.handsFree?.goal != nil && model.phase == .observing)
         isBusy = model.phase.isBusy
-        helpLevel = app.progress.settings.helpLevel
-        handGuide = app.progress.settings.handGuide
+        preset = model.preset
+        helpLevel = model.helpSettings.helpLevel
+        handGuide = model.handGuideLevel
         handGuideHidden = model.hideHandGuide || model.unassisted
-        chordNames = app.progress.settings.showChordNames
+        chordNames = model.helpSettings.showChordNames
         firstMeasure = model.firstMeasure
         lastMeasure = model.lastMeasure
     }
 
     static func == (a: PracticeTools, b: PracticeTools) -> Bool {
         a.model === b.model && a.inTopBar == b.inTopBar && a.isRunning == b.isRunning && a.isBusy == b.isBusy
-            && a.helpLevel == b.helpLevel && a.handGuide == b.handGuide && a.handGuideHidden == b.handGuideHidden
+            && a.preset == b.preset && a.helpLevel == b.helpLevel && a.handGuide == b.handGuide && a.handGuideHidden == b.handGuideHidden
             && a.chordNames == b.chordNames && a.firstMeasure == b.firstMeasure && a.lastMeasure == b.lastMeasure
     }
 
@@ -1780,8 +1786,10 @@ struct PracticeTools: View, Equatable {
             EmptyView()
         } else {
             HStack(spacing: inTopBar ? 2 : 10) {
-                hintsMenu
-                if !handGuideHidden { handsMenu }
+                if !handGuideHidden {
+                    hintsMenu
+                    if preset == .custom { handsMenu }
+                }
                 loopButton
             }
         }
@@ -1789,30 +1797,42 @@ struct PracticeTools: View, Equatable {
 
     private var hintsMenu: some View {
         Menu {
-            Picker("Help while finding notes",
-                   selection: Binding(get: { app.progress.settings.helpLevel }, set: { app.progress.settings.helpLevel = $0 })) {
-                ForEach(HelpLevel.allCases, id: \.self) { level in
-                    Text(level.title).tag(level)
+            Picker("Practice help", selection: Binding(get: { preset }, set: { model.selectPreset($0) })) {
+                ForEach(PracticePreset.allCases, id: \.self) { value in
+                    Text(value.rawValue).tag(value)
                 }
             }
-            Text(helpLevel.explanation)
-            Text("Used in Wait for me. In time does not show note names while you play.")
-            // Chord names were only in Settings. Same setting, one tap away, to learn the chords as you play.
-            Section {
-                Toggle("Chord names above the music", isOn: Binding(get: { chordNames },
-                                                                     set: { app.progress.settings.showChordNames = $0 }))
-                Text(model.song.chordNames.isEmpty
-                     ? "This piece has no chord names: too few of its measures are plain chords the app can name."
-                     : "Worked out by the app from the notes, not checked by a teacher.")
+            switch preset {
+            case .teach: Text("Drawn hands, note names and chord tips.")
+            case .guide: Text("Finger numbers and hand moves.")
+            case .play: Text("More room for the score. Review your results afterwards.")
+            case .custom:
+                Picker("Help while finding notes",
+                       selection: Binding(get: { app.progress.settings.helpLevel }, set: { app.progress.settings.helpLevel = $0 })) {
+                    ForEach(HelpLevel.allCases, id: \.self) { level in
+                        Text(level.title).tag(level)
+                    }
+                }
+                Text(helpLevel.explanation)
+                Text("Used in Wait for me. In time does not show note names while you play.")
+                // Chord names were only in Settings. Same setting, one tap away, to learn the chords as you play.
+                Section {
+                    Toggle("Chord names above the music", isOn: Binding(get: { chordNames },
+                                                                         set: { app.progress.settings.showChordNames = $0 }))
+                    Text(model.song.chordNames.isEmpty
+                         ? "This piece has no chord names: too few of its measures are plain chords the app can name."
+                         : "Worked out by the app from the notes, not checked by a teacher.")
+                }
             }
         } label: {
             // "Hints: Some", not "Some help": as a button title, "Some help" read like a request for help.
-            Label(inTopBar ? "Hints" : "Hints: \(helpLevel.shortTitle)", systemImage: "lightbulb")
+            Label(preset == .custom ? (inTopBar ? "Hints" : "Hints: \(helpLevel.shortTitle)") : preset.rawValue, systemImage: "lightbulb")
                 .labelStyle(.titleAndIcon).frame(minHeight: 44)
         }
         .modifier(ToolButtonLook(inTopBar: inTopBar))
-        .disabled(isRunning)
-        .accessibilityLabel("Note-name hints: \(helpLevel.title)")
+        .disabled(isBusy)
+        .accessibilityLabel("Practice help, \(preset.rawValue)")
+        .accessibilityHint("Switch guidance for this screen or restore My settings.")
     }
 
     // The hand guide used to be only in Settings, nine rows down. Same setting, one tap away.
@@ -1828,7 +1848,7 @@ struct PracticeTools: View, Equatable {
                 .labelStyle(.titleAndIcon).frame(minHeight: 44)
         }
         .modifier(ToolButtonLook(inTopBar: inTopBar))
-        .disabled(isRunning)
+        .disabled(isBusy)
         .accessibilityLabel("Hand guide: \(handGuide.practiceTitle)")
     }
 

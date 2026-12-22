@@ -23,8 +23,18 @@ final class PracticeViewModel: ObservableObject {
     /// The rest stay on the music, greyed once after it is drawn. Fixed for the screen; nil for every ordinary screen.
     let easier: EasierStep?
     private let keptNoteIds: Set<String>?
-    private var handGuideLevel: HandGuideLevel { hideHandGuide ? .off : app.progress.settings.handGuide }
-    private var helpLevel: HelpLevel { unassisted ? .little : app.progress.settings.helpLevel }
+    @Published private(set) var preset: PracticePreset = .custom
+    var helpSettings: AppSettings { preset.applying(to: app.progress.settings) }
+
+    func selectPreset(_ value: PracticePreset) {
+        guard !isBusy, !unassisted, !hideHandGuide, value != preset else { return }
+        preset = value
+        handGuideChanged()
+        refreshKeyboard()
+    }
+
+    var handGuideLevel: HandGuideLevel { hideHandGuide ? .off : helpSettings.handGuide }
+    private var helpLevel: HelpLevel { unassisted ? .little : helpSettings.helpLevel }
 
     @Published var step: LearningStep?
     @Published var firstMeasure: Int
@@ -120,7 +130,7 @@ final class PracticeViewModel: ObservableObject {
     /// The cue for each group of the current Wait for me run, by its index; empty when the piece has no chord changes.
     private var pedalCues: [Int: PedalCue] = [:]
     /// The piece has chord changes to pedal at, and this screen gives hints: the practice screen keeps room for the cue.
-    var showsPedalCue: Bool { !song.chordChanges.isEmpty && !unassisted }
+    var showsPedalCue: Bool { !song.chordChanges.isEmpty && !unassisted && preset != .play }
     /// A note about the next-day review, after a full-speed run of the whole piece.
     @Published private(set) var reviewNote: String?
     /// One thing to listen for next time, after a clean run.
@@ -199,7 +209,7 @@ final class PracticeViewModel: ObservableObject {
     /// The attempt the controls describe right now.
     var currentSpec: AttemptSpec {
         AttemptSpec(songId: song.id, firstMeasure: firstMeasure, lastMeasure: lastMeasure, hand: hand, mode: mode, tempoPercent: tempoPercent,
-                    helpLevel: helpLevel.rawValue, noteNamesShown: app.progress.settings.showNoteNames && !unassisted)
+                    helpLevel: helpLevel.rawValue, noteNamesShown: helpSettings.showNoteNames && !unassisted)
     }
 
     /// The controls no longer match the step: runs are free practice and earn nothing for the step (review R1).
@@ -278,6 +288,12 @@ final class PracticeViewModel: ObservableObject {
     // MARK: Screen life cycle
 
     func appear() {
+        if LaunchScreen.requested != nil, !unassisted, !hideHandGuide {
+            let args = ProcessInfo.processInfo.arguments
+            if args.contains("-uiTeach") { preset = .teach }
+            if args.contains("-uiGuide") { preset = .guide }
+            if args.contains("-uiPlay") { preset = .play }
+        }
         reloadNotation()
         attachInput()
         feedback = openingHint
@@ -333,7 +349,7 @@ final class PracticeViewModel: ObservableObject {
         // scrolls, as its explanation says. The notation browser test checks every piece in five iPad window sizes.
         let size = app.progress.settings.musicSize
         let xml = notationXML
-        let names = app.progress.settings.showChordNames
+        let names = helpSettings.showChordNames
         // Which score this is, so a fit found before (here, or shipped with the app) draws it once (audit finding 4).
         // The shipped hints were measured from the music as `pianotool export-xml` writes it: a song that comes with
         // the app, with its finger numbers, for an average hand.
@@ -624,7 +640,7 @@ final class PracticeViewModel: ObservableObject {
     /// chords (at the chosen hand size); with the hand guide off, the app's own fingering is left out. Imported files
     /// keep the fingering they came with.
     private var notationXML: String {
-        let names = app.progress.settings.showChordNames
+        let names = helpSettings.showChordNames
         let hideFingers = handGuideLevel == .off
             && (song.origin == .bundled || (hideHandGuide && song.score.notes.contains(where: { $0.finger != nil })))
         return song.notation(chordNames: names, fingering: !hideFingers, handSize: app.progress.settings.handSize)
@@ -1803,7 +1819,7 @@ final class PracticeViewModel: ObservableObject {
     private func refreshKeyboard() {
         var marks: [Int: KeyMark] = [:]
         var labels: [Int: String] = [:]
-        let showNames = !unassisted && (app.progress.settings.showNoteNames || (wait?.needsHint ?? false))
+        let showNames = !unassisted && (helpSettings.showNoteNames || (wait?.needsHint ?? false))
         if phase == .playing || phase == .countIn {
             for note in expectedNow { marks[note] = .expected; if showNames { labels[note] = noteName(note, octave: false) } }
         }
