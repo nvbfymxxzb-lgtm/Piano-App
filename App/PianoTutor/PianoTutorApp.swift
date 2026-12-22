@@ -176,6 +176,14 @@ struct DirectScreen: View {
             case "welcome": WelcomeView {}
             case "placement": PlacementView()
             case "plan": SessionPlanView(length: .ten, goalId: id.isEmpty ? (app.songs.first?.id ?? "") : id)
+            case "rhythm-practice":
+                NavigationStack {
+                    if let exercise = RhythmExercise.all.first(where: { $0.id == id }) {
+                        RhythmExerciseView(exercise: exercise)
+                    } else {
+                        RhythmPracticeView()
+                    }
+                }
             case "rhythm":
                 // rhythm:<song>@<first>-<last>
                 let bits = id.split(separator: "@").map(String.init)

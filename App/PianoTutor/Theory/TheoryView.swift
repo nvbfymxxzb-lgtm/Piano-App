@@ -27,6 +27,15 @@ struct TheoryView: View {
                          : "Music theory. How music is put together: rhythm, intervals, keys and chords.")
                         .font(.body).foregroundStyle(Color.readableSecondary)
                         .fixedSize(horizontal: false, vertical: true)
+                    NavigationLink {
+                        RhythmPracticeView()
+                    } label: {
+                        Label("Rhythm practice", systemImage: "metronome")
+                            .font(.headline)
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    }
+                    .buttonStyle(.bordered)
+                    .accessibilityHint("Hear and tap short patterns on the iPad or piano.")
                     LazyVGrid(columns: columns, alignment: .leading, spacing: CardStyle.spacing) {
                         ForEach(units) { unit in UnitCard(unit: unit, nextLessonId: next?.id) }
                     }
