@@ -138,7 +138,7 @@ final class AppModel: ObservableObject {
     func commitImport(_ preview: PendingImport) throws {
         let song = try importStore.add(data: preview.data, filename: preview.filename)
         reloadSongs()
-        notice = "Added \(song.title). It is in the song list at its level."
+        notice = "Added \(song.title). It is on the Imported shelf, at the end of the Songs page."
     }
 
     func importSong(from url: URL) {
@@ -148,7 +148,7 @@ final class AppModel: ObservableObject {
             let data = try Data(contentsOf: url)
             let song = try importStore.add(data: data, filename: url.lastPathComponent)
             reloadSongs()
-            notice = "Added \(song.title). It is in the song list at its level."
+            notice = "Added \(song.title). It is on the Imported shelf, at the end of the Songs page."
         } catch let error as ScoreImportError {
             importError = error.description
         } catch {

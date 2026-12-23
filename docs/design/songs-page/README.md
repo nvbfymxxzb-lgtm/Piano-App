@@ -1,6 +1,8 @@
 # Songs page: three designs to choose from (23 December 2026)
 
-**These are drawings, not the app.** Nothing is built until the owner picks. The songs, titles, composers, levels, lengths, step counts and covers are the app's own. The progress shown (four songs finished, three under way) is made up, and the same in every picture.
+**The owner picked A, Shelves (23 December 2026).** What was built is in `docs/UX-PLAN.md`, 8.3.
+
+**These are drawings, not the app.** The songs, titles, composers, levels, lengths, step counts and covers are the app's own. The progress shown (four songs finished, three under way) is made up, and the same in every picture.
 
 Start with **`0-side-by-side.jpg`**.
 

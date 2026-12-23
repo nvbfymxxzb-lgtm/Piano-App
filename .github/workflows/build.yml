@@ -171,6 +171,11 @@ jobs:
           WAIT=14 shoot 09e-progress-practise progress:practise -uiSampleProgress
           shoot 09f-progress-sideways-11in progress -uiSampleProgress -uiPreviewSize 1180x820
           shoot 02b-songs-narrow songs -uiSampleProgress -uiNarrow
+          # The Songs page's shelves (UX plan 8.3): under the first screen, the list behind "See all", and a search.
+          shoot 02e-songs-shelves songs -uiSampleProgress -uiSongsShelf classical
+          shoot 02f-songs-see-all songs -uiSampleProgress -uiSongsList classical
+          shoot 02g-songs-search songs -uiSampleProgress -uiSongsSearch moon
+          shoot 02h-songs-shelves-narrow songs -uiSampleProgress -uiNarrow -uiSongsShelf classical
           shoot 12-settings settings
           # Settings (UX plan 6.2): the lower half of the page, the Hand guide ⓘ opened, and a one-third width.
           shoot 12b-settings-end settings:end
@@ -404,6 +409,7 @@ jobs:
           xcrun simctl ui "$DEVICE" content_size accessibility-large || true
           shoot 26b-large-text-welcome welcome -uiWelcomePage connect
           shoot 26-large-text-songs songs -uiSampleProgress
+          shoot 26f-large-text-songs-shelves songs -uiSampleProgress -uiSongsShelf classical
           shoot 26c-large-text-progress progress -uiSampleProgress
           shoot 26e-large-text-progress-checks progress:checks -uiSampleProgress
           shoot 26d-large-text-settings settings
