@@ -1,6 +1,6 @@
 # A finger guide on the keys
 
-**[See the revised drawn hands in plum and teal](anatomy/)** for nine song moments, including the thumb crossing and shared keys.
+**[See the latest hand poses at fixed proportions](jointed/)** for nine song moments. The [earlier drawing](anatomy/) is retained for comparison.
 
 [Open the eight-page comparison](Finger-guide.pdf) or scroll through the pictures below. This is a design proposal. The app is unchanged.
 
