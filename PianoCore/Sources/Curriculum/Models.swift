@@ -1056,7 +1056,8 @@ public enum PracticePreset: String, Sendable, CaseIterable {
     case custom = "My settings"
     case teach = "Teach me"
     case guide = "Guide me"
-    case play = "Let me play"
+    /// Not "Let me play" as it was: that read like Just play, which keeps the hints and the keyboard.
+    case play = "Score only"
 
     public func applying(to saved: AppSettings) -> AppSettings {
         guard self != .custom else { return saved }

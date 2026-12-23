@@ -214,6 +214,29 @@ final class PracticeViewModel: ObservableObject {
     }
     /// "Hear my run" is playing: when it ends or is stopped, the result comes back.
     private var replayingRun = false
+
+    /// Just play (docs/UX-PLAN.md, "Just play"): no step, and no result card unless asked for. The chosen bars go round
+    /// until Stop. Set by the song page's Just play, and by choosing bars on a step's screen. Changes only between runs.
+    @Published private(set) var justPlaying = false
+    /// The step left by choosing bars, and the bars left by "Practise bar N": the way back in the bars strip.
+    private(set) var leftStep: LearningStep?
+    private(set) var widerPassage: AttemptSpec?
+    /// Times the chosen bars were played through since the last change of passage or of anything else that ends the count.
+    private var rounds = 0
+    /// The last full round, for "How it went".
+    private var lastRound: RoundResult?
+    private struct RoundResult {
+        let report: AttemptReport
+        let suggestion: Suggestion
+        let technique: TechniqueReport?
+        let pedalReport: PedalReport?
+        let pedalUnused: Bool
+        let reviewNote: String?
+        let cue: MusicalCue?
+        let slipLine: String?
+        let heardRun: HeardRun?
+    }
+    private var barsChosen: BarChoice?
     /// Where an in-time count-in is heading. Nil means the count-in is the one at the start of the run.
     private var resumeAtUs: Int64?
     private var lastSeekMeasure: Int?
@@ -221,10 +244,11 @@ final class PracticeViewModel: ObservableObject {
 
     var score: Score { song.score }
     /// The header when no step is set: on an easier screen it keeps the version's name, since its notes are still left out.
-    var freePracticeTitle: String { easier.map { "\($0.title) · free practice" } ?? "Free practice" }
+    var freePracticeTitle: String { easier.map { "\($0.title) · just play" } ?? "Just play" }
     var isBusy: Bool { phase.isBusy }
     /// Keep Stop available between takes and even during a hands-free release tail.
-    var isRunning: Bool { phase.isRunning || (handsFree != nil && phase == .observing) }
+    /// The same between two rounds of Just play, so the controls do not come and go each time round.
+    var isRunning: Bool { phase.isRunning || ((handsFree != nil || justPlaying) && phase == .observing) }
 
     /// What the current step (or the current phrase of a mix) asks for. Nil for free practice.
     var assignment: TaskAssignment? {
@@ -248,7 +272,7 @@ final class PracticeViewModel: ObservableObject {
         return !assignment.isSatisfied(by: currentSpec)
     }
 
-    init(app: AppModel, song: SongEntry, step: LearningStep? = nil, easier: EasierStep? = nil) {
+    init(app: AppModel, song: SongEntry, step: LearningStep? = nil, easier: EasierStep? = nil, justPlay: Bool = false) {
         self.app = app
         self.song = song
         self.easier = easier
@@ -262,6 +286,7 @@ final class PracticeViewModel: ObservableObject {
         mode = opened?.mode ?? .wait
         passageMode = opened?.mode ?? .wait
         tempoPercent = opened?.tempoPercent ?? 100
+        justPlaying = justPlay
         // Greyed once, after each drawing of the score (see NotationController.load), never during a run.
         notation.droppedKeys = easier?.part.droppedMatchKeys ?? []
         notation.onMeasureTapped = { [weak self] measure in self?.measureTapped(measure) }
@@ -545,6 +570,8 @@ final class PracticeViewModel: ObservableObject {
                 }
                 DispatchQueue.main.asyncAfter(deadline: .now() + lead + total * 0.95) { [weak self] in self?.app.connectionChanged(false) }
             }
+        case "just-play-rounds", "just-play-card", "just-play-in-time", "just-play-piece", "just-play-bars":
+            autoPlayJustPlay(script)
         case "free-practice-pass":
             // Review R1: opened on "Whole piece, full speed", switched to the right hand and Wait, played perfectly.
             // The screen reacts to the picker changes on its next update (and, correctly, cancels anything running),
@@ -657,6 +684,92 @@ final class PracticeViewModel: ObservableObject {
     /// "Hear the difference" after a run with one wrong key and, in time, one late note. `-open` and `-playing` leave the
     /// sheet open for the screenshots. The full scripts play all three choices, stop one when the piano disconnects, and
     /// check that nothing was saved or changed before Practise opens the bars.
+    /// Just play, opened as the song page opens it (`practice:<song>@play`), and from a step for `just-play-bars`.
+    private func autoPlayJustPlay(_ script: String) {
+        func result(_ extra: [String: Any]) {
+            let saved = app.songProgress(song.id)
+            var fields: [String: Any] = ["script": script, "bars": barsTitle, "phase": "\(phase)", "feedback": feedback,
+                                         "cardShown": showSummary, "canAsk": canShowLastRound, "attempts": saved.attempts,
+                                         "recordings": app.traceStore.files(songId: song.id).count]
+            fields.merge(extra) { _, new in new }
+            app.writeAutoPlayResult(fields)
+        }
+        /// The chords of the bars on screen, in order.
+        func chords() -> [[Int]] {
+            Dictionary(grouping: passageTimeline(tempo: 100).attacks(for: hand), by: \.timeUs).sorted { $0.key < $1.key }.map { $0.value.map(\.midi) }
+        }
+        switch script {
+        case "just-play-rounds", "just-play-card":
+            // Four bars, twice through and half of a third time, then Stop. The last notes of a round are let go only after
+            // the next round's first ones are pressed, as when playing joined.
+            chooseBars { $0.choose(bars: 4) }
+            let round = chords()
+            start()
+            let keys: [[Int]] = round + round + Array(round.prefix(round.count / 2))
+            for (i, chord) in keys.enumerated() {
+                let after = i + 1 < keys.count ? keys[i + 1] : [], endsRound = (i + 1) % round.count == 0
+                for p in chord { press(p, at: 0.3 + Double(i) * 0.25, hold: endsRound && !after.contains(p) ? 0.4 : 0.15) }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3 + Double(keys.count) * 0.25 + 0.6) { [weak self] in
+                guard let self else { return }
+                let played = "\(self.phase)", line = self.feedback
+                self.stopPressed()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+                    guard let self else { return }
+                    if script == "just-play-card" { self.showLastRound() }
+                    result(["playedPhase": played, "playedLine": line, "rounds": self.rounds,
+                            "result": self.report?.result.rawValue ?? "", "mistakes": self.report?.mistakeCount ?? -1])
+                }
+            }
+        case "just-play-in-time":
+            // One bar in time, twice, each round played on the beat; Stop in the third count-in.
+            mode = .rhythm
+            modeChanged()
+            chooseBars { $0.choose(bars: 1) }
+            start()
+            autoPlayRound()
+            autoPlayWhen({ $0.rounds == 1 && $0.phase == .countIn }) { model in
+                model.autoPlayRound()
+                model.autoPlayWhen({ $0.rounds == 2 && $0.phase == .countIn }) { model in
+                    model.stopPressed()
+                    result(["rounds": model.rounds])
+                }
+            }
+        case "just-play-piece":
+            // The whole piece once: it stops at the end by itself, still without a card.
+            start()
+            for (i, chord) in chords().enumerated() { for p in chord { press(p, at: 0.3 + Double(i) * 0.2) } }
+            autoPlayWhen({ $0.phase == .finished }, tries: 400) { model in result(["rounds": model.rounds]) }
+        default:
+            // Bars chosen by tapping on a step's screen: they stay four; a later tap ends them; a tap further on while
+            // playing carries on from there; Back returns to the step.
+            let opened = step?.id ?? ""
+            measureTapped(4)
+            let tapped = barsTitle, left = step == nil && justPlaying
+            measureTapped(5)
+            let ended = barsTitle
+            start()
+            measureTapped(8)
+            let jumped = barsTitle, playing = phase == .playing
+            stopPressed()
+            let back = wayBackTitle ?? ""
+            goBack()
+            result(["tapped": tapped, "ended": ended, "jumped": jumped, "playing": playing, "leftStep": left, "backTitle": back,
+                    "backOnStep": step?.id == opened && !justPlaying && !opened.isEmpty])
+            // Then on screen for the screenshot: the bars tapped, with the way back.
+            measureTapped(4)
+        }
+    }
+
+    /// The In time round just counted in, played on the beat.
+    private func autoPlayRound() {
+        guard let t = timeline else { return }
+        let lead = Double(startUs - Clock.nowUs) / 1_000_000
+        for a in t.attacks(for: hand) {
+            press(a.midi, at: lead + Double(a.timeUs) / 1_000_000, hold: max(0.08, Double(a.durationUs) / 1_000_000 * 0.85))
+        }
+    }
+
     private func autoPlayComparison(_ script: String, groups: [[Int]]) {
         let waiting = script.hasPrefix("wait")
         mode = waiting ? .wait : .rhythm
@@ -860,9 +973,10 @@ final class PracticeViewModel: ObservableObject {
         pitchLesson?.pause()
         transitionLesson?.pause()
         comparison?.stop("Stopped when you left the app.")
-        let inTime = mode == .rhythm && (phase == .countIn || phase == .playing)
+        let inTime = mode == .rhythm && (phase == .countIn || phase == .playing || phase == .betweenTakes)
         guard inTime || phase == .demo else { return }
         stop()
+        if inTime && justPlaying { feedback = "Stopped when you left the app. Press Start to go on."; return }
         feedback = inTime ? "Stopped when you left the app. Nothing was saved. Press Start to play again." : "Listening stopped when you left the app."
     }
 
@@ -884,6 +998,10 @@ final class PracticeViewModel: ObservableObject {
     }
 
     private var openingHint: String {
+        if justPlaying && step == nil {
+            guard app.isPianoConnected else { return "Connect your piano to play. You can still listen to the demonstration." }
+            return barsHint
+        }
         if !app.isPianoConnected { return "Connect your piano to be graded. You can still listen to the demonstration." }
         if step?.kind == .listen { return "Press Listen to hear the piece." }
         if easier != nil {
@@ -894,6 +1012,7 @@ final class PracticeViewModel: ObservableObject {
 
     func apply(step newStep: LearningStep) {
         stop()
+        endJustPlay()
         step = newStep
         firstMeasure = newStep.firstMeasure; lastMeasure = newStep.lastMeasure
         hand = newStep.hand; mode = newStep.mode; tempoPercent = newStep.tempoPercent
@@ -917,6 +1036,8 @@ final class PracticeViewModel: ObservableObject {
         transitionOffer = nil
         checkingTransition = nil
         if handsFreeResult != nil { handsFreeResult = nil }
+        rounds = 0
+        lastRound = nil
         // A change of passage, hand, mode or speed ends any attempt in progress; its callbacks become stale.
         if isBusy { stop() }
         life.cancel()
@@ -959,19 +1080,17 @@ final class PracticeViewModel: ObservableObject {
 
     private func measureTapped(_ measure: Int) {
         guard score.measures.indices.contains(measure) else { return }
-        if phase == .playing || phase == .countIn {
+        if phase == .playing || phase == .countIn || (justPlaying && phase == .betweenTakes) {
             seekWhilePlaying(to: measure)
             return
         }
-        // Before a run, a tap still chooses a loop. During a demonstration or a disconnect it does not.
+        // Before a run, a tap chooses where to start and keeps the number of bars (`BarChoice`); a tap on a later bar
+        // then ends the passage there. During a demonstration or a disconnect it does not.
         guard !isBusy else { return }
         // While the result shows, a tap on the music (to look at a mark, say) must not throw away the result and the
-        // step. Choosing a loop works again once the result is closed, or after the next Start.
+        // step. Choosing bars works again once the result is closed, or after the next Start.
         guard !showSummary else { return }
-        if firstMeasure == lastMeasure && measure > firstMeasure { lastMeasure = measure }
-        else { firstMeasure = measure; lastMeasure = measure }
-        step = nil
-        passageChanged()
+        chooseBars { $0.tap(measure) }
     }
 
     /// Passage time the run has reached. During a count-in this is where the notes will come back in.
@@ -983,11 +1102,14 @@ final class PracticeViewModel: ObservableObject {
 
     private func seekWhilePlaying(to measure: Int) {
         guard let t = timeline else { return }
+        if phase == .betweenTakes { return playOn(from: measure) }
         let decision = ScoreSeek.decide(tappedMeasure: measure, playing: true, passageFirst: firstMeasure, passageLast: lastMeasure,
                                         playheadUs: musicalPlayheadUs(), timeline: t, hand: hand,
                                         waitingAtUs: mode == .wait ? wait?.currentGroup?.timeUs : nil)
         switch decision {
         case .ignore(let reason):
+            // Just play: a tap further on, or outside the bars chosen, plays on from there. Nothing is being passed.
+            if justPlaying, reason == .outsideStep || reason == .ahead { return playOn(from: measure) }
             switch reason {
             case .outsideStep:
                 feedback = "That measure is outside this step. Tap inside the highlighted part to go back."
@@ -1036,9 +1158,202 @@ final class PracticeViewModel: ObservableObject {
         }
     }
 
-    func selectWholePiece() {
-        firstMeasure = 0; lastMeasure = max(score.measures.count - 1, 0); step = nil
+    // MARK: Just play
+
+    /// The bars on screen as a choice of a start and a number of bars. Kept while the passage is the one it chose, so a
+    /// start tapped near the end still remembers how many bars were asked for.
+    var bars: BarChoice {
+        if let barsChosen, barsChosen.first == firstMeasure, barsChosen.last == lastMeasure { return barsChosen }
+        return BarChoice(first: firstMeasure, last: lastMeasure, measureCount: score.measures.count,
+                         hasPickup: score.measures.first?.isPickup ?? false)
+    }
+
+    /// Screens whose runs belong to someone else (a lesson's exercise, a plan, a check, today's focus) keep their result
+    /// after every run. Bars can still be chosen there.
+    var allowsJustPlay: Bool {
+        onExerciseFinished == nil && onAttemptCompleted == nil && !unassisted && !hideHandGuide && !guidedFocus
+    }
+
+    private func measureNumber(_ index: Int) -> String {
+        score.measures.indices.contains(index) ? score.measures[index].number : "\(index + 1)"
+    }
+
+    /// "Bars 5–8", "Whole piece".
+    var barsTitle: String {
+        JustPlay.title(first: measureNumber(firstMeasure), last: measureNumber(lastMeasure), wholePiece: bars.isWholePiece)
+    }
+
+    /// The line under the music before playing: which bars Start plays, and how to end them elsewhere.
+    private var barsHint: String {
+        bars.choosingEnd && firstMeasure < score.measures.count - 1
+            ? "\(barsTitle). Press Start, or tap a later bar to end there."
+            : (mode == .wait ? "\(barsTitle). Press Start; the music waits for you." : "\(barsTitle). Press Start and play after the count-in.")
+    }
+
+    /// Leaves the step for good or for now; the bars strip offers the way back.
+    private func leaveStep() {
+        if let step, allowsJustPlay { leftStep = step }
+        step = nil
+        mix = nil
+        if allowsJustPlay && !justPlaying { justPlaying = true }
+    }
+
+    private func endJustPlay() {
+        leftStep = nil
+        widerPassage = nil
+        barsChosen = nil
+        if justPlaying { justPlaying = false }
+    }
+
+    /// "Just play" on a step's screen: the same bars, hand, mode and speed, without the step.
+    func justPlay() {
+        guard allowsJustPlay, !isBusy else { return }
+        leaveStep()
         passageChanged()
+        feedback = openingHint
+    }
+
+    /// Every way of choosing bars: a tap on the music, the strip, the Loop panel. Leaves the step.
+    func chooseBars(_ change: (inout BarChoice) -> Void) {
+        guard !isBusy else { return }
+        var choice = bars
+        change(&choice)
+        leaveStep()
+        widerPassage = nil
+        firstMeasure = choice.first; lastMeasure = choice.last
+        barsChosen = choice
+        passageChanged()
+        feedback = app.isPianoConnected ? barsHint : openingHint
+    }
+
+    /// During Just play, a tap further on: carry on from there with the same number of bars.
+    private func playOn(from measure: Int) {
+        var choice = bars
+        choice.start(at: measure)
+        firstMeasure = choice.first; lastMeasure = choice.last
+        barsChosen = choice
+        widerPassage = nil
+        passageChanged()
+        start()
+        if phase.isRunning { feedback = "From bar \(measureNumber(measure))." }
+    }
+
+    /// One bar, or a few, taken out of the passage to practise (from the result or "Hear the difference"). The strip
+    /// keeps the way back to the passage they came from.
+    private func narrow(to first: Int, _ last: Int) {
+        let before = currentSpec
+        let wasStep = step != nil
+        leaveStep()
+        if !wasStep && allowsJustPlay && widerPassage == nil { widerPassage = before }
+        firstMeasure = first; lastMeasure = last
+    }
+
+    /// The strip's way back: the wider passage first, then the step that was left.
+    var wayBackTitle: String? {
+        if let widerPassage {
+            let whole = widerPassage.firstMeasure == 0 && widerPassage.lastMeasure == score.measures.count - 1
+            let title = JustPlay.title(first: measureNumber(widerPassage.firstMeasure), last: measureNumber(widerPassage.lastMeasure),
+                                       wholePiece: whole)
+            return "Back to \(title.prefix(1).lowercased())\(title.dropFirst())"
+        }
+        return leftStep == nil ? nil : "Back to the step"
+    }
+
+    func goBack() {
+        guard !isBusy else { return }
+        if let wide = widerPassage {
+            widerPassage = nil
+            firstMeasure = wide.firstMeasure; lastMeasure = wide.lastMeasure
+            hand = wide.hand; mode = wide.mode; tempoPercent = wide.tempoPercent
+            barsChosen = nil
+            passageChanged()
+            feedback = openingHint
+        } else if let leftStep {
+            apply(step: leftStep)
+        }
+    }
+
+    /// "How it went": the last full round can be looked at whenever nothing is playing.
+    var canShowLastRound: Bool { lastRound != nil && !isBusy && !showSummary }
+
+    /// The last full round's result, as its card and its marks on the music would have been.
+    func showLastRound() {
+        guard let round = lastRound, !isBusy else { return }
+        notation.clearMarks()
+        markMusic(round.report)
+        report = round.report; suggestion = round.suggestion; technique = round.technique
+        pedalReport = round.pedalReport; pedalUnused = round.pedalUnused; reviewNote = round.reviewNote
+        cue = round.cue; slipLine = round.slipLine; heardRun = round.heardRun
+        notation.outlineMeasure(round.report.troubleMeasures.first)
+        phase = .finished
+        feedback = round.suggestion.message
+        showSummary = true
+    }
+
+    /// A round was just saved like any run. Goes round again, or stops with a line; no card either way.
+    private func continueJustPlay(after result: AttemptReport, spec: AttemptSpec, advice: Suggestion) -> Bool {
+        guard justPlaying, step == nil, handsFreeResult == nil else { return false }
+        // No bar to work on is pointed out unasked.
+        notation.outlineMeasure(nil)
+        showHarmonyHint(measure: firstMeasure)
+        if result.result != .interrupted && heardRun != nil {
+            rounds += 1
+            lastRound = RoundResult(report: result, suggestion: advice, technique: technique, pedalReport: pedalReport,
+                                    pedalUnused: pedalUnused, reviewNote: reviewNote, cue: cue, slipLine: slipLine, heardRun: heardRun)
+        }
+        if stoppingInTail {
+            phase = .finished
+            feedback = JustPlay.stoppedLine(rounds: rounds)
+            return true
+        }
+        switch JustPlay.next(after: result, length: bars.length, heardNotes: heardRun != nil) {
+        case .stop(let why):
+            phase = .finished
+            feedback = JustPlay.line(why)
+        case .again where spec.mode == .wait:
+            start(silencing: false)
+            if phase == .playing { feedback = againLine }
+        case .again:
+            phase = .betweenTakes
+            feedback = againLine
+            checkRoundPause(HandsFreePause(now: Self.now), token: attemptToken, played: spec)
+        }
+        return true
+    }
+
+    /// The Stop button. Pressed just as a round ends, with the last note still down, it keeps that round.
+    func stopPressed() {
+        guard justPlaying, handsFree == nil, phase == .observing else { return stop() }
+        stoppingInTail = true
+        endTail()
+        stoppingInTail = false
+    }
+    private var stoppingInTail = false
+
+    private var againLine: String { JustPlay.againLine(bar: measureNumber(firstMeasure)) }
+
+    /// In time: the next count-in waits until the keys and the pedal are up, as in hands-free practice.
+    private func checkRoundPause(_ pause: HandsFreePause, token: Int, played: AttemptSpec) {
+        guard phase == .betweenTakes, attemptToken == token, handsFree == nil else { return }
+        var gate = pause
+        switch gate.check(now: Self.now, valid: canStart && justPlaying && currentSpec == played && !showSummary,
+                          released: app.readyForCountIn) {
+        case .cancel:
+            finishPause()
+            return
+        case .start:
+            start()
+            return
+        case .release:
+            let line = "Lift the keys and pedal for the next count-in."
+            if feedback != line { feedback = line }
+        case .wait:
+            if feedback != againLine { feedback = againLine }
+        }
+        let next = gate
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
+            self?.checkRoundPause(next, token: token, played: played)
+        }
     }
 
     /// The range of piano keys worth drawing for this passage (`KeyboardRange.forPassage`), worked out again only when
@@ -1168,7 +1483,9 @@ final class PracticeViewModel: ObservableObject {
 
     // MARK: Stop
 
-    func stop() {
+    /// `silencing` false: the next Just play round starts at once in Wait for me, and a last note still held rings on.
+    func stop(silencing: Bool = true) {
+        let stoppedRound = justPlaying && phase != .demo && isBusy
         checkingTransition = nil
         let endingSet = handsFree
         if endingSet != nil { handsFree = nil }
@@ -1182,7 +1499,7 @@ final class PracticeViewModel: ObservableObject {
         for note in soundingDemo { app.noteOff(note) }
         soundingDemo = []
         replayWrong = []
-        app.silence()
+        if silencing { app.silence() }
         countInText = nil
         if phase != .finished || pendingResult != nil { phase = .idle }
         notation.setCurrent([], scroll: false)
@@ -1191,6 +1508,8 @@ final class PracticeViewModel: ObservableObject {
         refreshHandPosition(atUs: nil)
         if let set = endingSet {
             feedback = "Hands-free practice stopped. Completed runs saved: \(set.takes)."
+        } else if stoppedRound {
+            feedback = JustPlay.stoppedLine(rounds: rounds)
         } else if stoppedInTail { feedback = "Stopped. Nothing was saved. Press Start to play again." }
         if replayingRun {
             // Back to the result the replay came from, as if it had never closed.
@@ -1312,8 +1631,7 @@ final class PracticeViewModel: ObservableObject {
         refreshKeyboard()
         guard let wanted = pendingComparisonPractice else { return }
         pendingComparisonPractice = nil
-        step = nil
-        firstMeasure = wanted.firstMeasure; lastMeasure = wanted.lastMeasure
+        narrow(to: wanted.firstMeasure, wanted.lastMeasure)
         tempoPercent = wanted.tempoPercent
         passageChanged()
         guard app.readyForCountIn else {
@@ -1351,7 +1669,7 @@ final class PracticeViewModel: ObservableObject {
     /// A piano is there to grade against (or the cloud build's simulated one).
     var canStart: Bool { app.isPianoConnected || LaunchScreen.simulatedPiano || LaunchScreen.holdPlaying }
 
-    func start() {
+    func start(silencing: Bool = true) {
         if handsFreeResult != nil { handsFreeResult = nil }
         returningNote = nil
         // Without a piano a run could only end as all mistakes, saved to the song's history. Listen still works.
@@ -1364,7 +1682,8 @@ final class PracticeViewModel: ObservableObject {
             feedback = PracticeViewModel.drawingLine
             return
         }
-        stop()
+        if barsChosen != nil { barsChosen?.settle() }
+        stop(silencing: silencing)
         hideResult()
         syncRange()
         notation.clearMarks()
@@ -1543,6 +1862,13 @@ final class PracticeViewModel: ObservableObject {
         default: break
         }
         defer { refreshKeyboard() }
+        // Just play in Wait for me: the first key of the next round can come before the last note is let go. It ends the
+        // tail, the next round starts, and the key counts there.
+        if phase == .observing, justPlaying, mode == .wait, handsFree == nil, message.type == .noteOn {
+            endTail()
+            // Pressed a moment before the round it belongs to was started: that is where the round begins.
+            if phase == .playing { startUs = min(startUs, timeUs) }
+        }
         if phase == .observing {
             // After scoring: keep releases and pedal for the measurements, never as new scored notes.
             guard message.type == .noteOff || message.type == .pedal || message.type == .allNotesOff else { return }
@@ -1678,6 +2004,11 @@ final class PracticeViewModel: ObservableObject {
         soundingDemo = []
         let result = RhythmEvaluator.evaluate(timeline: t, hand: hand, events: events, tolerances: gradingTolerances)
         notation.clearMarks()
+        markNotes(result)
+        finish(result, timeline: t)
+    }
+
+    private func markNotes(_ result: AttemptReport) {
         var byState: [String: [String]] = [:]
         for e in result.evaluations {
             guard let key = e.matchKey else { continue }
@@ -1689,7 +2020,15 @@ final class PracticeViewModel: ObservableObject {
             }
         }
         for (state, keys) in byState { notation.mark(keys, state: state) }
-        finish(result, timeline: t)
+    }
+
+    /// A round's marks again, for "How it went": the next round had cleared them. In Wait for me every note was played in
+    /// the end, so the notes are green and each wrong key is the × on the note that was due, as during the run.
+    private func markMusic(_ result: AttemptReport) {
+        guard result.mode == .wait else { return markNotes(result) }
+        let played = result.evaluations.filter { $0.classification == .hit || $0.classification == .onTime }.compactMap(\.matchKey)
+        notation.mark(Array(Set(played)), state: "correct")
+        notation.mark(Array(Set(SlipMarks.make(result).map(\.matchKey))), state: "slip")
     }
 
     /// Longest time to keep listening for releases and pedal after scoring ends.
@@ -1711,7 +2050,7 @@ final class PracticeViewModel: ObservableObject {
         case .observe(let deadline):
             showScored(result, t)
             phase = .observing
-            feedback = "…"
+            feedback = justPlaying && handsFree == nil ? "" : "…"
             DispatchQueue.main.asyncAfter(deadline: .now() + max(0, deadline - PracticeViewModel.now) + 0.01) { [weak self] in
                 guard let self, let done = self.life.timerFired(token, now: PracticeViewModel.now) else { return }
                 self.completeObservation(done, timeline: t)
@@ -1802,7 +2141,7 @@ final class PracticeViewModel: ObservableObject {
             let newlyDone = app.recordEasierAttempt(song: song, step: easier, report: result, credited: credited, trace: trace)
             celebration = newlyDone ? "\(StepCelebration.stepDone): \(easier.title)" : nil
             if let script = LaunchScreen.autoPlay, !script.hasPrefix("rhythm-hands-free"), !script.hasPrefix("rhythm-transition"),
-               !script.contains("-compare") {
+               !script.contains("-compare"), !script.hasPrefix("just-play") {
                 app.writeAutoPlayResult(["script": script, "result": result.result.rawValue, "errorFree": result.isErrorFree,
                                          "mistakes": result.mistakeCount, "matched": result.matchedCount, "scored": result.scoredCount,
                                          "credited": credited, "easierDone": app.progress.easierStepsDone[song.id]?.sorted() ?? [],
@@ -1818,7 +2157,7 @@ final class PracticeViewModel: ObservableObject {
                                                   completedNow: (curriculumStep != nil && result.result == .pass) || mixJustCompleted,
                                                   doneBefore: doneBefore, doneAfter: app.songProgress(song.id).completedSteps)
             if let script = LaunchScreen.autoPlay, !script.hasPrefix("rhythm-hands-free"), !script.hasPrefix("rhythm-transition"),
-               !script.contains("-compare") {
+               !script.contains("-compare"), !script.hasPrefix("just-play") {
                 let saved = app.songProgress(song.id)
                 var fields: [String: Any] = [
                     "script": script, "result": result.result.rawValue, "errorFree": result.isErrorFree, "mistakes": result.mistakeCount,
@@ -1841,6 +2180,7 @@ final class PracticeViewModel: ObservableObject {
         if let trouble = result.troubleMeasures.first { showHarmonyHint(measure: trouble) }
         refreshDoneSteps()
         if continueHandsFree(after: result, spec: spec) { return }
+        if continueJustPlay(after: result, spec: spec, advice: advice) { return }
         wellDone = celebration
         showSummary = true
     }
@@ -1908,6 +2248,11 @@ final class PracticeViewModel: ObservableObject {
 
     private func finishPause() {
         guard phase == .betweenTakes else { return }
+        if justPlaying && handsFree == nil {
+            phase = .finished
+            feedback = JustPlay.stoppedLine(rounds: rounds)
+            return
+        }
         handsFree = nil
         phase = .finished
         feedback = "Hands-free practice ended. Start again when ready."
@@ -2067,7 +2412,9 @@ final class PracticeViewModel: ObservableObject {
             if let tempo = s.tempoPercent { tempoPercent = tempo }
             passageChanged()
         case .shortenLoop:
-            if let a = s.firstMeasure, let b = s.lastMeasure { firstMeasure = a; lastMeasure = b }
+            if let a = s.firstMeasure, let b = s.lastMeasure {
+                if justPlaying { narrow(to: a, b) } else { firstMeasure = a; lastMeasure = b }
+            }
             passageChanged()
         case .oneHand:
             hand = s.hand ?? .right
@@ -2109,13 +2456,12 @@ final class PracticeViewModel: ObservableObject {
         return bar
     }
 
-    /// Loops that one bar in Wait for me and starts at once. Free practice, like a loop tapped on the music: the step
-    /// is left, so the run does not count towards it.
+    /// That one bar in Wait for me, starting at once. The step is left, so the run does not count towards it; where Just
+    /// play is allowed the bar goes round until Stop, and the bars strip has the way back.
     func practiseBar() {
         guard let bar = practiseBarMeasure else { return }
-        step = nil
+        narrow(to: bar, bar)
         mode = .wait
-        firstMeasure = bar; lastMeasure = bar
         passageChanged()
         start()
     }

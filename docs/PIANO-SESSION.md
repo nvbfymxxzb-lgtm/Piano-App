@@ -114,6 +114,16 @@ If any run in this session got a grade that seemed wrong, tap **This grade seems
 From those, the next build uses timing windows fitted to your piano, and the README records the measured figures.
 
 
+## Just play (never tried on a real iPad or piano)
+
+1. Open a song and press **Just play**. Is it easy to find? Press **Start** and play a few bars. The dots and hands should guide you as usual.
+2. Press **Stop**, then **4**. Press Start and play the four bars several times without touching the iPad. It should start again by itself each time, with no score in between. Does it ever miss the first note when you go straight round?
+3. Tap a bar in the middle of the music. Four bars should start there. Tap a later bar: they should end there. Then try the arrows for the next four.
+4. While playing, tap a bar further on. Does it carry on from there?
+5. Press **Stop**, then **How it went**. Is that the last full time you played the bars?
+6. Choose **In time** and one or two bars. Is the pause before each count-in too long, too short or right?
+7. From a step, press **Just play** at the top, play a little, then **Back to the step**. Are you back where you were?
+
 ## Hear the difference (never tried on a real iPad or piano)
 
 1. Play Ode to Joy, bars 1–4, In time at 80%. Press one wrong key and play one note clearly late. On the result, press **Hear the difference**.

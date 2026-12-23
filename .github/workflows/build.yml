@@ -290,6 +290,17 @@ jobs:
           # Correction brief: the real screens, driven by the simulated piano.
           play 29-free-practice-pass whole.100 free-practice-pass 24
           play 30-stop-in-tail p0.both.wait stop-in-tail 14
+          # Just play (UX plan, "Just play"), opened as the song page opens it: four bars that go round without a card until
+          # Stop, the result only when asked for, one bar in time, the whole piece once, and bars tapped on a step's screen.
+          play 66-just-play-rounds play just-play-rounds 18
+          play 66b-just-play-how-it-went play just-play-card 18
+          play 66c-just-play-in-time play just-play-in-time 26
+          play 66d-just-play-piece play just-play-piece 22
+          play 66e-just-play-bars-from-a-step p0.both.wait just-play-bars 9
+          shoot 66f-just-play-sideways-11in "practice:minuet-in-g@play" -uiPreviewSize 1180x820
+          WAIT=18 shoot 66g-just-play-rounds-sideways-11in "practice:ode-to-joy@play" -uiAutoPlay just-play-rounds -uiPreviewSize 1180x820
+          WAIT=14 shoot 66h-just-play-running-sideways-11in "practice:minuet-in-g@play" -uiHoldPlaying -uiPreviewSize 1180x820
+          WAIT=18 shoot 66i-just-play-rounds-narrow "practice:ode-to-joy@play" -uiAutoPlay just-play-rounds -uiLandscape -uiNarrow
           # "Help me fix this": the drill sheet after a one-slip run, with one wrong key pressed in it, upright and at one-third
           # width (large text below). A sheet is not inside the -uiPreviewSize frame, so sideways shows the result card that
           # offers it after a failed run (the big button) on the owner's 11-inch iPad. Then the whole path: the drill, the
@@ -458,6 +469,7 @@ jobs:
           shoot 27b-large-text-theory theory
           shoot 28-large-text-practice practice:ode-to-joy -uiLandscape
           shoot 61c-teach-large practice:ode-to-joy -uiLandscape -uiTeach
+          WAIT=18 shoot 66j-large-text-just-play "practice:ode-to-joy@play" -uiAutoPlay just-play-rounds
           shoot 28b-large-text-song-outline song:the-entertainer@outline -uiSampleProgress
           WAIT=16 shoot 50e-large-text-help-me-fix "practice:ode-to-joy@p0.both.wait" -uiAutoPlay wait-help-me-fix-open
           WAIT=36 shoot 65h-large-text-hear-the-difference "practice:ode-to-joy@p0.both.80" -uiAutoPlay rhythm-compare-open -uiPreviewSize 1180x820
@@ -527,6 +539,18 @@ jobs:
             # card offers the step again, never "on to the next step".
             "free-practice-pass":    {"result": "pass", "credited": False, "completedSteps": 0, "playedHand": "right", "playedMode": "wait",
                                       "suggestion": "backToStep", "button": "Back to the step"},
+            # Just play: every time through is saved like any run, and no card opens until it is asked for. A round's first note
+            # pressed while the last one's is still down is not lost.
+            "just-play-rounds":      {"bars": "Bars 1–4", "playedPhase": "playing", "phase": "idle", "rounds": 2, "attempts": 2, "recordings": 2,
+                                      "cardShown": False, "canAsk": True, "feedback": "Stopped. Played through twice. Press Start to go on."},
+            "just-play-card":        {"bars": "Bars 1–4", "phase": "finished", "attempts": 2, "cardShown": True, "canAsk": False, "result": "pass", "mistakes": 0},
+            "just-play-in-time":     {"bars": "Bar 1", "phase": "idle", "rounds": 2, "attempts": 2, "cardShown": False, "canAsk": True},
+            "just-play-piece":       {"bars": "Whole piece", "phase": "finished", "rounds": 1, "attempts": 1, "cardShown": False, "canAsk": True,
+                                      "feedback": "That is the end of the piece. Press Start to play it again."},
+            # A tap keeps four bars, a later tap ends them there, a tap further on while playing carries on from there, and Back
+            # returns to the step. Nothing was played through, so nothing is saved.
+            "just-play-bars":        {"tapped": "Bars 5–8", "ended": "Bars 5–6", "jumped": "Bars 9–10", "playing": True, "leftStep": True,
+                                      "backTitle": "Back to the step", "backOnStep": True, "attempts": 0, "recordings": 0, "cardShown": False},
             # Audit finding 4: sideways, Start waits for the music, which is drawn once.
             "sideways-draw":         {"startRefused": True, "drawings": 1},
             # A drawing never leaves Start grey for good: a lost answer is asked for again and drawn; every request lost
