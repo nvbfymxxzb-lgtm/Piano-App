@@ -172,6 +172,7 @@ jobs:
           shoot 09f-progress-sideways-11in progress -uiSampleProgress -uiPreviewSize 1180x820
           shoot 09g-progress-lower progress:lower -uiSampleProgress
           shoot 09h-progress-first-day-narrow progress:empty -uiNarrow
+          shoot 09i-progress-quiet-week progress:quiet
           shoot 02b-songs-narrow songs -uiSampleProgress -uiNarrow
           shoot 12-settings settings
           # Settings (UX plan 6.2): the lower half of the page, the Hand guide ⓘ opened, and a one-third width.

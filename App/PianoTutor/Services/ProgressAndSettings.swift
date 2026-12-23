@@ -13,18 +13,40 @@ struct ProgressScreen: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .title) private var tileWidth: CGFloat = 165
     /// Screenshots only (`-uiScreen progress:checks`, `progress:misses`, `progress:practise`): the page to open once;
-    /// `progress:lower` scrolls to the calendar, `progress:empty` shows the page before any practice.
+    /// `progress:lower` scrolls to the calendar, `progress:empty` shows the page before any practice, `progress:quiet`
+    /// after a week without any.
     private let launchOption: String?
     @State private var launched = false
 
     init(launchOption: String? = nil) { self.launchOption = launchOption }
 
-    private var progress: AppProgress { launchOption == "empty" ? AppProgress() : app.progress }
+    /// Made-up progress for the two screenshots of an empty week; nil everywhere else.
+    private var screenshotProgress: AppProgress? {
+        switch launchOption {
+        case "empty": return AppProgress()
+        case "quiet": return Self.quietWeek
+        default: return nil
+        }
+    }
+
+    /// Practice 9 to 15 days ago and none since.
+    private static let quietWeek: AppProgress = {
+        var p = AppProgress()
+        var ode = SongProgress(songId: "ode-to-joy")
+        ode.completedSteps = ["listen", "p0.rh"]
+        p.songs[ode.songId] = ode
+        for (days, minutes) in [(15, 12.0), (12, 20.0), (9, 8.0)] {
+            p.recordPracticeTime(seconds: minutes * 60, gradedRun: false, now: Date().addingTimeInterval(-86_400 * Double(days)))
+        }
+        return p
+    }()
+
+    private var progress: AppProgress { screenshotProgress ?? app.progress }
 
     private var today: TodayLesson? {
-        guard launchOption == "empty" else { return app.todayLesson() }
-        let choice = TodayChoice.make(songs: app.songs, progress: progress, lesson: { app.pack.lesson($0) })
-        return TodayLesson.make(choice: choice, songs: app.songs, progress: progress)
+        guard let sample = screenshotProgress else { return app.todayLesson() }
+        let choice = TodayChoice.make(songs: app.songs, progress: sample, lesson: { app.pack.lesson($0) })
+        return TodayLesson.make(choice: choice, songs: app.songs, progress: sample)
     }
 
     var body: some View {
