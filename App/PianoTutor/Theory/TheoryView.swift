@@ -24,7 +24,7 @@ struct TheoryView: View {
     private var library: some View {
         let units = app.pack.units(in: track)
         let next = app.pack.nextLesson(in: track) { app.progress.lessons[$0]?.completed == true }
-        NavigationStack {
+        return NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: CardStyle.spacing) {
                     TrackSwitch(track: $track)

@@ -24,6 +24,8 @@ final class ProgressResetTests: XCTestCase {
         p.recordFeedback(GradeFeedback(date: now, songId: "ode-to-joy", traceFile: "x.jsonl", result: .fail, note: "seemed wrong"))
         p.markEasierStepDone(songId: "fur-elise", stepId: "easy.melody")
         p.markSightReadingDone(day: "2027-01-15")
+        p.ear.begin(day: "2027-01-15")
+        p.ear.answer(correct: true)
         p.hardPartsDone["the-entertainer"] = ["chord|L|x#hold"]
         p.markHardPartsOffered(songId: "the-entertainer")
         p.techniqueHistory = [AppProgress.TechniqueSample(date: now, songId: "ode-to-joy", report: TechniqueReport(outliers: []))]
@@ -53,7 +55,7 @@ final class ProgressResetTests: XCTestCase {
             "practiceSeconds": "the practice log", "practiceLog": "the practice log", "techniqueHistory": "technique history",
             "placement": "your starting point", "sessions": "practice plans", "gradeFeedback": "the grades you flagged",
             "easierStepsDone": "easier-version ticks", "sightReadingDays": "sight-reading days", "hardPartsDone": "hard-parts",
-            "hardPartsOffered": "hard-parts",
+            "hardPartsOffered": "hard-parts", "ear": "ear training",
         ]
         let kept: Set<String> = ["schemaVersion", "settings"]
         for child in Mirror(reflecting: full()).children {
