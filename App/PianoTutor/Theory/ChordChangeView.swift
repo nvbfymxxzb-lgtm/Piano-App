@@ -42,6 +42,7 @@ struct ChordChangeView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .topBarTrailing) { ConnectionBadge() } }
         .onChange(of: scene) { _, phase in if phase != .active && model.running { model.reset("Paused. Start again when ready.") } }
+        .onChange(of: model.options) { _, _ in model.saveOptions() }
         .onDisappear { model.reset() }
         .task {
             if let script = LaunchScreen.autoPlay, script.hasPrefix("changes-"), !scripted {
