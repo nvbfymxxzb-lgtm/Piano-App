@@ -169,7 +169,11 @@ jobs:
           # 8.3). It must come before any -uiSampleProgress launch: the sample progress is saved, and later launches show it.
           songs songs-first-day 02d-songs-first-day
           songs songs-page 02-songs -uiSampleProgress
-          # The Songs page as a today card and song cards (UX plan 8.3) on the owner's 11-inch iPad held sideways.
+          # In full use (-uiSongsFull, made up and not saved): reviews due, songs under way and finished, the shelves
+          # opened at level 3, and an imported song on its own shelf.
+          songs songs-full 02i-songs-full -uiSongsFull
+          shoot 02j-songs-full-shelves songs -uiSongsFull -uiSongsShelf imported
+          # The Songs page (UX plan 8.3) on the owner's 11-inch iPad held sideways.
           songs songs-sideways 02c-songs-sideways-11in -uiSampleProgress -uiPreviewSize 1180x820
           shoot 03b-mastery mastery:ode-to-joy -uiSampleProgress -uiPreviewSize 1180x820
           shoot 03c-mastery-narrow mastery:ode-to-joy -uiSampleProgress -uiNarrow
@@ -480,6 +484,9 @@ jobs:
             "songs-page":            {"todayCard": True, "shelves": 4, "hasSongsOnShelves": True},
             "songs-sideways":        {"todayCard": True, "shelves": 4},
             "songs-narrow":          {"todayCard": True, "shelves": 4},
+            "songs-full":            {"todayCard": True, "shelves": 5, "hasSongsOnShelves": True,
+                                      # Classical, rock and jazz open at their first level 3 song; all of folk fits on the screen.
+                                      "shelvesOpenedFurtherAlong": 3},
             "songs-see-all":         {"hasRows": True},
             "songs-search":          {"hasRows": True},
             "songs-large-text":      {"todayCard": True},

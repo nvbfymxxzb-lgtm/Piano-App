@@ -147,9 +147,11 @@ struct SongsView: View {
                     Button { showImporter = true } label: {
                         HStack(spacing: 4) {
                             Image(systemName: "square.and.arrow.down")
-                            Text("Import")
+                            // In a narrow window the picture alone, so the bar keeps room for the page's name.
+                            if !narrow { Text("Import") }
                         }
                     }
+                    .accessibilityLabel("Import")
                     .accessibilityHint("Opens a MusicXML file from Files.")
                 }
             }
@@ -584,12 +586,12 @@ struct SongsView: View {
                     let shown = Array(songs.prefix(2))
                     if columns == 2 {
                         GridRow {
-                            ForEach(shown) { standCard($0) }
+                            ForEach(shown) { standCard($0, columns: columns) }
                             // One song keeps half the row, as two would.
                             if shown.count == 1 { Color.clear.frame(height: 1) }
                         }
                     } else {
-                        ForEach(shown) { song in GridRow { standCard(song) } }
+                        ForEach(shown) { song in GridRow { standCard(song, columns: columns) } }
                     }
                 }
                 if songs.count > 2 {
@@ -601,7 +603,7 @@ struct SongsView: View {
     }
 
     /// A song under way: the card opens its page, the round button its next step.
-    private func standCard(_ song: SongEntry) -> some View {
+    private func standCard(_ song: SongEntry, columns: Int) -> some View {
         let progress = app.songProgress(song.id)
         let done = progress.stepsDone(in: song.steps), total = song.steps.count
         let next = progress.nextStep(in: song.steps)
@@ -641,7 +643,8 @@ struct SongsView: View {
             .accessibilityHint("Opens the practice screen.")
         }
         .padding(Space.m)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        // As tall as the card beside it, never taller: sideways, one song must not fill the height of today's card.
+        .frame(maxWidth: .infinity, maxHeight: columns == 2 ? .infinity : nil, alignment: .leading)
         .background(Color(.systemBackground), in: shape)
         .overlay(shape.stroke(Color.primary.opacity(0.08), lineWidth: 1))
     }
@@ -972,6 +975,7 @@ private struct ShelfRow: View {
                             SongTile(song: song, state: states[index], showsLevel: shelf.startsLevel(at: index), width: width.rounded())
                                 .equatable()
                                 .songsProbe { $0.tiles[song.id] = $1 }
+                                .songsProbe(in: "shelf") { if song.id == shelf.openAt, index > 0 { $0.opened[shelf.id] = $1.minX } }
                         }
                         .buttonStyle(.plain)
                         .importedSongMenu(song, delete: delete)
@@ -979,6 +983,7 @@ private struct ShelfRow: View {
                 }
             }
             .contentMargins(.horizontal, margin, for: .scrollContent)
+            .coordinateSpace(name: "shelf")
             .onAppear {
                 guard !opened else { return }
                 opened = true
@@ -1031,7 +1036,8 @@ private struct SongTile: View, Equatable {
                 .hidden()
                 VStack(alignment: .leading, spacing: Space.xs) {
                     Text(song.title).font(.songTitle(.subheadline)).foregroundStyle(Color.ink)
-                        .lineLimit(3).multilineTextAlignment(.leading)
+                        // A song not started has no mark, so a long title may use the mark's line.
+                        .lineLimit(state.done == 0 ? 4 : 3).multilineTextAlignment(.leading)
                     SongStateMark(state: state)
                 }
             }
@@ -1234,6 +1240,8 @@ final class SongsPageProbe {
     var shelves: [String: CGSize] = [:] { didSet { save() } }
     var tiles: [String: CGSize] = [:] { didSet { save() } }
     var rows: [String: CGSize] = [:] { didSet { save() } }
+    /// Where the song a shelf opens at is on it, from the shelf's left edge; only for a song that is not its first.
+    var opened: [String: CGFloat] = [:] { didSet { save() } }
     private var saving = false
 
     static var url: URL {
@@ -1251,6 +1259,7 @@ final class SongsPageProbe {
             let found: [String: Any] = ["todayCard": todayCard.width > 250 && todayCard.height > 100,
                                         "shelves": shelves.values.filter { $0.width > 250 && $0.height > 120 }.count,
                                         "songsOnShelves": drawn(tiles), "hasSongsOnShelves": drawn(tiles) > 0,
+                                        "shelvesOpenedFurtherAlong": opened.values.filter { $0 > -2 && $0 < 40 }.count,
                                         "rows": drawn(rows), "hasRows": drawn(rows) > 0]
             try? JSONSerialization.data(withJSONObject: found, options: .sortedKeys).write(to: SongsPageProbe.url)
         }
@@ -1259,12 +1268,18 @@ final class SongsPageProbe {
 
 private extension View {
     /// Reports this view's size to the build's check, when there is one.
-    @ViewBuilder func songsProbe(_ report: @escaping (SongsPageProbe, CGSize) -> Void) -> some View {
+    func songsProbe(_ report: @escaping (SongsPageProbe, CGSize) -> Void) -> some View {
+        songsProbe(in: nil) { report($0, $1.size) }
+    }
+
+    /// The same with its place in a named space (nil for the size alone).
+    @ViewBuilder func songsProbe(in space: String?, _ report: @escaping (SongsPageProbe, CGRect) -> Void) -> some View {
         if let probe = SongsPageProbe.shared {
             background(GeometryReader { proxy in
+                let frame = space.map { proxy.frame(in: .named($0)) } ?? CGRect(origin: .zero, size: proxy.size)
                 Color.clear
-                    .onAppear { report(probe, proxy.size) }
-                    .onChange(of: proxy.size) { _, size in report(probe, size) }
+                    .onAppear { report(probe, frame) }
+                    .onChange(of: frame) { _, now in report(probe, now) }
             })
         } else {
             self
