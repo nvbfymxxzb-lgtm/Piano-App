@@ -864,6 +864,7 @@ struct SongDetailView: View {
         let next = progress.nextStep(in: song.steps)
         return List {
             headerSection(progress: progress, next: next)
+            if !song.phrases.isEmpty { Section { SongMasteryLink(song: song) } }
             focusSection(progress: progress)
             hardPartsCard
             if let outline { outlineSection(outline) }
