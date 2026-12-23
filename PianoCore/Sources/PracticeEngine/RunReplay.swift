@@ -16,6 +16,8 @@ public enum RunReplay {
         public var matchKeys: [String]
         /// For a key press: what the grader made of it.
         public var verdict: Verdict
+        /// For a key press: the event it came from (`PerformanceEvent.seq`); -1 for a release.
+        public var seq: Int64 = -1
     }
 
     /// `other`: a key the grader set aside (the other hand, a note an easier version leaves out), neither right nor wrong.
@@ -87,7 +89,7 @@ public enum RunReplay {
                 down.insert(p)
                 let v = min(127, max(1, e.velocity ?? 70))
                 out.append(Item(timeUs: clock, pitch: p, velocity: v, matchKeys: keysBySeq[e.seq] ?? [],
-                                verdict: verdictBySeq[e.seq] ?? .other))
+                                verdict: verdictBySeq[e.seq] ?? .other, seq: e.seq))
             case .noteOff:
                 guard let p = e.pitch, down.contains(p) else { continue }
                 down.remove(p)

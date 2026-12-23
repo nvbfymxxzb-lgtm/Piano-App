@@ -115,6 +115,10 @@ final class PracticeViewModel: ObservableObject {
     @Published private(set) var handsFreeResult: (summary: String, goalReached: Bool)?
     @Published var pitchLesson: PitchLessonPlayer?
     @Published var transitionLesson: TransitionLessonPlayer?
+    /// "Hear the difference", open over the result.
+    @Published var comparison: ComparisonPlayer?
+    /// Practise pressed there: what to open once its sheet has gone.
+    private var pendingComparisonPractice: (firstMeasure: Int, lastMeasure: Int, tempoPercent: Int)?
     private struct TransitionContext: Equatable {
         let spec: AttemptSpec
         let stepID: String?
@@ -197,8 +201,17 @@ final class PracticeViewModel: ObservableObject {
     private var soundingDemo: Set<Int> = []
     /// During "Hear my run": keys sounding from a press the grader counted wrong, shown red on the keyboard.
     private var replayWrong: Set<Int> = []
-    /// The run just finished, kept for "Hear my run" until the next run or a change of passage.
-    private var heardRun: (events: [PerformanceEvent], report: AttemptReport, mode: PracticeMode)?
+    /// The run just finished, kept for "Hear my run" and "Hear the difference" until the next run or a change of passage.
+    private var heardRun: HeardRun?
+    private struct HeardRun {
+        let events: [PerformanceEvent]
+        let report: AttemptReport
+        let mode: PracticeMode
+        let hand: HandSelection
+        /// The speed chosen on screen: a Wait for me run is stored as 100%, but its Listen and its example use this one.
+        let tempoPercent: Int
+        let calibrationOffsetUs: Int64
+    }
     /// "Hear my run" is playing: when it ends or is stopped, the result comes back.
     private var replayingRun = false
     /// Where an in-time count-in is heading. Nil means the count-in is the one at the start of the run.
@@ -601,6 +614,8 @@ final class PracticeViewModel: ObservableObject {
                                               "summaryShown": self.showSummary, "phase": "\(self.phase)",
                                               "recordings": self.app.traceStore.files(songId: self.song.id).count])
             }
+        case "rhythm-compare", "rhythm-compare-open", "rhythm-compare-choices", "wait-compare", "wait-compare-back", "wait-compare-open", "rhythm-compare-playing":
+            autoPlayComparison(script, groups: groups)
         case "rhythm-transition", "rhythm-transition-narrow":
             autoPlayTransition(script)
         case "wait-help-me-fix", "wait-help-me-fix-open":
@@ -636,6 +651,92 @@ final class PracticeViewModel: ObservableObject {
             }
         default:
             break
+        }
+    }
+
+    /// "Hear the difference" after a run with one wrong key and, in time, one late note. `-open` and `-playing` leave the
+    /// sheet open for the screenshots. The full scripts play all three choices, stop one when the piano disconnects, and
+    /// check that nothing was saved or changed before Practise opens the bars.
+    private func autoPlayComparison(_ script: String, groups: [[Int]]) {
+        let waiting = script.hasPrefix("wait")
+        mode = waiting ? .wait : .rhythm
+        start()
+        if waiting {
+            for (i, pitches) in groups.enumerated() { for p in pitches { press(p, at: 0.3 + Double(i) * 0.22) } }
+            press((groups[min(2, groups.count - 1)].max() ?? 60) + 1, at: 0.3 + 0.22 * 2 - 0.1)
+        } else {
+            let t = makeTimeline(tempo: tempoPercent)
+            let lead = Double(startUs - Clock.nowUs) / 1_000_000
+            for (i, a) in t.attacks(for: hand).enumerated() {
+                press(a.midi + (i == 2 ? 1 : 0), at: lead + Double(a.timeUs + (i == 5 ? 130_000 : 0)) / 1_000_000,
+                      hold: max(0.08, Double(a.durationUs) / 1_000_000 * 0.8))
+            }
+        }
+        autoPlayWhen({ $0.canCompareRun }) { model in
+            let progress = model.app.progress, result = model.report, spec = model.currentSpec, stepId = model.step?.id
+            let recordings = model.app.traceStore.files(songId: model.song.id).count
+            model.openComparison()
+            guard let player = model.comparison else { return }
+            let unchanged = { (model: PracticeViewModel) in
+                model.app.progress == progress && model.report == result && model.currentSpec == spec && model.step?.id == stepId
+                    && model.app.traceStore.files(songId: model.song.id).count == recordings
+            }
+            model.autoPlayWhen({ _ in !player.notation.isDrawing }) { model in
+                if script.hasSuffix("-open") || script.hasSuffix("-choices") { return }
+                if script.hasSuffix("-playing") {
+                    player.play(.mine)
+                    model.autoPlayWhen({ _ in player.keyMarks.values.contains(.wrong) }) { _ in player.holdForScreenshot() }
+                    return
+                }
+                if script.hasSuffix("-back") {
+                    // Back to result while it plays: silent, and the run kept. A change of passage then drops the run for
+                    // both buttons at once, so nothing can be compared with other settings.
+                    player.play(.mine)
+                    model.autoPlayWhen({ _ in !player.keyMarks.isEmpty }) { model in
+                        player.stop()
+                        model.comparison = nil
+                        let silent = !player.isPlaying && player.keyMarks.isEmpty
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak model] in
+                            guard let model else { return }
+                            let kept = unchanged(model) && model.canHearRun && model.canCompareRun
+                            model.hand = .right
+                            model.passageChanged()
+                            let dropped = model.heardRun == nil && !model.canHearRun && !model.canCompareRun
+                            model.openComparison()
+                            model.app.writeAutoPlayResult(["script": script, "silentOnBack": silent, "resultKept": kept,
+                                                           "runDropped": dropped, "staysClosed": model.comparison == nil])
+                        }
+                    }
+                    return
+                }
+                player.play(.compare)
+                model.autoPlayWhen({ _ in player.state == .playing(.example) }) { model in
+                    model.press(60, at: 0)
+                    model.autoPlayWhen({ _ in !player.isPlaying }) { model in
+                        player.play(.example)
+                        model.autoPlayWhen({ _ in !player.keyMarks.isEmpty }) { model in
+                            model.connectionChanged(false)
+                            let silent = !player.isPlaying && player.keyMarks.isEmpty && player.stopLine != nil
+                            let kept = unchanged(model) && model.showSummary
+                            let wanted = player.practice, headline = player.comparison.headline
+                            model.practiseFromComparison(player)
+                            model.autoPlayWhen({ $0.comparison == nil && ($0.phase == .playing || $0.phase == .countIn) }) { model in
+                                let opened = model.firstMeasure == wanted.firstMeasure && model.lastMeasure == wanted.lastMeasure
+                                    && model.tempoPercent == wanted.tempoPercent && model.mode == spec.mode && model.hand == spec.hand
+                                let dropped = model.heardRun == nil && !model.canCompareRun
+                                model.stop()
+                                model.app.writeAutoPlayResult([
+                                    "script": script, "headline": headline, "stoppedOnDisconnect": silent, "nothingChanged": kept,
+                                    "practiceOpened": opened, "runDropped": dropped, "practiceSpeed": wanted.tempoPercent,
+                                    "savedNothing": model.app.progress == progress
+                                        && model.app.traceStore.files(songId: model.song.id).count == recordings,
+                                    "gradedRuns": model.app.songProgress(model.song.id).gradedRuns,
+                                ])
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -758,6 +859,7 @@ final class PracticeViewModel: ObservableObject {
         pendingReturn = nil
         pitchLesson?.pause()
         transitionLesson?.pause()
+        comparison?.stop("Stopped when you left the app.")
         let inTime = mode == .rhythm && (phase == .countIn || phase == .playing)
         guard inTime || phase == .demo else { return }
         stop()
@@ -775,6 +877,7 @@ final class PracticeViewModel: ObservableObject {
         pendingReturn = nil
         pitchLesson?.pause()
         transitionLesson?.pause()
+        comparison?.stop()
         stop()
         app.practiceHandler = nil
         app.practiceConnectionHandler = nil
@@ -1174,6 +1277,52 @@ final class PracticeViewModel: ObservableObject {
         sequencer.start(items: steps, startUs: Clock.nowUs + 250_000)
     }
 
+    // MARK: Hear the difference
+
+    /// Offered for a graded run: only then is there something to say about it. Without a restart in the middle, whose
+    /// keys belong to more than one time through.
+    var canCompareRun: Bool {
+        guard showSummary, let heardRun else { return false }
+        return PerformanceComparison.isOffered(heardRun.report)
+    }
+
+    func openComparison() {
+        guard canCompareRun, !isBusy, let run = heardRun,
+              let made = PerformanceComparison(score: score, timeline: passageTimeline(tempo: run.tempoPercent), hand: run.hand,
+                                               events: run.events, report: run.report, calibrationOffsetUs: run.calibrationOffsetUs)
+        else { return }
+        // A lesson's own exercise, a plan's check and a mix keep their passage: there is nothing else to practise there.
+        let offers = canStart && onExerciseFinished == nil && !unassisted && focusAction == nil && step?.kind != .mix
+        comparison = ComparisonPlayer(comparison: made, app: app, offersPractice: offers)
+    }
+
+    func practiseFromComparison(_ player: ComparisonPlayer) {
+        guard comparison === player, player.offersPractice else { return }
+        pendingComparisonPractice = player.practice
+        player.stop()
+        comparison = nil
+    }
+
+    /// Closed: the result is as it was. After Practise, those bars open in the same mode and with the same hand, slower,
+    /// and start at once unless a key or the pedal is still down. Free practice, like "Practise bar N".
+    func comparisonClosed() {
+        held = app.heldNotes
+        wrongHeld = []
+        correctHeld = []
+        refreshKeyboard()
+        guard let wanted = pendingComparisonPractice else { return }
+        pendingComparisonPractice = nil
+        step = nil
+        firstMeasure = wanted.firstMeasure; lastMeasure = wanted.lastMeasure
+        tempoPercent = wanted.tempoPercent
+        passageChanged()
+        guard app.readyForCountIn else {
+            feedback = "Release the keys and pedal, then press Start."
+            return
+        }
+        start()
+    }
+
     private func demoFinished() {
         stop()
         if let step, step.kind == .listen, onExerciseFinished == nil {
@@ -1385,6 +1534,8 @@ final class PracticeViewModel: ObservableObject {
             pitchLesson.receive(message, at: timeUs)
             return
         }
+        // Listening only: keys pressed meanwhile are the learner's own, and count for nothing.
+        if comparison != nil { return }
         switch message.type {
         case .noteOn: if let p = message.pitch { held.insert(p) }
         case .noteOff: if let p = message.pitch { held.remove(p); wrongHeld.remove(p); correctHeld.remove(p) }
@@ -1473,6 +1624,7 @@ final class PracticeViewModel: ObservableObject {
             pendingReturn = nil
             pitchLesson?.pause()
             transitionLesson?.pause("Practice paused when the piano disconnected.")
+            comparison?.stop("Stopped when the piano disconnected.")
             checkingTransition = nil
             pendingTransitionReturn = nil
         }
@@ -1603,7 +1755,9 @@ final class PracticeViewModel: ObservableObject {
         updateTransitionOffer(result, spec: spec, timeline: t)
         pendingResult = nil
         phase = .finished
-        heardRun = events.contains { $0.type == .noteOn } ? (events, result, spec.mode) : nil
+        heardRun = events.contains { $0.type == .noteOn }
+            ? HeardRun(events: events, report: result, mode: spec.mode, hand: spec.hand, tempoPercent: tempoPercent,
+                       calibrationOffsetUs: gradingTolerances.calibrationOffsetUs) : nil
         // Credit only the task actually played, judged from what was frozen at Start (review R1).
         let credited = startedAssignment?.isSatisfied(by: spec) ?? false
         if let focusStep {
@@ -1647,7 +1801,8 @@ final class PracticeViewModel: ObservableObject {
             // An easier step has its own tick. It never touches the song's steps, runs, reviews, skills or practice log.
             let newlyDone = app.recordEasierAttempt(song: song, step: easier, report: result, credited: credited, trace: trace)
             celebration = newlyDone ? "\(StepCelebration.stepDone): \(easier.title)" : nil
-            if let script = LaunchScreen.autoPlay, !script.hasPrefix("rhythm-hands-free"), !script.hasPrefix("rhythm-transition") {
+            if let script = LaunchScreen.autoPlay, !script.hasPrefix("rhythm-hands-free"), !script.hasPrefix("rhythm-transition"),
+               !script.contains("-compare") {
                 app.writeAutoPlayResult(["script": script, "result": result.result.rawValue, "errorFree": result.isErrorFree,
                                          "mistakes": result.mistakeCount, "matched": result.matchedCount, "scored": result.scoredCount,
                                          "credited": credited, "easierDone": app.progress.easierStepsDone[song.id]?.sorted() ?? [],
@@ -1662,7 +1817,8 @@ final class PracticeViewModel: ObservableObject {
             celebration = StepCelebration.message(stepId: step?.id, steps: song.steps,
                                                   completedNow: (curriculumStep != nil && result.result == .pass) || mixJustCompleted,
                                                   doneBefore: doneBefore, doneAfter: app.songProgress(song.id).completedSteps)
-            if let script = LaunchScreen.autoPlay, !script.hasPrefix("rhythm-hands-free"), !script.hasPrefix("rhythm-transition") {
+            if let script = LaunchScreen.autoPlay, !script.hasPrefix("rhythm-hands-free"), !script.hasPrefix("rhythm-transition"),
+               !script.contains("-compare") {
                 let saved = app.songProgress(song.id)
                 var fields: [String: Any] = [
                     "script": script, "result": result.result.rawValue, "errorFree": result.isErrorFree, "mistakes": result.mistakeCount,

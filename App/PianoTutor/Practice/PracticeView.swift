@@ -227,6 +227,11 @@ struct PracticeView: View {
                 .environmentObject(app)
                 .frame(maxWidth: LaunchScreen.narrow ? 400 : .infinity)
         }
+        .sheet(item: $model.comparison, onDismiss: { model.comparisonClosed() }) { player in
+            ComparisonView(player: player) { model.practiseFromComparison(player) }
+                .environmentObject(app)
+                .frame(maxWidth: LaunchScreen.narrow ? 400 : .infinity)
+        }
         .sheet(item: $model.tapRhythm, onDismiss: { model.tapRhythmClosed() }) { tap in
             NavigationStack {
                 RhythmTapView(song: model.song, first: tap.first, last: tap.last, hand: model.hand, tempoPercent: model.tempoPercent) { model.finishedTap($0) }
@@ -844,15 +849,11 @@ struct ResultPanel: View {
             titleRow
             ViewThatFits(in: .horizontal) {
                 // Wide: what happened on the left, what to do on the right.
-                HStack(alignment: .top, spacing: 20) {
-                    // An ideal width of 300, so a long line wraps beside the buttons instead of pushing them under it
-                    // (the disconnect card had its OK on the left, unlike every other card: UX plan 7.8).
-                    details.frame(minWidth: 300, idealWidth: 300, maxWidth: .infinity, alignment: .leading)
-                    VStack(alignment: .trailing, spacing: 10) {
-                        HStack(spacing: 10) { mainButtons }
-                        HStack(spacing: 8) { smallButtons }
-                    }
-                    .fixedSize()
+                wide { HStack(spacing: 8) { smallButtons } }
+                // The same with the small buttons on two rows: with a long "Tap the rhythm" they are too wide for one.
+                wide {
+                    HStack(spacing: 8) { hearButtons }
+                    HStack(spacing: 8) { otherButtons }
                 }
                 // Narrower: what happened, then the buttons.
                 VStack(alignment: .leading, spacing: 12) {
@@ -861,6 +862,21 @@ struct ResultPanel: View {
                         VStack(alignment: .leading, spacing: 10) {
                             HStack(spacing: 10) { mainButtons }
                             HStack(spacing: 8) { smallButtons }
+                        }
+                        VStack(alignment: .leading, spacing: 10) {
+                            HStack(spacing: 10) { mainButtons }
+                            HStack(spacing: 8) { hearButtons }
+                            HStack(spacing: 8) { otherButtons }
+                        }
+                        // One-third width: paired by length, so the card stays short enough for the screen.
+                        VStack(alignment: .leading, spacing: 10) {
+                            ViewThatFits(in: .horizontal) {
+                                HStack(spacing: 10) { mainButtons }
+                                VStack(alignment: .leading, spacing: 10) { mainButtons }
+                            }
+                            tapButton
+                            HStack(spacing: 8) { hearRunButton; practiseButton }
+                            HStack(spacing: 8) { differenceButton; moreMenu }
                         }
                         VStack(alignment: .leading, spacing: 10) { mainButtons; smallButtons }
                     }
@@ -872,6 +888,19 @@ struct ResultPanel: View {
         // Plain fill and a hairline, no shadow: it is drawn once, after the run.
         .background(Color(.systemBackground), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Color.primary.opacity(0.1), lineWidth: 1))
+    }
+
+    private func wide(@ViewBuilder _ small: () -> some View) -> some View {
+        HStack(alignment: .top, spacing: 20) {
+            // An ideal width of 300, so a long line wraps beside the buttons instead of pushing them under it
+            // (the disconnect card had its OK on the left, unlike every other card: UX plan 7.8).
+            details.frame(minWidth: 300, idealWidth: 300, maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .trailing, spacing: 10) {
+                HStack(spacing: 10) { mainButtons }
+                small()
+            }
+            .fixedSize()
+        }
     }
 
     private var titleRow: some View {
@@ -1041,7 +1070,12 @@ struct ResultPanel: View {
         }
     }
 
-    @ViewBuilder private var smallButtons: some View {
+    @ViewBuilder private var smallButtons: some View { hearButtons; otherButtons }
+
+    @ViewBuilder private var hearButtons: some View { hearRunButton; differenceButton }
+    @ViewBuilder private var otherButtons: some View { tapButton; practiseButton; moreMenu }
+
+    @ViewBuilder private var hearRunButton: some View {
         if model.canHearRun {
             Button { model.playMyRun() } label: {
                 Label("Hear my run", systemImage: "waveform").frame(minHeight: 44)
@@ -1049,6 +1083,19 @@ struct ResultPanel: View {
             .buttonStyle(.bordered)
             .accessibilityHint("Plays back the keys you just pressed, as you pressed them, with the music following. Press Stop to come back here.")
         }
+    }
+
+    @ViewBuilder private var differenceButton: some View {
+        if model.canCompareRun {
+            Button { model.openComparison() } label: {
+                Label("Hear the difference", systemImage: "arrow.left.arrow.right").frame(minHeight: 44)
+            }
+            .buttonStyle(.bordered)
+            .accessibilityHint("Your playing and the written music, one after the other. Nothing is graded or saved.")
+        }
+    }
+
+    @ViewBuilder private var tapButton: some View {
         if model.focusAction == nil, let tap = model.tapRhythmOffer {
             Button { model.openTapRhythm() } label: {
                 Label(tap.first == tap.last ? "Tap the rhythm of bar \(measureName(tap.first))"
@@ -1058,6 +1105,9 @@ struct ResultPanel: View {
             .buttonStyle(.bordered)
             .accessibilityHint("Tap the timing on any key with the clicks, before playing the notes again. Free practice: nothing is saved.")
         }
+    }
+
+    @ViewBuilder private var practiseButton: some View {
         if model.focusAction == nil && model.offersPitchLesson && !prioritizePitch {
             Button { model.openPitchLesson() } label: {
                 Label("Help me fix this", systemImage: "wand.and.stars").frame(minHeight: 44)
@@ -1071,6 +1121,9 @@ struct ResultPanel: View {
             .buttonStyle(.bordered)
             .accessibilityHint("Plays just this bar in Wait for me, starting now. Free practice: it does not finish the step.")
         }
+    }
+
+    private var moreMenu: some View {
         Menu {
             if model.focusAction == nil, prioritizePitch, model.suggestion?.action != .repeatSame {
                 Button(model.suggestionButtonTitle) {

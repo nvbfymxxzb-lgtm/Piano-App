@@ -14,6 +14,7 @@ import TheoryKit
 //                                  (`warmup:<song-id>` for that song's warm-up)
 //   pianotool hand-overlap [song-id] [-v]  every moment the two drawn hands overlap or touch, and why
 //   pianotool check <file>         import a MusicXML/MXL file and report what the app makes of it
+//   pianotool export-comparisons <folder>  "Hear the difference": its short pages for every song, for the browser test
 //   pianotool hard-parts [song-id] [-v] [-xml <folder>]  "Learn the hard parts first": each song's parts, why, (-v) their
 //                                  stages, and (-xml) each drill as MusicXML
 //   pianotool windows <song-id> [1|2]   the hardest stretches of bars, as "Hardest spot" scores them, and why
@@ -58,6 +59,41 @@ case "export-xml":
         }
     }
     print("wrote \(pack.songs.count) songs to \(folder.path)")
+case "export-comparisons":
+    // A run with one missed note, near the start, in the middle and at the end of each song, for each hand: the page of
+    // the bar and its neighbours, with the notes the page must find and what the app marks on it.
+    guard args.count > 1 else { print("usage: pianotool export-comparisons <folder>"); exit(2) }
+    let folder = URL(fileURLWithPath: args[1])
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    struct ComparisonPage: Encodable { let keys: [String]; let marks: [String: [String]]; let first: Int; let last: Int; let measures: Int }
+    var written = 0
+    for s in pack.songs {
+        for hand in HandSelection.allCases {
+            let t = s.score.timeline(passage: s.score.wholePassage)
+            let notes = t.attacks(for: hand).filter { !$0.unscored }
+            guard notes.count > 4 else { continue }
+            for (name, slip) in [("start", notes[1]), ("middle", notes[notes.count / 2]), ("end", notes[notes.count - 1])] {
+                var events: [PerformanceEvent] = []
+                for a in notes where a.id != slip.id {
+                    events.append(PerformanceEvent(seq: Int64(events.count), type: .noteOn, pitch: a.midi, velocity: 70, timeUs: a.timeUs))
+                }
+                let report = RhythmEvaluator.evaluate(timeline: t, hand: hand, events: events)
+                guard let c = PerformanceComparison(score: s.score, timeline: t, hand: hand, events: events, report: report),
+                      let span = c.spans.first, span != .whole else { continue }
+                let page = c.page(span)
+                let id = "\(s.id).\(hand.rawValue).\(name)"
+                let heads = page.score.notes.filter { $0.tie != .stop && $0.tie != .continue }.map(\.matchKey)
+                try Data(MusicXMLWriter.write(page.score, showFingering: false, singleStaff: page.singleStaff, showTempo: false).utf8)
+                    .write(to: folder.appendingPathComponent("\(id).musicxml"))
+                try JSONEncoder().encode(ComparisonPage(keys: Array(Set(heads)).sorted(), marks: c.marks(on: page),
+                                                        first: page.highlighted.lowerBound, last: page.highlighted.upperBound,
+                                                        measures: page.score.measures.count))
+                    .write(to: folder.appendingPathComponent("\(id).json"))
+                written += 1
+            }
+        }
+    }
+    print("wrote \(written) comparison pages to \(folder.path)")
 case "hand-svg":
     guard args.count > 1 else { print("usage: pianotool hand-svg <file.svg> [white key width] [key height]"); exit(2) }
     let svg = HandPreview.svg(whiteWidth: args.count > 2 ? Double(args[2]) ?? 32 : 32, keyHeight: args.count > 3 ? Double(args[3]) ?? 112 : 112)
