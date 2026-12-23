@@ -238,6 +238,8 @@ jobs:
                 --predicate 'process == "PianoTutor" AND eventMessage CONTAINS "notation:"' 2>/dev/null | tail -20 || true
             fi
           }
+          play_screen 67-changes theory changes-clean 24 -uiPreviewSize 1180x820
+          play_screen 67b-changes-narrow theory changes-repair 24 -uiNarrow
           play 14-play-wait-one-slip p0.both.wait wait-one-slip 12
           play 14b-play-wait-no-mistakes p0.both.wait wait-no-mistakes 12
           play 15-play-disconnected p0.both.wait wait-disconnect 8
@@ -459,6 +461,7 @@ jobs:
           shoot 40c-split-choices practice:ode-to-joy -uiLandscape -uiNarrow -uiOpenChoices
           # Large text: the same screens at an accessibility text size.
           xcrun simctl ui "$DEVICE" content_size accessibility-large || true
+          shoot 67c-changes-large theory -uiAutoPlay changes-preview
           shoot 26b-large-text-welcome welcome -uiWelcomePage connect
           songs songs-large-text 26-large-text-songs -uiSampleProgress
           shoot 26f-large-text-songs-shelves songs -uiSampleProgress -uiSongsShelf classical
@@ -492,6 +495,8 @@ jobs:
           python3 - <<'PY'
           import json, sys, os
           expect = {
+            "changes-clean": {"correct": 8, "onBeat": 8, "pair": -1, "interrupted": True, "saved": 1, "released": True, "songs": 0},
+            "changes-repair": {"correct": 8, "onBeat": 6, "pair": 1, "repaired": True, "interrupted": True, "saved": 1, "released": True, "songs": 0},
             # The Songs page really drew: today's card, a shelf for each kind of music with songs on it; rows for "See
             # all" and a search ("moon"). Songs are counted only where a shelf is in sight.
             "songs-first-day":       {"todayCard": True, "shelves": 4, "hasSongsOnShelves": True},
