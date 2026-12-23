@@ -140,6 +140,20 @@ jobs:
             sleep "${WAIT:-9}"
             xcrun simctl io "$DEVICE" screenshot "screenshots/$name.png"
           }
+          # A Songs page screenshot, and what the page says it drew (`SongsPageProbe`), checked below with the scripted
+          # runs: the first build of the shelves drew an empty page and passed (screenshots 02 of 35587c1).
+          songs() {
+            result=$1; name=$2; shift 2
+            DATA=$(xcrun simctl get_app_container "$DEVICE" "$BUNDLE_ID" data)
+            mkdir -p results; rm -f "$DATA/Documents/songs-page.json"
+            shoot "$name" songs "$@"
+            if [ ! -f "$DATA/Documents/songs-page.json" ]; then
+              for _ in $(seq 1 20); do [ -f "$DATA/Documents/songs-page.json" ] && break; sleep 1; done
+              xcrun simctl io "$DEVICE" screenshot "screenshots/$name.png"
+            fi
+            cp "$DATA/Documents/songs-page.json" "results/$result.json" 2>/dev/null || echo '{"missing": true}' > "results/$result.json"
+            echo "$result: $(cat results/$result.json)"
+          }
           shoot 01-welcome welcome
           shoot 01b-welcome-connect welcome -uiWelcomePage connect
           shoot 01c-welcome-start welcome -uiWelcomePage start
@@ -149,10 +163,10 @@ jobs:
           shoot 01f-welcome-start-narrow welcome -uiWelcomePage start -uiNarrow
           # The Songs page on a first day, with no progress yet: today's card then offers the easiest new piece (UX plan
           # 8.3). It must come before any -uiSampleProgress launch: the sample progress is saved, and later launches show it.
-          shoot 02d-songs-first-day songs
-          shoot 02-songs songs -uiSampleProgress
+          songs songs-first-day 02d-songs-first-day
+          songs songs-page 02-songs -uiSampleProgress
           # The Songs page as a today card and song cards (UX plan 8.3) on the owner's 11-inch iPad held sideways.
-          shoot 02c-songs-sideways-11in songs -uiSampleProgress -uiPreviewSize 1180x820
+          songs songs-sideways 02c-songs-sideways-11in -uiSampleProgress -uiPreviewSize 1180x820
           shoot 03b-mastery mastery:ode-to-joy -uiSampleProgress -uiPreviewSize 1180x820
           shoot 03c-mastery-narrow mastery:ode-to-joy -uiSampleProgress -uiNarrow
           shoot 03-song-detail song:ode-to-joy -uiSampleProgress
@@ -175,7 +189,12 @@ jobs:
           shoot 09g-progress-lower progress:lower -uiSampleProgress
           shoot 09h-progress-first-day-narrow progress:empty -uiNarrow
           shoot 09i-progress-quiet-week progress:quiet
-          shoot 02b-songs-narrow songs -uiSampleProgress -uiNarrow
+          songs songs-narrow 02b-songs-narrow -uiSampleProgress -uiNarrow
+          # The Songs page's shelves (UX plan 8.3): under the first screen, the list behind "See all", and a search.
+          shoot 02e-songs-shelves songs -uiSampleProgress -uiSongsShelf classical
+          songs songs-see-all 02f-songs-see-all -uiSampleProgress -uiSongsList classical
+          songs songs-search 02g-songs-search -uiSampleProgress -uiSongsSearch moon
+          shoot 02h-songs-shelves-narrow songs -uiSampleProgress -uiNarrow -uiSongsShelf classical
           shoot 12-settings settings
           # Settings (UX plan 6.2): the lower half of the page, the Hand guide ⓘ opened, and a one-third width.
           shoot 12b-settings-end settings:end
@@ -408,7 +427,8 @@ jobs:
           # Large text: the same screens at an accessibility text size.
           xcrun simctl ui "$DEVICE" content_size accessibility-large || true
           shoot 26b-large-text-welcome welcome -uiWelcomePage connect
-          shoot 26-large-text-songs songs -uiSampleProgress
+          songs songs-large-text 26-large-text-songs -uiSampleProgress
+          shoot 26f-large-text-songs-shelves songs -uiSampleProgress -uiSongsShelf classical
           shoot 26c-large-text-progress progress -uiSampleProgress
           shoot 26e-large-text-progress-checks progress:checks -uiSampleProgress
           shoot 26d-large-text-settings settings
@@ -435,6 +455,15 @@ jobs:
           python3 - <<'PY'
           import json, sys, os
           expect = {
+            # The Songs page really drew: today's card, a shelf for each kind of music with songs on it; rows for "See
+            # all" and a search ("moon"). Songs are counted only where a shelf is in sight.
+            "songs-first-day":       {"todayCard": True, "shelves": 4, "hasSongsOnShelves": True},
+            "songs-page":            {"todayCard": True, "shelves": 4, "hasSongsOnShelves": True},
+            "songs-sideways":        {"todayCard": True, "shelves": 4},
+            "songs-narrow":          {"todayCard": True, "shelves": 4},
+            "songs-see-all":         {"hasRows": True},
+            "songs-search":          {"hasRows": True},
+            "songs-large-text":      {"todayCard": True},
             # A forgiving pass with one wrong note is a pass, never "no mistakes".
             "wait-one-slip":         {"result": "pass", "errorFree": False, "mistakes": 1, "gradedRuns": 1, "passedRuns": 1, "errorFreeRuns": 0, "recordings": 1},
             "wait-no-mistakes":      {"result": "pass", "errorFree": True, "mistakes": 0, "errorFreeRuns": 1, "suggestion": "nextStep"},

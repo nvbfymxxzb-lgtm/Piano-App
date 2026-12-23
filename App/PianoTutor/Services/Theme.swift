@@ -72,6 +72,22 @@ struct OnBrandButtonStyle: ButtonStyle {
     }
 }
 
+/// The second button on the brand's blue ("Just carry on"): its words in white inside a light outline.
+struct OutlineOnBrandButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        let shape = RoundedRectangle(cornerRadius: Corner.button, style: .continuous)
+        return configuration.label
+            .font(.headline)
+            .foregroundStyle(Color.white)
+            .padding(.horizontal, Space.l)
+            .padding(.vertical, Space.s + 2)
+            .frame(minHeight: 44)
+            .background(Color.white.opacity(configuration.isPressed ? 0.18 : 0), in: shape)
+            .overlay(shape.stroke(Color.white.opacity(0.6), lineWidth: 1.5))
+            .contentShape(shape)
+    }
+}
+
 extension View {
     /// The one filled button of a screen (Start, Next step, Continue): the app's blue.
     func primaryButton() -> some View {
