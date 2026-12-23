@@ -975,6 +975,7 @@ private struct ShelfRow: View {
                             SongTile(song: song, state: states[index], showsLevel: shelf.startsLevel(at: index), width: width.rounded())
                                 .equatable()
                                 .songsProbe { $0.tiles[song.id] = $1 }
+                                .songsProbe(in: "shelf") { if song.id == shelf.openAt, index > 0 { $0.opened[shelf.id] = $1.minX } }
                         }
                         .buttonStyle(.plain)
                         .importedSongMenu(song, delete: delete)
@@ -982,6 +983,7 @@ private struct ShelfRow: View {
                 }
             }
             .contentMargins(.horizontal, margin, for: .scrollContent)
+            .coordinateSpace(name: "shelf")
             .onAppear {
                 guard !opened else { return }
                 opened = true
@@ -1238,6 +1240,8 @@ final class SongsPageProbe {
     var shelves: [String: CGSize] = [:] { didSet { save() } }
     var tiles: [String: CGSize] = [:] { didSet { save() } }
     var rows: [String: CGSize] = [:] { didSet { save() } }
+    /// Where the song a shelf opens at is on it, from the shelf's left edge; only for a song that is not its first.
+    var opened: [String: CGFloat] = [:] { didSet { save() } }
     private var saving = false
 
     static var url: URL {
@@ -1255,6 +1259,7 @@ final class SongsPageProbe {
             let found: [String: Any] = ["todayCard": todayCard.width > 250 && todayCard.height > 100,
                                         "shelves": shelves.values.filter { $0.width > 250 && $0.height > 120 }.count,
                                         "songsOnShelves": drawn(tiles), "hasSongsOnShelves": drawn(tiles) > 0,
+                                        "shelvesOpenedFurtherAlong": opened.values.filter { $0 > -2 && $0 < 40 }.count,
                                         "rows": drawn(rows), "hasRows": drawn(rows) > 0]
             try? JSONSerialization.data(withJSONObject: found, options: .sortedKeys).write(to: SongsPageProbe.url)
         }
@@ -1263,12 +1268,18 @@ final class SongsPageProbe {
 
 private extension View {
     /// Reports this view's size to the build's check, when there is one.
-    @ViewBuilder func songsProbe(_ report: @escaping (SongsPageProbe, CGSize) -> Void) -> some View {
+    func songsProbe(_ report: @escaping (SongsPageProbe, CGSize) -> Void) -> some View {
+        songsProbe(in: nil) { report($0, $1.size) }
+    }
+
+    /// The same with its place in a named space (nil for the size alone).
+    @ViewBuilder func songsProbe(in space: String?, _ report: @escaping (SongsPageProbe, CGRect) -> Void) -> some View {
         if let probe = SongsPageProbe.shared {
             background(GeometryReader { proxy in
+                let frame = space.map { proxy.frame(in: .named($0)) } ?? CGRect(origin: .zero, size: proxy.size)
                 Color.clear
-                    .onAppear { report(probe, proxy.size) }
-                    .onChange(of: proxy.size) { _, size in report(probe, size) }
+                    .onAppear { report(probe, frame) }
+                    .onChange(of: frame) { _, now in report(probe, now) }
             })
         } else {
             self

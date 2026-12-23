@@ -465,7 +465,9 @@ jobs:
             "songs-page":            {"todayCard": True, "shelves": 4, "hasSongsOnShelves": True},
             "songs-sideways":        {"todayCard": True, "shelves": 4},
             "songs-narrow":          {"todayCard": True, "shelves": 4},
-            "songs-full":            {"todayCard": True, "shelves": 5, "hasSongsOnShelves": True},
+            "songs-full":            {"todayCard": True, "shelves": 5, "hasSongsOnShelves": True,
+                                      # Classical, rock and jazz open at their first level 3 song; all of folk fits on the screen.
+                                      "shelvesOpenedFurtherAlong": 3},
             "songs-see-all":         {"hasRows": True},
             "songs-search":          {"hasRows": True},
             "songs-large-text":      {"todayCard": True},
