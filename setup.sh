@@ -1,5 +1,6 @@
 #!/bin/bash
-# Creates PianoTutor.xcodeproj and opens it in Xcode. Run on your Mac from this folder:  ./setup.sh
+# Creates PianoTutor.xcodeproj and opens it in Xcode, for working on the app. Run on your Mac from this folder:  ./setup.sh
+# To just put the app on the iPad, double-click "Install Piano Tutor.command" instead (README.md).
 set -e
 cd "$(dirname "$0")"
 
@@ -7,7 +8,13 @@ cd "$(dirname "$0")"
 current=$(awk '/PRODUCT_BUNDLE_IDENTIFIER:/ {print $2}' project.yml)
 if [ "$current" = "com.yourname.pianotutor" ]; then
   echo "The app needs a unique identifier, written like a reversed web address."
-  echo "Use something only you would use, for example com.$(whoami | tr -cd '[:alnum:]').pianotutor"
+  echo "If Piano Tutor is already on your iPad, use the same one as before: another one makes a second, empty app."
+  used=$(sed -n 's/^bundle=//p' "$HOME/Library/PianoTutorInstaller/settings" 2>/dev/null | head -1)
+  if [ -n "$used" ]; then
+    echo "The one-click installer on this Mac uses: $used"
+  else
+    echo "Otherwise use something only you would use, for example com.$(whoami | tr -cd '[:alnum:]').pianotutor"
+  fi
   while true; do
     read -r -p "Bundle identifier: " id
     if [[ "$id" =~ ^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$ ]] && [ "$id" != "com.yourname.pianotutor" ]; then break; fi
@@ -15,7 +22,7 @@ if [ "$current" = "com.yourname.pianotutor" ]; then
   done
   prefix="${id%.*}"
   perl -pi -e "s/PRODUCT_BUNDLE_IDENTIFIER: com\.yourname\.pianotutor/PRODUCT_BUNDLE_IDENTIFIER: $id/; s/bundleIdPrefix: com\.yourname/bundleIdPrefix: $prefix/" project.yml
-  echo "Saved $id in project.yml. Commit that change so the cloud build uses it too."
+  echo "Saved $id in this folder's project.yml. It is yours alone: keep it on this Mac and never commit it (AGENTS.md rule 7)."
 fi
 
 if ! command -v xcodegen >/dev/null 2>&1; then

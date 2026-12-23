@@ -1010,11 +1010,15 @@ private struct SongTile: View, Equatable {
     var body: some View {
         let cover = width - 14
         VStack(alignment: .leading, spacing: Space.s) {
-            HStack(spacing: Space.s) {
-                if showsLevel {
-                    Text("Level \(song.level)").font(.footnote.weight(.medium)).foregroundStyle(Color.readableSecondary).fixedSize()
+            // A line of text high on every tile, with or without its level, so the covers stand in one row.
+            ZStack {
+                Text("Level").font(.footnote.weight(.medium)).hidden()
+                HStack(spacing: Space.s) {
+                    if showsLevel {
+                        Text("Level \(song.level)").font(.footnote.weight(.medium)).foregroundStyle(Color.readableSecondary).fixedSize()
+                    }
+                    Hairline()
                 }
-                Hairline()
             }
             .frame(width: width)
             SongCover(song: song, size: cover)
