@@ -230,8 +230,11 @@ struct DirectScreen: View {
             // progress:practise the coach's "Practise this now" passage.
             case "progress": ProgressScreen(launchOption: id.isEmpty ? nil : id)
             case "connection": NavigationStack { ConnectionView() }
-            // settings:end scrolls to the last row, settings:hands to the Hands section; settings:info opens the Hand guide ⓘ (UX plan 6.2 screenshots).
-            case "settings": NavigationStack { SettingsView(launchOption: id.isEmpty ? nil : id) }
+            // settings:piano, hands, songs, backup and about open the page behind that row; settings:info opens the Hand guide ⓘ.
+            case "settings":
+                NavigationStack {
+                    if let page = SettingsMore(rawValue: id) { page.destination } else { SettingsView(launchOption: id.isEmpty ? nil : id) }
+                }
             case "welcome": WelcomeView {}
             case "placement": PlacementView()
             case "plan": SessionPlanView(length: .ten, goalId: id.isEmpty ? (app.songs.first?.id ?? "") : id)
