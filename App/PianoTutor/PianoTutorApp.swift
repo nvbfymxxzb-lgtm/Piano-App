@@ -91,6 +91,40 @@ enum LaunchScreen {
         return HandHintStyle(rawValue: args[i + 1])
     }
 
+    /// `-uiSongsFull` shows the Songs page in full use: a level 3 learner with songs finished, under way and due for
+    /// review, and an imported song. Set before the first screen, as saved progress is, and never saved
+    /// (`AppModel.saveNow`). It needs `-uiScreen songs` too, which only the cloud build passes.
+    static var songsFull: Bool { requested == "songs" && ProcessInfo.processInfo.arguments.contains("-uiSongsFull") }
+
+    static func fullSongs(_ bundled: [SongEntry]) -> (songs: [SongEntry], progress: AppProgress) {
+        var p = AppProgress()
+        p.placement = PlacementProfile(adjustment: 2)
+        func add(_ id: String, steps: Int?, daysAgo: Double, due: Bool = false) {
+            guard let song = bundled.first(where: { $0.id == id }) else { return }
+            var s = SongProgress(songId: id)
+            s.completedSteps = Set(song.steps.prefix(steps ?? song.steps.count).map(\.id))
+            s.lastPracticed = Date().addingTimeInterval(-86_400 * daysAgo)
+            if due {
+                s.reviewBox = 1
+                s.nextReview = Date().addingTimeInterval(-3_600 * daysAgo)
+            }
+            p.songs[id] = s
+        }
+        add("ode-to-joy", steps: nil, daysAgo: 9, due: true)
+        add("first-spark", steps: nil, daysAgo: 8, due: true)
+        add("amazing-grace", steps: nil, daysAgo: 7)
+        add("canon-in-d", steps: 6, daysAgo: 1)
+        add("night-drive", steps: 4, daysAgo: 2)
+        add("penny-rag", steps: 3, daysAgo: 3)
+        var songs = bundled
+        if var score = bundled.first(where: { $0.id == "auld-lang-syne" })?.score {
+            score.title = "A waltz from a file"
+            score.composer = ""
+            songs.append(SongEntry(id: "sample-import", origin: .imported, about: "Imported from waltz.musicxml.", score: score))
+        }
+        return (songs, p)
+    }
+
     /// Made-up progress so screenshots of the Progress and Songs screens have something to show.
     static func makeSampleProgress(mastery: Bool = false) -> AppProgress {
         var p = AppProgress()
