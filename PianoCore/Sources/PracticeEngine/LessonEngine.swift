@@ -278,6 +278,8 @@ public struct RunRecord: Codable, Hashable, Sendable {
     public var mistakes: Int
     /// Acquisition (practising) or retention (a later, unassisted check). Nil for runs saved before this was tracked.
     public var phase: PracticePhase?
+    /// Whether a hint actually appeared. Unknown on older runs.
+    public var assisted: Bool? = nil
 }
 
 /// Review T12. Immediate repeats build a passage up (acquisition); the first unassisted run on a later day shows
@@ -337,6 +339,7 @@ public struct SongProgress: Codable, Hashable, Sendable {
     public var retentionPasses: Int = 0
     /// Recent graded attempts with what was practised, oldest first.
     public var recentRuns: [RunRecord] = []
+    var phraseArchive: [String: PhraseRecord] = [:]
     /// Spaced review of the whole piece once it has been played at full speed. 0 means not yet scheduled.
     public var reviewBox: Int = 0
     public var nextReview: Date?
@@ -350,7 +353,7 @@ public struct SongProgress: Codable, Hashable, Sendable {
     enum CodingKeys: String, CodingKey {
         case songId, completedSteps, bestFullTempoPercent, lastPracticed, attempts, userRating
         case gradedRuns, passedRuns, errorFreeRuns, legacyRunsWithoutErrorFreeData, interruptedRuns, recentRuns
-        case reviewBox, nextReview, troubleHistory, retentionChecks, retentionPasses
+        case reviewBox, nextReview, troubleHistory, retentionChecks, retentionPasses, phraseArchive
         case cleanRuns   // read only: the pre-November-15 name for passed runs
     }
 
@@ -376,6 +379,7 @@ public struct SongProgress: Codable, Hashable, Sendable {
         interruptedRuns = try c.decodeIfPresent(Int.self, forKey: .interruptedRuns) ?? 0
         retentionChecks = try c.decodeIfPresent(Int.self, forKey: .retentionChecks) ?? 0
         retentionPasses = try c.decodeIfPresent(Int.self, forKey: .retentionPasses) ?? 0
+        phraseArchive = try c.decodeIfPresent([String: PhraseRecord].self, forKey: .phraseArchive) ?? [:]
         recentRuns = try c.decodeIfPresent([RunRecord].self, forKey: .recentRuns) ?? []
         reviewBox = try c.decodeIfPresent(Int.self, forKey: .reviewBox) ?? 0
         nextReview = try c.decodeIfPresent(Date.self, forKey: .nextReview)
@@ -397,6 +401,7 @@ public struct SongProgress: Codable, Hashable, Sendable {
         try c.encode(interruptedRuns, forKey: .interruptedRuns)
         try c.encode(retentionChecks, forKey: .retentionChecks)
         try c.encode(retentionPasses, forKey: .retentionPasses)
+        if !phraseArchive.isEmpty { try c.encode(phraseArchive, forKey: .phraseArchive) }
         try c.encode(recentRuns, forKey: .recentRuns)
         try c.encode(reviewBox, forKey: .reviewBox)
         try c.encodeIfPresent(nextReview, forKey: .nextReview)
@@ -404,7 +409,8 @@ public struct SongProgress: Codable, Hashable, Sendable {
     }
 
     /// Counts an attempt. Only graded runs change the run counts, trends and trouble spots.
-    public mutating func record(_ report: AttemptReport, context: RunContext? = nil, now: Date = Date()) {
+    public mutating func record(_ report: AttemptReport, context: RunContext? = nil, now: Date = Date(),
+                                phrases: [ClosedRange<Int>] = []) {
         attempts += 1
         lastPracticed = now
         if report.result == .interrupted { interruptedRuns += 1; return }
@@ -415,8 +421,12 @@ public struct SongProgress: Codable, Hashable, Sendable {
         let phase = PracticePhase.classify(assisted: report.assisted, context: context, previous: recentRuns, now: now)
         if phase == .retention { retentionChecks += 1; if report.result == .pass { retentionPasses += 1 } }
         recentRuns.append(RunRecord(date: now, context: context, passed: report.result == .pass, errorFree: report.isErrorFree,
-                                    mistakes: report.mistakeCount, phase: phase))
-        if recentRuns.count > SongProgress.historyLength { recentRuns.removeFirst(recentRuns.count - SongProgress.historyLength) }
+                                    mistakes: report.mistakeCount, phase: phase, assisted: report.assisted))
+        if recentRuns.count > SongProgress.historyLength {
+            let excess = recentRuns.count - SongProgress.historyLength
+            for run in recentRuns.prefix(excess) { PhraseRecord.apply(run, phrases: phrases, to: &phraseArchive) }
+            recentRuns.removeFirst(excess)
+        }
         troubleHistory.append(Array(report.troubleMeasures.prefix(3)))
         if troubleHistory.count > SongProgress.troubleHistoryLength { troubleHistory.removeFirst(troubleHistory.count - SongProgress.troubleHistoryLength) }
     }

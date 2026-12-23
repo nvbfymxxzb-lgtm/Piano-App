@@ -215,7 +215,7 @@ final class AppModel: ObservableObject {
                        seconds: Double, trace: TraceDraft) -> String? {
         var p = songProgress(song.id)
         let now = Date()
-        p.record(report, context: context, now: now)
+        p.record(report, context: context, now: now, phrases: song.phrases)
         if let step, report.result == .pass { p.completedSteps.insert(step.id) }
         let wholePiece = trace.passage == song.score.wholePassage
         if report.result == .pass, report.mode == .rhythm, wholePiece {
