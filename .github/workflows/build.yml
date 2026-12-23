@@ -154,13 +154,16 @@ jobs:
                         minuet-in-g:6.5 minuet-in-g:7.1 traumerei:2.2 clair-de-lune:64.5 ode-to-joy:12.3; do
                 song=${at%:*}
                 group=${at#*:}
-                WAIT=11 shoot "hands-$layout-$song-$group" "practice:$song@whole" -uiHandGuide full -uiHandHints sentences -uiPreviewSize "$layout" -uiPose "$group"
+                delay=12
+                # Long scores may draw a second time once the staff size is known.
+                case "$song" in clair-de-lune|rondo-alla-turca|maple-leaf-rag) delay=24 ;; esac
+                WAIT=$delay shoot "hands-$layout-$song-$group" "practice:$song@whole" -uiHandGuide full -uiHandHints sentences -uiPreviewSize "$layout" -uiPose "$group"
               done
             done
             for at in traumerei:2.2 clair-de-lune:64.5 ode-to-joy:12.3; do
               song=${at%:*}
               group=${at#*:}
-              WAIT=12 shoot "hands-detail-$song-$group" "practice:$song@whole" -uiHandGuide full -uiPose "$group" -uiInspectPose
+              WAIT=22 shoot "hands-detail-$song-$group" "practice:$song@whole" -uiHandGuide full -uiPose "$group" -uiInspectPose
             done
           fi
           # A Songs page screenshot, and what the page says it drew (`SongsPageProbe`), checked below with the scripted

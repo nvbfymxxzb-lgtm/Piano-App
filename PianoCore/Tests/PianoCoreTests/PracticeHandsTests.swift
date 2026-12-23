@@ -113,6 +113,12 @@ final class PracticeHandsTests: XCTestCase {
     func testAllRendersArePackaged() throws {
         XCTAssertGreaterThan(PracticeHands.poses.count, 400)
         for (name, pose) in PracticeHands.poses {
+            // Spacing is measured after projection, including the idle fingers, in units of a white key.
+            for (i, pad) in pose.tips.enumerated() {
+                for other in pose.tips.dropFirst(i + 1) {
+                    XCTAssertGreaterThanOrEqual(hypot(pad[0] - other[0], pad[1] - other[1]), 0.75, name)
+                }
+            }
             let url = try XCTUnwrap(PracticeHands.resource(name))
             let header = try Data(contentsOf: url).prefix(24)
             XCTAssertEqual(header.count, 24)
