@@ -67,7 +67,7 @@ struct SongsView: View {
     }
 
     // The three widths the design was drawn for: a window a third of the screen, an iPad upright, one held sideways.
-    private var narrow: Bool { pageWidth < 600 }
+    private var narrow: Bool { pageWidth > 0 && pageWidth < 600 }
     private var sideways: Bool { pageWidth >= 1100 && !typeSize.isAccessibilitySize }
     /// The today card with the cover beside the words and the week in its corner; otherwise the cover sits beside the
     /// title and the week goes under the buttons.
@@ -85,9 +85,16 @@ struct SongsView: View {
                     .padding(.horizontal, margin)
                     .padding(.top, Space.s)
                     .padding(.bottom, Space.xl)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .onAppear { openForScreenshot(reader) }
+                } else {
+                    // Fills the width: a scroll view is as wide as what is in it, so with nothing in it the width
+                    // measured behind it stayed 0 and the page stayed empty (screenshots 02 of 35587c1).
+                    Color.clear.frame(maxWidth: .infinity).frame(height: 1)
                 }
-            } }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
             .background(Color.paper)
             .background {
                 GeometryReader { proxy in
@@ -822,6 +829,7 @@ struct SongListView: View {
             .padding(.horizontal, pageWidth < 600 ? Space.l : Space.xl)
             .padding(.vertical, Space.s)
             .padding(.bottom, Space.l)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .background(Color.paper)
         .background {
@@ -975,7 +983,10 @@ private struct ShelfRow: View {
             .onAppear {
                 guard !opened else { return }
                 opened = true
-                if shelf.openAt != shelf.songs.first?.id { proxy.scrollTo(shelf.openAt, anchor: .leading) }
+                guard shelf.openAt != shelf.songs.first?.id else { return }
+                proxy.scrollTo(shelf.openAt, anchor: .leading)
+                // Once more after the first layout, should the shelf not have had its size yet.
+                DispatchQueue.main.async { proxy.scrollTo(shelf.openAt, anchor: .leading) }
             }
         }
         .padding(.horizontal, -margin)
