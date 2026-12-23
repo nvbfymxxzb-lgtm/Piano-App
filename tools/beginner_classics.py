@@ -57,7 +57,7 @@ def register(song):
     mars_rhythm = "G2:et G2 G2 G2:q G2 G2:e G2 G2:q"
     song(
         MARS, 3, "Mars, the Bringer of War (opening)", "Gustav Holst, arr.",
-        "Count five beats per measure. The left hand starts each measure with three even notes on beat one, "
+        "Count five beats per bar. The left hand starts each bar with three even notes on beat one, "
         "then keeps the march going. Practise that rhythm alone before adding the long right-hand notes.",
         ["p.handIndependence", "p.dynamics", "m.rhythm"], 0, "5/4", 76,
         """r:w r:q | r:w r:q | G3:h.~ G3:h~ | G3:h. D4:h |
@@ -115,7 +115,7 @@ PROVENANCE = {
         "Schumann, Kinderszenen Op. 15 No. 1, Von fremden Ländern und Menschen.",
         "Leichte Stucke (1900), Mutopia public-domain edition by Ying-Chun Liu. "
         "https://www.mutopiaproject.org/ftp/SchumannR/O15/SchumannOp15No01/",
-        "App measures 1–8 follow edition measures 1–8.",
+        "App bars 1–8 follow edition bars 1–8.",
         [
             "The right hand keeps the written opening melody and its dotted rhythms.",
             "The accompaniment is reduced to slow single bass notes. The last bass arrives on G to close the excerpt.",
@@ -126,7 +126,7 @@ PROVENANCE = {
         "Grieg, Peer Gynt Suite I Op. 46 No. 4, In the Hall of the Mountain King. Grieg's piano arrangement.",
         "The University Society (1918), Mutopia public-domain edition by Coyau. "
         "https://www.mutopiaproject.org/ftp/GriegE/O46/Dans_l_antre_du_roi_de_la_montagne/",
-        "App measures 1–8 map to edition measures 2–9. App measure 9 is an added ending.",
+        "App bars 1–8 map to edition bars 2–9. App bar 9 is an added ending.",
         [
             "The opening octave and fermata are omitted. The melody is moved into the right-hand register.",
             "The right hand follows the written rhythms. The final octave is reduced to its upper note.",
@@ -137,9 +137,9 @@ PROVENANCE = {
         "Chopin, Prelude in E minor, Op. 28 No. 4.",
         "Peters, Herrmann Scholtz (1900b), Mutopia public-domain edition by Roland Goretzki. "
         "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=921",
-        "App measures 0–12 map to the edition's pickup and first 12 measures. Measure 13 is an added ending.",
+        "App bars 0–12 map to the edition's pickup and first 12 bars. Bar 13 is an added ending.",
         [
-            "The melody keeps the printed rhythm and pitches, with the grace note in measure 11 omitted.",
+            "The melody keeps the printed rhythm and pitches, with the grace note in bar 11 omitted.",
             "Sustained left-hand chords retain the written harmonies and their changes in place of repeated eighth notes.",
             "A closing E-minor chord, a steady practice tempo and draft fingering were added for the app.",
         ],
@@ -148,7 +148,7 @@ PROVENANCE = {
         "Holst, The Planets, Op. 32, I. Mars, the Bringer of War.",
         "Goodwin & Tabb (1921), University of Toronto scan, printed pages 1–3. "
         "https://archive.org/details/planets00hols/page/n10/mode/2up",
-        "App measures 1–16 follow the opening 16 measures of the orchestral score.",
+        "App bars 1–16 follow the opening 16 bars of the orchestral score.",
         [
             "A single low G plays the written five-beat timpani and string rhythm at a steady practice tempo.",
             "The right hand plays one line from the bassoons, bass oboe and oboes, moved by octaves to fit the piano.",
@@ -162,8 +162,8 @@ PROVENANCE = {
         "Zion Songs (S. Schenker, 1910), printed pages 2–3, the voice part, verse 1 and chorus; scan by the University of "
         "Wisconsin Digital Collections (PDF pages 3–4). https://asset.library.wisc.edu/1711.dl/QSM274QW3DD278L/E/file-07b6d.pdf "
         "(record: https://digital.library.wisc.edu/1711.dl/GHDQ4FUNPVYX586)",
-        "App measures 1–16 follow the voice part's verse (edition measures 5–12, after the four-measure piano introduction) "
-        "and chorus (edition measures 13–20).",
+        "App bars 1–16 follow the voice part's verse (edition bars 5–12, after the four-bar piano introduction) "
+        "and chorus (edition bars 13–20).",
         [
             "The right hand plays the printed voice part, verse 1 and chorus, in the edition's key of D minor and rhythm.",
             "The piano introduction, the second verse and its repeat of the chorus are left out.",

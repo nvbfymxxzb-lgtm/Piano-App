@@ -273,7 +273,7 @@ final class MusicXMLParserDelegate: NSObject, XMLParserDelegate {
             if type == "stop" { octaveShiftActive = false } else {
                 octaveShiftActive = true
                 if let i = current?.index { unscored.insert(i) }
-                warn("octaveShift", "The score uses 8va/8vb marks. Those measures are shown but not graded.", measure: current?.index)
+                warn("octaveShift", "The score uses 8va/8vb marks. Those bars are shown but not graded.", measure: current?.index)
             }
         case "transpose":
             warn("transpose", "The part is for a transposing instrument. Pitches may not match what a piano should play.")
@@ -362,9 +362,9 @@ final class MusicXMLParserDelegate: NSObject, XMLParserDelegate {
             if notes.count > MusicXMLParserDelegate.maxNotes { reject("more than \(MusicXMLParserDelegate.maxNotes) notes", parser) }
         case "measure":
             finishMeasure()
-            if measures.count > MusicXMLParserDelegate.maxMeasures { reject("more than \(MusicXMLParserDelegate.maxMeasures) measures", parser) }
+            if measures.count > MusicXMLParserDelegate.maxMeasures { reject("more than \(MusicXMLParserDelegate.maxMeasures) bars", parser) }
             if let last = measures.last, last.length > Rational(Int64(MusicXMLParserDelegate.maxDurationWholeNotes), 1) * Rational(4) {
-                reject("measure \(last.number) is \(last.length) whole notes long", parser)
+                reject("bar \(last.number) is \(last.length) whole notes long", parser)
             }
         default: break
         }
@@ -375,7 +375,7 @@ final class MusicXMLParserDelegate: NSObject, XMLParserDelegate {
         defer { current = m }
         if nGrace {
             unscored.insert(m.index)
-            warn("grace", "The score has grace notes. Those measures are shown but not graded.", measure: m.index)
+            warn("grace", "The score has grace notes. Those bars are shown but not graded.", measure: m.index)
             if let step = nStep, !nRest {
                 let pitch = SpelledPitch(step: step, alter: nAlter, octave: nOctave)
                 noteElementIndex["m\(m.index).g\(notes.count)"] = noteElements - 1
@@ -394,7 +394,7 @@ final class MusicXMLParserDelegate: NSObject, XMLParserDelegate {
         if octaveShiftActive { unscored.insert(m.index) }
         if nOrnament {
             unscored.insert(m.index)
-            warn("ornament", "The score has ornaments, tremolos or rolled chords. Those measures are shown but not graded.", measure: m.index)
+            warn("ornament", "The score has ornaments, tremolos or rolled chords. Those bars are shown but not graded.", measure: m.index)
         }
         let voiceKey = "\(nStaff)|\(nVoice)"
         if voiceMap[voiceKey] == nil {
@@ -426,7 +426,7 @@ final class MusicXMLParserDelegate: NSObject, XMLParserDelegate {
         // treating it as one gave a negative count-in and stopped the app (audit, 30 November).
         if m.isPickup && m.length >= time.length { m.isPickup = false }
         if !m.isPickup && m.length > time.length * Rational(2, 1) {
-            warn("longMeasure", "A measure is much longer than its time signature. The file may be damaged.", measure: m.index)
+            warn("longMeasure", "A bar is much longer than its time signature. The file may be damaged.", measure: m.index)
         }
         measures.append(m)
         current = nil
@@ -445,7 +445,7 @@ final class MusicXMLParserDelegate: NSObject, XMLParserDelegate {
         }
         guard !wide.isEmpty else { return }
         unscored.formUnion(wide)
-        warn("wideChord", "Some chords are wider than a hand can stretch (more than a tenth). Those measures are shown but not graded: they are usually rolled.",
+        warn("wideChord", "Some chords are wider than a hand can stretch (more than a tenth). Those bars are shown but not graded: they are usually rolled.",
              measure: wide.min())
     }
 

@@ -17,9 +17,11 @@ struct PianoTutorApp: App {
             RootView()
                 .environmentObject(app)
                 .environmentObject(app.held)
-                .alert("Not saved", isPresented: Binding(get: { app.saveProblem != nil }, set: { if !$0 { app.saveProblem = nil } })) {
+                .alert(app.loadProblem != nil ? "Some progress was damaged" : "Not saved",
+                       isPresented: Binding(get: { app.loadProblem != nil || app.saveProblem != nil },
+                                            set: { if !$0 { if app.loadProblem != nil { app.loadProblem = nil } else { app.saveProblem = nil } } })) {
                     Button("OK", role: .cancel) {}
-                } message: { Text(app.saveProblem ?? "") }
+                } message: { Text(app.loadProblem ?? app.saveProblem ?? "") }
                 .sheet(isPresented: Binding(get: { !didOnboard && LaunchScreen.requested == nil }, set: { if !$0 { didOnboard = true } })) {
                     WelcomeView { didOnboard = true }
                         .environmentObject(app)

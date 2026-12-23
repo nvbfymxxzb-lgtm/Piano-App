@@ -25,7 +25,7 @@
         },
         {
           "type": "text",
-          "text": "A time signature has two numbers. The top number says how many beats are in each measure. The bottom number says which note value gets one beat: 4 means a quarter note. So 3/4 means three quarter-note beats in each measure."
+          "text": "A time signature has two numbers. The top number says how many beats are in each bar (also called a measure). The bottom number says which note value gets one beat: 4 means a quarter note. So 3/4 means three quarter-note beats in each bar."
         },
         {
           "type": "exercise",
@@ -48,7 +48,7 @@
           "exercise": {
             "id": "ex43",
             "kind": "choice",
-            "prompt": "In 4/4 time, how many eighth notes fill one measure?",
+            "prompt": "In 4/4 time, how many eighth notes fill one bar?",
             "options": [
               "Four",
               "Six",
@@ -64,7 +64,7 @@
           "exercise": {
             "id": "ex44",
             "kind": "choice",
-            "prompt": "A piece is in 3/4. Which of these fills exactly one measure?",
+            "prompt": "A piece is in 3/4. Which of these fills exactly one bar?",
             "options": [
               "A whole note",
               "A dotted half note",
@@ -77,7 +77,7 @@
         },
         {
           "type": "text",
-          "text": "Some tunes begin before the first full measure. Those opening notes are called a pickup, and the last measure of the piece is shortened to make up for them."
+          "text": "Some tunes begin before the first full bar. Those opening notes are called a pickup, and the last bar of the piece is shortened to make up for them."
         },
         {
           "type": "songLink",
@@ -98,7 +98,7 @@
       "blocks": [
         {
           "type": "text",
-          "text": "In 6/8 there are six eighth notes in a measure, but they are felt in two groups of three. You count two beats per measure, and each beat is a dotted quarter note."
+          "text": "In 6/8 there are six eighth notes in a bar, but they are felt in two groups of three. You count two beats per bar, and each beat is a dotted quarter note."
         },
         {
           "type": "text",
@@ -109,7 +109,7 @@
           "exercise": {
             "id": "ex45",
             "kind": "choice",
-            "prompt": "How many main beats do you feel in a measure of 6/8?",
+            "prompt": "How many main beats do you feel in a bar of 6/8?",
             "options": [
               "Two",
               "Three",

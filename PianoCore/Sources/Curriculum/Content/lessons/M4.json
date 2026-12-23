@@ -636,7 +636,7 @@
         {
           "type": "songLink",
           "songId": "prelude-in-c",
-          "text": "Bach's Prelude in C spells out one chord per measure. The second measure is a D minor seventh chord over C."
+          "text": "Bach's Prelude in C spells out one chord per bar. The second bar is a D minor seventh chord over C."
         },
         {
           "type": "songLink",

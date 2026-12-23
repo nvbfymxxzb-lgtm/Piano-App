@@ -70,7 +70,7 @@ public struct EasierVersions: Sendable {
             let kept = song.score.notes.filter { part.keptNoteIds.contains($0.id) && $0.isAttack }
             let ungraded = kept.filter { song.score.unscoredMeasures.contains($0.measureIndex) }.count
             if kept.isEmpty || Double(ungraded) > ungradedLimit * Double(kept.count) {
-                out.append("\(ungraded) of \(kept.count) kept notes are in measures the app does not grade.")
+                out.append("\(ungraded) of \(kept.count) kept notes are in bars the app does not grade.")
             }
         }
         return (out, check, parts)

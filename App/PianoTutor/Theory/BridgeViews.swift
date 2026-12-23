@@ -44,7 +44,7 @@ struct PhraseBlockView: View {
 
     private func title(_ song: SongEntry, _ m: [Int]) -> String {
         let a = song.score.measures[m[0]].number, b = song.score.measures[m[1]].number
-        let span = a == b ? "measure \(a)" : "measures \(a)–\(b)"
+        let span = a == b ? "bar \(a)" : "bars \(a)–\(b)"
         let who = hand == .both ? "both hands" : (hand == .right ? "right hand" : "left hand")
         // A pattern written into the lesson is played whole, so its measures need no numbers.
         if block.notation != nil { return mode == .rhythmOnly ? "Tap the rhythm: \(song.title)" : "Play \(song.title), \(who)" }
@@ -146,7 +146,7 @@ struct RhythmTapView: View {
                     exerciseControls
                 }
                 Text(usesScreen ? "After the count-in, tap the pad with the clicks."
-                     : "Tap the rhythm on any key, with the clicks. Count yourself in during the first measure of clicks.")
+                     : "Tap the rhythm on any key, with the clicks. Count yourself in during the first bar of clicks.")
                     .font(.title3).multilineTextAlignment(.center).frame(maxWidth: 600)
                 if running || report == nil {
                     ZStack {

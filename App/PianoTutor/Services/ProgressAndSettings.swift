@@ -339,6 +339,8 @@ struct SettingsView: View {
     @State private var shareError: String?
     @State private var showRestorePicker = false
     @State private var pendingRestore: AppProgress?
+    /// What in that backup was damaged and is left out.
+    @State private var restoreLost: [String] = []
     @State private var showPlacement = false
     @State private var confirmDiagnostics = false
     /// For the cloud build's screenshots only: `end` scrolls to the last row, `hands` to the Hands section, `info`
@@ -394,7 +396,11 @@ struct SettingsView: View {
         .fileImporter(isPresented: $showRestorePicker, allowedContentTypes: [.json]) { result in
             switch result {
             case .success(let url):
-                do { pendingRestore = try app.readProgressBackup(from: url) }
+                do {
+                    let backup = try app.readProgressBackup(from: url)
+                    restoreLost = backup.lost
+                    pendingRestore = backup.progress
+                }
                 catch { shareError = (error as? ProgressStore.ImportError)?.description ?? "The backup could not be read." }
             case .failure(let error):
                 if !SongsView.isCancellation(error) { shareError = "The backup could not be opened." }
@@ -404,7 +410,7 @@ struct SettingsView: View {
                             isPresented: Binding(get: { pendingRestore != nil }, set: { if !$0 { pendingRestore = nil } }), titleVisibility: .visible) {
             Button("Replace", role: .destructive) { if let backup = pendingRestore { app.replaceProgress(with: backup) }; pendingRestore = nil }
         } message: {
-            Text("The backup has \(pendingRestore?.songs.count ?? 0) songs and \(pendingRestore?.lessons.count ?? 0) lessons. Your current progress will be replaced.")
+            Text("The backup has \(pendingRestore?.songs.count ?? 0) songs and \(pendingRestore?.lessons.count ?? 0) lessons.\(restoreLost.isEmpty ? "" : " \(ProgressStore.lostText(restoreLost)) in it could not be read and will be missing.") Your current progress will be replaced.")
         }
         .alert("Something went wrong", isPresented: Binding(get: { shareError != nil }, set: { if !$0 { shareError = nil } })) {
             Button("OK", role: .cancel) {}

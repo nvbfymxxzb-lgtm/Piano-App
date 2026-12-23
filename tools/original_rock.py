@@ -687,12 +687,12 @@ PIECES = [
     dict(id="cold-iron-signal", level=3, title="Cold Iron Signal", key=-1, minor=True, time="4/4", tempo=88,
          genre="metal",
          about=_about("metal",
-                      "Begin softly with a picked-sounding pattern. At measure 9, bring out the low riff. "
+                      "Begin softly with a picked-sounding pattern. At bar 9, bring out the low riff. "
                       "Learn the riff with the left hand, then add the upper melody."),
          skills=["p.brokenChords", "p.handIndependence", "p.dynamics", "m.minorKeys", "m.rhythm"],
          intent={"melody": "right", "touch": "mixed", "dynamics": "shaped"},
          changes=["The opening uses picked eighth notes beneath a slow melody in D minor.",
-                  "From measure 9 the left hand alternates repeated low notes and fifths.",
+                  "From bar 9 the left hand alternates repeated low notes and fifths.",
                   "The melody narrows back to D over a final low fifth."],
          rh="""A4:h F4:q E4 | D4:q F4 A4 Bb4 | Bb4:h G4:q D4 | E4:h C#4:q E4 |
                A4:q F4 E4 F4 | D4:h F4:q A4 | G4:q Bb4 A4 G4 | E4:h C#4:h |

@@ -44,7 +44,7 @@ song("ode-to-joy", 1, "Ode to Joy", "Ludwig van Beethoven, arr.",
      rights="Melody by Beethoven (died 1827), public domain. Arrangement written for this app.")
 
 song("when-the-saints", 1, "When the Saints Go Marching In", "Traditional, arr.",
-     "Three chords, C, F and G, played close together so the left hand barely moves. The tune starts before the first full measure (a pickup).",
+     "Three chords, C, F and G, played close together so the left hand barely moves. The tune starts before the first full bar (a pickup).",
      ["p.blockChords", "p.inversions", "m.roman", "m.rhythm"], 0, "4/4", 112,
      """C4:q E4 F4 | G4:w | r:q C4 E4 F4 | G4:w | r:q C4 E4 F4 | G4:h E4 | C4:h E4 | D4:w |
         r:q E4 E4 D4 | C4:h. C4:q | E4:h G4 | G4:h F4~ | F4:h E4:q F4 | G4:h E4 | C4:h D4 | C4:w""",
@@ -129,20 +129,20 @@ bars = [("C4","E4","G4","C5","E5"), ("C4","D4","A4","D5","F5"), ("B3","D4","G4",
         ("A3","C4","E4","G4","C5"), ("D3","A3","D4","F#4","C5"), ("G3","B3","D4","G4","B4")]
 pr = [prelude_bar(*b) for b in bars]
 song("prelude-in-c", 4, "Prelude in C (opening)", "Johann Sebastian Bach, BWV 846, simplified",
-     "One broken chord per measure, shared between the hands: the left hand plays the first two notes and the right hand answers with three. The aim is a perfectly even stream of notes.",
+     "One broken chord per bar, shared between the hands: the left hand plays the first two notes and the right hand answers with three. The aim is a perfectly even stream of notes.",
      ["p.brokenChords", "p.legato", "m.seventhChords", "m.roman"], 0, "4/4", 60,
      " | ".join(p[0] for p in pr) + " | [E4 G4 C5]:w", " | ".join(p[1] for p in pr) + " | [C3 G3]:w",
-     rights="Composition by J. S. Bach (died 1750), public domain. Measures 1–11 with the held notes simplified and a closing chord added for this app.",
+     rights="Composition by J. S. Bach (died 1750), public domain. Bars 1–11 with the held notes simplified and a closing chord added for this app.",
      pedal_each_measure=True)
 
 GY_G = ("G2:h.", "r:q [B3 D4 F#4]:h"); GY_D = ("D2:h.", "r:q [A3 C#4 F#4]:h")
 gy = [GY_G, GY_D] * 6
 song("gymnopedie-1", 4, "Gymnopédie No. 1 (opening)", "Erik Satie",
-     "The left hand leaps from a low bass note to a chord in every measure, so use the pedal to join them: change it on each bass note. The melody floats slowly on top.",
+     "The left hand leaps from a low bass note to a chord in every bar, so use the pedal to join them: change it on each bass note. The melody floats slowly on top.",
      ["p.pedal", "p.handIndependence", "p.dynamics", "m.seventhChords"], 2, "3/4", 72,
      "r:h. | r:h. | r:h. | r:h. | r:q F#5:q A5 | G5:q F#5 C#5 | B4:q C#5 D5 | A4:h. | F#4:h.~ | F#4:h.~ | F#4:h.~ | F#4:h.",
      " | ".join(g[0] for g in gy), lh2=" | ".join(g[1] for g in gy),
-     rights="Composition by Satie (died 1925), public domain in most countries: check your own. First 12 measures written out from memory for this app.",
+     rights="Composition by Satie (died 1925), public domain in most countries: check your own. First 12 bars written out from memory for this app.",
      pedal_each_measure=True)
 
 song("fur-elise", 5, "Für Elise (theme)", "Ludwig van Beethoven",
@@ -212,7 +212,7 @@ PROVENANCE = {
         "arrangementChanges": [
             "Written for this app, not taken from a published arrangement.",
             "In G major, three-four time, starting with a one-note pickup.",
-            "Left hand holds open fifths, one per measure."
+            "Left hand holds open fifths, one per bar."
         ],
         "checks": {
             "pitches": "pending",
@@ -343,7 +343,7 @@ PROVENANCE = {
         "measureMap": None,
         "arrangementChanges": [
             "Written out for this app from memory, not from a printed edition.",
-            "The opening theme only: the pickup and eight measures, ending on A.",
+            "The opening theme only: the pickup and eight bars, ending on A.",
             "On 16 December 2026 an automated comparison with the app's Für Elise (complete), converted from the Breitkopf & Härtel edition of 1888 (Mutopia id 931), found the same notes apart from the length of the last note."
         ],
         "checks": {
@@ -366,7 +366,7 @@ PROVENANCE = {
         "arrangementChanges": [
             "Written for this app; no printed source is recorded for its melody, and it has not been compared with one.",
             "In A minor, six-eight time, with a one-note pickup.",
-            "Left hand holds open fifths, one or two per measure."
+            "Left hand holds open fifths, one or two per bar."
         ],
         "checks": {
             "pitches": "pending",
@@ -382,13 +382,13 @@ PROVENANCE = {
         "signedOffOn": None
     },
     "gymnopedie-1": {
-        "melodySource": "Satie's Gymnopédie No. 1 (1888): its first 12 measures. Satie died in 1925: public domain in most countries, check your own.",
+        "melodySource": "Satie's Gymnopédie No. 1 (1888): its first 12 bars. Satie died in 1925: public domain in most countries, check your own.",
         "referenceEdition": None,
         "measureMap": None,
         "arrangementChanges": [
             "Written out for this app from memory, not from a printed edition, and not yet compared with one.",
-            "Four measures of the left hand alone, then the melody's first phrase.",
-            "Left hand: a low bass note, then a chord, in every measure, on G and D in turn."
+            "Four bars of the left hand alone, then the melody's first phrase.",
+            "Left hand: a low bass note, then a chord, in every bar, on G and D in turn."
         ],
         "checks": {
             "pitches": "pending",
@@ -409,7 +409,7 @@ PROVENANCE = {
         "measureMap": None,
         "arrangementChanges": [
             "Written out for this app from memory, not from a printed edition.",
-            "The first half only: 16 measures, played once, without its repeat.",
+            "The first half only: 16 bars, played once, without its repeat.",
             "Bar 8 of the right hand set as the Bach-Gesellschaft edition in the app's Minuet in G (complete, Mutopia id 75) has it, one A as a dotted half note (16 December 2026, after an automated comparison that found the other notes the same)."
         ],
         "checks": {
@@ -426,12 +426,12 @@ PROVENANCE = {
         "signedOffOn": None
     },
     "prelude-in-c": {
-        "melodySource": "Bach's Prelude in C major, BWV 846, from The Well-Tempered Clavier, Book 1: its first 11 measures. Public domain.",
+        "melodySource": "Bach's Prelude in C major, BWV 846, from The Well-Tempered Clavier, Book 1: its first 11 bars. Public domain.",
         "referenceEdition": None,
         "measureMap": None,
         "arrangementChanges": [
             "Written for this app; no printed source is recorded, and it has not been compared with one.",
-            "Each measure is one broken chord shared between the hands, with the held notes simplified.",
+            "Each bar is one broken chord shared between the hands, with the held notes simplified.",
             "A closing C major chord added."
         ],
         "checks": {
@@ -474,7 +474,7 @@ CONVERTED = [
                 "(Chris Sawer, public domain), which reproduces the original 1902 edition.",
          source="Scott Joplin, The Entertainer, original edition (1902), as typeset by the Mutopia Project (Chris Sawer, public domain).",
          edition="Mutopia Project typeset edition (Chris Sawer), a reproduction of the original 1902 edition",
-         measure_map="Repeats are played out in full, so the measures run on (152 in all) and do not match the printed edition's numbers.",
+         measure_map="Repeats are played out in full, so the bars run on (152 in all) and do not match the printed edition's numbers.",
          changes=["Notes, timing, key, time signature and tempo are read from the Mutopia edition's MIDI file; the converter checks every note against it.",
                   "Accidentals are spelled by the key signature, so a few may be spelled differently from the printed edition (C sharp for D flat, for example).",
                   "Repeat signs are written out in full. Phrasing, dynamics, articulation, ornaments and pedal marks are not included."]),
@@ -488,7 +488,7 @@ CONVERTED = [
                 "typeset edition (Keith OHara, public domain), which reproduces E. Fromont (1905).",
          source="Claude Debussy, Suite bergamasque, Clair de Lune (L. 75), E. Fromont (1905), as typeset by the Mutopia Project (Keith OHara, public domain).",
          edition="Mutopia Project typeset edition (Keith OHara) of E. Fromont (1905), plate E. 1404 F.",
-         measure_map="The measures follow the printed edition's order, with no repeats.",
+         measure_map="The bars follow the printed edition's order, with no repeats.",
          changes=["Notes, timing, key, time signature and tempo are read from the Mutopia edition's MIDI file; the converter checks every note against it.",
                   "Accidentals are spelled by the key signature, so a few may be spelled differently from the printed edition.",
                   "Phrasing, dynamics, articulation and pedal marks are not included. The piece is meant to be played with the pedal and shaped dynamics: these are for a teacher to add."]),
@@ -501,20 +501,20 @@ CONVERTED = [
                 "typeset edition (Rem Zolotykh, public domain), which reproduces Schirmer (1904).",
          source="Tchaikovsky, Morning Prayer, Album for the Young Op. 39 No. 1, Schirmer (1904), as typeset by the Mutopia Project (Rem Zolotykh, public domain).",
          edition="Mutopia Project typeset edition (Rem Zolotykh) of Schirmer (1904)",
-         measure_map="The measures follow the converted file. Repeats, if any, are played out in full.",
+         measure_map="The bars follow the converted file. Repeats, if any, are played out in full.",
          changes=["Notes, timing, key, time signature and tempo are read from the Mutopia edition's MIDI file; the converter checks every note against it.",
                   "Accidentals are spelled by the key signature, so a few may be spelled differently from the printed edition.",
                   "Phrasing, dynamics, articulation and pedal marks are not included."]),
     dict(id="old-french-song", midi="old-french-song.mid", title="Old French Song", composer="Pyotr Ilyich Tchaikovsky", level=4, pickup=12,
          about="A gentle tune in G minor from Tchaikovsky's Album for the Young (Op. 39), over a steady left hand. It starts with a "
-               "short pickup note before the first full measure. Let each phrase sing and breathe.",
+               "short pickup note before the first full bar. Let each phrase sing and breathe.",
          skills=["p.legato", "m.minorKeys", "p.dynamics"],
          intent=dict(melody="right", touch="legato", dynamics="shaped"),
          rights="Composition by Pyotr Ilyich Tchaikovsky (1878, he died in 1893), public domain. Notes taken from the Mutopia Project's "
                 "typeset edition (David McNamara, public domain), which reproduces Schirmer (1904).",
          source="Tchaikovsky, Old French Song, Album for the Young Op. 39 No. 16, Schirmer (1904), as typeset by the Mutopia Project (David McNamara, public domain).",
          edition="Mutopia Project typeset edition (David McNamara) of Schirmer (1904)",
-         measure_map="The first measure is the one-note pickup (numbered 0); the rest follow the converted file.",
+         measure_map="The first bar is the one-note pickup (numbered 0); the rest follow the converted file.",
          changes=["Notes, timing, key, time signature and tempo are read from the Mutopia edition's MIDI file; the converter checks every note against it.",
                   "Accidentals are spelled by the key signature, so a few may be spelled differently from the printed edition.",
                   "Phrasing, dynamics, articulation and pedal marks are not included."]),
@@ -528,7 +528,7 @@ CONVERTED = [
                 "typeset edition (maintainer listed as Anonymous, public domain), which reproduces Schirmer (1904).",
          source="Tchaikovsky, March of the Wooden Soldiers, Album for the Young Op. 39 No. 5, Schirmer (1904), as typeset by the Mutopia Project (public domain).",
          edition="Mutopia Project typeset edition of Schirmer (1904)",
-         measure_map="The measures follow the converted file. Repeats, if any, are played out in full.",
+         measure_map="The bars follow the converted file. Repeats, if any, are played out in full.",
          changes=["Notes, timing, key, time signature and tempo are read from the Mutopia edition's MIDI file; the converter checks every note against it.",
                   "Accidentals are spelled by the key signature, so a few may be spelled differently from the printed edition.",
                   "Phrasing, dynamics, articulation (including the short, detached notes of a march) and pedal marks are not included."]),
@@ -541,7 +541,7 @@ CONVERTED = [
                 "typeset edition (Ying-Chun Liu, public domain), from the edition \"Leichte Stucke\" (1900).",
          source="Schumann, Träumerei, Kinderszenen Op. 15 No. 7, from \"Leichte Stucke\" (1900), as typeset by the Mutopia Project (Ying-Chun Liu, public domain).",
          edition="Mutopia Project typeset edition (Ying-Chun Liu) of \"Leichte Stucke\" (1900)",
-         measure_map="The first measure is the one-beat pickup (numbered 0); the rest follow the printed edition's order.",
+         measure_map="The first bar is the one-beat pickup (numbered 0); the rest follow the printed edition's order.",
          changes=["Notes, timing, key and time signature are read from the Mutopia edition's MIDI file; the converter checks every note against it.",
                   "The MIDI file imitates a free, expressive tempo with many small changes. The app uses one tempo, the one that lasts longest (56 beats a minute).",
                   "Accidentals are spelled by the key signature, so a few may be spelled differently from the printed edition.",
@@ -556,7 +556,7 @@ CONVERTED = [
                 "typeset edition (Rune Zedeler and Chris Sawer, public domain), which comes from an IMSLP source.",
          source="Mozart, Piano Sonata No. 11 in A (K. 331), third movement, Rondo alla Turca, from an IMSLP source, as typeset by the Mutopia Project (Rune Zedeler and Chris Sawer, public domain).",
          edition="Mutopia Project typeset edition (Rune Zedeler and Chris Sawer), from an IMSLP source",
-         measure_map="Repeats are played out in full, so the measures run on (128 in all) and may not match the printed edition's numbers.",
+         measure_map="Repeats are played out in full, so the bars run on (128 in all) and may not match the printed edition's numbers.",
          changes=["Notes, timing, key and time signature are read from the Mutopia edition's MIDI file; the converter checks every note against it.",
                   "The grace notes (the small ornamental notes before many main notes) are left out. The main notes are graded at their printed lengths.",
                   "The MIDI file carries only a default tempo, so the tempo is set to 100 beats a minute, a moderate Allegretto for learning.",
@@ -574,9 +574,9 @@ CONVERTED = [
                 "typeset edition (Ying-Chun Liu, public domain), from the edition \"Leichte Stucke\" (1900).",
          source="Schumann, Glückes genug, Kinderszenen Op. 15 No. 5, from \"Leichte Stucke\" (1900), as typeset by the Mutopia Project (Ying-Chun Liu, public domain, Mutopia id 372).",
          edition="Mutopia Project typeset edition (Ying-Chun Liu) of \"Leichte Stucke\" (1900), Mutopia id 372",
-         measure_map="The first measure is the one-eighth pickup (numbered 0); the rest follow the printed edition's order, with no repeats.",
+         measure_map="The first bar is the one-eighth pickup (numbered 0); the rest follow the printed edition's order, with no repeats.",
          changes=["Notes, timing, key, time signature and tempo are read from the Mutopia edition's MIDI file; the converter checks every note against it.",
-                  "The two grace notes (a low A in the left hand before measures 5 and 13) are left out.",
+                  "The two grace notes (a low A in the left hand before bars 5 and 13) are left out.",
                   "Accidentals are spelled by the key signature, so a few may be spelled differently from the printed edition.",
                   "Phrasing, dynamics, the ritardandos and pedal marks are not included."]),
     dict(id="burgmuller-arabesque", midi="arabesque.mid", title="Arabesque", composer="Friedrich Burgmüller", level=5, skip=[10, 27],
@@ -589,8 +589,8 @@ CONVERTED = [
                 "typeset edition (Bas Wassink, public domain), from the Collection Litolff (19th century).",
          source="Burgmüller, L'Arabesque, 25 Etudes faciles Op. 100 No. 2, Collection Litolff (19th century), as typeset by the Mutopia Project (Bas Wassink, public domain, Mutopia id 203).",
          edition="Mutopia Project typeset edition (Bas Wassink) of the Collection Litolff (19th century), Mutopia id 203",
-         measure_map="Each section is played once, with its second ending. The first endings (measures 10 and 27 in the Mutopia "
-                     "edition) are left out, so its measures 11–26 are numbered 10–25 here, and its measures 28–33 are 26–31.",
+         measure_map="Each section is played once, with its second ending. The first endings (bars 10 and 27 in the Mutopia "
+                     "edition) are left out, so its bars 11–26 are numbered 10–25 here, and its bars 28–33 are 26–31.",
          changes=["Notes, timing, key, time signature and tempo are read from the Mutopia edition's MIDI file; the converter checks every note against it.",
                   "The MIDI file does not play the repeats: it plays each section once and then both endings one after the other. "
                   "The app leaves the first endings out, so each section is played once and goes straight on through its second ending.",
@@ -609,10 +609,10 @@ CONVERTED = [
                 "Bach-Gesellschaft edition, as typeset by the Mutopia Project (Allen Garvin, public domain, Mutopia id 75). Mutopia "
                 "lists it under J. S. Bach.",
          edition="Mutopia Project typeset edition (Allen Garvin) of the Bach-Gesellschaft edition, Mutopia id 75",
-         measure_map="Each half is played once: the MIDI file does not play the repeats, so the 32 measures follow the printed edition's numbers.",
+         measure_map="Each half is played once: the MIDI file does not play the repeats, so the 32 bars follow the printed edition's numbers.",
          changes=["Notes, timing, key, time signature and tempo are read from the Mutopia edition's MIDI file; the converter checks every note against it.",
                   "The repeats are not played: each half is played once.",
-                  "The grace note before measure 8 and the ornament signs are left out.",
+                  "The grace note before bar 8 and the ornament signs are left out.",
                   "Accidentals are spelled by the key signature. Phrasing and articulation are not included."]),
     dict(id="musette-in-d", midi="musette-in-d.mid", title="Musette in D",
          composer="Anna Magdalena Bach Notebook, attributed to J. S. Bach", level=5, da_capo=(1, 8),
@@ -626,12 +626,12 @@ CONVERTED = [
          source="Musette in D, BWV Anh. 126, from the Anna Magdalena Bach Notebook, from the Bach-Gesellschaft edition, as typeset by "
                 "the Mutopia Project (Allen Garvin, public domain, Mutopia id 79). Mutopia lists it under J. S. Bach.",
          edition="Mutopia Project typeset edition (Allen Garvin) of the Bach-Gesellschaft edition, Mutopia id 79",
-         measure_map="Measures 1-20 follow the printed edition's numbers, each half played once. Measures 21-28 repeat the opening "
-                     "(measures 1-8) as a written-out da capo, and the piece ends there, where measure 8 has its fermata.",
+         measure_map="Bars 1-20 follow the printed edition's numbers, each half played once. Bars 21-28 repeat the opening "
+                     "(bars 1-8) as a written-out da capo, and the piece ends there, where bar 8 has its fermata.",
          changes=["Notes, timing, key, time signature and tempo are read from the Mutopia edition's MIDI file; the converter checks every note against it.",
                   "The repeats are not played: each half is played once.",
-                  "The edition's second half ends on an A. Its measure 8 ends on D with a fermata in both hands, the usual shape of a "
-                  "da capo ending, so the app plays the opening eight measures again after the second half and ends on D. The edition "
+                  "The edition's second half ends on an A. Its bar 8 ends on D with a fermata in both hands, the usual shape of a "
+                  "da capo ending, so the app plays the opening eight bars again after the second half and ends on D. The edition "
                   "prints no da capo sign: a musician should confirm this.",
                   "Accidentals are spelled by the key signature. Phrasing, articulation and the fermata are not included."]),
 ]
@@ -653,26 +653,26 @@ CONVERTED.append(
          source="Beethoven, Bagatelle in A minor \"Für Elise\", WoO 59, Breitkopf & Härtel (1888), as typeset by the Mutopia Project "
                 "(Stelios Samelis, public domain, Mutopia id 931).",
          edition="Mutopia Project typeset edition (Stelios Samelis) of Breitkopf & Härtel (1888), Mutopia id 931",
-         measure_map="The first measure is the pickup (numbered 0). Each repeated section is played once, going straight on "
-                     "through its second ending, so the measures run on (104 in all) and do not match the printed numbers "
-                     "after measure 8.",
+         measure_map="The first bar is the pickup (numbered 0). Each repeated section is played once, going straight on "
+                     "through its second ending, so the bars run on (104 in all) and do not match the printed numbers "
+                     "after bar 8.",
          changes=["Notes, timing, key, time signature and tempo are read from the Mutopia edition's MIDI file; the converter checks every note against it.",
                   "The repeats are not played: each section is played once, through its second ending.",
-                  "The three grace notes (two before the F major section, one in its second measure) are left out.",
+                  "The three grace notes (two before the F major section, one in its second bar) are left out.",
                   "Accidentals are spelled by the key signature, so a few may be spelled differently from the printed edition.",
                   "Phrasing, dynamics and pedal marks are not included. The edition marks the pedal in the opening theme."]))
 # Added 9 December 2026 (owner: "more ragtime"): three Joplin rags, Mutopia ids 23, 352 and 482. Each piece page and
 # LilyPond header says Public Domain (tools/sources/mutopia/SOURCES.md).
 CONVERTED.extend([
     dict(id="maple-leaf-rag", midi="maple-leaf-rag.mid", title="Maple Leaf Rag", composer="Scott Joplin", level=6,
-         about="Joplin's first great hit and the model for a generation of rags: four sixteen-measure tunes over a marching left hand that jumps from a low bass note to a chord in the middle of the keyboard. Learn the left hand's jumps on their own first, slowly, until they land without looking; then add the right hand's syncopations on top.",
+         about="Joplin's first great hit and the model for a generation of rags: four sixteen-bar tunes over a marching left hand that jumps from a low bass note to a chord in the middle of the keyboard. Learn the left hand's jumps on their own first, slowly, until they land without looking; then add the right hand's syncopations on top.",
          skills=["p.handIndependence", "m.rhythm", "p.blockChords"],
          intent=dict(melody="right", touch="mixed"),
          rights="Composition by Scott Joplin (1899, he died in 1917), public domain. Notes taken from the Mutopia Project's typeset "
                 "edition (Chris Sawer, public domain, Mutopia id 23), which reproduces the original edition.",
          source="Scott Joplin, Maple Leaf Rag, original edition (1899), as typeset by the Mutopia Project (Chris Sawer, public domain, Mutopia id 23).",
          edition="Mutopia Project typeset edition (Chris Sawer) of the original edition, Mutopia id 23",
-         measure_map="Repeats are played out in full, so the measures run on (144 in all) and do not match the printed edition's numbers.",
+         measure_map="Repeats are played out in full, so the bars run on (144 in all) and do not match the printed edition's numbers.",
          changes=["Notes, timing, key, time signature and tempo are read from the Mutopia edition's MIDI file; the converter checks every note against it.",
                   "Accidentals are spelled by the key signature, so a few may be spelled differently from the printed edition.",
                   "Repeat signs are written out in full. Phrasing, dynamics, articulation and pedal marks are not included."]),
@@ -688,7 +688,7 @@ CONVERTED.extend([
                 "edition (Tom Harke, public domain, Mutopia id 352), which reproduces the original edition.",
          source="Scott Joplin, The Easy Winners, original edition (1901), as typeset by the Mutopia Project (Tom Harke, public domain, Mutopia id 352).",
          edition="Mutopia Project typeset edition (Tom Harke) of the original edition, Mutopia id 352",
-         measure_map="Repeats are played out in full, so the measures run on (152 in all) and do not match the printed edition's numbers.",
+         measure_map="Repeats are played out in full, so the bars run on (152 in all) and do not match the printed edition's numbers.",
          changes=["Notes, timing, key, time signature and tempo are read from the Mutopia edition's MIDI file; the converter checks every note against it.",
                   "Accidentals are spelled by the key signature, so a few may be spelled differently from the printed edition.",
                   "Repeat signs are written out in full. Phrasing, dynamics, articulation and pedal marks are not included."]),
@@ -700,7 +700,7 @@ CONVERTED.extend([
                 "edition (Magnus Lewis-Smith, public domain, Mutopia id 482), which reproduces the original manuscript.",
          source="Scott Joplin, Solace, original manuscript (1909), as typeset by the Mutopia Project (Magnus Lewis-Smith, public domain, Mutopia id 482).",
          edition="Mutopia Project typeset edition (Magnus Lewis-Smith) of the original manuscript, Mutopia id 482",
-         measure_map="Repeats are played out in full, so the measures run on (148 in all) and do not match the printed edition's numbers.",
+         measure_map="Repeats are played out in full, so the bars run on (148 in all) and do not match the printed edition's numbers.",
          changes=["Notes, timing, key, time signature and tempo are read from the Mutopia edition's MIDI file; the converter checks every note against it.",
                   "Accidentals are spelled by the key signature, so a few may be spelled differently from the printed edition.",
                   "Repeat signs are written out in full. Phrasing, dynamics, articulation and pedal marks are not included."]),

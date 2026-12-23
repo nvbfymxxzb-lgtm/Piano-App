@@ -59,7 +59,7 @@ public enum LearningPath {
         let twoHands = hasLeft && hasRight
         func label(_ r: ClosedRange<Int>) -> String {
             let a = score.measures[r.lowerBound].number, b = score.measures[r.upperBound].number
-            return a == b ? "measure \(a)" : "measures \(a)–\(b)"
+            return a == b ? "bar \(a)" : "bars \(a)–\(b)"
         }
         var steps: [LearningStep] = []
         steps.append(LearningStep(id: "listen", kind: .listen, title: "Listen", detail: "Hear the whole piece and follow the notes.",
@@ -198,7 +198,7 @@ public struct Coach: Codable, Hashable, Sendable {
                 consecutiveFails = 0
                 if let worst = report.troubleMeasures.first, lastMeasure - firstMeasure >= 2 {
                     let a = max(firstMeasure, worst), b = min(lastMeasure, worst + 1)
-                    return Suggestion(action: .shortenLoop, message: "Measure \(name(worst)) keeps catching you. Loop just measures \(name(a))–\(name(b)) until it settles.",
+                    return Suggestion(action: .shortenLoop, message: "Bar \(name(worst)) keeps catching you. Loop just bars \(name(a))–\(name(b)) until it settles.",
                                       firstMeasure: a, lastMeasure: b)
                 }
                 if report.mode == .rhythm && tempoPercent > 50 {
@@ -216,8 +216,8 @@ public struct Coach: Codable, Hashable, Sendable {
                     // Named as the music writes them: B♭, not A♯, in a flat key (audit finding 5).
                     let written = score.spelledName(midi, attackId: m.expectedId)
                     let text = wrong
-                        ? "In measure \(name(worst)) you played \(score.spelledName(m.playedMidi!)) where \(written) is written\(m.octaveError ? " (right note, wrong octave)" : "")."
-                        : "In measure \(name(worst)) the \(written) was missed."
+                        ? "In bar \(name(worst)) you played \(score.spelledName(m.playedMidi!)) where \(written) is written\(m.octaveError ? " (right note, wrong octave)" : "")."
+                        : "In bar \(name(worst)) the \(written) was missed."
                     return Suggestion(action: .repeatSame, message: text + " Try again.")
                 }
                 if let advice = TimingAdvice.advise(report: report, firstMeasure: firstMeasure, lastMeasure: lastMeasure,
@@ -230,7 +230,7 @@ public struct Coach: Codable, Hashable, Sendable {
                     return Suggestion(action: .repeatSame, message: text, tapFirstMeasure: advice.tapFirst, tapLastMeasure: advice.tapLast)
                 }
                 if report.extraCount > 0 {
-                    return Suggestion(action: .repeatSame, message: "There were \(report.extraCount) extra notes, most around measure \(name(worst)). Try again and play only what is written.")
+                    return Suggestion(action: .repeatSame, message: "There were \(report.extraCount) extra notes, most around bar \(name(worst)). Try again and play only what is written.")
                 }
             }
             return Suggestion(action: .repeatSame, message: "Not quite. Try again.")

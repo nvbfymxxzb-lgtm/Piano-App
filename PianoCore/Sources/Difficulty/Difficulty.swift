@@ -31,7 +31,7 @@ public enum DifficultyAnalyzer {
         Feature(key: "shifts", weight: 8, low: 0.2, high: 2.5) { _ in "frequent changes of hand position" },
         Feature(key: "key", weight: 10, low: 0.0, high: 5.0) { _ in "sharps or flats to remember" },
         Feature(key: "voices", weight: 4, low: 1.0, high: 2.0) { _ in "two melodic lines in one hand" },
-        Feature(key: "length", weight: 2, low: 8.0, high: 64.0) { String(format: "length (%.0f measures)", $0) },
+        Feature(key: "length", weight: 2, low: 8.0, high: 64.0) { String(format: "length (%.0f bars)", $0) },
     ]
 
     static func percentile(_ values: [Double], _ p: Double) -> Double {

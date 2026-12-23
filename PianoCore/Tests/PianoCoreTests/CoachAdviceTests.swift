@@ -97,10 +97,10 @@ final class CoachAdviceTests: XCTestCase {
         let bar = hatikvah.score.measures[bFlat.measureIndex].number
         var coach = Coach()
         XCTAssertEqual(coach.record(slip(at: bFlat, played: 69), score: hatikvah.score, firstMeasure: 0, lastMeasure: 15, hand: .both, tempoPercent: 100).message,
-                       "In measure \(bar) you played A4 where B♭4 is written. Try again.")
+                       "In bar \(bar) you played A4 where B♭4 is written. Try again.")
         var again = Coach()
         XCTAssertEqual(again.record(slip(at: bFlat, played: nil), score: hatikvah.score, firstMeasure: 0, lastMeasure: 15, hand: .both, tempoPercent: 100).message,
-                       "In measure \(bar) the B♭4 was missed. Try again.")
+                       "In bar \(bar) the B♭4 was missed. Try again.")
         // A key the piece writes nowhere is named from the key signature: E♭, not D♯.
         let a4 = try XCTUnwrap(t.attacks(for: .both).first { $0.midi == 69 })
         var third = Coach()

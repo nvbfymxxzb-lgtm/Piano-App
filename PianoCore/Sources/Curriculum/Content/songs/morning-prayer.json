@@ -17,7 +17,7 @@
   "provenance": {
     "melodySource": "Tchaikovsky, Morning Prayer, Album for the Young Op. 39 No. 1, Schirmer (1904), as typeset by the Mutopia Project (Rem Zolotykh, public domain).",
     "referenceEdition": "Mutopia Project typeset edition (Rem Zolotykh) of Schirmer (1904)",
-    "measureMap": "The measures follow the converted file. Repeats, if any, are played out in full.",
+    "measureMap": "The bars follow the converted file. Repeats, if any, are played out in full.",
     "arrangementChanges": [
       "Notes, timing, key, time signature and tempo are read from the Mutopia edition's MIDI file; the converter checks every note against it.",
       "Accidentals are spelled by the key signature, so a few may be spelled differently from the printed edition.",

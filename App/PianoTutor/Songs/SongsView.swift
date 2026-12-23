@@ -277,13 +277,13 @@ struct SongDetailView: View {
                 SongCardHeading(title: "Today's focus", systemImage: "scope", color: cardColor)
                 NavigationLink {
                     PracticeView(app: app, song: song, step: LearningStep(
-                        id: "focus", kind: .trouble, title: "Today's focus: measures \(a)–\(b)",
-                        detail: "Play measures \(a)–\(b) slowly in time until you get two clean runs in a row.",
+                        id: "focus", kind: .trouble, title: "Today's focus: bars \(a)–\(b)",
+                        detail: "Play bars \(a)–\(b) slowly in time until you get two clean runs in a row.",
                         firstMeasure: focus.lowerBound, lastMeasure: focus.upperBound, hand: .both, mode: .rhythm, tempoPercent: 70))
                 } label: {
                     VStack(alignment: .leading, spacing: 3) {
-                        Label("Measures \(a)–\(b)", systemImage: "scope").font(.headline)
-                        Text("These measures have caught you most often in your recent runs. A few slow, clean repetitions here will do more than playing the whole piece again.")
+                        Label("Bars \(a)–\(b)", systemImage: "scope").font(.headline)
+                        Text("These bars have caught you most often in your recent runs. A few slow, clean repetitions here will do more than playing the whole piece again.")
                             .font(.subheadline).foregroundStyle(Color.readableSecondary)
                     }
                 }
@@ -724,7 +724,7 @@ struct ImportPreviewSheet: View {
                     if !song.composer.isEmpty { Text(song.composer).foregroundStyle(Color.readableSecondary) }
                     LabeledContent("File", value: preview.filename)
                     LabeledContent("Level", value: "\(song.level) (estimated from the notes)")
-                    LabeledContent("Measures", value: "\(song.score.measures.count)")
+                    LabeledContent("Bars", value: "\(song.score.measures.count)")
                     if !song.difficulty.topReasons.isEmpty {
                         Text("What makes it hard: " + song.difficulty.topReasons.joined(separator: "; "))
                     }
@@ -736,7 +736,7 @@ struct ImportPreviewSheet: View {
                         ForEach(Array(song.score.warnings.enumerated()), id: \.offset) { _, warning in
                             Label(warning.message, systemImage: "exclamationmark.triangle")
                         }
-                        Text("You can still add it. Measures the app cannot check are left out of the grade.")
+                        Text("You can still add it. Bars the app cannot check are left out of the grade.")
                             .font(.footnote).foregroundStyle(Color.readableSecondary)
                     }
                 } header: { Text("Before you add it") }

@@ -37,7 +37,7 @@ final class TimingAdviceTests: XCTestCase {
         let a = try XCTUnwrap(advise(run { Int64($0.measureIndex) * 30 }))
         XCTAssertEqual(a.kind, .dragging)
         XCTAssertEqual(a.measureIndex, 3, "The first measure whose notes are typically past the on-time window")
-        XCTAssertTrue(TimingAdvice.message(a, name: { "\($0 + 1)" }).hasPrefix("You fell behind the click from measure 4 on"))
+        XCTAssertTrue(TimingAdvice.message(a, name: { "\($0 + 1)" }).hasPrefix("You fell behind the click from bar 4 on"))
     }
 
     func testSpeedingUpIsRushing() throws {
@@ -52,7 +52,7 @@ final class TimingAdviceTests: XCTestCase {
         XCTAssertEqual(a.tapFirst, 2, "Tap across the bar line, from the measure before")
         XCTAssertEqual(a.tapLast, 3)
         XCTAssertEqual(a.offMs, 150)
-        XCTAssertTrue(TimingAdvice.message(a, name: { "\($0 + 1)" }).contains("Move your hand during the last note of measure 3"))
+        XCTAssertTrue(TimingAdvice.message(a, name: { "\($0 + 1)" }).contains("Move your hand during the last note of bar 3"))
     }
 
     func testLateFirstNoteOfThePassageHasNoMeasureBefore() throws {

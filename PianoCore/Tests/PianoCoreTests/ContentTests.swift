@@ -276,7 +276,7 @@ final class ContentTests: XCTestCase {
         XCTAssertEqual(ProgressStore.load(from: url).progress, p)
         try Data("not json".utf8).write(to: url)
         let damaged = ProgressStore.load(from: url)
-        XCTAssertEqual(damaged.progress, AppProgress(), "a damaged file never crashes the app")
+        XCTAssertEqual(damaged.progress, p, "a damaged file never crashes the app: it goes back to the last good copy")
         let kept = try XCTUnwrap(damaged.setAside, "and is kept aside, not lost")
         XCTAssertTrue(FileManager.default.fileExists(atPath: kept.path))
         XCTAssertFalse(FileManager.default.fileExists(atPath: url.appendingPathExtension("unreadable").path), "the old fixed name is not reused")

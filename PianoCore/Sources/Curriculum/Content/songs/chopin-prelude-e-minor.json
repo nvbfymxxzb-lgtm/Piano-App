@@ -31,9 +31,9 @@
   "provenance": {
     "melodySource": "Chopin, Prelude in E minor, Op. 28 No. 4.",
     "referenceEdition": "Peters, Herrmann Scholtz (1900b), Mutopia public-domain edition by Roland Goretzki. https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=921",
-    "measureMap": "App measures 0–12 map to the edition's pickup and first 12 measures. Measure 13 is an added ending.",
+    "measureMap": "App bars 0–12 map to the edition's pickup and first 12 bars. Bar 13 is an added ending.",
     "arrangementChanges": [
-      "The melody keeps the printed rhythm and pitches, with the grace note in measure 11 omitted.",
+      "The melody keeps the printed rhythm and pitches, with the grace note in bar 11 omitted.",
       "Sustained left-hand chords retain the written harmonies and their changes in place of repeated eighth notes.",
       "A closing E-minor chord, a steady practice tempo and draft fingering were added for the app."
     ],

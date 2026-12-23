@@ -140,7 +140,7 @@
         },
         {
           "type": "text",
-          "text": "1. Block chord: all three notes together, held for the measure. Calm and simple."
+          "text": "1. Block chord: all three notes together, held for the bar. Calm and simple."
         },
         {
           "type": "text",
@@ -448,7 +448,7 @@
             "rh": "r:w | r:w | r:w | r:w",
             "lh": "[C3 E3 G3]:w | [C3 F3 A3]:w | [B2 D3 G3]:w | [C3 E3 G3]:w"
           },
-          "text": "1. Block chords: all three notes together, held for the measure."
+          "text": "1. Block chords: all three notes together, held for the bar."
         },
         {
           "type": "phrase",

@@ -1,7 +1,7 @@
 {
   "id": "gymnopedie-1",
   "level": 4,
-  "about": "The left hand leaps from a low bass note to a chord in every measure, so use the pedal to join them: change it on each bass note. The melody floats slowly on top.",
+  "about": "The left hand leaps from a low bass note to a chord in every bar, so use the pedal to join them: change it on each bass note. The melody floats slowly on top.",
   "skillIds": [
     "p.pedal",
     "p.handIndependence",
@@ -9,7 +9,7 @@
     "m.seventhChords"
   ],
   "reviewState": "draft",
-  "rights": "Composition by Satie (died 1925), public domain in most countries: check your own. First 12 measures written out from memory for this app.",
+  "rights": "Composition by Satie (died 1925), public domain in most countries: check your own. First 12 bars written out from memory for this app.",
   "chordChanges": [
     [
       0,
@@ -78,13 +78,13 @@
     "touch": "legato"
   },
   "provenance": {
-    "melodySource": "Satie's Gymnopédie No. 1 (1888): its first 12 measures. Satie died in 1925: public domain in most countries, check your own.",
+    "melodySource": "Satie's Gymnopédie No. 1 (1888): its first 12 bars. Satie died in 1925: public domain in most countries, check your own.",
     "referenceEdition": null,
     "measureMap": null,
     "arrangementChanges": [
       "Written out for this app from memory, not from a printed edition, and not yet compared with one.",
-      "Four measures of the left hand alone, then the melody's first phrase.",
-      "Left hand: a low bass note, then a chord, in every measure, on G and D in turn."
+      "Four bars of the left hand alone, then the melody's first phrase.",
+      "Left hand: a low bass note, then a chord, in every bar, on G and D in turn."
     ],
     "checks": {
       "pitches": "pending",

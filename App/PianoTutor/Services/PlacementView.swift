@@ -141,7 +141,7 @@ struct PlacementView: View {
                 .disabled(!app.isPianoConnected)
             if let checkResult { Text(checkResult).font(.subheadline) }
             Text(app.isPianoConnected
-                 ? "Optional: the first two measures of \(song.title), at your own pace. It helps you choose, but it does not change your answers or your progress."
+                 ? "Optional: the first two bars of \(song.title), at your own pace. It helps you choose, but it does not change your answers or your progress."
                  : "Optional, once the piano is connected.")
                 .font(.footnote).foregroundStyle(Color.readableSecondary).fixedSize(horizontal: false, vertical: true)
         }
@@ -192,7 +192,7 @@ struct PlacementView: View {
 
     private func checkStep(_ song: SongEntry) -> LearningStep {
         let last = min(1, max(0, song.score.measures.count - 1))
-        return LearningStep(id: "placement-check", kind: .phrase, title: "Short check", detail: "Play these two measures at your own pace.",
+        return LearningStep(id: "placement-check", kind: .phrase, title: "Short check", detail: "Play these two bars at your own pace.",
                             firstMeasure: song.score.measures.first?.isPickup == true ? 1 : 0, lastMeasure: song.score.measures.first?.isPickup == true ? min(2, song.score.measures.count - 1) : last,
                             hand: .both, mode: .wait, tempoPercent: 100)
     }

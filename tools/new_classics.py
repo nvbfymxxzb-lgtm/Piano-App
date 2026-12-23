@@ -59,7 +59,7 @@ def register(song):
     a, e, d, a2 = "A3:q [C4 E4]:h [C4 E4]:q", "E3:q [G3 B3]:h [G3 B3]:q", "D3:q [F3 A3]:h [F3 A3]:q", "A2:q [E3 A3]:h [E3 A3]:q"
     song(
         GNOSSIENNE, 3, "Gnossienne No. 1", "Erik Satie, easy piano",
-        "Slow and free: Satie's score has no bar lines, so here each measure is one bass note and its chord. The left "
+        "Slow and free: Satie's score has no bar lines, so here each bar is one bass note and its chord. The left "
         "hand plays a low note, then the same two-note chord twice; the right hand plays the melody alone. Keep it "
         "quiet and even, and let the long notes hang.",
         ["m.minorKeys", "p.handIndependence", "p.legato"], 0, "4/4", 85,
@@ -180,7 +180,7 @@ def register(song):
     song(
         MOONLIGHT, 4, "Moonlight Sonata (opening)", "Ludwig van Beethoven, easy piano",
         "The famous slow opening, moved to A minor so there are few black keys. Even three-note broken chords "
-        "(triplets) flow all the way through: the right hand plays them in the first four measures over deep bass "
+        "(triplets) flow all the way through: the right hand plays them in the first four bars over deep bass "
         "octaves, then the left hand takes them over while the right hand sings the quiet tune. Keep the triplets "
         "soft and even, and fit the short note before each long one just after the last triplet note.",
         ["p.brokenChords", "p.handIndependence", "m.minorKeys", "m.rhythm"], 0, "2/2", 54,
@@ -253,7 +253,7 @@ PROVENANCE = {
         "Swan Lake (Main Theme), easy piano, B minor: an arrangement shared on MuseScore by willdsc under CC0 1.0 (via the "
         "PDMX collection), as printed by vivace-music.org (3 pages), downloaded by the owner on 16 December 2026. "
         f"Kept in this repository: {VIVACE}swan-lake-main-theme-easy-piano.pdf",
-        "App measures 1–27 follow the sheet's measures 1–27. The five empty measures after measure 27 are left out.",
+        "App bars 1–27 follow the sheet's bars 1–27. The five empty bars after bar 27 are left out.",
         [
             "Compared with the source by the coordinator chat (automated, on the owner's request, 16 December 2026); the owner has not compared it yet.",
             "Both hands are copied note for note from the easy piano sheet, in its key of B minor and its rhythm.",
@@ -266,7 +266,7 @@ PROVENANCE = {
         "Gnossienne No. 1, easy piano, transposed to A minor: an arrangement shared on MuseScore by Didier RAZON under "
         "CC0 1.0 (via the PDMX collection), as printed by vivace-music.org (2 pages), downloaded by the owner on "
         f"16 December 2026. Kept in this repository: {VIVACE}gnossienne-no-1-easy-piano.pdf",
-        "App measures 1–31 follow the sheet's measures 1–31. Each repeated section (measures 1–9, 10–13, 14–19 and "
+        "App bars 1–31 follow the sheet's bars 1–31. Each repeated section (bars 1–9, 10–13, 14–19 and "
         "20–23) is played once.",
         [
             "Compared with the source by the coordinator chat (automated, on the owner's request, 16 December 2026); the owner has not compared it yet.",
@@ -283,11 +283,11 @@ PROVENANCE = {
         "MuseScore score (via PDMX), used on the owner's confirmation (16 December 2026) that it is public domain; "
         "printed by vivace-music.org (2 pages), downloaded by the owner on 16 December 2026. "
         f"Kept in this repository: {VIVACE}habanera-easy-piano.pdf",
-        "App measures 1–60 follow the sheet's measures 1–60, all of it.",
+        "App bars 1–60 follow the sheet's bars 1–60, all of it.",
         [
             "Compared with the source by the coordinator chat (automated, on the owner's request, 16 December 2026); the owner has not compared it yet.",
             "Both hands are copied note for note from the easy piano sheet, in its keys and rhythm.",
-            "The sheet changes from D minor to D major at measure 20. The app keeps one key signature (D minor) "
+            "The sheet changes from D minor to D major at bar 20. The app keeps one key signature (D minor) "
             "throughout and writes the major section's F sharps and C sharps as accidentals: the notes are the same.",
             "The sheet's dynamics and its tempo words (Allegretto quasi Andantino) are not shown. The tempo is the "
             "sheet's, quarter note = 135. Draft fingering was added for the app; the sheet prints none.",
@@ -299,21 +299,21 @@ PROVENANCE = {
         "Durand & Schoenewerk, Paris [1887], plate D.S. 3767, cello and piano: IMSLP #526291 (BnF scan), downloaded by "
         f"the owner on 16 December 2026. Kept in this repository: {IMSLP}IMSLP526291-le-cygne-durand-1887.pdf (score pages "
         "1–3 are PDF pages 7–9).",
-        "App measures 1–5 follow edition measures 1–5; app measures 6–15 follow edition measures 18–27 (the last "
-        "statement of the theme, to the final G). Edition measures 6–17 and the closing rest measure 28 are left out.",
+        "App bars 1–5 follow edition bars 1–5; app bars 6–15 follow edition bars 18–27 (the last "
+        "statement of the theme, to the final G). Edition bars 6–17 and the closing rest bar 28 are left out.",
         [
             "Compared with the source by the coordinator chat (automated, on the owner's request, 16 December 2026); the owner has not compared it yet.",
             "Easy arrangement AI-assisted, made for this app at the owner's request, checked and corrected against the "
             "Durand & Schoenewerk edition (1887) by the new-songs chat.",
-            "The owner's AI-made easy sheet (in C major, 16 measures) was checked first. Its measures 2–5 matched the "
-            "edition's 2–5 a fourth higher; its measures 6–9 repeated 2–5 where the edition modulates, and its measures "
+            "The owner's AI-made easy sheet (in C major, 16 bars) was checked first. Its bars 2–5 matched the "
+            "edition's 2–5 a fourth higher; its bars 6–9 repeated 2–5 where the edition modulates, and its bars "
             "10–14 are not in the edition. So the arrangement was rewritten from the edition rather than corrected "
             "note by note.",
             "The right hand plays the cello melody exactly as printed, in the edition's key of G major and its rhythm, an "
             "octave higher (the cello part is in tenor clef).",
-            "The left hand plays, as quarter notes, the first three notes of each half-measure of the edition's "
-            "broken-chord accompaniment; in measures 23–25 the edition's own left-hand notes, simplified. In the last two "
-            "measures the left hand holds a G chord in place of the edition's high broken chords.",
+            "The left hand plays, as quarter notes, the first three notes of each half-bar of the edition's "
+            "broken-chord accompaniment; in bars 23–25 the edition's own left-hand notes, simplified. In the last two "
+            "bars the left hand holds a G chord in place of the edition's high broken chords.",
             "The piano's right-hand sixteenth notes are left out. The edition gives no metronome mark (Adagio); the app "
             "uses quarter note = 60. Draft fingering was added for the app.",
         ],
@@ -324,7 +324,7 @@ PROVENANCE = {
         "New World Music Corp., New York (Harms), 1927, plate S-109, piano solo: IMSLP #04305, downloaded by the owner on "
         f"16 December 2026. Kept in this repository: {IMSLP}IMSLP04305-rhapsody-in-blue-piano-solo-1927.pdf (printed "
         "page 20 = PDF page 18).",
-        "App measures 1–8 follow edition measures 1–8 of the Andantino moderato (printed page 20, systems 2–3), the "
+        "App bars 1–8 follow edition bars 1–8 of the Andantino moderato (printed page 20, systems 2–3), the "
         "theme's first phrase, ending on the home chord.",
         [
             "Compared with the source by the coordinator chat (automated, on the owner's request, 16 December 2026); "
@@ -332,15 +332,15 @@ PROVENANCE = {
             "Easy arrangement AI-assisted, made for this app at the owner's request, checked and corrected against the "
             "1927 New World Music piano solo edition by the new-songs chat.",
             "Transposed from E major to C major for ease (every note a major third lower).",
-            "The owner's AI-made easy sheet was checked first: its measures 1–4 matched the edition (from measure 2 an "
-            "octave higher); from measure 5 its long notes did not (D flat and C where the edition has, in C, D sharp "
+            "The owner's AI-made easy sheet was checked first: its bars 1–4 matched the edition (from bar 2 an "
+            "octave higher); from bar 5 its long notes did not (D flat and C where the edition has, in C, D sharp "
             "and E). So the arrangement was rewritten from the edition.",
             "The right hand plays the melody, the top notes of the edition's chords, in the edition's rhythm. In "
-            "measures 1 (beat 4) and 2 the edition gives the melody to the right hand on the bass staff; the app keeps "
+            "bars 1 (beat 4) and 2 the edition gives the melody to the right hand on the bass staff; the app keeps "
             "it in the right hand, at the printed pitch.",
             "The edition's inner chromatic line under the long notes, and its chords' inner notes, are left out.",
             "The left hand holds the edition's bass notes, simplified: the upper note of each bass octave, and in "
-            "measures 3–8 one more note of the edition's left-hand chord.",
+            "bars 3–8 one more note of the edition's left-hand chord.",
             "The edition gives no metronome mark (Andantino moderato); the app uses quarter note = 72. Draft fingering "
             "was added for the app.",
         ],
@@ -352,9 +352,9 @@ PROVENANCE = {
         "a MuseScore transcription by Timbo101, dedicated to the public domain (CC0 1.0), \"checked and corrected by "
         "Pianomi\", as printed by pianomi.app (5 pages), downloaded by the owner on 17 December 2026. Kept in this "
         f"repository: {PIANOMI}moonlight-sonata-1st-movement.pdf (bars 1–9 on page 1, bars 58–60 on page 4, bar 69 on page 5).",
-        "App measures 1–9 follow edition measures 1–9 (the four-measure opening and the melody's first phrase); app "
-        "measures 10–12 follow edition measures 58–60 (the closing cadence back to the home key); app measure 13 is the "
-        "edition's last chord, measure 69. Edition measures 10–57 and 61–68 are left out.",
+        "App bars 1–9 follow edition bars 1–9 (the four-bar opening and the melody's first phrase); app "
+        "bars 10–12 follow edition bars 58–60 (the closing cadence back to the home key); app bar 13 is the "
+        "edition's last chord, bar 69. Edition bars 10–57 and 61–68 are left out.",
         [
             "Compared with the source by the coordinator chat (automated, on the owner's request, 17 December 2026); "
             "the owner has not compared it yet.",
@@ -362,15 +362,15 @@ PROVENANCE = {
             "note checked against the pianomi.app transcription. It is a modern transcription, not a historical edition.",
             "Transposed from C sharp minor (four sharps) to A minor (no sharps or flats) for ease: every note a major "
             "third lower.",
-            "Measures 1–4: the right hand plays the edition's triplet broken chords an octave higher; the left hand "
+            "Bars 1–4: the right hand plays the edition's triplet broken chords an octave higher; the left hand "
             "plays the edition's bass octaves.",
-            "Measures 5–12: the left hand plays the edition's triplet broken chords at the printed pitch, and the right "
+            "Bars 5–12: the left hand plays the edition's triplet broken chords at the printed pitch, and the right "
             "hand plays the melody an octave higher, in the edition's rhythm (the dotted eighth and sixteenth kept). "
-            "The bass octaves are left out there. In measures 5 and 12 the first triplet starts lower, as in the edition "
-            "(E3-G#3-C#4 there, C3-E3-A3 in the app). In measure 9 the triplet's top note, which the edition shares "
+            "The bass octaves are left out there. In bars 5 and 12 the first triplet starts lower, as in the edition "
+            "(E3-G#3-C#4 there, C3-E3-A3 in the app). In bar 9 the triplet's top note, which the edition shares "
             "with the melody, is played by the left hand.",
-            "Measure 13: the edition's last chord, the right hand's notes an octave higher.",
-            "In measure 12 the left hand's coda figure (the dotted rhythm on the low G sharp) is left out.",
+            "Bar 13: the edition's last chord, the right hand's notes an octave higher.",
+            "In bar 12 the left hand's coda figure (the dotted rhythm on the low G sharp) is left out.",
             "The edition's dynamics (sempre pp), pedal marks and fermata are not shown. The tempo is the edition's, "
             "quarter note = 54, alla breve. Draft fingering was added for the app; the edition prints none.",
         ],
@@ -440,12 +440,12 @@ PROVENANCE[TOCCATA] = provenance(
     "Bach-Gesellschaft Ausgabe, Band 15 (ed. Wilhelm Rust; Leipzig: Breitkopf & Härtel, 1867), pages 267–275, as "
     "typeset by the Mutopia Project: piece 1780 (Mutopia-2011/09/11-1780, typesetter Anonymous, LilyPond header "
     "source \"Bach-Gesellschaft Ausgabe, 1867\", copyright \"Public Domain\"), downloaded 17 December 2026 by the owner (the PDF) and the new-songs chat. Kept in "
-    f"this repository: {MUTOPIA}toccata-and-fugue-bwv565.pdf (measures 1–3 are on page 1), with its .ly and .mid. The "
+    f"this repository: {MUTOPIA}toccata-and-fugue-bwv565.pdf (bars 1–3 are on page 1), with its .ly and .mid. The "
     "Bach-Gesellschaft scan itself is IMSLP #01335; it was not downloaded (IMSLP asks a person to confirm each "
     "download), so the Mutopia typesetting is the edition of record.",
-    "App measures 1–10 follow edition measures 1–3 (to beat 2 of measure 3), with every note value four times "
-    "longer: one edition beat is one app measure. Edition measure 1 = app measures 1–4, measure 2 = app measures "
-    "5–8, measure 3, beats 1–2 = app measures 9–10. The rest of measure 3 (two beats of rest and the sixteenth note "
+    "App bars 1–10 follow edition bars 1–3 (to beat 2 of bar 3), with every note value four times "
+    "longer: one edition beat is one app bar. Edition bar 1 = app bars 1–4, bar 2 = app bars "
+    "5–8, bar 3, beats 1–2 = app bars 9–10. The rest of bar 3 (two beats of rest and the sixteenth note "
     "that leads into the Prestissimo) and everything after it are left out, the Fugue included.",
     [
         "Compared with the source by the coordinator chat (automated, on the owner's request, 17 December 2026); "
@@ -455,25 +455,25 @@ PROVENANCE[TOCCATA] = provenance(
         "Note values are written four times longer than the edition's (64th notes become sixteenths), because the "
         "app's shortest note is a sixteenth; the rhythm keeps its proportions. The tempo, quarter note = 72 in the "
         "app's longer values, is the app's choice for learning (the edition says Adagio, then Prestissimo from "
-        "measure 4, and gives no metronome mark).",
-        "The organ's octaves are thinned to one note per hand. App measures 1–2 (the first figure, both octaves in "
+        "bar 4, and gives no metronome mark).",
+        "The organ's octaves are thinned to one note per hand. App bars 1–2 (the first figure, both octaves in "
         "the manual): the right hand plays the lower line, from A4; the A5 line is left out, so the hand stays in "
-        "one place for the first two figures. Measures 3–4: as the "
-        "edition splits them, the right hand plays the A4 line and the left hand the A3 line. Measures 5–6 (the "
+        "one place for the first two figures. Bars 3–4: as the "
+        "edition splits them, the right hand plays the A4 line and the left hand the A3 line. Bars 5–6 (the "
         "third figure, both octaves in the left hand): the left hand plays the bottom line, from A2; the A3 line is "
         "left out.",
         "The edition (Mutopia's typesetting) marks a short-trill sign (Pralltriller), under a fermata, on each "
         "opening A; it is left out because the app cannot grade ornaments, so each A is played once and held. The fermatas are not shown; the rests after each figure "
         "give the pause.",
-        "The pedal's low D (D2) is played by the left hand in app measure 7. In the edition it sounds on under the "
-        "chord until app measure 9; on the piano one hand cannot hold it and the chord, so the app writes it once "
+        "The pedal's low D (D2) is played by the left hand in app bar 7. In the edition it sounds on under the "
+        "chord until app bar 9; on the piano one hand cannot hold it and the chord, so the app writes it once "
         "and the player keeps it sounding with the sustain pedal (the description says so).",
-        "The chord (edition measure 2, beat 4) is arpeggiated in the edition; the app plays it as one block chord: "
-        "right hand B♭3 C♯4 E4, left hand C♯3 E3 G3, exactly the edition's notes. Its resolution in app measure 10 is "
+        "The chord (edition bar 2, beat 4) is arpeggiated in the edition; the app plays it as one block chord: "
+        "right hand B♭3 C♯4 E4, left hand C♯3 E3 G3, exactly the edition's notes. Its resolution in app bar 10 is "
         "as printed: right hand A3 and D4; left hand D3, with the held G3 moving to E3 and F♯3 above it (a second "
         "voice).",
         "Draft fingering was added for the app; the edition prints none.",
-        "The Fugue is not included: it fills most of the edition's 143 measures with four-voice counterpoint, far "
+        "The Fugue is not included: it fills most of the edition's 143 bars with four-voice counterpoint, far "
         "beyond this song's level, and cannot be thinned to a learner's two hands without rewriting it.",
     ],
 )
@@ -647,7 +647,7 @@ def register(song):
     song(
         MOONLIGHT_SIMPLIFIED, 5, "Simplified Moonlight Sonata", "Ludwig van Beethoven, simplified",
         "The whole first movement of the Moonlight Sonata, simplified and moved to D minor. Soft three-note broken "
-        "chords (triplets) flow from the first measure to the last, first in the right hand, then mostly in the left "
+        "chords (triplets) flow from the first bar to the last, first in the right hand, then mostly in the left "
         "hand under the slow tune. Learn the left-hand triplets alone until they are even and quiet, then add the "
         "tune on top. The middle climbs through wide broken chords in the right hand over a long low A.",
         ["p.brokenChords", "p.handIndependence", "m.minorKeys", "m.rhythm"], -1, "4/4", 58,
@@ -668,11 +668,11 @@ PROVENANCE[MOONLIGHT_SIMPLIFIED] = provenance(
     "Ludwig van Beethoven, Piano Sonata No. 14 in C sharp minor, Op. 27 No. 2 (\"Sonata quasi una fantasia\", "
     "published 1802), first movement, Adagio sostenuto. Public domain.",
     "\"Moonlight Sonata — Simplified piano arrangement — I. Adagio sostenuto — D minor\": the owner's own arrangement, "
-    "made with ChatGPT (70 measures, 9 pages, quarter note = 58; no copyright claimed; received 19 December 2026). Kept in "
+    "made with ChatGPT (70 bars, 9 pages, quarter note = 58; no copyright claimed; received 19 December 2026). Kept in "
     f"this repository: {OWN}simplified-moonlight-sonata.pdf. Compared with Beethoven's text as transcribed by Timbo101 "
     f"(CC0 1.0, printed by pianomi.app): {PIANOMI}moonlight-sonata-1st-movement.pdf.",
-    "App measures 1–69 are Beethoven's measures 1–69. Against the arrangement's 70 measures: app measures 1–14 are "
-    "its measures 1–14, app measure 15 replaces its measures 15–16, and app measures 16–69 are its measures 17–70.",
+    "App bars 1–69 are Beethoven's bars 1–69. Against the arrangement's 70 bars: app bars 1–14 are "
+    "its bars 1–14, app bar 15 replaces its bars 15–16, and app bars 16–69 are its bars 17–70.",
     [
         "Compared with the source by the coordinator chat (automated, on the owner's request, 2026-12-20); the owner has "
         "not compared it yet.",
@@ -680,16 +680,16 @@ PROVENANCE[MOONLIGHT_SIMPLIFIED] = provenance(
         "note checked against the PDF at 300 dpi.",
         "The arrangement is AI-made, not a checked edition, so it was compared bar by bar with Beethoven's text (one "
         "semitone higher in D minor). Where it differed by more than simplification, the app follows Beethoven: the owner "
-        "left the choice to this chat (20 December 2026: \"proceed as you see best\"). Fixed (arrangement measure "
-        "numbers): 8, the melody's A4 alone (printed with G4 under it); 15–16, an invented tune over two measures made one "
-        "measure as Beethoven's 15 (C minor, then C major triplets, C5 on beat 4), so the song has 69 measures, not 70; "
+        "left the choice to this chat (20 December 2026: \"proceed as you see best\"). Fixed (arrangement bar "
+        "numbers): 8, the melody's A4 alone (printed with G4 under it); 15–16, an invented tune over two bars made one "
+        "bar as Beethoven's 15 (C minor, then C major triplets, C5 on beat 4), so the song has 69 bars, not 70; "
         "21, F#3 for F3 (D7 over F#); 22, C#3 E3 G3 on beats 3–4 (printed C3 C#3 G3); 28, D3 F3 B3 on beat 4 (printed "
         "D major, D3 Gb3 A3); A4 for the printed A3 in 29, 30, 44–46, 58–60; 41, Bb3 for A3 (Bb major); 68, the right "
         "hand's broken D minor chord on beats 1–2 (printed a whole rest); C7 (Bb3) for C E G in 8 and 46; 9, F3 A3 C4 "
         "(printed F3 A2 C4).",
         "Respelled, same sound: F#3 for Gb3 (20, 23, 25, 52, 54, 56), Db5 for C#5 (17, 19), G#4 for Ab4 (35).",
         "Kept as printed although Beethoven differs a little: the added F4 on beat 4 of 13; no A4 pickup on beat 4 of 43 "
-        "(it would cost the right hand's triplet there); the single F4 in the last measure (Beethoven: F3 A3 D4).",
+        "(it would cost the right hand's triplet there); the single F4 in the last bar (Beethoven: F3 A3 D4).",
         "The arrangement's simplifications, kept: Beethoven's dotted eighth and sixteenth is written as a triplet eighth, "
         "a triplet eighth rest and a triplet eighth; long melody notes are shortened to quarter notes with rests; the bass "
         "octaves are single notes; the triplets pass between the hands.",

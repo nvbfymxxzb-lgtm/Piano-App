@@ -314,7 +314,7 @@ final class PracticeViewModel: ObservableObject {
     private func measureLabel(_ r: ClosedRange<Int>) -> String {
         let a = score.measures.indices.contains(r.lowerBound) ? score.measures[r.lowerBound].number : "\(r.lowerBound + 1)"
         let b = score.measures.indices.contains(r.upperBound) ? score.measures[r.upperBound].number : "\(r.upperBound + 1)"
-        return a == b ? "measure \(a)" : "measures \(a)–\(b)"
+        return a == b ? "bar \(a)" : "bars \(a)–\(b)"
     }
 
     /// After a mixed run: move on to the next phrase in the order, or finish the step.
@@ -1112,9 +1112,9 @@ final class PracticeViewModel: ObservableObject {
             if justPlaying, reason == .outsideStep || reason == .ahead { return playOn(from: measure) }
             switch reason {
             case .outsideStep:
-                feedback = "That measure is outside this step. Tap inside the highlighted part to go back."
+                feedback = "That bar is outside this step. Tap inside the highlighted part to go back."
             case .ahead:
-                feedback = "Tap an earlier measure to go back. Tapping ahead won't skip the music."
+                feedback = "Tap an earlier bar to go back. Tapping ahead won't skip the music."
             case .notPlaying, .alreadyThere, .noSuchMeasure:
                 break
             }
@@ -1146,13 +1146,13 @@ final class PracticeViewModel: ObservableObject {
         if let t = timeline, t.totalUs > 0 { progressFraction = min(1, Double(jump.timeUs) / Double(t.totalUs)) }
         let number = score.measures[jump.measureIndex].number
         if mode == .wait {
-            feedback = "Back to measure \(number). Play the keys with a dot."
+            feedback = "Back to bar \(number). Play the keys with a dot."
             updateWaitCursor()
             refreshKeyboard()
         } else {
             sequencer.stop()
             resumeAtUs = jump.timeUs
-            feedback = "Back to measure \(number)."
+            feedback = "Back to bar \(number)."
             refreshKeyboard()
             beginRhythm(fromUs: jump.timeUs, countMeasure: jump.measureIndex)
         }

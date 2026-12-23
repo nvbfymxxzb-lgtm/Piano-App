@@ -97,21 +97,21 @@ public enum TimingAdvice {
         let bar = name(a.measureIndex)
         switch a.kind {
         case .dragging:
-            return "You fell behind the click from measure \(bar) on, about \(a.offMs) ms by the end. Keep up with the clicks rather than waiting for your fingers; tap the rhythm of measure \(bar) to feel the beat."
+            return "You fell behind the click from bar \(bar) on, about \(a.offMs) ms by the end. Keep up with the clicks rather than waiting for your fingers; tap the rhythm of bar \(bar) to feel the beat."
         case .rushing:
-            return "You sped up from measure \(bar) on, about \(a.offMs) ms ahead of the click by the end. Let each click land before you play; tap the rhythm of measure \(bar) to feel the beat."
+            return "You sped up from bar \(bar) on, about \(a.offMs) ms ahead of the click by the end. Let each click land before you play; tap the rhythm of bar \(bar) to feel the beat."
         case .lateAfterMove:
             let from = name(a.tapFirst)
             return a.tapFirst == a.measureIndex
-                ? "The first note of measure \(bar) came about \(a.offMs) ms late; the rest were on time. Have your hand over its first keys before you start."
-                : "The first note of measure \(bar) came about \(a.offMs) ms late; the rest were on time. Move your hand during the last note of measure \(from), and look ahead to measure \(bar) before you reach it."
+                ? "The first note of bar \(bar) came about \(a.offMs) ms late; the rest were on time. Have your hand over its first keys before you start."
+                : "The first note of bar \(bar) came about \(a.offMs) ms late; the rest were on time. Move your hand during the last note of bar \(from), and look ahead to bar \(bar) before you reach it."
         case .lateThroughout:
             let slow = a.slowerPercent.map { " Slow to \($0)% so there is time to find each key before its click, then speed up." } ?? " Look one note ahead so each key is found before its click."
-            return "Most notes in measure \(bar) came about \(a.offMs) ms after the click: the keys were being found after the beat." + slow
+            return "Most notes in bar \(bar) came about \(a.offMs) ms after the click: the keys were being found after the beat." + slow
         case .earlyThroughout:
-            return "You rushed measure \(bar), about \(a.offMs) ms ahead of the click. Count the beats aloud and wait for each click."
+            return "You rushed bar \(bar), about \(a.offMs) ms ahead of the click. Count the beats aloud and wait for each click."
         case .uneven:
-            return "The notes in measure \(bar) were uneven: some early, some late, up to \(a.offMs) ms. Tap its rhythm first, then play it again."
+            return "The notes in bar \(bar) were uneven: some early, some late, up to \(a.offMs) ms. Tap its rhythm first, then play it again."
         }
     }
 

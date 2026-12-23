@@ -1,7 +1,7 @@
 {
   "id": "maple-leaf-rag",
   "level": 6,
-  "about": "Joplin's first great hit and the model for a generation of rags: four sixteen-measure tunes over a marching left hand that jumps from a low bass note to a chord in the middle of the keyboard. Learn the left hand's jumps on their own first, slowly, until they land without looking; then add the right hand's syncopations on top.",
+  "about": "Joplin's first great hit and the model for a generation of rags: four sixteen-bar tunes over a marching left hand that jumps from a low bass note to a chord in the middle of the keyboard. Learn the left hand's jumps on their own first, slowly, until they land without looking; then add the right hand's syncopations on top.",
   "skillIds": [
     "p.handIndependence",
     "m.rhythm",
@@ -16,7 +16,7 @@
   "provenance": {
     "melodySource": "Scott Joplin, Maple Leaf Rag, original edition (1899), as typeset by the Mutopia Project (Chris Sawer, public domain, Mutopia id 23).",
     "referenceEdition": "Mutopia Project typeset edition (Chris Sawer) of the original edition, Mutopia id 23",
-    "measureMap": "Repeats are played out in full, so the measures run on (144 in all) and do not match the printed edition's numbers.",
+    "measureMap": "Repeats are played out in full, so the bars run on (144 in all) and do not match the printed edition's numbers.",
     "arrangementChanges": [
       "Notes, timing, key, time signature and tempo are read from the Mutopia edition's MIDI file; the converter checks every note against it.",
       "Accidentals are spelled by the key signature, so a few may be spelled differently from the printed edition.",

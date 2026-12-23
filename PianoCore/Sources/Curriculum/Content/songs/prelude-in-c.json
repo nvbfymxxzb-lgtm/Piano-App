@@ -1,7 +1,7 @@
 {
   "id": "prelude-in-c",
   "level": 4,
-  "about": "One broken chord per measure, shared between the hands: the left hand plays the first two notes and the right hand answers with three. The aim is a perfectly even stream of notes.",
+  "about": "One broken chord per bar, shared between the hands: the left hand plays the first two notes and the right hand answers with three. The aim is a perfectly even stream of notes.",
   "skillIds": [
     "p.brokenChords",
     "p.legato",
@@ -9,7 +9,7 @@
     "m.roman"
   ],
   "reviewState": "draft",
-  "rights": "Composition by J. S. Bach (died 1750), public domain. Measures 1–11 with the held notes simplified and a closing chord added for this app.",
+  "rights": "Composition by J. S. Bach (died 1750), public domain. Bars 1–11 with the held notes simplified and a closing chord added for this app.",
   "chordChanges": [
     [
       0,
@@ -77,12 +77,12 @@
     "melody": "none"
   },
   "provenance": {
-    "melodySource": "Bach's Prelude in C major, BWV 846, from The Well-Tempered Clavier, Book 1: its first 11 measures. Public domain.",
+    "melodySource": "Bach's Prelude in C major, BWV 846, from The Well-Tempered Clavier, Book 1: its first 11 bars. Public domain.",
     "referenceEdition": null,
     "measureMap": null,
     "arrangementChanges": [
       "Written for this app; no printed source is recorded, and it has not been compared with one.",
-      "Each measure is one broken chord shared between the hands, with the held notes simplified.",
+      "Each bar is one broken chord shared between the hands, with the held notes simplified.",
       "A closing C major chord added."
     ],
     "checks": {

@@ -382,7 +382,7 @@ final class TechniqueAndCoachTests: XCTestCase {
         let bad = RhythmEvaluator.evaluate(timeline: t, hand: .both, events: renumber(play(t).filter { t.measureIndex(atUs: $0.timeUs) != 2 }))
         let first = coach.record(bad, score: s, firstMeasure: 0, lastMeasure: 3, hand: .both, tempoPercent: 60)
         XCTAssertEqual(first.action, .repeatSame)
-        XCTAssertTrue(first.message.contains("measure 3"), first.message)
+        XCTAssertTrue(first.message.contains("bar 3"), first.message)
         _ = coach.record(bad, score: s, firstMeasure: 0, lastMeasure: 3, hand: .both, tempoPercent: 60)
         let third = coach.record(bad, score: s, firstMeasure: 0, lastMeasure: 3, hand: .both, tempoPercent: 60)
         XCTAssertEqual(third.action, .shortenLoop); XCTAssertEqual(third.firstMeasure, 2)

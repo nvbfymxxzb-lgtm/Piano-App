@@ -17,7 +17,7 @@
   "provenance": {
     "melodySource": "Burgmüller, L'Arabesque, 25 Etudes faciles Op. 100 No. 2, Collection Litolff (19th century), as typeset by the Mutopia Project (Bas Wassink, public domain, Mutopia id 203).",
     "referenceEdition": "Mutopia Project typeset edition (Bas Wassink) of the Collection Litolff (19th century), Mutopia id 203",
-    "measureMap": "Each section is played once, with its second ending. The first endings (measures 10 and 27 in the Mutopia edition) are left out, so its measures 11–26 are numbered 10–25 here, and its measures 28–33 are 26–31.",
+    "measureMap": "Each section is played once, with its second ending. The first endings (bars 10 and 27 in the Mutopia edition) are left out, so its bars 11–26 are numbered 10–25 here, and its bars 28–33 are 26–31.",
     "arrangementChanges": [
       "Notes, timing, key, time signature and tempo are read from the Mutopia edition's MIDI file; the converter checks every note against it.",
       "The MIDI file does not play the repeats: it plays each section once and then both endings one after the other. The app leaves the first endings out, so each section is played once and goes straight on through its second ending.",

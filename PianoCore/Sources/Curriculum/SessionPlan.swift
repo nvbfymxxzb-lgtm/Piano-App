@@ -139,7 +139,7 @@ public struct SessionPlan: Hashable, Sendable {
         if let window = progress.focusWindow(measureCount: song.score.measures.count) {
             let a = song.score.measures[window.lowerBound].number, b = song.score.measures[window.upperBound].number
             return LearningStep(id: "plan-focus-\(window.lowerBound)-\(window.upperBound)", kind: .trouble,
-                                title: "Measures \(a)–\(b)", detail: "The spot that has caught you most lately. Slowly, until it is easy, then a little faster.",
+                                title: "Bars \(a)–\(b)", detail: "The spot that has caught you most lately. Slowly, until it is easy, then a little faster.",
                                 firstMeasure: window.lowerBound, lastMeasure: window.upperBound, hand: .both, mode: .rhythm, tempoPercent: 70)
         }
         // Review R10: the first playable step not yet done (listening is not a focus loop). Only a piece whose steps

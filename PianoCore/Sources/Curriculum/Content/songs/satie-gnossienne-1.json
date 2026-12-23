@@ -1,7 +1,7 @@
 {
   "id": "satie-gnossienne-1",
   "level": 3,
-  "about": "Slow and free: Satie's score has no bar lines, so here each measure is one bass note and its chord. The left hand plays a low note, then the same two-note chord twice; the right hand plays the melody alone. Keep it quiet and even, and let the long notes hang.",
+  "about": "Slow and free: Satie's score has no bar lines, so here each bar is one bass note and its chord. The left hand plays a low note, then the same two-note chord twice; the right hand plays the melody alone. Keep it quiet and even, and let the long notes hang.",
   "skillIds": [
     "m.minorKeys",
     "p.handIndependence",
@@ -43,7 +43,7 @@
   "provenance": {
     "melodySource": "Erik Satie, Gnossienne No. 1 (1890, first published 1893). Public domain.",
     "referenceEdition": "Gnossienne No. 1, easy piano, transposed to A minor: an arrangement shared on MuseScore by Didier RAZON under CC0 1.0 (via the PDMX collection), as printed by vivace-music.org (2 pages), downloaded by the owner on 16 December 2026. Kept in this repository: tools/sources/vivace/gnossienne-no-1-easy-piano.pdf",
-    "measureMap": "App measures 1–31 follow the sheet's measures 1–31. Each repeated section (measures 1–9, 10–13, 14–19 and 20–23) is played once.",
+    "measureMap": "App bars 1–31 follow the sheet's bars 1–31. Each repeated section (bars 1–9, 10–13, 14–19 and 20–23) is played once.",
     "arrangementChanges": [
       "Compared with the source by the coordinator chat (automated, on the owner's request, 16 December 2026); the owner has not compared it yet.",
       "Both hands are copied note for note from the easy piano sheet, in its key of A minor (Satie wrote it in F minor) and its rhythm.",

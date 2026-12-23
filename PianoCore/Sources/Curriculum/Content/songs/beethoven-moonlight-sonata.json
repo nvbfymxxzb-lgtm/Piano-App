@@ -1,7 +1,7 @@
 {
   "id": "beethoven-moonlight-sonata",
   "level": 4,
-  "about": "The famous slow opening, moved to A minor so there are few black keys. Even three-note broken chords (triplets) flow all the way through: the right hand plays them in the first four measures over deep bass octaves, then the left hand takes them over while the right hand sings the quiet tune. Keep the triplets soft and even, and fit the short note before each long one just after the last triplet note.",
+  "about": "The famous slow opening, moved to A minor so there are few black keys. Even three-note broken chords (triplets) flow all the way through: the right hand plays them in the first four bars over deep bass octaves, then the left hand takes them over while the right hand sings the quiet tune. Keep the triplets soft and even, and fit the short note before each long one just after the last triplet note.",
   "skillIds": [
     "p.brokenChords",
     "p.handIndependence",
@@ -32,15 +32,15 @@
   "provenance": {
     "melodySource": "Ludwig van Beethoven, Piano Sonata No. 14 in C sharp minor, Op. 27 No. 2 (\"Sonata quasi una fantasia\", published 1802), first movement, Adagio sostenuto. Public domain.",
     "referenceEdition": "Moonlight Sonata (1st movement), the complete movement in C sharp minor as Beethoven wrote it (not simplified): a MuseScore transcription by Timbo101, dedicated to the public domain (CC0 1.0), \"checked and corrected by Pianomi\", as printed by pianomi.app (5 pages), downloaded by the owner on 17 December 2026. Kept in this repository: tools/sources/pianomi/moonlight-sonata-1st-movement.pdf (bars 1–9 on page 1, bars 58–60 on page 4, bar 69 on page 5).",
-    "measureMap": "App measures 1–9 follow edition measures 1–9 (the four-measure opening and the melody's first phrase); app measures 10–12 follow edition measures 58–60 (the closing cadence back to the home key); app measure 13 is the edition's last chord, measure 69. Edition measures 10–57 and 61–68 are left out.",
+    "measureMap": "App bars 1–9 follow edition bars 1–9 (the four-bar opening and the melody's first phrase); app bars 10–12 follow edition bars 58–60 (the closing cadence back to the home key); app bar 13 is the edition's last chord, bar 69. Edition bars 10–57 and 61–68 are left out.",
     "arrangementChanges": [
       "Compared with the source by the coordinator chat (automated, on the owner's request, 17 December 2026); the owner has not compared it yet.",
       "Easy arrangement made for this app at the owner's request (17 December 2026) by the new-songs chat; every note checked against the pianomi.app transcription. It is a modern transcription, not a historical edition.",
       "Transposed from C sharp minor (four sharps) to A minor (no sharps or flats) for ease: every note a major third lower.",
-      "Measures 1–4: the right hand plays the edition's triplet broken chords an octave higher; the left hand plays the edition's bass octaves.",
-      "Measures 5–12: the left hand plays the edition's triplet broken chords at the printed pitch, and the right hand plays the melody an octave higher, in the edition's rhythm (the dotted eighth and sixteenth kept). The bass octaves are left out there. In measures 5 and 12 the first triplet starts lower, as in the edition (E3-G#3-C#4 there, C3-E3-A3 in the app). In measure 9 the triplet's top note, which the edition shares with the melody, is played by the left hand.",
-      "Measure 13: the edition's last chord, the right hand's notes an octave higher.",
-      "In measure 12 the left hand's coda figure (the dotted rhythm on the low G sharp) is left out.",
+      "Bars 1–4: the right hand plays the edition's triplet broken chords an octave higher; the left hand plays the edition's bass octaves.",
+      "Bars 5–12: the left hand plays the edition's triplet broken chords at the printed pitch, and the right hand plays the melody an octave higher, in the edition's rhythm (the dotted eighth and sixteenth kept). The bass octaves are left out there. In bars 5 and 12 the first triplet starts lower, as in the edition (E3-G#3-C#4 there, C3-E3-A3 in the app). In bar 9 the triplet's top note, which the edition shares with the melody, is played by the left hand.",
+      "Bar 13: the edition's last chord, the right hand's notes an octave higher.",
+      "In bar 12 the left hand's coda figure (the dotted rhythm on the low G sharp) is left out.",
       "The edition's dynamics (sempre pp), pedal marks and fermata are not shown. The tempo is the edition's, quarter note = 54, alla breve. Draft fingering was added for the app; the edition prints none."
     ],
     "checks": {
