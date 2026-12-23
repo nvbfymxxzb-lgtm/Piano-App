@@ -53,13 +53,15 @@ struct DrawnKeyboard: View, Equatable {
 
     private func paint(in context: inout GraphicsContext, size: CGSize) {
         guard size.width > 1, size.height > rest else { return }
-        let h = inspecting == nil ? size.height - rest : size.height * 0.52
-        let notes = PracticeHands.keyboard(range, width: size.width, height: h)
+        let h = inspecting == nil ? size.height - rest : size.height * 0.48
+        let notes = PracticeHands.keyboard(range, width: size.width, height: h, detail: inspecting != nil)
         let origin = HandShape.centre(of: notes.lowerBound) - 0.5
         let w = size.width / (HandShape.centre(of: notes.upperBound) + 0.5 - origin)
         let plan = frame.layout(lowest: notes.lowerBound, whiteWidth: w, keyHeight: h, inspecting: inspecting)
         func x(_ note: Int) -> CGFloat { (HandShape.centre(of: note) - origin) * w }
         let bare = plan.pictures.isEmpty
+        let keyBed = CGRect(x: 0, y: 0, width: size.width, height: h + 2)
+        context.fill(Path(keyBed), with: .color(Color.ink.opacity(0.18)))
         for dark in [false, true] {
             for note in notes where (HandShape.centre(of: note).rounded() == HandShape.centre(of: note)) == dark {
                 let key = plan.keys.first { $0.midi == note }
@@ -84,6 +86,10 @@ struct DrawnKeyboard: View, Equatable {
                     context.fill(path.offsetBy(dx: 0, dy: 2), with: .color(.black.opacity(0.22)))
                 }
                 context.fill(path, with: .color(ink))
+                if dark {
+                    let lip = CGRect(x: rect.minX + 1, y: height - 4, width: max(1, width - 2), height: 3)
+                    context.fill(Path(roundedRect: lip, cornerRadius: 1), with: .color(.white.opacity(0.15)))
+                }
                 context.stroke(path, with: .color(.black.opacity(dark ? 0.6 : 0.30)), lineWidth: 0.8)
                 if let first = key?.targets.first, mark != .correct && mark != .wrong {
                     context.stroke(path, with: .color(HandsLayer.colour(first.hand)), lineWidth: min(1.8, w * 0.07))
@@ -115,6 +121,10 @@ struct DrawnKeyboard: View, Equatable {
                 let rect = CGRect(x: key.x - d / 2, y: y - height / 2, width: d, height: height)
                 let path = Path(roundedRect: rect, cornerRadius: bare ? 4 : d / 2)
                 context.fill(path, with: .color(ink))
+                if dark {
+                    let lip = CGRect(x: rect.minX + 1, y: height - 4, width: max(1, width - 2), height: 3)
+                    context.fill(Path(roundedRect: lip, cornerRadius: 1), with: .color(.white.opacity(0.15)))
+                }
                 context.stroke(path, with: .color(.white), lineWidth: 1)
                 if tall {
                     draw(flag, in: &context, at: CGPoint(x: key.x, y: y - height * 0.27),
@@ -169,7 +179,7 @@ struct HandInspection: View {
                         Text(part.hand == .left ? "Left hand" : "Right hand")
                             .font(.headline).foregroundStyle(HandsLayer.colour(part.hand))
                         DrawnKeyboard(frame: frame, range: low...high, inspecting: part.hand)
-                            .aspectRatio(2.55, contentMode: .fit)
+                            .aspectRatio(1.78, contentMode: .fit)
                         if part.asset == nil {
                             Text("The key markers show the notes for this hand. A letter alone means the music gives no finger.")
                                 .font(.footnote)

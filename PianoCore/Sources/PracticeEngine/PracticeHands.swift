@@ -36,7 +36,8 @@ public struct PracticeHands: Equatable, Sendable {
         self.cues = cues
     }
 
-    public init(shapes: [HandShape], due: [ExpectedAttack], cues: [HandCueLine]) {
+    public init(shapes: [HandShape], due: [ExpectedAttack], cues: [HandCueLine],
+                chordNumbers: @autoclosure () -> [String: Int] = [:]) {
         var parts: [Part] = []
         for hand in [Hand.left, .right] {
             let shape = shapes.first { $0.hand == hand }
@@ -46,6 +47,7 @@ public struct PracticeHands: Equatable, Sendable {
                 // Preserve the existing guide on keys it covers. On a chord beyond the guide's reach, retain
                 // a written number if there is one. Never borrow a finger from a different key or the other hand.
                 let finger = shape?.keys.firstIndex(of: note.midi).map { $0 + 1 } ?? note.finger
+                    ?? chordNumbers()[note.noteId]
                 targets.append(Target(hand: hand, midi: note.midi, finger: finger))
             }
             guard shape != nil || !targets.isEmpty else { continue }
@@ -137,7 +139,9 @@ public struct PracticeHands: Equatable, Sendable {
                 lower = max(lower, depth + (dark ? diameter * 0.62 : black + 1))
                 upper = min(upper, depth + (dark ? black - 1 : h - 1))
             }
-            let baseline = max(lower, min(h, upper))
+            // Give the palm room on a shallow strip. Leave room above a raised finger on black-key octaves.
+            let top = pose.map { -$0.y * w + 1 } ?? 0
+            let baseline = max(lower, min(max(top, h - w * 0.58), upper))
             if let pose, lower <= upper {
                 pictures.append(Picture(part: part, x: x(part.thumb) + pose.x * w, y: baseline + pose.y * w,
                                         width: pose.width * w, height: pose.height * w))
@@ -182,11 +186,12 @@ public struct PracticeHands: Equatable, Sendable {
 extension PracticeHands {
     /// Keep the keyboard stable for the passage. For a short loop add context on either side so the hands
     /// still fit vertically at the same scale as the keys. Leave the actual score and grading range alone.
-    public static func keyboard(_ range: ClosedRange<Int>, width: Double, height: Double) -> ClosedRange<Int> {
+    public static func keyboard(_ range: ClosedRange<Int>, width: Double, height: Double, detail: Bool = false) -> ClosedRange<Int> {
         var low = range.lowerBound, high = range.upperBound
         if HandPlaces.isBlack(low) { low -= 1 }
         if HandPlaces.isBlack(high) { high += 1 }
-        let count = width / max(1, height * 0.28)
+        // The detail sheet has room for the wrist. Leave five white keys of depth below the keys there.
+        let count = width / max(1, height * (detail ? 0.20 : 0.248))
         var left = true
         while HandShape.centre(of: high) - HandShape.centre(of: low) + 1 < count, low > 21 || high < 108 {
             if (left && low > 21) || high >= 108 {

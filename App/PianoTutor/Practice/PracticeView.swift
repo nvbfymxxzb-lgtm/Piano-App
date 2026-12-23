@@ -22,9 +22,11 @@ struct PracticeView: View {
         let range = model.keyboardRange
         let height: CGFloat = compact ? 100 : 128
         if drawsHands && !model.drawnHands.parts.isEmpty {
+            // Keep the same total space below the music. Use more of it for the palm.
             let rest = CGFloat(HandPicture.restHeight(compact: compact))
+            let palm = rest + (compact ? 4 : 12)
             DrawnKeyboard(frame: model.drawnHands, range: range, marks: model.keyMarks,
-                          labels: model.keyLabels, rest: rest)
+                          labels: model.keyLabels, rest: palm)
                 .equatable()
                 .frame(height: height + rest)
                 .padding(.horizontal, 6)

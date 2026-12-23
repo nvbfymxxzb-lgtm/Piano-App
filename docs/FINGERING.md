@@ -130,7 +130,7 @@ The owner saw the drawn short line (PR #73) and said the information is right bu
 
 ## The drawn hands
 
-In Drawn hands, the practice screen uses `PracticeHands` and `DrawnKeyboard`. The score, the hand guide, chord rules and grading are unchanged. Each note group uses the guide's existing finger on its key, falling back to the note's own number if the guide has none. A letter alone identifies the hand where neither gives a number. See the [existing differences between the guide and notation](design/hands-study/fingering-review.md). No fingering lock was regenerated.
+In Drawn hands, the practice screen uses `PracticeHands` and `DrawnKeyboard`. The score, the hand guide, chord rules and grading are unchanged. Each note group uses the guide's existing finger on its key, then the note's own number or the chord suggestion already supplied to notation. A letter alone identifies the hand where none gives a number. See the [existing differences between the guide and notation](design/hands-study/fingering-review.md). No fingering lock was regenerated.
 
 The [approved poses and asset sources](design/hands-study/jointed/) use a jointed hand with fixed bone lengths. The app scales the entire rendered hand with the white keys. The lookup in `PracticeEngine/HandPoses` uses a white or black thumb key, five offsets from the thumb in half white keys (`x` for an idle finger), then L or R. `index.json` gives the image rectangle and five projected pad centres in white keys. The images are sampled at 32 pixels per white key. Left and right are separate renders with coloured cuffs. Only the artwork is precomputed. The numbers and key highlights are placed on the actual keyboard as the music changes.
 

@@ -1414,6 +1414,17 @@ final class PracticeViewModel: ObservableObject {
         return prep.guide(for: prepKey) { HandGuide.Prepared(attacks: prepTimeline().attacks(for: hand), handSize: handSize) }
     }
 
+    // Reuse exactly the extra numbers supplied to notation when the guide omits part of a chord.
+    // The score is fixed for this screen. Do this work only on the first such note at a given hand size.
+    private var chordNumbers: [HandSize: [String: Int]] = [:]
+    private func notationFingers() -> [String: Int] {
+        let size = app.progress.settings.handSize
+        if let numbers = chordNumbers[size] { return numbers }
+        let numbers = ChordFingers.suggested(for: score, size: size)
+        chordNumbers[size] = numbers
+        return numbers
+    }
+
     private func refreshHandPosition(atUs time: Int64?, due: [ExpectedAttack] = [], nextAtUs: Int64? = nil) {
         let lines: [HandCueLine]
         if handGuideLevel == .off { lines = [] }
@@ -1427,7 +1438,8 @@ final class PracticeViewModel: ObservableObject {
         let guide = guidePrepared()
         let at = time ?? guide.openingUs
         let notes = time == nil ? prepTimeline().attacks(for: hand).filter { $0.timeUs == at } : due
-        let frame = PracticeHands(shapes: guide.shapes(atUs: at), due: notes, cues: lines)
+        let frame = PracticeHands(shapes: guide.shapes(atUs: at), due: notes, cues: lines,
+                                  chordNumbers: notationFingers())
         if frame != drawnHands { drawnHands = frame }
         setHandCues(frame.cues)
     }
