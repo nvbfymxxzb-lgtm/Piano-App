@@ -218,6 +218,40 @@ public enum ProgressCharts {
         return minutes < 60 ? "\(minutes) min" : "\(minutes / 60) h \(minutes % 60) min"
     }
 
+    // MARK: The week's bars (UX plan 9)
+
+    /// One of the last seven days as a bar on the Progress screen's week card.
+    public struct WeekBar: Hashable, Sendable, Identifiable {
+        public var day: Day
+        /// The bar's height from 0 to 1. A day with practice is never 0, so it always shows a bar.
+        public var fraction: Double
+        /// Over the bar: the calendar's own mark (minutes, "<1", or a dot when they are not known), "?" for a day
+        /// whose record may be missing, nothing for a day without practice.
+        public var mark: String? { day.mark ?? (day.mayBeMissing ? "?" : nil) }
+        public var id: Date { day.start }
+    }
+
+    /// The last seven days of the calendar, oldest first. The tallest bar is the longest day, or `weekBarMinutes` when
+    /// every day was shorter, so a week of a few minutes a day does not look like hours.
+    public static func weekBars(_ practice: PracticeCalendar) -> [WeekBar] {
+        let days = practice.days.suffix(7)
+        let top = max(weekBarMinutes * 60, days.compactMap(\.seconds).max() ?? 0)
+        return days.map { day in
+            guard day.practised else { return WeekBar(day: day, fraction: 0) }
+            return WeekBar(day: day, fraction: max(0.08, min(1, (day.seconds ?? 0) / top)))
+        }
+    }
+
+    public static let weekBarMinutes = 20.0
+
+    /// What the week card says instead of a count when no day of the seven has practice: how the bars work before the
+    /// first practice, and a way back in after a quiet week. Nil when there is practice to count.
+    public static func weekInvitation(_ practice: PracticeCalendar, hasLesson: Bool) -> String? {
+        guard !practice.days.suffix(7).contains(where: \.practised) else { return nil }
+        guard practice.hasAnyRecord else { return "Each day you practise gets a bar here, starting with your first." }
+        return "No practice recorded in the last 7 days." + (hasLesson ? " Today’s lesson is an easy way back in." : "")
+    }
+
     // MARK: Number tiles (UX plan 5.6)
 
     /// The numbers at the top of the Progress screen, from the practice calendar.

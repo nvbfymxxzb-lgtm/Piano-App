@@ -1,6 +1,29 @@
 # UI and experience plan
 
-**Where this stands (14 December 2026):** phases 0 to 7 are built and on `main`, checked in the cloud simulator only (summary under "Built so far"); dark mode was dropped at the owner's request. **Phase 8**, below, is a holistic look at the whole app rather than screen by screen: does it look like one designed product, warm to a beginner and polished like a paid app? Read-only until the owner picks. Every change must keep the **Speed budget** further down.
+**Where this stands (23 December 2026):** phases 0 to 8 are built and on `main`, checked in the cloud simulator only (summary under "Built so far"; Phase 8's changes are written up below); dark mode was dropped at the owner's request. **Phase 9**, next, is the Progress page. Every change must keep the **Speed budget** further down.
+
+## Phase 9: a Progress page that shows the week and the next step (23 December 2026)
+
+**The owner's request:** "determine the next best enhancement from a UI perspective and implement it". All 142 cloud screenshots of build `74be1c2` were looked at. The Songs page, the practice screen and the song page were left out, because other work was going on there.
+
+**Why the Progress page** (09, 09b, 09f, 26c, 63b). It is where a learner looks to see whether practice is paying off, and it had become the least finished page:
+- its first card held the week, one success and today's lesson in seven text styles, with no picture of the week and no song cover;
+- things were said twice: the week's minutes (card and tile), the checks passed (tile and headline), the bars of today's lesson ("Bars 9–10 · both hands · Measures 9–10"), and every started song, listed once for its runs and again for its steps;
+- three paragraphs of small print stood around one chart;
+- it was still a system list, while Songs and Theory are cards; and the lesson button's play picture did not show (probably blue on the blue button, as a list tints it).
+
+**As built:** the page is cards on the paper, like Songs and Theory.
+1. **Your week at the piano:** the days and time practised, a bar for each of the last seven days with its minutes over it, and one success. Beside it, **Today's lesson**: the song's cover and title, what to play and why, and the page's one filled button. One under the other in a narrow window or with large text. Before the first practice the card says how the bars work; after a week without practice it says so and points to today's lesson.
+2. **Four numbers,** each said only here: days this month, time in all, songs started, lessons finished. In ink, not blue: blue is for what can be tapped.
+3. **Your songs:** each started song once, with its cover, steps, runs, which way its mistakes are going, and the passage to practise.
+4. **Practice calendar**, **How cleanly you play**, reviews due, the two lesson tracks and evenness, as before. The explanations moved behind each card's ⓘ.
+
+Saved checks has the song's name first in each row, and a green tick or an orange arrow for the result, which is also said in words. The today card on Songs shows the same shorter line for the bars. Both also say the hand once ("Bars 1–4 · left hand · Phrase 1"). The calendar and the checks chart name the app's blue directly, because the accent colour came out as the system's bright blue in two screenshots. Nothing was removed except the repeats. Files: `Services/ProgressCoachView.swift`, `ProgressScreen` in `Services/ProgressAndSettings.swift`, `ProgressChartsCache` in `Services/ProgressCharts.swift`, `ProgressCharts.weekBars`, `TodayLesson.make`. Speed: never on screen during a run; worked out in the cached summary, as before. Screenshots: the existing `09` to `09f`, `26c`, `26e` and `63b`, and new `09g-progress-lower`, `09h-progress-first-day-narrow` and `09i-progress-quiet-week`.
+
+**Runners-up, for a later night:**
+- **The practice plan** (21, 21b): today's song is named twice, the lesson's length comes before what the lesson is, and the steps' pictures and words do not line up.
+- **Rhythm practice** (05, 62b): its way in on Theory is a grey bar unlike the cards around it, and its own page is four lines on an empty screen with no sign of what is finished.
+- **Settings** (12, 12b): 20 or so rows in one long list, with everyday choices beside ones needed once.
 
 ## Phase 8: one designed product (review of 14 December 2026)
 
