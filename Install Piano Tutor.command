@@ -5,7 +5,12 @@
 #
 # macOS runs this with bash 3.2 and BSD tools. Tests: tools/install/test_install.py
 
-PATH="${PIANO_TEST_BIN:+$PIANO_TEST_BIN:}/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin:/usr/local/bin"
+# The tests put their stand-ins in place of Homebrew's folders, so that a tool they leave out is really missing.
+if [ -n "${PIANO_TEST_BIN:-}" ]; then
+  PATH="$PIANO_TEST_BIN:/usr/bin:/bin:/usr/sbin:/sbin"
+else
+  PATH="/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin:/usr/local/bin"
+fi
 export PATH
 
 URL="https://github.com/nvbfymxxzb-lgtm/Piano-App/archive/refs/heads/main.tar.gz"

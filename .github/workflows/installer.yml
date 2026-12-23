@@ -51,7 +51,7 @@ jobs:
           for d in "generic/platform=iOS" "id=00008103-000A11112222333A"; do
             xcodebuild -project PianoTutor.xcodeproj -scheme PianoTutor -configuration Debug -destination "$d" \
               -derivedDataPath build -allowProvisioningUpdates -allowProvisioningDeviceRegistration build > out.log 2>&1
-            echo "xcodebuild $d: exit $?"; tail -25 out.log
+            echo "xcodebuild $d: exit $?"; grep -A 3 "error:" out.log | head -20
           done
           set -e
           grep -q 'DEVELOPMENT_TEAM = AB12CD34EF;' PianoTutor.xcodeproj/project.pbxproj
