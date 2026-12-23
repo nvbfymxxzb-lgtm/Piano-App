@@ -191,7 +191,7 @@ final class PlayByEarModel: ObservableObject {
 
     func tap(_ key: Int) {
         guard screen, phase == .answer else { return }
-        app.sound.noteOn(key)
+        app.sound.noteOn(key, velocity: 70)
         app.scheduleDemo(after: 0.24) { [weak self] in self?.app.sound.noteOff(key) }
         strike(key, down: true, time: Clock.nowUs)
         strike(key, down: false, time: Clock.nowUs)
