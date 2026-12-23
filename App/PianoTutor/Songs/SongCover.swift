@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import PianoCore
 
 /// The look shared by the song covers and cards (docs/UX-PLAN.md 5.2): one colour and one music shape per style,
@@ -20,10 +21,11 @@ struct SongStyleLook {
 }
 
 /// A song's cover (UX plan 8.6): its opening notes drawn as notes on faint staff lines, rising and falling as the tune
-/// does, on its style's colour, with the level in a white disc, so no two songs look alike. One Canvas of plain shapes
-/// from notes worked out once per song (`CoverMelodies`); never on screen during a run. A cover with no notes (an empty
+/// does, on its style's colour, with the level in a white disc, so no two songs look alike. Drawn once into a picture and
+/// kept (`CoverPictures`), so a page of covers scrolls without drawing them again. A cover with no notes (an empty
 /// import) keeps its style's music shape.
 struct SongCover: View {
+    @Environment(\.displayScale) private var displayScale
     let style: SongStyle?
     let level: Int
     let size: CGFloat
@@ -43,76 +45,142 @@ struct SongCover: View {
     }
 
     var body: some View {
-        let look = SongStyleLook(style)
-        let shape = RoundedRectangle(cornerRadius: size * 0.22, style: .continuous)
         // Fewer notes on a small cover, so each stays a note.
-        let notes = Array(melody.prefix(size >= 90 ? 8 : (size >= 50 ? 7 : 6)))
-        ZStack {
-            shape.fill(look.color)
-            shape.fill(LinearGradient(colors: [Color.white.opacity(0.14), Color.white.opacity(0), Color.black.opacity(0.14)],
-                                      startPoint: .topLeading, endPoint: .bottomTrailing))
-            if notes.count >= 2 {
-                Canvas { context, canvasSize in CoverDrawing.draw(notes, in: &context, size: canvasSize) }
-            } else {
-                StaffLines()
-                    .stroke(Color.white.opacity(0.18), lineWidth: max(1, size / 70))
-                    .padding(.vertical, size * 0.3)
-                Image(systemName: look.symbol)
-                    .font(.system(size: size * 0.4, weight: .semibold))
-                    .foregroundStyle(Color.white)
-                    .offset(x: -size * 0.06, y: -size * 0.04)
-            }
-            Text("\(level)")
-                .font(.system(size: size * 0.18, weight: .heavy, design: .rounded))
-                .monospacedDigit()
-                .foregroundStyle(look.color)
-                .frame(width: size * 0.26, height: size * 0.26)
-                .background(Circle().fill(Color.white))
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-                .padding(size * 0.05)
+        CoverPicture(style: style, level: level, notes: Array(melody.prefix(size >= 90 ? 8 : (size >= 50 ? 7 : 6))),
+                     size: CGSize(width: size, height: size), scale: displayScale)
+    }
+}
+
+/// The same cover stretched to a wide picture, as wide as it is given room ("Good next pieces").
+struct WideSongCover: View {
+    @Environment(\.displayScale) private var displayScale
+    let song: SongEntry
+    let height: CGFloat
+
+    var body: some View {
+        GeometryReader { proxy in
+            CoverPicture(style: song.style, level: song.level, notes: CoverMelodies.shared.notes(for: song),
+                         size: CGSize(width: max(height, proxy.size.width.rounded(.down)), height: height), scale: displayScale)
         }
-        .frame(width: size, height: size)
-        .clipShape(shape)
+        .frame(height: height)
+    }
+}
+
+private struct CoverPicture: View {
+    let style: SongStyle?
+    let level: Int
+    let notes: [Int]
+    let size: CGSize
+    let scale: CGFloat
+
+    var body: some View {
+        let look = SongStyleLook(style)
+        ZStack {
+            Image(uiImage: CoverPictures.shared.picture(style: style, level: level, notes: notes, size: size, scale: scale))
+                .resizable()
+            if notes.count < 2 {
+                Image(systemName: look.symbol)
+                    .font(.system(size: size.height * 0.4, weight: .semibold))
+                    .foregroundStyle(Color.white)
+                    .offset(x: -size.height * 0.06, y: -size.height * 0.04)
+            }
+        }
+        .frame(width: size.width, height: size.height)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Level \(level), \(look.name)")
     }
 }
 
-/// A cover's notes, laid out on the unit square and scaled to the cover: five staff lines, the tune's line, and each
-/// note as a tilted head with its stem up. The notes keep clear of the level disc in the corner (the mockup's numbers,
-/// docs/ux-audit/phase8/8.6-covers-and-icon.png).
-private enum CoverDrawing {
-    static func draw(_ notes: [Int], in context: inout GraphicsContext, size: CGSize) {
-        let s = min(size.width, size.height)
-        func point(_ p: CGPoint) -> CGPoint { CGPoint(x: p.x * s, y: p.y * s) }
-        var staff = Path()
-        for i in 0..<5 {
-            let y = 0.22 + CGFloat(i) * 0.12
-            staff.move(to: point(CGPoint(x: 0, y: y)))
-            staff.addLine(to: point(CGPoint(x: 1, y: y)))
+/// Covers already drawn, by what they show, their size and the screen's scale. The system may empty it when memory is
+/// short; a cover is then drawn once more.
+final class CoverPictures: @unchecked Sendable {
+    static let shared = CoverPictures()
+    private let cache = NSCache<NSString, UIImage>()
+
+    func picture(style: SongStyle?, level: Int, notes: [Int], size: CGSize, scale: CGFloat) -> UIImage {
+        let key = "\(style?.rawValue ?? "-")|\(level)|\(notes)|\(size.width)x\(size.height)@\(scale)" as NSString
+        if let known = cache.object(forKey: key) { return known }
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = scale
+        format.opaque = false
+        let picture = UIGraphicsImageRenderer(size: size, format: format).image { renderer in
+            CoverDrawing.draw(notes, level: level, color: UIColor(SongStyleLook(style).color), in: renderer.cgContext, size: size)
         }
-        context.stroke(staff, with: .color(Color.white.opacity(0.16)), lineWidth: max(0.75, s / 90))
+        cache.setObject(picture, forKey: key)
+        return picture
+    }
+}
+
+/// A cover's drawing: the colour with a soft light across it, five staff lines, the tune's line, each note as a tilted
+/// head with its stem up, and the level disc in the corner. Everything is measured from the height, so a wide cover is
+/// the square one with its notes spread out. The notes keep clear of the disc (the mockups' numbers,
+/// docs/ux-audit/phase8/8.6-covers-and-icon.png and docs/design/songs-page/mock.js).
+private enum CoverDrawing {
+    static func draw(_ notes: [Int], level: Int, color: UIColor, in context: CGContext, size: CGSize) {
+        let s = size.height, wide = size.width > size.height
+        let corner = wide ? min(16, s * 0.22) : s * 0.22
+        let bounds = CGRect(origin: .zero, size: size)
+        context.addPath(Path(roundedRect: bounds, cornerRadius: corner, style: .continuous).cgPath)
+        context.clip()
+        context.setFillColor(color.cgColor)
+        context.fill(bounds)
+        let shades = [UIColor(white: 1, alpha: 0.14), UIColor(white: 1, alpha: 0), UIColor(white: 0, alpha: 0), UIColor(white: 0, alpha: 0.14)]
+        if let light = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB), colors: shades.map(\.cgColor) as CFArray,
+                                  locations: [0, 0.5, 0.5, 1]) {
+            context.drawLinearGradient(light, start: .zero, end: CGPoint(x: size.width, y: size.height), options: [])
+        }
+
+        context.setStrokeColor(UIColor(white: 1, alpha: 0.16).cgColor)
+        context.setLineWidth(max(0.75, s / 90))
+        for i in 0..<5 {
+            let y = (0.22 + CGFloat(i) * 0.12) * s
+            context.move(to: CGPoint(x: 0, y: y))
+            context.addLine(to: CGPoint(x: size.width, y: y))
+        }
+        context.strokePath()
+
+        if notes.count >= 2 { drawTune(notes, in: context, size: size, wide: wide) }
+        drawLevel(level, color: color, in: context, size: size, wide: wide)
+    }
+
+    private static func drawTune(_ notes: [Int], in context: CGContext, size: CGSize, wide: Bool) {
+        let s = size.height
         // Higher notes higher, over at least a fifth, so a tune of three notes is not stretched across the cover.
         let low = notes.min() ?? 60, high = notes.max() ?? 60
         let span = CGFloat(max(high - low, 7)), middle = CGFloat(low + high) / 2
-        let x0: CGFloat = 0.13, x1: CGFloat = 0.80
-        let step = (x1 - x0) / CGFloat(max(1, notes.count - 1))
+        let x0 = wide ? 0.16 * s : 0.13 * s, x1 = wide ? max(0.8 * s, size.width - 0.42 * s) : 0.80 * s
+        let step = (x1 - x0) / CGFloat(notes.count - 1)
         let places = notes.enumerated().map { index, midi in
-            CGPoint(x: x0 + CGFloat(index) * step, y: 0.47 - (CGFloat(midi) - middle) / span * 0.34)
+            CGPoint(x: x0 + CGFloat(index) * step, y: (0.47 - (CGFloat(midi) - middle) / span * 0.34) * s)
         }
-        var tune = Path()
-        tune.addLines(places.map(point))
-        context.stroke(tune, with: .color(Color.white.opacity(0.4)), style: StrokeStyle(lineWidth: max(1, s * 0.012), lineJoin: .round))
-        let headWidth = min(0.11, step * 0.95), headHeight = headWidth * 0.72
-        let stemWidth = max(1 / s, 0.014), stemLength: CGFloat = 0.22
-        let head = Path(ellipseIn: CGRect(x: -headWidth * s / 2, y: -headHeight * s / 2, width: headWidth * s, height: headHeight * s))
-            .applying(CGAffineTransform(rotationAngle: -.pi / 9))
+        context.setStrokeColor(UIColor(white: 1, alpha: 0.4).cgColor)
+        context.setLineWidth(max(1, s * 0.012))
+        context.setLineJoin(.round)
+        context.addLines(between: places)
+        context.strokePath()
+
+        context.setFillColor(UIColor.white.cgColor)
+        let headWidth = min(0.11 * s, step * 0.95), headHeight = headWidth * 0.72
+        let stemWidth = max(1, 0.014 * s), stemLength = 0.22 * s
         for place in places {
-            let stem = CGRect(x: (place.x + headWidth * 0.45 - stemWidth) * s, y: (place.y - stemLength) * s,
-                              width: stemWidth * s, height: stemLength * s)
-            context.fill(Path(stem), with: .color(.white))
-            context.fill(head.applying(CGAffineTransform(translationX: place.x * s, y: place.y * s)), with: .color(.white))
+            context.fill(CGRect(x: place.x + headWidth * 0.45 - stemWidth, y: place.y - stemLength, width: stemWidth, height: stemLength))
+            var turn = CGAffineTransform(translationX: place.x, y: place.y).rotated(by: -.pi / 9)
+            context.addPath(CGPath(ellipseIn: CGRect(x: -headWidth / 2, y: -headHeight / 2, width: headWidth, height: headHeight), transform: &turn))
+            context.fillPath()
         }
+    }
+
+    private static func drawLevel(_ level: Int, color: UIColor, in context: CGContext, size: CGSize, wide: Bool) {
+        let s = size.height
+        let side = (wide ? 0.24 : 0.26) * s, inset = 0.05 * s + (wide ? 3 : 0)
+        let disc = CGRect(x: size.width - inset - side, y: size.height - inset - side, width: side, height: side)
+        context.setFillColor(UIColor.white.cgColor)
+        context.fillEllipse(in: disc)
+        let base = UIFont.systemFont(ofSize: side * 0.69, weight: .heavy)
+        let font = base.fontDescriptor.withDesign(.rounded).map { UIFont(descriptor: $0, size: 0) } ?? base
+        let text = NSAttributedString(string: "\(level)", attributes: [.font: font, .foregroundColor: color])
+        let box = text.size()
+        text.draw(at: CGPoint(x: disc.midX - box.width / 2, y: disc.midY - box.height / 2))
     }
 }
 
@@ -131,19 +199,6 @@ final class CoverMelodies: @unchecked Sendable {
         let notes = song.score.openingMelody(count: 8)
         known[key] = notes
         return notes
-    }
-}
-
-/// Five evenly spaced lines across the cover, like a staff.
-private struct StaffLines: Shape {
-    func path(in rect: CGRect) -> Path {
-        var p = Path()
-        for i in 0..<5 {
-            let y = rect.minY + rect.height * CGFloat(i) / 4
-            p.move(to: CGPoint(x: rect.minX, y: y))
-            p.addLine(to: CGPoint(x: rect.maxX, y: y))
-        }
-        return p
     }
 }
 
