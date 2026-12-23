@@ -58,6 +58,7 @@ Only for A: `A6-see-all.jpg` (after tapping "See all"), `A7-search.jpg` (searchi
 - **Imported songs** (not drawn): a shelf of their own in A, listed under Kind in B, shown at their estimated level in C. Delete stays on touch and hold, with the VoiceOver action.
 - **Good next pieces (A):** the easiest unstarted song of each kind at the learner's level, topped up from the nearest level when a kind has none. "Your level" needs one tested rule in `Curriculum`: the saved starting point, else the highest level with a song started. In the pictures the four were picked by hand.
 - **Shelves (A)** run easiest to hardest and should open at the learner's level, so a level 5 player does not swipe past 20 songs. At the largest text sizes, use plain rows instead of shelves.
+- **A review is said once.** The pictures show Ode to Joy's review both on today's card and in the line under it. When built, the line shows only a review that today's lesson does not already include.
 - **More than two songs under way:** show the most recent, with a link to the rest.
 - **VoiceOver:** each section title is a heading; every song still says its level and "not started" in words; the play button is an action of its own; C's dots are read as a count.
 - **Narrow window (B):** the edge tabs are only 16 points wide as drawn, so they need a wider touch area than they show.
