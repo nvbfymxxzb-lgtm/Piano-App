@@ -410,12 +410,13 @@ final class AppModel: ObservableObject {
     /// the half-second save below runs (audit, 30 November). A save still pending afterwards just writes the same again.
     func saveNow() {
         recordings.flush()
+        guard !LaunchScreen.songsFull else { return }   // Made-up progress for a screenshot is never saved.
         do { try ProgressStore.save(progress, to: progressURL) }
         catch { saveProblem = "Your progress could not be saved just now (\(error.localizedDescription)). The app will try again after your next change." }
     }
 
     private func saveSoon() {
-        guard !saveScheduled else { return }
+        guard !saveScheduled, !LaunchScreen.songsFull else { return }
         saveScheduled = true
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
             guard let self else { return }

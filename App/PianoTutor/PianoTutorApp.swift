@@ -92,8 +92,9 @@ enum LaunchScreen {
     }
 
     /// `-uiSongsFull` shows the Songs page in full use: a level 3 learner with songs finished, under way and due for
-    /// review, and an imported song. Set before the first screen, as saved progress is, and never saved.
-    static var songsFull: Bool { ProcessInfo.processInfo.arguments.contains("-uiSongsFull") }
+    /// review, and an imported song. Set before the first screen, as saved progress is, and never saved
+    /// (`AppModel.saveNow`). It needs `-uiScreen songs` too, which only the cloud build passes.
+    static var songsFull: Bool { requested == "songs" && ProcessInfo.processInfo.arguments.contains("-uiSongsFull") }
 
     static func fullSongs(_ bundled: [SongEntry]) -> (songs: [SongEntry], progress: AppProgress) {
         var p = AppProgress()
