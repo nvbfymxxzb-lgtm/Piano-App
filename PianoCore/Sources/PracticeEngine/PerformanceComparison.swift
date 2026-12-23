@@ -407,6 +407,10 @@ public struct PerformanceComparison: Sendable {
         return out
     }
 
+    /// The mark names in the order to draw them. A chord is one shape and takes the last colour it is given, so the most
+    /// serious comes last: a chord with a wrong and a late note is always shown as wrong.
+    public static let markOrder = ["early", "late", "missed", "wrong"]
+
     /// An easier version's left-out notes on the page, to grey.
     public func droppedKeys(on page: Page) -> [String] { Array(Set(timeline.droppedAttacks.compactMap { page.key($0) })).sorted() }
 }

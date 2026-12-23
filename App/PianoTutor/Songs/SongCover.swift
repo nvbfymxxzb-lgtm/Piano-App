@@ -221,7 +221,7 @@ struct StepsRing: View {
             Circle().stroke(Color.secondary.opacity(0.2), lineWidth: size * 0.1)
             Circle()
                 .trim(from: 0, to: fraction)
-                .stroke(finished ? Color.correct : Color.accentColor, style: StrokeStyle(lineWidth: size * 0.1, lineCap: .round))
+                .stroke(finished ? Color.correct : Color.brand, style: StrokeStyle(lineWidth: size * 0.1, lineCap: .round))
                 .rotationEffect(.degrees(-90))
             VStack(spacing: 0) {
                 if finished {
