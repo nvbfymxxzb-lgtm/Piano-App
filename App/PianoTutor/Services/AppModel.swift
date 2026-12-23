@@ -76,6 +76,11 @@ final class AppModel: ObservableObject {
             try? FileManager.default.removeItem(at: root.appendingPathComponent("recordings", isDirectory: true))
             try? FileManager.default.removeItem(at: AppModel.autoPlayResultURL)
         }
+        if LaunchScreen.songsFull {
+            let sample = LaunchScreen.fullSongs(songs)
+            songs = ContentPack.ranked(sample.songs)
+            progress = sample.progress
+        }
         UIApplication.shared.isIdleTimerDisabled = isPianoConnected   // didSet does not run inside init
         if let guide = LaunchScreen.handGuide {
             progress.settings.handGuide = guide

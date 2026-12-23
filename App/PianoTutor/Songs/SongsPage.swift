@@ -147,9 +147,11 @@ struct SongsView: View {
                     Button { showImporter = true } label: {
                         HStack(spacing: 4) {
                             Image(systemName: "square.and.arrow.down")
-                            Text("Import")
+                            // In a narrow window the picture alone, so the bar keeps room for the page's name.
+                            if !narrow { Text("Import") }
                         }
                     }
+                    .accessibilityLabel("Import")
                     .accessibilityHint("Opens a MusicXML file from Files.")
                 }
             }
@@ -584,12 +586,12 @@ struct SongsView: View {
                     let shown = Array(songs.prefix(2))
                     if columns == 2 {
                         GridRow {
-                            ForEach(shown) { standCard($0) }
+                            ForEach(shown) { standCard($0, columns: columns) }
                             // One song keeps half the row, as two would.
                             if shown.count == 1 { Color.clear.frame(height: 1) }
                         }
                     } else {
-                        ForEach(shown) { song in GridRow { standCard(song) } }
+                        ForEach(shown) { song in GridRow { standCard(song, columns: columns) } }
                     }
                 }
                 if songs.count > 2 {
@@ -601,7 +603,7 @@ struct SongsView: View {
     }
 
     /// A song under way: the card opens its page, the round button its next step.
-    private func standCard(_ song: SongEntry) -> some View {
+    private func standCard(_ song: SongEntry, columns: Int) -> some View {
         let progress = app.songProgress(song.id)
         let done = progress.stepsDone(in: song.steps), total = song.steps.count
         let next = progress.nextStep(in: song.steps)
@@ -641,7 +643,8 @@ struct SongsView: View {
             .accessibilityHint("Opens the practice screen.")
         }
         .padding(Space.m)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        // As tall as the card beside it, never taller: sideways, one song must not fill the height of today's card.
+        .frame(maxWidth: .infinity, maxHeight: columns == 2 ? .infinity : nil, alignment: .leading)
         .background(Color(.systemBackground), in: shape)
         .overlay(shape.stroke(Color.primary.opacity(0.08), lineWidth: 1))
     }
@@ -1031,7 +1034,8 @@ private struct SongTile: View, Equatable {
                 .hidden()
                 VStack(alignment: .leading, spacing: Space.xs) {
                     Text(song.title).font(.songTitle(.subheadline)).foregroundStyle(Color.ink)
-                        .lineLimit(3).multilineTextAlignment(.leading)
+                        // A song not started has no mark, so a long title may use the mark's line.
+                        .lineLimit(state.done == 0 ? 4 : 3).multilineTextAlignment(.leading)
                     SongStateMark(state: state)
                 }
             }
