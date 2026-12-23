@@ -10,7 +10,7 @@ Read this file and `docs/STATUS.md` first. Together they are enough to start; op
 4. **Add no converted song until the owner checks it against the source.** A piece converted from a public-domain edition (`tools/midi_to_musicxml.py`) waits for the owner to compare it with that edition.
 5. **No false claims.** Record exactly what the owner tried on the real piano. Say "automated", "draft" or "simulator" for those checks. The arrangements and fingerings are still teacher-unchecked drafts.
 6. **Privacy and secrets.** Keep the owner's name and email out of commits, docs and web requests. Never write a password, key or other secret anywhere; if the owner shares one by accident (in a photo, say), don't repeat it, use it or record it.
-7. **Never commit the owner's own app ID.** `project.yml` keeps the placeholder `bundleIdPrefix: com.yourname`; the owner sets their own on their Mac only.
+7. **Never commit the owner's own app ID.** `project.yml` keeps the placeholder `bundleIdPrefix: com.yourname`; the owner sets their own on their Mac only (the one-click installer keeps it in `~/Library/PianoTutorInstaller`).
 8. **Don't rewrite history or change GitHub settings** without the owner asking.
 9. **Out of scope on purpose:** microphone listening, photo/PDF recognition, free-tempo following, cloud sync, payments, dark mode (dropped by the owner).
 10. The owner is not a programmer. Instructions for them are short numbered steps in plain words.
@@ -34,6 +34,8 @@ Read this file and `docs/STATUS.md` first. Together they are enough to start; op
 | `tools/midi_to_musicxml.py` | Converts Mutopia public-domain MIDI to MusicXML, checking every note. Sources listed in `tools/sources/mutopia/SOURCES.md`. |
 | `tools/draft_fingerings.py` | Drafts finger numbers for single notes (Parncutt et al.'s model with a level policy; `docs/FINGERING.md`). Chord fingers come from `PracticeEngine/FingeringRules.swift`, the same span table. |
 | `.github/workflows/build.yml` | Cloud build, once per push to any branch. Linux: core tests, crash probes, Python checks, music display test. macOS: iPad simulator build, scripted runs, speed check, screenshots (to branch `ci-screenshots`), and on builds of `main` the core tests again. |
+| `Install Piano Tutor.command`, `tools/install/` | The owner's one-click installer and weekly refresh for the Mac. The command file downloads the newest `main` and runs `tools/install/install.sh` from it, so a merge to `main` reaches the owner on the next double-click. `apple_info.py` reads Apple's JSON and property lists. bash 3.2 and BSD tools only. |
+| `.github/workflows/installer.yml` | Runs the installer's tests on a Mac, and prints what Apple's tools really say, only when the installer's files change. |
 | `tools/ci/crash_summary.py` | Prints the app's crash reports from the cloud Mac in the build log ("Crash reports from the app"); a crash fails the build in its last step. |
 | `tools/perf/` | Speed check: `check.py` compares the app's `-perfRun` timings with main's, measured on the same cloud machine (falls back to `baseline.json`) (`App/PianoTutor/Services/PerfProbe.swift` measures). |
 
@@ -46,6 +48,7 @@ Read this file and `docs/STATUS.md` first. Together they are enough to start; op
 - Before writing a lesson from a song's bars: `swift run pianotool positions <song-id>` prints each bar's hand positions, hand moves and chord fingers, as the app works them out.
 - See the drawn hands without an iPad: `swift run pianotool hand-svg out.svg [white key width] [key height]` (an SVG of the same shapes the app draws); `hand-svg-song out.svg <song-id> <first bar> [last bar]` draws the hands a song's bars show, as the app places them).
 - Fingering: `python3 -B -m unittest tools/test_draft_fingerings.py` checks the search against trying every fingering. `FingeringLockTests` fails when a song's finger numbers change; after a deliberate change run `UPDATE_FINGERING_LOCK=1 swift test --filter FingeringLockTests` and say why in `docs/FINGERING.md`.
+- Installer: `python3 -B -m unittest tools/install/test_install.py` (stand-ins for Apple's tools in `fake_tools.py`), and `shellcheck` on both scripts.
 - Speed check unit tests: `python3 -B -m unittest tools/perf/test_check.py`. The cloud build's speed check compares the app's `-perfRun` measurements (score draw time, key press to the score update (the JavaScript call finishing), stutters over 50 ms) with main's app, built and run in the same job on the same machine, taking turns, four runs per song each; when a measure is over its limit, four more of each and the check decides on all eight (the second look). If main's app cannot be built or measured, it compares with `tools/perf/baseline.json` instead and says so. Rules in `tools/perf/check.py` and `docs/UX-PLAN.md`, "Speed budget".
 - App files cannot be compiled on Linux; at least run `swiftc -parse` on edited app files. The cloud build compiles the iPad app.
 

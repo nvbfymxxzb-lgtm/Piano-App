@@ -4,12 +4,13 @@ Print this or keep it open beside the piano. It takes about an hour. You need th
 
 Write your results in the blanks. At the end you send back **one file**, and the grading gets tuned to your piano from it.
 
-## 0. Install the app (about 15 minutes, once)
+## 0. Install the app (about 15 minutes the first time)
 
-1. On the Mac, open Terminal, go to the Piano-App folder and run `./setup.sh`. It asks for a bundle identifier the first time: type something like `com.yourname.pianotutor`.
-2. In Xcode: select the **PianoTutor** target, then **Signing & Capabilities**, and choose your Apple ID as the **Team**.
-3. Plug in the iPad, choose it at the top of the Xcode window, and press **Run** (⌘R).
-4. The first time, the iPad asks you to trust the developer: open **Settings → General → VPN & Device Management** on the iPad.
+1. Follow "Getting it onto your iPad" in `README.md`: double-click **Install Piano Tutor.command** and do what its window says. The same double-click is the weekly refresh.
+2. This installer has not been tried on a real Mac and iPad before you. If its window says something unclear or wrong, take a photo of it (cover the app ID and team) and write down which step it was.
+3. After the update, check that your earlier practice progress is still in the app. If you see a second, empty Piano Tutor instead, don't delete either one: tell Claude.
+
+☐ Your earlier progress is still there.
 
 ☐ The app opens on the iPad.
 
