@@ -230,7 +230,8 @@ struct PracticeView: View {
         .sheet(item: $model.comparison, onDismiss: { model.comparisonClosed() }) { player in
             ComparisonView(player: player) { model.practiseFromComparison(player) }
                 .environmentObject(app)
-                .frame(maxWidth: LaunchScreen.narrow ? 400 : .infinity)
+                .frame(maxWidth: LaunchScreen.narrow ? 400 : LaunchScreen.sidewaysSheet?.width ?? .infinity,
+                       maxHeight: LaunchScreen.sidewaysSheet?.height ?? .infinity)
         }
         .sheet(item: $model.tapRhythm, onDismiss: { model.tapRhythmClosed() }) { tap in
             NavigationStack {

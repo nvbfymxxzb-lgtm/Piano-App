@@ -57,6 +57,12 @@ enum LaunchScreen {
         let parts = args[i + 1].split(separator: "x").compactMap { Double($0) }
         return parts.count == 2 ? CGSize(width: parts[0], height: parts[1]) : nil
     }
+    /// A sheet keeps the simulator's own upright size whatever `-uiPreviewSize` says. For a sideways size, about the room
+    /// a page sheet has there: the iPad's height less the edges, and no wider than a page.
+    static var sidewaysSheet: CGSize? {
+        guard let size = previewSize, size.width > size.height else { return nil }
+        return CGSize(width: min(704, size.width), height: size.height - 60)
+    }
     /// Starts a run and leaves it waiting, so a screenshot can show the screen while playing.
     static var holdPlaying: Bool { ProcessInfo.processInfo.arguments.contains("-uiHoldPlaying") }
     /// Opens the practice screen's hand, mode and speed panel (narrow and large-text layouts), for a screenshot.

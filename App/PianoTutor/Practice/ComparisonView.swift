@@ -60,7 +60,9 @@ final class ComparisonPlayer: ObservableObject, Identifiable {
         notation.load(xml: MusicXMLWriter.write(page.score, showFingering: false, singleStaff: page.singleStaff, showTempo: false),
                       zoom: (width < 500 ? 0.95 : 1.25) * min(1.3, NotationScale.textFactor), fitFloor: 0.6)
         marksAt = [:]; shownMoments = []
-        for (state, keys) in comparison.marks(on: page) {
+        let marks = comparison.marks(on: page)
+        for state in PerformanceComparison.markOrder {
+            guard let keys = marks[state] else { continue }
             notation.mark(keys, state: state)
             for key in keys { marksAt[Self.moment(key), default: [:]][state, default: []].append(key) }
         }
@@ -78,7 +80,10 @@ final class ComparisonPlayer: ObservableObject, Identifiable {
         notation.setCurrent(keys, scroll: !keys.isEmpty)
         let now = Set(keys.map(Self.moment))
         for moment in shownMoments.subtracting(now) {
-            for (state, marked) in marksAt[moment] ?? [:] { notation.mark(marked, state: state) }
+            guard let marks = marksAt[moment] else { continue }
+            for state in PerformanceComparison.markOrder {
+                if let marked = marks[state] { notation.mark(marked, state: state) }
+            }
         }
         shownMoments = now
     }
@@ -228,7 +233,9 @@ struct ComparisonView: View {
         case .playing(.mine): words = "Your playing"; picture = "person.wave.2.fill"
         case .playing(.example): words = "Example"; picture = "music.note"
         case .pausing: words = "Next: the example"; picture = nil
-        case .stopped: words = "Press Compare to hear yours, then the example."; picture = nil
+        case .stopped:
+            words = typeSize.isAccessibilitySize ? "Compare: yours, then the example." : "Press Compare to hear yours, then the example."
+            picture = nil
         }
         let on = picture != nil
         return HStack(spacing: Space.s) {
