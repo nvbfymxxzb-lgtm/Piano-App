@@ -114,6 +114,18 @@ final class PracticeViewModel: ObservableObject {
     @Published private(set) var handsFree: HandsFreeSet?
     @Published private(set) var handsFreeResult: (summary: String, goalReached: Bool)?
     @Published var pitchLesson: PitchLessonPlayer?
+    @Published var transitionLesson: TransitionLessonPlayer?
+    private struct TransitionContext: Equatable {
+        let spec: AttemptSpec
+        let stepID: String?
+        let tolerances: Tolerances
+    }
+    private var transitionContext: TransitionContext?
+    private var transitionHistory = TransitionHistory()
+    private var transitionOffer: (bar: Int, excerpt: TransitionExcerpt)?
+    private var pendingTransitionReturn: Int?
+    private var checkingTransition: Int?
+    private(set) var transitionPraise: String?
     private(set) var pitchTarget: PitchCorrection?
     private(set) var pitchPraise: String?
     private var pendingReturn: PitchCorrection?
@@ -589,6 +601,8 @@ final class PracticeViewModel: ObservableObject {
                                               "summaryShown": self.showSummary, "phase": "\(self.phase)",
                                               "recordings": self.app.traceStore.files(songId: self.song.id).count])
             }
+        case "rhythm-transition", "rhythm-transition-narrow":
+            autoPlayTransition(script)
         case "wait-help-me-fix", "wait-help-me-fix-open":
             // "Help me fix this": the one-slip run, then the drill from its result, skipping the demonstration (Play now).
             // `-open` presses one wrong key in the drill and stays there, for the screenshots of the sheet. The full script
@@ -622,6 +636,90 @@ final class PracticeViewModel: ObservableObject {
             }
         default:
             break
+        }
+    }
+
+    private func autoPlayTransition(_ script: String) {
+        start()
+        autoPlayTransitionNotes(in: makeTimeline(tempo: tempoPercent), starting: startUs, late: true)
+        autoPlayWhen({ $0.showSummary }) { model in
+            let noOfferOnFirstRun = model.offeredTransitionBar == nil
+            model.tryAgain()
+            model.autoPlayTransitionNotes(in: model.makeTimeline(tempo: model.tempoPercent), starting: model.startUs, late: true)
+            model.autoPlayWhen({ $0.offeredTransitionBar == 4 }) { model in
+                let before = model.app.progress
+                let beforeRecordings = model.app.traceStore.files(songId: model.song.id).count
+                model.openTransitionLesson()
+                guard let player = model.transitionLesson else { return }
+                if script == "rhythm-transition-narrow" {
+                    model.autoPlayWhen({ _ in player.phase == .listening }) { model in
+                        player.pause()
+                        model.app.writeAutoPlayResult(["script": script, "firstRunHadNoOffer": noOfferOnFirstRun,
+                                                       "arrivalBar": player.rightBar, "slowSpeed": player.speed,
+                                                       "shortAttacks": player.drill.timeline.attacks(for: player.spec.hand).count,
+                                                       "exerciseSavedNothing": model.app.progress == before])
+                    }
+                    return
+                }
+                // Cancel a take during the count-in, then check the original result and replay before reopening it.
+                model.autoPlayWhen({ _ in
+                    if case .countIn = player.phase { return true }
+                    return false
+                }) { model in
+                    player.pause()
+                    model.transitionLesson = nil
+                    model.autoPlayWhen({ $0.transitionLesson == nil && $0.showSummary }) { model in
+                        let keptResult = model.canHearRun && model.app.progress == before
+                        // Let the dismissed sheet finish its transition before opening it again.
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak model] in
+                            guard let model else { return }
+                            model.openTransitionLesson()
+                            guard let player = model.transitionLesson else { return }
+                            model.autoPlayTransitionTake(player, after: 0, remaining: 4)
+                            model.autoPlayWhen({ _ in player.canReturn }) { model in
+                                let noExerciseSaves = model.app.progress == before
+                                    && model.app.traceStore.files(songId: model.song.id).count == beforeRecordings
+                                model.finishTransitionLesson(player)
+                                model.autoPlayWhen({ $0.phase == .countIn && $0.transitionLesson == nil }) { model in
+                                    let restored = model.currentSpec == player.spec
+                                    model.autoPlayTransitionNotes(in: model.makeTimeline(tempo: model.tempoPercent), starting: model.startUs)
+                                    model.autoPlayWhen({ $0.showSummary }) { model in
+                                        let progress = model.app.songProgress(model.song.id)
+                                        model.app.writeAutoPlayResult([
+                                            "script": script, "firstRunHadNoOffer": noOfferOnFirstRun, "cancellationKeptResult": keptResult,
+                                            "arrivalBar": player.rightBar, "exerciseSavedNothing": noExerciseSaves, "restoredTask": restored,
+                                            "result": model.report?.result.rawValue ?? "", "praise": model.transitionPraise ?? "",
+                                            "gradedRuns": progress.gradedRuns,
+                                            "recordings": model.app.traceStore.files(songId: model.song.id).count,
+                                        ])
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func autoPlayTransitionTake(_ player: TransitionLessonPlayer, after prior: Int64, remaining: Int) {
+        guard remaining > 0 else { return }
+        autoPlayWhen({ _ in
+            if case .countIn = player.phase { return player.startUs > prior }
+            return false
+        }) { model in
+            let start = player.startUs
+            model.autoPlayTransitionNotes(in: player.drill.timeline, starting: start)
+            model.autoPlayTransitionTake(player, after: start, remaining: remaining - 1)
+        }
+    }
+
+    private func autoPlayTransitionNotes(in timeline: PassageTimeline, starting start: Int64, late: Bool = false) {
+        let lead = Double(start - Clock.nowUs) / 1_000_000
+        let lateAt = late && timeline.measureStartsUs.count > 4 ? timeline.measureStartsUs[4] : -1
+        for note in timeline.attacks(for: hand) {
+            let delay = Double(note.timeUs + (note.timeUs == lateAt ? 120_000 : 0)) / 1_000_000
+            press(note.midi, at: max(0, lead + delay), hold: 0.10)
         }
     }
 
@@ -659,6 +757,7 @@ final class PracticeViewModel: ObservableObject {
         if handsFree != nil { stop(); return }
         pendingReturn = nil
         pitchLesson?.pause()
+        transitionLesson?.pause()
         let inTime = mode == .rhythm && (phase == .countIn || phase == .playing)
         guard inTime || phase == .demo else { return }
         stop()
@@ -675,6 +774,7 @@ final class PracticeViewModel: ObservableObject {
         tapReturn = nil
         pendingReturn = nil
         pitchLesson?.pause()
+        transitionLesson?.pause()
         stop()
         app.practiceHandler = nil
         app.practiceConnectionHandler = nil
@@ -710,6 +810,9 @@ final class PracticeViewModel: ObservableObject {
     }
 
     func passageChanged() {
+        if transitionContext != transitionContextNow { resetTransitionHistory() }
+        transitionOffer = nil
+        checkingTransition = nil
         if handsFreeResult != nil { handsFreeResult = nil }
         // A change of passage, hand, mode or speed ends any attempt in progress; its callbacks become stale.
         if isBusy { stop() }
@@ -963,6 +1066,7 @@ final class PracticeViewModel: ObservableObject {
     // MARK: Stop
 
     func stop() {
+        checkingTransition = nil
         let endingSet = handsFree
         if endingSet != nil { handsFree = nil }
         // Stopped while the last notes were still being listened to: the band said "…"; say what happened instead.
@@ -1122,6 +1226,11 @@ final class PracticeViewModel: ObservableObject {
         attemptBegan = Date()
         // Freeze what this attempt is and which task it can earn (review R1).
         startedAssignment = assignment
+        let context = transitionContextNow
+        if transitionContext != context {
+            resetTransitionHistory()
+            transitionContext = context
+        }
         attemptToken = life.begin(currentSpec)
         if mode == .wait { startWait() } else { startRhythm() }
     }
@@ -1268,6 +1377,10 @@ final class PracticeViewModel: ObservableObject {
     // MARK: Input
 
     private func handle(_ message: MIDIDecoder.Message, timeUs: Int64) {
+        if let transitionLesson {
+            transitionLesson.receive(message, at: timeUs)
+            return
+        }
         if let pitchLesson {
             pitchLesson.receive(message, at: timeUs)
             return
@@ -1359,6 +1472,9 @@ final class PracticeViewModel: ObservableObject {
             if handsFree != nil { handsFree = nil }
             pendingReturn = nil
             pitchLesson?.pause()
+            transitionLesson?.pause("Practice paused when the piano disconnected.")
+            checkingTransition = nil
+            pendingTransitionReturn = nil
         }
         // Before a run, the opening line says whether Start can be used.
         if phase == .idle && !showSummary { feedback = openingHint }
@@ -1484,6 +1600,7 @@ final class PracticeViewModel: ObservableObject {
     private func completeObservation(_ done: AttemptLifecycle.Completed, timeline t: PassageTimeline) {
         let result = done.report, spec = done.spec
         updatePitchTarget(result, spec)
+        updateTransitionOffer(result, spec: spec, timeline: t)
         pendingResult = nil
         phase = .finished
         heardRun = events.contains { $0.type == .noteOn } ? (events, result, spec.mode) : nil
@@ -1530,7 +1647,7 @@ final class PracticeViewModel: ObservableObject {
             // An easier step has its own tick. It never touches the song's steps, runs, reviews, skills or practice log.
             let newlyDone = app.recordEasierAttempt(song: song, step: easier, report: result, credited: credited, trace: trace)
             celebration = newlyDone ? "\(StepCelebration.stepDone): \(easier.title)" : nil
-            if let script = LaunchScreen.autoPlay, !script.hasPrefix("rhythm-hands-free") {
+            if let script = LaunchScreen.autoPlay, !script.hasPrefix("rhythm-hands-free"), !script.hasPrefix("rhythm-transition") {
                 app.writeAutoPlayResult(["script": script, "result": result.result.rawValue, "errorFree": result.isErrorFree,
                                          "mistakes": result.mistakeCount, "matched": result.matchedCount, "scored": result.scoredCount,
                                          "credited": credited, "easierDone": app.progress.easierStepsDone[song.id]?.sorted() ?? [],
@@ -1545,7 +1662,7 @@ final class PracticeViewModel: ObservableObject {
             celebration = StepCelebration.message(stepId: step?.id, steps: song.steps,
                                                   completedNow: (curriculumStep != nil && result.result == .pass) || mixJustCompleted,
                                                   doneBefore: doneBefore, doneAfter: app.songProgress(song.id).completedSteps)
-            if let script = LaunchScreen.autoPlay, !script.hasPrefix("rhythm-hands-free") {
+            if let script = LaunchScreen.autoPlay, !script.hasPrefix("rhythm-hands-free"), !script.hasPrefix("rhythm-transition") {
                 let saved = app.songProgress(song.id)
                 var fields: [String: Any] = [
                     "script": script, "result": result.result.rawValue, "errorFree": result.isErrorFree, "mistakes": result.mistakeCount,
@@ -1708,6 +1825,72 @@ final class PracticeViewModel: ObservableObject {
         // The child only touched its own timeline. Preserve the step, speed, hand, loop and plan callback.
         tryAgain()
         returningNote = target
+    }
+
+    // MARK: Transition practice
+
+    private var transitionContextNow: TransitionContext {
+        TransitionContext(spec: currentSpec, stepID: step?.id, tolerances: app.tolerances)
+    }
+
+    private func resetTransitionHistory() {
+        transitionHistory = TransitionHistory()
+        transitionContext = nil
+    }
+
+    private func updateTransitionOffer(_ result: AttemptReport, spec: AttemptSpec, timeline: PassageTimeline) {
+        transitionOffer = nil
+        transitionPraise = nil
+        let retry = checkingTransition
+        checkingTransition = nil
+        guard spec.mode == .rhythm, result.result.isGraded, !result.rewound,
+              !unassisted, onExerciseFinished == nil, easier == nil, handsFree == nil, focusStep == nil,
+              step?.kind != .mix, step?.kind != .listen, transitionContext == transitionContextNow,
+              spec == currentSpec, result.matchedCount > 0 else { return }
+        let observation = TransitionDetector.inspect(report: result, timeline: timeline, hand: spec.hand, phrases: song.phrases,
+                                                score: score, tolerance: gradingTolerances)
+        if let retry, observation.onTime.contains(retry) {
+            transitionPraise = "You came into bar \(score.measures[retry].number) on time."
+            transitionHistory.clear(retry)
+        }
+        let candidates = transitionHistory.record(observation.late)
+        guard pitchTarget?.repeated != true else { return }
+        for bar in candidates {
+            let speed = max(40, spec.tempoPercent - 15)
+            if let excerpt = TransitionExcerpt(score: score, approach: bar - 1, hand: spec.hand, tempoPercent: speed) {
+                transitionOffer = (bar, excerpt)
+                break
+            }
+        }
+    }
+
+    var offeredTransitionBar: Int? {
+        guard showSummary, canStart, transitionContext == transitionContextNow else { return nil }
+        return transitionOffer?.bar
+    }
+
+    func openTransitionLesson() {
+        guard let bar = offeredTransitionBar, let offer = transitionOffer else { return }
+        transitionLesson = TransitionLessonPlayer(owner: self, arrival: bar, excerpt: offer.excerpt, tolerances: gradingTolerances)
+    }
+
+    func finishTransitionLesson(_ player: TransitionLessonPlayer) {
+        guard transitionLesson === player, player.canReturn, player.spec == currentSpec else { return }
+        pendingTransitionReturn = offeredTransitionBar
+        player.pause()
+        transitionLesson = nil
+    }
+
+    func transitionLessonClosed() {
+        held = app.heldNotes
+        wrongHeld = []
+        correctHeld = []
+        refreshKeyboard()
+        defer { pendingTransitionReturn = nil }
+        guard let bar = pendingTransitionReturn, bar == offeredTransitionBar,
+              app.readyForCountIn, !drawingMusic else { return }
+        tryAgain()
+        if phase == .countIn { checkingTransition = bar }
     }
 
     // MARK: After an attempt

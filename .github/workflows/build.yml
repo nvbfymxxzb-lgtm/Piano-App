@@ -210,6 +210,8 @@ jobs:
           play 16-play-reconnected p0.both.wait wait-reconnect 14
           play 17-play-rhythm-mistake p0.both.80 rhythm-mistake 26
           play 17b-play-rhythm-one-slip p0.both.80 rhythm-one-slip 26
+          play 64-transition-practice j1 rhythm-transition 150
+          play_screen 64b-transition-narrow "practice:ode-to-joy@j1" rhythm-transition-narrow 72 -uiLandscape -uiNarrow
           # Hands-free practice: the first measure twice at 80%, twice at 85%. Only the take that ends the set writes the
           # result: four normal saves, the goal reached, no fifth count-in.
           play 51-hands-free-goal p0.both.80 rhythm-hands-free 43
@@ -438,6 +440,9 @@ jobs:
             # Three wrong notes in 30 is more than a slip or two: "Not yet".
             "rhythm-mistake":        {"result": "fail", "gradedRuns": 1, "passedRuns": 0, "errorFreeRuns": 0, "mistakes": 3},
             # eval-2: one wrong note in time is a slip: passed, named, never "No mistakes".
+            "rhythm-transition":     {"firstRunHadNoOffer": True, "arrivalBar": "5", "cancellationKeptResult": True, "exerciseSavedNothing": True,
+                                      "restoredTask": True, "result": "pass", "praise": "You came into bar 5 on time.", "gradedRuns": 3, "recordings": 3},
+            "rhythm-transition-narrow": {"firstRunHadNoOffer": True, "arrivalBar": "5", "slowSpeed": 55, "shortAttacks": 8, "exerciseSavedNothing": True},
             "rhythm-one-slip":       {"result": "pass", "errorFree": False, "mistakes": 1, "gradedRuns": 1, "passedRuns": 1, "errorFreeRuns": 0, "label": "Passed, with 1 slip"},
             # Hands-free practice: two clean takes at 80%, two at 85%, each saved as a normal run; nothing else saved.
             "rhythm-hands-free":     {"result": "pass", "errorFree": True, "speed": 85, "goalReached": True, "attempts": 4, "gradedRuns": 4, "recordings": 4},

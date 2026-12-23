@@ -222,6 +222,11 @@ struct PracticeView: View {
                 // A sheet is not inside the screenshots' narrow frame (`RootView`): give it the same width there.
                 .frame(maxWidth: LaunchScreen.narrow ? 400 : .infinity)
         }
+        .sheet(item: $model.transitionLesson, onDismiss: { model.transitionLessonClosed() }) { player in
+            TransitionLessonView(player: player) { model.finishTransitionLesson(player) }
+                .environmentObject(app)
+                .frame(maxWidth: LaunchScreen.narrow ? 400 : .infinity)
+        }
         .sheet(item: $model.tapRhythm, onDismiss: { model.tapRhythmClosed() }) { tap in
             NavigationStack {
                 RhythmTapView(song: model.song, first: tap.first, last: tap.last, hand: model.hand, tempoPercent: model.tempoPercent) { model.finishedTap($0) }
@@ -913,6 +918,19 @@ struct ResultPanel: View {
 
     private var details: some View {
         VStack(alignment: .leading, spacing: 6) {
+            if let praise = model.transitionPraise {
+                Label(praise, systemImage: "checkmark.circle").font(.headline)
+            }
+            if let bar = model.offeredTransitionBar {
+                Text("You came into bar \(measureName(bar)) late twice.")
+                    .fixedSize(horizontal: false, vertical: true)
+                Button { model.openTransitionLesson() } label: {
+                    Label("Practise bars \(measureName(bar - 1))–\(measureName(bar))", systemImage: "arrow.right.to.line")
+                        .frame(minHeight: 44)
+                }
+                .buttonStyle(.borderedProminent)
+                .accessibilityHint("Hear the transition and practise it at a slower speed.")
+            }
             if let praise = model.pitchPraise {
                 Label(praise, systemImage: "checkmark.circle").font(.headline)
             }
