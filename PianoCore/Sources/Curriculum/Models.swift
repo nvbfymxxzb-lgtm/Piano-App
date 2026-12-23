@@ -613,6 +613,7 @@ public struct AppProgress: Codable, Hashable, Sendable {
     /// level, rating, review schedule, skills or the Today card.
     public var easierStepsDone: [String: Set<String>] = [:]
     /// Days (`PracticeLog.dayKey`) with a graded run of that day's sight-reading piece, newest kept.
+    public var ear = EarProgress()
     public var sightReadingDays: Set<String> = []
     /// "Learn the hard parts first": the stages done, per song (`HardPartStage.id`). Kept apart from `songs`, like
     /// `easierStepsDone`: they never change a song's steps, grades, reviews, skills, practice log or the Today card.
@@ -624,7 +625,7 @@ public struct AppProgress: Codable, Hashable, Sendable {
 
     public init() {}
 
-    enum CodingKeys: String, CodingKey { case schemaVersion, songs, lessons, skills, settings, practiceSeconds, techniqueHistory, placement, sessions, gradeFeedback, practiceLog, easierStepsDone, sightReadingDays, hardPartsDone, hardPartsOffered }
+    enum CodingKeys: String, CodingKey { case schemaVersion, songs, lessons, skills, settings, practiceSeconds, techniqueHistory, placement, sessions, gradeFeedback, practiceLog, easierStepsDone, sightReadingDays, hardPartsDone, hardPartsOffered, ear }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -643,6 +644,7 @@ public struct AppProgress: Codable, Hashable, Sendable {
         practiceLog = (try? c.decodeIfPresent(PracticeLog.self, forKey: .practiceLog)) ?? PracticeLog()
         // Older files have none; a damaged entry is dropped rather than losing the rest of the progress.
         easierStepsDone = (try? c.decodeIfPresent([String: Set<String>].self, forKey: .easierStepsDone)) ?? [:]
+        if let saved = try? c.decode(EarProgress.self, forKey: .ear), saved.valid { ear = saved }
         sightReadingDays = (try? c.decodeIfPresent(Set<String>.self, forKey: .sightReadingDays)) ?? []
         hardPartsDone = (try? c.decodeIfPresent([String: Set<String>].self, forKey: .hardPartsDone)) ?? [:]
         hardPartsOffered = (try? c.decodeIfPresent(Set<String>.self, forKey: .hardPartsOffered)) ?? []
