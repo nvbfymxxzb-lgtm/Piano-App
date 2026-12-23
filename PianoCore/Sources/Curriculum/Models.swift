@@ -612,8 +612,8 @@ public struct AppProgress: Codable, Hashable, Sendable {
     /// Easier steps passed, per song (`EasierStep.id`). Kept apart from `songs`: they never change a song's steps,
     /// level, rating, review schedule, skills or the Today card.
     public var easierStepsDone: [String: Set<String>] = [:]
-    /// Days (`PracticeLog.dayKey`) with a graded run of that day's sight-reading piece, newest kept.
     public var ear = EarProgress()
+    /// Days (`PracticeLog.dayKey`) with a graded run of that day's sight-reading piece, newest kept.
     public var sightReadingDays: Set<String> = []
     /// "Learn the hard parts first": the stages done, per song (`HardPartStage.id`). Kept apart from `songs`, like
     /// `easierStepsDone`: they never change a song's steps, grades, reviews, skills, practice log or the Today card.
@@ -754,7 +754,7 @@ public struct AppProgress: Codable, Hashable, Sendable {
 /// stays (audit finding 10). `ProgressResetTests` fails when a new kind of progress is added without being named here.
 public enum ProgressResetText {
     public static let message = "This clears every song's steps, runs and reviews, lesson answers, skills, the practice log, practice plans, "
-        + "technique history, hard-parts and easier-version ticks, sight-reading days, your starting point and the grades you flagged. "
+        + "ear training, technique history, hard-parts and easier-version ticks, sight-reading days, your starting point and the grades you flagged. "
         + "Your settings stay, the timing correction among them, and so do imported songs and saved recordings."
 }
 

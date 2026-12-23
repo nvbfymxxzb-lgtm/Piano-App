@@ -148,7 +148,7 @@ final class PlayByEarModel: ObservableObject {
         guard prepare() else { return }
         let mine = generation
         let t = melody.timeline
-        let beatUs = t.beatTimesUs[1] - t.beatTimesUs[0]
+        let beatUs: Int64 = t.beatTimesUs.count > 1 ? t.beatTimesUs[1] - t.beatTimesUs[0] : 750_000
         zero = Clock.nowUs + (timed ? 4 * beatUs + 200_000 : 0)
         let start = timed ? zero - app.tolerances.acceptUs + app.tolerances.calibrationOffsetUs : zero
         pitch = EarSession(notes: melody.notes, startUs: start)
@@ -227,5 +227,62 @@ final class PlayByEarModel: ObservableObject {
             }
             self.save()
         }
+    }
+}
+
+// Only reachable through the existing simulated piano launch argument.
+extension PlayByEarModel {
+    func simulate() async {
+        guard LaunchScreen.autoPlay == "ear-test" else { return }
+        func send(_ key: Int, at time: Int64) {
+            for status: UInt8 in [0x90, 0x80] {
+                if let event = MIDIDecoder.decode(status: status, data1: UInt8(key), data2: 70) {
+                    app.receive(event, timeUs: time + (status == 0x90 ? 0 : 50_000))
+                }
+            }
+        }
+        func waitFor(_ target: Phase) async -> Bool {
+            for _ in 0..<160 {
+                if phase == target { return true }
+                if Task.isCancelled { return false }
+                try? await Task.sleep(for: .milliseconds(100))
+            }
+            return false
+        }
+        func perform() {
+            for note in melody.timeline.attacks { send(note.midi, at: zero + note.timeUs) }
+        }
+        start()
+        send(45, at: Clock.nowUs)
+        guard await waitFor(.answer), matched == 0 else { return }
+        perform()
+        guard await waitFor(.won), progress.first == 1 else { return }
+        answer(timed: true)
+        perform()
+        guard await waitFor(.won), message.hasPrefix("All notes right. 3 of 3") else { return }
+        next()
+        guard await waitFor(.answer) else { return }
+        app.connectionChanged(false)
+        let interrupted = phase == .ready && progress.attempts == 0
+        app.connectionChanged(true)
+        answer()
+        send(45, at: Clock.nowUs)
+        guard await waitFor(.missed) else { return }
+        reveal()
+        menu()
+        start()
+        guard await waitFor(.answer), progress.helped, progress.attempts == 1 else { return }
+        perform()
+        guard await waitFor(.won) else { return }
+        let saved = app.progress.ear
+        start(free: 3)
+        guard await waitFor(.answer) else { return }
+        send(melody.notes[0], at: zero)
+        send(80, at: zero + 500_000)
+        guard await waitFor(.missed) else { return }
+        reveal()
+        app.writeAutoPlayResult(["independent": saved.first, "helped": saved.assisted,
+                                 "disconnect": interrupted, "unchanged": app.progress.ear == saved &&
+                                 app.progress.songs.isEmpty && app.progress.lessons.isEmpty])
     }
 }
