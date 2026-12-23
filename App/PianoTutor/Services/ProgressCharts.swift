@@ -12,13 +12,13 @@ import PianoCore
 /// AppModel, which republishes on every key press; on those updates this is one comparison of an unchanged progress
 /// value (cheap while its collections share storage, which a cache hit keeps true) and of the song ids.
 final class ProgressChartsCache {
-    struct SongLine: Identifiable {
+    /// A started song, once: its steps, its graded runs and which way its practised passage's mistakes went.
+    struct SongRow: Identifiable {
         let id: String
         let title: String
-        let counts: String
-        /// The practised passage in plain words, and which way its mistakes went (UX plan 5.6).
-        let trend: String?
-        let trendKind: ProgressCharts.Trend?
+        let steps: ProgressCharts.SongSteps?
+        let counts: String?
+        let trend: ProgressCharts.Trend?
     }
     struct DueSkill: Identifiable {
         let skill: Skill
@@ -43,8 +43,8 @@ final class ProgressChartsCache {
         var calendar: ProgressCharts.PracticeCalendar
         var tiles: ProgressCharts.Tiles
         var laterChecks: ProgressCharts.LaterChecksOverTime
-        var songSteps: [ProgressCharts.SongSteps]
-        var songLines: [SongLine]
+        var songRows: [SongRow]
+        var songsStarted: Int
         var lessonsFinished: Int
         var lessonCount: Int
         var dueSkills: [DueSkill]
@@ -71,16 +71,17 @@ final class ProgressChartsCache {
             return cached
         }
         let lessons = pack.lessons
-        let songLines: [SongLine] = songs.compactMap { song in
-            guard let sp = progress.songs[song.id], sp.gradedRuns > 0 else { return nil }
-            let counts = "\(sp.passedRuns) of \(sp.gradedRuns) passed\(sp.errorFreeRatio != nil ? ", \(sp.errorFreeRuns) with no mistakes" : "")"
-            var trend: String? = nil
-            var kind: ProgressCharts.Trend? = nil
-            if let ctx = sp.mainContext, let t = sp.errorTrend(for: ctx) {
-                trend = ProgressCharts.trendLine(passage: ProgressScreen.contextText(ctx, song), earlier: t.earlier, recent: t.recent)
-                kind = ProgressCharts.trend(earlier: t.earlier, recent: t.recent)
+        let songSteps = ProgressCharts.songSteps(songs: songs, progress: progress)
+        let songRows: [SongRow] = songs.compactMap { song in
+            let steps = songSteps.first { $0.id == song.id }
+            let saved = progress.songs[song.id].flatMap { $0.gradedRuns > 0 ? $0 : nil }
+            guard steps != nil || saved != nil else { return nil }
+            let counts = saved.map { sp in
+                "\(sp.passedRuns) of \(sp.gradedRuns) \(sp.gradedRuns == 1 ? "run" : "runs") passed\(sp.errorFreeRatio != nil ? ", \(sp.errorFreeRuns) with no mistakes" : "")"
             }
-            return SongLine(id: song.id, title: song.title, counts: counts, trend: trend, trendKind: kind)
+            let trend = saved.flatMap { sp in sp.mainContext.flatMap { sp.errorTrend(for: $0) } }
+            return SongRow(id: song.id, title: song.title, steps: steps, counts: counts,
+                           trend: trend.map { ProgressCharts.trend(earlier: $0.earlier, recent: $0.recent) })
         }
         let dueSkills: [DueSkill] = pack.skills.filter { progress.skills[$0.id]?.isDue(now: now) ?? false }.map { skill in
             let lesson = lessons.first { $0.skillIds.contains(skill.id) }
@@ -107,8 +108,7 @@ final class ProgressChartsCache {
         let summary = Summary(coach: coach, calendar: practice,
                               tiles: tiles,
                               laterChecks: ProgressCharts.laterChecks(progress, calendar: calendar, now: now),
-                              songSteps: ProgressCharts.songSteps(songs: songs, progress: progress),
-                              songLines: songLines,
+                              songRows: songRows, songsStarted: songSteps.count,
                               lessonsFinished: progress.lessons.values.filter { $0.completed }.count,
                               lessonCount: lessons.count,
                               dueSkills: dueSkills, tracks: tracks, technique: technique)
@@ -281,16 +281,17 @@ struct CalendarSwatch: View {
     let today: Bool
     let notKnown: Bool
 
-    /// The darkest shade: the app's own blue (the accent colour, relative luminance about 0.07), so the calendar matches
+    /// The darkest shade: the app's own blue (relative luminance about 0.07; named, because the accent
+    /// colour came out as the system's bright blue in some simulator runs), so the calendar matches
     /// the rest of the app (UX plan 5.6) and white text on it is about 8:1.
-    private static let darkest = Color.accentColor
+    private static let darkest = Color.brand
 
     private var fill: Color {
         switch level {
         case 0: return notKnown ? Color.clear : Color.secondary.opacity(0.12)
-        case 1: return Color.accentColor.opacity(0.18)
-        case 2: return Color.accentColor.opacity(0.35)
-        case 3: return Color.accentColor.opacity(0.55)
+        case 1: return Color.brand.opacity(0.18)
+        case 2: return Color.brand.opacity(0.35)
+        case 3: return Color.brand.opacity(0.55)
         default: return CalendarSwatch.darkest
         }
     }
@@ -362,7 +363,7 @@ struct LaterChecksChartView: View, Equatable {
                         .accessibilityLabel(Text(verbatim: ProgressCharts.weekDescription(week, weekName: weekName(week))))
                     BarMark(x: .value("Week", week.weekStart, unit: .weekOfYear),
                             yStart: .value("Held up", 0), yEnd: .value("Held up", week.heldUp))
-                        .foregroundStyle(Color.accentColor)
+                        .foregroundStyle(Color.brand)
                         .accessibilityHidden(true)
                 }
                 .chartYScale(domain: 0...top)
@@ -382,39 +383,5 @@ struct LaterChecksChartView: View, Equatable {
             }
         }
         .padding(.top, 4)
-    }
-}
-
-// MARK: Steps per song
-
-struct SongStepsRow: View {
-    let row: ProgressCharts.SongSteps
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text(row.title)
-                    Spacer()
-                    stepsLabel
-                }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(row.title)
-                    stepsLabel
-                }
-            }
-            ProgressView(value: row.fraction)
-                .tint(row.isFinished ? Color.correct : Color.accentColor)
-        }
-        .padding(.vertical, 2)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(row.title): \(row.text)")
-    }
-
-    private var stepsLabel: some View {
-        HStack(spacing: 4) {
-            if row.isFinished { Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.correct) }
-            Text(row.text).monospacedDigit().foregroundStyle(Color.readableSecondary)
-        }
     }
 }

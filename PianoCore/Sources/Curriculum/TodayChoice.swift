@@ -194,7 +194,8 @@ public struct TodayLesson: Identifiable, Sendable {
         let hand = focus.hand == .both ? "both hands" : (focus.hand == .left ? "left hand" : "right hand")
         let reason: String
         if let review = plan.items.first(where: { $0.kind == .review }), choice.kind == .review {
-            reason = "\(review.title) is due. Then work on this passage."
+            let due = songs.first { $0.id == review.songId }?.title ?? goal.title
+            reason = "\(due) is due for review first. Then work on this passage."
         } else if choice.kind == .review {
             reason = "This piece is due for review today."
         } else if choice.kind == .continuePractice {
@@ -206,6 +207,11 @@ public struct TodayLesson: Identifiable, Sendable {
         } else {
             reason = choice.reason
         }
-        return TodayLesson(plan: plan, title: goal.title, passage: "\(bars) · \(hand) · \(focus.title)", reason: reason)
+        // A trouble spot is named by its bars ("Measures 9–10"), which the line already begins with.
+        // "Phrase 1: left hand" is said as "Phrase 1": the hand is already in the line.
+        let handEnding = ": \(hand)"
+        let step = focus.title.hasSuffix(handEnding) ? String(focus.title.dropLast(handEnding.count)) : focus.title
+        let named = focus.id.hasPrefix("plan-focus-") ? "" : " · \(step)"
+        return TodayLesson(plan: plan, title: goal.title, passage: "\(bars) · \(hand)\(named)", reason: reason)
     }
 }

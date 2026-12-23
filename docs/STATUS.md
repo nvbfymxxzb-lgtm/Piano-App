@@ -1,6 +1,6 @@
 # Status
 
-Replace each section when it changes; keep this file to about 60 lines. Last updated 22 December 2026.
+Replace each section when it changes; keep this file to about 60 lines. Last updated 23 December 2026.
 Older detail is in `git log` and `docs/archive/`. Read-only audits for Claude: `docs/audits/README.md`.
 
 ## Where the code is
@@ -94,6 +94,7 @@ Everything below is on `main`, checked by the automated tests and the cloud simu
 36. Look and feel (8.5): the welcome, the first time the app opens on the iPad. Does its first page make you want to start? On the second page, press a key: does it name the key you played? On the last page, does "I'm new to the piano" open First Spark when the welcome closes?
 37. Look and feel (8.7): on a song's page, tap "Draft ⓘ" beside the level: is it clear what is still to be checked? In a run with drawn hands, is the small "Draft" tag at the right of the keys enough, now that the sentence under the keys is gone?
 38. Look and feel (8.8): open Theory, then a lesson, then Progress. Do they now look like the rest of the app (white cards on the paper, a picture for each unit, card headings on Progress)? In a lesson's "Tap the rhythm", is the result easy to read from the bench?
+39. The Progress page (Phase 9): after a few days of practice, do the seven bars match the days you played? Is it clear what to play next, and does "Open lesson" start it? Under "Your songs", does tapping a song's bars open that passage?
 
 ## Overnight list
 
@@ -120,6 +121,8 @@ If an item's build gets no Mac runner or its speed check fails twice with no app
 ## Who owns what
 
 - **One-click installer (owner's request; merged, PR #120).** Covers `Install Piano Tutor.command`, `tools/install/`, `.github/workflows/installer.yml`, `setup.sh`, the install steps in `README.md` and section 0 of `docs/PIANO-SESSION.md`. A double-click downloads the newest `main`, builds it and updates the app on the iPad under the ID it already has; the ID, Apple team and iPad stay in `~/Library/PianoTutorInstaller` on the Mac. Its 52 tests use stand-ins for Apple's tools (on Linux and on a Mac's bash 3.2). **No real install has been tried: the owner's first run is the test.** Merged branch `claude/one-click-install` can be deleted.
+
+- **The Progress page (merged, PR #121).** Phase 9 in `docs/UX-PLAN.md`: the week as bars beside today's lesson, each number and song said once, the page as cards. Covers `Services/ProgressCoachView.swift`, `ProgressScreen` in `Services/ProgressAndSettings.swift`, `Services/ProgressCharts.swift`, `weekBars` in `Curriculum/ProgressCharts.swift` and `TodayLesson.make` in `Curriculum/TodayChoice.swift`. Automated and simulator checks only; not tried on the iPad. Merged branch `claude/ui-next-best` can be deleted.
 
 - **Transition practice (merged, PR #118).** After repeated late entries in In time, practise the change slowly, then both bars and the original passage. [PR checks](https://github.com/nvbfymxxzb-lgtm/Piano-App/actions/runs/51193154538) passed 683 core tests, music display, all 25 iPad scripts and the full performance check. The Ode to Joy screenshots show bars 4–5 together at 55% and praise on the full retry. The separate Intel backup passed both transition scripts and failed eight other scripts. The real iPad and Roland check is in [Piano session](PIANO-SESSION.md#practise-a-phrase-transition). Merged branch `codex/transition-practice` can be deleted.
 
