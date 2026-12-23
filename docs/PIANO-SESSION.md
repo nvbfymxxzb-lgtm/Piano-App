@@ -120,3 +120,10 @@ From those, the next build uses timing windows fitted to your piano, and the REA
 3. Hold the sustain pedal after a take. The click should wait. Try **Stop** during the count-in, then **Resume**. Try disconnecting while it counts. Reconnect and start the take again.
 4. Return to bars 1–8 at 70%. Play the change on time. Look for “You came into bar 5 on time.” Check saved progress. It should have three more graded runs than when you started.
 5. With both Bluetooth and USB when available, check that a clean join offers no drill and the music is readable from the bench.
+
+## Try the mastery map
+
+1. Connect the Roland. Open Songs → Ode to Joy → Mastery map. Choose Right and tap bars 5–8. Check that the right hand and those bars open.
+2. Play the phrase, return to the map and check that the other hand is unchanged. Wait for me should show no speed.
+3. Turn on Practise without hints or hand cues. Play the same phrase in time. Check the best speed, close the app and reopen it to make sure the result stays.
+4. On another day, play those bars again with the same hand and no help at the same speed or faster. Check the later result on the map.
