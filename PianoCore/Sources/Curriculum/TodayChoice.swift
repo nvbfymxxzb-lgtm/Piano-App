@@ -208,7 +208,10 @@ public struct TodayLesson: Identifiable, Sendable {
             reason = choice.reason
         }
         // A trouble spot is named by its bars ("Measures 9–10"), which the line already begins with.
-        let named = focus.id.hasPrefix("plan-focus-") ? "" : " · \(focus.title)"
+        // "Phrase 1: left hand" is said as "Phrase 1": the hand is already in the line.
+        let handEnding = ": \(hand)"
+        let step = focus.title.hasSuffix(handEnding) ? String(focus.title.dropLast(handEnding.count)) : focus.title
+        let named = focus.id.hasPrefix("plan-focus-") ? "" : " · \(step)"
         return TodayLesson(plan: plan, title: goal.title, passage: "\(bars) · \(hand)\(named)", reason: reason)
     }
 }

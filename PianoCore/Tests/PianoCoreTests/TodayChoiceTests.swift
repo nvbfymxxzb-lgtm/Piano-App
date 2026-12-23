@@ -389,6 +389,7 @@ extension TodayChoiceTests {
         let song = try XCTUnwrap(songs.first { $0.id == choice.songId })
         let step = try XCTUnwrap(TodayLesson.make(choice: choice, songs: songs, progress: p, now: now))
         XCTAssertEqual(step.passage.components(separatedBy: " · ").count, 3, step.passage)
+        XCTAssertEqual(step.passage.components(separatedBy: " hand").count, 2, "the hand is said once: " + step.passage)
         let slip = AttemptReport(mode: .rhythm, evaluations: [], scoredCount: 20, matchedCount: 19, missedCount: 1, extraCount: 0,
                                  wrongCount: 0, onTimeCount: 19, excludedCount: 0, assisted: false, result: .fail,
                                  troubleMeasures: [1], meanOnsetErrorUs: nil)

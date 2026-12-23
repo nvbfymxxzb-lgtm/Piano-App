@@ -281,16 +281,17 @@ struct CalendarSwatch: View {
     let today: Bool
     let notKnown: Bool
 
-    /// The darkest shade: the app's own blue (the accent colour, relative luminance about 0.07), so the calendar matches
+    /// The darkest shade: the app's own blue (relative luminance about 0.07; named, because the accent
+    /// colour came out as the system's bright blue in some simulator runs), so the calendar matches
     /// the rest of the app (UX plan 5.6) and white text on it is about 8:1.
-    private static let darkest = Color.accentColor
+    private static let darkest = Color.brand
 
     private var fill: Color {
         switch level {
         case 0: return notKnown ? Color.clear : Color.secondary.opacity(0.12)
-        case 1: return Color.accentColor.opacity(0.18)
-        case 2: return Color.accentColor.opacity(0.35)
-        case 3: return Color.accentColor.opacity(0.55)
+        case 1: return Color.brand.opacity(0.18)
+        case 2: return Color.brand.opacity(0.35)
+        case 3: return Color.brand.opacity(0.55)
         default: return CalendarSwatch.darkest
         }
     }
@@ -362,7 +363,7 @@ struct LaterChecksChartView: View, Equatable {
                         .accessibilityLabel(Text(verbatim: ProgressCharts.weekDescription(week, weekName: weekName(week))))
                     BarMark(x: .value("Week", week.weekStart, unit: .weekOfYear),
                             yStart: .value("Held up", 0), yEnd: .value("Held up", week.heldUp))
-                        .foregroundStyle(Color.accentColor)
+                        .foregroundStyle(Color.brand)
                         .accessibilityHidden(true)
                 }
                 .chartYScale(domain: 0...top)
