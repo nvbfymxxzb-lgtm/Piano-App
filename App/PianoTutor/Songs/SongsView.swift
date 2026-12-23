@@ -13,7 +13,7 @@ struct SongDetailView: View {
     /// "How this piece is built", worked out once off the main thread when the page opens.
     @State private var outline: PieceOutline?
     /// Where the header's buttons lead, and the hard parts' parts and lessons.
-    enum HeaderTarget: Hashable { case step(LearningStep), warmUp, hardPart(String), lesson(Lesson) }
+    enum HeaderTarget: Hashable { case step(LearningStep), justPlay, warmUp, hardPart(String), lesson(Lesson) }
     /// "Learn the hard parts first" (it took the place of "New in this piece", the owner, 15 December 2026): worked out
     /// once off the main thread when the page opens. The card waits for it.
     @State private var hardParts: HardPartsPlan?
@@ -72,6 +72,7 @@ struct SongDetailView: View {
         .navigationDestination(item: $headerTarget) { target in
             switch target {
             case .step(let step): PracticeView(app: app, song: song, step: step)
+            case .justPlay: PracticeView(app: app, song: song, justPlay: true)
             // Practised like a lesson's scale: the closure makes it an exercise, so nothing is saved to the song.
             case .warmUp: PracticeView(app: app, song: WarmUp.entry(for: song), onExerciseFinished: { _, _, _ in })
             case .hardPart(let id): hardPartDestination(id)
@@ -133,9 +134,6 @@ struct SongDetailView: View {
             if let outline { outlineSection(outline) }
             if let easier { easierSection(easier, proxy: proxy) }
             stepsSection(progress: progress, next: next)
-            Section {
-                NavigationLink { PracticeView(app: app, song: song) } label: { Label("Free practice", systemImage: "pianokeys") }
-            }
             ratingSection(progress: progress)
             chordsSection
             warningsSection
@@ -172,22 +170,15 @@ struct SongDetailView: View {
                     }
                     Spacer(minLength: 0)
                 }
-                HStack(spacing: 14) {
-                    if total > 0 { StepsRing(done: done, total: total, size: 60) }
-                    if let next {
-                        Button { start(next) } label: {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(progress.completedSteps.isEmpty ? "Start" : "Continue").font(.title3.weight(.bold))
-                                Text(next.title).font(.body).multilineTextAlignment(.leading)
-                            }
-                            .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading)
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .controlSize(.large)
-                        .accessibilityHint(next.detail)
-                    } else if total > 0 {
-                        Label("Every step done. Play it through whenever you like.", systemImage: "checkmark.seal.fill")
-                            .font(.headline)
+                // Two ways in, side by side where they fit: learn it by its steps, or just play it.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 14) {
+                        learnButton(progress: progress, next: next, done: done, total: total)
+                        justPlayButton(alone: next == nil)
+                    }
+                    VStack(alignment: .leading, spacing: 12) {
+                        learnButton(progress: progress, next: next, done: done, total: total)
+                        justPlayButton(alone: next == nil)
                     }
                 }
                 // When Listen is already the next step, the big button says so: no second Listen button.
@@ -199,6 +190,46 @@ struct SongDetailView: View {
             }
             .padding(.vertical, 8)
         }
+    }
+
+    /// The steps ring and the big button that names the next step.
+    private func learnButton(progress: SongProgress, next: LearningStep?, done: Int, total: Int) -> some View {
+        HStack(spacing: 14) {
+            if total > 0 { StepsRing(done: done, total: total, size: 60) }
+            if let next {
+                Button { start(next) } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(progress.completedSteps.isEmpty ? "Start" : "Continue").font(.title3.weight(.bold))
+                        Text(next.title).font(.body).multilineTextAlignment(.leading)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .accessibilityHint(next.detail)
+            } else if total > 0 {
+                Label("Every step done. Play it through whenever you like.", systemImage: "checkmark.seal.fill")
+                    .font(.headline)
+            }
+        }
+    }
+
+    /// Straight to the music with no step: the hand guide and the waiting as set, and no result unless asked for
+    /// (UX plan, "Just play"). It took the place of the "Free practice" row far down the page. The big blue button when
+    /// there is no step left to do.
+    @ViewBuilder private func justPlayButton(alone: Bool) -> some View {
+        let label = HStack(spacing: 10) {
+            Image(systemName: "pianokeys").font(.title3.weight(.semibold)).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Just play").font(.title3.weight(.bold))
+                Text("Any bars, no scores").font(.body).lineLimit(1)
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading)
+        let button = Button { headerTarget = .justPlay } label: { label }
+            .controlSize(.large)
+            .accessibilityHint("Opens the whole piece to play at your own pace. Choose any bars there; no result shows unless you ask.")
+        if alone { button.buttonStyle(.borderedProminent) } else { button.buttonStyle(.bordered) }
     }
 
     /// The page's one "Draft" tag (UX plan 8.7): an arrangement not yet checked, and the app's own notes on this page,

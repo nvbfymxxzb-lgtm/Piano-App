@@ -2,6 +2,24 @@
 
 **Where this stands (23 December 2026):** phases 0 to 8 are built and on `main`, checked in the cloud simulator only (summary under "Built so far"; Phase 8's changes are written up below); dark mode was dropped at the owner's request. **Phase 9**, next, is the Progress page. Every change must keep the **Speed budget** further down.
 
+## Just play (23 December 2026, the owner's request)
+
+**What the owner said:** "I just want to play, I don't want to be taught … make the option to just play the song more accessible", and: "let's say I want to play the first 4 bars, I'll play the first bar, and then it'll kind of stop guiding me, and then it'll score me … I just want to be able to play … with some guidance, but without … having feedback interrupt." They asked for the concern to be met broadly, not to the letter.
+
+**What was in the way.** (1) The only way to play without a step was a plain "Free practice" row under everything else on a song's page. (2) A tap on the music, and "Practise bar N", cut the passage down to that one bar without saying so; Start then played one bar and stopped. Longer passages took a second tap or steppers that move one bar at a time. (3) Every run ended in a result card over the keyboard. The nearest help choice, "Let me play", took the guidance away and still ended in the card. Hands-free practice does go on without a card, but it is In time only and trains speed towards a goal.
+
+**What was built.** One idea instead of another setting: playing without a step *is* Just play.
+- **Just play** is a big button on the song's page beside Start or Continue, and a small one beside the steps on the practice screen (there it keeps the bars, hand, mode and speed). The guidance stays as set in Hints and Hands.
+- **The bars strip** takes the steps' place along the top: the bars' name with an arrow each side for the bars before and after, then 1, 2, 4, 8 bars or Whole piece. A tap on the music starts there and **keeps the number of bars**; a tap on a later bar ends them there; on the same bar, only that bar. In a narrow window the numbers sit in a menu on the bars' name. The Loop panel has the same choices, on every screen.
+- **The bars go round until Stop, with no card.** One neutral line says it is going round. The whole piece stops at its end. While playing, a tap on any bar plays on from there.
+- **"How it went"**, in the strip once nothing is playing, opens the last time through as the usual result card, with its marks and its help.
+- **The way back** is always in the strip: "Back to the step", or "Back to bars 1–8" after "Practise bar N" took one bar out of them.
+- "Let me play" in Hints is now "Score only", which is what it does.
+
+**Kept as it was:** the steps, their credit and their result card; plans, Continue practice, guided focus, lesson exercises and checks without help (their runs belong to them); hands-free practice, also from Just play; what is graded and saved (`docs/GRADING.md`, "Just play").
+
+**Speed:** the strip is compared by its values and is not on screen during a run (the plain line that replaces the steps names the bars). Between rounds the controls and the header stay as during a run, so the music never changes size. Nothing new happens per key.
+
 ## Phase 9: a Progress page that shows the week and the next step (23 December 2026)
 
 **The owner's request:** "determine the next best enhancement from a UI perspective and implement it". All 142 cloud screenshots of build `74be1c2` were looked at. The Songs page, the practice screen and the song page were left out, because other work was going on there.
