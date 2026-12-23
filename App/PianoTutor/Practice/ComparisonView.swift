@@ -220,29 +220,29 @@ struct ComparisonView: View {
         .onDisappear { player.stop() }
     }
 
-    /// Which of the two is playing: words, a picture and a filled shape, never colour alone.
+    /// Which of the two is playing: words and a picture on a filled strip, never colour alone. Before anything plays it
+    /// is a plain line of text, so it does not look like a button.
     private var nowPlaying: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: Space.s) { partTag(.mine); partTag(.example) }
-            // Too narrow for both words at a large text size: only the one playing, or mine before anything plays.
-            partTag(player.state == .playing(.example) ? .example : .mine)
+        let words: String, picture: String?
+        switch player.state {
+        case .playing(.mine): words = "Your playing"; picture = "person.wave.2.fill"
+        case .playing(.example): words = "Example"; picture = "music.note"
+        case .pausing: words = "Next: the example"; picture = nil
+        case .stopped: words = "Press Compare to hear yours, then the example."; picture = nil
         }
-    }
-
-    private func partTag(_ part: ComparisonPlayback.Part) -> some View {
-        let on = player.state == .playing(part)
-        let title = part == .mine ? "Your playing" : "Example"
-        return Label(title, systemImage: on ? "speaker.wave.2.fill" : part == .mine ? "person.fill" : "music.note")
-            .font(.headline)
-            .fixedSize()
-            .foregroundStyle(on ? Color.white : Color.readableSecondary)
-            .padding(.horizontal, Space.m)
-            .frame(maxWidth: .infinity, minHeight: 40)
-            .background(on ? Color.ink : Color.paperDeep, in: RoundedRectangle(cornerRadius: Corner.chip, style: .continuous))
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(title)
-            .accessibilityValue(on ? "Playing now" : "Not playing")
-            .accessibilityAddTraits(.updatesFrequently)
+        let on = picture != nil
+        return HStack(spacing: Space.s) {
+            if let picture { Image(systemName: picture).accessibilityHidden(true) }
+            Text(words).lineLimit(2).minimumScaleFactor(0.6)
+        }
+        .font(on ? .headline : .subheadline)
+        .foregroundStyle(on ? Color.white : Color.readableSecondary)
+        .padding(.horizontal, Space.m)
+        .frame(maxWidth: .infinity)
+        .frame(height: 40)
+        .background(on ? Color.ink : Color.clear, in: RoundedRectangle(cornerRadius: Corner.chip, style: .continuous))
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.updatesFrequently)
     }
 
     private var explanation: some View {
