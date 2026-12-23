@@ -209,7 +209,7 @@ struct SessionPlanView: View {
                     .font(.subheadline).foregroundStyle(Color.readableSecondary)
             }
             Text("\(done) of \(count) practised").font(.headline)
-            ThinProgressBar(fraction: Double(done) / Double(max(1, count)), color: .accentColor)
+            ThinProgressBar(fraction: Double(done) / Double(max(1, count)), color: Color.brand)
             CardRows(lesson.steps) { item in row(item, lesson) }
         }
         .pageCard()
@@ -218,7 +218,7 @@ struct SessionPlanView: View {
     private func recap(_ lesson: GuidedLesson) -> some View {
         let song = app.song(goalId)?.title ?? "Your lesson"
         return VStack(alignment: .leading, spacing: 12) {
-            CardHeading(song) { CardSymbol(systemName: "music.note", color: Color.accentColor) }
+            CardHeading(song) { CardSymbol(systemName: "music.note", color: Color.brand) }
             if let record = finished ?? lesson.recordForHistory() {
                 if let passed = record.checkPassed {
                     Text(passed ? "You passed the check without help." : "The check without help needs another try.")
@@ -253,7 +253,7 @@ struct SessionPlanView: View {
         return Button { start(item) } label: {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: complete ? "checkmark.circle.fill" : icon(item.kind)).font(.title3)
-                    .foregroundStyle(complete ? Color.correct : Color.accentColor)
+                    .foregroundStyle(complete ? Color.correct : Color.brand)
                     .accessibilityLabel(complete ? "Done" : "Not done yet")
                 VStack(alignment: .leading, spacing: 3) {
                     Text(item.title).font(.headline)

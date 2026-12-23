@@ -95,10 +95,10 @@ struct LessonRow: View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: done ? "checkmark.circle.fill" : (isNext ? "arrow.right.circle.fill" : "circle"))
                 .font(.title3)
-                .foregroundStyle(done ? Color.correct : (isNext ? Color.accentColor : Color.secondary))
+                .foregroundStyle(done ? Color.correct : (isNext ? Color.brand : Color.secondary))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                if isNext { Text("Next").font(.caption.weight(.semibold)).foregroundStyle(Color.accentColor) }
+                if isNext { Text("Next").font(.caption.weight(.semibold)).foregroundStyle(Color.brand) }
                 Text(lesson.title).font(.headline)
                 Text(lesson.summary).font(.subheadline).foregroundStyle(Color.readableSecondary)
                 if started { Text("In progress: your answers are saved").font(.subheadline) }

@@ -1681,7 +1681,7 @@ struct LargeChoice<Value: Hashable>: View {
                         .padding(.horizontal, 14)
                         .frame(minWidth: 64, minHeight: short ? 44 : 50)
                         .foregroundStyle(chosen ? Color.white : Color.primary)
-                        .background(chosen ? Color.accentColor : Color.clear, in: RoundedRectangle(cornerRadius: 9))
+                        .background(chosen ? Color.brand : Color.clear, in: RoundedRectangle(cornerRadius: 9))
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -2451,7 +2451,7 @@ struct MiniKeyboard: View {
                 if let b = blacks[pc] { centre = CGPoint(x: b * w, y: size.height * 0.4) }
                 else { centre = CGPoint(x: (CGFloat(whites.firstIndex(of: pc) ?? 0) + 0.5) * w, y: size.height * 0.78) }
                 let dot = Path(ellipseIn: CGRect(x: centre.x - d / 2, y: centre.y - d / 2, width: d, height: d))
-                context.fill(dot, with: .color(.accentColor))
+                context.fill(dot, with: .color(Color.brand))
                 if isRoot { context.stroke(dot, with: .color(.white), lineWidth: 1.5) }
             }
         }
@@ -2483,7 +2483,7 @@ struct RoleChip: View {
                 Text("\(Image(systemName: look.icon)) \(look.word)")
                     .font(.footnote.weight(.semibold))
                     .padding(.horizontal, 7).padding(.vertical, 2)
-                    .background(Capsule().fill(Color.accentColor.opacity(0.15)))
+                    .background(Capsule().fill(Color.brand.opacity(0.15)))
             }
             // Labelled, so the numeral does not look like a stray bar line.
             if let roman { Text("chord \(roman)").font(.footnote.weight(.semibold)).foregroundStyle(Color.readableSecondary) }
@@ -2507,7 +2507,7 @@ struct ChordChips: View {
                     .font((small ? Font.caption : Font.subheadline).weight(.bold))
                     .padding(.horizontal, small ? 4 : 7).padding(.vertical, 2)
                     .foregroundStyle(lit ? Color.white : Color.primary)
-                    .background(Capsule().fill(lit ? Color.accentColor : Color(.tertiarySystemFill)))
+                    .background(Capsule().fill(lit ? Color.brand : Color(.tertiarySystemFill)))
             }
         }
         .lineLimit(1)
@@ -2532,7 +2532,7 @@ struct NextChordView: View {
                     Image(systemName: "arrow.right").foregroundStyle(Color.readableSecondary)
                     Text(next).fontWeight(.bold)
                         .padding(.horizontal, 6).padding(.vertical, 1)
-                        .overlay(Capsule().strokeBorder(Color.accentColor.opacity(0.7), style: StrokeStyle(lineWidth: 1.2, dash: [3, 2])))
+                        .overlay(Capsule().strokeBorder(Color.brand.opacity(0.7), style: StrokeStyle(lineWidth: 1.2, dash: [3, 2])))
                     if picture.keep.isEmpty {
                         Label("all move", systemImage: "arrow.left.and.right").foregroundStyle(Color.readableSecondary)
                     } else {
@@ -2824,7 +2824,7 @@ struct StepListSheet: View {
                         HStack(spacing: 12) {
                             Image(systemName: step.id == currentId ? "arrowtriangle.right.circle.fill"
                                   : (done.contains(step.id) ? "checkmark.circle.fill" : "circle"))
-                                .foregroundStyle(done.contains(step.id) && step.id != currentId ? Color.correct : Color.accentColor)
+                                .foregroundStyle(done.contains(step.id) && step.id != currentId ? Color.correct : Color.brand)
                                 .accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("\(index + 1). \(step.title)")

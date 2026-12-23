@@ -713,7 +713,7 @@ struct InfoCard: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.vertical, 6)
                 .padding(.horizontal, 8)
-                .background(choice.chosen ? Color.accentColor.opacity(0.08) : Color.clear, in: RoundedRectangle(cornerRadius: 8))
+                .background(choice.chosen ? Color.brand.opacity(0.08) : Color.clear, in: RoundedRectangle(cornerRadius: 8))
                 .padding(.horizontal, -8)
                 .accessibilityElement(children: .combine)
             }

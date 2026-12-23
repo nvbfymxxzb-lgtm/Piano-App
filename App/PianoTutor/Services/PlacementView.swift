@@ -110,12 +110,12 @@ struct PlacementView: View {
     private var suggestionCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             CardHeading("Suggested start", line: "From your answers") {
-                CardSymbol(systemName: "flag.fill", color: Color.accentColor)
+                CardSymbol(systemName: "flag.fill", color: Color.brand)
             }
             .accessibilityElement(children: .combine)
             recommendationRow
                 .padding(12)
-                .background(Color.accentColor.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .background(Color.brand.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             Stepper("Start songs at level \(profile.startLevel)", value: $profile.adjustment, in: (1 - profile.baseLevel)...(5 - profile.baseLevel))
                 .font(.headline)
                 .accessibilityHint("Make the start easier or harder than the answers suggest.")
@@ -181,7 +181,7 @@ struct PlacementView: View {
     private func recommendationBody(title: String, systemImage: String, reason: String) -> some View {
         HStack(alignment: .top, spacing: 8) {
             VStack(alignment: .leading, spacing: 6) {
-                Label(title, systemImage: systemImage).font(.headline).foregroundStyle(Color.accentColor)
+                Label(title, systemImage: systemImage).font(.headline).foregroundStyle(Color.brand)
                 Text(reason).font(.subheadline).foregroundStyle(Color.readableSecondary).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
