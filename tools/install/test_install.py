@@ -286,11 +286,12 @@ class Installer(unittest.TestCase):
     def test_known_build_failures(self):
         self.save()
         for said, told in {
-            "error: No Accounts: Add a new account in Accounts settings.": "not signed in with your Apple ID",
+            # The first two are recorded from Xcode 16.4; the others are from developers' reports.
+            "/x/PianoTutor.xcodeproj: error: No Accounts: Add a new account in Accounts settings. (in target 'PianoTutor')": "not signed in with your Apple ID",
+            "xcodebuild: error: Unable to find a device matching the provided destination specifier:": "could not reach the iPad",
             "error: Your maximum App ID limit has been reached.": "Do not change the app's ID",
             'error: The app identifier "x" cannot be registered to your development team': "belongs to another Apple team",
             "error: iOS 26.1 is not installed. Please download and install the platform": "missing its iOS part",
-            "xcodebuild: error: Unable to find a destination matching": "could not reach the iPad",
             "Command CodeSign failed: errSecInternalComponent": "Always Allow",
             "write: No space left on device": "disk is full",
         }.items():
@@ -398,6 +399,28 @@ class Installer(unittest.TestCase):
         self.run_it("y ")
         self.assertFalse(os.path.exists(self.world + "/hacked"))
         self.assertIn("bundle=" + MINE, self.settings())
+
+
+class RealOutput(unittest.TestCase):
+    """Text recorded from Apple's tools on the cloud Mac (Xcode 16.4, 23 December 2026, no iPad, no Apple ID)."""
+
+    def ask(self, command, content):
+        with tempfile.TemporaryDirectory() as folder:
+            write(folder + "/x.json", content)
+            done = subprocess.run([sys.executable, "-B", HERE + "/apple_info.py", command, folder + "/x.json"],
+                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+            return done.returncode, done.stdout
+
+    def test_no_devices(self):
+        self.assertEqual(self.ask("devices", """{"info": {"commandType": "devicectl.list.devices", "environment": {},
+            "jsonVersion": 3, "outcome": "success", "version": "506.7"}, "result": {"devices": []}}"""), (0, ""))
+
+    def test_an_ipad_that_is_not_there(self):
+        failed = """{"error": {"code": 1000, "domain": "com.apple.dt.CoreDeviceError", "userInfo": {"NSLocalizedDescription":
+            {"string": "The specified device was not found. (Name: 00008103-000A11112222333A)"}}},
+            "info": {"jsonVersion": 3, "outcome": "failed", "version": "506.7"}}"""
+        self.assertEqual(self.ask("locked", failed), (0, "unknown\n"))
+        self.assertNotEqual(self.ask("apps", failed)[0], 0)
 
 
 class Repository(unittest.TestCase):
