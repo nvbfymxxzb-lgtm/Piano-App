@@ -1,5 +1,7 @@
 # A finger guide on the keys
 
+**[See the revised drawn hands in plum and teal](anatomy/)** for nine song moments, including the thumb crossing and shared keys.
+
 [Open the eight-page comparison](Finger-guide.pdf) or scroll through the pictures below. This is a design proposal. The app is unchanged.
 
 ![Ode to Joy and Clair de Lune, from an opening chord to adjacent black keys](compare-1.png)
