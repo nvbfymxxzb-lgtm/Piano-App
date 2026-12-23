@@ -186,6 +186,9 @@ jobs:
           shoot 09d-progress-checks-misses-narrow progress:misses -uiSampleProgress -uiNarrow
           WAIT=14 shoot 09e-progress-practise progress:practise -uiSampleProgress
           shoot 09f-progress-sideways-11in progress -uiSampleProgress -uiPreviewSize 1180x820
+          shoot 09g-progress-lower progress:lower -uiSampleProgress
+          shoot 09h-progress-first-day-narrow progress:empty -uiNarrow
+          shoot 09i-progress-quiet-week progress:quiet
           songs songs-narrow 02b-songs-narrow -uiSampleProgress -uiNarrow
           # The Songs page's shelves (UX plan 8.3): under the first screen, the list behind "See all", and a search.
           shoot 02e-songs-shelves songs -uiSampleProgress -uiSongsShelf classical
