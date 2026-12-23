@@ -72,7 +72,7 @@ enum LaunchScreen {
     /// `-uiAutoPlay <script>` plays a scripted performance into the practice screen through the same path real MIDI uses.
     /// Scripts: `wait-one-slip`, `wait-no-mistakes`, `wait-disconnect`, `wait-reconnect`, `rhythm-mistake`, `rhythm-one-slip`, `rhythm-pedal-held`,
     /// `rhythm-late-disconnect`, `wait-help-me-fix` (a slip, the drill, the passage again), `wait-help-me-fix-open` (stays in
-    /// the drill). Used only by the cloud build, which checks what each run saved.
+    /// the drill), `just-play-…` (`autoPlayJustPlay`). Used only by the cloud build, which checks what each run saved.
     static var autoPlay: String? {
         let args = ProcessInfo.processInfo.arguments
         guard let i = args.firstIndex(of: "-uiAutoPlay"), i + 1 < args.count else { return nil }
@@ -210,7 +210,10 @@ struct DirectScreen: View {
                 if let song = app.song(bits[0]) {
                     // practice:<id>@easy1 (melody only) or @easy2 (melody and bass) opens an easier step.
                     let easierIndex = bits.count > 1 ? ["easy1": 0, "easy2": 1][bits[1]] : nil
-                    if let easierIndex, let versions = app.easierVersions(for: song), versions.steps.indices.contains(easierIndex) {
+                    if bits.count > 1, bits[1] == "play" {
+                        // practice:<id>@play opens the song as its page's Just play does.
+                        NavigationStack { PracticeView(app: app, song: song, justPlay: true) }
+                    } else if let easierIndex, let versions = app.easierVersions(for: song), versions.steps.indices.contains(easierIndex) {
                         NavigationStack { PracticeView(app: app, song: song, easier: versions.steps[easierIndex]) }
                     } else {
                         let step = bits.count > 1 ? song.steps.first { $0.id == bits[1] } : song.steps.dropFirst(3).first

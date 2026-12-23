@@ -612,6 +612,7 @@ public struct AppProgress: Codable, Hashable, Sendable {
     /// Easier steps passed, per song (`EasierStep.id`). Kept apart from `songs`: they never change a song's steps,
     /// level, rating, review schedule, skills or the Today card.
     public var easierStepsDone: [String: Set<String>] = [:]
+    public var ear = EarProgress()
     /// Days (`PracticeLog.dayKey`) with a graded run of that day's sight-reading piece, newest kept.
     public var sightReadingDays: Set<String> = []
     /// "Learn the hard parts first": the stages done, per song (`HardPartStage.id`). Kept apart from `songs`, like
@@ -624,7 +625,7 @@ public struct AppProgress: Codable, Hashable, Sendable {
 
     public init() {}
 
-    enum CodingKeys: String, CodingKey { case schemaVersion, songs, lessons, skills, settings, practiceSeconds, techniqueHistory, placement, sessions, gradeFeedback, practiceLog, easierStepsDone, sightReadingDays, hardPartsDone, hardPartsOffered }
+    enum CodingKeys: String, CodingKey { case schemaVersion, songs, lessons, skills, settings, practiceSeconds, techniqueHistory, placement, sessions, gradeFeedback, practiceLog, easierStepsDone, sightReadingDays, hardPartsDone, hardPartsOffered, ear }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -643,6 +644,7 @@ public struct AppProgress: Codable, Hashable, Sendable {
         practiceLog = (try? c.decodeIfPresent(PracticeLog.self, forKey: .practiceLog)) ?? PracticeLog()
         // Older files have none; a damaged entry is dropped rather than losing the rest of the progress.
         easierStepsDone = (try? c.decodeIfPresent([String: Set<String>].self, forKey: .easierStepsDone)) ?? [:]
+        if let saved = try? c.decode(EarProgress.self, forKey: .ear), saved.valid { ear = saved }
         sightReadingDays = (try? c.decodeIfPresent(Set<String>.self, forKey: .sightReadingDays)) ?? []
         hardPartsDone = (try? c.decodeIfPresent([String: Set<String>].self, forKey: .hardPartsDone)) ?? [:]
         hardPartsOffered = (try? c.decodeIfPresent(Set<String>.self, forKey: .hardPartsOffered)) ?? []
@@ -752,7 +754,7 @@ public struct AppProgress: Codable, Hashable, Sendable {
 /// stays (audit finding 10). `ProgressResetTests` fails when a new kind of progress is added without being named here.
 public enum ProgressResetText {
     public static let message = "This clears every song's steps, runs and reviews, lesson answers, skills, the practice log, practice plans, "
-        + "technique history, hard-parts and easier-version ticks, sight-reading days, your starting point and the grades you flagged. "
+        + "ear training, technique history, hard-parts and easier-version ticks, sight-reading days, your starting point and the grades you flagged. "
         + "Your settings stay, the timing correction among them, and so do imported songs and saved recordings."
 }
 
@@ -1056,7 +1058,8 @@ public enum PracticePreset: String, Sendable, CaseIterable {
     case custom = "My settings"
     case teach = "Teach me"
     case guide = "Guide me"
-    case play = "Let me play"
+    /// Not "Let me play" as it was: that read like Just play, which keeps the hints and the keyboard.
+    case play = "Score only"
 
     public func applying(to saved: AppSettings) -> AppSettings {
         guard self != .custom else { return saved }

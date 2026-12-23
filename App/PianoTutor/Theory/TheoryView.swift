@@ -16,9 +16,15 @@ struct TheoryView: View {
     }
 
     var body: some View {
+        if LaunchScreen.autoPlay == "ear-test" {
+            NavigationStack { PlayByEarView(app: app) }
+        } else { library }
+    }
+
+    private var library: some View {
         let units = app.pack.units(in: track)
         let next = app.pack.nextLesson(in: track) { app.progress.lessons[$0]?.completed == true }
-        NavigationStack {
+        return NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: CardStyle.spacing) {
                     TrackSwitch(track: $track)
@@ -36,6 +42,14 @@ struct TheoryView: View {
                     }
                     .buttonStyle(.bordered)
                     .accessibilityHint("Hear and tap short patterns on the iPad or piano.")
+                    NavigationLink {
+                        PlayByEarView(app: app)
+                    } label: {
+                        Label("Play by ear", systemImage: "ear").font(.headline)
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    }
+                    .buttonStyle(.bordered)
+                    .accessibilityHint("Listen to a melody, then play it back on the piano or iPad.")
                     LazyVGrid(columns: columns, alignment: .leading, spacing: CardStyle.spacing) {
                         ForEach(units) { unit in UnitCard(unit: unit, nextLessonId: next?.id) }
                     }
