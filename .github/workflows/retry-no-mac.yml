@@ -1,0 +1,38 @@
+name: Restart when no Mac
+
+# GitHub often has no Mac free and drops a Mac job after 15 minutes ("The job was not acquired by Runner"). Only the
+# owner could restart such a build; agents get HTTP 403. At the owner's request (23 December 2026) this restarts it: only
+# the dropped jobs, up to five times a build, never one that ran and failed, was stopped, or has a newer build on its
+# branch. The rules and their tests are in tools/ci/retry_no_mac.py and tools/ci/test_retry_no_mac.py.
+#
+# It runs whenever a Build or Installer run ends, also a good one: that is when one of our Macs comes free. GitHub takes
+# this file and the script from main, whichever branch the finished run was on.
+on:
+  workflow_run:
+    workflows: [Build, Installer]
+    types: [completed]
+  workflow_dispatch:
+
+# One at a time: it looks at every dropped build itself, so a second one has nothing to add.
+concurrency:
+  group: retry-no-mac
+  cancel-in-progress: false
+
+permissions:
+  actions: write   # restart a run
+  checks: read     # read GitHub's reason for the dropped job
+  contents: read
+
+jobs:
+  restart:
+    name: Restart builds that got no Mac
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Restart dropped builds, one at a time
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 -B tools/ci/retry_no_mac.py

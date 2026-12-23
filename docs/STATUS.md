@@ -102,7 +102,7 @@ A scheduled task starts a fresh cloud session every night at 12am New York time 
 
 The list is empty: all eight items the owner added on 11 December were merged on 12 and 13 December (PRs #54, #55, #56, #58, #59, #61, #62, #65; details under "Where the code is"). Only the owner adds items.
 
-If an item's build gets no Mac runner or its speed check fails twice with no app change behind it, leave it open, say so in one comment, and stop: the owner re-runs builds (agents get HTTP 403) and is away until the evening of 12 December. Send the coordinator one line for each pull request opened, merged or stuck.
+If an item's build still has no Mac runner after its automatic restarts or its speed check fails twice with no app change behind it, leave it open, say so in one comment, and stop: the owner re-runs builds (agents get HTTP 403) and is away until the evening of 12 December. Send the coordinator one line for each pull request opened, merged or stuck.
 
 ## Next enhancements
 
@@ -119,6 +119,8 @@ If an item's build gets no Mac runner or its speed check fails twice with no app
 - **Owner check still owed:** the three Joplin rags of PR #17 were added before that check. Compare Maple Leaf Rag, The Easy Winners and Solace with Mutopia pieces 23, 352 and 482 (links in `tools/sources/mutopia/SOURCES.md`); say if any should come out.
 
 ## Who owns what
+
+- **Automatic restart of dropped builds (23 December, owner's request).** `.github/workflows/retry-no-mac.yml` with `tools/ci/retry_no_mac.py`: whenever a Build or Installer run ends, it restarts those GitHub dropped for want of a Mac, one at a time, ten minutes after each drop, up to five times a build. It leaves alone real failures, stopped builds, builds with a newer one on their branch, and merged branches. Tested with a stand-in for GitHub only; not yet seen restarting a real build.
 
 - **Songs page: Shelves (merged, PR #123).** The owner picked design A from `docs/design/songs-page/`. It shows today's lesson, the songs under way, good next pieces and a shelf for each kind of music, with "See all" lists behind them. The rules are in `PianoCore/Sources/Curriculum/SongShelves.swift`; the page moved to a file of its own, `App/PianoTutor/Songs/SongsPage.swift`; covers are drawn once and kept (`SongCover.swift`). The song detail page (`SongDetailView` in `SongsView.swift`) is as it was. The cloud build now fails if the page draws nothing (its first build was blank and passed). Automated and simulator checks only; not tried on the iPad, scrolling included. Merged branches `claude/songs-shelves` and `claude/songs-page-designs` can be deleted.
 
