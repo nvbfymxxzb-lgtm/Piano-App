@@ -17,6 +17,9 @@ final class ComparisonPlayer: ObservableObject, Identifiable {
     private var drawnWidth: CGFloat = 0
     private var drawnHeight: CGFloat = 0
     private var drawnWhole: Bool?
+    /// The marks on the drawn page, by moment (bar and beat), and the moments under the marker now.
+    private var marksAt: [String: [String: [String]]] = [:]
+    private var shownMoments: Set<String> = []
 
     @Published private(set) var state: ComparisonTransport.State = .stopped
     @Published private(set) var keyMarks: [Int: KeyMark] = [:]
@@ -56,13 +59,34 @@ final class ComparisonPlayer: ObservableObject, Identifiable {
         notation.droppedKeys = comparison.droppedKeys(on: page)
         notation.load(xml: MusicXMLWriter.write(page.score, showFingering: false, singleStaff: page.singleStaff, showTempo: false),
                       zoom: (width < 500 ? 0.95 : 1.25) * min(1.3, NotationScale.textFactor), fitFloor: 0.6)
-        for (state, keys) in comparison.marks(on: page) { notation.mark(keys, state: state) }
+        marksAt = [:]; shownMoments = []
+        for (state, keys) in comparison.marks(on: page) {
+            notation.mark(keys, state: state)
+            for key in keys { marksAt[Self.moment(key), default: [:]][state, default: []].append(key) }
+        }
         highlight()
     }
 
     private func highlight() {
         notation.setRange(first: page.highlighted.lowerBound, last: page.highlighted.upperBound)
         notation.scrollToMeasure(page.highlighted.lowerBound)
+    }
+
+    /// Moves the marker. A chord is drawn as one shape, and the page paints the notes it leaves in their own colour, so a
+    /// chord with one wrong note would lose its mark: the marks of the moments just left are put back.
+    private func follow(_ keys: [String]) {
+        notation.setCurrent(keys, scroll: !keys.isEmpty)
+        let now = Set(keys.map(Self.moment))
+        for moment in shownMoments.subtracting(now) {
+            for (state, marked) in marksAt[moment] ?? [:] { notation.mark(marked, state: state) }
+        }
+        shownMoments = now
+    }
+
+    /// "bar:midi:beat" without the midi.
+    private static func moment(_ key: String) -> String {
+        let parts = key.split(separator: ":")
+        return parts.count == 3 ? "\(parts[0]):\(parts[2])" : key
     }
 
     private func spanChanged() {
@@ -94,11 +118,11 @@ final class ComparisonPlayer: ObservableObject, Identifiable {
     private func perform(_ action: ComparisonPlayback.Cue.Action, token: Int) {
         guard transport.accept(action, token: token) else { return }
         switch action {
-        case .begin, .pause: notation.setCurrent([], scroll: false)
+        case .begin, .pause: follow([])
         case .click(let accent): app.sound.click(accent: accent)
         case .noteOn(let pitch, let velocity, _): app.noteOn(pitch, velocity: velocity); showKeys()
         case .noteOff(let pitch): app.noteOff(pitch); showKeys()
-        case .follow(let keys): notation.setCurrent(keys, scroll: !keys.isEmpty)
+        case .follow(let keys): follow(keys)
         case .finish: stop()
         }
         if state != transport.state { state = transport.state }
@@ -116,7 +140,7 @@ final class ComparisonPlayer: ObservableObject, Identifiable {
         for pitch in transport.stop() { app.noteOff(pitch) }
         if wasPlaying || isPlaying {
             app.silence()
-            notation.setCurrent([], scroll: false)
+            follow([])
         }
         if state != .stopped { state = .stopped }
         if !keyMarks.isEmpty { keyMarks = [:] }
@@ -130,8 +154,8 @@ final class ComparisonPlayer: ObservableObject, Identifiable {
     deinit { sequencer.stop() }
 }
 
-/// The comparison screen: the music always in view at the top, the keys under it, then what was different and the
-/// buttons, which scroll when they need more room.
+/// The comparison screen: the music, the keys, which of the two is playing and the listening buttons are always in view;
+/// what was different and the choices scroll between them when they need more room.
 struct ComparisonView: View {
     @ObservedObject var player: ComparisonPlayer
     @Environment(\.scenePhase) private var scene
@@ -142,7 +166,7 @@ struct ComparisonView: View {
     var body: some View {
         NavigationStack {
             GeometryReader { geometry in
-                let musicHeight = max(190, min(400, geometry.size.height * (typeSize.isAccessibilitySize ? 0.32 : 0.38)))
+                let musicHeight = max(200, min(340, geometry.size.height * 0.32))
                 VStack(spacing: 0) {
                     ComparisonMusic(controller: player.notation) {
                         player.draw(width: geometry.size.width, height: musicHeight, again: true)
@@ -153,17 +177,32 @@ struct ComparisonView: View {
                     KeyboardView(lowest: player.keyboardRange.lowerBound, highest: player.keyboardRange.upperBound, marks: player.keyMarks)
                         .frame(height: 64)
                         .padding(.horizontal, 6).padding(.vertical, Space.s)
-                    ScrollView {
-                        VStack(alignment: .leading, spacing: Space.l) {
-                            nowPlaying
-                            explanation
-                            choices
-                            ComparisonButtons(player: player, practise: practise)
-                        }
-                        .padding(.horizontal, Space.l + 4).padding(.bottom, Space.xl)
+                    nowPlaying
+                        .padding(.horizontal, Space.l + 4).padding(.bottom, Space.s)
                         .frame(maxWidth: 740)
-                        .frame(maxWidth: .infinity)
+                    ScrollViewReader { reader in
+                        ScrollView {
+                            VStack(alignment: .leading, spacing: Space.m) {
+                                explanation
+                                choices.id("choices")
+                                if typeSize.isAccessibilitySize { ComparisonButtons(player: player, part: .single) }
+                            }
+                            .padding(.horizontal, Space.l + 4).padding(.vertical, Space.xs)
+                            .frame(maxWidth: 740)
+                            .frame(maxWidth: .infinity)
+                        }
+                        .onAppear {
+                            // The cloud build's screenshots only.
+                            if LaunchScreen.autoPlay?.hasSuffix("-choices") == true {
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 2) { reader.scrollTo("choices", anchor: .top) }
+                            }
+                        }
                     }
+                    Divider()
+                    // At the large text sizes all three would leave no room for the words: the other two scroll.
+                    ComparisonButtons(player: player, part: typeSize.isAccessibilitySize ? .main : .all)
+                        .padding(.horizontal, Space.l + 4).padding(.vertical, Space.s + 2)
+                        .frame(maxWidth: 740)
                 }
             }
             .background(Color.paper)
@@ -176,6 +215,7 @@ struct ComparisonView: View {
             }
         }
         .appLook()
+        .modifier(PageSizedSheet())
         .onChange(of: scene) { _, now in if now != .active { player.stop("Stopped when you left the app.") } }
         .onDisappear { player.stop() }
     }
@@ -184,7 +224,8 @@ struct ComparisonView: View {
     private var nowPlaying: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: Space.s) { partTag(.mine); partTag(.example) }
-            VStack(spacing: Space.s) { partTag(.mine); partTag(.example) }
+            // Too narrow for both words at a large text size: only the one playing, or mine before anything plays.
+            partTag(player.state == .playing(.example) ? .example : .mine)
         }
     }
 
@@ -218,6 +259,9 @@ struct ComparisonView: View {
             if let line = player.stopLine {
                 Label(line, systemImage: "speaker.slash").foregroundStyle(Color.ink)
             }
+            if player.offersPractice {
+                PractiseButton(player: player, practise: practise).padding(.top, Space.xs)
+            }
         }
         .fixedSize(horizontal: false, vertical: true)
         .pageCard()
@@ -225,12 +269,16 @@ struct ComparisonView: View {
 
     private var choices: some View {
         VStack(alignment: .leading, spacing: Space.m) {
-            if player.comparison.spans.count > 1 {
-                ComparisonChoice(title: "Listen to", options: player.comparison.spans, selection: $player.span) { span in
-                    span == .whole ? "Whole passage" : player.comparison.name(span)
+            // Side by side in a full-width sheet, so both are in view.
+            ViewThatFits(in: .horizontal) {
+                if player.comparison.spans.count > 1 {
+                    HStack(alignment: .top, spacing: Space.l) {
+                        listenTo.frame(minWidth: 320)
+                        speeds.frame(minWidth: 200)
+                    }
                 }
+                VStack(alignment: .leading, spacing: Space.m) { listenTo; speeds }
             }
-            ComparisonChoice(title: "Speed", options: ComparisonPlayback.speeds, selection: $player.speed) { "\($0)%" }
             if let percent = player.practisedPercent {
                 Text("100% is the speed you practised at, \(percent)% of the written speed.")
                     .font(.subheadline).foregroundStyle(Color.readableSecondary)
@@ -243,6 +291,25 @@ struct ComparisonView: View {
             }
         }
         .pageCard()
+    }
+
+    @ViewBuilder private var listenTo: some View {
+        if player.comparison.spans.count > 1 {
+            ComparisonChoice(title: "Listen to", options: player.comparison.spans, selection: $player.span) { span in
+                span == .whole ? "Whole passage" : player.comparison.name(span)
+            }
+        }
+    }
+
+    private var speeds: some View {
+        ComparisonChoice(title: "Speed", options: ComparisonPlayback.speeds, selection: $player.speed) { "\($0)%" }
+    }
+}
+
+/// The sheet as large as a page: iPadOS 18 made sheets smaller by default. Before that they are this size already.
+private struct PageSizedSheet: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 18.0, *) { content.presentationSizing(.page) } else { content }
     }
 }
 
@@ -274,56 +341,79 @@ private struct ComparisonChoice<Option: Hashable>: View {
 }
 
 private struct ComparisonButtons: View {
+    enum Part { case all, main, single }
     @ObservedObject var player: ComparisonPlayer
     /// Observed on its own: the buttons wait for the music to be drawn.
     @ObservedObject private var notation: NotationController
-    let practise: () -> Void
+    let part: Part
 
-    init(player: ComparisonPlayer, practise: @escaping () -> Void) {
+    init(player: ComparisonPlayer, part: Part) {
         self.player = player
         notation = player.notation
-        self.practise = practise
+        self.part = part
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Space.m) {
-            Group {
-                if player.isPlaying {
-                    Button { player.stop() } label: { wide("Stop", "stop.fill") }
-                        .accessibilityHint("Stops the sound at once.")
-                } else {
-                    Button { player.play(.compare) } label: { wide("Compare", "arrow.left.arrow.right") }
-                        .accessibilityHint("Plays yours, a short pause, then the example.")
+        Group {
+            switch part {
+            case .main: main
+            case .single: VStack(spacing: Space.s) { mine(fill: true); example(fill: true) }
+            case .all:
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: Space.s) { main; mine(fill: false); example(fill: false) }
+                    VStack(spacing: Space.s) {
+                        main
+                        HStack(spacing: Space.s) { mine(fill: false); example(fill: true) }
+                    }
+                    VStack(spacing: Space.s) { main; mine(fill: true); example(fill: true) }
                 }
             }
-            .primaryButton()
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: Space.m) { single }
-                VStack(spacing: Space.m) { single }
-            }
-            if player.offersPractice {
-                Button(action: practise) { wide(practiceTitle, "scope") }
-                    .secondaryButton()
-                    .accessibilityHint("Closes this and opens these bars for practice. Free practice: it does not finish the step.")
-            }
         }
-        .controlSize(.large)
+        .controlSize(.regular)
         .disabled(notation.isDrawing)
     }
 
-    @ViewBuilder private var single: some View {
-        Button { player.play(.mine) } label: { wide("Hear mine", "person.fill") }
-            .secondaryButton()
-        Button { player.play(.example) } label: { wide("Hear the example", "music.note") }
-            .secondaryButton()
+    @ViewBuilder private var main: some View {
+        if player.isPlaying {
+            Button { player.stop() } label: { label("Stop", "stop.fill", fill: true) }
+                .primaryButton()
+                .accessibilityHint("Stops the sound at once.")
+        } else {
+            Button { player.play(.compare) } label: { label("Compare", "arrow.left.arrow.right", fill: true) }
+                .primaryButton()
+                .accessibilityHint("Plays yours, a short pause, then the example.")
+        }
     }
 
-    private func wide(_ title: String, _ picture: String) -> some View {
-        Label(title, systemImage: picture).font(.headline).frame(maxWidth: .infinity, minHeight: 32)
+    private func mine(fill: Bool) -> some View {
+        Button { player.play(.mine) } label: { label("Hear mine", "person.fill", fill: fill) }.secondaryButton()
+    }
+
+    private func example(fill: Bool) -> some View {
+        Button { player.play(.example) } label: { label("Hear the example", "music.note", fill: fill) }.secondaryButton()
+    }
+
+    private func label(_ title: String, _ picture: String, fill: Bool) -> some View {
+        Label(title, systemImage: picture).font(.headline).lineLimit(1)
+            .fixedSize(horizontal: !fill, vertical: false)
+            .frame(maxWidth: fill ? .infinity : nil, minHeight: 36)
+    }
+}
+
+private struct PractiseButton: View {
+    @ObservedObject var player: ComparisonPlayer
+    let practise: () -> Void
+
+    var body: some View {
+        Button(action: practise) {
+            Label(title, systemImage: "scope").font(.headline).frame(minHeight: 32)
+        }
+        .secondaryButton()
+        .accessibilityHint("Closes this and opens these bars for practice. Free practice: it does not finish the step.")
     }
 
     /// Wait for me has no speed: only Listen, on the practice screen, uses it.
-    private var practiceTitle: String {
+    private var title: String {
         let p = player.practice
         let measures = player.comparison.score.measures
         let first = measures[p.firstMeasure].number, last = measures[p.lastMeasure].number

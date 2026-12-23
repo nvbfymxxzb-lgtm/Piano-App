@@ -614,7 +614,7 @@ final class PracticeViewModel: ObservableObject {
                                               "summaryShown": self.showSummary, "phase": "\(self.phase)",
                                               "recordings": self.app.traceStore.files(songId: self.song.id).count])
             }
-        case "rhythm-compare", "rhythm-compare-open", "wait-compare", "wait-compare-back", "wait-compare-open", "rhythm-compare-playing":
+        case "rhythm-compare", "rhythm-compare-open", "rhythm-compare-choices", "wait-compare", "wait-compare-back", "wait-compare-open", "rhythm-compare-playing":
             autoPlayComparison(script, groups: groups)
         case "rhythm-transition", "rhythm-transition-narrow":
             autoPlayTransition(script)
@@ -682,7 +682,7 @@ final class PracticeViewModel: ObservableObject {
                     && model.app.traceStore.files(songId: model.song.id).count == recordings
             }
             model.autoPlayWhen({ _ in !player.notation.isDrawing }) { model in
-                if script.hasSuffix("-open") { return }
+                if script.hasSuffix("-open") || script.hasSuffix("-choices") { return }
                 if script.hasSuffix("-playing") {
                     player.play(.mine)
                     model.autoPlayWhen({ _ in player.keyMarks.values.contains(.wrong) }) { _ in player.holdForScreenshot() }

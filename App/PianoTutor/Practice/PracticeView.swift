@@ -868,6 +868,16 @@ struct ResultPanel: View {
                             HStack(spacing: 8) { hearButtons }
                             HStack(spacing: 8) { otherButtons }
                         }
+                        // One-third width: paired by length, so the card stays short enough for the screen.
+                        VStack(alignment: .leading, spacing: 10) {
+                            ViewThatFits(in: .horizontal) {
+                                HStack(spacing: 10) { mainButtons }
+                                VStack(alignment: .leading, spacing: 10) { mainButtons }
+                            }
+                            tapButton
+                            HStack(spacing: 8) { hearRunButton; practiseButton }
+                            HStack(spacing: 8) { differenceButton; moreMenu }
+                        }
                         VStack(alignment: .leading, spacing: 10) { mainButtons; smallButtons }
                     }
                 }
@@ -1062,7 +1072,10 @@ struct ResultPanel: View {
 
     @ViewBuilder private var smallButtons: some View { hearButtons; otherButtons }
 
-    @ViewBuilder private var hearButtons: some View {
+    @ViewBuilder private var hearButtons: some View { hearRunButton; differenceButton }
+    @ViewBuilder private var otherButtons: some View { tapButton; practiseButton; moreMenu }
+
+    @ViewBuilder private var hearRunButton: some View {
         if model.canHearRun {
             Button { model.playMyRun() } label: {
                 Label("Hear my run", systemImage: "waveform").frame(minHeight: 44)
@@ -1070,6 +1083,9 @@ struct ResultPanel: View {
             .buttonStyle(.bordered)
             .accessibilityHint("Plays back the keys you just pressed, as you pressed them, with the music following. Press Stop to come back here.")
         }
+    }
+
+    @ViewBuilder private var differenceButton: some View {
         if model.canCompareRun {
             Button { model.openComparison() } label: {
                 Label("Hear the difference", systemImage: "arrow.left.arrow.right").frame(minHeight: 44)
@@ -1079,7 +1095,7 @@ struct ResultPanel: View {
         }
     }
 
-    @ViewBuilder private var otherButtons: some View {
+    @ViewBuilder private var tapButton: some View {
         if model.focusAction == nil, let tap = model.tapRhythmOffer {
             Button { model.openTapRhythm() } label: {
                 Label(tap.first == tap.last ? "Tap the rhythm of bar \(measureName(tap.first))"
@@ -1089,6 +1105,9 @@ struct ResultPanel: View {
             .buttonStyle(.bordered)
             .accessibilityHint("Tap the timing on any key with the clicks, before playing the notes again. Free practice: nothing is saved.")
         }
+    }
+
+    @ViewBuilder private var practiseButton: some View {
         if model.focusAction == nil && model.offersPitchLesson && !prioritizePitch {
             Button { model.openPitchLesson() } label: {
                 Label("Help me fix this", systemImage: "wand.and.stars").frame(minHeight: 44)
@@ -1102,6 +1121,9 @@ struct ResultPanel: View {
             .buttonStyle(.bordered)
             .accessibilityHint("Plays just this bar in Wait for me, starting now. Free practice: it does not finish the step.")
         }
+    }
+
+    private var moreMenu: some View {
         Menu {
             if model.focusAction == nil, prioritizePitch, model.suggestion?.action != .repeatSame {
                 Button(model.suggestionButtonTitle) {

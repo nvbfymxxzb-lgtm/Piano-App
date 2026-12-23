@@ -433,6 +433,7 @@ jobs:
           WAIT=16 shoot 50e-large-text-help-me-fix "practice:ode-to-joy@p0.both.wait" -uiAutoPlay wait-help-me-fix-open
           WAIT=36 shoot 65h-large-text-hear-the-difference "practice:ode-to-joy@p0.both.80" -uiAutoPlay rhythm-compare-open -uiPreviewSize 1180x820
           WAIT=40 shoot 65i-large-text-hear-the-difference-narrow "practice:ode-to-joy@p0.both.80" -uiAutoPlay rhythm-compare-playing -uiNarrow
+          WAIT=38 shoot 65k-large-text-hear-the-difference-choices "practice:ode-to-joy@p0.both.80" -uiAutoPlay rhythm-compare-choices -uiNarrow
           xcrun simctl ui "$DEVICE" content_size large || true
           # A blank screen compresses to almost nothing: name any such screenshot in the log (UX plan 7.8, `12d`).
           for f in screenshots/*.png; do size=$(stat -f%z "$f"); if [ "$size" -lt 30000 ]; then echo "Screenshot looks blank ($size bytes): $f"; fi; done

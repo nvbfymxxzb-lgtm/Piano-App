@@ -7,7 +7,7 @@ const path = require('path');
 
 // As ComparisonView asks for them: zoom 1.25 (0.95 under 500 points wide), fitted down to 0.6. The heights are its
 // music area in the sheet of an 11-inch iPad and in a narrow window.
-const WINDOWS = [{ name: 'wide', width: 704, height: 300, zoom: 1.25 }, { name: 'narrow', width: 400, height: 270, zoom: 0.95 }];
+const WINDOWS = [{ name: 'wide', width: 704, height: 230, zoom: 1.25 }, { name: 'narrow', width: 400, height: 200, zoom: 0.95 }];
 const FIT = 0.6;
 
 async function check([xml, want, zoom, fit]) {
@@ -19,6 +19,16 @@ async function check([xml, want, zoom, fit]) {
   if (missing.length) bad.push('notes not found: ' + missing.slice(0, 5).join(' '));
   for (const [state, keys] of Object.entries(want.marks)) n.mark(keys, state);
   if (!Object.values(want.marks).flat().length) bad.push('nothing marked');
+  // The marker passes over each marked moment; as ComparisonPlayer does, its marks are put back, on the whole chord.
+  const colours = k => n.keyElements(k).map(e => e.innerHTML + (e._ptMark ? e._ptMark.textContent : '')).join();
+  const marked = Object.entries(want.marks).flatMap(([state, keys]) => keys.map(k => [k, state]));
+  const before = marked.map(([k]) => colours(k)).join();
+  const beat = k => k.split(':')[0] + ':' + k.split(':')[2];
+  n.setCurrent(want.keys.filter(k => marked.some(([m]) => beat(m) === beat(k))));
+  if (marked.length && marked.map(([k]) => colours(k)).join() === before) bad.push('the marker does not show');
+  n.setCurrent([]);
+  for (const [k, state] of marked) n.mark([k], state);
+  if (marked.map(([k]) => colours(k)).join() !== before) bad.push('a mark is lost after the marker');
   n.setRange(want.first, want.last);
   n.scrollToMeasure(want.first);
   const dims = [...document.querySelectorAll('.dim')].map(d => d.getBoundingClientRect());
