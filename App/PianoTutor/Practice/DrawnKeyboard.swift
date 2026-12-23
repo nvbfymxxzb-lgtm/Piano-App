@@ -121,10 +121,6 @@ struct DrawnKeyboard: View, Equatable {
                 let rect = CGRect(x: key.x - d / 2, y: y - height / 2, width: d, height: height)
                 let path = Path(roundedRect: rect, cornerRadius: bare ? 4 : d / 2)
                 context.fill(path, with: .color(ink))
-                if dark {
-                    let lip = CGRect(x: rect.minX + 1, y: height - 4, width: max(1, width - 2), height: 3)
-                    context.fill(Path(roundedRect: lip, cornerRadius: 1), with: .color(.white.opacity(0.15)))
-                }
                 context.stroke(path, with: .color(.white), lineWidth: 1)
                 if tall {
                     draw(flag, in: &context, at: CGPoint(x: key.x, y: y - height * 0.27),
