@@ -18,6 +18,8 @@ struct TheoryView: View {
     var body: some View {
         if LaunchScreen.autoPlay == "ear-test" {
             NavigationStack { PlayByEarView(app: app) }
+        } else if LaunchScreen.autoPlay?.hasPrefix("changes-") == true {
+            NavigationStack { ChordChangeView(app: app) }
         } else { library }
     }
 
@@ -50,6 +52,14 @@ struct TheoryView: View {
                     }
                     .buttonStyle(.bordered)
                     .accessibilityHint("Listen to a melody, then play it back on the piano or iPad.")
+                    NavigationLink {
+                        ChordChangeView(app: app)
+                    } label: {
+                        Label("Chord changes", systemImage: "pianokeys").font(.headline)
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    }
+                    .buttonStyle(.bordered)
+                    .accessibilityHint("Learn which keys to keep, then change chords on the beat.")
                     LazyVGrid(columns: columns, alignment: .leading, spacing: CardStyle.spacing) {
                         ForEach(units) { unit in UnitCard(unit: unit, nextLessonId: next?.id) }
                     }
