@@ -92,7 +92,7 @@ enum LaunchScreen {
     }
 
     /// Made-up progress so screenshots of the Progress and Songs screens have something to show.
-    static func makeSampleProgress() -> AppProgress {
+    static func makeSampleProgress(mastery: Bool = false) -> AppProgress {
         var p = AppProgress()
         let past = Date().addingTimeInterval(-86_400 * 2)
         func report(_ result: AttemptResult, errors: Int) -> AttemptReport {
@@ -109,6 +109,22 @@ enum LaunchScreen {
         ode.completedSteps = ["listen", "p0.rh", "p0.lh", "p0.both.wait"]
         if !ProcessInfo.processInfo.arguments.contains("-uiPassageReviews") {
             ode.recordFullRun(passed: true, now: past)
+        }
+        if mastery {
+            var phrase = odePassage
+            phrase.tempoPercent = 100
+            ode.record(report(.pass, errors: 0), context: phrase, now: daysAgo(1))
+            phrase.firstMeasure = 4
+            phrase.lastMeasure = 7
+            phrase.noteNamesShown = true
+            ode.record(report(.pass, errors: 0), context: phrase)
+            phrase.firstMeasure = 8
+            phrase.lastMeasure = 11
+            phrase.noteNamesShown = false
+            phrase.tempoPercent = 60
+            ode.record(report(.pass, errors: 0), context: phrase, now: daysAgo(1))
+            phrase.tempoPercent = 80
+            ode.record(report(.fail, errors: 4), context: phrase)
         }
         ode.userRating = 2
         p.songs[ode.songId] = ode
@@ -147,6 +163,8 @@ struct DirectScreen: View {
                 if let song = app.song(bits.first ?? "") {
                     NavigationStack { SongDetailView(song: song, scrollTarget: target) }
                 }
+            case "mastery":
+                if let song = app.song(id) { NavigationStack { SongMasteryMapView(song: song) } }
             case "practice":
                 let bits = id.split(separator: "@").map(String.init)
                 if let song = app.song(bits[0]) {
@@ -197,7 +215,7 @@ struct DirectScreen: View {
             }
         }
         .onAppear {
-            if LaunchScreen.sampleProgress { app.progress = LaunchScreen.makeSampleProgress() }
+            if LaunchScreen.sampleProgress { app.progress = LaunchScreen.makeSampleProgress(mastery: parts[0] == "mastery") }
             guard LaunchScreen.landscape else { return }
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
                 guard let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene else { return }
