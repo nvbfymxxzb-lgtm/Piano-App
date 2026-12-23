@@ -42,6 +42,7 @@ Read this file and `docs/STATUS.md` first. Together they are enough to start; op
 - Core tests: `cd PianoCore && swift test` (works on Linux with Swift 6.0).
 - Import crash probes: `cd PianoCore && swift build --product pianotool && ../tools/crash-probes/run.sh .build/debug/pianotool`
 - Music display test (every song drawn in a browser in five iPad window sizes; needs Playwright with Chromium, as in cloud sessions): after the crash probes' build, `.build/debug/pianotool export-xml /tmp/xml && node ../tools/notation-test/test.js /tmp/xml`. The cloud build runs it. It also checks every song is drawn once held sideways, using the shipped hints (`App/PianoTutor/Resources/notation/fit-hints.json`): after changing a song or the drawing, add `--write-hints=<song-id>,…` (or `--write-hints` for all, about fifteen minutes) and commit the file.
+- Hear the difference's pages (every song, each hand, drawn in a browser): `.build/debug/pianotool export-comparisons /tmp/cmp && node ../tools/notation-test/comparison.js /tmp/cmp`.
 - Check a score: `swift run pianotool check file.musicxml`
 - Before writing a lesson from a song's bars: `swift run pianotool positions <song-id>` prints each bar's hand positions, hand moves and chord fingers, as the app works them out.
 - See the drawn hands without an iPad: `swift run pianotool hand-svg out.svg [white key width] [key height]` (an SVG of the same shapes the app draws); `hand-svg-song out.svg <song-id> <first bar> [last bar]` draws the hands a song's bars show, as the app places them).

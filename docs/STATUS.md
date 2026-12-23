@@ -1,6 +1,6 @@
 # Status
 
-Replace each section when it changes; keep this file to about 60 lines. Last updated 22 December 2026.
+Replace each section when it changes; keep this file to about 60 lines. Last updated 23 December 2026.
 Older detail is in `git log` and `docs/archive/`. Read-only audits for Claude: `docs/audits/README.md`.
 
 ## Where the code is
@@ -122,6 +122,8 @@ If an item's build gets no Mac runner or its speed check fails twice with no app
 - **Transition practice (merged, PR #118).** After repeated late entries in In time, practise the change slowly, then both bars and the original passage. [PR checks](https://github.com/nvbfymxxzb-lgtm/Piano-App/actions/runs/51193154538) passed 683 core tests, music display, all 25 iPad scripts and the full performance check. The Ode to Joy screenshots show bars 4–5 together at 55% and praise on the full retry. The separate Intel backup passed both transition scripts and failed eight other scripts. The real iPad and Roland check is in [Piano session](PIANO-SESSION.md#practise-a-phrase-transition). Merged branch `codex/transition-practice` can be deleted.
 
 - **Short passage reviews (22 December, merged, PR #117).** Today's lesson can start with one short passage that was played cleanly. The check uses the same bars, hand, mode and learned tempo, with hand cues and note names hidden. A clean later check at that speed extends the gap and a difficult one brings the passage back the next day. Due full pieces take priority. Songs and Progress show the same review. [Cloud checks](https://github.com/nvbfymxxzb-lgtm/Piano-App/actions/runs/51152330672) passed 675 core tests, music display, iPad simulator and performance checks. Physical iPad and Roland testing remains. Merged branch `codex/passage-reviews` can be deleted.
+
+- **Hear the difference (23 December, in review, Claude, `claude/hear-the-difference`).** After a graded run, a sheet plays your keys and the written music one after the other: the bar with most trouble, its neighbours or the whole passage, at 50, 75 or 100% of the speed practised, with the wrong, missed, early and late notes marked and one sentence on the main difference. Practise opens the bar slower. Nothing is graded or saved (`docs/GRADING.md`). Owns `PerformanceComparison.swift`, `ComparisonPlayback.swift`, `ComparisonView.swift`, `tools/notation-test/comparison.js` and, until merged, PracticeView and PracticeViewModel. Checked by automated tests, a browser check of 549 comparison pages and the cloud simulator only; how it sounds is untested, see [Piano session](PIANO-SESSION.md#hear-the-difference-never-tried-on-a-real-ipad-or-piano).
 
 - **Rhythm practice (22 December, merged, PR #116).** Theory opens four original two-bar drills for steady beats, eighth notes, rests and ties. Hear the pattern, choose 60 or 80 BPM, and tap on the iPad or piano. Results show the taps that need work. A clean run offers the next exercise. The music fits narrow and wide windows. [Cloud build](https://github.com/nvbfymxxzb-lgtm/Piano-App/actions/runs/51100287344) passed 673 core tests, music display, iPad simulator and speed checks. Hardware testing on the iPad and Roland remains. Merged branch `codex/rhythm-practice` can be deleted.
 

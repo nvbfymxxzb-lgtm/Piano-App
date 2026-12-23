@@ -614,7 +614,7 @@ final class PracticeViewModel: ObservableObject {
                                               "summaryShown": self.showSummary, "phase": "\(self.phase)",
                                               "recordings": self.app.traceStore.files(songId: self.song.id).count])
             }
-        case "rhythm-compare", "rhythm-compare-open", "wait-compare", "wait-compare-open", "rhythm-compare-playing":
+        case "rhythm-compare", "rhythm-compare-open", "wait-compare", "wait-compare-back", "wait-compare-open", "rhythm-compare-playing":
             autoPlayComparison(script, groups: groups)
         case "rhythm-transition", "rhythm-transition-narrow":
             autoPlayTransition(script)
@@ -688,6 +688,27 @@ final class PracticeViewModel: ObservableObject {
                     model.autoPlayWhen({ _ in player.keyMarks.values.contains(.wrong) }) { _ in player.holdForScreenshot() }
                     return
                 }
+                if script.hasSuffix("-back") {
+                    // Back to result while it plays: silent, and the run kept. A change of passage then drops the run for
+                    // both buttons at once, so nothing can be compared with other settings.
+                    player.play(.mine)
+                    model.autoPlayWhen({ _ in !player.keyMarks.isEmpty }) { model in
+                        player.stop()
+                        model.comparison = nil
+                        let silent = !player.isPlaying && player.keyMarks.isEmpty
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak model] in
+                            guard let model else { return }
+                            let kept = unchanged(model) && model.canHearRun && model.canCompareRun
+                            model.hand = .right
+                            model.passageChanged()
+                            let dropped = model.heardRun == nil && !model.canHearRun && !model.canCompareRun
+                            model.openComparison()
+                            model.app.writeAutoPlayResult(["script": script, "silentOnBack": silent, "resultKept": kept,
+                                                           "runDropped": dropped, "staysClosed": model.comparison == nil])
+                        }
+                    }
+                    return
+                }
                 player.play(.compare)
                 model.autoPlayWhen({ _ in player.state == .playing(.example) }) { model in
                     model.press(60, at: 0)
@@ -702,10 +723,11 @@ final class PracticeViewModel: ObservableObject {
                             model.autoPlayWhen({ $0.comparison == nil && ($0.phase == .playing || $0.phase == .countIn) }) { model in
                                 let opened = model.firstMeasure == wanted.firstMeasure && model.lastMeasure == wanted.lastMeasure
                                     && model.tempoPercent == wanted.tempoPercent && model.mode == spec.mode && model.hand == spec.hand
+                                let dropped = model.heardRun == nil && !model.canCompareRun
                                 model.stop()
                                 model.app.writeAutoPlayResult([
                                     "script": script, "headline": headline, "stoppedOnDisconnect": silent, "nothingChanged": kept,
-                                    "practiceOpened": opened, "practiceSpeed": wanted.tempoPercent,
+                                    "practiceOpened": opened, "runDropped": dropped, "practiceSpeed": wanted.tempoPercent,
                                     "savedNothing": model.app.progress == progress
                                         && model.app.traceStore.files(songId: model.song.id).count == recordings,
                                     "gradedRuns": model.app.songProgress(model.song.id).gradedRuns,

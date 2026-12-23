@@ -68,7 +68,9 @@ jobs:
         run: python3 -B -m unittest tools/test_scale_runs.py
       - name: Export every song for the music display test
         working-directory: PianoCore
-        run: .build/debug/pianotool export-xml ../notation-xml
+        run: |
+          .build/debug/pianotool export-xml ../notation-xml
+          .build/debug/pianotool export-comparisons ../notation-xml/comparisons
       - uses: actions/upload-artifact@v4
         with:
           name: notation-xml
@@ -95,6 +97,8 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Draw every song in the browser
         run: node tools/notation-test/test.js notation-xml
+      - name: Draw the Hear the difference pages in the browser
+        run: node tools/notation-test/comparison.js notation-xml/comparisons
 
   ipad-app:
     name: iPad app build and screenshots
@@ -212,6 +216,18 @@ jobs:
           play 17b-play-rhythm-one-slip p0.both.80 rhythm-one-slip 26
           play 64-transition-practice j1 rhythm-transition 150
           play_screen 64b-transition-narrow "practice:ode-to-joy@j1" rhythm-transition-narrow 72 -uiLandscape -uiNarrow
+          # Hear the difference: a run with one wrong key and one late note, then all three ways to listen; a disconnect
+          # stops the sound; Practise opens the bar slower, and only the run itself was saved.
+          play 65-hear-the-difference p0.both.80 rhythm-compare 75
+          play 65b-hear-the-difference-wait p0.both.wait wait-compare 40
+          play 65j-hear-the-difference-back p0.both.wait wait-compare-back 22
+          # The sheet, held on the wrong key while "Your playing" sounds, or before anything plays; and the result card
+          # with its button in a narrow window.
+          WAIT=40 shoot 65c-hear-the-difference-sideways-11in "practice:ode-to-joy@p0.both.80" -uiAutoPlay rhythm-compare-playing -uiPreviewSize 1180x820
+          WAIT=40 shoot 65d-hear-the-difference-narrow "practice:ode-to-joy@p0.both.80" -uiAutoPlay rhythm-compare-playing -uiNarrow
+          WAIT=36 shoot 65e-hear-the-difference-upright "practice:ode-to-joy@p0.both.80" -uiAutoPlay rhythm-compare-open
+          WAIT=16 shoot 65f-hear-the-difference-wait-sideways-11in "practice:ode-to-joy@p0.both.wait" -uiAutoPlay wait-compare-open -uiPreviewSize 1180x820
+          WAIT=30 shoot 65g-hear-the-difference-button-narrow "practice:ode-to-joy@p0.both.80" -uiAutoPlay rhythm-one-slip -uiNarrow
           # Hands-free practice: the first measure twice at 80%, twice at 85%. Only the take that ends the set writes the
           # result: four normal saves, the goal reached, no fifth count-in.
           play 51-hands-free-goal p0.both.80 rhythm-hands-free 43
@@ -413,6 +429,8 @@ jobs:
           shoot 61c-teach-large practice:ode-to-joy -uiLandscape -uiTeach
           shoot 28b-large-text-song-outline song:the-entertainer@outline -uiSampleProgress
           WAIT=16 shoot 50e-large-text-help-me-fix "practice:ode-to-joy@p0.both.wait" -uiAutoPlay wait-help-me-fix-open
+          WAIT=36 shoot 65h-large-text-hear-the-difference "practice:ode-to-joy@p0.both.80" -uiAutoPlay rhythm-compare-open -uiPreviewSize 1180x820
+          WAIT=40 shoot 65i-large-text-hear-the-difference-narrow "practice:ode-to-joy@p0.both.80" -uiAutoPlay rhythm-compare-playing -uiNarrow
           xcrun simctl ui "$DEVICE" content_size large || true
           # A blank screen compresses to almost nothing: name any such screenshot in the log (UX plan 7.8, `12d`).
           for f in screenshots/*.png; do size=$(stat -f%z "$f"); if [ "$size" -lt 30000 ]; then echo "Screenshot looks blank ($size bytes): $f"; fi; done
@@ -443,6 +461,13 @@ jobs:
             "rhythm-transition":     {"firstRunHadNoOffer": True, "arrivalBar": "5", "cancellationKeptResult": True, "exerciseSavedNothing": True,
                                       "restoredTask": True, "result": "pass", "praise": "You came into bar 5 on time.", "gradedRuns": 3, "recordings": 3},
             "rhythm-transition-narrow": {"firstRunHadNoOffer": True, "arrivalBar": "5", "slowSpeed": 55, "shortAttacks": 8, "exerciseSavedNothing": True},
+            # Hear the difference: nothing saved or changed by listening, silent after a disconnect, Practise at 75% of the speed.
+            "rhythm-compare":        {"headline": "You played G♯ instead of the left hand's G in bar 1.", "stoppedOnDisconnect": True,
+                                      "nothingChanged": True, "practiceOpened": True, "runDropped": True, "practiceSpeed": 60, "savedNothing": True, "gradedRuns": 1},
+            "wait-compare":          {"headline": "You played F♯ instead of the right hand's F in bar 1.", "stoppedOnDisconnect": True,
+                                      "nothingChanged": True, "practiceOpened": True, "runDropped": True, "practiceSpeed": 75, "savedNothing": True, "gradedRuns": 1},
+            # Closed while playing: silent, the result kept; a change of hand then drops the run for both Hear buttons.
+            "wait-compare-back":     {"silentOnBack": True, "resultKept": True, "runDropped": True, "staysClosed": True},
             "rhythm-one-slip":       {"result": "pass", "errorFree": False, "mistakes": 1, "gradedRuns": 1, "passedRuns": 1, "errorFreeRuns": 0, "label": "Passed, with 1 slip"},
             # Hands-free practice: two clean takes at 80%, two at 85%, each saved as a normal run; nothing else saved.
             "rhythm-hands-free":     {"result": "pass", "errorFree": True, "speed": 85, "goalReached": True, "attempts": 4, "gradedRuns": 4, "recordings": 4},

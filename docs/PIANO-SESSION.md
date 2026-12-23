@@ -113,6 +113,18 @@ If any run in this session got a grade that seemed wrong, tap **This grade seems
 From those, the next build uses timing windows fitted to your piano, and the README records the measured figures.
 
 
+## Hear the difference (never tried on a real iPad or piano)
+
+1. Play Ode to Joy, bars 1–4, In time at 80%. Press one wrong key and play one note clearly late. On the result, press **Hear the difference**.
+2. Press **Compare**. Is it easy to hear what went wrong? Is it always clear whether **Your playing** or **Example** is sounding? Is the one-second gap between them right?
+3. Does your playing sound like what you did: loud and soft notes, the pedal, the late note? Try it through the iPad and through the Roland.
+4. Turn **Click the beat** off and on. Does the click help you hear the late note, or get in the way? Is it too loud?
+5. Try 50% and 75%, and the three choices under **Listen to**. Do both versions keep the same speed?
+6. Press Compare, then **Back to result** while it plays. The sound should stop at once, and the result should be as it was. Do the same by leaving the app, and by switching the piano off.
+7. Press **Practise bar …**. The right bar, hand and mode should open, slower. If you are holding a key or the pedal, it should wait for you to press Start.
+8. Do it once more after a Wait for me run with a long wait in it. The wait should be shorter, and nothing should be said about timing.
+9. Can you read the music and the marks from the bench?
+
 ## Practise a phrase transition
 
 1. Open Ode to Joy and choose **Join phrases 1 and 2**. At 70%, play bars 1–8. Arrive a little late on the first chord of bar 5 while keeping the other notes on the beat. Do it twice.

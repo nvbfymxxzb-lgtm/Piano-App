@@ -158,6 +158,37 @@ final class PerformanceComparisonTests: XCTestCase {
         XCTAssertEqual(ons(cues(c, .whole, .mine)).map(\.ms), ons(cues(c, .whole, .example)).map(\.ms))
     }
 
+    /// Only the keys the grader itself leaves out are left out: one early on the first beat, but accepted, is heard early.
+    func testAnEarlyFirstNoteOfThePassageIsStillHeard() throws {
+        for early in [40_000, 120_000, 200_000] as [Int64] {
+            let run = try inTime(piece(), hand: .right) { e, t in
+                self.move(&e, pitch: t.attacks(for: .right)[0].midi, at: 0, by: -early)
+                e += [.noteOn(40, at: -900_000), .noteOff(40, at: -800_000)]
+            }
+            let c = try XCTUnwrap(run.comparison), graded = Set(run.report.evaluations.flatMap(\.observedSeqs))
+            XCTAssertEqual(Set(c.presses.map(\.seq)), graded)
+            XCTAssertEqual(c.presses.first?.timeUs, -early)
+            let mine = ons(cues(c, .whole, .mine, clicks: true)), example = ons(cues(c, .whole, .example, clicks: true))
+            XCTAssertEqual(mine.map(\.pitch), example.map(\.pitch))
+            // Two clicked beats lead in, so the early key sounds before the beat the example starts on.
+            XCTAssertEqual(mine[0].ms, example[0].ms - early / 1000)
+            XCTAssertEqual(mine.dropFirst().map(\.ms), example.dropFirst().map(\.ms))
+        }
+    }
+
+    func testARunWithoutMistakesOpensOnTheWholePassageAndNamesNoFault() throws {
+        for run in [try inTime(piece()), try waitForMe(piece(), events: slowly(piece()))] {
+            let c = try XCTUnwrap(run.comparison)
+            XCTAssertTrue(PerformanceComparison.isOffered(run.report))
+            XCTAssertNil(c.problemBar)
+            XCTAssertEqual(c.spans, [.whole])
+            XCTAssertTrue(c.differences.isEmpty)
+            XCTAssertTrue(c.marks(on: c.page(.whole)).isEmpty)
+            XCTAssertTrue(c.headline.hasPrefix("No wrong"), c.headline)
+            XCTAssertNil(c.counts(.whole))
+        }
+    }
+
     // MARK: Which part, how fast
 
     func testThreeRangesAroundTheProblemBar() throws {
