@@ -57,6 +57,49 @@ final class ProgressChartsTests: XCTestCase {
         XCTAssertFalse(week.contains { $0.practised })
     }
 
+    // MARK: The week's bars (Progress)
+
+    func testWeekBarsScaleToTheLongestDay() {
+        let cal = calendar("UTC"), now = at("2026-12-10T12:00:00Z")
+        func bars(_ minutes: [(String, Double)]) -> [ProgressCharts.WeekBar] {
+            var p = AppProgress()
+            for (day, m) in minutes { p.recordPracticeTime(seconds: m * 60, gradedRun: true, now: at(day + "T10:00:00Z"), calendar: cal) }
+            return ProgressCharts.weekBars(ProgressCharts.practiceCalendar(p, calendar: cal, now: now))
+        }
+        let long = bars([("2026-11-20", 90), ("2026-12-05", 40), ("2026-12-07", 10), ("2026-12-10", 0.2)])
+        XCTAssertEqual(long.count, 7)
+        XCTAssertTrue(long.last?.day.isToday == true)
+        XCTAssertEqual(long.map(\.fraction), [0, 1, 0, 0.25, 0, 0, 0.08])   // a short day still shows
+        XCTAssertEqual(long.map(\.mark), [nil, "40", nil, "10", nil, nil, "<1"])
+        // A week of short days is measured against 20 minutes, not against itself.
+        XCTAssertEqual(bars([("2026-12-08", 5)]).map(\.fraction).max(), 0.25)
+        XCTAssertTrue(bars([]).allSatisfy { $0.fraction == 0 && $0.mark == nil })
+    }
+
+    func testWeekBarsShowPracticeWithoutMinutesAndUnknownDays() {
+        let cal = calendar("UTC"), now = at("2026-12-10T12:00:00Z")
+        var p = AppProgress()
+        var s = song("a", runs: ["2026-12-08T10:00:00Z"])
+        s.gradedRuns = 50   // older runs were dropped, so earlier days are not known
+        p.songs["a"] = s
+        let bars = ProgressCharts.weekBars(ProgressCharts.practiceCalendar(p, calendar: cal, now: now))
+        XCTAssertEqual(bars.map(\.mark), ["?", "?", "?", "?", "•", nil, nil])
+        XCTAssertEqual(bars[4].fraction, 0.08)
+    }
+
+    func testWeekInvitationOnTheFirstDayAndAfterAQuietWeek() {
+        let cal = calendar("UTC"), now = at("2026-12-10T12:00:00Z")
+        func line(_ runs: [String], lesson: Bool = true) -> String? {
+            var p = AppProgress()
+            if !runs.isEmpty { p.songs["a"] = song("a", runs: runs) }
+            return ProgressCharts.weekInvitation(ProgressCharts.practiceCalendar(p, calendar: cal, now: now), hasLesson: lesson)
+        }
+        XCTAssertEqual(line([]), "Each day you practise gets a bar here, starting with your first.")
+        XCTAssertEqual(line(["2026-12-01T10:00:00Z"]), "No practice recorded in the last 7 days. Today’s lesson is an easy way back in.")
+        XCTAssertEqual(line(["2026-12-01T10:00:00Z"], lesson: false), "No practice recorded in the last 7 days.")
+        XCTAssertNil(line(["2026-12-10T10:00:00Z"]))
+    }
+
     // MARK: Practice calendar
 
     func testEmptyProgressShowsAnEmptyCalendar() {

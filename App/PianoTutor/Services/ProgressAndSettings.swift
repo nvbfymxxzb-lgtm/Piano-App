@@ -10,142 +10,57 @@ struct ProgressScreen: View {
     /// Changed at midnight and on clock or time zone changes, so "today" moves on while the screen is open.
     @State private var dayToken = 0
     @State private var routes: [CoachRoute] = []
-    /// Screenshots only (`-uiScreen progress:checks`, `progress:misses`, `progress:practise`): the page to open once.
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @ScaledMetric(relativeTo: .title) private var tileWidth: CGFloat = 165
+    /// Screenshots only (`-uiScreen progress:checks`, `progress:misses`, `progress:practise`): the page to open once;
+    /// `progress:lower` scrolls to the calendar, `progress:empty` shows the page before any practice.
     private let launchOption: String?
     @State private var launched = false
 
     init(launchOption: String? = nil) { self.launchOption = launchOption }
 
+    private var progress: AppProgress { launchOption == "empty" ? AppProgress() : app.progress }
+
+    private var today: TodayLesson? {
+        guard launchOption == "empty" else { return app.todayLesson() }
+        let choice = TodayChoice.make(songs: app.songs, progress: progress, lesson: { app.pack.lesson($0) })
+        return TodayLesson.make(choice: choice, songs: app.songs, progress: progress)
+    }
+
     var body: some View {
-        let summary = charts.summary(progress: app.progress, songs: app.songs, pack: app.pack, token: dayToken)
+        let summary = charts.summary(progress: progress, songs: app.songs, pack: app.pack, token: dayToken)
         NavigationStack(path: $routes) {
-            List {
-                Section {
-                    ProgressCoachCard(coach: summary.coach, daily: app.todayLesson())
-                }
-                // Keep the existing tiles and charts beneath the recommended practice.
-                if app.progress.totalGradedRuns > 0 || summary.calendar.practisedDays > 0 {
-                    Section {
-                        NumberTileRows(tiles: numberTiles(summary))
-                        .padding(.vertical, 6)
-                        .listRowBackground(Color.clear)
-                        .listRowInsets(EdgeInsets())
-                    }
-                }
-                Section {
-                    // Card headings instead of the list's small capitals (UX plan 8.8), as on the song page.
-                    SongCardHeading(title: "How cleanly you play", systemImage: "checkmark.seal", color: Color.ink)
-                    let p = app.progress
-                    if p.totalGradedRuns > 0 {
-                        // Review T12: no single percentage across unlike tasks. Later unassisted checks (what stayed) are
-                        // shown apart from practice runs (building it up); per-song trends compare like with like below.
-                        VStack(alignment: .leading, spacing: 4) {
-                            if p.totalRetentionChecks > 0 {
-                                Text(ProgressScreen.laterCheckLead(passes: p.totalRetentionPasses, checks: p.totalRetentionChecks))
-                                    .font(.title2.weight(.bold))
-                                Text("A check is your first run of a passage without help on a new day, at least as fast as on an earlier day. A slower warm-up first does not stop it counting.")
-                                    .foregroundStyle(Color.readableSecondary)
-                                LaterChecksChartView(data: summary.laterChecks).equatable()
-                            } else {
-                                Text("\(p.totalGradedRuns) practice run\(p.totalGradedRuns == 1 ? "" : "s")").font(.title.weight(.bold))
-                                Text("Come back to a passage on another day and play it without help: that shows what has stayed.")
-                                    .foregroundStyle(Color.readableSecondary)
-                            }
-                            Text("Practice runs so far: \(p.totalPassedRuns) passed of \(p.totalGradedRuns), \(p.totalErrorFreeRuns) with no mistakes. These mix easy and hard passages, so compare songs below instead.")
-                                .font(.subheadline).foregroundStyle(Color.readableSecondary)
-                            if p.totalErrorFreeTrackedRuns < p.totalGradedRuns {
-                                Text("Runs from before this was counted separately (\(p.totalGradedRuns - p.totalErrorFreeTrackedRuns)) show as passes only.")
-                                    .font(.footnote).foregroundStyle(Color.readableSecondary)
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: CardStyle.spacing) {
+                        ProgressTopCards(coach: summary.coach, calendar: summary.calendar, daily: today)
+                        if progress.totalGradedRuns > 0 || summary.calendar.practisedDays > 0 {
+                            BalancedCards(minWidth: tileWidth, spacing: Space.m) {
+                                ForEach(numberTiles(summary)) { NumberTileView(tile: $0) }
                             }
                         }
-                        .padding(.vertical, 4)
-                        if !summary.coach.checks.isEmpty {
-                            NavigationLink(value: CoachRoute.checks) {
-                                Label("See saved checks by passage", systemImage: "list.bullet")
-                            }
+                        if !summary.songRows.isEmpty { songsCard(summary) }
+                        calendarCard(summary)
+                        checksCard(summary)
+                        if !summary.dueSkills.isEmpty { dueCard(summary) }
+                        LazyVGrid(columns: columns(minimum: 340), alignment: .leading, spacing: CardStyle.spacing) {
+                            ForEach(summary.tracks) { trackCard($0) }
                         }
-                        passageRows(summary)
-                    } else {
-                        Text("Once you have played a few graded runs, this shows how many had no mistakes. Playing a passage correctly several times tends to stick better than playing it many times with mistakes.")
-                            .foregroundStyle(Color.readableSecondary)
+                        if !summary.technique.isEmpty { evennessCard(summary) }
                     }
-                } footer: {
-                    Text("Runs stopped by a disconnect, or that could not be graded, are not counted. Trends compare runs of the same passage, hand and mode.")
+                    .padding(CardStyle.padding)
+                    // As wide as the Theory page's cards.
+                    .frame(maxWidth: 1000)
+                    .frame(maxWidth: .infinity)
                 }
-                Section {
-                    SongCardHeading(title: "Practice", systemImage: "calendar", color: Color.ink)
-                    PracticeCalendarView(calendar: summary.calendar).equatable()
-                    // One total (UX plan 5.6): the calendar's own "minutes since" sentence used to give a second,
-                    // different-looking total. The app keeps no first day for this one, so it says "in all".
-                    LabeledContent("Time practising, in all", value: duration(app.progress.practiceSeconds))
-                    LabeledContent("Lessons finished", value: "\(summary.lessonsFinished) of \(summary.lessonCount)")
-                }
-                if !summary.songSteps.isEmpty {
-                    Section {
-                        SongCardHeading(title: "Steps done in each song", systemImage: "music.note.list", color: Color.ink)
-                        ForEach(summary.songSteps) { row in SongStepsRow(row: row) }
-                    } footer: {
-                        Text("A step is ticked when you pass it (a slip or two is allowed), or, for Listen, when you hear it through.")
-                    }
-                }
-                if !summary.dueSkills.isEmpty {
-                    Section {
-                        SongCardHeading(title: "Due for review", systemImage: "arrow.clockwise", color: Color.ink)
-                        ForEach(summary.dueSkills) { due in
-                            if let lesson = due.lesson {
-                                NavigationLink { LessonView(lesson: lesson) } label: { Label(due.skill.title, systemImage: "arrow.clockwise") }
-                            }
-                        }
-                    }
-                }
-                ForEach(summary.tracks) { group in
-                    let waiting = group.waiting
-                    Section {
-                        SongCardHeading(title: group.track.title, systemImage: LessonTrackLook(group.track).symbol,
-                                        color: LessonTrackLook(group.track).color)
-                        ForEach(group.started) { skill in
-                            HStack {
-                                Text(skill.title)
-                                Spacer()
-                                skillState(app.progress.skills[skill.id])
-                            }
-                        }
-                        if !waiting.isEmpty {
-                            DisclosureGroup("Not started (\(waiting.count))") {
-                                ForEach(waiting) { skill in
-                                    HStack {
-                                        Text(skill.title)
-                                        Spacer()
-                                        skillState(nil)
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-                if !summary.technique.isEmpty {
-                    Section {
-                        SongCardHeading(title: "Recent clean runs: evenness", systemImage: "metronome", color: Color.ink)
-                        ForEach(summary.technique) { line in
-                            HStack {
-                                Text(line.title).lineLimit(1)
-                                Spacer()
-                                if let t = line.timing { Text(t).monospacedDigit() }
-                                if let l = line.legato { Text(l).monospacedDigit().foregroundStyle(Color.readableSecondary) }
-                            }
-                            .font(.subheadline)
-                        }
-                    } footer: {
-                        Text("Lower timing spread means more even playing. Compare like with like: the same piece at the same speed.")
-                    }
-                }
+                .onAppear { scrollForScreenshot(proxy) }
             }
-            .paperPage()
+            .background(CardStyle.page)
             .navigationTitle("Progress")
             .navigationDestination(for: CoachRoute.self) { route in
                 switch route {
                 case .checks:
-                    SavedChecksView(checks: summary.coach.checks, total: app.progress.totalRetentionChecks,
+                    SavedChecksView(checks: summary.coach.checks, total: progress.totalRetentionChecks,
                                     onlyMisses: launchOption == "misses")
                 case .practice(let passage):
                     if let song = app.song(passage.songId),
@@ -178,48 +93,168 @@ struct ProgressScreen: View {
         }
     }
 
-
-    @ViewBuilder private func passageRows(_ summary: ProgressChartsCache.Summary) -> some View {
-        ForEach(summary.songLines) { line in
-            if let passage = summary.coach.rows[line.id] {
-                NavigationLink(value: CoachRoute.practice(passage)) {
-                    VStack(alignment: .leading, spacing: 5) {
-                        SongLineRow(line: line)
-                        Label(line.trend == nil ? passage.description : "Practise this passage",
-                              systemImage: "play.circle")
-                            .font(.subheadline.weight(.medium)).foregroundStyle(Color.accentColor)
-                    }
-                    .frame(minHeight: 44, alignment: .leading)
-                }
-                .accessibilityHint("Practise \(passage.description)")
-            } else {
-                SongLineRow(line: line)
-            }
-        }
+    /// Screenshots only (`-uiScreen progress:lower`): the calendar at the top.
+    private func scrollForScreenshot(_ proxy: ScrollViewProxy) {
+        guard launchOption == "lower" else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { proxy.scrollTo("calendar", anchor: .top) }
     }
 
-    /// Summary tiles for this month, the last seven days, checks passed (or practice runs
-    /// before there are any checks), songs started. A tile with nothing honest to say is left out.
+    /// Two columns where they fit, as on the Theory page; one with the largest text. `minimum` must stay under the width
+    /// a one-third window leaves (368 for a card, 336 inside one) and over a third of the page's 1,000 points.
+    private func columns(minimum: CGFloat) -> [GridItem] {
+        typeSize.isAccessibilitySize
+            ? [GridItem(.flexible(), spacing: CardStyle.spacing, alignment: .top)]
+            : [GridItem(.adaptive(minimum: minimum), spacing: CardStyle.spacing, alignment: .top)]
+    }
+
+    // MARK: The cards under the week and today's lesson
+
+    private func songsCard(_ summary: ProgressChartsCache.Summary) -> some View {
+        VStack(alignment: .leading, spacing: Space.l) {
+            SongCardHeading(title: "Your songs", systemImage: "music.note.list", color: Color.ink,
+                            line: "How far you are, and a passage to practise in each",
+                            info: SettingInfo(title: "Your songs", lines: [
+                                "A step is ticked when you pass it (a slip or two is allowed), or, for Listen, when you hear it through.",
+                                "Fewer or more mistakes compares runs of the same passage, hand and mode.",
+                                "The passage under a song opens at the speed you last played it, with your current help settings.",
+                            ]))
+            LazyVGrid(columns: columns(minimum: 320), alignment: .leading, spacing: Space.xl) {
+                ForEach(summary.songRows) { row in
+                    if let song = app.song(row.id) {
+                        ProgressSongRow(song: song, row: row, passage: summary.coach.rows[row.id])
+                    }
+                }
+            }
+        }
+        .pageCard()
+    }
+
+    private func calendarCard(_ summary: ProgressChartsCache.Summary) -> some View {
+        VStack(alignment: .leading, spacing: Space.m) {
+            SongCardHeading(title: "Practice calendar", systemImage: "calendar", color: Color.ink)
+            PracticeCalendarView(calendar: summary.calendar).equatable()
+        }
+        .pageCard()
+        .id("calendar")
+    }
+
+    private func checksCard(_ summary: ProgressChartsCache.Summary) -> some View {
+        let p = progress
+        return VStack(alignment: .leading, spacing: Space.m) {
+            // Review T12: no single percentage across unlike tasks. Later unassisted checks (what stayed) are shown
+            // apart from practice runs (building it up); a song's own trend compares like with like.
+            SongCardHeading(title: "How cleanly you play", systemImage: "checkmark.seal", color: Color.ink,
+                            info: SettingInfo(title: "How cleanly you play", lines: [
+                                "A check is your first run of a passage without help on a new day, at least as fast as on an earlier day. A slower warm-up first does not stop it counting.",
+                                "Practice runs mix easy and hard passages, so compare the runs of one song under Your songs instead.",
+                                "Runs stopped by a disconnect, or that could not be graded, are not counted.",
+                            ]))
+            if p.totalGradedRuns > 0 {
+                VStack(alignment: .leading, spacing: Space.xs) {
+                    if p.totalRetentionChecks > 0 {
+                        Text(ProgressScreen.laterCheckLead(passes: p.totalRetentionPasses, checks: p.totalRetentionChecks))
+                            .font(.headline)
+                        Text("A check is a passage played without help on a later day.")
+                            .foregroundStyle(Color.readableSecondary)
+                        LaterChecksChartView(data: summary.laterChecks).equatable()
+                    } else {
+                        Text("Come back to a passage on another day and play it without help: that shows what has stayed.")
+                            .foregroundStyle(Color.readableSecondary)
+                    }
+                    Text("Practice runs so far: \(p.totalPassedRuns) passed of \(p.totalGradedRuns), \(p.totalErrorFreeRuns) with no mistakes.")
+                        .font(.subheadline).foregroundStyle(Color.readableSecondary)
+                    if p.totalErrorFreeTrackedRuns < p.totalGradedRuns {
+                        Text("Runs from before this was counted separately (\(p.totalGradedRuns - p.totalErrorFreeTrackedRuns)) show as passes only.")
+                            .font(.footnote).foregroundStyle(Color.readableSecondary)
+                    }
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                if !summary.coach.checks.isEmpty {
+                    Divider()
+                    NavigationLink(value: CoachRoute.checks) {
+                        CardLinkLabel(title: "See saved checks by passage", systemImage: "list.bullet")
+                    }
+                    .buttonStyle(.plain)
+                }
+            } else {
+                Text("Once you have played a few graded runs, this shows how many had no mistakes. Playing a passage correctly several times tends to stick better than playing it many times with mistakes.")
+                    .foregroundStyle(Color.readableSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .pageCard()
+    }
+
+    private func dueCard(_ summary: ProgressChartsCache.Summary) -> some View {
+        VStack(alignment: .leading, spacing: Space.s) {
+            SongCardHeading(title: "Due for review", systemImage: "arrow.clockwise", color: Color.ink)
+            CardRows(summary.dueSkills.filter { $0.lesson != nil }) { due in
+                if let lesson = due.lesson {
+                    NavigationLink { LessonView(lesson: lesson) } label: {
+                        CardLinkLabel(title: due.skill.title, systemImage: "arrow.clockwise")
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+        .pageCard()
+    }
+
+    private func trackCard(_ group: ProgressChartsCache.TrackSkills) -> some View {
+        VStack(alignment: .leading, spacing: Space.s) {
+            SongCardHeading(title: group.track.title, systemImage: LessonTrackLook(group.track).symbol,
+                            color: LessonTrackLook(group.track).color)
+            CardRows(group.started) { skillRow($0, progress.skills[$0.id]) }
+            if !group.waiting.isEmpty {
+                DisclosureGroup {
+                    CardRows(group.waiting) { skillRow($0, nil) }
+                } label: {
+                    Text("Not started (\(group.waiting.count))").frame(minHeight: 44)
+                }
+            }
+        }
+        .pageCard()
+    }
+
+    private func skillRow(_ skill: Skill, _ saved: SkillProgress?) -> some View {
+        HStack {
+            Text(skill.title).fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: Space.s)
+            skillState(saved)
+        }
+        .frame(minHeight: 44)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func evennessCard(_ summary: ProgressChartsCache.Summary) -> some View {
+        VStack(alignment: .leading, spacing: Space.s) {
+            SongCardHeading(title: "Recent clean runs: evenness", systemImage: "metronome", color: Color.ink,
+                            line: "Lower timing spread means more even playing. Compare the same piece at the same speed.")
+            CardRows(summary.technique) { line in
+                HStack {
+                    Text(line.title).lineLimit(1)
+                    Spacer()
+                    if let t = line.timing { Text(t).monospacedDigit() }
+                    if let l = line.legato { Text(l).monospacedDigit().foregroundStyle(Color.readableSecondary) }
+                }
+                .font(.subheadline)
+                .frame(minHeight: 36)
+            }
+        }
+        .pageCard()
+    }
+
+    /// Four totals, each said only here: the week's minutes are in the week card, the checks in their own.
     private func numberTiles(_ summary: ProgressChartsCache.Summary) -> [NumberTile] {
-        let p = app.progress
-        var tiles: [NumberTile] = []
         let days = summary.tiles.daysThisMonth
-        tiles.append(NumberTile(id: "days", value: "\(days)", atLeast: summary.tiles.daysThisMonthAtLeast,
-                                label: days == 1 ? "day practised this month" : "days practised this month"))
-        if let seconds = summary.tiles.weekSeconds {
-            tiles.append(NumberTile(id: "week", value: ProgressCharts.durationText(seconds: seconds), atLeast: summary.tiles.weekSecondsAtLeast,
-                                    label: "practised in the last 7 days"))
-        }
-        if p.totalRetentionChecks > 0 {
-            tiles.append(NumberTile(id: "held", value: "\(p.totalRetentionPasses) of \(p.totalRetentionChecks)", atLeast: false,
-                                    label: "later checks passed"))
-        } else if p.totalGradedRuns > 0 {
-            tiles.append(NumberTile(id: "runs", value: "\(p.totalGradedRuns)", atLeast: false,
-                                    label: p.totalGradedRuns == 1 ? "graded run" : "graded runs"))
-        }
-        tiles.append(NumberTile(id: "songs", value: "\(summary.songSteps.count)", atLeast: false,
-                                label: "of \(app.songs.count) songs started"))
-        return tiles
+        return [
+            NumberTile(id: "days", value: "\(days)", atLeast: summary.tiles.daysThisMonthAtLeast,
+                       label: days == 1 ? "day practised this month" : "days practised this month"),
+            NumberTile(id: "time", value: duration(progress.practiceSeconds), atLeast: false, label: "practised in all"),
+            NumberTile(id: "songs", value: "\(summary.songsStarted)", atLeast: false, label: "of \(app.songs.count) songs started"),
+            NumberTile(id: "lessons", value: "\(summary.lessonsFinished)", atLeast: false,
+                       label: "of \(summary.lessonCount) lessons finished"),
+        ]
     }
 
     @ViewBuilder private func skillState(_ p: SkillProgress?) -> some View {
@@ -240,16 +275,6 @@ struct ProgressScreen: View {
         return "You passed \(passes) of \(checks) checks on a later day."
     }
 
-    /// The practised passage in words, starting with a capital: "Measures 1–4, right hand, In time".
-    static func contextText(_ c: RunContext, _ song: SongEntry) -> String {
-        let m = song.score.measures
-        let a = m.indices.contains(c.firstMeasure) ? m[c.firstMeasure].number : "\(c.firstMeasure + 1)"
-        let b = m.indices.contains(c.lastMeasure) ? m[c.lastMeasure].number : "\(c.lastMeasure + 1)"
-        let hands = c.hand == .both ? "both hands" : (c.hand == .right ? "right hand" : "left hand")
-        let bars = a == b ? "Measure \(a)" : "Measures \(a)–\(b)"
-        return "\(bars), \(hands), \(c.mode == .wait ? "Wait for me" : "In time")"
-    }
-
     private func duration(_ seconds: Double) -> String { ProgressCharts.durationText(seconds: seconds) }
 }
 
@@ -262,43 +287,6 @@ struct NumberTile: Identifiable, Hashable {
     let label: String
 }
 
-/// The number tiles in rows: all in one row when they fit, else two to a row, else one. Plain stacks, not a lazy grid:
-/// a lazy grid inside a list row can keep the list re-measuring its rows, which closed the app at the largest text
-/// size (screenshot 26c; crash report of 9 December).
-struct NumberTileRows: View {
-    let tiles: [NumberTile]
-    @ScaledMetric(relativeTo: .title) private var tileWidth: CGFloat = 170
-
-    var body: some View {
-        ViewThatFits(in: .horizontal) {
-            rows(max(tiles.count, 1))
-            rows(2)
-            rows(1)
-        }
-    }
-
-    private func rows(_ perRow: Int) -> some View {
-        let chunks = stride(from: 0, to: tiles.count, by: perRow).map { Array(tiles[$0..<min($0 + perRow, tiles.count)]) }
-        // Side by side, each tile at least its scaled width; one to a row, the full width.
-        let least: CGFloat? = perRow > 1 ? tileWidth : nil
-        return VStack(alignment: .leading, spacing: 12) {
-            ForEach(chunks.indices, id: \.self) { r in
-                HStack(alignment: .top, spacing: 12) {
-                    ForEach(chunks[r]) { tile in
-                        NumberTileView(tile: tile).frame(minWidth: least, idealWidth: least, maxWidth: .infinity)
-                    }
-                    // A short last row keeps its tiles the same width as the rows above.
-                    ForEach(0..<(perRow - chunks[r].count), id: \.self) { _ in
-                        Color.clear.frame(minWidth: least, idealWidth: least, maxWidth: .infinity, maxHeight: 0)
-                    }
-                }
-                // Tiles in a row share the tallest one's height.
-                .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-    }
-}
-
 struct NumberTileView: View {
     let tile: NumberTile
 
@@ -308,58 +296,16 @@ struct NumberTileView: View {
             Text(tile.value)
                 .font(.system(.largeTitle, design: .rounded).weight(.bold))
                 .monospacedDigit()
-                .foregroundStyle(Color.accentColor)
+                .foregroundStyle(Color.ink)   // blue is only for what can be tapped (UX plan 8.2)
                 .lineLimit(1).minimumScaleFactor(0.6)
             Text(tile.label)
                 .font(.subheadline)
                 .foregroundStyle(Color.readableSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(14)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        // White on the page's grey, like the list's own boxes.
-        .background(Color(.systemBackground), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .rowCard()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(tile.atLeast ? "At least " : "")\(tile.value) \(tile.label)")
-    }
-}
-
-/// A song's line under "How cleanly you play": its counts, then its practised passage in plain words with an arrow.
-struct SongLineRow: View {
-    let line: ProgressChartsCache.SongLine
-
-    private var symbol: (name: String, color: Color) {
-        switch line.trendKind {
-        case .fewer: return ("arrow.down.right.circle.fill", Color.correct)
-        case .more: return ("arrow.up.right.circle.fill", Color.timing)
-        default: return ("equal.circle.fill", .secondary)
-        }
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text(line.title).font(.headline)
-                    Spacer()
-                    Text(line.counts).monospacedDigit().foregroundStyle(Color.readableSecondary)
-                }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(line.title).font(.headline)
-                    Text(line.counts).monospacedDigit().foregroundStyle(Color.readableSecondary)
-                }
-            }
-            if let trend = line.trend {
-                Label {
-                    Text(trend)
-                } icon: {
-                    Image(systemName: symbol.name).foregroundStyle(symbol.color)
-                }
-                .font(.subheadline)
-            }
-        }
-        .padding(.vertical, 2)
-        .accessibilityElement(children: .combine)
     }
 }
 

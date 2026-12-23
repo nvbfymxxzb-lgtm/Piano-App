@@ -372,6 +372,7 @@ extension TodayChoiceTests {
         let review = try daily()
         XCTAssertEqual(review.plan.items.first?.songId, songs[0].id)
         XCTAssertEqual(review.id, songs[1].id)
+        XCTAssertEqual(review.reason, "\(songs[0].title) is due for review first. Then work on this passage.")
         savedSession(songs[2], in: &p)
         let resumed = try daily()
         XCTAssertEqual(resumed.id, songs[2].id)
@@ -379,5 +380,22 @@ extension TodayChoiceTests {
         XCTAssertEqual(resumed.plan, try daily().plan)
         XCTAssertEqual(first.plan.goalSongId, songs[0].id)
         XCTAssertEqual(SessionPlan.make(length: .five, goal: songs[3], songs: songs, progress: p).goalSongId, songs[3].id)
+    }
+
+    /// A trouble spot's title is its bars, which the line already begins with: they are said once.
+    func testDailyPassageSaysItsBarsOnce() throws {
+        var p = AppProgress()
+        let choice = try XCTUnwrap(choose(p))
+        let song = try XCTUnwrap(songs.first { $0.id == choice.songId })
+        let step = try XCTUnwrap(TodayLesson.make(choice: choice, songs: songs, progress: p, now: now))
+        XCTAssertEqual(step.passage.components(separatedBy: " · ").count, 3, step.passage)
+        let slip = AttemptReport(mode: .rhythm, evaluations: [], scoredCount: 20, matchedCount: 19, missedCount: 1, extraCount: 0,
+                                 wrongCount: 0, onTimeCount: 19, excludedCount: 0, assisted: false, result: .fail,
+                                 troubleMeasures: [1], meanOnsetErrorUs: nil)
+        for d in [3.0, 2.0] { p.songs[song.id, default: SongProgress(songId: song.id)].record(slip, now: now.addingTimeInterval(-86_400 * d)) }
+        let spot = try XCTUnwrap(TodayLesson.make(choice: choice, songs: songs, progress: p, now: now))
+        XCTAssertTrue(spot.passage.hasPrefix("Bar"), spot.passage)
+        XCTAssertTrue(spot.passage.hasSuffix("both hands"), spot.passage)
+        XCTAssertFalse(spot.passage.contains("Measure"), spot.passage)
     }
 }
