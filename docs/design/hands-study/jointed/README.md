@@ -1,6 +1,6 @@
 # Piano hands with fixed proportions
 
-[Open the ten-page comparison](Piano-hands.pdf) or scroll through the pictures below. This is a design study on a separate branch. The app is unchanged.
+[Open the ten-page comparison](Piano-hands.pdf) or scroll through the pictures below. These are the original mockups. The [practice implementation](../../../FINGERING.md#the-drawn-hands) uses poses from this study.
 
 The previous drawing joined each fingertip to the palm with a curve. It could silently make a finger longer. For this study I used one jointed 3D hand, mirrored for the other side. The thumb can swing out, the knuckles can turn and the fingers can bend. Every bone keeps the same length. Plum and teal identify the left and right hands on the cuffs, pressed keys and numbers. Only notes due now get numbers.
 
@@ -33,4 +33,4 @@ The right middle finger in Rondo alla Turca is very bent. The G3 unison in Ode t
 
 Some of the palm falls outside the current practice strip. In the sideways Maple Leaf Rag crop, the raised fingertips also run off the top. All four active numbers are visible. Pages 3 and 5 show a crop using the available keyboard height and key spacing, scaled along with the rest of the page. The moving view, readability on the stand, all-song coverage, written hints, simulator layout and performance are untested. The offline renderer does not establish what can run at practice speed on an iPad.
 
-No app code, test or design rule changed. The owner will review the pictures before implementation and review the simulator results separately before any merge.
+These observations were made before implementation. The owner approved the study for implementation and will review simulator results separately before any merge.

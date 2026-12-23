@@ -146,6 +146,23 @@ jobs:
             sleep "${WAIT:-9}"
             xcrun simctl io "$DEVICE" screenshot "screenshots/$name.png"
           }
+          # Freeze the actual note group on the practice screen. Exercise both layouts at the same nine
+          # score positions as the approved comparison, using the existing simulator size preview.
+          if [[ "$GITHUB_REF_NAME" == codex/hands-visual-study ]]; then
+            for layout in 1180x820 820x1180; do
+              for at in ode-to-joy:1.1 maple-leaf-rag:2.3 clair-de-lune:5.1 rondo-alla-turca:127.2 \
+                        minuet-in-g:6.5 minuet-in-g:7.1 traumerei:2.2 clair-de-lune:64.5 ode-to-joy:12.3; do
+                song=${at%:*}
+                group=${at#*:}
+                WAIT=11 shoot "hands-$layout-$song-$group" "practice:$song@whole" -uiHandGuide full -uiHandHints sentences -uiPreviewSize "$layout" -uiPose "$group"
+              done
+            done
+            for at in traumerei:2.2 clair-de-lune:64.5 ode-to-joy:12.3; do
+              song=${at%:*}
+              group=${at#*:}
+              WAIT=12 shoot "hands-detail-$song-$group" "practice:$song@whole" -uiHandGuide full -uiPose "$group" -uiInspectPose
+            done
+          fi
           # A Songs page screenshot, and what the page says it drew (`SongsPageProbe`), checked below with the scripted
           # runs: the first build of the shelves drew an empty page and passed (screenshots 02 of 35587c1).
           songs() {

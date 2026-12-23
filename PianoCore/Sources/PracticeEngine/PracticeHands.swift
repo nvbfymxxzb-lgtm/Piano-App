@@ -1,0 +1,203 @@
+import Foundation
+import MusicModel
+
+/// A frame is built when the group changes. The entire chord stays still as its keys are pressed one by one.
+public struct PracticeHands: Equatable, Sendable {
+    public struct Target: Equatable, Sendable {
+        public let hand: Hand
+        public let midi: Int
+        public let finger: Int?
+    }
+
+    public struct Part: Equatable, Sendable {
+        public let hand: Hand
+        public let thumb: Int
+        public let targets: [Target]
+        public let asset: String?
+
+        public var imageURL: URL? {
+            guard let asset else { return nil }
+            return PracticeHands.resource(asset)
+        }
+    }
+
+    private static let indexURL = Bundle.module.url(forResource: "index", withExtension: "json", subdirectory: "HandPoses")
+
+    static func resource(_ name: String) -> URL? {
+        indexURL?.deletingLastPathComponent().appendingPathComponent(name + ".png")
+    }
+
+    public let parts: [Part]
+    public let cues: [HandCueLine]
+    public static let empty = PracticeHands(parts: [], cues: [])
+
+    private init(parts: [Part], cues: [HandCueLine]) {
+        self.parts = parts
+        self.cues = cues
+    }
+
+    public init(shapes: [HandShape], due: [ExpectedAttack], cues: [HandCueLine]) {
+        var parts: [Part] = []
+        for hand in [Hand.left, .right] {
+            let shape = shapes.first { $0.hand == hand }
+            let place = cues.first { $0.hand == hand && $0.kind != .next }?.place
+            var targets: [Target] = []
+            for note in due where note.hand == hand && !targets.contains(where: { $0.midi == note.midi }) {
+                // Preserve the existing guide on keys it covers. On a chord beyond the guide's reach, retain
+                // a written number if there is one. Never borrow a finger from a different key or the other hand.
+                let finger = shape?.keys.firstIndex(of: note.midi).map { $0 + 1 } ?? note.finger
+                targets.append(Target(hand: hand, midi: note.midi, finger: finger))
+            }
+            guard shape != nil || !targets.isEmpty else { continue }
+            let thumb = place?.thumbMidi ?? shape.map(HandPlaces.thumbKey) ?? targets[0].midi
+            let art = Self.asset(hand: hand, thumb: thumb, targets: targets)
+            parts.append(Part(hand: hand, thumb: thumb, targets: targets, asset: art))
+        }
+        self.parts = parts
+        self.cues = cues.map { cue in
+            // A position can also name an idle finger. Only promise that extra key when this pose places it there.
+            guard cue.kind != .next, let f = cue.place.otherFinger, let midi = cue.place.otherMidi,
+                  let part = parts.first(where: { $0.hand == cue.hand }) else { return cue }
+            if part.targets.contains(where: { $0.midi == midi && $0.finger == f }) { return cue }
+            if let asset = part.asset, let pose = Self.poses[asset], (1...5).contains(f) {
+                let dx = (HandShape.centre(of: midi) - HandShape.centre(of: part.thumb)) * (part.hand == .left ? -1 : 1)
+                if abs(pose.tips[f - 1][0] - dx) < 0.15 { return cue }
+            }
+            var revised = cue
+            revised.place.otherFinger = nil
+            revised.place.otherMidi = nil
+            revised.place.otherName = nil
+            return revised
+        }
+    }
+
+    /// Poses are portable between songs and octaves. Offsets are measured in half white keys from the thumb.
+    /// A missing or unplayable pose always uses the exact key map. Never stretch an image to make it fit.
+    private static func asset(hand: Hand, thumb: Int, targets: [Target]) -> String? {
+        var offsets = Array(repeating: "x", count: 5)
+        let origin = HandShape.centre(of: thumb)
+        for target in targets {
+            guard let f = target.finger, (1...5).contains(f), offsets[f-1] == "x" else { return nil }
+            let dx = (HandShape.centre(of: target.midi) - origin) * (hand == .left ? -2 : 2)
+            offsets[f-1] = String(Int(dx.rounded()))
+        }
+        let name = (HandPlaces.isBlack(thumb) ? "B_" : "W_") + offsets.joined(separator: "_") + (hand == .left ? "L" : "R")
+        return poses[name] == nil ? nil : name
+    }
+
+    struct Pose: Decodable, Sendable {
+        let x, y, width, height: Double
+        let tips: [[Double]]
+    }
+
+    static let poses: [String: Pose] = {
+        guard let url = indexURL,
+              let data = try? Data(contentsOf: url),
+              let index = try? JSONDecoder().decode([String: Pose].self, from: data) else { return [:] }
+        return index.filter { $0.value.tips.count == 5 && $0.value.tips.allSatisfy { $0.count == 2 } }
+    }()
+
+    public struct Picture: Equatable, Sendable {
+        public let part: Part
+        public let x, y, width, height: Double
+    }
+
+    public struct Key: Equatable, Sendable {
+        public let midi: Int
+        public var targets: [Target]
+        public let x: Double
+        public var y: Double
+        public let diameter: Double
+    }
+
+    public struct Layout: Equatable, Sendable {
+        public let pictures: [Picture]
+        public let keys: [Key]
+        public let blackHeight: Double
+    }
+
+    /// The same coordinate system is used by the key painter, the hand textures and the number badges.
+    /// Key depth is fixed for a keyboard size. Only whole hands translate, at one uniform scale.
+    public func layout(lowest: Int, whiteWidth w: Double, keyHeight h: Double, inspecting: Hand? = nil) -> Layout {
+        let black = h * 0.52
+        let origin = HandShape.centre(of: lowest) - 0.5
+        func x(_ pitch: Int) -> Double { (HandShape.centre(of: pitch) - origin) * w }
+        let diameter = min(25, w * 0.91, h * 0.24)
+        var pictures: [Picture] = []
+        var keys: [Key] = []
+        var mapOnly = false
+        for part in parts where inspecting == nil || inspecting == part.hand {
+            let pose = part.asset.flatMap { Self.poses[$0] }
+            // Keep all active pads inside the exposed key surface, allowing the hand to move in for black keys.
+            var lower = -Double.infinity, upper = Double.infinity
+            for target in part.targets {
+                guard let pose, let f = target.finger else { mapOnly = true; continue }
+                let depth = pose.tips[f-1][1] * w
+                let dark = HandPlaces.isBlack(target.midi)
+                lower = max(lower, depth + (dark ? diameter * 0.62 : black + 1))
+                upper = min(upper, depth + (dark ? black - 1 : h - 1))
+            }
+            let baseline = max(lower, min(h, upper))
+            if let pose, lower <= upper {
+                pictures.append(Picture(part: part, x: x(part.thumb) + pose.x * w, y: baseline + pose.y * w,
+                                        width: pose.width * w, height: pose.height * w))
+            } else if !part.targets.isEmpty {
+                mapOnly = true
+            }
+            for target in part.targets {
+                if let index = keys.firstIndex(where: { $0.midi == target.midi }) {
+                    keys[index].targets.append(target)
+                    mapOnly = true
+                    continue
+                }
+                let dark = HandPlaces.isBlack(target.midi)
+                let top = dark ? 0 : black, bottom = dark ? black : h
+                var y = (top + bottom) * 0.5
+                if let pose, let f = target.finger {
+                    let pad = baseline - pose.tips[f-1][1] * w
+                    y = max(top + diameter * 0.5, min(bottom - diameter * 0.5, pad - diameter * 0.68))
+                }
+                keys.append(Key(midi: target.midi, targets: [target], x: x(target.midi), y: y, diameter: diameter))
+            }
+        }
+        if pictures.count == 2 {
+            let a = pictures[0], b = pictures[1]
+            if a.x + a.width + 1 > b.x && b.x + b.width + 1 > a.x {
+                // Let the playing hand take priority over an idle hand, including a rest at a crossing.
+                if a.part.targets.isEmpty { pictures.removeFirst() }
+                else if b.part.targets.isEmpty { pictures.removeLast() }
+                else { mapOnly = true }
+            }
+        }
+        if mapOnly {
+            pictures = []
+            for i in keys.indices {
+                keys[i].y = (HandPlaces.isBlack(keys[i].midi) ? black : h + black) * 0.5
+            }
+        }
+        return Layout(pictures: pictures, keys: keys, blackHeight: black)
+    }
+}
+
+extension PracticeHands {
+    /// Keep the keyboard stable for the passage. For a short loop add context on either side so the hands
+    /// still fit vertically at the same scale as the keys. Leave the actual score and grading range alone.
+    public static func keyboard(_ range: ClosedRange<Int>, width: Double, height: Double) -> ClosedRange<Int> {
+        var low = range.lowerBound, high = range.upperBound
+        if HandPlaces.isBlack(low) { low -= 1 }
+        if HandPlaces.isBlack(high) { high += 1 }
+        let count = width / max(1, height * 0.28)
+        var left = true
+        while HandShape.centre(of: high) - HandShape.centre(of: low) + 1 < count, low > 21 || high < 108 {
+            if (left && low > 21) || high >= 108 {
+                low -= 1
+                if HandPlaces.isBlack(low) { low -= 1 }
+            } else {
+                high += 1
+                if HandPlaces.isBlack(high) { high += 1 }
+            }
+            left.toggle()
+        }
+        return low...high
+    }
+}

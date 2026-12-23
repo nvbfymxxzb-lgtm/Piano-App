@@ -10,7 +10,7 @@ let package = Package(
     targets: [
         .target(name: "MusicModel"),
         .target(name: "ScoreImport", dependencies: ["MusicModel"]),
-        .target(name: "PracticeEngine", dependencies: ["MusicModel"]),
+        .target(name: "PracticeEngine", dependencies: ["MusicModel"], resources: [.copy("HandPoses")]),
         .target(name: "Difficulty", dependencies: ["MusicModel"]),
         .target(name: "TheoryKit", dependencies: ["MusicModel", "PracticeEngine"]),
         .target(name: "Curriculum", dependencies: ["MusicModel", "ScoreImport", "PracticeEngine", "Difficulty", "TheoryKit"],

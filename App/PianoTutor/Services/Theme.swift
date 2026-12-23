@@ -26,12 +26,11 @@ extension Color {
     static let timing = Color(red: 0.702, green: 0.353, blue: 0.0)
     /// Celebration only (#F2C14E).
     static let gold = Color(red: 0.949, green: 0.757, blue: 0.306)
-    /// The hands' colours, unchanged (the owner kept the hands as they are): bars, discs and the drawn hands.
-    static let leftHand = Color(red: 0.78, green: 0.42, blue: 0.08)
-    static let rightHand = Color(red: 0.36, green: 0.27, blue: 0.78)
-    /// The left hand's colour for words and small letters: a deeper shade of the same orange, 5.2 : 1 on white
-    /// (#A8570F; the bar colour is 3.8 : 1, too light for text under 18 point).
-    static let leftHandText = Color(red: 0.659, green: 0.341, blue: 0.059)
+    /// Plum and teal on both the written cues and the key markers.
+    static let leftHand = Color(red: 0.412, green: 0.157, blue: 0.329)
+    static let rightHand = Color(red: 0, green: 0.373, blue: 0.357)
+    static let leftHandText = leftHand
+
 }
 
 /// Spacing steps (points). New layouts use these; older ones move to them as each screen is reworked.

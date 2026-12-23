@@ -55,7 +55,7 @@ Saved checks has the song's name first in each row, and a green tick or an orang
 4. **Boxes in boxes, many button looks.** 17 padding sizes, 14 corner sizes and four button styles tinted case by case. The Songs page's Today card holds a blue box, a row and two grey tiles with several button looks; the practice screen has seven bands of alternating grey and white.
 5. **Said twice, and said cautiously.** The practice screen shows where the hands go up to four times (the hint strip's finger symbols, the sentences, the coloured bars over the keys, the drawn hands); sideways the strip's "L Move ← 1 key ① C ③ A" sits beside "Left hand: thumb (1) on D…", which read as two different instructions (55d). Cautions repeat across the song page's cards ("Spots picked by the app, not a teacher", "Worked out by the app, not a teacher") and under the keys in every run with drawn hands. A clean run's card says "Play it once more to make sure it was not luck" (18).
 
-**What already works and stays:** the music page (large, black on white, nothing over it during a run); the result card's layout; the song header and the style colours; the lesson headings; the parts as blocks; the Progress tiles; the drawn hands and their colours; the hand sentences; the readable grey of 7.3 (7.5 : 1).
+**What already works and stays:** the music page (large, black on white, nothing over it during a run); the result card's layout; the song header and the style colours; the lesson headings; the parts as blocks; the Progress tiles; the hand sentences; the readable grey of 7.3 (7.5 : 1).
 
 **Across sizes and access.** Sideways on the owner's 11-inch iPad (47b, 47c, 49b, 55c, 55d) the practice screen gives the music about 366 of 820 points; the two rows of controls take 133. In Split View (02b, 05b, 09b, 12d, 20c, 34c, 40b, 52b, 55f) and with large text (26 to 28b, 50e, 52c, 55g) every screen adapts and nothing is cut, except the step boxes at the practice screen's edge (28, 55g). Contrast below AA: "Connect piano" 2.2 : 1; the connection pill's icons 1.7 : 1 and the result icons 2.2 : 1 (the words carry the meaning, so these are weak rather than failing); the left hand's label 3.8 : 1 when it is 17 point (sideways, where 4.5 : 1 applies). VoiceOver: the practice controls, the connection pill, covers and rings have labels in the code; not tried with VoiceOver on (the cloud simulator cannot show it).
 
@@ -193,7 +193,9 @@ The rules, tested in `PianoCore` (`SongShelves`):
 
 8.2 first, as one pull request (every later change then uses the same colours, type and buttons, and it fixes the contrast); then 8.1 in its three parts (the screen used most); 8.4 (small, seen after every run); 8.3; 8.6; 8.5; 8.7 alongside; 8.8 last. Each is its own pull request with before and after screenshots, merged once the cloud build passes with every speed median within its limit; 8.1 also needs the owner's five-minute check at the piano.
 
-**Not proposed:** dark mode (dropped by the owner); new colours or a new look for the drawn hands (the owner kept them as they are on 14 December); falling-note bars, points or streak pressure; a mascot; celebration sounds; any animation during a run.
+**Drawn hands, revised by owner request.** The [approved design](design/hands-study/jointed/) uses fixed hand proportions, plum for left and teal for right. This supersedes the earlier request to keep the drawings and colours. See [the current rendering rules](FINGERING.md#the-drawn-hands).
+
+**Not proposed:** dark mode (dropped by the owner); falling-note bars, points or streak pressure; a mascot; celebration sounds; any animation during a run.
 
 ## Learn the hard parts first (proposed 14 December, built 15 December 2026)
 
