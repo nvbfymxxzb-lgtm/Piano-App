@@ -2008,18 +2008,9 @@ final class PracticeViewModel: ObservableObject {
         finish(result, timeline: t)
     }
 
+    /// Worst last: a chord is drawn as one shape and takes the last colour it is given.
     private func markNotes(_ result: AttemptReport) {
-        var byState: [String: [String]] = [:]
-        for e in result.evaluations {
-            guard let key = e.matchKey else { continue }
-            switch e.classification {
-            case .onTime, .hit: byState["correct", default: []].append(key)
-            case .early, .late: byState["late", default: []].append(key)
-            case .missed, .wrongPitch: byState["missed", default: []].append(key)
-            case .extra, .excluded: break
-            }
-        }
-        for (state, keys) in byState { notation.mark(keys, state: state) }
+        for group in ResultMarks.make(result) { notation.mark(group.keys, state: group.state) }
     }
 
     /// A round's marks again, for "How it went": the next round had cleared them. In Wait for me every note was played in

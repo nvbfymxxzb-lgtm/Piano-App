@@ -329,6 +329,11 @@ final class PerformanceComparisonTests: XCTestCase {
         XCTAssertFalse(c.droppedKeys(on: c.page(.whole)).isEmpty)
     }
 
+    /// A chord is drawn as one shape in the last colour it is given, so the order decides what a mixed chord shows.
+    func testTheMostSeriousMarkIsDrawnLast() {
+        XCTAssertEqual(PerformanceComparison.markOrder, ["early", "late", "missed", "wrong"])
+    }
+
     // MARK: Wait for me
 
     func testWaitForMeComparesNotesNotTiming() throws {
@@ -449,6 +454,7 @@ final class PerformanceComparisonTests: XCTestCase {
                         XCTAssertTrue(down.isEmpty, "\(song.id) \(span) \(choice)")
                     }
                     XCTAssertTrue(drawn.isSuperset(of: c.marks(on: page).values.joined()), song.id)
+                    XCTAssertTrue(Set(PerformanceComparison.markOrder).isSuperset(of: c.marks(on: page).keys), song.id)
                 }
             }
         }
