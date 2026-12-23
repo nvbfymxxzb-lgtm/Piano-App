@@ -1,0 +1,59 @@
+name: Installer
+
+# The one-click installer (Install Piano Tutor.command, tools/install) against stand-ins for Apple's tools, on a Mac
+# for its bash 3.2 and BSD tools. No app is built and no iPad is involved. Runs only when the installer changes.
+on:
+  push:
+    branches: ["**", "!ci-screenshots"]
+    paths: ["Install Piano Tutor.command", "tools/install/**", ".github/workflows/installer.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: installer-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Installer checks (Mac)
+    runs-on: macos-15
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Installer tests under this Mac's bash
+        run: |
+          /bin/bash --version | head -1
+          /usr/bin/python3 -B -m unittest tools/install/test_install.py
+      - name: What Apple's tools really say (no iPad, no Apple ID)
+        # For reading, and for the installer's parsing: real output instead of a guess. Only the last lines can fail.
+        if: always()
+        timeout-minutes: 6
+        run: |
+          set +e
+          sw_vers; xcodebuild -version; xcrun devicectl --version
+          xcodebuild -checkFirstLaunchStatus; echo "checkFirstLaunchStatus: exit $?"
+          for c in "list devices" "device info apps" "device info lockState" "device install app" "device process launch" "manage pair"; do
+            echo "::group::devicectl $c --help"; xcrun devicectl $c --help; echo "::endgroup::"
+          done
+          xcrun devicectl list devices --timeout 10 --json-output devices.json; echo "list devices: exit $?"
+          cat devices.json
+          echo "--- an iPad that is not there"
+          xcrun devicectl device info lockState --device 00008103-000A11112222333A --json-output lock.json; echo "lockState: exit $?"
+          cat lock.json
+          defaults export com.apple.dt.Xcode - | head -c 3000
+          echo "--- signing with no Apple ID signed in"
+          command -v xcodegen >/dev/null || brew install xcodegen >/dev/null
+          python3 -B tools/install/apple_info.py prepare project.yml com.example-owner.pianotutor AB12CD34EF
+          xcodegen generate
+          grep -E 'DEVELOPMENT_TEAM|PRODUCT_BUNDLE_IDENTIFIER' PianoTutor.xcodeproj/project.pbxproj
+          for d in "generic/platform=iOS" "id=00008103-000A11112222333A"; do
+            xcodebuild -project PianoTutor.xcodeproj -scheme PianoTutor -configuration Debug -destination "$d" \
+              -derivedDataPath build -allowProvisioningUpdates -allowProvisioningDeviceRegistration build > out.log 2>&1
+            echo "xcodebuild $d: exit $?"; grep -A 3 "error:" out.log | head -20
+          done
+          set -e
+          grep -q 'DEVELOPMENT_TEAM = AB12CD34EF;' PianoTutor.xcodeproj/project.pbxproj
+          grep -q 'PRODUCT_BUNDLE_IDENTIFIER = "\{0,1\}com.example-owner.pianotutor"\{0,1\};' PianoTutor.xcodeproj/project.pbxproj
+          python3 -B tools/install/apple_info.py devices devices.json

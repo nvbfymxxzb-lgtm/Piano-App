@@ -56,7 +56,7 @@ Everything below is on `main`, checked by the automated tests and the cloud simu
 
 ## Next action
 
-1. On the iPad, install from `main` (download the ZIP, run `./setup.sh`, set the Team under Signing & Capabilities with **All** selected, ⌘R). Xcode 16 or newer is needed for the PianoCore package.
+1. Install on the iPad with the one-click installer: `README.md`, "Getting it onto your iPad" (double-click `Install Piano Tutor.command`; the same double-click is the weekly refresh). **No real install has been tried with it: this first run is the test.** Is your earlier progress still in the app afterwards? If the installer fails, `./setup.sh` and ⌘R in Xcode still work: give the same bundle identifier as before.
 2. With the piano off, the big button should say "Connect piano"; with it on, "Start".
 3. Sideways at "Music stand": play Gymnopédie and Clair de Lune from bar 5, then the Arabesque with "Show chord names above the music" on. Both staves in view? Music still readable? The Arabesque should be drawn larger than before.
 4. "Hands" button → "Drawn hands", Ode to Joy: do the hands look like hands now, and are the finger numbers readable from the bench? Is the hint strip's picture readable at a glance?
@@ -118,6 +118,8 @@ If an item's build gets no Mac runner or its speed check fails twice with no app
 - **Owner check still owed:** the three Joplin rags of PR #17 were added before that check. Compare Maple Leaf Rag, The Easy Winners and Solace with Mutopia pieces 23, 352 and 482 (links in `tools/sources/mutopia/SOURCES.md`); say if any should come out.
 
 ## Who owns what
+
+- **One-click installer (owner's request, 22 December; branch `claude/one-click-install`).** Owns `Install Piano Tutor.command`, `tools/install/`, `.github/workflows/installer.yml`, `setup.sh`, the install steps in `README.md` and section 0 of `docs/PIANO-SESSION.md`. A double-click downloads the newest `main`, builds it and updates the app on the iPad under the ID it already has; the ID, Apple team and iPad stay in `~/Library/PianoTutorInstaller` on the Mac. Its tests use stand-ins for Apple's tools (on Linux and on a Mac's bash 3.2); no real install has been tried.
 
 - **Transition practice (merged, PR #118).** After repeated late entries in In time, practise the change slowly, then both bars and the original passage. [PR checks](https://github.com/nvbfymxxzb-lgtm/Piano-App/actions/runs/51193154538) passed 683 core tests, music display, all 25 iPad scripts and the full performance check. The Ode to Joy screenshots show bars 4–5 together at 55% and praise on the full retry. The separate Intel backup passed both transition scripts and failed eight other scripts. The real iPad and Roland check is in [Piano session](PIANO-SESSION.md#practise-a-phrase-transition). Merged branch `codex/transition-practice` can be deleted.
 
