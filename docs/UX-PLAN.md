@@ -198,7 +198,7 @@ Each item's as-built detail is in its pull request, `git log` and this file's hi
 - In a list row, a bordered button asked for its size with no width offered draws as a tall empty pill, and `ViewThatFits` can take a squeezed row as fitting at one-third width (7.6).
 - A Menu holding every step (closed PR #45) went with more stutters in the speed check; a sheet built only while open replaced it (7.1).
 - Known limits: on an iPad mini held sideways, Clair de Lune and The Entertainer with chord names scroll (6.5); five rags on an iPad mini upright have a line partly under the bottom fade (7.7). The fade upright stays unless the owner's look on the iPad says otherwise.
-- A scroll view is as wide as what is in it: a page that waits for its own width before drawing anything stays empty for good (8.3, first build). A green build does not show this; look at the screenshots.
+- A scroll view is as wide as what is in it: a page that waits for its own width before drawing anything stays empty for good (8.3, first build). The build now checks that the Songs page drew its card, shelves and rows (`SongsPageProbe`).
 - The owner prefers simulator screenshots to checking on screen: send before and after pictures.
 
 ## What other apps do well, and what we would take

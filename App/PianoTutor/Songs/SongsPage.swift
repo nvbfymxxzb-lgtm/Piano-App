@@ -13,9 +13,9 @@ struct SongsView: View {
     @EnvironmentObject private var app: AppModel
     @Environment(\.dynamicTypeSize) private var typeSize
     /// The page's width, for its layouts. Measured behind the page: this page is never on screen during a run, and the
-    /// width changes only when the iPad turns or the window is resized. The content waits for it (one layout pass), so
-    /// a shelf opens at its song with the tiles already at their size.
-    @State private var pageWidth: CGFloat = 0
+    /// width changes only when the iPad turns or the window is resized. Until it is measured it is an iPad's upright:
+    /// nothing waits for it, because a page that draws nothing until it is measured has no width to measure.
+    @State private var pageWidth: CGFloat = 820
     @State private var showImporter = false
     @State private var skillFilter: String?
     /// A kind of music, or the imported songs.
@@ -67,7 +67,7 @@ struct SongsView: View {
     }
 
     // The three widths the design was drawn for: a window a third of the screen, an iPad upright, one held sideways.
-    private var narrow: Bool { pageWidth > 0 && pageWidth < 600 }
+    private var narrow: Bool { pageWidth < 600 }
     private var sideways: Bool { pageWidth >= 1100 && !typeSize.isAccessibilitySize }
     /// The today card with the cover beside the words and the week in its corner; otherwise the cover sits beside the
     /// title and the week goes under the buttons.
@@ -76,8 +76,8 @@ struct SongsView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollViewReader { reader in ScrollView {
-                if pageWidth > 0 {
+            ScrollViewReader { reader in
+                ScrollView {
                     // A search or a filter replaces the page with a plain list of what matches.
                     VStack(alignment: .leading, spacing: Space.xl) {
                         if isFiltering { matches } else { home }
@@ -87,13 +87,10 @@ struct SongsView: View {
                     .padding(.bottom, Space.xl)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .onAppear { openForScreenshot(reader) }
-                } else {
-                    // Fills the width: a scroll view is as wide as what is in it, so with nothing in it the width
-                    // measured behind it stayed 0 and the page stayed empty (screenshots 02 of 35587c1).
-                    Color.clear.frame(maxWidth: .infinity).frame(height: 1)
                 }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                // Exactly the width offered, whatever is in it: a scroll view is otherwise as wide as its content, and
+                // the width is measured behind it.
+                .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
             }
             .background(Color.paper)
             .background {
@@ -282,7 +279,7 @@ struct SongsView: View {
                                           : AnyLayout(VStackLayout(alignment: .leading, spacing: Space.xl))
         layout {
             VStack(alignment: .leading, spacing: Space.s) {
-                todayCard(choice, daily: daily)
+                todayCard(choice, daily: daily).songsProbe { $0.todayCard = $1 }
                 todayLines(choice, daily: daily)
             }
             if hasStand {
@@ -792,7 +789,7 @@ struct SongListView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var page: SongListPage
     @State private var order = Order.level
-    @State private var pageWidth: CGFloat = 0
+    @State private var pageWidth: CGFloat = 820
     @State private var pendingDelete: SongEntry?
 
     enum Order: String, CaseIterable {
@@ -831,6 +828,7 @@ struct SongListView: View {
             .padding(.bottom, Space.l)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
         .background(Color.paper)
         .background {
             GeometryReader { proxy in
@@ -973,6 +971,7 @@ private struct ShelfRow: View {
                         NavigationLink(value: song.id) {
                             SongTile(song: song, state: states[index], showsLevel: shelf.startsLevel(at: index), width: width.rounded())
                                 .equatable()
+                                .songsProbe { $0.tiles[song.id] = $1 }
                         }
                         .buttonStyle(.plain)
                         .importedSongMenu(song, delete: delete)
@@ -985,11 +984,12 @@ private struct ShelfRow: View {
                 opened = true
                 guard shelf.openAt != shelf.songs.first?.id else { return }
                 proxy.scrollTo(shelf.openAt, anchor: .leading)
-                // Once more after the first layout, should the shelf not have had its size yet.
+                // Once more after the first layout, when the page's width and the tiles' are known.
                 DispatchQueue.main.async { proxy.scrollTo(shelf.openAt, anchor: .leading) }
             }
         }
         .padding(.horizontal, -margin)
+        .songsProbe { $0.shelves[shelf.id] = $1 }
     }
 }
 
@@ -1052,7 +1052,7 @@ private struct SongRows: View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Space.xxl, alignment: .top), count: columns),
                   alignment: .leading, spacing: 0) {
             ForEach(songs) { song in
-                NavigationLink(value: song.id) { row(song) }
+                NavigationLink(value: song.id) { row(song).songsProbe { $0.rows[song.id] = $1 } }
                     .buttonStyle(.plain)
                     .importedSongMenu(song, delete: delete)
             }
@@ -1215,6 +1215,55 @@ private struct DeleteImportedSong: ViewModifier {
             Button("Cancel", role: .cancel) {}
         } message: { song in
             Text("\(song.title) and its practice record on this iPad will be removed. The original file you imported is left where it is.")
+        }
+    }
+}
+
+// MARK: - Did the page draw?
+
+/// For the cloud build only (`-uiScreen songs`; nil, and nothing is measured, in normal use): what the Songs page put on
+/// the screen and at what size, saved for the build to check. A page that drew nothing once passed every other check.
+final class SongsPageProbe {
+    static let shared: SongsPageProbe? = LaunchScreen.requested == "songs" ? SongsPageProbe() : nil
+
+    var todayCard = CGSize.zero { didSet { save() } }
+    var shelves: [String: CGSize] = [:] { didSet { save() } }
+    var tiles: [String: CGSize] = [:] { didSet { save() } }
+    var rows: [String: CGSize] = [:] { didSet { save() } }
+    private var saving = false
+
+    static var url: URL {
+        (FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first ?? FileManager.default.temporaryDirectory)
+            .appendingPathComponent("songs-page.json")
+    }
+
+    /// Counts only what has a real size, a moment after the last change.
+    private func save() {
+        guard !saving else { return }
+        saving = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [self] in
+            saving = false
+            func drawn(_ sizes: [String: CGSize]) -> Int { sizes.values.filter { $0.width > 80 && $0.height > 40 }.count }
+            let found: [String: Any] = ["todayCard": todayCard.width > 250 && todayCard.height > 100,
+                                        "shelves": shelves.values.filter { $0.width > 250 && $0.height > 120 }.count,
+                                        "songsOnShelves": drawn(tiles), "hasSongsOnShelves": drawn(tiles) > 0,
+                                        "rows": drawn(rows), "hasRows": drawn(rows) > 0]
+            try? JSONSerialization.data(withJSONObject: found, options: .sortedKeys).write(to: SongsPageProbe.url)
+        }
+    }
+}
+
+private extension View {
+    /// Reports this view's size to the build's check, when there is one.
+    @ViewBuilder func songsProbe(_ report: @escaping (SongsPageProbe, CGSize) -> Void) -> some View {
+        if let probe = SongsPageProbe.shared {
+            background(GeometryReader { proxy in
+                Color.clear
+                    .onAppear { report(probe, proxy.size) }
+                    .onChange(of: proxy.size) { _, size in report(probe, size) }
+            })
+        } else {
+            self
         }
     }
 }
