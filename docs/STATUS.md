@@ -119,9 +119,9 @@ If an item's build gets no Mac runner or its speed check fails twice with no app
 
 ## Who owns what
 
-- **Song mastery map (in progress, Codex, `codex/song-mastery-map`).** Owns SongMasteryMap, tests, song detail and map screens, phrase progress in LessonEngine and AppModel, screenshot routes and workflow. Leaves practice and replay screens to their owners.
-
 - **Transition practice (merged, PR #118).** After repeated late entries in In time, practise the change slowly, then both bars and the original passage. [PR checks](https://github.com/nvbfymxxzb-lgtm/Piano-App/actions/runs/51193154538) passed 683 core tests, music display, all 25 iPad scripts and the full performance check. The Ode to Joy screenshots show bars 4–5 together at 55% and praise on the full retry. The separate Intel backup passed both transition scripts and failed eight other scripts. The real iPad and Roland check is in [Piano session](PIANO-SESSION.md#practise-a-phrase-transition). Merged branch `codex/transition-practice` can be deleted.
+
+- **Song mastery map (merged, PR #119).** Open a song’s Mastery map, choose all notes or one hand, and tap a phrase to practise. Clean speeds, speeds with help and later checks stay separate. The [PR build](https://github.com/nvbfymxxzb-lgtm/Piano-App/actions/runs/51234881827) passed 691 core tests, music display, 25 simulator scripts and the speed check against main. The Ode to Joy simulator screenshots show all four states at wide and narrow widths. [Real iPad and Roland check](PIANO-SESSION.md#try-the-mastery-map) remains. Merged branch `codex/song-mastery-map` can be deleted.
 
 - **Short passage reviews (22 December, merged, PR #117).** Today's lesson can start with one short passage that was played cleanly. The check uses the same bars, hand, mode and learned tempo, with hand cues and note names hidden. A clean later check at that speed extends the gap and a difficult one brings the passage back the next day. Due full pieces take priority. Songs and Progress show the same review. [Cloud checks](https://github.com/nvbfymxxzb-lgtm/Piano-App/actions/runs/51152330672) passed 675 core tests, music display, iPad simulator and performance checks. Physical iPad and Roland testing remains. Merged branch `codex/passage-reviews` can be deleted.
 
