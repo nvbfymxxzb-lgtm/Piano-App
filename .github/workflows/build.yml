@@ -64,6 +64,8 @@ jobs:
         run: python3 -B -m unittest tools/perf/test_check.py
       - name: Automatic restart unit tests
         run: python3 -B -m unittest tools/ci/test_retry_no_mac.py
+      - name: Mac core test step unit tests
+        run: python3 -B -m unittest tools/ci/test_mac_core_tests.py
       - name: Fingering search matches trying every fingering
         run: python3 -B -m unittest tools/test_draft_fingerings.py
       - name: Scale runs in songs use the standard scale fingering
@@ -106,7 +108,7 @@ jobs:
     name: iPad app build and screenshots
     runs-on: macos-15
     # The speed check adds about twenty minutes (a second app build, then sixteen launches of about a minute each:
-    # four per song for this change and four for main), more if a run hangs. Builds of main add about twelve for the
+    # four per song for this change and four for main), more if a run hangs. Builds of main add 15 to 20 for the
     # core tests on the Mac. The screenshots take over an hour, and a second look at the speed another twenty minutes:
     # at 115 minutes, a build was stopped in the middle of one with every other check passed (23 December 2026).
     timeout-minutes: 160
@@ -114,6 +116,17 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
+      - name: Core tests and crash probes on the Mac (builds of main only)
+        # The Linux job runs these on every build. On main they run here too, on Apple's own Foundation (reading XML,
+        # for one, is a different implementation on Linux), once per merge rather than on every push: 15 to 20 minutes.
+        # First in the job, before any simulator starts: every time XCTest's runner did not start, it was after more
+        # than an hour of simulator work (a suspicion, not a proven cause). The job carries on after a failure, so the
+        # screenshots and the speed check are still made; the last step then fails the build.
+        id: mac-tests
+        if: github.ref == 'refs/heads/main'
+        continue-on-error: true
+        working-directory: PianoCore
+        run: ../tools/ci/mac_core_tests.sh
       - name: Install XcodeGen
         run: brew install xcodegen
       - name: Generate Xcode project
@@ -260,8 +273,10 @@ jobs:
           play_screen 64b-transition-narrow "practice:ode-to-joy@j1" rhythm-transition-narrow 72 -uiLandscape -uiNarrow
           # Hear the difference: a run with one wrong key and one late note, then all three ways to listen; a disconnect
           # stops the sound; Practise opens the bar slower, and only the run itself was saved.
-          play 65-hear-the-difference p0.both.80 rhythm-compare 75
-          play 65b-hear-the-difference-wait p0.both.wait wait-compare 40
+          # (These two saved their results 36 to 40 s and 16 to 20 s into their waits in two builds of 24 December, and
+          # nothing moves after that.)
+          play 65-hear-the-difference p0.both.80 rhythm-compare 45
+          play 65b-hear-the-difference-wait p0.both.wait wait-compare 26
           play 65j-hear-the-difference-back p0.both.wait wait-compare-back 22
           # The sheet, held on the wrong key while "Your playing" sounds, or before anything plays; and the result card
           # with its button in a narrow window.
@@ -735,46 +750,6 @@ jobs:
           else
             exit "$status"
           fi
-      - name: Core tests and crash probes on the Mac (builds of main only)
-        # The Linux job runs these on every build. On main they run here too, on Apple's own Foundation (reading XML,
-        # for one, is a different implementation on Linux), once per merge rather than on every push: about twelve
-        # minutes of Mac time. Late in the job, so a failure here still leaves the screenshots and speed results.
-        if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
-        working-directory: PianoCore
-        run: |
-          set -o pipefail
-          # Main's builds of 24e48e7 (and most likely 23714b8) ran no tests: XCTest's runner timed out at start ("Timed out
-          # while preparing execution worker") after about 70 minutes of simulator work, with the simulator still booted.
-          # Nothing after this step uses the simulator, so shut it down first.
-          xcrun simctl shutdown all || true
-          # One run of the tests: keeps the whole log, prints the summary lines, and sets $status and $executed (the
-          # number of XCTest tests run, from the last "Executed N tests" line).
-          run_tests() {
-            status=0
-            swift test > test.log 2>&1 || status=$?
-            grep -E "error:|Executed [0-9]+ tests" test.log | tail -20 || true
-            # The hint time test's own line, so the log shows the Mac's margin under its limit (audit finding 14 a).
-            grep -E "Hints for every song" test.log || true
-            executed=$(grep -oE "Executed [0-9]+ tests?" test.log | tail -1 | grep -oE "[0-9]+" || true)
-            executed=${executed:-0}
-          }
-          run_tests
-          # The same runner timeout, and no test run: try once more. A run in which tests ran (passed or failed) is never retried.
-          if [ "$executed" -eq 0 ] && grep -q "Timed out while preparing execution worker" test.log; then
-            echo "Retrying swift test once: XCTest's runner did not start (\"Timed out while preparing execution worker\"), no test ran."
-            run_tests
-          fi
-          # On a failure, show what went wrong: the lines naming a failure or crash, then the end of the whole log.
-          if [ "$status" -ne 0 ] || [ "$executed" -eq 0 ]; then
-            [ "$status" -eq 0 ] && echo "swift test ran no tests (it exited with 0, but no \"Executed N tests\" line counted any)."
-            echo "--- failures and crashes in test.log ---"
-            grep -nE "error:|Error |failed|Fatal error|signal|✘|Assertion|Precondition|Timed out" test.log | tail -40 || true
-            echo "--- end of test.log ---"
-            tail -80 test.log
-            exit 1
-          fi
-          swift build --product pianotool
-          ../tools/crash-probes/run.sh .build/debug/pianotool
       - name: Upload screenshots
         if: always()
         uses: actions/upload-artifact@v4
@@ -795,4 +770,9 @@ jobs:
         if: always() && steps.crashes.outputs.crashed == '1'
         run: |
           echo "The app crashed during the screenshots or scripted runs: see the step \"Crash reports from the app\"."
+          exit 1
+      - name: Fail if the core tests or crash probes failed on the Mac
+        if: always() && steps.mac-tests.outcome == 'failure'
+        run: |
+          echo "::error::The core tests or crash probes failed on the Mac: see the step \"Core tests and crash probes on the Mac\"."
           exit 1
