@@ -222,11 +222,17 @@ jobs:
           # Each run saves what it recorded to the app's Documents; it is copied out and checked in the next step.
           mkdir -p results
           play() { play_screen "$1" "practice:ode-to-joy@$2" "$3" "$4"; }
+          # How long before now a run saved its result: waiting its picture did not need. Only a line for the log.
+          spare() {
+            saved=$(stat -f %m "$DATA/Documents/autoplay-result.json" 2>/dev/null) || return 0
+            echo "SPARE WAIT $1: $(( $(date +%s) - saved )) s"
+          }
           # Any screen: name, screen, script, wait, then more launch options.
           play_screen() {
             name=$1; screen=$2; script=$3; wait=$4; shift 4
             WAIT=$wait shoot "$name" "$screen" -uiAutoPlay "$script" "$@"
             DATA=$(xcrun simctl get_app_container "$DEVICE" "$BUNDLE_ID" data)
+            spare "$name"
             # A slow cold launch can push a run past its fixed wait (stop-in-tail failed that way on main). The app
             # deletes the old result at launch, so wait for this run's own (up to 20 s more), then take the screenshot again.
             if [ ! -f "$DATA/Documents/autoplay-result.json" ]; then
@@ -328,6 +334,7 @@ jobs:
             name=$1; script=$2
             WAIT=14 shoot "$name" "${3:-rhythm:ode-to-joy@0-1}" -uiAutoPlay "$script"
             DATA=$(xcrun simctl get_app_container "$DEVICE" "$BUNDLE_ID" data)
+            spare "$name"
             # The run takes about 9.3 s once the screen is up; a slow cold launch can push it past 14 s. The app deletes
             # the old result at launch, so wait for this run's own (up to 20 s more), then take the screenshot again.
             if [ ! -f "$DATA/Documents/autoplay-result.json" ]; then
