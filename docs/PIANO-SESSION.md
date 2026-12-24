@@ -139,6 +139,12 @@ From those, the next build uses timing windows fitted to your piano, and the REA
 6. Choose **In time** and one or two bars. Is the pause before each count-in too long, too short or right?
 7. From a step, press **Just play** at the top, play a little, then **Back to the step**. Are you back where you were?
 
+## Learn it by heart (never tried on a real iPad or piano)
+
+1. Pick a song you play well. On its page press **Learn it by heart**, then **Start**, and play. Is it clear what to do? Do the bars fade at a good pace, or would you like more or fewer at a time?
+2. Get stuck on purpose in an empty bar. Tap the bar, or press **Show this bar**. Is it easy to bring the bar back?
+3. Can you still play it by heart the next day? Open it the same way: it asks you for what you knew.
+
 ## Hear the difference (never tried on a real iPad or piano)
 
 1. Play Ode to Joy, bars 1–4, In time at 80%. Press one wrong key and play one note clearly late. On the result, press **Hear the difference**.

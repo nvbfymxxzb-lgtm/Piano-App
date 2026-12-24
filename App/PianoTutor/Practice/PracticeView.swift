@@ -295,9 +295,7 @@ struct PracticeView: View {
     /// strip's measured height, so the music does not move at Start.
     private var runningHeader: some View {
         HStack(spacing: 12) {
-            Label(model.byHeart.map { "By heart · \($0.title)" } ?? StepStripLabel.line(of: model.step, in: model.song.steps)
-                    ?? (model.justPlaying ? "\(model.freePracticeTitle) · \(model.barsTitle)" : model.freePracticeTitle),
-                  systemImage: model.byHeart != nil ? "brain.head.profile" : model.step == nil ? "pianokeys" : "figure.walk")
+            Label(runningTitle, systemImage: model.byHeart != nil ? "brain.head.profile" : (model.step == nil ? "pianokeys" : "figure.walk"))
                 .font(.subheadline.weight(.semibold))
                 .lineLimit(1)
             if let mix = model.mix, model.step?.kind == .mix {
@@ -309,6 +307,18 @@ struct PracticeView: View {
         }
         .padding(.horizontal, 16)
         .frame(height: headerSize.height > 0 ? headerSize.height : nil)
+    }
+
+    /// Under the message while playing, where there is no hint for the hands: what a tap on the music does.
+    private var tapLine: String {
+        if model.byHeart != nil { return model.fromMemory ? ByHeartSession.stuckLine : "Tap a bar you have played to go back to it." }
+        return model.justPlaying ? "Tap any bar to play from there." : "Tap an earlier bar to go back to its start."
+    }
+
+    private var runningTitle: String {
+        if let session = model.byHeart { return "By heart · \(session.title)" }
+        if let line = StepStripLabel.line(of: model.step, in: model.song.steps) { return line }
+        return model.justPlaying ? "\(model.freePracticeTitle) · \(model.barsTitle)" : model.freePracticeTitle
     }
 
     private var idleHeader: some View {
@@ -409,11 +419,12 @@ struct PracticeView: View {
                     .frame(minHeight: secondaryLineHeight)
                     .frame(height: handHints == .sentences ? sentenceBandHeight : nil)
             } else if model.phase == .playing || model.phase == .countIn {
-                Text(model.byHeart != nil ? (model.fromMemory ? ByHeartSession.stuckLine : "Tap a bar you have played to go back to it.")
-                     : model.justPlaying ? "Tap any bar to play from there." : "Tap an earlier bar to go back to its start.")
+                Text(tapLine)
                     .font(.subheadline).foregroundStyle(Color.readableSecondary)
                     .lineLimit(1).minimumScaleFactor(0.7)
                     .frame(minHeight: secondaryLineHeight)
+                    // By heart it takes the hints' place in a hidden bar: as tall as they are, so the message stays put.
+                    .frame(height: model.byHeart != nil && cueLines > 0 && handHints == .sentences ? sentenceBandHeight : nil)
             }
         }
         // Room for the pedal cue on the left, kept for the whole screen when the piece has pedal marks, so the message
