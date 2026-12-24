@@ -80,7 +80,7 @@ struct HardPartView: View {
                 DraftTag()
                 InfoButton(info: HardPartsWords.draftInfo)
             }
-            Text(whereLine).font(.subheadline).foregroundStyle(Color.readableSecondary)
+            whereLine.font(.subheadline)
             if part.kind == .chord, let keys = part.keys.first {
                 keysBox(keys, caption: HardPartsWords.keysSentence(keys) + " (1 is the thumb)")
             } else if part.kind == .jump, part.keys.count == 2 {
@@ -91,10 +91,12 @@ struct HardPartView: View {
         .padding(.vertical, 6)
     }
 
-    private var whereLine: String {
+    /// The hand in its colour, then where the part is.
+    private var whereLine: Text {
         let hand = part.hand == .left ? "Left hand" : part.hand == .right ? "Right hand" : "Both hands"
-        if part.kind == .join { return "\(hand) · the phrases that hold the hard parts" }
-        return "\(hand) · \(HardParts.barsText(part.first, part.last, in: song.score))"
+        let place = part.kind == .join ? "the phrases that hold the hard parts" : HardParts.barsText(part.first, part.last, in: song.score)
+        return Text(hand).fontWeight(.semibold).foregroundColor(Color.hand(part.hand))
+            + Text(" · \(place)").foregroundColor(Color.readableSecondary)
     }
 
     private func keysBox(_ keys: [DrillKey], caption: String) -> some View {

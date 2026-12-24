@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import PianoCore
 
 // The app's look in one place (docs/UX-PLAN.md, Phase 8.2): named colours, each with one job, the serif titles, the
 // spacing and corner steps, and the one button family. Constants only: nothing here is worked out per note, and the
@@ -26,11 +27,19 @@ extension Color {
     static let timing = Color(red: 0.702, green: 0.353, blue: 0.0)
     /// Celebration only (#F2C14E).
     static let gold = Color(red: 0.949, green: 0.757, blue: 0.306)
-    /// Plum and teal on both the written cues and the key markers.
+    /// The left hand and nothing else: its words, keys and finger numbers on every screen (plum #692854, 10.3 : 1 on white).
     static let leftHand = Color(red: 0.412, green: 0.157, blue: 0.329)
+    /// The right hand and nothing else (teal #005F5B, 7.5 : 1 on white).
     static let rightHand = Color(red: 0, green: 0.373, blue: 0.357)
-    static let leftHandText = leftHand
 
+    /// The colour of whichever hand plays; ink for both hands together.
+    static func hand(_ hand: HandSelection) -> Color {
+        switch hand {
+        case .left: return .leftHand
+        case .right: return .rightHand
+        case .both: return .ink
+        }
+    }
 }
 
 /// Spacing steps (points). New layouts use these; older ones move to them as each screen is reworked.
