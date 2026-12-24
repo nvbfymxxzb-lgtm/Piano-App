@@ -98,7 +98,7 @@ enum HandPreview {
     static func isBlack(_ n: Int) -> Bool { [1, 3, 6, 8, 10].contains(((n % 12) + 12) % 12) }
 
     static func colours(_ hand: Hand) -> (ink: String, light: String, deep: String) {
-        hand == .right ? ("#5c45c7", "#e9e5fa", "#cfc6f2") : ("#c76b14", "#fbeadb", "#f1cfae")
+        hand == .right ? ("#005f5b", "#ddeeed", "#b5d6d4") : ("#692854", "#f3e6ef", "#ddbfd3")
     }
 
     static func path(_ s: HandPicture.Shape) -> String {

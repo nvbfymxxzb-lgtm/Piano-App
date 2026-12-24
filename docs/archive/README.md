@@ -12,3 +12,4 @@ History only. These are the earlier plans, review reports and working lists, kep
 | `song-proof-sheets.pdf` | Older printout of the starter songs for checking against an edition |
 | `NOTES-2026-12-02.md` | The owner's notes of 2 December: rules, decisions, open items of that day, and the verified song list that `tools/build_songs.py` cites (Mutopia ids 372, 203, 75, 79, 335) |
 | `STATUS-2026-12-10.md` | The full "Where the code is" notes from `docs/STATUS.md` up to 10 December (what the owner asked for each change, how it was checked, speed numbers), moved here when the status file was shortened |
+| `STATUS-2026-12-24.md` | All of `docs/STATUS.md` as it stood on 24 December, before it was shortened: every change since 10 December with its checks, speed numbers and files, and the owner's 39 checks as first written |
