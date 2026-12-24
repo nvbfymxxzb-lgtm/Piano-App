@@ -102,9 +102,15 @@ public enum ChordMusic {
     }
 
     /// The right hand's fingers, where the general rule's are not the usual ones: a suspended fourth from its root
-    /// (D G A) takes 1 4 5, so that only one finger moves when it settles (4 to 3 for D F♯ A). Nil leaves it to the rule.
+    /// (D G A) takes 1 4 5, so that only one finger moves when it settles (4 to 3 for D F♯ A). A whole step with a minor
+    /// third on top (D E G, for Cadd9) takes 1 2 4, so that the thumb stays on the lowest key, as in the chords around
+    /// it. Nil leaves it to the rule.
     static func usualFingers(_ keys: [Int]) -> [Int]? {
-        keys.count == 3 && keys[1] - keys[0] == 5 && keys[2] - keys[0] == 7 ? [1, 4, 5] : nil
+        switch keys.dropFirst().map({ $0 - keys[0] }) {
+        case [5, 7]: return [1, 4, 5]
+        case [2, 5]: return [1, 2, 4]
+        default: return nil
+        }
     }
 
     private static func pitch(_ name: NoteName, atOrAbove low: Int) -> SpelledPitch {

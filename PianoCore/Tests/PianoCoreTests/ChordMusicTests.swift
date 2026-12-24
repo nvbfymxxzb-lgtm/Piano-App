@@ -137,6 +137,18 @@ final class ChordMusicTests: XCTestCase {
         } }
     }
 
+    /// Cadd9 between G and D: D E G with the thumb on D, where it already is.
+    func testAddedNinthKeepsTheHandStill() throws {
+        for way in [ChordWay.held, .steady, .rollingRight] {
+            let score = try XCTUnwrap(Self.sheet("G D/F# Cadd9 D G").preview(way)).numberedScore(handSize: .average)
+            func right(_ bar: Int) -> [Int: Int?] { Dictionary(score.notes.filter { $0.measureIndex == bar && $0.hand == .right }.map { ($0.midi, $0.finger) }, uniquingKeysWith: { a, _ in a }) }
+            XCTAssertEqual(right(2), [62: 1, 64: 2, 67: 4], "\(way)")
+            for bar in [0, 1, 3] { XCTAssertEqual(right(bar)[62], 1, "\(way) \(bar)") }
+        }
+        XCTAssertEqual(ChordMusic.usualFingers([61, 63, 66]), [1, 2, 4])
+        XCTAssertNil(ChordMusic.usualFingers([62, 66, 69]))
+    }
+
     /// The music prints a hand's numbers when its keys change and at each new bar. The notes keep theirs.
     func testNumbersArePrintedOnce() throws {
         // Numbers in the first bar, each hand: a rolled chord changes its note each time, a struck one does not.
