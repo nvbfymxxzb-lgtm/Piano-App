@@ -122,6 +122,44 @@ final class ChordMusicTests: XCTestCase {
         XCTAssertNil(hints[6]?.pattern)
     }
 
+    /// A suspended fourth takes 1 4 5 in every key and way, so that only the 4 moves to 3 when it settles.
+    func testSuspendedFourthFingers() throws {
+        for root in Self.roots { for way in [ChordWay.held, .steady, .rollingRight] {
+            let c = TypedChord(NoteName(root)!, .sus4)
+            let made = try XCTUnwrap(ChordMusic.make(Self.sheet("\(c.ascii) \(root) \(c.ascii) \(root)"), way: way))
+            let score = try XCTUnwrap(made.entry(id: "x", title: "")).numberedScore(handSize: .average)
+            for bar in [0, 2] {
+                let notes = score.notes.filter { $0.measureIndex == bar && $0.hand == .right }
+                let keys = Set(notes.map(\.midi)).sorted()
+                guard keys[1] - keys[0] == 5, keys[2] - keys[0] == 7 else { continue }
+                XCTAssertEqual(keys.map { k in notes.first { $0.midi == k }?.finger }, [1, 4, 5], "\(root) \(way)")
+            }
+        } }
+    }
+
+    /// The music prints a hand's numbers when its keys change and at each new bar. The notes keep theirs.
+    func testNumbersArePrintedOnce() throws {
+        // Numbers in the first bar, each hand: a rolled chord changes its note each time, a struck one does not.
+        for (way, right, left) in [(ChordWay.steady, 3, 1), (.driving, 3, 1), (.held, 3, 1), (.rollingRight, 8, 2)] {
+            let song = try XCTUnwrap(Self.sheet("G G D").preview(way))
+            let xml = song.notation(chordNames: true, fingering: true)
+            let full = song.numberedScore(handSize: .average)
+            XCTAssertTrue(full.notes.allSatisfy { $0.finger != nil })
+            let printed = SongEntry.numbersOnce(full).notes.filter { $0.finger != nil }
+            for bar in 0...1 { XCTAssertEqual([Hand.right, .left].map { h in printed.filter { $0.measureIndex == bar && $0.hand == h }.count }, [right, left], "\(way) \(bar)") }
+            XCTAssertEqual(xml.components(separatedBy: "<fingering>").count - 1, printed.count, "\(way)")
+            XCTAssertFalse(song.notation(chordNames: true, fingering: false).contains("<fingering>"))
+        }
+    }
+
+    /// Half a bar does not reach the broken chord's octave: a sixth up goes to the thumb, not the index finger.
+    func testShortBrokenChord() throws {
+        let score = try XCTUnwrap(Self.sheet("| G/B C | G/B | C").preview(.broken)).score
+        func left(_ bar: Int, before: Rational = Rational(1, 1)) -> [Int?] { score.notes.filter { $0.measureIndex == bar && $0.hand == .left && $0.onset < before }.map(\.finger) }
+        XCTAssertEqual(left(0, before: Rational(1, 2)), [5, 1])
+        XCTAssertEqual(left(1), [5, 2, 1, 2])
+    }
+
     func testOneShapeForAChordInAPart() throws {
         let song = try XCTUnwrap(Self.sheet("Am F C G Am Dm F G Am").preview(.steady))
         func shape(_ bar: Int) -> [Int] { song.score.notes.filter { $0.measureIndex == bar && $0.hand == .right && $0.onset == .zero }.map(\.midi).sorted() }

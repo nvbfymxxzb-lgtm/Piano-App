@@ -57,13 +57,15 @@ Screens, in `App/PianoTutor/ChordSongs/`: `ChordMakerView` (the page) and `Chord
 - **The names above the music are always the typed ones**, in the key's spelling, whatever Hints is set to: these songs are their chords.
 - **These songs do not count** towards the learner's level, the starting-point questions, sight-reading's level or today's suggestion (unless already begun). Their level is the app's estimate of its own part.
 - **An easier key is offered only when it lowers the level**, and it says the part then differs from the recording.
+- **Pasted words** are never kept. On a pasted page a line with any word that is no chord is left out whole. A line typed or pasted into the field is refused when most of it is words; otherwise a word that is no chord is marked, so a slip can be mended.
+- **Finger numbers** are printed when a hand's keys change and at each new bar, not over every repeat; the drawn hands and hints have them all. A suspended fourth from its root (D G A) takes 1 4 5 in these songs, so that only one finger moves when it settles.
 - **The key** is the one the chords fit best, and the chords that start the song and each part, and end the song, count for more. That is what tells E minor from G major. The learner can choose another.
 - **In 6/8 the writer beams eighths in threes.** The drawing alone left them as loose flags. The rule is in `MusicXMLWriter`; no other song's file changed.
 - **Playing along is Just play** (whole song, Wait for me, no clicks). The app's sound mixes with the Music app's (`SoundPlayer`, `.mixWithOthers`).
 
 ### Tests
 
-`ChordTextTests`, `ChordMusicTests` and `ChordSongTests`: names and pages of text, random and very long text; every root, kind, way and beat count (bars add up, only the chord's own notes, the typed bass lowest on its first beat, a finger for every note, within a smaller hand's reach, hands never meet, the ways get harder in the order shown); saving, damaged files, reset, restoring; ticks kept for each version.
+`ChordTextTests`, `ChordMusicTests` and `ChordSongTests`: names and pages of text, random and very long text; every root, kind, way and beat count (bars add up, only the chord's own notes, the typed bass lowest on its first beat, a finger for every note, within a smaller hand's reach, hands never meet, the ways get harder in the order shown); saving, damaged files, reset, restoring; steps done kept for each version.
 
 ## Left out of the first version
 

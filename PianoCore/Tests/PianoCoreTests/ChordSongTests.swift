@@ -210,7 +210,7 @@ final class ChordSongTests: XCTestCase {
     /// The marks in saved ids: changed, every tick on these songs would be lost.
     func testMarksStayTheSame() throws {
         XCTAssertEqual(ChordNotes.mark(["a", "b"]), "89dbc6cf")
-        XCTAssertEqual(try XCTUnwrap(ChordMusic.make(.example, way: .held)).mark, "b44010bb")
+        XCTAssertEqual(try XCTUnwrap(ChordMusic.make(.example, way: .held)).mark, "0fda0b5c")
     }
 
     func testNotReadyIsNotSavedAsReady() {

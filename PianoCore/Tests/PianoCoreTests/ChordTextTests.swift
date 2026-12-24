@@ -21,7 +21,7 @@ final class ChordTextTests: XCTestCase {
             "C6": ["C6", "CM6", "Cadd6"], "Cm6": ["Cm6", "C-6"], "C7": ["C7", "Cdom7"], "Cmaj7": ["Cmaj7", "CM7", "CΔ", "CΔ7", "Cma7", "CMaj7", "C△7"],
             "Cm7": ["Cm7", "Cmin7", "C-7", "Cmi7"], "Csus2": ["Csus2"], "Csus4": ["Csus4", "Csus", "C4", "CSus4"], "C7sus4": ["C7sus4", "C7sus", "Csus7"],
             "Cadd9": ["Cadd9", "Cadd2", "C2", "C(add9)"], "Cmadd9": ["Cmadd9", "Cm(add9)", "Cmadd2", "Cm2"], "C9": ["C9"], "Cmaj9": ["Cmaj9", "CM9"],
-            "Cm9": ["Cm9", "Cmin9"], "Cdim": ["Cdim", "C°", "Cº"], "Cdim7": ["Cdim7", "C°7", "Co7"], "Cm7♭5": ["Cm7b5", "Cø", "Cø7", "Cm7♭5", "Cm7(b5)", "Cm7-5"],
+            "Cm9": ["Cm9", "Cmin9"], "Cdim": ["Cdim", "C°", "Cº"], "F♯dim": ["F#o", "F♯o"], "B♭dim/D♭": ["Bbo/Db"], "Cdim7": ["Cdim7", "C°7", "Co7"], "Cm7♭5": ["Cm7b5", "Cø", "Cø7", "Cm7♭5", "Cm7(b5)", "Cm7-5"],
             "Caug": ["Caug", "C+", "C(#5)"], "F♯m7/C♯": ["F#m7/C#", "F♯m7/C♯", "F#min7/C#"], "B♭maj7": ["Bbmaj7", "B♭M7"], "B♭5": ["Bb5"], "C/G": ["C/G"],
             "N.C.": ["N.C.", "NC", "n.c."],
         ]
@@ -85,6 +85,47 @@ final class ChordTextTests: XCTestCase {
         XCTAssertEqual(line("Q", typed: true), "Q")
         XCTAssertNil(line("made up words here", typed: true))
         XCTAssertTrue(ChordText.chords("| C G Am |", beats: .four, typed: false)!.crowded)
+    }
+
+    /// Pasted words go nowhere: not into boxes, not into the saved song, whatever letter their lines start with.
+    func testPastedWordsAreNeverKept() throws {
+        let words = "A lamp is in the window\nAm I the one who waits\nEvery bad day is a dead end\nA\u{2019}s and B\u{2019}s\nGo on, be bold\nBe a good dad, Ed"
+        let r = ChordText.readPasted(words)
+        XCTAssertTrue(r.isEmpty)
+        XCTAssertEqual(r.linesLeftOut, 6)
+        XCTAssertEqual(r.summary, "No chords found. 6 lines of words were left out and not kept.")
+        for text in [words, words + "\nem c g d", words.lowercased() + "\nem c g d", words + "\nEm C G D"] {
+            let r = ChordText.readPasted(text)
+            var sheet = ChordSheet()
+            sheet.add(r, to: "1")
+            XCTAssertEqual(sheet.parts.flatMap(\.boxes).count, text == words ? 0 : 4, text)
+            var progress = AppProgress()
+            progress.keepChordDraft("x", sheet)
+            let file = String(decoding: try JSONEncoder().encode(progress), as: UTF8.self).lowercased()
+            for w in ["lamp", "window", "waits", "every", "bold", "dad", "who"] { XCTAssertFalse(file.contains(w), w) }
+        }
+        // A line of them in the field, or in one box.
+        for line in words.split(separator: "\n").map(String.init) {
+            XCTAssertTrue(ChordText.read(line, typed: true).isEmpty, line)
+            XCTAssertNil(ChordText.oneName(line), line)
+        }
+        XCTAssertEqual(ChordText.readPasted("em c g d/f#").chords, 4)
+        XCTAssertEqual(["em", "C maj7", "Cmaj13", "Q", "C G", "n.c."].map(ChordText.oneName), ["em", "Cmaj7", "Cmaj13", "Q", nil, "n.c."])
+    }
+
+    func testStrokesSpacesAndSectionLetters() {
+        XCTAssertEqual(line("Em /// C ///"), "Em C")
+        XCTAssertEqual(line("| Em // C / |"), "Em:2 C:2")
+        XCTAssertEqual(line("| Em // C D |", typed: true), "Em:2 C:1 D:1")
+        XCTAssertEqual(line("C maj7  A m7 F# m D"), "Cmaj7 Am7 F♯m D")
+        XCTAssertEqual(line("c maj7 a m7", typed: true), "Cmaj7 Am7")
+        XCTAssertEqual(line("C dim x2"), "Cdim Cdim")
+        let lettered = ChordText.read("[A]\nEm C G D\n[B]\nAm F C G\n[A]")
+        XCTAssertEqual(lettered.parts.map(\.name), ["Part A", "Part B"])
+        XCTAssertEqual(lettered.order, [0, 1, 0])
+        // Where the page puts its chords in brackets, a lone one is a chord.
+        XCTAssertEqual(ChordText.read("[A]la la [D]la\n[A]").parts.map { $0.boxes.map(\.shown) }, [["A", "D", "A"]])
+        XCTAssertEqual(ChordText.read("[A]\n[D]\n[E]").chords, 3)
     }
 
     static let page = """

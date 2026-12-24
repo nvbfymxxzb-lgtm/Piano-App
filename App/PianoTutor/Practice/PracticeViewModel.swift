@@ -976,13 +976,13 @@ final class PracticeViewModel: ObservableObject {
         }
     }
 
-    /// The notation to draw. Bundled songs show their draft finger numbers, with the hand guide's suggested fingers on
+    /// The notation to draw. Bundled songs and songs made from chords show their draft finger numbers, with the hand guide's suggested fingers on
     /// chords (at the chosen hand size); with the hand guide off, the app's own fingering is left out. Imported files
     /// keep the fingering they came with.
     private var notationXML: String {
         let names = helpSettings.showChordNames
         let hideFingers = handGuideLevel == .off
-            && (song.origin == .bundled || (hideHandGuide && song.score.notes.contains(where: { $0.finger != nil })))
+            && (song.origin != .imported || (hideHandGuide && song.score.notes.contains(where: { $0.finger != nil })))
         return song.notation(chordNames: names, fingering: !hideFingers, handSize: app.progress.settings.handSize)
     }
 

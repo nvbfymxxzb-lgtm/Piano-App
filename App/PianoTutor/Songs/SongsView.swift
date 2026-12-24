@@ -181,9 +181,9 @@ struct SongDetailView: View {
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityAddTraits(.isHeader)
                         if !song.composer.isEmpty { Text(song.composer).font(.title3).foregroundStyle(Color.readableSecondary) }
-                        if song.origin == .chords { Text("Made by the app from your chords").font(.title3).foregroundStyle(Color.readableSecondary) }
+                        if song.origin == .chords { Text("Made by the app from your chords").font(.title3).foregroundStyle(Color.readableSecondary).fixedSize(horizontal: false, vertical: true) }
                         HStack(alignment: .firstTextBaseline, spacing: 10) {
-                            Text(facts).font(.subheadline).foregroundStyle(Color.readableSecondary)
+                            Text(facts).font(.subheadline).foregroundStyle(Color.readableSecondary).fixedSize(horizontal: false, vertical: true)
                             if let draftInfo { DraftInfoTag(info: draftInfo) }
                         }
                     }

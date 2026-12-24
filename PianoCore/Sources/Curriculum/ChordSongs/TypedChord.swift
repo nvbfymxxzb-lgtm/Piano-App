@@ -229,11 +229,17 @@ public enum ChordReading: Hashable, Sendable {
                 return .unknown(ChordHelp(text: text, message: "After the slash goes one note for the left hand, such as C/G.", suggestion: base))
             }
         }
-        let suffix = normal(s)
+        var suffix = normal(s)
+        // People type a small o for the ° of a diminished chord. Without a sharp or flat before it, "Go" and "Do" are words.
+        if root.alter != 0, suffix == "o" { suffix = "dim" }
         if let kind = kinds[suffix] { return .chord(TypedChord(root, kind, bass: bass)) }
         let near = TypedChord(root, nearest(suffix), bass: bass).symbol
         return .unknown(ChordHelp(text: text, message: "The app does not know \(shown(text)). The nearest one it knows is \(near).", suggestion: near))
     }
+
+    /// Whether a word is a root alone, "C" or "F#", and whether it is only what follows a root, "maj7".
+    static func isBareRoot(_ text: String, anyCase: Bool) -> Bool { note(at: plain(text), anyCase: anyCase)?.1.isEmpty ?? false }
+    static func isKind(_ text: String) -> Bool { kinds[normal(plain(text))].map { $0 != .major || text.count > 1 } ?? false }
 
     /// Whether a word on a pasted page is meant as a chord name, known or not: a capital letter from A to G, then only
     /// the signs, numbers and short words chord names are made of. "Am", "Cmaj13" and "G7(♯9)" are; "Add", "Go" and
