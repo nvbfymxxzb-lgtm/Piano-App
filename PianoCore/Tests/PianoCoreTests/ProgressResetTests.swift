@@ -27,6 +27,11 @@ final class ProgressResetTests: XCTestCase {
         p.ear.begin(day: "2027-01-15")
         p.ear.answer(correct: true)
         p.chordChanges.options.bpm = 75
+        let beat = RhythmExercise.all[0].song.score
+        let taps = beat.timeline(passage: beat.passage(measures: 0, 1), tempoPercent: 100)
+        var tapping = RhythmOnlySession(timeline: taps, hand: .right, tolerances: Tolerances())
+        tapping.keyDown(pitch: 60, velocity: 64, timeUs: 0)
+        p.rhythm.record("steady", bpm: 80, report: tapping.finish())
         p.hardPartsDone["the-entertainer"] = ["chord|L|x#hold"]
         p.markHardPartsOffered(songId: "the-entertainer")
         p.techniqueHistory = [AppProgress.TechniqueSample(date: now, songId: "ode-to-joy", report: TechniqueReport(outliers: []))]
@@ -42,6 +47,7 @@ final class ProgressResetTests: XCTestCase {
         var p = full()
         let settings = p.settings
         XCTAssertNotEqual(settings, AppSettings())
+        XCTAssertFalse(p.rhythm.isEmpty)
         p.resetKeepingSettings()
         var expected = AppProgress()
         expected.settings = settings
@@ -57,6 +63,7 @@ final class ProgressResetTests: XCTestCase {
             "placement": "your starting point", "sessions": "practice plans", "gradeFeedback": "the grades you flagged",
             "easierStepsDone": "easier-version ticks", "sightReadingDays": "sight-reading days", "hardPartsDone": "hard-parts",
             "hardPartsOffered": "hard-parts", "ear": "ear training", "chordChanges": "chord changes",
+            "rhythm": "rhythm practice results",
         ]
         let kept: Set<String> = ["schemaVersion", "settings"]
         for child in Mirror(reflecting: full()).children {
