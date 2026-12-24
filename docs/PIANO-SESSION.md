@@ -114,6 +114,21 @@ If any run in this session got a grade that seemed wrong, tap **This grade seems
 From those, the next build uses timing windows fitted to your piano, and the README records the measured figures.
 
 
+## A song from its chords (never tried on a real iPad or piano)
+
+1. Open **Songs**, tap **Add**, then **From its chords**. Tap **Fill in an example**, then **Save**. This shows you a finished song before you make your own.
+2. On the song's page, tap the round play button beside two or three ways under **How to play it**. Can you hear how they differ? Is the way marked as fitting you about right?
+3. Tap the big blue button and work through the first few steps with the piano. Do the finger numbers feel natural? Write down any chord where your hand wants other fingers.
+4. Now make a song of your own. Go back to **Songs → Add → From its chords**. Give it a name and put in the verse: tap the chords along the bottom, or type them, such as Em C G D.
+5. Tap **Add a part** for the chorus. Under **Order**, put the parts in the order you hear them.
+6. Play the recording and tap **Tap along** with the beat until the speed settles. Does the number sound right? If the song sways in slow groups of three, try **6/8**.
+7. Tap a box, then another chord along the bottom. The box should change, and the next box should be chosen. Is that what you expected?
+8. If you have a page of chords for a song, copy it and tap **Paste**. Only the chords should come in, none of the words. Are any chords missing or in the wrong bar?
+9. Tap **Save**, then **Play along with the recording**. Start the recording and play. Do the chords change when the recording changes? If your part sounds too high or too low against it, tap **Change the chords** and use the − and + under **Move all the chords** until it matches. Write down how many steps it took.
+10. Get lost on purpose, then tap the bar you hear. Does it carry on from there?
+11. Close the app completely and open it again. The song and the steps you finished should still be there.
+12. How long did it take from **Add** to playing your own song? Which step was slowest or least clear?
+
 ## Just play (never tried on a real iPad or piano)
 
 1. Open a song and press **Just play**. Is it easy to find? Press **Start** and play a few bars. The dots and hands should guide you as usual.

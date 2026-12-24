@@ -362,7 +362,7 @@ final class PracticeViewModel: ObservableObject {
         showHarmonyHint(measure: firstMeasure)
         // Scripted runs start once the music is drawn, as Start now requires (audit finding 4).
         if LaunchScreen.autoPlay == "sideways-draw" { checkStartWaitsForTheMusic() }
-        else if LaunchScreen.autoPlay?.hasPrefix("draw-lost") == true { checkNeverStuckDrawing() }
+        else if LaunchScreen.autoPlay?.hasPrefix("draw-") == true { checkNeverStuckDrawing() }
         else if let script = LaunchScreen.autoPlay {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
                 self?.autoPlayWhen({ !$0.drawingMusic }) { $0.runAutoPlay(script) }
@@ -404,13 +404,19 @@ final class PracticeViewModel: ObservableObject {
     /// The cloud build's checks that the music never leaves Start grey for good (16 December 2026; main's build of
     /// e260dda once waited 30 s and more): `-uiAutoPlay draw-lost-answer` loses the page's first answer, and
     /// `draw-lost-requests` every request (`NotationController`). Once the drawing is done or given up: how often it was
-    /// asked for again, whether the music area gave up, and whether Start then works.
+    /// asked for again, whether the music area gave up, and whether Start then works. `draw-replaced` asks for the music
+    /// again just as it has been drawn: the first drawing's answer must not let Start go before the second is even sent.
     private func checkNeverStuckDrawing() {
         autoPlayWhen({ !$0.drawingMusic }) { model in
             let gaveUp = model.notation.errorMessage != nil
             model.start()
-            model.app.writeAutoPlayResult(["script": LaunchScreen.autoPlay ?? "", "resent": model.notation.drawResent,
-                                           "gaveUp": gaveUp, "started": model.phase.isRunning])
+            var fields: [String: Any] = ["script": LaunchScreen.autoPlay ?? "", "resent": model.notation.drawResent,
+                                         "gaveUp": gaveUp, "started": model.phase.isRunning]
+            if LaunchScreen.autoPlay == "draw-replaced" {
+                fields["replaced"] = NotationController.drawingReplaced
+                fields["beforeSending"] = model.notation.lastDrawing?["beforeSending"] ?? NSNull()
+            }
+            model.app.writeAutoPlayResult(fields)
         }
     }
 
@@ -970,13 +976,13 @@ final class PracticeViewModel: ObservableObject {
         }
     }
 
-    /// The notation to draw. Bundled songs show their draft finger numbers, with the hand guide's suggested fingers on
+    /// The notation to draw. Bundled songs and songs made from chords show their draft finger numbers, with the hand guide's suggested fingers on
     /// chords (at the chosen hand size); with the hand guide off, the app's own fingering is left out. Imported files
     /// keep the fingering they came with.
     private var notationXML: String {
         let names = helpSettings.showChordNames
         let hideFingers = handGuideLevel == .off
-            && (song.origin == .bundled || (hideHandGuide && song.score.notes.contains(where: { $0.finger != nil })))
+            && (song.origin != .imported || (hideHandGuide && song.score.notes.contains(where: { $0.finger != nil })))
         return song.notation(chordNames: names, fingering: !hideFingers, handSize: app.progress.settings.handSize)
     }
 

@@ -39,6 +39,23 @@
     } catch (e) { /* not inside the app */ }
   }
 
+  // Calls back once the drawing just made has been shown: the browser paints it after the first animation frame, so when
+  // the second one begins. "Loaded" takes away the app's "Drawing the music…" and lets Start work; sent straight after
+  // drawing, it came before the paint, and a cold start could show an empty page (cloud pictures of a332dac and bd346db,
+  // 24 December 2026). A page that is not on screen gets no frames: after SHOWN_WAIT ms it calls back all the same.
+  // Two seconds, not half of one: in the cloud build of 6313ea8, 7 of 142 drawings on screen had no second frame within
+  // 500 ms. `ms`: from drawn to shown, or null when no frame came.
+  var SHOWN_WAIT = 2000;
+  function whenShown() {
+    return new Promise(function (resolve) {
+      var from = performance.now();
+      var timer = setTimeout(function () { resolve(null); }, SHOWN_WAIT);
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () { clearTimeout(timer); resolve(Math.round(performance.now() - from)); });
+      });
+    });
+  }
+
   function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { var t = b; b = a % b; a = t; } return a || 1; }
 
   function fractionKey(f) {
@@ -482,6 +499,14 @@
     keepLineInView(parseInt(key, 10), els[0], true);
   }
 
+  // Chord names as chord sheets write them, for songs made from their chords: the drawing's own are "Cmaj6" and "C(9)".
+  function nameChords(rules) {
+    if (!rules || !rules.addChordName) { return; }
+    rules.setChordSymbolLabelText(opensheetmusicdisplay.ChordSymbolEnum.majorsixth, "6");
+    rules.addChordName("add9", "major", ["9"], [], []);
+    rules.addChordName("madd9", "minor", ["9"], [], []);
+  }
+
   var api = {
     // `exampleFloor`, for a lesson example only: draw it in the middle of its box, and smaller, down to this zoom,
     // when the zoom asked for would put it on more lines than at the floor.
@@ -515,6 +540,7 @@
       // Bar numbers smaller than finger numbers (and grey and italic once drawn, in styleBarNumbers), so the number
       // at the start of a line no longer reads as a finger number (UX plan 5.4).
       if (mine.EngravingRules) { mine.EngravingRules.MeasureNumberLabelHeight *= 0.75; }
+      nameChords(mine.EngravingRules);
       return mine.load(xml).then(function () {
         if (seq !== loadSeq) { return superseded; }
         mine.zoom = zoom || 1.0;
@@ -561,8 +587,16 @@
         var info = { type: "loaded", gen: myGen, measures: measureBoxes.length, notes: Object.keys(noteMap).length,
                      zoom: mine.zoom, tallestLine: Math.round(tallest), view: view, width: window.innerWidth,
                      drawings: drawings, measured: measuredDrawings.slice(), predicted: !!predicted };
-        post(info);
-        return info;
+        // How tall an example's box must be to show all of it (the page's own padding, 10 above and below, included).
+        var example = exampleFloor ? document.querySelector("#score svg") : null;
+        if (example) { info.exampleHeight = Math.ceil(example.getBoundingClientRect().height) + 20; }
+        return whenShown().then(function (ms) {
+          // A newer load came meanwhile and cleared this drawing: it reports its own.
+          if (seq !== loadSeq) { return superseded; }
+          info.shownMs = ms;
+          post(info);
+          return info;
+        });
       }).catch(function (error) {
         if (seq !== loadSeq) { return superseded; }
         message.textContent = "This score could not be drawn: " + (error && error.message ? error.message : error);

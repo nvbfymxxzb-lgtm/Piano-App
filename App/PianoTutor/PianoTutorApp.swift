@@ -130,6 +130,10 @@ enum LaunchScreen {
             score.composer = ""
             songs.append(SongEntry(id: "sample-import", origin: .imported, about: "Imported from waltz.musicxml.", score: score))
         }
+        if let id = p.finishChordSong("sample", sheet: .example, way: .broken), let song = p.chordSongs["sample"]?.entry() {
+            songs.append(song)
+            p.songs[id] = SongProgress(songId: id)
+        }
         return (songs, p)
     }
 
@@ -205,6 +209,8 @@ struct DirectScreen: View {
                 if let song = app.song(bits.first ?? "") {
                     NavigationStack { SongDetailView(song: song, scrollTarget: target) }
                 }
+            // own:<page>, the pages of a song made from its chords (`OwnSongLaunchScreen`).
+            case "own": OwnSongLaunchScreen(page: id)
             case "mastery":
                 if let song = app.song(id) { NavigationStack { SongMasteryMapView(song: song) } }
             case "practice":

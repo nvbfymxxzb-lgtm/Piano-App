@@ -266,6 +266,20 @@ class SpeedCheckTests(unittest.TestCase):
             merged = json.load(f)
         self.assertFalse(merged["perf"]["reference"]["used"])
 
+    def test_results_keep_every_key_press_of_both_apps(self):
+        # A slowdown is looked into key by key, this change against main on the same machine.
+        self.write_baseline()
+        self.write_runs(lambda song, rep: run_file(song, key_ms=15.0))
+        ref = self.write_reference(lambda song, rep: run_file(song, key_ms=10.0 + rep))
+        results = os.path.join(self.tmp.name, "results.json")
+        code, out = self.check("--reference", ref, "--merge-into", results)
+        with open(results) as f:
+            perf = json.load(f)["perf"]
+        self.assertEqual(sorted(perf["reference"]["runs"]), sorted(perf["runs"]))
+        self.assertEqual(len(perf["reference"]["runs"]), 6)
+        self.assertEqual(perf["runs"]["perf-clair-de-lune-2.json"], run_file("clair-de-lune", key_ms=15.0))
+        self.assertEqual(perf["reference"]["runs"]["perf-clair-de-lune-2.json"], run_file("clair-de-lune", key_ms=12.0))
+
     def test_missing_reference_folder_falls_back(self):
         self.write_baseline()
         code, out = self.check("--reference", os.path.join(self.tmp.name, "no-such-folder"))

@@ -1,0 +1,13 @@
+A made-up line-up of every kind of chord the app knows, for looking at the drawn pages.
+
+[Verse 1]
+C  Cm  C5  C6
+Cm6 C7 Cmaj7 Cm7
+Csus2 Csus4 C7sus4 Cadd9
+Cmadd9 C9 Cmaj9 Cm9
+
+[Bridge]
+Cdim Cdim7 Cm7b5 Caug
+F#m7 Bbmaj7 G/B D/F#
+F/G N.C. E7 Am7/G
+| C  G/B | Am  F G | Dm7 G7 | C |

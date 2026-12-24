@@ -23,6 +23,8 @@ import TheoryKit
 //   pianotool finger-numbers [song-id] [-v]    compare the finger numbers the music, keys and hints show, and list the gaps
 //   pianotool grade <song-id> <trace.jsonl>   grade a recorded performance
 //   pianotool chords                           list the chord names worked out for each song
+//   pianotool from-chords <file.txt> [folder] [--beats 6/8] [--speed n] [--move n] [--steps]   a song from its chords:
+//                                  what the app reads, and each way of playing it as MusicXML with its level
 //   pianotool ratings <progress.json>          compare "how did it feel" ratings with the computed levels
 //   pianotool diagnostics <file.json> [tolerance overrides]   re-grade every recording in an exported diagnostics file
 //        default: each recording is graded with its own recorded settings and notes, and compared with its original grade
@@ -35,6 +37,8 @@ if args.first == "analyse" {
     guard args.count > 1 else { print("usage: pianotool analyse <file>"); exit(2) }
     exit(try AnalyseFile.run(URL(fileURLWithPath: args[1])) ? 0 : 1)
 }
+
+if args.first == "from-chords" { exit(try FromChords.run(Array(args.dropFirst())) ? 0 : 1) }
 
 let pack = ContentPack.loadBundled()
 

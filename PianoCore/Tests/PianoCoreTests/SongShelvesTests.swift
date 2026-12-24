@@ -159,7 +159,7 @@ final class SongShelvesTests: XCTestCase {
     func testEverySongIsOnExactlyOneShelf() {
         let library = ContentPack.ranked(pack.songs + [imported(level: 2), imported(level: 5)])
         let shelves = SongShelves.shelves(songs: library, level: 1)
-        XCTAssertEqual(shelves.map(\.title), ["Classical", "Rock & blues", "Ragtime & jazz", "Folk & hymns", "Imported"])
+        XCTAssertEqual(shelves.map(\.title), ["Classical", "Rock & blues", "Ragtime & jazz", "Folk & hymns", "Your own songs"])
         XCTAssertEqual(shelves.flatMap(\.songs).map(\.id).sorted(), library.map(\.id).sorted())
         for shelf in shelves { XCTAssertEqual(shelf.songs.map(\.level), shelf.songs.map(\.level).sorted()) }
         XCTAssertEqual(SongShelves.shelves(songs: songs, level: 1).count, 4, "no empty Imported shelf")
