@@ -650,6 +650,7 @@ private struct ChordDock: View {
         ForEach(maker.sheet.key.usualChords, id: \.self) { chord in
             Button { maker.tap(chord) } label: {
                 Text(chord.symbol).font(.title3.weight(.bold)).foregroundStyle(Color.brand).lineLimit(1)
+                    .padding(.horizontal, Space.s)
                     .frame(minWidth: 54, maxWidth: .infinity, minHeight: 48)
                     .background(Color(.systemBackground), in: RoundedRectangle(cornerRadius: Corner.button - 2, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: Corner.button - 2, style: .continuous).stroke(Color.brand.opacity(0.35), lineWidth: 1.5))
@@ -685,35 +686,61 @@ private struct ChordDock: View {
 
     // MARK: Changing a box
 
+    /// On one line where it all fits, else on two, so that Remove and Done are always on the screen.
     private var change: some View {
-        let box = maker.selectedBox, chord = box?.reading.chord
-        return ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: Space.s) {
-                Text(maker.selectedBar.map { "Changing bar \($0)" } ?? "").font(.headline).foregroundStyle(Color.ink).fixedSize()
-                if let help = box?.reading.help, let near = help.suggestion {
-                    Button("Use \(near)") { maker.setText(near) }.buttonStyle(.borderedProminent).font(.headline)
-                }
-                if let chord {
-                    ForEach(TypedChord.Kind.buttons, id: \.self) { kind in
-                        kindButton(kind.suffix, pressed: chord.kind.has(kind)) { maker.setKind(chord.kind.tapped(kind)) }
-                    }
-                }
-                more(chord)
-                Picker("How long", selection: Binding(get: { box?.length ?? 4 }, set: { maker.setLength($0) })) {
-                    Text("\u{00BD} bar").tag(2); Text("1 bar").tag(4); Text("2 bars").tag(8)
-                }
-                .pickerStyle(.segmented).fixedSize()
-                Button("Remove", role: .destructive) { maker.removeBox() }.font(.headline).frame(minHeight: 44).padding(.horizontal, Space.xs)
-                Button { maker.deselect() } label: { Text("Done").font(.headline).frame(minHeight: 32) }.buttonStyle(.bordered)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: Space.s) { place; kinds; length; Spacer(minLength: 0); ends }
+            VStack(spacing: Space.s) {
+                HStack(spacing: Space.s) { place; Spacer(minLength: 0); length; ends }
+                scrolling { kinds }
             }
-            .frame(minHeight: 46)
+            VStack(spacing: Space.s) {
+                HStack(spacing: Space.s) { place; Spacer(minLength: 0); ends }
+                scrolling { length; kinds }
+            }
         }
-        .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+        .frame(minHeight: 46)
+    }
+
+    private func scrolling<Row: View>(@ViewBuilder _ row: () -> Row) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) { HStack(spacing: Space.s, content: row) }
+            .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+            // It scrolls, so it fits in any width.
+            .frame(minWidth: 0, idealWidth: 0, maxWidth: .infinity)
+    }
+
+    private var place: some View {
+        Text(maker.selectedBar.map { "Changing bar \($0)" } ?? "").font(.headline).foregroundStyle(Color.ink).fixedSize()
+    }
+
+    @ViewBuilder private var kinds: some View {
+        let box = maker.selectedBox, chord = box?.reading.chord
+        if let near = box?.reading.help?.suggestion {
+            Button("Use \(near)") { maker.setText(near) }.buttonStyle(.borderedProminent).font(.headline).fixedSize()
+        }
+        if let chord {
+            ForEach(TypedChord.Kind.buttons, id: \.self) { kind in
+                kindButton(kind.suffix, pressed: chord.kind.has(kind)) { maker.setKind(chord.kind.tapped(kind)) }
+            }
+        }
+        more(chord)
+    }
+
+    private var length: some View {
+        Picker("How long", selection: Binding(get: { maker.selectedBox?.length ?? 4 }, set: { maker.setLength($0) })) {
+            Text("\u{00BD} bar").tag(2); Text("1 bar").tag(4); Text("2 bars").tag(8)
+        }
+        .pickerStyle(.segmented).fixedSize()
+    }
+
+    @ViewBuilder private var ends: some View {
+        Button("Remove", role: .destructive) { maker.removeBox() }.font(.headline).fixedSize().frame(minHeight: 44).padding(.horizontal, Space.xs)
+        Button { maker.deselect() } label: { Text("Done").font(.headline).fixedSize().frame(minHeight: 32) }.buttonStyle(.bordered)
     }
 
     private func kindButton(_ title: String, pressed: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(title).font(.headline).foregroundStyle(pressed ? Color.white : Color.brand)
+            Text(title).font(.headline).foregroundStyle(pressed ? Color.white : Color.brand).fixedSize()
                 .frame(minWidth: 46, minHeight: 44)
                 .padding(.horizontal, 6)
                 .background(pressed ? Color.brand : Color.brand.opacity(0.13), in: RoundedRectangle(cornerRadius: Corner.button - 2, style: .continuous))
@@ -838,6 +865,14 @@ private struct ChordTextField: UIViewRepresentable {
         field.setContentHuggingPriority(.defaultLow, for: .horizontal)
         field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         return field
+    }
+
+    /// One line high and as wide as there is room. Without this a text field takes all the height it is offered, which
+    /// at the bottom of the page is the whole page.
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: Field, context: Context) -> CGSize? {
+        let own = uiView.intrinsicContentSize
+        let width = proposal.width.map { $0.isFinite ? $0 : own.width } ?? own.width
+        return CGSize(width: width, height: own.height)
     }
 
     func updateUIView(_ field: Field, context: Context) {
