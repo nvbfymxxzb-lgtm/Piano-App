@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [a, b]
+        part: [a]
     timeout-minutes: 45
     permissions:
       contents: write
