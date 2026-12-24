@@ -107,11 +107,15 @@ jobs:
   ipad-app:
     name: iPad app build and screenshots
     runs-on: macos-15
-    # The speed check adds about twenty minutes (a second app build, then sixteen launches of about a minute each:
-    # four per song for this change and four for main), more if a run hangs. Builds of main add 15 to 20 for the
-    # core tests on the Mac. The screenshots take over an hour, and a second look at the speed another twenty minutes:
-    # at 115 minutes, a build was stopped in the middle of one with every other check passed (23 December 2026).
-    timeout-minutes: 160
+    # What the limit covers, in minutes (the slowest of six builds of 23 and 24 December 2026 for each step):
+    #   app 3, screenshots and scripted runs 71, main's app 8, speed check 24, the rest 1:   about 107
+    #   a second look at the speed, when a measure is over its limit (slowest of four):      17 more, 124
+    # and on builds of main the core tests and crash probes (tools/ci/mac_core_tests.sh):
+    #   passing first time: 21 more, 145            three stalls of Apple's test runner: 35 more, 159
+    #   one stall, then a pass: 32 more, 156        two stalls, then a pass: 43 more, 167
+    # A limit that is too short loses a finished build: at 115 minutes, one was stopped in the middle of its second look
+    # with every other check passed (23 December 2026). A normal build ends long before the limit.
+    timeout-minutes: 180
     permissions:
       contents: write
     steps:
