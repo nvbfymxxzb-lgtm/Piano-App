@@ -174,7 +174,7 @@ struct HardPartGlyph: View {
             } else {
                 Image(systemName: HardPartsWords.symbol(part.kind))
                     .font(.title3)
-                    .foregroundStyle(part.hand == .left ? Color.leftHand : part.hand == .right ? Color.rightHand : Color.ink)
+                    .foregroundStyle(Color.hand(part.hand))
             }
         }
         .frame(width: 92, height: 54)
@@ -225,6 +225,9 @@ struct KeysPicture: View {
                 let rect = CGRect(x: left + whiteWidth * 0.7, y: 0, width: whiteWidth * 0.6, height: keyHeight * 0.6)
                 let path = Path(roundedRect: rect, cornerRadius: 2)
                 context.fill(path, with: .color(marked[m] != nil ? color : Color.ink))
+                // A white edge, as on the practice keyboard's markers: the hands' dark colours would otherwise run
+                // into a black key beside it, or into the coloured white key under it.
+                if marked[m] != nil { context.stroke(path, with: .color(.white), lineWidth: max(1, whiteWidth * 0.05)) }
             }
             for (m, finger) in marked {
                 guard let finger else { continue }

@@ -348,11 +348,16 @@ struct SongDetailView: View {
         return a == b ? "Bar \(a)" : "Bars \(a)–\(b)"
     }
 
-    private func handLine(_ name: String, _ moves: [Int]) -> String {
-        guard let first = moves.first else { return "\(name): stays in one place." }
+    /// "Left hand: moves …", the hand's name in its colour, as on the practice screen.
+    private func handLine(_ name: String, _ hand: HandSelection, _ moves: [Int]) -> Text {
+        Text("\(name):").fontWeight(.semibold).foregroundColor(Color.hand(hand)) + Text(" " + movesLine(moves))
+    }
+
+    private func movesLine(_ moves: [Int]) -> String {
+        guard let first = moves.first else { return "stays in one place." }
         let bar = song.score.measures.indices.contains(first) ? song.score.measures[first].number : "\(first + 1)"
-        return moves.count == 1 ? "\(name): moves to a new place once, in bar \(bar)."
-            : "\(name): moves to a new place \(moves.count) times, the first in bar \(bar)."
+        return moves.count == 1 ? "moves to a new place once, in bar \(bar)."
+            : "moves to a new place \(moves.count) times, the first in bar \(bar)."
     }
 
     private func partLine(_ part: PieceOutline.Part, in outline: PieceOutline) -> String {
@@ -390,8 +395,12 @@ struct SongDetailView: View {
             .id("outline")
             VStack(alignment: .leading, spacing: 4) {
                 Text("Hand moves").font(.headline)
-                Text(handLine(twoHands ? "Right hand" : "The hand", outline.handMoves[.right] ?? [])).font(.subheadline)
-                if twoHands { Text(handLine("Left hand", outline.handMoves[.left] ?? [])).font(.subheadline) }
+                if twoHands {
+                    handLine("Right hand", .right, outline.handMoves[.right] ?? []).font(.subheadline)
+                    handLine("Left hand", .left, outline.handMoves[.left] ?? []).font(.subheadline)
+                } else {
+                    handLine("The hand", .both, outline.handMoves[.right] ?? []).font(.subheadline)
+                }
             }
             .padding(.vertical, 2)
             .accessibilityElement(children: .combine)

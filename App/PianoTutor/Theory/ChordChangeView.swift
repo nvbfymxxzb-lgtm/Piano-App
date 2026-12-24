@@ -104,8 +104,10 @@ struct ChordChangeView: View {
         for key in model.current.keys { marks[key] = .expected }
         for key in model.held { marks[key] = model.current.keys.contains(key) ? .correct : .wrong }
         let labels = Dictionary(uniqueKeysWithValues: model.current.pitches.map { ($0.midi, $0.name) })
+        // The keys to press in the colour of the hand being practised, with its L or R, as on the practice screen.
+        let hands = Dictionary(uniqueKeysWithValues: model.current.keys.map { ($0, model.options.right ? Hand.right : .left) })
         return KeyboardView(lowest: span.lowerBound, highest: span.upperBound, marks: marks,
-                            labels: labels, onTap: { key in model.tap(key) })
+                            labels: labels, keyHands: hands, onTap: { key in model.tap(key) })
             .frame(height: 148)
             .accessibilityRepresentation {
                 if model.phase == .learning && model.screen {
@@ -188,7 +190,9 @@ struct ChordChangeView: View {
         let together = model.results.filter { $0.together && $0.correct }.count
         return VStack(alignment: .leading, spacing: Space.l) {
             Text(model.drill.title).font(.serifTitle(.title))
-            Text("\(model.options.right ? "Right" : "Left") hand · \(model.options.bpm) BPM · every \(model.options.beats) beats · \(model.options.guided ? "Guided" : "Symbols only")")
+            Text(model.options.right ? "Right hand" : "Left hand").fontWeight(.semibold)
+                .foregroundColor(Color.hand(model.options.right ? .right : .left))
+                + Text(" · \(model.options.bpm) BPM · every \(model.options.beats) beats · \(model.options.guided ? "Guided" : "Symbols only")")
             VStack(alignment: .leading, spacing: Space.m) {
                 Text("\(correct) of \(total) correct").font(.serifTitle(.title2))
                 Text("\(timed) on the beat · \(together) together")

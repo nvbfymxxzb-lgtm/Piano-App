@@ -1,16 +1,16 @@
 import SwiftUI
 import PianoCore
 
-/// The colour and picture for a lesson's track (docs/UX-PLAN.md 6.3): teal for At the piano, plum for Music theory,
-/// apart from the four song styles' colours. Dark enough that the white picture on them passes contrast.
+/// The colour and picture for a lesson's track (docs/UX-PLAN.md 6.3): olive for At the piano, walnut brown for Music
+/// theory, apart from the four song styles' colours and from the hands' plum and teal. Dark enough that the white picture on them passes contrast.
 struct LessonTrackLook {
     let color: Color
     let symbol: String
 
     init(_ track: Track?) {
         switch track {
-        case .pianoTechnique: color = Color(red: 0.05, green: 0.40, blue: 0.50); symbol = "pianokeys"
-        case .musicTheory: color = Color(red: 0.45, green: 0.22, blue: 0.50); symbol = "book.closed.fill"
+        case .pianoTechnique: color = Color(red: 0.38, green: 0.37, blue: 0.12); symbol = "pianokeys"
+        case .musicTheory: color = Color(red: 0.44, green: 0.28, blue: 0.20); symbol = "book.closed.fill"
         case nil: color = Color(red: 0.38, green: 0.41, blue: 0.46); symbol = "book"
         }
     }
