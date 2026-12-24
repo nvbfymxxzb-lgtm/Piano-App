@@ -52,10 +52,10 @@ jobs:
             tail -80 test.log
             exit 1
           }
-          # The hint time test's own line ("Hints for every song worked out in … s", limit 2.0 s), so the log shows its
-          # margin (audit finding 14 a). Its own grep: the summary above keeps only the last 20 of its lines.
+          # The hint time test's own line ("Hints for every song worked out in … yardsticks (limit …)"), so the log shows
+          # its margin (audit finding 14 a). Its own grep: the summary above keeps only the last 20 of its lines.
           grep -E "Hints for every song" test.log || true
-      - name: Import crash probes, each in its own process
+      - name: Crash probes (import and every analysis), each in its own process
         working-directory: PianoCore
         run: |
           swift build --product pianotool
@@ -147,26 +147,6 @@ jobs:
             sleep "${WAIT:-9}"
             xcrun simctl io "$DEVICE" screenshot "screenshots/$name.png"
           }
-          # Freeze the actual note group on the practice screen. Exercise both layouts at the same nine
-          # score positions as the approved comparison, using the existing simulator size preview.
-          if [[ "$GITHUB_REF_NAME" == codex/hands-visual-study ]]; then
-            for layout in 1180x820 820x1180; do
-              for at in ode-to-joy:1.1 maple-leaf-rag:2.3 clair-de-lune:5.1 rondo-alla-turca:127.2 \
-                        minuet-in-g:6.5 minuet-in-g:7.1 traumerei:2.2 clair-de-lune:64.5 ode-to-joy:12.3; do
-                song=${at%:*}
-                group=${at#*:}
-                delay=12
-                # Long scores may draw a second time once the staff size is known.
-                case "$song" in clair-de-lune|rondo-alla-turca|maple-leaf-rag) delay=24 ;; esac
-                WAIT=$delay shoot "hands-$layout-$song-$group" "practice:$song@whole" -uiHandGuide full -uiHandHints sentences -uiPreviewSize "$layout" -uiPose "$group"
-              done
-            done
-            for at in traumerei:2.2 clair-de-lune:64.5 ode-to-joy:12.3; do
-              song=${at%:*}
-              group=${at#*:}
-              WAIT=22 shoot "hands-detail-$song-$group" "practice:$song@whole" -uiHandGuide full -uiPose "$group" -uiInspectPose
-            done
-          fi
           # A Songs page screenshot, and what the page says it drew (`SongsPageProbe`), checked below with the scripted
           # runs: the first build of the shelves drew an empty page and passed (screenshots 02 of 35587c1).
           songs() {
@@ -409,9 +389,10 @@ jobs:
           # "How this piece is built" as blocks (UX plan 6.4): 38 parts, with Part by part open, and at one-third width.
           shoot 34b-song-entertainer-parts song:the-entertainer@parts -uiSampleProgress
           shoot 34c-song-entertainer-narrow song:the-entertainer@outline -uiSampleProgress -uiNarrow
-          # "New in this piece" practice spots: play, tap, warm up; then a lesson-only row at a one-third width.
-          shoot 34d-song-new-in-this-piece song:burgmuller-arabesque@new
-          shoot 34e-song-new-in-this-piece-narrow song:fur-elise@new -uiNarrow
+          # The "Learn the hard parts first" card on two more songs (The Entertainer's is 59): Arabesque, and Für Elise at
+          # one-third width.
+          shoot 34d-hard-parts-card-arabesque song:burgmuller-arabesque@new
+          shoot 34e-hard-parts-card-fur-elise-narrow song:fur-elise@new -uiNarrow
           shoot 35-practice-entertainer practice:the-entertainer -uiLandscape
           shoot 36-practice-clair practice:clair-de-lune -uiLandscape
           # Easier ways in: the song page section, and a melody-only step before Start (grey notes left out).
@@ -456,6 +437,8 @@ jobs:
           # UX plan 8.4: a clean run sideways: the tick (it bounces once and three gold marks fade, under a second), the
           # song's steps ring with the finished step in gold, and the button that names the next step.
           WAIT=12 shoot 60-celebrate-sideways-11in "practice:ode-to-joy@p0.both.wait" -uiAutoPlay wait-no-mistakes -uiPreviewSize 1180x820
+          # The Hand positions sheet, held at one chord of Träumerei: no other picture opens it.
+          WAIT=14 shoot 43b-hand-positions-sheet "practice:traumerei@whole" -uiHandGuide full -uiPose 2.2 -uiInspectPose
           # Sideways iPad layout (scaled to fit the portrait simulator): the drawn hands, and the music following a
           # later line with both staves in view.
           shoot 43-hands-landscape practice:minuet-in-g -uiLandscapePreview -uiHandGuide full
@@ -763,7 +746,7 @@ jobs:
             status=0
             swift test > test.log 2>&1 || status=$?
             grep -E "error:|Executed [0-9]+ tests" test.log | tail -20 || true
-            # The hint time test's own line, so the log shows the Mac's margin under its 2.0 s limit (audit finding 14 a).
+            # The hint time test's own line, so the log shows the Mac's margin under its limit (audit finding 14 a).
             grep -E "Hints for every song" test.log || true
             executed=$(grep -oE "Executed [0-9]+ tests?" test.log | tail -1 | grep -oE "[0-9]+" || true)
             executed=${executed:-0}
