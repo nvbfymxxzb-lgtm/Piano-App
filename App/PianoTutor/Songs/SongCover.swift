@@ -9,7 +9,13 @@ struct SongStyleLook {
     let symbol: String
     let name: String
 
-    init(_ style: SongStyle?) {
+    init(_ song: SongEntry) { self.init(song.style, fromChords: song.origin == .chords) }
+
+    init(_ style: SongStyle?, fromChords: Bool = false) {
+        if fromChords {
+            color = Color(red: 0.36, green: 0.29, blue: 0.54); symbol = "square.and.pencil"; name = "From its chords"
+            return
+        }
         switch style {
         case .classical: color = Color(red: 0.25, green: 0.28, blue: 0.56); symbol = "music.quarternote.3"; name = "Classical"
         case .folk: color = Color(red: 0.16, green: 0.43, blue: 0.32); symbol = "music.note"; name = "Folk and hymns"
@@ -21,7 +27,8 @@ struct SongStyleLook {
 }
 
 /// A song's cover (UX plan 8.6): its opening notes drawn as notes on faint staff lines, rising and falling as the tune
-/// does, on its style's colour, with the level in a white disc, so no two songs look alike. Drawn once into a picture and
+/// does, on its style's colour, with the level in a white disc, so no two songs look alike. A song made from chords has no
+/// tune: its first chord's name stands there instead. Drawn once into a picture and
 /// kept (`CoverPictures`), so a page of covers scrolls without drawing them again. A cover with no notes (an empty
 /// import) keeps its style's music shape.
 struct SongCover: View {
@@ -31,8 +38,11 @@ struct SongCover: View {
     let size: CGFloat
     /// The opening notes, as MIDI numbers.
     let melody: [Int]
+    /// The first chord's name, for a song made from chords.
+    let chord: String?
 
-    init(style: SongStyle?, level: Int, size: CGFloat, melody: [Int] = []) {
+    init(style: SongStyle?, level: Int, size: CGFloat, melody: [Int] = [], chord: String? = nil) {
+        self.chord = chord
         self.style = style
         self.level = level
         self.size = size
@@ -41,12 +51,13 @@ struct SongCover: View {
 
     /// The song's own cover, drawn from its opening notes.
     init(song: SongEntry, size: CGFloat) {
-        self.init(style: song.style, level: song.level, size: size, melody: CoverMelodies.shared.notes(for: song))
+        self.init(style: song.style, level: song.level, size: size, melody: song.origin == .chords ? [] : CoverMelodies.shared.notes(for: song),
+                  chord: song.origin == .chords ? song.coverName : nil)
     }
 
     var body: some View {
         // Fewer notes on a small cover, so each stays a note.
-        CoverPicture(style: style, level: level, notes: Array(melody.prefix(size >= 90 ? 8 : (size >= 50 ? 7 : 6))),
+        CoverPicture(style: style, level: level, notes: Array(melody.prefix(size >= 90 ? 8 : (size >= 50 ? 7 : 6))), chord: chord,
                      size: CGSize(width: size, height: size), scale: displayScale)
     }
 }
@@ -59,7 +70,8 @@ struct WideSongCover: View {
 
     var body: some View {
         GeometryReader { proxy in
-            CoverPicture(style: song.style, level: song.level, notes: CoverMelodies.shared.notes(for: song),
+            CoverPicture(style: song.style, level: song.level, notes: song.origin == .chords ? [] : CoverMelodies.shared.notes(for: song),
+                         chord: song.origin == .chords ? song.coverName : nil,
                          size: CGSize(width: max(height, proxy.size.width.rounded(.down)), height: height), scale: displayScale)
         }
         .frame(height: height)
@@ -70,15 +82,16 @@ private struct CoverPicture: View {
     let style: SongStyle?
     let level: Int
     let notes: [Int]
+    let chord: String?
     let size: CGSize
     let scale: CGFloat
 
     var body: some View {
-        let look = SongStyleLook(style)
+        let look = SongStyleLook(style, fromChords: chord != nil)
         ZStack {
-            Image(uiImage: CoverPictures.shared.picture(style: style, level: level, notes: notes, size: size, scale: scale))
+            Image(uiImage: CoverPictures.shared.picture(style: style, level: level, notes: notes, chord: chord, size: size, scale: scale))
                 .resizable()
-            if notes.count < 2 {
+            if notes.count < 2 && chord == nil {
                 Image(systemName: look.symbol)
                     .font(.system(size: size.height * 0.4, weight: .semibold))
                     .foregroundStyle(Color.white)
@@ -97,14 +110,14 @@ final class CoverPictures: @unchecked Sendable {
     static let shared = CoverPictures()
     private let cache = NSCache<NSString, UIImage>()
 
-    func picture(style: SongStyle?, level: Int, notes: [Int], size: CGSize, scale: CGFloat) -> UIImage {
-        let key = "\(style?.rawValue ?? "-")|\(level)|\(notes)|\(size.width)x\(size.height)@\(scale)" as NSString
+    func picture(style: SongStyle?, level: Int, notes: [Int], chord: String? = nil, size: CGSize, scale: CGFloat) -> UIImage {
+        let key = "\(style?.rawValue ?? "-")|\(chord ?? "")|\(level)|\(notes)|\(size.width)x\(size.height)@\(scale)" as NSString
         if let known = cache.object(forKey: key) { return known }
         let format = UIGraphicsImageRendererFormat()
         format.scale = scale
         format.opaque = false
         let picture = UIGraphicsImageRenderer(size: size, format: format).image { renderer in
-            CoverDrawing.draw(notes, level: level, color: UIColor(SongStyleLook(style).color), in: renderer.cgContext, size: size)
+            CoverDrawing.draw(notes, chord: chord, level: level, color: UIColor(SongStyleLook(style, fromChords: chord != nil).color), in: renderer.cgContext, size: size)
         }
         cache.setObject(picture, forKey: key)
         return picture
@@ -116,7 +129,7 @@ final class CoverPictures: @unchecked Sendable {
 /// the square one with its notes spread out. The notes keep clear of the disc (the mockups' numbers,
 /// docs/ux-audit/phase8/8.6-covers-and-icon.png and docs/design/songs-page/mock.js).
 private enum CoverDrawing {
-    static func draw(_ notes: [Int], level: Int, color: UIColor, in context: CGContext, size: CGSize) {
+    static func draw(_ notes: [Int], chord: String?, level: Int, color: UIColor, in context: CGContext, size: CGSize) {
         let s = size.height, wide = size.width > size.height
         let corner = wide ? min(16, s * 0.22) : s * 0.22
         let bounds = CGRect(origin: .zero, size: size)
@@ -140,7 +153,21 @@ private enum CoverDrawing {
         context.strokePath()
 
         if notes.count >= 2 { drawTune(notes, in: context, size: size, wide: wide) }
+        if let chord { drawChord(chord, size: size) }
         drawLevel(level, color: color, in: context, size: size, wide: wide)
+    }
+
+    /// The chord's name in the serif, as large as it fits, clear of the level's disc.
+    private static func drawChord(_ name: String, size: CGSize) {
+        let s = size.height
+        func text(_ points: CGFloat) -> NSAttributedString {
+            let base = UIFont.systemFont(ofSize: points, weight: .bold)
+            let font = base.fontDescriptor.withDesign(.serif).map { UIFont(descriptor: $0, size: points) } ?? base
+            return NSAttributedString(string: name, attributes: [.font: font, .foregroundColor: UIColor.white])
+        }
+        let room = size.width - 0.26 * s, wanted = text(0.34 * s).size().width
+        let line = text(0.34 * s * min(1, room / max(wanted, 1)))
+        line.draw(at: CGPoint(x: 0.13 * s, y: 0.44 * s - line.size().height / 2))
     }
 
     private static func drawTune(_ notes: [Int], in context: CGContext, size: CGSize, wide: Bool) {

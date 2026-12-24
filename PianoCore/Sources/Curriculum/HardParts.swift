@@ -100,6 +100,8 @@ public enum HardParts {
     /// likely to be picked. `handSize`: whose chord fingers the drills show, as the music does; the parts picked are the
     /// same for every hand.
     public static func plan(for song: SongEntry, familiarChords: Set<String> = [], handSize: HandSize = .average) -> HardPartsPlan {
+        // A song made from chords is one pattern all through, and its steps already take its parts one at a time.
+        if song.origin == .chords { return HardPartsPlan(songId: song.id, parts: []) }
         let facts = Facts(song: song, handSize: handSize)
         let cap = maxParts(level: song.level)
 
@@ -233,7 +235,7 @@ public enum HardParts {
     /// The level the player is at: the hardest song with a finished step, otherwise the placement's starting level,
     /// otherwise 1.
     public static func playerLevel(progress: AppProgress, songs: [SongEntry]) -> Int {
-        let played = songs.filter { !(progress.songs[$0.id]?.completedSteps.isEmpty ?? true) }.map(\.level).max()
+        let played = songs.filter { $0.origin != .chords && !(progress.songs[$0.id]?.completedSteps.isEmpty ?? true) }.map(\.level).max()
         return played ?? progress.placement?.startLevel ?? 1
     }
 

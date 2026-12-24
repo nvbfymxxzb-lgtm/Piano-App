@@ -137,6 +137,8 @@ public struct TodayChoice: Hashable, Sendable {
                               started: (String) -> Bool) -> SongEntry? {
         func last(_ song: SongEntry) -> Date { progress.songs[song.id]?.lastPracticed ?? .distantPast }
         if let recent = underway.max(by: { last($0) < last($1) }) { return recent }
+        // A song made from chords is started by the learner, never proposed. Once under way it counts like any other.
+        let songs = songs.filter { $0.origin != .chords }
         if let placement = progress.placement, let song = placement.suggestedSong(songs: songs, started: started) { return song }
         return songs.first { !started($0.id) }
     }

@@ -604,7 +604,7 @@ private struct BackupSettings: View {
                     }
                     .buttonStyle(.borderless)
                     InfoButton(info: SettingInfo(title: "What a backup holds", lines: [
-                        "The backup holds song steps, lesson answers, skill reviews and settings. Imported songs and recordings are not in it: keep your MusicXML files, and export diagnostics separately if you need the recordings.",
+                        "The backup holds song steps, lesson answers, skill reviews, settings and the songs you made from their chords. Imported songs and recordings are not in it: keep your MusicXML files, and export diagnostics separately if you need the recordings.",
                     ]))
                 }
                 Button("Restore progress from a backup") { showRestorePicker = true }
@@ -634,7 +634,7 @@ private struct BackupSettings: View {
                             isPresented: Binding(get: { pendingRestore != nil }, set: { if !$0 { pendingRestore = nil } }), titleVisibility: .visible) {
             Button("Replace", role: .destructive) { if let backup = pendingRestore { app.replaceProgress(with: backup) }; pendingRestore = nil }
         } message: {
-            Text("The backup has \(pendingRestore?.songs.count ?? 0) songs and \(pendingRestore?.lessons.count ?? 0) lessons.\(restoreLost.isEmpty ? "" : " \(ProgressStore.lostText(restoreLost)) in it could not be read and will be missing.") Your current progress will be replaced.")
+            Text("The backup has \(pendingRestore?.songs.count ?? 0) songs and \(pendingRestore?.lessons.count ?? 0) lessons.\(restoreLost.isEmpty ? "" : " \(ProgressStore.lostText(restoreLost)) in it could not be read and will be missing.") Your current progress will be replaced.\(app.progress.chordSongs.isEmpty ? "" : " Songs you made from their chords on this iPad stay.")")
         }
         .sharing($file)
     }

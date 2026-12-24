@@ -20,7 +20,7 @@ public enum SightReading {
     /// Sight-reading sits a little below what the learner plays: one level under the hardest song with a finished step,
     /// or the placement's starting level, from 1 to 4.
     public static func level(progress: AppProgress, songs: [SongEntry]) -> Int {
-        let played = songs.filter { !(progress.songs[$0.id]?.completedSteps.isEmpty ?? true) }.map(\.level).max()
+        let played = songs.filter { $0.origin != .chords && !(progress.songs[$0.id]?.completedSteps.isEmpty ?? true) }.map(\.level).max()
         let base = played.map { $0 - 1 } ?? (progress.placement?.startLevel ?? 1)
         return min(max(base, 1), 4)
     }

@@ -11,9 +11,10 @@ public enum SongShelves {
     /// The learner's level: the starting point they saved, else the highest level with a song they have played a step
     /// of (listening alone does not count), else 1. A level whose bundled songs are all finished is behind the learner,
     /// so the next level up with something left to finish is theirs; past the last one the level stays where it was.
+    /// Songs made from chords do not count: their level is the learner's own choice of how to play them.
     public static func level(songs: [SongEntry], progress: AppProgress) -> Int {
         let played = songs.filter { song in
-            guard let done = progress.songs[song.id]?.completedSteps else { return false }
+            guard song.origin != .chords, let done = progress.songs[song.id]?.completedSteps else { return false }
             return song.steps.contains { $0.kind != .listen && done.contains($0.id) }
         }.map(\.level).max()
         let base = progress.placement?.startLevel ?? played ?? 1
@@ -32,7 +33,7 @@ public enum SongShelves {
 
     /// New pieces to choose from. On a first day at level 1: the level's own songs. Otherwise the easiest piece not yet
     /// started of each kind at the learner's level; a kind with none there gives one from the nearest level that has
-    /// one, the easier when two are as near. Imported songs have no kind and are never suggested. `excluding` is
+    /// one, the easier when two are as near. The learner's own songs have no kind and are never suggested. `excluding` is
     /// today's song, which is on the page already. Nil when nothing is left to start.
     public static func suggestions(songs: [SongEntry], progress: AppProgress, excluding: String? = nil) -> Suggestions? {
         let level = level(songs: songs, progress: progress)
@@ -66,22 +67,25 @@ public enum SongShelves {
     public static let kinds: [SongStyle] = [.classical, .rock, .jazz, .folk]
 
     public struct Shelf: Identifiable, Sendable {
-        /// Nil for the learner's own imported songs.
+        /// Nil for the learner's own songs: imported, or made from chords.
         public var kind: SongStyle?
         public var songs: [SongEntry]
         /// The song the shelf opens at: the first at the learner's level, else at the next level it has, else the
         /// first of its hardest level.
         public var openAt: String
         public var id: String { kind?.rawValue ?? "imported" }
-        public var title: String { kind?.title ?? "Imported" }
+        public var title: String { kind?.title ?? SongShelves.ownTitle }
         /// The songs whose level differs from the one before, so the shelf writes "Level N" over them.
         public func startsLevel(at index: Int) -> Bool { index == 0 || songs[index].level != songs[index - 1].level }
     }
 
-    /// One shelf for each kind that has songs, easiest first, then one for imported songs.
+    /// The shelf that holds the songs the learner added, from a music file or from chords.
+    public static let ownTitle = "Your own songs"
+
+    /// One shelf for each kind that has songs, easiest first, then one for the songs the learner added.
     public static func shelves(songs: [SongEntry], level: Int) -> [Shelf] {
         (kinds.map(Optional.some) + [nil]).compactMap { kind in
-            let own = songs.filter { kind == nil ? $0.origin == .imported || $0.style == nil : $0.style == kind }
+            let own = songs.filter { kind == nil ? $0.origin.isOwn || $0.style == nil : $0.style == kind }
             guard let last = own.last else { return nil }
             let open = own.first { $0.level >= level } ?? own.first { $0.level == last.level } ?? last
             return Shelf(kind: kind, songs: own, openAt: open.id)

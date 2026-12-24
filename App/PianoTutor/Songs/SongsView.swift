@@ -5,7 +5,13 @@ import PianoCore
 /// what is new, how it is built, the steps as a path folded by phrase, and the details folded away.
 struct SongDetailView: View {
     @EnvironmentObject private var app: AppModel
-    let song: SongEntry
+    @Environment(\.dismiss) private var dismiss
+    private let given: SongEntry
+    /// A song made from chords is another entry once its notes change: the page follows it.
+    private var song: SongEntry { given.origin == .chords ? app.song(given.id) ?? given : given }
+    /// "Change the chords" open over this page, and a song made from chords about to be deleted.
+    @State private var changingChords = false
+    @State private var pendingDelete: SongEntry?
     /// A row to scroll to when the page opens (`-uiScreen song:<id>@easier` for a screenshot). Nil normally.
     private let scrollTarget: String?
     /// The easier ways in, worked out once when the page opens (cached per song in AppModel), never in `body`.
@@ -27,7 +33,7 @@ struct SongDetailView: View {
     @State private var partsOpen: Bool
 
     init(song: SongEntry, scrollTarget: String? = nil) {
-        self.song = song
+        given = song
         self.scrollTarget = scrollTarget
         _partsOpen = State(initialValue: scrollTarget == "outline.parts")
     }
@@ -70,6 +76,10 @@ struct SongDetailView: View {
         .navigationTitle(song.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .topBarTrailing) { ConnectionBadge() } }
+        .fullScreenCover(isPresented: $changingChords) {
+            if let id = ChordSong.songId(of: song.id) { ChordMakerView(app: app, id: id, back: "Back") { _ in } }
+        }
+        .deletesOwnSong($pendingDelete) { dismiss() }
         .navigationDestination(item: $headerTarget) { target in
             switch target {
             case .step(let step): PracticeView(app: app, song: song, step: step)
@@ -129,10 +139,14 @@ struct SongDetailView: View {
         let next = progress.nextStep(in: song.steps)
         return List {
             headerSection(progress: progress, next: next)
+            if let made = app.chordSong(song) {
+                ChordWaysSection(song: song, made: made, openLesson: { headerTarget = .lesson($0) })
+            }
             if !song.phrases.isEmpty { Section { SongMasteryLink(song: song) } }
             focusSection(progress: progress)
             hardPartsCard
-            if let outline { outlineSection(outline) }
+            // A song made from chords is built of the parts the learner named: the steps say them already.
+            if let outline, song.origin != .chords { outlineSection(outline) }
             if let easier { easierSection(easier, proxy: proxy) }
             stepsSection(progress: progress, next: next)
             ratingSection(progress: progress)
@@ -141,6 +155,9 @@ struct SongDetailView: View {
             aboutSection
             arrangementSection
             lessonsSection
+            if song.origin == .chords {
+                Section { Button("Delete this song", systemImage: "trash", role: .destructive) { pendingDelete = song }.frame(minHeight: 44) }
+            }
         }
         .paperPage()
     }
@@ -164,6 +181,7 @@ struct SongDetailView: View {
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityAddTraits(.isHeader)
                         if !song.composer.isEmpty { Text(song.composer).font(.title3).foregroundStyle(Color.readableSecondary) }
+                        if song.origin == .chords { Text("Made by the app from your chords").font(.title3).foregroundStyle(Color.readableSecondary) }
                         HStack(alignment: .firstTextBaseline, spacing: 10) {
                             Text(facts).font(.subheadline).foregroundStyle(Color.readableSecondary)
                             if let draftInfo { DraftInfoTag(info: draftInfo) }
@@ -182,6 +200,7 @@ struct SongDetailView: View {
                         justPlayButton(alone: next == nil)
                     }
                 }
+                if song.origin == .chords { playAlongButton }
                 // When Listen is already the next step, the big button says so: no second Listen button.
                 let extraListen = listen?.id == next?.id ? nil : listen
                 ViewThatFits(in: .horizontal) {
@@ -233,9 +252,33 @@ struct SongDetailView: View {
         if alone { button.buttonStyle(.borderedProminent) } else { button.buttonStyle(.bordered) }
     }
 
+    /// Just play, for the whole song and at the learner's own pace, so that the recording can lead. The app plays and
+    /// clicks nothing, and its sound mixes with the music playing on the iPad (`SoundPlayer`).
+    private var playAlongButton: some View {
+        Button { headerTarget = .justPlay } label: {
+            HStack(spacing: 14) {
+                Image(systemName: "headphones").font(.title2.weight(.semibold)).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Play along with the recording").font(.title3.weight(.bold))
+                    Text("Start the recording, then play. Lost your place? Tap the bar you hear.").font(.body)
+                }
+                .multilineTextAlignment(.leading)
+            }
+            .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading)
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.large)
+        .accessibilityHint("Opens the whole song to play. The music waits for you, with no clicks and no scores.")
+    }
+
     /// The page's one "Draft" tag (UX plan 8.7): an arrangement not yet checked, and the app's own notes on this page,
     /// said once at the top instead of on each card. Nil for a checked arrangement; each card's ⓘ still says who made it.
     private var draftInfo: SettingInfo? {
+        if song.origin == .chords {
+            return SettingInfo(title: "A draft", lines: [
+                "The app made these notes from the chords you put in. It has not heard the recording: the chords fit it, and what its piano plays may be different.",
+                "The notes, the finger numbers and the level are worked out by rules. No teacher has checked them."])
+        }
         let draft = song.reviewState == .draft && song.origin == .bundled
         let pending = song.provenance.map { !$0.isChecked } ?? false
         guard draft || pending else { return nil }
@@ -261,6 +304,13 @@ struct SongDetailView: View {
         }
         .buttonStyle(.bordered)
         .accessibilityHint(warmUpText)
+        if song.origin == .chords {
+            Button { changingChords = true } label: {
+                Label("Change the chords", systemImage: "square.and.pencil").font(.headline).frame(minHeight: 44)
+            }
+            .buttonStyle(.bordered)
+            .accessibilityHint("Opens the page where you put them in.")
+        }
     }
 
     /// "Warm up in this key": the scale, then the chords the piece uses most. About a minute; nothing is saved.
@@ -374,11 +424,11 @@ struct SongDetailView: View {
     }
 
     /// The colour of the song's cover, for the cards' squares (UX plan 7.6).
-    private var cardColor: Color { SongStyleLook(song.style).color }
+    private var cardColor: Color { SongStyleLook(song).color }
 
     private func outlineSection(_ outline: PieceOutline) -> some View {
         let twoHands = song.score.notes.contains { $0.hand == .left } && song.score.notes.contains { $0.hand == .right }
-        let color = SongStyleLook(song.style).color
+        let color = SongStyleLook(song).color
         var about = ["Worked out from the notes by the app, not by a teacher.",
                      "A part you already know still needs a run or two, but much less work than new music.",
                      "Hand moves follow the suggested finger numbers, which are an unchecked draft."]
@@ -431,7 +481,7 @@ struct SongDetailView: View {
     }
 
     @ViewBuilder private var chordsSection: some View {
-        if !song.chordNames.isEmpty {
+        if !song.chordNames.isEmpty && song.origin != .chords {
             let symbols = song.chordNames.reduce(into: [String]()) { list, item in if !list.contains(item.chord.symbol) { list.append(item.chord.symbol) } }
             let hasInversions = song.chordNames.contains { $0.chord.inversion > 0 }
             let hasSevenths = song.chordNames.contains { $0.chord.quality.isSeventh }

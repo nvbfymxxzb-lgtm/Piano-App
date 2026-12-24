@@ -153,7 +153,14 @@ public struct SongFile: Codable, Hashable, Identifiable, Sendable {
     public var scoreFile: String?
 }
 
-public enum SongOrigin: String, Codable, Sendable { case bundled, imported }
+public enum SongOrigin: String, Codable, Sendable {
+    case bundled, imported
+    /// Made by the app from chords the learner typed (`ChordSong`).
+    case chords
+
+    /// The learner's own song, not one of the app's: it can be deleted, and it is never suggested to anyone.
+    public var isOwn: Bool { self != .bundled }
+}
 
 /// A song ready to show in the library.
 public struct SongEntry: Identifiable, Sendable {
@@ -189,6 +196,14 @@ public struct SongEntry: Identifiable, Sendable {
     public static let chordNameCoverage = 0.75
     /// The notation with chord names printed above it.
     public var displayXMLWithChords: String
+    /// The names printed above a song made from chords, as the learner typed them, whatever the hints are set to: they
+    /// are what the song is. Empty for every other song.
+    public private(set) var printedNames: [ScorePosition: HarmonyLabel] = [:]
+    /// The first chord of a song made from chords, for its cover. Empty for every other song.
+    public private(set) var coverName = ""
+    /// In a song made from chords, a bar of a phrase that comes back → the same bar the first time, where the phrase
+    /// is taught. Empty for every other song.
+    public private(set) var twins: [Int: Int] = [:]
     /// For a piece drawn from its own file: each note's `<note>` element in `displayXML` (empty otherwise).
     public var noteElementIndex: [String: Int]
 
@@ -224,13 +239,32 @@ public struct SongEntry: Identifiable, Sendable {
             ? MusicXMLWriter.write(score, harmonies: found.mapValues { $0.harmonyLabel })
             : self.displayXML
     }
+
+    /// A song made from chords: its names, phrases and steps come from the chords, not from looking at the notes.
+    init(id: String, coverName: String, score: Score, printedNames: [ScorePosition: HarmonyLabel], chordNames: [(position: ScorePosition, chord: ChordSpec)],
+         phrases: [ClosedRange<Int>], steps: [LearningStep], twins: [Int: Int]) {
+        let report = DifficultyAnalyzer.analyze(score, wholeBeats: true)
+        self.id = id; origin = .chords; title = score.title; composer = ""
+        level = report.estimatedLevel; levelIsEstimated = true
+        about = "Made by the app from your chords. No teacher has checked it."
+        skillIds = []; style = nil; reviewState = .draft
+        self.score = score
+        displayXML = MusicXMLWriter.write(score, harmonies: printedNames)
+        displayXMLWithChords = displayXML
+        difficulty = report
+        self.phrases = phrases; self.steps = steps
+        chordChanges = []; pedalTasks = []
+        intent = MusicalIntent(melody: MusicalIntent.Melody.none, dynamics: .even)
+        provenance = nil; rights = ""; noteElementIndex = [:]
+        self.chordNames = chordNames; self.printedNames = printedNames; self.twins = twins; self.coverName = coverName
+    }
 }
 
 extension SongEntry {
     /// The score with the finger numbers its own page shows (`notation` below), for a place that draws a few of its bars:
     /// Today's lesson, a rhythm to tap, one hand change. An imported piece shows only the numbers it came with.
     public func numberedScore(handSize: HandSize) -> Score {
-        origin == .bundled ? ChordFingers.filled(score, size: handSize) : score
+        origin == .imported ? score : ChordFingers.filled(score, size: handSize)
     }
 
     /// The notation to draw in practice. A bundled song shows its finger numbers, with suggested ones on chords the
@@ -238,10 +272,10 @@ extension SongEntry {
     /// when asked. `fingering: false` leaves every finger number out. An imported file is drawn as it came, with chord
     /// names only where the app writes its own engraving.
     public func notation(chordNames: Bool, fingering: Bool, handSize: HandSize = .average) -> String {
-        let names: [ScorePosition: HarmonyLabel] = chordNames
+        let names: [ScorePosition: HarmonyLabel] = origin == .chords ? printedNames : chordNames
             ? Dictionary(self.chordNames.map { ($0.position, $0.chord.harmonyLabel) }, uniquingKeysWith: { a, _ in a }) : [:]
         guard fingering else { return MusicXMLWriter.write(score, showFingering: false, harmonies: names) }
-        guard origin == .bundled else { return chordNames ? displayXMLWithChords : displayXML }
+        guard origin != .imported else { return chordNames ? displayXMLWithChords : displayXML }
         let add = ChordFingers.suggested(for: score, size: handSize)
         if noteElementIndex.isEmpty {
             return MusicXMLWriter.write(numberedScore(handSize: handSize), harmonies: names)
@@ -629,12 +663,15 @@ public struct AppProgress: Codable, Hashable, Sendable {
     public var hardPartsDone: [String: Set<String>] = [:]
     /// Songs whose hard parts were offered before starting them (taken or skipped), so the offer comes only once.
     public var hardPartsOffered: Set<String> = []
+    /// Songs the learner made from their chords, by `ChordSong.id`. Typed by hand, so Reset keeps them and restoring a
+    /// backup never removes one (`restored(over:)`).
+    public var chordSongs: [String: ChordSong] = [:]
     public static let sessionHistoryLength = 30
     public static let feedbackLength = 50
 
     public init() {}
 
-    enum CodingKeys: String, CodingKey { case schemaVersion, songs, lessons, skills, settings, practiceSeconds, techniqueHistory, placement, sessions, gradeFeedback, practiceLog, easierStepsDone, sightReadingDays, hardPartsDone, hardPartsOffered, ear, chordChanges, rhythm }
+    enum CodingKeys: String, CodingKey { case schemaVersion, songs, lessons, skills, settings, practiceSeconds, techniqueHistory, placement, sessions, gradeFeedback, practiceLog, easierStepsDone, sightReadingDays, hardPartsDone, hardPartsOffered, ear, chordChanges, rhythm, chordSongs }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -678,14 +715,17 @@ public struct AppProgress: Codable, Hashable, Sendable {
         sightReadingDays = part(.sightReadingDays, [])
         hardPartsDone = part(.hardPartsDone, [:])
         hardPartsOffered = part(.hardPartsOffered, [])
+        chordSongs = each(.chordSongs)
     }
 
     /// Settings → "Reset all progress": everything learned and recorded starts again, but the settings stay, the measured
-    /// timing correction among them (audit finding 10, 16 December 2026: Reset used to put every setting back too).
+    /// timing correction among them (audit finding 10, 16 December 2026: Reset used to put every setting back too), and
+    /// so do the songs the learner typed in from their chords.
     public mutating func resetKeepingSettings() {
-        let kept = settings
+        let kept = settings, typed = chordSongs
         self = AppProgress()
         settings = kept
+        chordSongs = typed
     }
 
     /// Ticks today's sight-reading. Only the last 400 days are kept.
@@ -785,7 +825,7 @@ public struct AppProgress: Codable, Hashable, Sendable {
 public enum ProgressResetText {
     public static let message = "This clears every song's steps, runs and reviews, lesson answers, skills, the practice log, practice plans, "
         + "ear training, chord changes, rhythm practice results, technique history, hard-parts and easier-version ticks, sight-reading days, your starting point and the grades you flagged. "
-        + "Your settings stay, the timing correction among them, and so do imported songs and saved recordings."
+        + "Your settings stay, the timing correction among them, and so do songs you made from their chords, imported songs and saved recordings."
 }
 
 /// Reads a value, or nothing if it is damaged, so its neighbours can still be read.
@@ -866,7 +906,8 @@ public enum ProgressStore {
 
     /// "1 song and 2 lessons".
     public static func lostText(_ lost: [String]) -> String {
-        let kinds = [("songs", "song", "songs"), ("lessons", "lesson", "lessons"), ("skills", "skill", "skills")]
+        let kinds = [("songs", "song", "songs"), ("lessons", "lesson", "lessons"), ("skills", "skill", "skills"),
+                     ("chordSongs", "song made from chords", "songs made from chords")]
         var parts: [String] = kinds.compactMap { key, one, many in
             if lost.contains(key) { return "all \(many)" }
             let n = lost.filter { $0.hasPrefix(key + "/") }.count

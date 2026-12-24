@@ -50,8 +50,8 @@ public enum DifficultyAnalyzer {
         return result
     }
 
-    /// Raw measurements for a set of measures.
-    static func raw(_ score: Score, timeline: PassageTimeline, measures: Set<Int>?) -> [String: Double] {
+    /// Raw measurements for a set of measures. `wholeBeats`: see `analyze`.
+    static func raw(_ score: Score, timeline: PassageTimeline, measures: Set<Int>?, wholeBeats: Bool = false) -> [String: Double] {
         let attacks = timeline.attacks.filter { measures == nil || measures!.contains($0.measureIndex) }
         let notes = score.notes.filter { !$0.isGrace && (measures == nil || measures!.contains($0.measureIndex)) }
         var out: [String: Double] = [:]
@@ -76,9 +76,10 @@ public enum DifficultyAnalyzer {
             guard let m = lengthByMeasure[n.measureIndex] else { continue }
             total += 1
             let inBeat = n.onset / m.time.beatLength
-            if inBeat.d != 1 && inBeat.d != 2 { offBeat += 1 }
+            let compound = wholeBeats && m.time.beatLength.n == 3
+            if inBeat.d != 1 && inBeat.d != (compound ? 3 : 2) { offBeat += 1 }
             if n.duration.d % 3 == 0 { tuplets += 1 }
-            if n.duration.n == 3 { dotted += 1 }
+            if n.duration.n == 3, !(wholeBeats && (n.duration / m.time.beatLength).d == 1) { dotted += 1 }
             if n.duration < Rational(1, 8) { short += 1 }
         }
         let t = Double(max(total, 1))
@@ -177,9 +178,13 @@ public enum DifficultyAnalyzer {
         return out
     }
 
-    public static func analyze(_ score: Score) -> DifficultyReport {
+    /// `wholeBeats`: a dotted note that fills whole beats (a bar of 3/4, a beat of 6/8) and the plain eighth notes of
+    /// 6/8 are not a tricky rhythm. Without it a chord held through a bar of 6/8 counts as one, and rates two levels
+    /// above the same chord in 4/4. Used for the songs the app makes from chords; every other song keeps the measure
+    /// its steps, order and saved progress were made with.
+    public static func analyze(_ score: Score, wholeBeats: Bool = false) -> DifficultyReport {
         let timeline = score.timeline(passage: score.wholePassage)
-        let rawValues = raw(score, timeline: timeline, measures: nil)
+        let rawValues = raw(score, timeline: timeline, measures: nil, wholeBeats: wholeBeats)
         let scaledValues = scaled(rawValues)
         let value = total(scaledValues)
 
@@ -195,7 +200,7 @@ public enum DifficultyAnalyzer {
         let indexes = score.measures.map { $0.index }
         if indexes.count > 2 {
             for i in 0..<(indexes.count - 1) {
-                let w = raw(score, timeline: timeline, measures: [indexes[i], indexes[i + 1]])
+                let w = raw(score, timeline: timeline, measures: [indexes[i], indexes[i + 1]], wholeBeats: wholeBeats)
                 guard !w.isEmpty else { continue }
                 var s = scaled(w); s["length"] = 0; s["key"] = 0
                 windows.append((total(s), indexes[i]...indexes[i + 1]))
