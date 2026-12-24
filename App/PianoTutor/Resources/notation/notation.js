@@ -43,8 +43,9 @@
   // the second one begins. "Loaded" takes away the app's "Drawing the music…" and lets Start work; sent straight after
   // drawing, it came before the paint, and a cold start could show an empty page (cloud pictures of a332dac and bd346db,
   // 24 December 2026). A page that is not on screen gets no frames: after SHOWN_WAIT ms it calls back all the same.
-  // `ms`: from drawn to shown, or null when no frame came.
-  var SHOWN_WAIT = 500;
+  // Two seconds, not half of one: in the cloud build of 6313ea8, 7 of 142 drawings on screen had no second frame within
+  // 500 ms. `ms`: from drawn to shown, or null when no frame came.
+  var SHOWN_WAIT = 2000;
   function whenShown() {
     return new Promise(function (resolve) {
       var from = performance.now();

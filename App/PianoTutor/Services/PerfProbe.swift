@@ -276,6 +276,8 @@ final class PerfProbe: NSObject {
         fields["frameGapsOver50Ms"] = gapsMs.map { PerfProbe.ms($0) }
         fields["longestFrameGapMs"] = PerfProbe.ms(longestGapMs)
         if let drawUs { fields["drawMs"] = PerfProbe.ms(drawUs) }
+        // The part of drawMs after the score was drawn, until the page had shown it.
+        if let shown = model?.notation.lastDrawing?["shownMs"] as? Int { fields["shownMs"] = shown }
         if let startToFirstNoteUs { fields["startToFirstNoteMs"] = PerfProbe.ms(startToFirstNoteUs) }
         if let firstNoteDueUs { fields["firstNoteDueMs"] = PerfProbe.ms(firstNoteDueUs) }
         if let p50 = percentile(0.5) { fields["keyToScreenP50Ms"] = p50 }

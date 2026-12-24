@@ -739,7 +739,7 @@ jobs:
             # 180-second timer runs out. That timer starts only after launch and the first draw, so wait up to 240 s.
             for i in $(seq 1 240); do [ -f "$DATA/Documents/perf-result.json" ] && break; sleep 1; done
             cp "$DATA/Documents/perf-result.json" "$out" 2>/dev/null || true
-            python3 -c "import json,sys; d=json.load(open(sys.argv[1])); print(sys.argv[1], {k: d[k] for k in ('drawMs','keyToScreenP95Ms','keysSent','stutters50','longestFrameGapMs','result','error','missing') if k in d})" "$out" || true
+            python3 -c "import json,sys; d=json.load(open(sys.argv[1])); print(sys.argv[1], {k: d[k] for k in ('drawMs','shownMs','keyToScreenP95Ms','keysSent','stutters50','longestFrameGapMs','result','error','missing') if k in d})" "$out" || true
           }
           measure() {
             for rep in $(seq "$1" "$2"); do

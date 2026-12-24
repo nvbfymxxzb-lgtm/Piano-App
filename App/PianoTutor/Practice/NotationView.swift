@@ -255,7 +255,9 @@ final class NotationController: NSObject, ObservableObject, WKNavigationDelegate
               let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
         let shown = (body["shownMs"] as? Int).map { "shown \($0) ms after drawn" } ?? "no frame came"
         let file = folder.appendingPathComponent("drawings.txt")
-        let line = "\(screen): \(shown), \((Clock.nowUs - drawStartedUs) / 1000) ms in all\n"
+        // The launch's own words tell one picture from another of the same screen.
+        let launch = ProcessInfo.processInfo.arguments.dropFirst().filter { $0 != "-uiScreen" && $0 != screen }.joined(separator: " ")
+        let line = "\(screen) \(launch): \(shown), \((Clock.nowUs - drawStartedUs) / 1000) ms in all\n"
         let old = (try? String(contentsOf: file, encoding: .utf8)) ?? ""
         try? (old + line).write(to: file, atomically: true, encoding: .utf8)
     }

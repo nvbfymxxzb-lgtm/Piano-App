@@ -226,32 +226,33 @@ function readAhead([keys, byMeasure]) {
       const push = words.push.bind(words);
       words.push = m => { if (m.type === 'loaded') atLoaded = frames; return push(m); };
       const one = await n.load(xml, z, f, null, null, null, 1);
-      await wait(700);
+      await wait(2200);
       out.shown = { frames: atLoaded, ms: one.shownMs, answers: answers() };
       // Replaced after it was drawn, before it was shown: only the newer one answers.
       let second = null;
       words = []; onDrawn = gen => { if (gen === 2) frame(() => { second = n.load(xml, z, f, null, null, null, 3); }); };
       const first = await n.load(xml, z, f, null, null, null, 2);
       const newer = await second;
-      await wait(700);
+      await wait(2200);
       out.replaced = { first: first.type, second: newer && newer.type, answers: answers(), svgs: document.querySelectorAll('#score svg').length };
       // No animation frames (the page is not on screen): still one answer, also when replaced; an error is not held back.
       window.requestAnimationFrame = () => 0;
       words = []; onDrawn = () => {};
       const from = performance.now();
       const hidden = await n.load(xml, z, f, null, null, null, 4);
-      await wait(700);
-      out.hidden = { ms: hidden.shownMs, answers: answers(), took: Math.round(performance.now() - from) };
+      const drawing = Math.round(performance.now() - from);
+      await wait(2200);
+      out.hidden = { ms: hidden.shownMs, answers: answers(), drawing };
       words = []; second = null;
       onDrawn = gen => { if (gen === 5) setTimeout(() => { second = n.load(xml, z, f, null, null, null, 6); }, 100); };
       await n.load(xml, z, f, null, null, null, 5);
       await second;
-      await wait(700);
+      await wait(2200);
       out.hiddenReplaced = answers();
       words = [];
       await n.load('<not music', z, f, null, null, null, 7);
       out.error = { answers: answers(), message: document.getElementById('message').style.display };
-      await wait(700);
+      await wait(2200);
       out.error.later = answers();
       window.requestAnimationFrame = frame;
       delete window.webkit;
@@ -260,7 +261,7 @@ function readAhead([keys, byMeasure]) {
     const checks = [
       ['"loaded" comes once, after the drawing has been shown', res.shown.frames >= 2 && res.shown.ms >= 0 && res.shown.ms !== null && res.shown.answers === 'loaded 1', res.shown],
       ['a drawing replaced before it was shown: only the newer one answers', res.replaced.first === 'superseded' && res.replaced.second === 'loaded' && res.replaced.answers === 'loaded 3' && res.replaced.svgs === 1, res.replaced],
-      ['no animation frames: "loaded" still comes, once', res.hidden.ms === null && res.hidden.answers === 'loaded 4', res.hidden],
+      ['no animation frames: "loaded" still comes, once, after a wait', res.hidden.ms === null && res.hidden.answers === 'loaded 4' && res.hidden.drawing >= 1500, res.hidden],
       ['no animation frames and replaced: only the newer one answers', res.hiddenReplaced === 'loaded 6', res.hiddenReplaced],
       ['an error is reported at once, and only once', res.error.answers === 'error 7' && res.error.later === 'error 7' && res.error.message === 'block', res.error],
     ];
