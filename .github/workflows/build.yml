@@ -52,10 +52,10 @@ jobs:
             tail -80 test.log
             exit 1
           }
-          # The hint time test's own line ("Hints for every song worked out in … s", limit 2.0 s), so the log shows its
-          # margin (audit finding 14 a). Its own grep: the summary above keeps only the last 20 of its lines.
+          # The hint time test's own line ("Hints for every song worked out in … yardsticks (limit …)"), so the log shows
+          # its margin (audit finding 14 a). Its own grep: the summary above keeps only the last 20 of its lines.
           grep -E "Hints for every song" test.log || true
-      - name: Import crash probes, each in its own process
+      - name: Crash probes (import and every analysis), each in its own process
         working-directory: PianoCore
         run: |
           swift build --product pianotool
@@ -147,26 +147,6 @@ jobs:
             sleep "${WAIT:-9}"
             xcrun simctl io "$DEVICE" screenshot "screenshots/$name.png"
           }
-          # Freeze the actual note group on the practice screen. Exercise both layouts at the same nine
-          # score positions as the approved comparison, using the existing simulator size preview.
-          if [[ "$GITHUB_REF_NAME" == codex/hands-visual-study ]]; then
-            for layout in 1180x820 820x1180; do
-              for at in ode-to-joy:1.1 maple-leaf-rag:2.3 clair-de-lune:5.1 rondo-alla-turca:127.2 \
-                        minuet-in-g:6.5 minuet-in-g:7.1 traumerei:2.2 clair-de-lune:64.5 ode-to-joy:12.3; do
-                song=${at%:*}
-                group=${at#*:}
-                delay=12
-                # Long scores may draw a second time once the staff size is known.
-                case "$song" in clair-de-lune|rondo-alla-turca|maple-leaf-rag) delay=24 ;; esac
-                WAIT=$delay shoot "hands-$layout-$song-$group" "practice:$song@whole" -uiHandGuide full -uiHandHints sentences -uiPreviewSize "$layout" -uiPose "$group"
-              done
-            done
-            for at in traumerei:2.2 clair-de-lune:64.5 ode-to-joy:12.3; do
-              song=${at%:*}
-              group=${at#*:}
-              WAIT=22 shoot "hands-detail-$song-$group" "practice:$song@whole" -uiHandGuide full -uiPose "$group" -uiInspectPose
-            done
-          fi
           # A Songs page screenshot, and what the page says it drew (`SongsPageProbe`), checked below with the scripted
           # runs: the first build of the shelves drew an empty page and passed (screenshots 02 of 35587c1).
           songs() {
@@ -242,11 +222,17 @@ jobs:
           # Each run saves what it recorded to the app's Documents; it is copied out and checked in the next step.
           mkdir -p results
           play() { play_screen "$1" "practice:ode-to-joy@$2" "$3" "$4"; }
+          # How long before now a run saved its result: waiting its picture did not need. Only a line for the log.
+          spare() {
+            saved=$(stat -f %m "$DATA/Documents/autoplay-result.json" 2>/dev/null) || return 0
+            echo "SPARE WAIT $1: $(( $(date +%s) - saved )) s"
+          }
           # Any screen: name, screen, script, wait, then more launch options.
           play_screen() {
             name=$1; screen=$2; script=$3; wait=$4; shift 4
             WAIT=$wait shoot "$name" "$screen" -uiAutoPlay "$script" "$@"
             DATA=$(xcrun simctl get_app_container "$DEVICE" "$BUNDLE_ID" data)
+            spare "$name"
             # A slow cold launch can push a run past its fixed wait (stop-in-tail failed that way on main). The app
             # deletes the old result at launch, so wait for this run's own (up to 20 s more), then take the screenshot again.
             if [ ! -f "$DATA/Documents/autoplay-result.json" ]; then
@@ -348,6 +334,7 @@ jobs:
             name=$1; script=$2
             WAIT=14 shoot "$name" "${3:-rhythm:ode-to-joy@0-1}" -uiAutoPlay "$script"
             DATA=$(xcrun simctl get_app_container "$DEVICE" "$BUNDLE_ID" data)
+            spare "$name"
             # The run takes about 9.3 s once the screen is up; a slow cold launch can push it past 14 s. The app deletes
             # the old result at launch, so wait for this run's own (up to 20 s more), then take the screenshot again.
             if [ ! -f "$DATA/Documents/autoplay-result.json" ]; then
@@ -386,20 +373,41 @@ jobs:
           tap 31-tap-in-time tap-in-time
           tap 32-tap-one-late tap-one-late
           tap 33-tap-disconnect tap-disconnect-half
+          # Rhythm practice (docs/design/practice-pages): a first day, a clean run and one with a late tap on the iPad's pad,
+          # then with made-up results (-uiRhythmSample, which stays saved for the launches after it).
+          shoot 62a-rhythm-practice-first-day rhythm-practice
           tap 62-rhythm-practice-result tap-screen-pattern rhythm-practice:ties
-          shoot 62b-rhythm-practice-library rhythm-practice
+          tap 62d-rhythm-practice-late tap-screen-late rhythm-practice:eighths
+          WAIT=16 shoot 62e-rhythm-practice-late-sideways-11in rhythm-practice:eighths -uiAutoPlay tap-screen-late -uiPreviewSize 1180x820
+          WAIT=16 shoot 62f-rhythm-practice-late-narrow rhythm-practice:eighths -uiAutoPlay tap-screen-late -uiNarrow
+          shoot 62b-rhythm-practice-library rhythm-practice -uiRhythmSample
+          shoot 62g-rhythm-practice-library-sideways-11in rhythm-practice -uiRhythmSample -uiPreviewSize 1180x820
+          shoot 62h-rhythm-practice-library-narrow rhythm-practice -uiRhythmSample -uiNarrow
+          shoot 62i-rhythm-practice-exercise rhythm-practice:eighths
+          shoot 62j-rhythm-practice-exercise-sideways-11in rhythm-practice:eighths -uiPreviewSize 1180x820
           shoot 62c-rhythm-practice-narrow rhythm-practice:eighths -uiNarrow
+          shoot 05d-theory-results theory -uiRhythmSample
           shoot 10-connection connection
           shoot 11-practice-scale lesson:p2.4
           # Review batch 3 screens: inspected by eye, not pass/fail evidence on their own.
           shoot 20-placement placement
-          shoot 21-plan plan:ode-to-joy -uiSampleProgress
+          # The plan, with how long the page and its music took to open (plan-open).
+          play_screen 21-plan plan:ode-to-joy plan-open 9 -uiSampleProgress
           shoot 63-today-passage-review songs -uiSampleProgress -uiPassageReviews
           shoot 63b-progress-passage-review progress -uiSampleProgress -uiPassageReviews -uiNarrow
           # "Where to start" and the plan as cards (UX plan 7.5), on the owner's 11-inch iPad held sideways and at one-third width.
           shoot 20b-placement-sideways-11in placement -uiPreviewSize 1180x820
           shoot 20c-placement-narrow placement -uiNarrow
           shoot 21b-plan-sideways-11in plan:ode-to-joy -uiSampleProgress -uiPreviewSize 1180x820
+          # The rest of the plan (docs/design/practice-pages): narrow, 20 and 5 minutes, and lessons part done, not passed,
+          # skipped and finished (-uiPlanState, made up and never saved).
+          shoot 21c-plan-narrow plan:ode-to-joy -uiSampleProgress -uiNarrow
+          shoot 21d-plan-20-minutes plan:the-entertainer -uiSampleProgress -uiPlanLength 20
+          shoot 21e-plan-5-minutes plan:minuet-in-g -uiSampleProgress -uiPlanLength 5
+          shoot 21f-plan-half plan:ode-to-joy -uiSampleProgress -uiPlanState half
+          shoot 21g-plan-not-passed plan:ode-to-joy -uiSampleProgress -uiPlanState notyet
+          shoot 21h-plan-skipped-sideways-11in plan:ode-to-joy -uiSampleProgress -uiPlanState skipped -uiPreviewSize 1180x820
+          shoot 21i-plan-done plan:ode-to-joy -uiSampleProgress -uiPlanState done
           shoot 22-lesson-reading lesson:b1.1
           shoot 23-lesson-rhythm lesson:b1.3
           shoot 24-rhythm-tap rhythm:amazing-grace@0-2
@@ -409,9 +417,10 @@ jobs:
           # "How this piece is built" as blocks (UX plan 6.4): 38 parts, with Part by part open, and at one-third width.
           shoot 34b-song-entertainer-parts song:the-entertainer@parts -uiSampleProgress
           shoot 34c-song-entertainer-narrow song:the-entertainer@outline -uiSampleProgress -uiNarrow
-          # "New in this piece" practice spots: play, tap, warm up; then a lesson-only row at a one-third width.
-          shoot 34d-song-new-in-this-piece song:burgmuller-arabesque@new
-          shoot 34e-song-new-in-this-piece-narrow song:fur-elise@new -uiNarrow
+          # The "Learn the hard parts first" card on two more songs (The Entertainer's is 59): Arabesque, and Für Elise at
+          # one-third width.
+          shoot 34d-hard-parts-card-arabesque song:burgmuller-arabesque@new
+          shoot 34e-hard-parts-card-fur-elise-narrow song:fur-elise@new -uiNarrow
           shoot 35-practice-entertainer practice:the-entertainer -uiLandscape
           shoot 36-practice-clair practice:clair-de-lune -uiLandscape
           # Easier ways in: the song page section, and a melody-only step before Start (grey notes left out).
@@ -456,6 +465,8 @@ jobs:
           # UX plan 8.4: a clean run sideways: the tick (it bounces once and three gold marks fade, under a second), the
           # song's steps ring with the finished step in gold, and the button that names the next step.
           WAIT=12 shoot 60-celebrate-sideways-11in "practice:ode-to-joy@p0.both.wait" -uiAutoPlay wait-no-mistakes -uiPreviewSize 1180x820
+          # The Hand positions sheet, held at one chord of Träumerei: no other picture opens it.
+          WAIT=14 shoot 43b-hand-positions-sheet "practice:traumerei@whole" -uiHandGuide full -uiPose 2.2 -uiInspectPose
           # Sideways iPad layout (scaled to fit the portrait simulator): the drawn hands, and the music following a
           # later line with both staves in view.
           shoot 43-hands-landscape practice:minuet-in-g -uiLandscapePreview -uiHandGuide full
@@ -494,6 +505,8 @@ jobs:
           shoot 26d-large-text-settings settings
           shoot 27-large-text-lesson lesson:b1.1
           shoot 27b-large-text-theory theory
+          shoot 27c-large-text-plan plan:ode-to-joy -uiSampleProgress
+          shoot 27d-large-text-rhythm-exercise rhythm-practice:eighths
           shoot 28-large-text-practice practice:ode-to-joy -uiLandscape
           shoot 61c-teach-large practice:ode-to-joy -uiLandscape -uiTeach
           WAIT=18 shoot 66j-large-text-just-play "practice:ode-to-joy@play" -uiAutoPlay just-play-rounds
@@ -599,6 +612,9 @@ jobs:
             "hardpart-hold":         {"result": "pass", "credit": "full", "hardPartsDone": ["chord|L|D♯dim7/F♯|54.57.60.63#hold"], "attempts": 0, "songsSaved": 0},
             # R3 and R9 on the rhythm-only screen.
             "tap-screen-pattern":    {"result": "pass", "graded": True, "onTime": 8, "scored": 8, "headline": "Every tap in time."},
+            "tap-screen-late":       {"result": "pass", "graded": True, "onTime": 10, "scored": 11},
+            # The plan's music was drawn, with nothing wrong.
+            "plan-open":             {"script": "plan-open", "problem": ""},
             "tap-in-time":           {"result": "pass", "headline": "Every tap in time."},
             "tap-one-late":          {"result": "pass", "headline": "Passed, with some taps early, late or missing."},
             "tap-disconnect-half":   {"result": "interrupted", "graded": False, "headline": "interrupted"},
@@ -763,7 +779,7 @@ jobs:
             status=0
             swift test > test.log 2>&1 || status=$?
             grep -E "error:|Executed [0-9]+ tests" test.log | tail -20 || true
-            # The hint time test's own line, so the log shows the Mac's margin under its 2.0 s limit (audit finding 14 a).
+            # The hint time test's own line, so the log shows the Mac's margin under its limit (audit finding 14 a).
             grep -E "Hints for every song" test.log || true
             executed=$(grep -oE "Executed [0-9]+ tests?" test.log | tail -1 | grep -oE "[0-9]+" || true)
             executed=${executed:-0}
