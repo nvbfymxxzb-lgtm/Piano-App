@@ -30,7 +30,7 @@ enum FingerNumbersReport {
             if let s = r.strip, s != shown { t.strips += 1; kinds.append("STRIP") }
             guard !kinds.isEmpty else { continue }
             func n(_ f: Int?) -> String { f.map(String.init) ?? "-" }
-            t.lines.append("\(size) \(selection) \(id) bar \(r.bar + 1).\(r.group) \(r.attack.hand) \(MIDINote.name(r.attack.midi)) "
+            t.lines.append("\(size) \(selection) \(id) bar \(r.bar).\(r.group) \(r.attack.hand) \(MIDINote.name(r.attack.midi)) "
                 + "music \(n(r.music)) key \(n(r.keyboard)) hint \(n(r.hint)) strip \(n(r.strip)) " + kinds.joined(separator: " "))
         }
         return t
@@ -52,29 +52,6 @@ enum FingerNumbersReport {
                 print("\(size) \(selection): \(all.notes) notes, \(all.text)")
                 for (i, piece) in pieces.enumerated() where !found[i][s].clean { print("    \(piece.id): \(found[i][s].text)") }
                 if verbose { all.lines.forEach { print($0) } }
-            }
-        }
-    }
-}
-
-/// Every note group of each hand, one per line, for study: bar.group time hand keys/written/suggested/drawn/dur
-enum FingerNumbersDump {
-    static func run(_ songs: [SongEntry]) {
-        for song in songs {
-            for piece in [song, WarmUp.entry(for: song)] {
-                let rows = FingerNumbersCheck(piece: piece).rows()
-                var i = 0
-                while i < rows.count {
-                    var j = i
-                    while j < rows.count, rows[j].attack.timeUs == rows[i].attack.timeUs { j += 1 }
-                    for hand in [Hand.right, .left] {
-                        let mine = rows[i..<j].filter { $0.attack.hand == hand }
-                        guard !mine.isEmpty else { continue }
-                        print("\(piece.id)\t\(piece.level)\t\(rows[i].bar + 1).\(rows[i].group)\t\(rows[i].attack.timeUs)\t\(hand == .right ? "R" : "L")\t" + mine.map {
-                            "\($0.attack.midi):\($0.attack.finger.map(String.init) ?? "-"):\($0.music.map(String.init) ?? "-"):\($0.keyboard.map(String.init) ?? "-"):\($0.attack.durationUs):\($0.attack.noteId)" }.joined(separator: " "))
-                    }
-                    i = j
-                }
             }
         }
     }

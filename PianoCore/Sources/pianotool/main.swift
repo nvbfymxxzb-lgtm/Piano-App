@@ -19,6 +19,7 @@ import TheoryKit
 //                                  stages, and (-xml) each drill as MusicXML
 //   pianotool windows <song-id> [1|2]   the hardest stretches of bars, as "Hardest spot" scores them, and why
 //   pianotool positions <song-id>  per bar: each hand's five-key position, hand moves and chord fingers (for lessons)
+//   pianotool finger-numbers [song-id] [-v]    compare the finger numbers the music, keys and hints show, and list the gaps
 //   pianotool grade <song-id> <trace.jsonl>   grade a recorded performance
 //   pianotool chords                           list the chord names worked out for each song
 //   pianotool ratings <progress.json>          compare "how did it feel" ratings with the computed levels
@@ -94,8 +95,6 @@ case "export-comparisons":
         }
     }
     print("wrote \(written) comparison pages to \(folder.path)")
-case "hands-shown":
-    HandsShown.run(ContentPack.loadBundled().songs)
 case "hand-svg":
     guard args.count > 1 else { print("usage: pianotool hand-svg <file.svg> [white key width] [key height]"); exit(2) }
     let svg = HandPreview.svg(whiteWidth: args.count > 2 ? Double(args[2]) ?? 32 : 32, keyHeight: args.count > 3 ? Double(args[3]) ?? 112 : 112)
@@ -135,8 +134,6 @@ case "positions":
         for tip in tips[m.index] ?? [] { line += "  | " + tip.text }
         print(line)
     }
-case "finger-dump":
-    FingerNumbersDump.run(pack.songs)
 case "finger-numbers":
     // Where two places show different finger numbers for one note, and the notes with none.
     let rest = args.dropFirst().filter { $0 != "-v" }

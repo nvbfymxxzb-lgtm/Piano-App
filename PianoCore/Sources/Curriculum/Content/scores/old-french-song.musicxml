@@ -31,7 +31,7 @@
 <note><pitch><step>B</step><alter>-1</alter><octave>3</octave></pitch><duration>48</duration><voice>5</voice><type>half</type><staff>2</staff><notations><technical><fingering>3</fingering></technical></notations></note>
 <backup><duration>48</duration></backup>
 <note><pitch><step>G</step><octave>3</octave></pitch><duration>24</duration><tie type="stop"/><voice>6</voice><type>quarter</type><staff>2</staff><notations><tied type="stop"/></notations></note>
-<note><pitch><step>G</step><octave>3</octave></pitch><duration>24</duration><tie type="start"/><voice>6</voice><type>quarter</type><staff>2</staff><notations><technical><fingering>2</fingering></technical><tied type="start"/></notations></note>
+<note><pitch><step>G</step><octave>3</octave></pitch><duration>24</duration><tie type="start"/><voice>6</voice><type>quarter</type><staff>2</staff><notations><technical><fingering>1</fingering></technical><tied type="start"/></notations></note>
 </measure>
 <measure number="3">
 <note><pitch><step>C</step><octave>5</octave></pitch><duration>12</duration><voice>1</voice><type>eighth</type><staff>1</staff><notations><technical><fingering>1</fingering></technical></notations></note>
@@ -112,7 +112,7 @@
 <note><pitch><step>B</step><alter>-1</alter><octave>3</octave></pitch><duration>48</duration><voice>5</voice><type>half</type><staff>2</staff><notations><technical><fingering>3</fingering></technical></notations></note>
 <backup><duration>48</duration></backup>
 <note><pitch><step>G</step><octave>3</octave></pitch><duration>24</duration><tie type="stop"/><voice>6</voice><type>quarter</type><staff>2</staff><notations><tied type="stop"/></notations></note>
-<note><pitch><step>G</step><octave>3</octave></pitch><duration>24</duration><tie type="start"/><voice>6</voice><type>quarter</type><staff>2</staff><notations><technical><fingering>2</fingering></technical><tied type="start"/></notations></note>
+<note><pitch><step>G</step><octave>3</octave></pitch><duration>24</duration><tie type="start"/><voice>6</voice><type>quarter</type><staff>2</staff><notations><technical><fingering>1</fingering></technical><tied type="start"/></notations></note>
 </measure>
 <measure number="11">
 <note><pitch><step>C</step><octave>5</octave></pitch><duration>12</duration><voice>1</voice><type>eighth</type><staff>1</staff><notations><technical><fingering>1</fingering></technical></notations></note>

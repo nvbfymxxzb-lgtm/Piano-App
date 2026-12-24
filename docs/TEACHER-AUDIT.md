@@ -53,7 +53,9 @@ Added 11 December 2026, automated. Where a converted piece has two voices on one
 | The Entertainer | 152 | 10 | 2 |
 | Träumerei | 25 | 20 | 13 |
 
-Many of these are fine at the piano: the note is held by the pedal (Gymnopédie's bass, above), or a player lets the held note go a little early, or changes finger on it silently. Others need a different finger on one of the two notes. A script cannot tell which. Nothing was changed. Open question 9 below.
+Many of these are fine at the piano: the note is held by the pedal (Gymnopédie's bass, above), or a player lets the held note go a little early, or changes finger on it silently. Others need a different finger on one of the two notes. A script cannot tell which. Nothing was changed then. Open question 9 below.
+
+24 December 2026: notes struck together in two voices now have numbers again, chosen for the chord and the line at once (`docs/FINGERING.md`, "The single-note generator"), and where a line was fingered again for that, it also minds the keys still held. Counted another way (every overlapping pair of numbers on the printed page, in the converted pieces above), the pairs that cannot both be down fell from 1,360 to 1,223. The table above has not been counted again. The rest still needs a teacher.
 
 ## Each song
 
@@ -310,11 +312,16 @@ No lesson tells you to drop the wrist, lock the elbow, or practise through pain.
 3. Für Elise: 4 3 or 5 4 on E and D♯; 5 2 1 or 5 3 2 on E E G♯.
 4. Chord fingers: the left-hand first inversion is 5 3 1 in the app and 5 4 1 in the piano.org table; three seventh-chord inversions also differ (`docs/FINGERING.md`). Which should the drawn hand show?
 5. Minuet: mark the detached quarters in the score, or leave that as words only?
-6. Clair de Lune bar 17: a rolled chord, or the B♭ in the right hand?
+6. Clair de Lune bar 17: a rolled chord, or the B♭ in the right hand? Until then the middle key, E♭2, has no number (question 11).
 7. Hand size: the span table is for an average adult man's hand. Settings now offers "Smaller" (0.9 times the stretches) for chord fingers. Is 0.9 right, and should a smaller hand also get different printed finger numbers?
 
 8. Songs added on 11 December (above): First Spark (keep the C place at level 1), Night Drive and Steel Horizon (one fixed left-hand shape), Mars (change fingers on the repeated G?), Late Bus Swing (5 3 2 1 or the crossing), Für Elise complete (the theme's fingers differ from the short version; standard arpeggio and chromatic fingers), Musette (an octave frame), Minuet complete bars 25–26.
 9. Two voices in one hand (the table "Notes held in one voice while another voice plays"): Glückes genug, Solace, Clair de Lune and Träumerei most of all. Which finger should change on each collision, or should those numbers be left off like the struck-together ones?
 10. Thumb on black keys at levels 4 to 6 (Maple Leaf Rag, The Easy Winners): fine in octaves, but is it fine at the start of a run?
+11. Notes with no finger number (24 December 2026; the learner sees the key's letter alone, and `FingerNumbersAgreeTests` lists them):
+    - Träumerei bar 6, right hand, A4 in G4 A4 A5: the thumb on G and A together, or G in the left hand?
+    - Träumerei bar 22, right hand, G4 and D5 in F4 G4 D5 A5: a rolled tenth, or F and G in the left hand?
+    - Clair de Lune bar 17, left hand, E♭2 in E♭1 E♭2 B♭2: jump up from the low E♭ with the pedal down, and with which fingers?
+12. Chords numbered as rolled (Clair de Lune bars 26 and 72, left hand 5 3 2 1; The Easy Winners bars 51 and 67, right hand 1 2 5): roll them, or share a note with the other hand?
 
 Until a person who teaches piano goes through these at a keyboard, they stay drafts.

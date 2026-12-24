@@ -19,7 +19,7 @@ public enum HandSize: String, Codable, CaseIterable, Hashable, Sendable {
     public var explanation: String {
         switch self {
         case .average: return "Chord fingers and stretch hints for an average adult hand."
-        case .smaller: return "About 90% of the stretches, for a smaller or young hand. Chords that need a wide stretch get other fingers in the hint box and the drawn hand. The finger numbers printed in the music stay the same."
+        case .smaller: return "About 90% of the stretches, for a smaller or young hand. Chords that need a wide stretch get other fingers, in the music, on the keys and in the hints. The fingers of single notes stay the same."
         }
     }
 
@@ -144,7 +144,8 @@ public enum FingeringRules {
     static let nearlyAsGood = 1.0
 
     /// Added to a chord fingering the drawn hand could not hold (`HandShape.holds`: thumb to index finger up to three
-    /// white keys, the other neighbours up to two). The table measures in semitones and the hand is drawn in white
+    /// white keys, the other neighbours up to two), or a part of it for a thumb and index finger only a little further
+    /// apart (`outside`). The table measures in semitones and the hand is drawn in white
     /// keys, so they part at the edges: A E A with 1 2 5 and with 1 3 5 cost the same by the table, and only 1 3 5 is
     /// a hand at ease. With this the numbers on the music and the drawn hand cannot part.
     static let outsideTheHand = 5.5
@@ -188,7 +189,23 @@ public enum FingeringRules {
             let keys = abs(HandShape.centre(of: notes[i + 1]) - HandShape.centre(of: notes[i]))
             total += 0.5 * abs(keys - Double(fingers[i + 1] - fingers[i]))
         }
-        if !rolled, !HandShape.holds(Dictionary(uniqueKeysWithValues: zip(notes, fingers)), hand: hand) { total += outsideTheHand }
-        return total
+        return rolled ? total : total + outsideTheHand * outside(notes: notes, fingers: fingers)
+    }
+
+    /// How far these keys are outside what the drawn hand holds (`HandShape.fits`), 0 to 1. The thumb and the index
+    /// finger, the pair that opens furthest, count three quarters while they are less than a white key past it: D♯ A C D♯
+    /// takes 1 2 4 5, not 1 3 4 5 with a stretch between the weak fingers.
+    static func outside(notes: [Int], fingers: [Int]) -> Double {
+        var worst = 0.0
+        for i in notes.indices {
+            for j in notes.indices where j > i {
+                let gap = abs(HandShape.centre(of: notes[j]) - HandShape.centre(of: notes[i]))
+                let steps = Double(fingers[j] - fingers[i])
+                let over = gap - 2.0 * steps - (fingers[i] == 1 ? HandShape.maxStep(from: 1) - 2.0 : 0)
+                guard over > 0 || gap < HandShape.minStep * steps - 0.01 else { continue }
+                worst = max(worst, fingers[i] == 1 && fingers[j] == 2 && over > 0 && over < 1 ? 0.75 : 1)
+            }
+        }
+        return worst
     }
 }

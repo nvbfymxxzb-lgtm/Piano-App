@@ -9,7 +9,8 @@ import ScoreImport
 public struct FingerNumbersCheck {
     /// One note, as it comes due in one passage, with the number each place shows for it. Nil: that place shows none.
     public struct Row: Sendable {
-        public var bar: Int
+        /// The bar's number as the music prints it: a pickup bar is 0.
+        public var bar: String
         /// Which note start in the bar, from 1, among those due in the passage.
         public var group: Int
         public var attack: ExpectedAttack
@@ -71,7 +72,7 @@ public struct FingerNumbersCheck {
             for a in group.attacks {
                 let part = frame.parts.first { $0.hand == a.hand }
                 let cue = frame.cues.first { $0.hand == a.hand && $0.kind != .next }
-                out.append(Row(bar: bar, group: counts[bar]!, attack: a, music: page[a.noteId],
+                out.append(Row(bar: score.measures[bar].number, group: counts[bar]!, attack: a, music: page[a.noteId],
                                keyboard: part?.targets.first { $0.midi == a.midi }?.finger,
                                hint: cue.flatMap { FingerNumbersCheck.named(in: $0, attacks: attacks)[a.midi] },
                                strip: strip(for: a, with: group.attacks.filter { $0.hand == a.hand }),

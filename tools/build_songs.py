@@ -493,10 +493,10 @@ CONVERTED = [
                   "Accidentals are spelled by the key signature, so a few may be spelled differently from the printed edition.",
                   "Phrasing, dynamics, articulation and pedal marks are not included. The piece is meant to be played with the pedal and shaped dynamics: these are for a teacher to add."]),
     dict(id="morning-prayer", midi="morning-prayer.mid", title="Morning Prayer", composer="Pyotr Ilyich Tchaikovsky", level=3,
-         # The left hand's line C B B flat A over the repeated low G, held by finger 5 (bars 21 and 22): 1 2 3 4, and the
-         # last G on 5 again, the thumb sliding from D to C on a long note. Five notes in a row have only four fingers
-         # there, and the draft ended with the thumb on the A beside the little finger.
-         finger_overrides={(2, "5"): {22: 1, 23: 2, 24: 3, 25: 4, 26: 5}},
+         # The left hand's line D C B B flat A over the repeated low G, held by finger 5 (bars 20 to 22): 1 2 1 2 3, the
+         # thumb passing under once, and the last G on 5 again. Five notes in a row have only four fingers there, and the
+         # draft ended with the thumb on the A beside the little finger.
+         finger_overrides={(2, "5"): {22: 2, 23: 1, 24: 2, 25: 3, 26: 5}},
          about="The first piece of Tchaikovsky's Album for the Young (Op. 39): a quiet, slow hymn-like piece in three-four time. "
                "Chords move in both hands, so listen for the tune on top and keep the lower notes softer.",
          skills=["p.legato", "p.dynamics", "p.blockChords"],
@@ -538,8 +538,8 @@ CONVERTED = [
                   "Phrasing, dynamics, articulation (including the short, detached notes of a march) and pedal marks are not included."]),
     dict(id="traumerei", midi="traumerei.mid", title="Träumerei", composer="Robert Schumann", level=5, pickup=24,
          # The same figure gets the same fingers when it comes back. Right hand: the turn C5 F5 over the held F4, 2 5 in
-         # bars 4 and 20 (the thumb is on the F4); the climb to the high A, 3 2 1 2 3 5 in bars 22 and 23 as in 6 and 7.
-         # Left hand: the rolled B flat 2, F3, D4 is 5 3 1 in bars 3 and 19. Counted among each voice's single notes.
+         # bars 3 and 19 (the thumb is on the F4); the climb to the high A, 3 2 1 2 3 5 in bars 21 and 22 as in 5 and 6.
+         # Left hand: the rolled B flat 2, F3, D4 is 5 3 1 in bars 2 and 18. Counted among each voice's single notes.
          finger_overrides={(1, "1"): {10: 2, 11: 5, 80: 3, 81: 2, 82: 1, 83: 2, 84: 3, 85: 5}, (2, "7"): {3: 3}},
          about="\"Dreaming\", from Schumann's Scenes from Childhood (Kinderszenen, Op. 15 No. 7): a slow, flowing melody in F major over "
                "moving inner voices. It starts with a one-beat pickup. Shape each phrase with a gentle rise and fall.",
@@ -555,6 +555,9 @@ CONVERTED = [
                   "Accidentals are spelled by the key signature, so a few may be spelled differently from the printed edition.",
                   "Phrasing, dynamics, the fermatas and pedal marks are not included."]),
     dict(id="rondo-alla-turca", midi="rondo-alla-turca.mid", title="Rondo alla Turca (Turkish March)", composer="Wolfgang Amadeus Mozart",
+         # Right hand, bars 14 and 78: B4 stays down while E4 is struck under it, so the thumb has to be free for the E
+         # (the app's chord fingers give G sharp 4 and B4 3 and 5).
+         finger_overrides={(1, "1"): {41: 2, 42: 0, 307: 2, 308: 0}, (1, "2"): {2: 0, 3: 1, 6: 0, 7: 1}},
          level=6, tempo=100,
          about="Mozart's Turkish March, the last movement of his Piano Sonata No. 11 (K. 331): a lively march in A minor and A major "
                "with running sixteenth notes. Learn it in small pieces, slowly, and let the left hand's marching chords stay steady.",
@@ -701,6 +704,11 @@ CONVERTED.extend([
                   "Accidentals are spelled by the key signature, so a few may be spelled differently from the printed edition.",
                   "Repeat signs are written out in full. Phrasing, dynamics, articulation and pedal marks are not included."]),
     dict(id="solace", midi="solace.mid", title="Solace", composer="Scott Joplin", level=6,
+         # Right hand, bars 85, 89, 93 and their returns in 101, 105 and 109: the little finger holds F4 (left to the
+         # app's chord fingers, A3 F4 as 1 5) while 1 2 3 1 climb A3 B flat 3 B3 C4 under it, then A4 on 2. The line of F4
+         # and A4 alone has no room for 5 on the F, since nothing in it says the hand moves.
+         finger_overrides={(1, "1"): {229: 0, 230: 2, 235: 0, 236: 2, 243: 0, 244: 2, 254: 0, 255: 2, 260: 0, 261: 2, 268: 0, 269: 2},
+                           (1, "2"): {9: 1, 14: 3, 15: 1, 16: 1, 31: 1, 36: 3, 37: 1, 38: 1}},
          about='"A Mexican Serenade": a slow, tender rag with a habanera lilt in the left hand (a long note, a short one, then two even ones). It is the gentlest of these rags, so a good one to start with. Let the melody sing over the left hand and do not rush.',
          skills=["p.handIndependence", "m.rhythm", "p.blockChords"],
          intent=dict(melody="right", touch="mixed"),

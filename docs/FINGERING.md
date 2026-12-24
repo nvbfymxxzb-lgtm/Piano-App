@@ -9,13 +9,26 @@ Finger 1 is the thumb and 5 the little finger, in both hands. In the right hand 
 | Part | Where | What it does |
 |---|---|---|
 | Finger numbers for single notes | `tools/draft_fingerings.py`, run by `tools/build_songs.py` | Writes a finger on every single note of every song (hand-written and converted). |
-| Chord fingers | `PianoCore/Sources/PracticeEngine/FingeringRules.swift` | Chooses fingers for a chord the music leaves unfingered. The drawn hand (Hand guide: Full) uses it, drawn fainter. |
+| Chord fingers | `PianoCore/Sources/PracticeEngine/FingeringRules.swift` | Chooses fingers for a chord, around any fingers the music writes on its notes. `ChordFingers.suggested` works them out once per piece and hand size, and every place reads that table ("One finger number everywhere" below). |
 | Hand-position hints | `PianoCore/Sources/PracticeEngine/HandPlaces.swift` | Each hand's place at the start of a passage and at every change, in words and drawn: "Left hand: thumb (1) on G, 5 on C", "Move right hand 3 white keys to the left: thumb (1) on G", "Right hand: thumb (1) passes under to F". See "The hand-position hints" below. |
 | Fingering tips | `PianoCore/Sources/Curriculum/FingeringTips.swift` | One line per measure in the hint box: the hand-position hints' changes (moves, thumb passes, crossings), and a chord's fingers the first time it comes. |
 | Lesson | `tools/build_lessons.py`, lesson p2.5 "Choosing fingers" | Seven rules behind the numbers, each tied to a song. Lesson p3.2 gives the left-hand fingers for inversions. |
-| Tests | `FingeringRulesTests`, `FingeringTipsTests`, `FingeringLockTests`, `TeacherAuditTests`; `tools/test_draft_fingerings.py` | The hard rules on every song, the chord table in every key, the tips, the lock on the finger numbers, and the search checked against trying every fingering. |
+| Tests | `FingerNumbersAgreeTests`, `FingeringRulesTests`, `FingeringTipsTests`, `FingeringLockTests`, `TeacherAuditTests`; `tools/test_draft_fingerings.py` | Every place shows the same number for every note, the hard rules on every song, the chord table in every key, the tips, the lock on the finger numbers, and the search checked against trying every fingering. |
 
 The generator and the app share one span table. A test reads the table from the Python file and checks it against the Swift one.
+
+## One finger number everywhere
+
+A finger number shows on the music, on the key and the drawn hand, in the hint sentences, in the hint strip and in the hard parts' drills. Since 24 December 2026 they all read one source, so they cannot differ:
+
+1. the finger written in the song (`tools/draft_fingerings.py`, or a recorded override), otherwise
+2. the chord finger from `ChordFingers.suggested(for:size:)`: one table per piece and hand size, by note, worked out over the whole piece while a passage is prepared. A passage that starts part way, one hand alone and an easier version look their notes up in the same table, so they cannot differ from the whole piece. The same chord with the same written fingers is always fingered the same way.
+
+A note with neither has no number in any place: the learner sees the key's letter alone. The drawn hand no longer lends a chord note the finger that happens to be over its key.
+
+`swift run pianotool finger-numbers [song-id] [-v]` compares the places for every note of every song and warm-up, both hand sizes, both hands and each alone, reading the music's number back from the page's own file (`FingerNumbersCheck`). `FingerNumbersAgreeTests` fails on any difference and holds the list of notes with no number, by name, with the reason. It also checks every practice step's passage, the easier versions, the drills, the lesson patterns and sight reading.
+
+One exception, on purpose: a file the learner imports is drawn as it came, without the app's suggestions, while the keyboard still suggests fingers for it.
 
 ## Sources
 
@@ -58,6 +71,8 @@ The app adds these rules on top:
 - **A bass note under a chord.** When the left hand plays a bass note and then a chord above it (a waltz, stride or Gymnopédie bass), the bass note takes finger 5 and the hand moves in toward the chord. Between that bass note and the next note of the bass line the hand has left to play the chord, so no rule links the two: the next bass note can take finger 5 again. A chord in another voice of the same hand counts too.
 - **One finger on two different notes** only when the hand has time to move (a rest or a long note before it) and the notes are more than a step apart.
 - **Crossings.** The thumb passes under (rule 12). From level 4 a longer finger may also cross over a shorter one on a step (3 over 4, 4 over 5, 3 over 2), never a shorter one over a longer (5 over 4, 2 over 3).
+- **Notes struck together in two voices** (24 December 2026). A note of a line that is struck with other notes of the same hand is part of a chord, so each finger on it also costs what it does to that chord, by the chord rule below. A line whose own best fingers suit its chords stays as it is; one that does not is fingered again, close to what it was, only near the chords concerned. Before, each voice was fingered as if it were alone, and the numbers were taken off where the two could not be played together.
+- **Held keys.** Where a line is fingered again, a finger the hand cannot spare, because a key in its other voice is still down, costs 12. One note struck while a tie holds the rest of its chord is a note of the line and gets a finger.
 - **The same notes get the same fingers.** After the search, a repeated cell (2 to 4 notes) or a repeated passage (6 notes or more) takes the fingers of its first appearance, if that costs little.
 
 ### Level policy
@@ -87,7 +102,7 @@ All songs pass.
 
 ## Chord fingers
 
-The draft fingering gives no fingers for chords. Since December 9 the music shows the chord fingers below on every chord the score leaves unfingered (notes one hand strikes together, two or more keys), the same ones the drawn hand uses at the chosen hand size (`ChordFingers` in PracticeEngine; converted pieces get them added to their own file by `MusicXMLMarks`). They are shown, not stored, so the fingering lock does not hold them, and they turn off with the hand guide like the other draft fingers. For the drawn hand, the music and the tips, `FingeringRules.chordFingers` tries every way of putting the chord's notes on different fingers, in order, and keeps the cheapest. The cost uses the same table: every pair of fingers must be within reach, a stretch costs, neighbouring fingers outside their relaxed span cost, finger 4 and the thumb on a black key cost a little, and the fingers should be spread like the keys.
+The draft fingering writes no fingers on chords of one voice. Since December 9 the music shows the chord fingers below on every chord the score leaves unfingered (notes one hand strikes together, two or more keys), the same ones the drawn hand uses at the chosen hand size (`ChordFingers` in PracticeEngine; converted pieces get them added to their own file by `MusicXMLMarks`). They are shown, not stored, so the fingering lock does not hold them, and they turn off with the hand guide like the other draft fingers. `FingeringRules` tries every way of putting the chord's notes on different fingers, in order, and keeps the cheapest. The cost uses the same table: every pair of fingers must be within reach, a stretch costs, neighbouring fingers outside their relaxed span cost, finger 4 and the thumb on a black key cost a little, and the fingers should be spread like the keys.
 
 That gives the usual fingers in all twelve keys (tested):
 
@@ -102,7 +117,22 @@ That gives the usual fingers in all twelve keys (tested):
 | Seventh chord, third inversion | 1 2 4 5 | 5 4 2 1 |
 | Octave, open fifth | 1 5 | 5 1 |
 
-A chord too wide for any fingering gets none. Only one chord in the library is in reach by the tenth rule but not by the table: Träumerei's right hand G4 A4 A5, which needs an octave between fingers 2 and 5. The drawn hand puts the outer notes on the outer fingers there, and a teacher may give the G to the left hand.
+The rule tries, in this order (`FingeringRules.fingers`):
+
+1. **In reach** at the chosen hand size, keeping the fingers written on the chord's notes.
+2. **In reach of an average hand**, for a chord too wide for the smaller hand setting.
+3. **Rolled:** only neighbouring notes have to be in reach of each other, as the hand opens along the chord (Clair de Lune, bars 26 and 72, left hand 5 3 2 1; The Easy Winners, bars 51 and 67, right hand 1 2 5).
+4. **The outer keys alone**, 1 and 5. The keys between get no number: a thumb on two keys, a jump, or a note for the other hand is a teacher's choice.
+
+A fingering the drawn hand could not hold (more than three white keys from thumb to index finger, or two between other neighbours) costs 5.5 more, or three quarters of that when only the thumb and index finger are less than a white key too far apart. Of fingerings within 1.0 of the cheapest, one there is a picture of a hand for wins, so a near tie never costs the learner the drawing.
+
+Four notes in the library have no number (questions for a teacher, `docs/TEACHER-AUDIT.md` question 11):
+
+| Piece | Bar | Note | Why |
+|---|---|---|---|
+| Träumerei | 6 | right A4, in G4 A4 A5 | An octave between fingers 2 and 5. The thumb on G and A together, or G in the left hand |
+| Träumerei | 22 | right G4 and D5, in F4 G4 D5 A5 | A tenth with two keys inside, rolled, or shared with the left hand |
+| Clair de Lune | 17 | left E♭2, in E♭1 E♭2 B♭2 | An octave and a fifth: a jump, or the pedal holds the low E♭ |
 
 ## The hand-position hints
 
@@ -130,7 +160,7 @@ The owner saw the drawn short line (PR #73) and said the information is right bu
 
 ## The drawn hands
 
-In Drawn hands, the practice screen uses `PracticeHands` and `DrawnKeyboard`. The score, the hand guide, chord rules and grading are unchanged. Each note group uses the guide's existing finger on its key, then the note's own number or the chord suggestion already supplied to notation. A letter alone identifies the hand where none gives a number. See the [existing differences between the guide and notation](design/hands-study/fingering-review.md). No fingering lock was regenerated.
+In Drawn hands, the practice screen uses `PracticeHands` and `DrawnKeyboard`. Grading does not depend on any of this. Every key shows the note's own number or the chord suggestion the music shows ("One finger number everywhere" above); a letter alone marks the hand's key where there is neither. Each check and what is left: [finger numbers, checked](design/hands-study/fingering-review.md).
 
 The [approved poses and asset sources](design/hands-study/jointed/) use a jointed hand with fixed bone lengths. The app scales the entire rendered hand with the white keys. The lookup in `PracticeEngine/HandPoses` uses a white or black thumb key, five offsets from the thumb in half white keys (`x` for an idle finger), then L or R. `index.json` gives the image rectangle and five projected pad centres in white keys. The images are sampled at 32 pixels per white key. Left and right are separate renders with coloured cuffs. Only the artwork is precomputed. The numbers and key highlights are placed on the actual keyboard as the music changes.
 
@@ -268,6 +298,8 @@ The hypotheses about Eliyahu HaNavi, Adon Olam, Hevenu Shalom and Shalom Aleiche
 
 ## Not done yet
 
+- **Held keys everywhere.** The generator minds a held key only where it fingers a line again to suit a chord. Elsewhere a held note and a moving voice can still ask for one finger twice (`docs/TEACHER-AUDIT.md`, question 9).
+- **Pictures for the new chord shapes.** The hand pictures were drawn for the older numbers. Shapes such as A3 F4 with 1 and 2, or C3 B♭3 with 4 and 1 in the left hand, have none, so the app shows coloured number labels there.
 - **Scale table check (a guard, not a fix).** `tools/test_scale_runs.py` fails if any song has a scale run of 8 or more in-key notes whose inner fingers differ from the standard table (the guide's Part 3). No song has such a run today. Runs of 6 or 7 notes (19 of them) often differ from the table, and that is expected: they start mid-scale or sit in a five-finger position. On its own the generator does not reproduce the table for black-key scales (F, B♭, E♭, A♭, D♭, G♭ major and their minors; at level 4 and up it may put the thumb on a black key in a run). A song with a long run in those keys would fail the guard; the planned fix is to apply the table as data for such runs.
 - **Tempo.** A fingering is chosen once, for the song as written. It is not re-checked when the student plays faster.
 - **Finger substitution (level 4).** Lesson P4.5 "Changing fingers on a repeated note" explains changing fingers on a repeat and silent substitution, linked to Old French Song, Träumerei and Für Elise (complete), whose printed numbers already change finger on repeated notes. It is text only: the app does not check which finger was used.
@@ -278,10 +310,10 @@ The hypotheses about Eliyahu HaNavi, Adon Olam, Hevenu Shalom and Shalom Aleiche
 
 ## Changing a fingering
 
-1. Change the rules in `tools/draft_fingerings.py`, or put a fixed fingering for one song in `FINGER_OVERRIDES` in `tools/build_songs.py`.
+1. Change the rules in `tools/draft_fingerings.py`, or put a fixed fingering for one song in `FINGER_OVERRIDES` in `tools/build_songs.py` (a converted piece: its `finger_overrides`; 0 there leaves the note without a written finger, for the app's chord rule).
 2. Run `python3 -B tools/build_songs.py`.
 3. Run `cd PianoCore && swift test`. `FingeringLockTests` fails for every song whose numbers changed, from the first changed note. A student who has practised a fingering should not find it changed by accident.
-4. Check the changed songs. If the change is right, update the lock: `UPDATE_FINGERING_LOCK=1 swift test --filter FingeringLockTests`.
+4. Check the changed songs. If the change is right, update the lock: `UPDATE_FINGERING_LOCK=1 swift test --filter FingeringLockTests`. If the hard parts change too, `HardPartsTests` says so (`UPDATE_HARD_PARTS_LOCK=1`).
 5. Say what changed, and why, in this file or in `docs/TEACHER-AUDIT.md`.
 
 ### Changes so far
@@ -302,3 +334,8 @@ The hypotheses about Eliyahu HaNavi, Adon Olam, Hevenu Shalom and Shalom Aleiche
 - **17 December 2026:** Toccata in D minor (opening) (new, branch `claude/new-song-bach-toccata`, `tools/new_classics.py`) added to the fingering lock and the hard-parts lock. No other song changed. Draft, not checked by a teacher. Two places take `FINGER_OVERRIDES` in place of the draft: right hand bar 3 (A4, then E4 F4 C♯4 D4) takes 5 on A4, then C♯4-2 D4-3 E4-4 F4-5 (the draft had the thumb on A4 and again on E4, then 5 on the F beside it); left hand bar 10 takes 5 on D3, because the thumb holds G3 in the second voice (the draft had the thumb on both). The first falling figure is the edition's lower line (A4), not the A5 line: from A5, bar 2's last D5 is a fourth above bar 3's A4, and with the rests not counted as a hand move no fingering of bar 3 then keeps the thumb off C♯ (levels 1–3) and every move within reach. Open question for a teacher: the turn D–C♯–D at the end of each figure is fingered 1–2–1 in the right hand (2 crossing over the thumb) and 4–5–4 in the left.
 - **17 December 2026:** Moonlight Sonata (opening) (new, branch `claude/new-song-moonlight`, `tools/new_classics.py`) added to the fingering lock and the hard-parts lock as the draft generator makes them, with one override: bar 4's last right-hand triplet, D–G♯–B, takes 1–3–5 (the draft had 1–2–3, putting 2 and 3 a minor third apart). No other song's fingers changed. Draft, not checked by a teacher.
 - **20 December 2026:** Simplified Moonlight Sonata (new, branch `claude/new-song-simplified-moonlight`, `tools/new_classics.py`) added to the fingering lock and the hard-parts lock as the draft generator makes them, with no overrides, after its notes were corrected against Beethoven's text. No other song changed. Draft, not checked by a teacher.
+- **24 December 2026, one finger number everywhere** (branch `claude/finger-numbers-agree`): the music, the keys, the drawn hands and the hints now read one table (above). Before, 75 notes showed one number on the music and another on the key, 82 had none, 181 were numbered in one place only, and 48 hints named a finger the music did not. Now none differ and four notes have no number. Draft: checked by the rules and the tests, not by a teacher.
+  - **Why written fingers changed, and the lock with them:** a voice's line was fingered as if the hand's other voice were not there, so its numbers often left no way to play the notes struck with it. That is where most of the gaps came from. The generator now fingers those lines again near such chords, and gives fingers back to most of the notes left bare on 9 December. Changed: Clair de Lune, Glückes genug, Morning Prayer, Old French Song, the Turkish March, Solace, The Easy Winners, The Entertainer and Träumerei. No other song's written numbers changed; the Toccata in D minor has two more chord fingers (bar 8, left hand), shown and not stored.
+  - **Set by hand** (`finger_overrides` in `tools/build_songs.py`, with the reasons there): Morning Prayer bars 20 to 22, left hand; Träumerei, a few notes so that a figure keeps its fingers when it returns; Solace bars 85, 89, 93, 101, 105 and 109 and the Turkish March bars 14 and 78, right hand, which keep the fingering they had.
+  - **Hard parts:** three of the picks move, because thumb passes and crossings count toward them and there are fewer now: Clair de Lune bars 40–41 become 26–27, The Entertainer's 98–99 become 5–6 and Glückes genug's 18–19 become 19–20. A tick saved on one of the old parts no longer shows.
+  - **Scales:** D flat major and B minor (four warm-ups) had no fingers of their own, so the music showed none; they now have the guide's (Part 3), the same table `tools/test_scale_runs.py` holds.

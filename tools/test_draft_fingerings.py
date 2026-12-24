@@ -6,6 +6,7 @@ Run: python3 -B -m unittest tools/test_draft_fingerings.py
 import math
 import os
 import random
+import re
 import sys
 import unittest
 
@@ -90,6 +91,45 @@ class SearchMatchesBruteForce(unittest.TestCase):
         self.check([60, 62, 50, 55, 43], -1, 3, [False, False, True, False, True])
         # A waltz bass: G2 and D2 under chords, each after a chord.
         self.check([43, 38, 43, 38], -1, 4, [False, True, True, True], [0, 1, 2, 3])
+
+
+class ChordsAsInTheApp(unittest.TestCase):
+    """The app fingers the chords (FingeringRules.swift) and this script the lines through them, by the same rule."""
+
+    # Keys and fingers thumb side first, the hand (1 right, -1 left), the cost, and the cost when the chord is rolled.
+    # FingeringRulesTests.testChordCostsMatchTheDraftGenerator has the same list.
+    COSTS = [
+        ([60, 64, 67], (1, 3, 5), 1, 0.0, 0.0),
+        ([75, 81, 84, 87], (1, 2, 4, 5), 1, 11.125, 7.0),
+        ([75, 81, 84, 87], (1, 3, 4, 5), 1, 12.0, 10.0),
+        ([69, 64, 57], (1, 2, 5), -1, 3.5, 3.5),
+        ([69, 64, 57], (1, 3, 5), -1, 11.5, 11.5),
+        ([66, 72, 78], (1, 2, 5), 1, 8.125, 4.0),
+        ([60, 48, 36], (1, 3, 5), -1, None, None),
+    ]
+
+    def test_costs(self):
+        for keys, fingers, hand, cost, rolled in self.COSTS:
+            self.assertEqual(d.chord_cost(keys, fingers, hand), cost, (keys, fingers))
+            self.assertEqual(d.chord_cost(keys, fingers, hand, rolled=True), rolled, (keys, fingers))
+
+    def test_the_span_table_is_the_apps(self):
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "PianoCore", "Sources", "PracticeEngine", "FingeringRules.swift")
+        with open(path, encoding="utf-8") as f:
+            swift = f.read()
+        rows = re.findall(r"(\d)(\d): Spans\(minPrac: (-?\d+), minComf: (-?\d+), minRel: (-?\d+), maxRel: (-?\d+), maxComf: (-?\d+), maxPrac: (-?\d+)\)", swift)
+        table = {(int(r[0]), int(r[1])): tuple(int(x) for x in r[2:]) for r in rows}
+        self.assertEqual(table, {k: v for k, v in d.SPANS.items() if k[0] < k[1]})
+        self.assertEqual(float(re.search(r"outsideTheHand = ([\d.]+)", swift).group(1)), d.OUTSIDE_THE_HAND)
+
+    def test_a_held_key_keeps_its_finger(self):
+        # The thumb holds A3 while the left hand plays on below it: no thumb there, and no finger past the held one's side.
+        held = [(0, 24, 57, 1)]
+        clash = d.held_clashes({"midi": 52, "on": 12, "dur": 12}, held, [], -1)
+        self.assertIn(1, clash)
+        self.assertNotIn(4, clash)
+        # Once A3 is up, every finger is free again.
+        self.assertEqual(d.held_clashes({"midi": 52, "on": 24, "dur": 12}, held, [], -1), set())
 
 
 class BassUnderChords(unittest.TestCase):

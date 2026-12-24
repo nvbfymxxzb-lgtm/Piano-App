@@ -440,6 +440,9 @@ public struct HandPlaces: Sendable {
                 lowPlayed = min(lowPlayed, end)
                 highPlayed = max(highPlayed, end)
             }
+            // A thumb with no room of its own is said to be on the next key out (`thumbKey`), past where it is drawn.
+            lowPlayed = min(lowPlayed, thumbMidi)
+            highPlayed = max(highPlayed, thumbMidi)
             var keysMoved = 0
             var announced = true
             if case .move = change, let previous = places.last {

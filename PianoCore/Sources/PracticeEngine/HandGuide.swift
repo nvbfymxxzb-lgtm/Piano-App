@@ -266,7 +266,7 @@ public struct HandShape: Equatable, Hashable, Sendable {
 
     /// Suggested fingers for one chord by itself, lowest note first: `FingeringRules.chordFingers` (the usual 1-3-5,
     /// 1-2-5, 5-3-1, 5-2-1 shapes for triads). Nil for a single note, more than five notes, or a chord wider than the
-    /// hand. In a piece the chords either side count too: `ChordFingers.suggested`.
+    /// hand. For a chord in a piece ask `ChordFingers.suggested`: it keeps the fingers the music writes.
     public static func suggestedChordFingers(_ midis: [Int], hand: Hand, size: HandSize = .average) -> [Int]? {
         FingeringRules.chordFingers(midis, hand: hand, size: size)
     }

@@ -164,6 +164,24 @@ final class FingeringRulesTests: XCTestCase {
         XCTAssertLessThanOrEqual(Double(others.count), Double(count) * 0.1, "most bass notes under chords take 5 or 4")
     }
 
+    /// The draft generator fingers the lines through the chords by the same rule (tools/draft_fingerings.py, which has the
+    /// same list in tools/test_draft_fingerings.py).
+    func testChordCostsMatchTheDraftGenerator() {
+        let costs: [([Int], [Int], Hand, Double?, Double?)] = [
+            ([60, 64, 67], [1, 3, 5], .right, 0, 0),
+            ([75, 81, 84, 87], [1, 2, 4, 5], .right, 11.125, 7),
+            ([75, 81, 84, 87], [1, 3, 4, 5], .right, 12, 10),
+            ([69, 64, 57], [1, 2, 5], .left, 3.5, 3.5),
+            ([69, 64, 57], [1, 3, 5], .left, 11.5, 11.5),
+            ([66, 72, 78], [1, 2, 5], .right, 8.125, 4),
+            ([60, 48, 36], [1, 3, 5], .left, nil, nil),
+        ]
+        for (keys, fingers, hand, cost, rolled) in costs {
+            XCTAssertEqual(FingeringRules.cost(notes: keys, fingers: fingers, hand: hand), cost, "\(keys) \(fingers)")
+            XCTAssertEqual(FingeringRules.cost(notes: keys, fingers: fingers, hand: hand, rolled: true), rolled, "\(keys) \(fingers)")
+        }
+    }
+
     func testEveryChordTheHandCanReachGetsChordFingers() {
         // A chord within a tenth (what HandAuditTests allows) is drawn with fingers from the span rules,
         // except where the practical spans are narrower than that rule.

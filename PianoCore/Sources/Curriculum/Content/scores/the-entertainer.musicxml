@@ -2145,7 +2145,7 @@
 <note><pitch><step>E</step><octave>5</octave></pitch><duration>6</duration><voice>1</voice><type>16th</type><staff>1</staff><notations><technical><fingering>4</fingering></technical></notations></note>
 <backup><duration>48</duration></backup>
 <forward><duration>18</duration><staff>1</staff></forward>
-<note><pitch><step>B</step><alter>-1</alter><octave>4</octave></pitch><duration>18</duration><voice>2</voice><type>eighth</type><dot/><staff>1</staff><notations><technical><fingering>1</fingering></technical></notations></note>
+<note><pitch><step>B</step><alter>-1</alter><octave>4</octave></pitch><duration>18</duration><voice>2</voice><type>eighth</type><dot/><staff>1</staff><notations><technical><fingering>2</fingering></technical></notations></note>
 <note><pitch><step>B</step><alter>-1</alter><octave>4</octave></pitch><duration>12</duration><voice>2</voice><type>eighth</type><staff>1</staff><notations><technical><fingering>1</fingering></technical></notations></note>
 <backup><duration>48</duration></backup>
 <note><pitch><step>C</step><octave>2</octave></pitch><duration>12</duration><voice>5</voice><type>eighth</type><staff>2</staff></note>
@@ -2444,7 +2444,7 @@
 <note><pitch><step>E</step><octave>5</octave></pitch><duration>6</duration><voice>1</voice><type>16th</type><staff>1</staff><notations><technical><fingering>4</fingering></technical></notations></note>
 <backup><duration>48</duration></backup>
 <forward><duration>18</duration><staff>1</staff></forward>
-<note><pitch><step>B</step><alter>-1</alter><octave>4</octave></pitch><duration>18</duration><voice>2</voice><type>eighth</type><dot/><staff>1</staff><notations><technical><fingering>1</fingering></technical></notations></note>
+<note><pitch><step>B</step><alter>-1</alter><octave>4</octave></pitch><duration>18</duration><voice>2</voice><type>eighth</type><dot/><staff>1</staff><notations><technical><fingering>2</fingering></technical></notations></note>
 <note><pitch><step>B</step><alter>-1</alter><octave>4</octave></pitch><duration>12</duration><voice>2</voice><type>eighth</type><staff>1</staff><notations><technical><fingering>1</fingering></technical></notations></note>
 <backup><duration>48</duration></backup>
 <note><pitch><step>C</step><octave>2</octave></pitch><duration>12</duration><voice>5</voice><type>eighth</type><staff>2</staff></note>

@@ -72,6 +72,9 @@ FAR_FROM_A_CHORD = 50.0
 # Added when a note struck with a chord gets another finger than the hand's other voice gives the same key next to it
 # (within two moments): the hand is already on that key.
 SAME_KEY_NEARBY = 3.0
+# Added when a note takes a finger the hand cannot spare: a key in another voice is still down when the other is struck
+# (held_clashes). Counted where a line is fingered again to suit a chord; a line that suits its chords stays as it is.
+HELD_FINGER = 12.0
 # The cost of a finger that leaves the rest of the chord no fingering at all. Less than a hard rule.
 NO_CHORD = 400.0
 
@@ -136,15 +139,19 @@ def _centre(midi):
     return _white_index(midi) + (1.0 if is_black(midi) else 0.5)
 
 
-def _hand_holds(keys, fingers):
-    """Whether the drawn hand can hold these keys at once, as HandShape.holds in the app: up to three white keys
-    between thumb and index finger and two between the other neighbours, and at least half a key for each finger."""
+def _outside(keys, fingers):
+    """How far these keys are outside what the drawn hand holds (HandShape.holds in the app), 0 to 1: it holds up to
+    three white keys between thumb and index finger and two between the other neighbours, and needs at least half a key
+    for each finger. Thumb and index finger, the pair that opens furthest, count three quarters while they are less than a
+    white key past it."""
+    worst = 0.0
     for (a, fa), (b, fb) in itertools.combinations(list(zip(keys, fingers)), 2):
         gap = abs(_centre(b) - _centre(a))
         steps = fb - fa
-        if gap < 0.5 * steps - 0.01 or gap > 2.0 * steps + (1.0 if fa == 1 else 0.0):
-            return False
-    return True
+        over = gap - 2.0 * steps - (1.0 if fa == 1 else 0.0)
+        if gap < 0.5 * steps - 0.01 or over > 0:
+            worst = max(worst, 0.75 if (fa, fb) == (1, 2) and 0 < over < 1 else 1.0)
+    return worst
 
 
 def chord_cost(keys, fingers, hand_dir, rolled=False):
@@ -165,7 +172,7 @@ def chord_cost(keys, fingers, hand_dir, rolled=False):
             total += 0.5 * abs(abs(_centre(keys[j]) - _centre(keys[i])) - (fingers[j] - fingers[i]))
     for key, finger in zip(keys, fingers):
         total += {4: 1.0, 1: 1.0 * is_black(key), 5: 0.5 * is_black(key)}.get(finger, 0.0)
-    return total + (0.0 if rolled or _hand_holds(keys, fingers) else OUTSIDE_THE_HAND)
+    return total + (0.0 if rolled else OUTSIDE_THE_HAND * _outside(keys, fingers))
 
 
 def chord_options(keys, hand_dir, given=None, in_reach=False):
@@ -200,6 +207,26 @@ def chord_extra(keys, key, hand_dir, given=None):
     for finger in range(1, 6):
         cost = next((c for c, by_key in options if by_key[key] == finger), None)
         out[finger] = NO_CHORD if cost is None else max(0.0, cost - best - CHORD_SLACK)
+    return out
+
+
+def held_clashes(note, sounding, attacks, hand_dir):
+    """The fingers `note` cannot well have because a key is still down when another is struck: those that do not go with
+    a finger one of the hand's other voices already has while both sound (`sounding`: (start, end, key, finger)), and,
+    for a note held while the other voices play on (`attacks`: (time, voice, key)), those that leave them no fingers."""
+    start, end = note["on"], note["on"] + note["dur"]
+    out = set()
+    for on, off, key, other in sounding:
+        if key != note["midi"] and (on < start < off or start < on < end):
+            for f in range(1, 6):
+                lo, hi = sorted([(f, note["midi"]), (other, key)])
+                if f == other or not SPANS[(lo[0], hi[0])][MIN_PRAC] <= (hi[1] - lo[1]) * hand_dir <= SPANS[(lo[0], hi[0])][MAX_PRAC]:
+                    out.add(f)
+    under = {key for on, voice, key in attacks if start <= on < end and voice != note["voice"]} | {note["midi"]}
+    if len(under) > 2:
+        options = chord_options(under, hand_dir, in_reach=True)
+        if options:
+            out |= set(range(1, 6)) - {by_key[note["midi"]] for _, by_key in options}
     return out
 
 
@@ -639,7 +666,8 @@ def annotate_musicxml(xml_text, level=3, overrides=None):
     """Returns the MusicXML with a draft finger on every single-note attack.
 
     `overrides` replaces the draft for single notes, the way a teacher would:
-    {(staff, voice): {index among that voice's fingered single notes, from 0: finger}}.
+    {(staff, voice): {index among that voice's fingered single notes, from 0: finger}}. Finger 0 leaves the note without
+    a printed finger, for the app to finger with the chord it is struck in.
 
     One sequence per staff and voice, so a held note in a second voice is fingered on its own.
     A chord (two notes struck together in one voice) is left without fingers: the app gives it chord fingers around
@@ -715,12 +743,19 @@ def annotate_musicxml(xml_text, level=3, overrides=None):
         if note["attack"]:
             staff_attacks.setdefault(note["staff"], {}).setdefault(note["on"], set()).add(note["midi"])
 
+    voiced_attacks = {}
+    for note in notes:
+        if note["attack"]:
+            voiced_attacks.setdefault(note["staff"], []).append((note["on"], note["voice"], note["midi"]))
+
     moments = {staff: sorted(by_time) for staff, by_time in staff_attacks.items()}
     moment_index = {staff: {t: i for i, t in enumerate(times)} for staff, times in moments.items()}
 
     fingers_for_line = {}
     # The fingers written so far at each moment of a staff, {(staff, onset): {key: finger}}: a later voice fits them.
     written = {}
+    # The same with how long each is held, {staff: [(start, end, key, finger)]}.
+    sounding = {}
     for (staff, voice), seq in sorted(by_voice.items()):
         seq.sort(key=lambda n: (n["on"], n["midi"]))
         direction = 1 if staff == 1 else -1
@@ -745,6 +780,7 @@ def annotate_musicxml(xml_text, level=3, overrides=None):
             near = {written.get((staff, t), {}).get(n["midi"]) for t in moments[staff][max(0, at - 2):at + 3]} - {None}
             if near and extra[i]:
                 extra[i] = {f: cost + (0.0 if f in near else SAME_KEY_NEARBY) for f, cost in extra[i].items()}
+        busy = {i: held_clashes(n, sounding.get(staff, []), voiced_attacks[staff], direction) for i, n in enumerate(seq)}
         fixed = (overrides or {}).get((staff, voice), {})
         midis = [n["midi"] for n in seq]
         drafted = draft_sequence(midis, direction, level, gaps, bass)
@@ -754,11 +790,16 @@ def annotate_musicxml(xml_text, level=3, overrides=None):
             near = {i for u in unsuited for i in range(u - NEAR_A_CHORD, u + NEAR_A_CHORD + 1)}
             for i, alone in enumerate(drafted):
                 cost, other = extra.get(i) or {}, KEEP_THE_LINE if i in near else FAR_FROM_A_CHORD
-                extra[i] = {f: cost.get(f, 0.0) + (other if f != alone else 0.0) for f in range(1, 6)}
+                extra[i] = {f: cost.get(f, 0.0) + (other if f != alone else 0.0)
+                            + (HELD_FINGER if f in busy[i] else 0.0) for f in range(1, 6)}
             drafted = draft_sequence(midis, direction, level, gaps, bass, extra)
         for i, (note, finger) in enumerate(zip(seq, drafted)):
-            fingers_for_line[note["idx"]] = fixed.get(i, finger)
-            written.setdefault((staff, note["on"]), {})[note["midi"]] = fixed.get(i, finger)
+            finger = fixed.get(i, finger)
+            if not finger:
+                continue
+            fingers_for_line[note["idx"]] = finger
+            written.setdefault((staff, note["on"]), {})[note["midi"]] = finger
+            sounding.setdefault(staff, []).append((note["on"], note["on"] + note["dur"], note["midi"], finger))
 
     # A chord one hand can play, but not with the fingers its lines were given (a hard rule of the line won): like a
     # chord in one voice, its notes keep no printed finger, and the app gives the whole chord one.

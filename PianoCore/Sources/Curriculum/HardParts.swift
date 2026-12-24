@@ -97,9 +97,10 @@ public enum HardParts {
 
     /// The hard parts of a song, worked out from its notes. `familiarChords` are chord names (`ChordSpec.symbol`, or
     /// the keys' names when the app cannot name the chord) the player has already learned elsewhere: they are less
-    /// likely to be picked.
-    public static func plan(for song: SongEntry, familiarChords: Set<String> = []) -> HardPartsPlan {
-        let facts = Facts(song: song)
+    /// likely to be picked. `handSize`: whose chord fingers the drills show, as the music does; the parts picked are the
+    /// same for every hand.
+    public static func plan(for song: SongEntry, familiarChords: Set<String> = [], handSize: HandSize = .average) -> HardPartsPlan {
+        let facts = Facts(song: song, handSize: handSize)
         let cap = maxParts(level: song.level)
 
         let passages = facts.passages()
@@ -329,18 +330,20 @@ private struct Facts {
     let song: SongEntry
     let score: Score
     let strikes: [Strike]
-    let fingers: [String: Int]   // note id → finger: the score's, or the app's chord fingers
+    /// Note id → finger, as the music shows it at this hand size: the score's, or the app's chord fingers.
+    let fingers: [String: Int]
     /// Per measure: how many times the thumb passes under or a finger crosses over, as the hand-position hints say it
     /// (each written note counted once, however often it is repeated).
     let passes: [Int: Int]
     let thumbUnders: [Int: Int]
 
-    init(song: SongEntry) {
+    init(song: SongEntry, handSize: HandSize) {
         self.song = song
         self.score = song.score
-        var suggested = ChordFingers.suggested(for: song.score)
-        for n in song.score.notes { if let f = n.finger { suggested[n.id] = f } }
-        self.fingers = suggested
+        let suggested = ChordFingers.suggested(for: song.score)
+        var fingers = handSize == .average ? suggested : ChordFingers.suggested(for: song.score, size: handSize)
+        for n in song.score.notes { if let f = n.finger { fingers[n.id] = f } }
+        self.fingers = fingers
         // Where each measure starts, in seconds at the written tempo, in score order.
         var start: [Int: Double] = [:], perWhole: [Int: Double] = [:]
         var t = 0.0
@@ -480,7 +483,7 @@ private struct Facts {
             let blacks = s.midis.filter { [1, 3, 6, 8, 10].contains($0 % 12) }.count
             // A shape the app's chord rules cannot finger, or wider than a ninth, is usually rolled or shared
             // between the hands: not one to hold as a chord.
-            guard span <= 14, s.notes.allSatisfy({ fingers[$0.id] != nil }) else { continue }
+            guard span <= 14, s.notes.allSatisfy({ $0.finger != nil }) || HandShape.suggestedChordFingers(s.midis, hand: s.hand) != nil else { continue }
             var weight = 0.0
             var said: [String] = []
             if s.notes.count >= 4 { weight += 1.5; said.append("\(count(s.notes.count)) notes at once") }

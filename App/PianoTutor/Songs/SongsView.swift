@@ -48,10 +48,11 @@ struct SongDetailView: View {
                     }
                 }
                 .onChange(of: app.progress.settings.easierWaysIn) { _, _ in loadEasier() }
-                .task(id: song.id) {
-                    let song = self.song
+                // Again when the hand size changes: the drills show the same chord fingers as the music.
+                .task(id: "\(song.id) \(app.progress.settings.handSize.rawValue)") {
+                    let song = self.song, handSize = app.progress.settings.handSize
                     let familiar = HardParts.familiarChords(progress: app.progress, except: song.id)
-                    hardParts = await Task.detached(priority: .userInitiated) { HardParts.plan(for: song, familiarChords: familiar) }.value
+                    hardParts = await Task.detached(priority: .userInitiated) { HardParts.plan(for: song, familiarChords: familiar, handSize: handSize) }.value
                     // `-uiScreen song:<id>@offer` shows the offer as Start would, for a screenshot.
                     if scrollTarget == "offer" { offerShown = true }
                     if scrollTarget == "new" {
