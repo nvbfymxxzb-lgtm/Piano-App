@@ -114,7 +114,8 @@ public struct PlanMusic: Hashable, Sendable {
         var used = Self.start(score.measures[last]) + Self.width(byBar[last] ?? [])
         while last < step.lastMeasure {
             let more = used + Self.width(byBar[last + 1] ?? [])
-            if more * zooms.lowerBound > width { break }
+            // The widths below are a little generous, so a bar that misses by that little still fits.
+            if more * zooms.lowerBound > width * 1.06 { break }
             used = more
             last += 1
         }
@@ -123,18 +124,19 @@ public struct PlanMusic: Hashable, Sendable {
         cut.measures = score.measures[shown].enumerated().map { var m = $1; m.index = $0; return m }
         cut.notes = shown.flatMap { byBar[$0] ?? [] }.map { var n = $0; n.measureIndex -= step.firstMeasure; return n }
         xml = MusicXMLWriter.write(cut, singleStaff: step.hand != .both, showTempo: false)
-        zoom = (min(zooms.upperBound, max(zooms.lowerBound, min(width / used, height / Self.height(cut.notes, staves: step.hand == .both ? 2 : 1)))) * 100).rounded(.down) / 100
+        zoom = (min(zooms.upperBound, max(zooms.lowerBound, min(width / used, (height - 16) / Self.height(cut.notes, staves: step.hand == .both ? 2 : 1)))) * 100).rounded(.down) / 100
         bars = shown.count
         ofBars = step.lastMeasure - step.firstMeasure + 1
     }
 
-    /// How wide the notation page draws the clef, key and time, and then a bar, at zoom 1: a little over what it drew for
-    /// half of the app's songs' steps, one to three bars of each (24 December 2026). `height` likewise, page edges included.
-    static func start(_ m: Measure) -> Double { 100 + 12 * Double(abs(m.keyFifths)) }
+    /// How wide the notation page draws the clef, key and time, and then a bar, at zoom 1: a little over the middle of what
+    /// it drew for the app's songs' steps, one to three bars of each (24 December 2026). `height` likewise, without the
+    /// page's own edges (the 16 points above).
+    static func start(_ m: Measure) -> Double { 100 + 10 * Double(abs(m.keyFifths)) }
     static func width(_ notes: [ScoreNote]) -> Double {
         let onsets = Set(notes.map(\.onset)).count
         let altered = Set(notes.filter { $0.pitch.alter != 0 }.map(\.onset)).count
-        return 48 + 32 * Double(max(1, onsets)) + 4 * Double(altered)
+        return 66 + 30 * Double(max(1, onsets)) + 5 * Double(altered)
     }
     static func height(_ notes: [ScoreNote], staves: Int) -> Double {
         // Lines and spaces above a staff's top line and below its bottom line, at least -2 (inside the staff).
@@ -145,11 +147,11 @@ public struct PlanMusic: Hashable, Sendable {
         if staves == 1 {
             let places = notes.map(place), bass = (notes.map(\.midi).min() ?? 60) < 55
             let o = out(places, top: bass ? 26 : 38, bottom: bass ? 18 : 30)
-            return 155 + 5 * o.above + 5 * o.below
+            return 110 + 3.7 * o.above + 4.4 * o.below
         }
         let upper = out(notes.filter { $0.staff == 1 }.map(place), top: 38, bottom: 30)
         let lower = out(notes.filter { $0.staff == 2 }.map(place), top: 26, bottom: 18)
-        return 240 + 3.5 * upper.above + 4.5 * upper.below + 4 * lower.above + 6 * lower.below
+        return 205 + 3.4 * upper.above + 4.3 * upper.below + 4.2 * lower.above + 5.8 * lower.below
     }
 }
 

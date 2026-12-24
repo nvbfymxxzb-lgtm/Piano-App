@@ -44,7 +44,8 @@ struct SessionPlanView: View {
     }
 
     private var narrow: Bool { pageWidth < 600 }
-    private var sideways: Bool { pageWidth > 1000 && !typeSize.isAccessibilitySize }
+    /// The 13-inch iPad is 1032 points wide held upright; the 11-inch is 1180 or more held sideways.
+    private var sideways: Bool { pageWidth > 1100 && !typeSize.isAccessibilitySize }
     private var edge: CGFloat { narrow ? Space.l : Space.xl }
 
     var body: some View {
@@ -55,7 +56,7 @@ struct SessionPlanView: View {
                 }
                 .padding(.horizontal, edge)
                 .padding(.vertical, Space.m)
-                .frame(maxWidth: sideways ? 1240 : 820)
+                .frame(maxWidth: 1240)
                 .frame(maxWidth: .infinity)
             }
             .background(CardStyle.page)
@@ -175,7 +176,7 @@ struct SessionPlanView: View {
     /// The large card's width: a little over half of a page held sideways, as drawn.
     private var mainWidth: CGFloat {
         let room = min(pageWidth, 1240) - 2 * edge
-        return sideways ? min(660, (room * 0.55).rounded()) : min(820 - 2 * edge, room)
+        return sideways ? min(660, (room * 0.55).rounded()) : room
     }
 
     private func mainCard(_ lesson: GuidedLesson) -> some View {
@@ -561,7 +562,7 @@ final class PlanMusicCache {
     /// The panel's height is known before the music is, so nothing moves when the music arrives.
     static func height(_ step: LearningStep, narrow: Bool, text: DynamicTypeSize) -> CGFloat {
         let two = step.hand == .both
-        return (narrow ? (two ? 190 : 130) : (two ? 256 : 170)) * CGFloat(min(1.25, NotationScale.factor(for: text)))
+        return (narrow ? (two ? 164 : 116) : (two ? 256 : 170)) * CGFloat(min(1.25, NotationScale.factor(for: text)))
     }
 
     func music(_ step: LearningStep, of song: SongEntry, width: Double, narrow: Bool, text: DynamicTypeSize) -> PlanMusic? {
@@ -569,7 +570,7 @@ final class PlanMusicCache {
         let now = "\(song.id) \(step.firstMeasure)-\(step.lastMeasure) \(step.hand) \(Int(width)) \(Int(height))"
         if now != key {
             key = now
-            last = PlanMusic(step, in: song.score, width: width, height: height, zooms: narrow ? 0.6...1 : 0.9...1.6)
+            last = PlanMusic(step, in: song.score, width: width, height: height, zooms: narrow ? 0.6...1.2 : 0.9...1.6)
         }
         return last
     }

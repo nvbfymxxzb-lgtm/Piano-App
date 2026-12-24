@@ -214,7 +214,7 @@ struct RhythmTapView: View {
     /// the page; after a run, the result. Sideways, the pad and the switches stand beside the rest.
     private func exercisePage(_ exercise: RhythmExercise) -> some View {
         GeometryReader { page in
-            let width = page.size.width, narrow = width < 600, sideways = width > 1000
+            let width = page.size.width, narrow = width < 600, sideways = width > 1100
             let edge: CGFloat = narrow ? Space.l : Space.xl
             ScrollViewReader { reader in
                 ScrollView {

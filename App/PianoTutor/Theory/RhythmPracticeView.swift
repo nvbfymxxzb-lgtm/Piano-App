@@ -6,7 +6,8 @@ import PianoCore
 /// at each speed. The one to carry on with is outlined, and has the page's one filled button.
 struct RhythmPracticeView: View {
     @EnvironmentObject private var app: AppModel
-    @ScaledMetric(relativeTo: .body) private var cardWidth: CGFloat = 480
+    @ScaledMetric(relativeTo: .body) private var cardWidth: CGFloat = 500
+    @State private var pageWidth: CGFloat = 820
 
     var body: some View {
         let saved = app.progress.rhythm, next = saved.next()
@@ -27,9 +28,17 @@ struct RhythmPracticeView: View {
                     }
                 }
             }
-            .padding(Space.xl)
+            .padding(.horizontal, pageWidth < 600 ? Space.l : Space.xl)
+            .padding(.vertical, Space.xl)
             .frame(maxWidth: 1180)
             .frame(maxWidth: .infinity)
+            .background {
+                GeometryReader { proxy in
+                    Color.clear
+                        .onAppear { pageWidth = proxy.size.width }
+                        .onChange(of: proxy.size.width) { _, width in pageWidth = width }
+                }
+            }
         }
         .background(CardStyle.page)
         .navigationTitle("Rhythm practice")

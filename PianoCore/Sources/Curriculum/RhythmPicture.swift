@@ -108,7 +108,8 @@ public struct RhythmPicture: Hashable, Sendable {
             out.append(.line([p(x0 + barWidth, y - 20 * s), p(x0 + barWidth, y + 20 * s)], width: 1.6 * s, ink: .ink))
 
             // Notes, with a beam over two eighth notes of one beat, and a curve from a note to the one tied to it.
-            let notes = bars[b], r = 8.5 * s, top = y - 42 * s
+            // The heads are a little smaller where eighth notes stand close, so two never run into each other.
+            let notes = bars[b], r = min(8.5 * s, max(6 * s, step * 0.5)), top = y - 42 * s
             for (j, note) in notes.enumerated() {
                 let nx = x(note.eighth), stem = nx + r * 0.9
                 out.append(.head(p(nx, y), width: 2 * r, height: 1.44 * r))
