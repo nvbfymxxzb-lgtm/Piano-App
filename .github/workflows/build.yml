@@ -16,8 +16,12 @@ defaults:
 
 jobs:
   pictures:
-    name: Pictures of the new pages
+    name: Pictures of the new pages (${{ matrix.part }})
     runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [a, b]
     timeout-minutes: 45
     permissions:
       contents: write
@@ -52,44 +56,35 @@ jobs:
             sleep "${WAIT:-10}"
             xcrun simctl io "$DEVICE" screenshot "screenshots/$name.png"
           }
-          WAIT=20 shoot 00-warm-up songs
-          shoot 02-songs songs -uiSampleProgress
-          shoot 02j-own-shelf songs -uiSongsFull -uiSongsShelf imported
-          # The run and its tick after a new launch, as in the whole build.
-          WAIT=24 shoot 68-run own:run -uiAutoPlay wait-no-mistakes
-          DATA=$(xcrun simctl get_app_container "$DEVICE" "$BUNDLE_ID" data)
-          echo "RUN $(cat "$DATA/Documents/autoplay-result.json" || echo missing)"
-          shoot 68b-after-relaunch own:check
-          echo "CHECK $(cat "$DATA/Documents/own-song-check.json" || echo missing)"
-          shoot 69-empty own:empty
-          shoot 69b-half own:half
-          WAIT=12 shoot 69c-example own:making
-          WAIT=12 shoot 69d-how own:making@how
-          WAIT=12 shoot 69e-ways own:making@ways
-          shoot 69f-change own:change
-          # The owner's 11-inch iPad, sideways and upright.
-          shoot 70a-sideways-empty own:empty -uiPreviewSize 1180x820
-          WAIT=12 shoot 70b-sideways-half own:half -uiPreviewSize 1180x820
-          WAIT=12 shoot 70c-sideways-example own:making -uiPreviewSize 1180x820
-          WAIT=12 shoot 70d-sideways-ways own:making@ways -uiPreviewSize 1180x820
-          WAIT=12 shoot 70f-sideways-change own:change -uiPreviewSize 1180x820
-          WAIT=12 shoot 70g-sideways-song own:song -uiPreviewSize 1180x820
-          WAIT=12 shoot 71c-upright-example own:making -uiPreviewSize 820x1180
-          WAIT=12 shoot 71f-upright-change own:change -uiPreviewSize 820x1180
-          WAIT=12 shoot 71g-upright-song own:song -uiPreviewSize 820x1180
-          WAIT=12 shoot 72a-keyboard-sideways own:typing -uiLandscape
-          WAIT=12 shoot 72b-keyboard-upright own:typing
-          WAIT=12 shoot 73a-narrow-example own:making -uiNarrow
-          WAIT=12 shoot 73b-narrow-change own:change -uiNarrow
-          WAIT=12 shoot 73c-narrow-song own:song -uiNarrow
-          WAIT=12 shoot 74a-song own:song
-          WAIT=12 shoot 74b-play-along own:play
-          WAIT=12 shoot 74c-play-along-sideways own:play -uiLandscape
-          xcrun simctl ui "$DEVICE" content_size accessibility-large || true
-          WAIT=12 shoot 75a-large-text-example own:making
-          WAIT=12 shoot 75b-large-text-change own:change
-          WAIT=12 shoot 75c-large-text-song own:song
-          xcrun simctl ui "$DEVICE" content_size large || true
+          WAIT=20 shoot "00-warm-up-${{ matrix.part }}" songs
+          if [ "${{ matrix.part }}" = a ]; then
+            WAIT=24 shoot 68-run own:run -uiAutoPlay wait-no-mistakes
+            shoot 69-empty own:empty
+            shoot 69b-half own:half
+            WAIT=12 shoot 69c-example own:making
+            WAIT=12 shoot 69d-how own:making@how
+            WAIT=12 shoot 69e-ways own:making@ways
+            shoot 69f-change own:change
+            WAIT=12 shoot 72b-keyboard-upright own:typing
+            WAIT=12 shoot 73a-narrow-example own:making -uiNarrow
+            WAIT=12 shoot 73b-narrow-change own:change -uiNarrow
+            WAIT=12 shoot 73c-narrow-song own:song -uiNarrow
+          else
+            # The owner's 11-inch iPad, sideways and upright, then large text.
+            shoot 70a-sideways-empty own:empty -uiPreviewSize 1180x820
+            WAIT=12 shoot 70c-sideways-example own:making -uiPreviewSize 1180x820
+            WAIT=12 shoot 70d-sideways-ways own:making@ways -uiPreviewSize 1180x820
+            WAIT=12 shoot 70f-sideways-change own:change -uiPreviewSize 1180x820
+            shoot 71a-upright-empty own:empty -uiPreviewSize 820x1180
+            WAIT=12 shoot 71c-upright-example own:making -uiPreviewSize 820x1180
+            WAIT=12 shoot 71f-upright-change own:change -uiPreviewSize 820x1180
+            WAIT=12 shoot 74d-play-along-drawn-hands own:play -uiHandGuide full
+            WAIT=12 shoot 74e-play-along-sideways own:play -uiPreviewSize 1180x820
+            xcrun simctl ui "$DEVICE" content_size accessibility-large || true
+            WAIT=12 shoot 75a-large-text-example own:making
+            WAIT=12 shoot 75b-large-text-change own:change
+            xcrun simctl ui "$DEVICE" content_size large || true
+          fi
           for f in screenshots/*.png; do size=$(stat -f%z "$f"); if [ "$size" -lt 30000 ]; then echo "Screenshot looks blank ($size bytes): $f"; fi; done
           for f in screenshots/*.png; do sips -Z 1400 -s format jpeg -s formatOptions 75 "$f" --out "${f%.png}.jpg" >/dev/null && rm "$f"; done
       - name: Crash reports from the app
@@ -100,5 +95,9 @@ jobs:
         run: |
           git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
           mkdir -p pictures && cp screenshots/*.jpg pictures/ && git add -f pictures
-          git commit -qm "Pictures of the new pages"
-          git push origin "HEAD:${{ github.ref_name }}"
+          git commit -qm "Pictures of the new pages (${{ matrix.part }})"
+          # The other part may have pushed first.
+          for _ in 1 2 3 4 5; do
+            git push origin "HEAD:${{ github.ref_name }}" && break
+            sleep 3; git fetch -q --depth=5 origin "${{ github.ref_name }}" && git rebase -q FETCH_HEAD || git rebase --abort
+          done
