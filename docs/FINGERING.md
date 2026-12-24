@@ -19,7 +19,7 @@ The generator and the app share one span table. A test reads the table from the 
 
 ## One finger number everywhere
 
-A finger number shows on the music, on the key and the drawn hand, in the hint sentences, in the hint strip and in the hard parts' drills. Since 24 December 2026 they all read one source, so they cannot differ:
+A finger number shows on the music, on the key and the drawn hand, in the hint sentences, in the hint strip, in the hard parts' drills, and on the few bars drawn for Today's lesson, for a rhythm to tap and for one hand change (`SongEntry.numberedScore`). Since 24 December 2026 they all read one source, so they cannot differ:
 
 1. the finger written in the song (`tools/draft_fingerings.py`, or a recorded override), otherwise
 2. the chord finger from `ChordFingers.suggested(for:size:)`: one table per piece and hand size, by note, worked out over the whole piece while a passage is prepared. A passage that starts part way, one hand alone and an easier version look their notes up in the same table, so they cannot differ from the whole piece. The same chord with the same written fingers is always fingered the same way.

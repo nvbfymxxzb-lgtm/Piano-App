@@ -1,5 +1,6 @@
 import XCTest
 @testable import MusicModel
+import ScoreImport
 @testable import PracticeEngine
 @testable import Curriculum
 @testable import TheoryKit
@@ -104,6 +105,39 @@ final class FingerNumbersAgreeTests: XCTestCase {
     /// Whether a note is one of `gaps`, in a passage too, where it may be counted from another start.
     private static func isKnownGap(_ id: String, _ row: FingerNumbersCheck.Row) -> Bool {
         gaps.keys.contains { $0.hasPrefix("\(id) \(row.bar).") && $0.hasSuffix(" \(row.attack.hand.rawValue) \(MIDINote.name(row.attack.midi))") }
+    }
+
+    /// The few bars drawn outside the practice page (Today's lesson; a rhythm to tap and one hand change use the same
+    /// `numberedScore`): every note has the number the page shows, and none where it shows none. December 2026: a chord
+    /// there had no number, or one of its three.
+    func testTheLessonsMusicShowsThePagesNumbers() {
+        struct Place: Hashable { var bar: Int; var onset: Rational; var midi: Int }
+        @Sendable func byPlace(_ notes: [ScoreNote], from bar: Int, _ finger: (ScoreNote) -> Int?) -> [Place: Set<Int?>] {
+            notes.reduce(into: [:]) { $0[Place(bar: $1.measureIndex - bar, onset: $1.onset, midi: $1.midi), default: []].insert(finger($1)) }
+        }
+        let jobs = Self.pack.songs.flatMap { p in HandSize.allCases.map { (p, $0) } }
+        let found = Self.inParallel(jobs.count) { i -> (panels: Int, wrong: [String]) in
+            let (song, size) = jobs[i]
+            let page = FingerNumbersCheck(piece: song, size: size).page
+            let score = song.numberedScore(handSize: size)
+            var wrong = score.notes.filter { $0.isAttack && $0.finger != page[$0.id] }.map { "\(song.id) \($0.id) (\(size))" }
+            var seen: Set<String> = []
+            for step in song.steps where step.kind != .listen && seen.insert("\(step.firstMeasure) \(step.lastMeasure) \(step.hand)").inserted {
+                guard let music = PlanMusic(step, in: score, width: 730, height: 256, zooms: 0.9...1.6) else { wrong.append("\(song.id) \(step.id): no music"); continue }
+                let bars = step.firstMeasure..<(step.firstMeasure + music.bars)
+                let expected = song.score.notes.filter { n in
+                    n.isAttack && bars.contains(n.measureIndex) && (step.hand == .both || n.hand == (step.hand == .right ? .right : .left))
+                }
+                if expected.isEmpty { continue }   // the hand rests in all of them (the Gymnopédie's opening)
+                guard let read = try? ScoreImporter.importXML(Data(music.xml.utf8)).score else { wrong.append("\(song.id) \(step.id): not read back"); continue }
+                let shown = byPlace(read.notes.filter(\.isAttack), from: 0) { $0.finger }
+                if shown != byPlace(expected, from: step.firstMeasure, { page[$0.id] }) { wrong.append("\(song.id) \(step.id) (\(size))") }
+            }
+            return (seen.count, wrong)
+        }
+        let wrong = found.flatMap(\.wrong)
+        XCTAssertGreaterThan(found.reduce(0) { $0 + $1.panels }, 1000)
+        XCTAssertEqual(wrong.count, 0, "\(wrong.prefix(10).joined(separator: "\n"))")
     }
 
     /// The easier versions (the tune alone, the tune and a bass) leave notes out of what is due. The others keep their numbers.

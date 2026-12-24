@@ -91,6 +91,18 @@ struct PhraseBlockView: View {
     }
 }
 
+/// A passage's music for the notation page, written once: a tap rebuilds the page's words, never this.
+@MainActor
+private final class PassageMusic {
+    private var written: String?
+    func xml(_ write: () -> String) -> String {
+        if let written { return written }
+        let xml = write()
+        written = xml
+        return xml
+    }
+}
+
 /// Rhythm-only practice: a count-in, the metronome, and taps on any key. Pitch is ignored (review T11).
 /// Uses the same connection-aware recording rule as in-time practice (review R3): a disconnect at any point is
 /// recorded and the run is reported as interrupted, never as a pass or a failure.
@@ -125,6 +137,7 @@ struct RhythmTapView: View {
     @State private var report: AttemptReport?
     @State private var remarks: [RhythmOnly.Remark] = []
     @State private var taps = 0
+    @State private var passageMusic = PassageMusic()
     @Environment(\.dynamicTypeSize) private var typeSize
 
     private var timeline: PassageTimeline {
@@ -182,7 +195,7 @@ struct RhythmTapView: View {
     }
 
     private var notation: some View {
-        NotationSnippet(xml: MusicXMLWriter.write(excerpt, singleStaff: hand != .both, showTempo: false),
+        NotationSnippet(xml: passageMusic.xml { MusicXMLWriter.write(excerpt, singleStaff: hand != .both, showTempo: false) },
                         height: hand == .both ? 330 : 220, scale: 1.3)
     }
 
@@ -448,9 +461,9 @@ struct RhythmTapView: View {
     /// Review R9: the wording comes from the core rule, so it is tested.
     static func headline(_ r: AttemptReport) -> String { RhythmOnly.headline(r) }
 
-    /// The passage drawn for the chosen hand only.
+    /// The passage drawn for the chosen hand only, with the finger numbers the practice page shows for these bars.
     private var excerpt: Score {
-        var s = song.score
+        var s = song.numberedScore(handSize: app.progress.settings.handSize)
         let wanted = Set(first...last)
         s.measures = s.measures.filter { wanted.contains($0.index) }
         s.notes = s.notes.filter { wanted.contains($0.measureIndex) && (hand == .both || $0.hand == (hand == .right ? .right : .left)) }

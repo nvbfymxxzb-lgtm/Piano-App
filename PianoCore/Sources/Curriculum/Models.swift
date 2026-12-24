@@ -227,6 +227,12 @@ public struct SongEntry: Identifiable, Sendable {
 }
 
 extension SongEntry {
+    /// The score with the finger numbers its own page shows (`notation` below), for a place that draws a few of its bars:
+    /// Today's lesson, a rhythm to tap, one hand change. An imported piece shows only the numbers it came with.
+    public func numberedScore(handSize: HandSize) -> Score {
+        origin == .bundled ? ChordFingers.filled(score, size: handSize) : score
+    }
+
     /// The notation to draw in practice. A bundled song shows its finger numbers, with suggested ones on chords the
     /// score leaves unfingered (`ChordFingers`, the fingers the drawn hands use at this hand size), and the chord names
     /// when asked. `fingering: false` leaves every finger number out. An imported file is drawn as it came, with chord
@@ -238,7 +244,7 @@ extension SongEntry {
         guard origin == .bundled else { return chordNames ? displayXMLWithChords : displayXML }
         let add = ChordFingers.suggested(for: score, size: handSize)
         if noteElementIndex.isEmpty {
-            return MusicXMLWriter.write(ChordFingers.filled(score, size: handSize), harmonies: names)
+            return MusicXMLWriter.write(numberedScore(handSize: handSize), harmonies: names)
         }
         // Drawn from its own converted file: mark that file. A chord name goes before the first note struck at its
         // moment (the first of a chord, never one marked <chord/>), whichever staff that is.

@@ -42,7 +42,8 @@ final class TransitionLessonPlayer: ObservableObject, Identifiable {
             measures[i].endings = []
         }
         let selectedHand = spec.hand
-        let notes = owner.score.notes.compactMap { original -> ScoreNote? in
+        // With the finger numbers of the page it came from.
+        let notes = owner.song.numberedScore(handSize: owner.app.progress.settings.handSize).notes.compactMap { original -> ScoreNote? in
             guard (left...arrival).contains(original.measureIndex),
                   selectedHand == .both || original.hand.rawValue == selectedHand.rawValue else { return nil }
             var note = original
