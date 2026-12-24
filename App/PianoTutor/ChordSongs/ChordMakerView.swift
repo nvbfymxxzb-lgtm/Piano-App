@@ -85,7 +85,7 @@ struct ChordMakerView: View {
                     Button { close(nil) } label: {
                         HStack(spacing: 4) { Image(systemName: "chevron.left").fontWeight(.semibold); Text(back) }
                     }
-                    .accessibilityLabel("Back to \(back)")
+                    .accessibilityLabel(back == "Back" ? "Back to the song" : "Back to \(back)")
                     .accessibilityHint("What you typed is kept.")
                 }
                 ToolbarItem(placement: .topBarTrailing) {
@@ -112,7 +112,7 @@ struct ChordMakerView: View {
             Button("Save the changes") { finish() }
             Button("Not now", role: .cancel) {}
         } message: { count in
-            Text("The notes change, so \(count == 1 ? "one step you have done does" : "\(count) steps you have done do") not count for them. What stays the same stays done, and the rest comes back if you change the song back.")
+            Text("The notes change, so \(count == 1 ? "one step you finished does" : "\(count) steps you finished do") not count for them. What stays the same stays done, and the rest comes back if you change the song back.")
         }
     }
 

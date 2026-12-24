@@ -194,7 +194,15 @@ final class ChordMaker: ObservableObject {
         }
     }
 
-    func setText(_ text: String) { editBox { $0 = ChordSheet.Box(text, length: $0.length) } }
+    func setText(_ text: String) {
+        notices.removeAll { $0.kind == .nothingRead }
+        guard let name = ChordText.oneName(text) else {
+            notices = [Notice(kind: .nothingRead, title: "One box holds one chord name.", text: "Type one name, such as Em or D/F♯. The box is as it was.")]
+            show(notices: true)
+            return
+        }
+        editBox { $0 = ChordSheet.Box(name, length: $0.length) }
+    }
     func setLength(_ length: Int) { editBox { $0.length = length } }
 
     func removeBox() {
@@ -217,8 +225,7 @@ final class ChordMaker: ObservableObject {
     /// A page of chords, or a line. The words on it are dropped here and kept nowhere.
     func paste(_ text: String) {
         selected = nil
-        let page = ChordText.read(text, beats: sheet.beats)
-        _ = add(page.isEmpty ? ChordText.read(text, beats: sheet.beats, typed: true) : page, quietly: false)
+        _ = add(ChordText.readPasted(text, beats: sheet.beats), quietly: false)
     }
 
     private func add(_ reading: ChordText.Reading, quietly: Bool) -> Bool {

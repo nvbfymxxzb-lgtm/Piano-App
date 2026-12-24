@@ -118,7 +118,7 @@ struct WayLegend: View {
     }
 }
 
-/// The ways of playing on a saved song's page: another one can be taken at any time, and each keeps its own ticks.
+/// The ways of playing on a saved song's page: another one can be taken at any time, and each keeps its own steps done.
 struct ChordWaysSection: View {
     @EnvironmentObject private var app: AppModel
     let song: SongEntry
@@ -136,7 +136,7 @@ struct ChordWaysSection: View {
             VStack(alignment: .leading, spacing: Space.m) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("How to play it").font(.serifTitle(.title2)).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
-                    Text("Change it whenever you like. The steps you have done are kept for each way.").font(.subheadline).foregroundStyle(Color.readableSecondary)
+                    Text("Change it whenever you like. The steps you finish are kept for each way.").font(.subheadline).foregroundStyle(Color.readableSecondary)
                 }
                 Grid(horizontalSpacing: Space.m, verticalSpacing: Space.m) {
                     let ways = ChordWay.inOrder(made.sheet.beats), columns = width > 560 ? 2 : 1

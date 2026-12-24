@@ -249,7 +249,7 @@ public struct SongEntry: Identifiable, Sendable {
         about = "Made by the app from your chords. No teacher has checked it."
         skillIds = []; style = nil; reviewState = .draft
         self.score = score
-        displayXML = MusicXMLWriter.write(score, harmonies: printedNames)
+        displayXML = MusicXMLWriter.write(SongEntry.numbersOnce(score), harmonies: printedNames)
         displayXMLWithChords = displayXML
         difficulty = report
         self.phrases = phrases; self.steps = steps
@@ -267,6 +267,26 @@ extension SongEntry {
         origin == .imported ? score : ChordFingers.filled(score, size: handSize)
     }
 
+    /// The score as a song made from chords prints it: a hand that strikes the same keys again shows no numbers until
+    /// they change or the next bar starts. The notes themselves keep theirs, for the drawn hands and the hints.
+    static func numbersOnce(_ score: Score) -> Score {
+        struct Moment: Hashable { var measure: Int; var hand: Hand; var onset: Rational }
+        let struck = Dictionary(grouping: score.notes.filter(\.isAttack)) { Moment(measure: $0.measureIndex, hand: $0.hand, onset: $0.onset) }
+        var again: Set<Moment> = [], last: (measure: Int, hand: Hand, keys: Set<Int>)?
+        for (at, notes) in struck.sorted(by: { ($0.key.hand.rawValue, $0.key.measure, $0.key.onset) < ($1.key.hand.rawValue, $1.key.measure, $1.key.onset) }) {
+            let keys = Set(notes.map(\.midi))
+            if let l = last, l.measure == at.measure, l.hand == at.hand, l.keys == keys { again.insert(at) }
+            last = (at.measure, at.hand, keys)
+        }
+        guard !again.isEmpty else { return score }
+        var s = score
+        s.notes = s.notes.map { n in
+            guard again.contains(Moment(measure: n.measureIndex, hand: n.hand, onset: n.onset)) else { return n }
+            var n = n; n.finger = nil; return n
+        }
+        return s
+    }
+
     /// The notation to draw in practice. A bundled song shows its finger numbers, with suggested ones on chords the
     /// score leaves unfingered (`ChordFingers`, the fingers the drawn hands use at this hand size), and the chord names
     /// when asked. `fingering: false` leaves every finger number out. An imported file is drawn as it came, with chord
@@ -278,7 +298,8 @@ extension SongEntry {
         guard origin != .imported else { return chordNames ? displayXMLWithChords : displayXML }
         let add = ChordFingers.suggested(for: score, size: handSize)
         if noteElementIndex.isEmpty {
-            return MusicXMLWriter.write(numberedScore(handSize: handSize), harmonies: names)
+            let numbered = numberedScore(handSize: handSize)
+            return MusicXMLWriter.write(origin == .chords ? SongEntry.numbersOnce(numbered) : numbered, harmonies: names)
         }
         // Drawn from its own converted file: mark that file. A chord name goes before the first note struck at its
         // moment (the first of a chord, never one marked <chord/>), whichever staff that is.

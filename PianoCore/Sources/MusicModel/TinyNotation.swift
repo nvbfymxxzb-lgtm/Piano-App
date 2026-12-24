@@ -114,8 +114,9 @@ public enum TinyNotation {
                 // rest
             } else if pitchPart.hasPrefix("[") && pitchPart.hasSuffix("]") {
                 for name in pitchPart.dropFirst().dropLast().split(separator: " ") {
-                    guard let p = SpelledPitch(String(name)) else { throw TinyNotationError(message: "bad pitch '\(name)' in '\(token)'") }
-                    pitches.append((p, nil))
+                    let bits = name.split(separator: "/", maxSplits: 1)   // "[D4/1 G4/4 A4/5]": a finger for each note
+                    guard let first = bits.first, let p = SpelledPitch(String(first)), bits.count == 1 || Int(bits[1]) != nil else { throw TinyNotationError(message: "bad pitch '\(name)' in '\(token)'") }
+                    pitches.append((p, bits.count == 2 ? Int(bits[1]) : nil))
                 }
             } else {
                 guard let p = SpelledPitch(pitchPart) else { throw TinyNotationError(message: "\(name): bad token '\(token)'") }

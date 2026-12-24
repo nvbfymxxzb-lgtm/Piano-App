@@ -47,12 +47,34 @@ public enum ChordText {
     /// More than this is not a page of chords.
     public static let mostCharacters = 20_000
 
+    /// What was pasted: a page, or a line. Small letters count only when the page has no chords in capitals, and even
+    /// then a line with any other word in it is words, so none of them can end up in the song.
+    public static func readPasted(_ text: String, beats: ChordSheet.Beats = .four) -> Reading {
+        let page = read(text, beats: beats)
+        guard page.isEmpty else { return page }
+        let small = read(text, beats: beats, typed: false, anyCase: true)
+        return small.isEmpty ? page : small
+    }
+
     /// - Parameter typed: one line typed on the page. Small letters count as chords ("em g7"), and a word that is no
-    ///   chord becomes a marked box instead of being left out. A pasted page is stricter, as it holds words too.
+    ///   chord becomes a marked box instead of being left out, unless most of the line is words. A pasted page is
+    ///   stricter, as it holds words too.
     public static func read(_ text: String, beats: ChordSheet.Beats = .four, typed: Bool = false) -> Reading {
+        read(text, beats: beats, typed: typed, anyCase: typed)
+    }
+
+    /// What one box is given when its chord is typed: one name, or nil for several of them or for words.
+    public static func oneName(_ text: String) -> String? {
+        if ChordReading.read(text, anyCase: true).help == nil { return text.filter { !$0.isWhitespace } }
+        let boxes = read(text, typed: true).parts.first?.boxes ?? []
+        return boxes.count == 1 ? boxes[0].text : nil
+    }
+
+    private static func read(_ text: String, beats: ChordSheet.Beats, typed: Bool, anyCase: Bool) -> Reading {
         var out = Reading()
         out.cutShort = text.count > mostCharacters
-        let pageLines = text.prefix(mostCharacters).split(whereSeparator: \.isNewline)
+        let pageLines = text.prefix(mostCharacters).split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }
+        let letters = !typed && sectionLetters(pageLines, beats: beats)
         var current: Int?
         // Headings with nothing under them yet, and how often each is played.
         var waiting: (name: String, times: Int)?
@@ -69,18 +91,18 @@ public enum ChordText {
         }
 
         for raw in pageLines {
-            var line = raw.trimmingCharacters(in: .whitespaces)
+            var line = raw
             guard !line.isEmpty else { continue }
             if let fret = capo(line) { if out.capo == nil { out.capo = fret }; continue }
             if isTuning(line) { out.linesLeftOut += 1; continue }
-            if let (name, times, rest) = heading(line) {
+            if let (name, times, rest) = letters ? sectionLetter(line) ?? heading(line) : heading(line) {
                 settle()
                 waiting = (name, times)
                 current = nil
                 line = rest
                 if line.isEmpty { continue }
             }
-            guard let (boxes, crowded) = chords(line, beats: beats, typed: typed, before: current.map { out.parts[$0].boxes } ?? []) else {
+            guard let (boxes, crowded) = chords(line, beats: beats, typed: typed, anyCase: anyCase, before: current.map { out.parts[$0].boxes } ?? []) else {
                 out.linesLeftOut += 1
                 continue
             }
@@ -129,7 +151,8 @@ public enum ChordText {
     // MARK: One line
 
     /// The boxes of a line of chords, or nil when the line is words. An empty list is a line of signs alone.
-    static func chords(_ line: String, beats: ChordSheet.Beats, typed: Bool, before: [ChordSheet.Box] = []) -> (boxes: [ChordSheet.Box], crowded: Bool)? {
+    static func chords(_ line: String, beats: ChordSheet.Beats, typed: Bool, anyCase: Bool? = nil, before: [ChordSheet.Box] = []) -> (boxes: [ChordSheet.Box], crowded: Bool)? {
+        let anyCase = anyCase ?? typed
         var text = line
         for (a, b) in [("│", "|"), ("｜", "|"), ("‖", "|"), ("||", "|"), ("|", " | "), ("\u{00A0}", " "), ("\t", " "), ("→", " "), (",", " "), ("×", "x"), (";", " ")] {
             text = text.replacingOccurrences(of: a, with: b)
@@ -139,11 +162,14 @@ public enum ChordText {
         var words = text.split(separator: " ").map(String.init)
         // A remark in brackets, "(let it ring)", is not a chord: it goes, unless it is "(G)" or "(x2)".
         words = withoutRemarks(words)
+        // "Em /// C ///": strokes written together are as many beats.
+        words = words.flatMap { w in w.count > 1 && w.allSatisfy { $0 == "/" } ? w.map(String.init) : [w] }
+        words = withKindsJoined(words, anyCase: anyCase)
         // "G-D-Em" typed without spaces.
         words = words.flatMap { w -> [String] in
-            guard w.contains("-"), ChordReading.read(w, anyCase: typed).help != nil else { return [w] }
+            guard w.contains("-"), ChordReading.read(w, anyCase: anyCase).help != nil else { return [w] }
             let bits = w.split(separator: "-").map(String.init)
-            return bits.count > 1 && bits.allSatisfy { ChordReading.read($0, anyCase: typed).help == nil } ? bits : [w]
+            return bits.count > 1 && bits.allSatisfy { ChordReading.read($0, anyCase: anyCase).help == nil } ? bits : [w]
         }
         guard !words.isEmpty else { return nil }
 
@@ -159,18 +185,18 @@ public enum ChordText {
             case "-", "–", "—", "~", ">", "...", "…", "*", "[", "]": tokens.append(.skip)
             default:
                 if let n = times(w) { tokens.append(.times(n)); continue }
-                let reading = ChordReading.read(w, anyCase: typed)
+                let reading = ChordReading.read(w, anyCase: anyCase)
                 if reading.help == nil { known += 1; meant += 1; tokens.append(.chord(w)) }
                 else if ChordReading.looksLikeChord(w) { meant += 1; tokens.append(.chord(w)) }
                 else { other += 1; tokens.append(.chord(w)) }
             }
         }
         // On a pasted page every word must be a chord. Typed, one that is not is marked, so a slip can be mended; a
-        // line with no chord in it at all is words there too, unless it is a single try.
+        // line that is mostly other words is words there too (a pasted line can land there), unless it is a single try.
         guard meant > 0 || (typed && other == 1 && words.count == 1) else {
             return other == 0 && !tokens.isEmpty && words.allSatisfy({ $0.count <= 3 }) && known == 0 && tokens.contains(where: { if case .same = $0 { return true }; return false }) ? sameAgain(before) : nil
         }
-        guard other == 0 || typed else { return nil }
+        guard other == 0 || (typed && (other <= meant || words.count == 1)) else { return nil }
 
         // "|:" and ":|" came apart at the bar lines: a ":" next to one makes it a repeat sign.
         var signs: [Token] = []
@@ -228,6 +254,18 @@ public enum ChordText {
             }
         }
         return (Array(boxes.prefix(most)), crowded)
+    }
+
+    /// "C maj7  A m7" with a space inside the name: a kind goes with the bare root before it.
+    private static func withKindsJoined(_ words: [String], anyCase: Bool) -> [String] {
+        var out: [String] = []
+        for w in words {
+            if let root = out.last, w.first?.isLetter == true, ChordReading.isBareRoot(root, anyCase: anyCase),
+               ChordReading.read(w, anyCase: anyCase).help != nil, ChordReading.isKind(w) {
+                out[out.count - 1] = root + w
+            } else { out.append(w) }
+        }
+        return out
     }
 
     private static func sameAgain(_ before: [ChordSheet.Box]) -> (boxes: [ChordSheet.Box], crowded: Bool)? {
@@ -309,6 +347,19 @@ public enum ChordText {
     }
 
     // MARK: Headings, capo and tuning
+
+    /// "[A]" alone on its line, on a page that writes its chords without brackets, names a section, not a chord.
+    private static func sectionLetter(_ line: String) -> (name: String, times: Int, rest: String)? {
+        guard line.count == 3, line.hasPrefix("["), line.hasSuffix("]"), let c = line.dropFirst().first, "ABCDEFG".contains(c) else { return nil }
+        return ("Part \(c)", 1, "")
+    }
+
+    private static func sectionLetters(_ lines: [String], beats: ChordSheet.Beats) -> Bool {
+        guard lines.contains(where: { sectionLetter($0) != nil }) else { return false }
+        let others = lines.filter { sectionLetter($0) == nil }
+        return !others.contains { bracketed($0) != nil }
+            && others.contains { heading($0) == nil && chords($0, beats: beats, typed: false, anyCase: false).map { !$0.boxes.isEmpty } ?? false }
+    }
 
     /// The parts of a song as pages name them, and what the app calls each. Only these names are kept: whatever else
     /// a heading says (who sings it) goes with the words.

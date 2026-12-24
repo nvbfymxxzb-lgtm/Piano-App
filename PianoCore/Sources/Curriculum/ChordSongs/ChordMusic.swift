@@ -101,6 +101,12 @@ public enum ChordMusic {
         return out
     }
 
+    /// The right hand's fingers, where the general rule's are not the usual ones: a suspended fourth from its root
+    /// (D G A) takes 1 4 5, so that only one finger moves when it settles (4 to 3 for D F♯ A). Nil leaves it to the rule.
+    static func usualFingers(_ keys: [Int]) -> [Int]? {
+        keys.count == 3 && keys[1] - keys[0] == 5 && keys[2] - keys[0] == 7 ? [1, 4, 5] : nil
+    }
+
     private static func pitch(_ name: NoteName, atOrAbove low: Int) -> SpelledPitch {
         let midi = low + ((name.pitchClass - low) % 12 + 12) % 12
         return SpelledPitch(step: name.step, alter: name.alter, octave: Int((Double(midi - name.alter) / 12).rounded(.down)) - 1)
@@ -195,7 +201,7 @@ public enum ChordMusic {
                 let n = note(keys[0].0, keys[0].1)
                 hand.append((length, n.name + "§" + n.finger))
             } else {
-                hand.append((length, "[" + keys.map { note($0.0, nil).name }.joined(separator: " ") + "]§"))
+                hand.append((length, "[" + keys.map { let n = note($0.0, $0.1); return n.name + n.finger }.joined(separator: " ") + "]§"))
             }
         }
         for slot in slots {
@@ -205,13 +211,14 @@ public enum ChordMusic {
             }
             // A power chord has two notes; rolled, the low one comes back an octave up.
             let rolled = h.right.count == 2 ? h.right + [SpelledPitch(step: h.right[0].step, alter: h.right[0].alter, octave: h.right[0].octave + 1)] : h.right
-            let fingers = FingeringRules.chordFingers(rolled.map(\.midi), hand: .right, size: .smaller) ?? [1, 3, 5]
+            let usual = usualFingers(h.right.map(\.midi))
+            let fingers = usual ?? FingeringRules.chordFingers(rolled.map(\.midi), hand: .right, size: .smaller) ?? [1, 3, 5]
             // One beat is too short to roll three notes: the chord is struck, so that none of it is lost.
             let short = way == .rollingRight && slot.length < 3
             for hit in short ? [ChordWay.Hit(at: 0, length: slot.length, note: .chord)] : pattern.right where hit.at < slot.length {
                 let length = min(hit.length, slot.length - hit.at)
                 switch hit.note {
-                case .chord: add(h.right.map { ($0, nil) }, length, to: &right)
+                case .chord: add(h.right.enumerated().map { ($0.element, usual?[$0.offset]) }, length, to: &right)
                 case .low: add([(rolled[0], fingers[0])], length, to: &right)
                 case .middle: add([(rolled[1], fingers[1])], length, to: &right)
                 case .high: add([(rolled[2], fingers[2])], length, to: &right)
@@ -227,7 +234,9 @@ public enum ChordMusic {
                 case .octave: add([(h.octave, 1)], length, to: &left)
                 case .middle:
                     // With no note between, the octave stands in: with the thumb, as the octave is.
-                    if let m = h.middle { add([(m, way == .rootAndFifth ? 1 : 2)], length, to: &left) } else { add([(h.octave, 1)], length, to: &left) }
+                    // The thumb takes it too where the octave is not reached and the hand would have to stretch.
+                    let top = pattern.left.contains { $0.note == .octave && $0.at < slot.length }
+                    if let m = h.middle { add([(m, way == .rootAndFifth || (!top && m.midi - h.bass.midi > 7) ? 1 : 2)], length, to: &left) } else { add([(h.octave, 1)], length, to: &left) }
                 }
             }
         }
