@@ -614,6 +614,8 @@ public struct AppProgress: Codable, Hashable, Sendable {
     public var easierStepsDone: [String: Set<String>] = [:]
     public var ear = EarProgress()
     public var chordChanges = ChordChangeProgress()
+    /// Rhythm practice: the best result per exercise and speed, from the version that added it (24 December 2026).
+    public var rhythm = RhythmProgress()
     /// Days (`PracticeLog.dayKey`) with a graded run of that day's sight-reading piece, newest kept.
     public var sightReadingDays: Set<String> = []
     /// "Learn the hard parts first": the stages done, per song (`HardPartStage.id`). Kept apart from `songs`, like
@@ -626,7 +628,7 @@ public struct AppProgress: Codable, Hashable, Sendable {
 
     public init() {}
 
-    enum CodingKeys: String, CodingKey { case schemaVersion, songs, lessons, skills, settings, practiceSeconds, techniqueHistory, placement, sessions, gradeFeedback, practiceLog, easierStepsDone, sightReadingDays, hardPartsDone, hardPartsOffered, ear, chordChanges }
+    enum CodingKeys: String, CodingKey { case schemaVersion, songs, lessons, skills, settings, practiceSeconds, techniqueHistory, placement, sessions, gradeFeedback, practiceLog, easierStepsDone, sightReadingDays, hardPartsDone, hardPartsOffered, ear, chordChanges, rhythm }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -666,6 +668,7 @@ public struct AppProgress: Codable, Hashable, Sendable {
         easierStepsDone = part(.easierStepsDone, [:])
         ear = part(.ear, EarProgress(), valid: \.valid)
         chordChanges = part(.chordChanges, ChordChangeProgress(), valid: \.valid)
+        rhythm = part(.rhythm, RhythmProgress(), valid: \.valid)
         sightReadingDays = part(.sightReadingDays, [])
         hardPartsDone = part(.hardPartsDone, [:])
         hardPartsOffered = part(.hardPartsOffered, [])
@@ -775,7 +778,7 @@ public struct AppProgress: Codable, Hashable, Sendable {
 /// stays (audit finding 10). `ProgressResetTests` fails when a new kind of progress is added without being named here.
 public enum ProgressResetText {
     public static let message = "This clears every song's steps, runs and reviews, lesson answers, skills, the practice log, practice plans, "
-        + "ear training, chord changes, technique history, hard-parts and easier-version ticks, sight-reading days, your starting point and the grades you flagged. "
+        + "ear training, chord changes, rhythm practice results, technique history, hard-parts and easier-version ticks, sight-reading days, your starting point and the grades you flagged. "
         + "Your settings stay, the timing correction among them, and so do imported songs and saved recordings."
 }
 
