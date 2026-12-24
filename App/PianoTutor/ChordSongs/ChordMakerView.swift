@@ -381,6 +381,8 @@ struct ChordMakerView: View {
                     }
                 }
             }
+            // Its own height: beside a longer column of parts, the cards took all the height there was and stood half empty.
+            .fixedSize(horizontal: false, vertical: true)
             if let easier = maker.easier {
                 HStack(spacing: Space.m) {
                     note("With the chords moved \(easier.by > 0 ? "up" : "down") \(abs(easier.by)) semitone\(abs(easier.by) == 1 ? "" : "s"), this way is Level \(easier.level). The recording would then sound different from your part.")

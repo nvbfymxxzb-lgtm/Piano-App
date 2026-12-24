@@ -2510,6 +2510,8 @@ struct RoleChip: View {
                     .font(.footnote.weight(.semibold))
                     .padding(.horizontal, 7).padding(.vertical, 2)
                     .background(Capsule().fill(Color.brand.opacity(0.15)))
+                    // Its word first: side by side, the two share the width evenly, and "Away" was cut to "A…" beside "chord IV".
+                    .layoutPriority(1)
             }
             // Labelled, so the numeral does not look like a stray bar line.
             if let roman { Text("chord \(roman)").font(.footnote.weight(.semibold)).foregroundStyle(Color.readableSecondary) }

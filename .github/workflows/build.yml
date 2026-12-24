@@ -412,7 +412,7 @@ jobs:
           cp "$DATA/Documents/own-song-check.json" "results/own-song-check.json" 2>/dev/null || echo '{"missing": true}' > "results/own-song-check.json"
           echo "own-song-check: $(cat results/own-song-check.json)"
           # The making page: empty, being filled, the example from top to bottom, a box being changed, sideways with the
-          # keyboard up, one third of the iPad; the song's page and Play along.
+          # keyboard up, a song of real length, one third of the iPad; the song's page and Play along.
           shoot 69-chords-empty own:empty
           shoot 69b-chords-half own:half
           WAIT=12 shoot 69c-chords-example own:making
@@ -425,6 +425,7 @@ jobs:
           WAIT=12 shoot 69j-own-song-page own:song
           WAIT=12 shoot 69k-own-song-page-sideways-11in own:song -uiPreviewSize 1180x820
           WAIT=12 shoot 69l-own-song-play-along own:play
+          WAIT=12 shoot 69m-chords-long-sideways-11in own:long@ways -uiPreviewSize 1180x820
           tap 31-tap-in-time tap-in-time
           tap 32-tap-one-late tap-one-late
           tap 33-tap-disconnect tap-disconnect-half

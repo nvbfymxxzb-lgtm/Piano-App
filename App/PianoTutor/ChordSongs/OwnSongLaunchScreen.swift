@@ -5,7 +5,8 @@ import PianoCore
 /// scripted run. No effect in normal use. The chords are the page's own example, and a page with something to put right.
 ///
 /// `making` the example, `making@how` and `making@ways` lower down it; `empty`; `half` a page being filled, with an unknown
-/// chord and a page's capo; `change` a box being changed; `typing` with the keyboard up; `song` the saved song's page;
+/// chord and a page's capo; `long` a pasted song as long as a real one (made up); `change` a box being changed; `typing` with
+/// the keyboard up; `song` the saved song's page;
 /// `play` its Play along; `run` saves the example and opens its first step with both hands, for `-uiAutoPlay`; `check`
 /// after `run`, in a fresh launch: writes what came back to `own-song-check.json` and shows the song's page.
 struct OwnSongLaunchScreen: View {
@@ -17,7 +18,7 @@ struct OwnSongLaunchScreen: View {
         let bits = page.split(separator: "@").map(String.init), name = bits.first ?? ""
         Group {
             switch name {
-            case "empty", "making", "half", "change", "typing":
+            case "empty", "making", "half", "long", "change", "typing":
                 ChordMakerView(maker: Self.maker(app, name), openAt: bits.count > 1 ? bits[1] : nil)
             default:
                 if let song {
@@ -48,6 +49,11 @@ struct OwnSongLaunchScreen: View {
     private static func maker(_ app: AppModel, _ name: String) -> ChordMaker {
         let maker = ChordMaker(app: app, id: "picture-\(name)")
         guard name != "empty" else { return maker }
+        if name == "long" {
+            maker.paste(longPage)
+            maker.change { $0.name = "A longer example" }
+            return maker
+        }
         maker.fillExample()
         switch name {
         case "half":
@@ -62,6 +68,28 @@ struct OwnSongLaunchScreen: View {
         }
         return maker
     }
+
+    /// Five parts and 68 bars: on a page with two columns, the parts are longer than the music and the ways beside them.
+    private static let longPage = """
+        [Intro]
+        Em  Am  Em  Bm
+        [Verse]
+        Em  Am  D  G
+        C  Am  B7  B7
+        [Pre-chorus]
+        C  D  Em  Em
+        [Chorus]
+        G  Bm  C  D
+        G  Bm  Am7  D/F#
+        [Verse]
+        [Pre-chorus]
+        [Chorus]
+        [Bridge]
+        C  Cm  G  E7
+        Am7  Bm7  Cadd9  D
+        [Chorus]
+        [Chorus]
+        """
 
     /// Saved again from what was read back, so the file the build looks at has been through one more launch.
     private func writeCheck() {
