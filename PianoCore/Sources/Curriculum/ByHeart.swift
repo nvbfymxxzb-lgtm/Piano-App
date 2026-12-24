@@ -80,8 +80,9 @@ public struct ByHeartPlan: Sendable, Equatable {
         }
         guard count > 0, !played.isEmpty else { return }
 
-        // The phrases cover the whole piece, each bar once: bars before the first (a pickup) belong to it. One with nothing to play goes with the phrase before it (the
-        // first with the one after), so that no part can be finished without playing a note.
+        // The phrases cover the whole piece, each bar once: bars before the first (a pickup) belong to it. One with nothing
+        // to play goes with the phrase before it (the first with the one after), so that no part can be finished without
+        // playing a note.
         var sorted = Set(given.map(\.lowerBound).filter { $0 >= 0 && $0 < count }).sorted()
         if sorted.isEmpty { sorted = [0] } else { sorted[0] = 0 }
         var ranges: [ClosedRange<Int>] = []
@@ -114,7 +115,7 @@ public struct ByHeartPlan: Sendable, Equatable {
     }
 
     public init(_ song: SongEntry) {
-        self.init(score: song.score, phrases: song.phrases)
+        self.init(score: song.score, phrases: song.phrases, twins: song.twins)
     }
 
     private func sameMusic(_ a: ClosedRange<Int>, _ b: ClosedRange<Int>) -> Bool {

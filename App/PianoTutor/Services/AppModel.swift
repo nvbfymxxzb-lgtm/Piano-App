@@ -71,7 +71,8 @@ final class AppModel: ObservableObject {
         if LaunchScreen.simulatedPiano {
             // Scripted runs start from empty progress so the cloud build can check exactly what one run saved.
             isPianoConnected = true
-            progress = AppProgress()
+            // `by-heart-again` reads what the run before it saved, after the app was started again.
+            if LaunchScreen.autoPlay != "by-heart-again" { progress = AppProgress() }
             reloadChordSongs()
             // Recordings live in their own folder, so clear it too: each scripted run counts only its own.
             try? FileManager.default.removeItem(at: root.appendingPathComponent("recordings", isDirectory: true))

@@ -124,6 +124,23 @@ final class ByHeartTests: XCTestCase {
         XCTAssertEqual(o.line, "Right! Bar 4 is hidden now.")
     }
 
+    /// What the scripted runs in the cloud build expect of the real song (`by-heart-learn`, `-again`, `-slip`).
+    func testOdeToJoyFadesAsTheCloudRunsExpect() throws {
+        let plan = ByHeartPlan(try XCTUnwrap(Self.pack.songs.first { $0.id == "ode-to-joy" }))
+        var s = try session(plan), seen: [[Int]] = []
+        repeat { seen.append(s.hidden.sorted()) } while go(&s).change != .known
+        XCTAssertEqual(seen, [[], [3], [2, 3], [1, 2, 3], [0, 1, 2, 3]])
+        XCTAssertEqual(s.nextTitle, "Next: phrase 2")
+        XCTAssertEqual(s.progress.line(in: plan), "By heart: 1 of 4 phrases")
+        let again = try session(plan, s.progress)
+        XCTAssertEqual(again.title, "Phrase 2")
+        XCTAssertTrue(again.hidden.isEmpty && !again.goal.isCheck)
+        var slip = try session(plan)
+        slip.hideAll()
+        XCTAssertEqual(go(&slip, wrong: [1]).line, "Bar 2 is back. Once more.")
+        XCTAssertEqual(slip.part.bars.filter { !slip.hidden.contains($0) }, [1])
+    }
+
     func testAMistakeInAHiddenBarBringsItBack() throws {
         var s = try session(try piece([4, 4]))
         go(&s); go(&s)
@@ -381,6 +398,14 @@ final class ByHeartTests: XCTestCase {
         XCTAssertEqual(t.covered(), [0, 1, 2, 3])
     }
 
+    func testABarThatShouldShowStaysEvenWhenItEqualsAHiddenOne() throws {
+        var s = try session(ByHeartPlan(score: try tiny("C4:w | D4:w | C4:w | E4:w"), phrases: [0...3]))
+        go(&s); go(&s)
+        XCTAssertEqual(s.hidden, [2, 3])
+        XCTAssertEqual(s.covered(), [2, 3])
+        for at in 0...3 { XCTAssertFalse(s.covered(ahead: Set(at...3)).contains(0), "Bar 1 is still to be learned, bar 3 is the same") }
+    }
+
     func testRepeatSigns() throws {
         var score = try tiny("C4:w | D4:w | E4:w | F4:w")
         score.measures[1].repeatEnd = true
@@ -408,6 +433,58 @@ final class ByHeartTests: XCTestCase {
         }
     }
 
+    // MARK: The practice screen
+
+    func testWhereATimeThroughStands() throws {
+        // Bars 1 and 2 with a repeat sign, then bar 3.
+        let xml = try tiny("C4:w | D4:w | E4:w", "C3:w | C3:w | C3:w")
+        var score = xml
+        score.measures[1].repeatEnd = true
+        let t = score.timeline(passage: score.wholePassage, tempoPercent: 100)
+        XCTAssertEqual(t.measureIndexes, [0, 1, 0, 1, 2])
+        let place = ByHeartPlace(t)
+        let starts = t.measureStartsUs
+        XCTAssertEqual(starts.map { place.occurrence(atUs: $0) }, [0, 1, 2, 3, 4])
+        XCTAssertEqual(place.occurrence(atUs: starts[3] + 1), 3)
+        XCTAssertEqual(place.occurrence(atUs: starts[3] - 1), 2)
+        XCTAssertEqual(place.occurrence(atUs: starts[3] - 1, bar: 1), 3, "A grace note just before the bar line")
+        XCTAssertEqual(place.occurrence(atUs: -5), 0)
+        XCTAssertEqual(place.occurrence(atUs: .max), 4)
+        XCTAssertEqual(place.ahead(from: 1), [0, 1, 2], "Bar 1 comes again")
+        XCTAssertEqual(place.ahead(from: 3), [1, 2])
+        XCTAssertEqual(place.bar(2), 0)
+    }
+
+    func testTheLinesOnTheScreen() throws {
+        let plan = try piece([4, 4])
+        var s = try session(plan)
+        XCTAssertEqual(s.openingLine, "Press Start and play phrase 1. Each time you play it right, a little more of the music fades.")
+        XCTAssertNil(s.line(entering: 0, hidden: false, afterHidden: false))
+        go(&s)
+        XCTAssertEqual(s.openingLine, "Press Start. You play bar 4 from memory. If you get stuck, tap a bar to see it.")
+        XCTAssertEqual(s.line(entering: 3, hidden: true, afterHidden: false), "Bar 4, from memory.")
+        XCTAssertEqual(s.line(entering: 0, hidden: false, afterHidden: true), "Bar 1, with the music.")
+        s.begin(); s.show(bar: 3)
+        XCTAssertEqual(s.line(entering: 3, hidden: false, afterHidden: true), "Here is bar 4. It fades again once you have it.")
+        s.stop(); s.hideAll()
+        XCTAssertEqual(s.openingLine, "Phrase 1, all from memory. Press Start. If you get stuck, tap a bar to see it.")
+        s.showMusic()
+        XCTAssertEqual(s.openingLine, "All the music shows, and none of it fades. Press Hide it again to go on by heart.")
+        s.hideAgain(); go(&s)
+        XCTAssertEqual(try session(plan, s.progress, today: later).openingLine, "You knew phrase 1. See if it is still there: press Start and play from memory.")
+    }
+
+    func testAHandThatRestsInThePartIsSaid() throws {
+        let score = try tiny("C4:w | D4:w | E4:w | F4:w", "r:w | r:w | C3:w | C3:w")
+        var s = try session(ByHeartPlan(score: score, phrases: ranges([2, 2])))
+        XCTAssertTrue(s.hasNotes(in: score))
+        s.choose(hand: .left)
+        XCTAssertFalse(s.hasNotes(in: score))
+        XCTAssertEqual(s.restsLine, "Your left hand rests in phrase 1. Choose the other hand, or both.")
+        s.go(toPhrase: 1)
+        XCTAssertTrue(s.hasNotes(in: score))
+    }
+
     // MARK: Saving
 
     func testWhatIsSavedComesBack() throws {
@@ -422,6 +499,24 @@ final class ByHeartTests: XCTestCase {
         XCTAssertEqual(reopened.part.kind, .phrase(1))
         XCTAssertEqual(reopened.hidden, [6, 7])
         XCTAssertEqual(try JSONDecoder().decode(ByHeartProgress.self, from: Data("{}".utf8)), ByHeartProgress())
+    }
+
+    func testItIsSavedWithTheRestAndADamagedSongLosesOnlyItself() throws {
+        var p = AppProgress()
+        var s = try session(try piece([4, 4]))
+        s.hideAll(); go(&s)
+        p.byHeart["ode-to-joy"] = s.progress; p.byHeart["fur-elise"] = s.progress
+        let data = try ProgressStore.encodeBackup(p)
+        XCTAssertEqual(try ProgressStore.decodeBackup(data), p)
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        var songs = try XCTUnwrap(json["byHeart"] as? [String: Any])
+        songs["fur-elise"] = ["known": 3]
+        json["byHeart"] = songs
+        let read = try ProgressStore.readBackup(JSONSerialization.data(withJSONObject: json))
+        XCTAssertEqual(read.progress.byHeart, ["ode-to-joy": s.progress])
+        XCTAssertEqual(read.lost, ["byHeart/fur-elise"])
+        json["byHeart"] = nil
+        XCTAssertEqual(try ProgressStore.readBackup(JSONSerialization.data(withJSONObject: json)).lost, [])
     }
 
     func testBarsThatAreNotInTheSongAreIgnored() throws {
