@@ -57,34 +57,17 @@ jobs:
             xcrun simctl io "$DEVICE" screenshot "screenshots/$name.png"
           }
           WAIT=20 shoot "00-warm-up-${{ matrix.part }}" songs
-          if [ "${{ matrix.part }}" = a ]; then
-            WAIT=24 shoot 68-run own:run -uiAutoPlay wait-no-mistakes
-            shoot 69-empty own:empty
-            shoot 69b-half own:half
-            WAIT=12 shoot 69c-example own:making
-            WAIT=12 shoot 69d-how own:making@how
-            WAIT=12 shoot 69e-ways own:making@ways
-            shoot 69f-change own:change
-            WAIT=12 shoot 72b-keyboard-upright own:typing
-            WAIT=12 shoot 73a-narrow-example own:making -uiNarrow
-            WAIT=12 shoot 73b-narrow-change own:change -uiNarrow
-            WAIT=12 shoot 73c-narrow-song own:song -uiNarrow
-          else
-            # The owner's 11-inch iPad, sideways and upright, then large text.
-            shoot 70a-sideways-empty own:empty -uiPreviewSize 1180x820
-            WAIT=12 shoot 70c-sideways-example own:making -uiPreviewSize 1180x820
-            WAIT=12 shoot 70d-sideways-ways own:making@ways -uiPreviewSize 1180x820
-            WAIT=12 shoot 70f-sideways-change own:change -uiPreviewSize 1180x820
-            shoot 71a-upright-empty own:empty -uiPreviewSize 820x1180
-            WAIT=12 shoot 71c-upright-example own:making -uiPreviewSize 820x1180
-            WAIT=12 shoot 71f-upright-change own:change -uiPreviewSize 820x1180
-            WAIT=12 shoot 74d-play-along-drawn-hands own:play -uiHandGuide full
-            WAIT=12 shoot 74e-play-along-sideways own:play -uiPreviewSize 1180x820
-            xcrun simctl ui "$DEVICE" content_size accessibility-large || true
-            WAIT=12 shoot 75a-large-text-example own:making
-            WAIT=12 shoot 75b-large-text-change own:change
-            xcrun simctl ui "$DEVICE" content_size large || true
-          fi
+          WAIT=14 shoot 80a-long-sideways own:long -uiPreviewSize 1180x820
+          WAIT=14 shoot 80b-long-sideways-how own:long@how -uiPreviewSize 1180x820
+          WAIT=14 shoot 80c-long-sideways-ways own:long@ways -uiPreviewSize 1180x820
+          WAIT=14 shoot 80d-long-upright own:long -uiPreviewSize 820x1180
+          WAIT=14 shoot 80e-long-upright-ways own:long@ways -uiPreviewSize 820x1180
+          WAIT=14 shoot 80f-long-13 own:long
+          WAIT=14 shoot 80g-long-narrow-ways own:long@ways -uiNarrow
+          shoot 81a-half own:half
+          shoot 81b-half-sideways own:half -uiPreviewSize 1180x820
+          WAIT=12 shoot 82a-example-sideways own:making@ways -uiPreviewSize 1180x820
+          WAIT=24 shoot 82b-run own:run -uiAutoPlay wait-no-mistakes
           for f in screenshots/*.png; do size=$(stat -f%z "$f"); if [ "$size" -lt 30000 ]; then echo "Screenshot looks blank ($size bytes): $f"; fi; done
           for f in screenshots/*.png; do sips -Z 1400 -s format jpeg -s formatOptions 75 "$f" --out "${f%.png}.jpg" >/dev/null && rm "$f"; done
       - name: Crash reports from the app
