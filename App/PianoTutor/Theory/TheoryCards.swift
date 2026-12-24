@@ -6,11 +6,16 @@ import PianoCore
 struct TrackSwitch: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Binding var track: Track
+    /// One above the other, in a narrow window.
+    let stacked: Bool
 
-    init(track: Binding<Track>) { _track = track }
+    init(track: Binding<Track>, stacked: Bool = false) {
+        _track = track
+        self.stacked = stacked
+    }
 
     var body: some View {
-        let layout = typeSize.isAccessibilitySize
+        let layout = stacked || typeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(spacing: 10))
             : AnyLayout(HStackLayout(spacing: 10))
         layout {
@@ -92,5 +97,162 @@ struct UnitCard: View {
             }
         }
         .pageCard()
+    }
+}
+
+/// The Theory page's three short exercises, in one treatment (docs/design/practice-pages): a small picture of what is
+/// practised, the name, and where the learner is. In a narrow window or with large text, rows in one card.
+struct ShortExercises: View {
+    @EnvironmentObject private var app: AppModel
+    let compact: Bool
+
+    init(compact: Bool) { self.compact = compact }
+
+    var body: some View {
+        if compact {
+            CardRows([0, 1, 2], id: \.self) { i in link(i) { row(i) } }.pageCard(padding: Space.m)
+        } else {
+            BalancedCards(minWidth: 210, spacing: CardStyle.spacing) {
+                ForEach(0..<3, id: \.self) { i in link(i) { card(i) } }
+            }
+        }
+    }
+
+    private func link<Look: View>(_ i: Int, @ViewBuilder _ look: () -> Look) -> some View {
+        NavigationLink { page(i) } label: { look().contentShape(Rectangle()) }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(name(i)). \(line(i).replacingOccurrences(of: "↔", with: "to"))")
+            .accessibilityHint(["Hear and tap short patterns on the iPad or piano.", "Listen to a melody, then play it back on the piano or iPad.",
+                                "Learn which keys to keep, then change chords on the beat."][i])
+            .accessibilityAddTraits(.isButton)
+    }
+
+    @ViewBuilder private func page(_ i: Int) -> some View {
+        switch i {
+        case 0: RhythmPracticeView()
+        case 1: PlayByEarView(app: app)
+        default: ChordChangeView(app: app)
+        }
+    }
+
+    private func name(_ i: Int) -> String { ["Rhythm practice", "Play by ear", "Chord changes"][i] }
+    private func symbol(_ i: Int) -> String { ["metronome", "ear", "pianokeys"][i] }
+
+    private func card(_ i: Int) -> some View {
+        VStack(alignment: .leading, spacing: Space.xs) {
+            Group {
+                switch i {
+                case 0: RhythmPictureView(nextRhythm.picture, look: .init(counts: false, onlyBar: 1, scale: 0.8)).padding(.horizontal, Space.xs)
+                case 1: EarPicture()
+                default: ChordChangePicture()
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: 82)
+            .background(Color.paper, in: RoundedRectangle(cornerRadius: Corner.button, style: .continuous))
+            .padding(.bottom, Space.s)
+            HStack {
+                Text(name(i)).font(.title3.weight(.semibold)).foregroundStyle(Color.ink)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right").font(.headline).foregroundStyle(Color.brand)
+            }
+            Text(line(i)).foregroundStyle(Color.readableSecondary).multilineTextAlignment(.leading)
+        }
+        .rowCard()
+    }
+
+    private func row(_ i: Int) -> some View {
+        HStack(spacing: Space.m) {
+            CardSymbol(systemName: symbol(i), color: .ink, size: 46)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(name(i)).font(.headline).foregroundStyle(Color.ink)
+                Text(line(i)).foregroundStyle(Color.readableSecondary)
+            }
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.right").font(.headline).foregroundStyle(Color.brand)
+        }
+        .padding(.vertical, Space.m)
+    }
+
+    private var nextRhythm: RhythmExercise {
+        let id = app.progress.rhythm.next()?.exerciseID
+        return RhythmExercise.all.first { $0.id == id } ?? RhythmExercise.all[1]
+    }
+
+    /// Where the learner is, from what is saved; what the exercise is until there is something.
+    private func line(_ i: Int) -> String {
+        switch i {
+        case 0:
+            let saved = app.progress.rhythm
+            if saved.isEmpty { return "Tap short patterns in time" }
+            return saved.next() == nil ? "Every pattern tapped in time" : "Next: \(nextRhythm.song.title)"
+        case 1:
+            let ear = app.progress.ear
+            guard ear.elapsed > 0, ear.day == PracticeLog.dayKey(Date(), calendar: .autoupdatingCurrent) else { return "Listen, then play it back" }
+            return ear.elapsed >= 300 ? "Today’s 5 minutes are done" : "Today: \(max(1, ear.elapsed / 60)) of 5 minutes"
+        default:
+            let changes = app.progress.chordChanges, drills = ChordChangeDrill.library(right: changes.options.right)
+            guard let best = changes.bestTempo(strict: app.tolerances.strictChords), drills.indices.contains(changes.options.drill) else {
+                return "Change chords on the beat"
+            }
+            return "\(drills[changes.options.drill].title), best \(best) BPM"
+        }
+    }
+}
+
+/// Play by ear: the first note is given, the rest are found by listening.
+private struct EarPicture: View {
+    var body: some View {
+        Canvas { context, size in
+            let heights: [CGFloat] = [0.66, 0.56, 0.46, 0.56, 0.46, 0.36]
+            for (i, height) in heights.enumerated() {
+                let x = size.width * (0.11 + 0.156 * CGFloat(i)), r: CGFloat = 7
+                let dot = Path(ellipseIn: CGRect(x: x - r, y: size.height * height - r, width: 2 * r, height: 2 * r))
+                if i == 0 { context.fill(dot, with: .color(.ink)) }
+                else { context.stroke(dot, with: .color(Color.ink.opacity(0.5)), style: StrokeStyle(lineWidth: 1.6, dash: [3.5, 2.5])) }
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// Chord changes: C, then F with C kept at the bottom.
+private struct ChordChangePicture: View {
+    var body: some View {
+        Canvas { context, size in
+            let wide = min(76, size.width * 0.38), y = (size.height - 42) / 2
+            keyboard(&context, CGRect(x: size.width / 2 - 17 - wide, y: y, width: wide, height: 42), [0, 2, 4])
+            keyboard(&context, CGRect(x: size.width / 2 + 17, y: y, width: wide, height: 42), [0, 3, 5])
+            var arrow = Path()
+            let mid = CGPoint(x: size.width / 2, y: size.height / 2)
+            arrow.move(to: CGPoint(x: mid.x - 9, y: mid.y))
+            arrow.addLine(to: CGPoint(x: mid.x + 9, y: mid.y))
+            arrow.move(to: CGPoint(x: mid.x + 3, y: mid.y - 6))
+            arrow.addLine(to: CGPoint(x: mid.x + 9, y: mid.y))
+            arrow.addLine(to: CGPoint(x: mid.x + 3, y: mid.y + 6))
+            context.stroke(arrow, with: .color(.ink), style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+        }
+        .accessibilityHidden(true)
+    }
+
+    private func keyboard(_ context: inout GraphicsContext, _ box: CGRect, _ dots: [Int]) {
+        let key = box.width / 7
+        context.fill(Path(box), with: .color(.white))
+        context.stroke(Path(box), with: .color(.ink), lineWidth: 1.2)
+        for i in 1..<7 {
+            let line = CGRect(x: box.minX + key * CGFloat(i) - 0.5, y: box.minY, width: 1, height: box.height)
+            context.fill(Path(line), with: .color(.ink))
+        }
+        for i in [1, 2, 4, 5, 6] {
+            let black = CGRect(x: box.minX + key * CGFloat(i) - key * 0.29, y: box.minY, width: key * 0.58, height: box.height * 0.55)
+            context.fill(Path(black), with: .color(.ink))
+        }
+        for i in dots {
+            let at = CGPoint(x: box.minX + key * (CGFloat(i) + 0.5), y: box.minY + box.height * 0.77)
+            context.fill(Path(ellipseIn: CGRect(x: at.x - 3.6, y: at.y - 3.6, width: 7.2, height: 7.2)), with: .color(.ink))
+        }
     }
 }

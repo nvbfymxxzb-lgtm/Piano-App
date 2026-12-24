@@ -1,12 +1,15 @@
 import SwiftUI
 import PianoCore
 
-/// The Theory section: two tracks, each a set of units shown as cards (docs/UX-PLAN.md 7.5), like the Songs page.
+/// The Theory section: three short exercises as cards of one kind (docs/design/practice-pages), then two tracks, each a set of units shown as cards (docs/UX-PLAN.md 7.5), like the Songs page.
 /// Every lesson opens from its unit's card; the first unfinished one in the track is marked "Next", as a suggestion.
 struct TheoryView: View {
     @EnvironmentObject private var app: AppModel
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var track: Track = .pianoTechnique
+    /// Measured from the page itself (as on the Songs page); the common width until then.
+    @State private var pageWidth: CGFloat = 820
+    private var narrow: Bool { pageWidth < 600 }
 
     /// Two columns where they fit (an iPad held either way), one at one-third width and with the largest text.
     private var columns: [GridItem] {
@@ -29,37 +32,15 @@ struct TheoryView: View {
         return NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: CardStyle.spacing) {
-                    TrackSwitch(track: $track)
+                    heading("Short exercises")
+                    ShortExercises(compact: narrow || typeSize.isAccessibilitySize)
+                    heading("Lessons").padding(.top, Space.s)
+                    TrackSwitch(track: $track, stacked: narrow)
                     Text(track == .pianoTechnique
-                         ? "Piano technique and theory. Skills at the keyboard: scales and fingering, chords under the hand, touch, balance and pedal."
-                         : "Music theory. How music is put together: rhythm, intervals, keys and chords.")
+                         ? "Skills at the keyboard: scales and fingering, chords under the hand, touch, balance and pedal."
+                         : "How music is put together: rhythm, intervals, keys and chords.")
                         .font(.body).foregroundStyle(Color.readableSecondary)
                         .fixedSize(horizontal: false, vertical: true)
-                    NavigationLink {
-                        RhythmPracticeView()
-                    } label: {
-                        Label("Rhythm practice", systemImage: "metronome")
-                            .font(.headline)
-                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                    }
-                    .buttonStyle(.bordered)
-                    .accessibilityHint("Hear and tap short patterns on the iPad or piano.")
-                    NavigationLink {
-                        PlayByEarView(app: app)
-                    } label: {
-                        Label("Play by ear", systemImage: "ear").font(.headline)
-                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                    }
-                    .buttonStyle(.bordered)
-                    .accessibilityHint("Listen to a melody, then play it back on the piano or iPad.")
-                    NavigationLink {
-                        ChordChangeView(app: app)
-                    } label: {
-                        Label("Chord changes", systemImage: "pianokeys").font(.headline)
-                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                    }
-                    .buttonStyle(.bordered)
-                    .accessibilityHint("Learn which keys to keep, then change chords on the beat.")
                     LazyVGrid(columns: columns, alignment: .leading, spacing: CardStyle.spacing) {
                         ForEach(units) { unit in UnitCard(unit: unit, nextLessonId: next?.id) }
                     }
@@ -71,9 +52,23 @@ struct TheoryView: View {
                 .frame(maxWidth: .infinity)
             }
             .background(CardStyle.page)
+            .background {
+                GeometryReader { proxy in
+                    Color.clear
+                        .onAppear { pageWidth = proxy.size.width }
+                        .onChange(of: proxy.size.width) { _, width in pageWidth = width }
+                }
+            }
             .navigationTitle("Theory")
+            .onAppear { RhythmSample.apply(to: app) }
             .toolbar { ToolbarItem(placement: .topBarTrailing) { ConnectionBadge() } }
         }
+    }
+}
+
+extension TheoryView {
+    private func heading(_ words: String) -> some View {
+        Text(words).font(.serifTitle(.title2)).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
     }
 }
 

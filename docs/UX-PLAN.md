@@ -20,6 +20,21 @@
 
 **Speed:** the strip is compared by its values and is not on screen during a run (the plain line that replaces the steps names the bars). Between rounds the controls and the header stay as during a run, so the music never changes size. Nothing new happens per key.
 
+## Today's lesson, Rhythm practice and the short exercises (24 December 2026, the owner's choice)
+
+Two pages looked unfinished beside the rest: the practice plan and Rhythm practice (Phase 9's runners-up). Three designs were drawn for the plan and one each for the others (`docs/design/practice-pages/`); the owner chose plan A, "Today's piece", took the others as drawn, and said yes to saving rhythm results.
+
+**Today's lesson** (the plan) fills the screen. One card says the piece, its bars and hand, why, and shows the real music; under it one blue button that names the first step, and 5, 10 or 20 minutes. The steps are tiles, or rows sideways, in a narrow window and with large text. What a plan contains and how a step is credited did not change.
+- **The music** is the passage's opening bars, as many as fit on one line at a size to read from the bench. When the passage is longer, a line under it says so ("The first 3 bars of 16"). The size is worked out from the notes before drawing (`PlanMusic`), so the panel's height is known at once and nothing moves when the music arrives.
+- **A run that was not graded**, or was of other bars, says "Not graded" or "Not counted" on its step, and why in a full sentence under the steps. A skipped step says "Skipped"; one tried and left says "Moved on · try again later".
+
+**Rhythm practice.** The list shows each rhythm drawn, what is new in it and the best result at 60 and 80 BPM; the one to carry on with is outlined and has the page's one blue button. In an exercise the rhythm stays at the top, with a dot and a count for each tap, over a tap area that fills the page; Stop takes Start's place. After a run the same picture is marked: a green tick on time, orange for early, late or no tap. The other places that tap a rhythm (lessons, the practice screen, the hard parts) look and work as before.
+- **What is saved:** `AppProgress.rhythm`, the best graded run of each exercise at each speed, on the iPad only. A run that is no better, or was not graded, saves nothing. Grading did not change. Older files and backups open with none; a damaged record is dropped without touching the rest.
+
+**The Theory page** has the three ways in as cards of one kind under "Short exercises", each with a small picture and where the learner is, then "Lessons".
+
+**Speed:** the plan's page shows first and its web view is made about a third of a second later. The rhythms are painted by SwiftUI, with no web view, so the list opens at once; a tap redraws the count of taps, not the rhythm. Screens during a run of a piece did not change.
+
 ## Phase 9: a Progress page that shows the week and the next step (23 December 2026)
 
 **The owner's request:** "determine the next best enhancement from a UI perspective and implement it". All 142 cloud screenshots of build `74be1c2` were looked at. The Songs page, the practice screen and the song page were left out, because other work was going on there.
@@ -39,8 +54,8 @@
 Saved checks has the song's name first in each row, and a green tick or an orange arrow for the result, which is also said in words. The today card on Songs shows the same shorter line for the bars. Both also say the hand once ("Bars 1–4 · left hand · Phrase 1"). The calendar and the checks chart name the app's blue directly, because the accent colour came out as the system's bright blue in two screenshots. Nothing was removed except the repeats. Files: `Services/ProgressCoachView.swift`, `ProgressScreen` in `Services/ProgressAndSettings.swift`, `ProgressChartsCache` in `Services/ProgressCharts.swift`, `ProgressCharts.weekBars`, `TodayLesson.make`. Speed: never on screen during a run; worked out in the cached summary, as before. Screenshots: the existing `09` to `09f`, `26c`, `26e` and `63b`, and new `09g-progress-lower`, `09h-progress-first-day-narrow` and `09i-progress-quiet-week`.
 
 **Runners-up, for a later night:**
-- **The practice plan** (21, 21b): today's song is named twice, the lesson's length comes before what the lesson is, and the steps' pictures and words do not line up.
-- **Rhythm practice** (05, 62b): its way in on Theory is a grey bar unlike the cards around it, and its own page is four lines on an empty screen with no sign of what is finished.
+- **The practice plan** (**built 24 December 2026**, see above) (21, 21b): today's song is named twice, the lesson's length comes before what the lesson is, and the steps' pictures and words do not line up.
+- **Rhythm practice** (**built 24 December 2026**, see above) (05, 62b): its way in on Theory is a grey bar unlike the cards around it, and its own page is four lines on an empty screen with no sign of what is finished.
 - **Settings** (12, 12b): 20 or so rows in one long list, with everyday choices beside ones needed once. **Built, 23 December 2026 (the owner's choice):** one page holds what changes from day to day: the piano's connection, "While you practise" (help, hand guide, chords together, metronome, the other hand) and "On the screen" (music size, chord names, hint box, note names). Under "More settings" five rows, each saying what is inside, open the rest: piano sound and timing, your hands, starting point and easier versions, backup and reset, about and diagnostics. Every setting, sentence and ⓘ is still there. `SettingsView`, `SettingsMore` and `SettingsPage` in `Services/ProgressAndSettings.swift`. Not on screen during a run.
 
 ## Phase 8: one designed product (review of 14 December 2026)

@@ -125,28 +125,34 @@ struct RhythmTapView: View {
     @State private var report: AttemptReport?
     @State private var remarks: [RhythmOnly.Remark] = []
     @State private var taps = 0
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var timeline: PassageTimeline {
         song.score.timeline(passage: song.score.passage(measures: first, last), tempoPercent: speed)
     }
 
     var body: some View {
+        Group {
+            if let exercise { exercisePage(exercise) } else { passagePage }
+        }
+        .background(Color.paper)
+        .navigationTitle(exercise?.song.title ?? "Rhythm only")
+        .navigationBarTitleDisplayMode(.inline)
+        .onAppear { if let script = LaunchScreen.autoPlay, script.hasPrefix("tap-") { runAutoPlay(script) } }
+        .onChange(of: scenePhase) { _, phase in if phase != .active { stop() } }
+        .onDisappear { stop() }
+    }
+
+    /// A passage of a song: in a lesson, on the practice screen, in the hard parts. Always tapped on the piano.
+    private var passagePage: some View {
         GeometryReader { page in
         ScrollView {
             // The music large and in the middle, one large button (UX plan 5.7). The music stays put during a run:
             // everything that changes is below it, and the count-in and tap count share one slot of fixed height,
             // so the Stop button does not move either. Centred on the page when it is shorter (UX plan 8.8).
             VStack(spacing: 20) {
-                notation(availableWidth: page.size.width - 48)
-                if let exercise {
-                    Text(exercise.instruction)
-                        .font(.headline)
-                        .multilineTextAlignment(.center)
-                        .frame(maxWidth: 600)
-                    exerciseControls
-                }
-                Text(usesScreen ? "After the count-in, tap the pad with the clicks."
-                     : "Tap the rhythm on any key, with the clicks. Count yourself in during the first bar of clicks.")
+                notation
+                Text("Tap the rhythm on any key, with the clicks. Count yourself in during the first bar of clicks.")
                     .font(.title3).multilineTextAlignment(.center).frame(maxWidth: 600)
                 if running || report == nil {
                     ZStack {
@@ -160,27 +166,10 @@ struct RhythmTapView: View {
                     // After a run: the result as a card like the one after a practice run, with Try again in it.
                     RhythmResultCard(report: report, remarks: remarks, canTryAgain: canPress) { start() }
                         .frame(maxWidth: 640)
-                    if report.isErrorFree, report.allOnTime, let nextExercise {
-                        Button("Next exercise", action: nextExercise)
-                            .buttonStyle(.bordered)
-                            .controlSize(.large)
-                            .disabled(demonstrating)
-                    }
                 } else {
-                    if usesScreen {
-                        RhythmTapPad(enabled: running) {
-                            receiveTap(pitch: 60, velocity: 64, timeUs: Clock.nowUs, token: token)
-                        }
-                        .frame(height: 66)
-                        .frame(maxWidth: 420)
-                    }
                     startStopButton
                 }
-                if exercise != nil && !usesScreen && !app.isPianoConnected {
-                    NavigationLink("Connect piano") { ConnectionView() }
-                        .buttonStyle(.bordered)
-                        .controlSize(.large)
-                } else if exercise == nil && !app.isPianoConnected {
+                if !app.isPianoConnected {
                     Label { Text("Connect the piano first.") } icon: { Image(systemName: "cable.connector").foregroundStyle(Color.readableSecondary) }
                         .foregroundStyle(.primary)
                 }
@@ -190,24 +179,11 @@ struct RhythmTapView: View {
             .frame(maxWidth: .infinity, minHeight: page.size.height)
         }
         }
-        .background(Color.paper)
-        .navigationTitle(exercise?.song.title ?? "Rhythm only")
-        .navigationBarTitleDisplayMode(.inline)
-        .onAppear { if let script = LaunchScreen.autoPlay, script.hasPrefix("tap-") { runAutoPlay(script) } }
-        .onChange(of: scenePhase) { _, phase in if phase != .active { stop() } }
-        .onDisappear { stop() }
     }
 
-    private func notation(availableWidth: CGFloat) -> some View {
-        let xml = MusicXMLWriter.write(excerpt, singleStaff: hand != .both, showTempo: false)
-        if exercise == nil {
-            return NotationSnippet(xml: xml, height: hand == .both ? 330 : 220, scale: 1.3)
-        }
-        // At Split View widths, leave space for two staff lines and cap the zoom
-        // so notes also fit horizontally when accessibility text is large.
-        let narrow = availableWidth < 600
-        let limit = narrow ? max(0.65, min(1, Double(availableWidth) / 315)) : 1.69
-        return NotationSnippet(xml: xml, height: narrow ? 270 : 245, scale: 1.3, maximumZoom: limit)
+    private var notation: some View {
+        NotationSnippet(xml: MusicXMLWriter.write(excerpt, singleStaff: hand != .both, showTempo: false),
+                        height: hand == .both ? 330 : 220, scale: 1.3)
     }
 
     /// Start before the first run, Stop during one.
@@ -231,34 +207,220 @@ struct RhythmTapView: View {
 
     private var canPress: Bool { running || (!demonstrating && (usesScreen || app.isPianoConnected)) }
 
-    private var exerciseControls: some View {
-        VStack(spacing: 8) {
-            SideBySideOrUnder(spacing: 12, lineSpacing: 8) {
-                Picker("Tap on", selection: exerciseInput) {
-                    Text("iPad").tag(Input.screen)
-                    Text("Piano").tag(Input.piano)
+    // MARK: Rhythm practice's exercise (docs/design/practice-pages)
+
+    /// The rhythm drawn once, at the top, and it stays there: tap dots before a run, what happened to each tap after it.
+    /// Under it, before and during a run, the switches, Start (Stop takes its place) and a pad that fills the rest of
+    /// the page; after a run, the result. Sideways, the pad and the switches stand beside the rest.
+    private func exercisePage(_ exercise: RhythmExercise) -> some View {
+        GeometryReader { page in
+            let width = page.size.width, narrow = width < 600, sideways = width > 1000
+            let edge: CGFloat = narrow ? Space.l : Space.xl
+            ScrollViewReader { reader in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: Space.l + 2) {
+                        RhythmPictureView(exercise.picture, look: .init(stacked: narrow, scale: narrow ? 1.05 : (sideways ? 1.3 : 1.2)),
+                                          marks: running ? nil : marks)
+                            .equatable()   // a tap redraws only the count of taps
+                            .pageCard(padding: narrow ? 10 : 18)
+                        if let report, !running {
+                            if sideways {
+                                HStack(alignment: .top, spacing: Space.xl) {
+                                    resultCard(report, exercise, hearsBeside: true)
+                                    VStack(spacing: Space.l) { switches(stacked: true); hearButton }.frame(width: 380)
+                                }
+                            } else {
+                                resultCard(report, exercise, hearsBeside: false)
+                                switches(stacked: narrow || typeSize.isAccessibilitySize)
+                                if !narrow, !(report.isErrorFree && report.allOnTime) { nextCard(exercise) }
+                            }
+                        } else if sideways {
+                            HStack(alignment: .top, spacing: Space.xl) {
+                                VStack(alignment: .leading, spacing: Space.l) {
+                                    instruction(exercise)
+                                    switches(stacked: typeSize.isAccessibilitySize)
+                                    startAndHear(stacked: typeSize.isAccessibilitySize)
+                                }
+                                .frame(maxWidth: .infinity)
+                                tapArea(minHeight: 260)
+                            }
+                        } else {
+                            instruction(exercise)
+                            switches(stacked: narrow || typeSize.isAccessibilitySize)
+                            startAndHear(stacked: narrow || typeSize.isAccessibilitySize)
+                            tapArea(minHeight: 190)
+                        }
+                    }
+                    .padding(.horizontal, edge)
+                    .padding(.vertical, Space.m)
+                    .frame(maxWidth: 1180)
+                    .frame(maxWidth: .infinity, minHeight: page.size.height, alignment: .top)
                 }
-                .pickerStyle(.segmented)
-                .disabled(running || demonstrating)
-                .frame(idealWidth: 155, maxWidth: 250)
-                Picker("Tempo", selection: exerciseSlower) {
-                    Text("60 BPM").tag(true)
-                    Text("80 BPM").tag(false)
+                // The page holds still while the pad is tapped, so a tap is never taken for the start of a scroll.
+                .scrollDisabled(running && usesScreen)
+                .onChange(of: running) { _, now in if now { reader.scrollTo("tap here", anchor: .bottom) } }
+                .onChange(of: report == nil) { _, none in if !none { reader.scrollTo("result", anchor: .bottom) } }
+            }
+        }
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                if let place = RhythmExercise.all.firstIndex(where: { $0.id == exercise.id }) {
+                    Text("\(place + 1) of \(RhythmExercise.all.count)").foregroundStyle(Color.readableSecondary)
+                        .accessibilityLabel("Exercise \(place + 1) of \(RhythmExercise.all.count)")
                 }
-                .pickerStyle(.segmented)
-                .disabled(running || demonstrating)
-                .frame(idealWidth: 195, maxWidth: 250)
             }
-            Button {
-                if demonstrating { stop() }
-                else { hearPattern() }
-            } label: {
-                Label(demonstrating ? "Stop example" : "Hear the pattern",
-                      systemImage: demonstrating ? "stop.fill" : "speaker.wave.2")
-                    .frame(minHeight: 44)
+        }
+    }
+
+    private var marks: [RhythmPicture.Mark]? {
+        report.flatMap { RhythmPicture.marks(report: $0, taps: RhythmOnly.timeline(timeline, hand: hand)) }
+    }
+
+    private func instruction(_ exercise: RhythmExercise) -> some View {
+        Text(exercise.instruction).font(.title2).foregroundStyle(Color.ink)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// Tap on the iPad or the piano, and the speed.
+    private func switches(stacked: Bool) -> some View {
+        let layout = stacked ? AnyLayout(VStackLayout(spacing: Space.m)) : AnyLayout(HStackLayout(spacing: Space.l))
+        return layout {
+            named("Tap on") { WideChoice("Tap on", selection: exerciseInput, options: [(Input.screen, "iPad"), (Input.piano, "Piano")]) }
+            named("Speed") {
+                WideChoice("Speed", selection: exerciseSlower,
+                           options: [(true, "\(RhythmExercise.slowBPM) BPM"), (false, "\(RhythmExercise.fullBPM) BPM")])
             }
-            .buttonStyle(.bordered)
-            .disabled(running)
+        }
+        .disabled(running || demonstrating)
+    }
+
+    private func named(_ name: String, @ViewBuilder _ choice: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(name).font(.subheadline.weight(.semibold)).foregroundStyle(Color.readableSecondary)
+                .padding(.leading, Space.xs).accessibilityHidden(true)
+            choice()
+        }
+    }
+
+    private func startAndHear(stacked: Bool) -> some View {
+        let layout = stacked ? AnyLayout(VStackLayout(spacing: Space.m)) : AnyLayout(HStackLayout(spacing: Space.m))
+        return layout {
+            hearButton
+            Button { running ? stop() : start() } label: {
+                WideButtonLabel(title: running ? "Stop" : "Start", symbol: running ? "stop.fill" : "play.fill", filled: true)
+            }
+            .primaryButton()
+            .disabled(!canPress)
+        }
+    }
+
+    private var hearButton: some View {
+        Button { demonstrating ? stop() : hearPattern() } label: {
+            WideButtonLabel(title: demonstrating ? "Stop example" : "Hear the pattern", symbol: demonstrating ? "stop.fill" : "speaker.wave.2")
+        }
+        .secondaryButton()
+        .disabled(running)
+    }
+
+    /// Where to tap: an outline before Start, the app's pale blue while it takes taps. Tapping on the piano, the same
+    /// place says so, or offers to connect it.
+    private func tapArea(minHeight: CGFloat) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
+        return VStack(spacing: Space.m) {
+            // The count-in takes the picture's place: one slot of one height, so nothing moves.
+            ZStack {
+                if running, let countIn {
+                    Text(countIn).font(.system(size: 60, weight: .bold, design: .rounded))
+                } else {
+                    Image(systemName: usesScreen ? "hand.tap" : "pianokeys").font(.system(size: 50)).accessibilityHidden(true)
+                }
+            }
+            .frame(height: 72)
+            Text(usesScreen ? (running ? "Tap here" : "You tap here") : "Tap any key on the piano")
+                .font(.title2.weight(.semibold))
+                .foregroundStyle(running ? Color.brand : Color.ink)
+            if running {
+                Text(countIn == nil ? "\(taps) tap\(taps == 1 ? "" : "s")" : "After four clicks").font(.title2).monospacedDigit().foregroundStyle(Color.ink)
+            } else if usesScreen {
+                Text("Press Start. Four clicks count you in.")
+            } else if app.isPianoConnected {
+                Text("Press Start. Four clicks count you in.")
+                Label { Text("Piano connected") } icon: { Image(systemName: "circle.fill").font(.caption2).foregroundStyle(Color.correct) }
+            } else {
+                connectLink
+            }
+        }
+        .multilineTextAlignment(.center)
+        .foregroundStyle(running ? Color.brand : Color.readableSecondary)
+        .padding(Space.l)
+        .frame(maxWidth: .infinity, minHeight: minHeight, maxHeight: .infinity)
+        .background(running ? Color.brand.opacity(0.15) : Color.clear, in: shape)
+        .overlay(shape.stroke(Color.ink.opacity(running ? 0 : 0.16), lineWidth: 2))
+        // While it takes taps, VoiceOver finds the pad itself, not the words under it.
+        .accessibilityElement(children: running && usesScreen ? .ignore : .contain)
+        .accessibilityHidden(running && usesScreen)
+        .overlay {
+            if usesScreen {
+                RhythmTapPad(enabled: running) { receiveTap(pitch: 60, velocity: 64, timeUs: Clock.nowUs, token: token) }
+                    .accessibilityHidden(!running)
+            }
+        }
+        .id("tap here")
+    }
+
+    private var connectLink: some View {
+        NavigationLink { ConnectionView() } label: {
+            Label("Connect piano", systemImage: "cable.connector").font(.headline).frame(minHeight: 36)
+        }
+        .secondaryButton()
+    }
+
+    private func resultCard(_ report: AttemptReport, _ exercise: RhythmExercise, hearsBeside: Bool) -> some View {
+        let clean = report.isErrorFree && report.allOnTime, next = clean && nextExercise != nil ? RhythmExercise.after(exercise.id) : nil
+        return RhythmExerciseResult(report: report, remarks: remarks) {
+            if let next, let nextExercise {
+                Button(action: nextExercise) { WideButtonLabel(title: "Next: \(next.song.title)", symbol: "arrow.right", symbolLast: true, filled: true) }
+                    .primaryButton()
+                    .disabled(demonstrating)
+                againButton(filled: false).secondaryButton()
+            } else {
+                againButton(filled: true).primaryButton()
+            }
+            if !hearsBeside { hearButton }
+            if !usesScreen, !app.isPianoConnected { connectLink }
+        }
+        .id("result")
+    }
+
+    private func againButton(filled: Bool) -> some View {
+        Button { start() } label: { WideButtonLabel(title: "Try again", symbol: "arrow.counterclockwise", filled: filled) }
+            .disabled(!canPress)
+            .accessibilityHint("Counts in and starts the same passage again.")
+    }
+
+    /// After a run with a tap out of place: the next exercise, quietly. Try again stays the page's one filled button.
+    @ViewBuilder private func nextCard(_ exercise: RhythmExercise) -> some View {
+        if let nextExercise, let next = RhythmExercise.after(exercise.id) {
+            Button(action: nextExercise) {
+                VStack(alignment: .leading, spacing: Space.s) {
+                    HStack(alignment: .top) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Next exercise").foregroundStyle(Color.readableSecondary)
+                            Text(next.song.title).font(.serifTitle(.title2)).foregroundStyle(Color.ink)
+                        }
+                        Spacer(minLength: 0)
+                        RoundSign(symbol: "chevron.right")
+                    }
+                    RhythmPictureView(next.picture, look: .init(counts: false))
+                }
+                .pageCard(padding: 18)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(demonstrating)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Next exercise: \(next.song.title)")
+            .accessibilityAddTraits(.isButton)
         }
     }
 
@@ -391,7 +553,8 @@ struct RhythmTapView: View {
 
     // MARK: Simulated piano (cloud build checks only)
 
-    /// tap-in-time: every tap on the beat. tap-one-late: one tap 150 ms late. tap-disconnect-half: the piano drops out halfway.
+    /// tap-in-time: every tap on the beat. tap-one-late: one tap 150 ms late. tap-screen-pattern and
+    /// tap-screen-late: the same two on an exercise's pad. tap-disconnect-half: the piano drops out halfway.
     private func runAutoPlay(_ script: String) {
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
             start()
@@ -399,9 +562,9 @@ struct RhythmTapView: View {
             let lead = Double(zeroUs - Clock.nowUs) / 1_000_000
             for (i, a) in attacks.enumerated() {
                 if script == "tap-disconnect-half" && i >= attacks.count / 2 { break }
-                let late = script == "tap-one-late" && i == 3 ? 0.15 : 0
+                let late = (script == "tap-one-late" || script == "tap-screen-late") && i == 3 ? 0.15 : 0
                 DispatchQueue.main.asyncAfter(deadline: .now() + lead + Double(a.timeUs) / 1_000_000 + late) {
-                    if script == "tap-screen-pattern" {
+                    if script.hasPrefix("tap-screen") {
                         receiveTap(pitch: 60, velocity: 64, timeUs: Clock.nowUs, token: token)
                     } else if let on = MIDIDecoder.decode(status: 0x90, data1: 60, data2: 70) {
                         app.receive(on, timeUs: Clock.nowUs)
@@ -488,13 +651,70 @@ struct RhythmResultCard: View {
         // The practice result card's shape: a plain fill and a hairline, no shadow; white on the paper page (UX plan 8.8).
         .background(Color(.systemBackground), in: RoundedRectangle(cornerRadius: Corner.card, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: Corner.card, style: .continuous).stroke(Color.primary.opacity(0.1), lineWidth: 1))
-        .onAppear {
-            // VoiceOver: say the result once the card is on screen.
-            let text = line.isEmpty ? "Result: \(title)." : "Result: \(title). \(line)"
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
-                UIAccessibility.post(notification: .announcement, argument: text)
+        .onAppear { Self.announce(report) }
+    }
+
+    /// VoiceOver: say the result once the card is on screen.
+    static func announce(_ report: AttemptReport) {
+        let title = RhythmOnly.cardTitle(report), line = RhythmOnly.cardLine(report)
+        let text = line.isEmpty ? "Result: \(title)." : "Result: \(title). \(line)"
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+            UIAccessibility.post(notification: .announcement, argument: text)
+        }
+    }
+}
+
+/// The result of a Rhythm practice exercise: the same words as the card above, and up to three remarks at once, since
+/// the rhythm above it already shows which taps they are about.
+struct RhythmExerciseResult<Buttons: View>: View {
+    let report: AttemptReport
+    let remarks: [RhythmOnly.Remark]
+    let buttons: Buttons
+    @State private var showsDetails = false
+    @ScaledMetric(relativeTo: .body) private var twoButtons: CGFloat = 250
+
+    init(report: AttemptReport, remarks: [RhythmOnly.Remark], @ViewBuilder buttons: () -> Buttons) {
+        self.report = report
+        self.remarks = remarks
+        self.buttons = buttons()
+    }
+
+    var body: some View {
+        let line = RhythmOnly.cardLine(report)
+        VStack(alignment: .leading, spacing: Space.l) {
+            HStack(alignment: .top, spacing: Space.l) {
+                Image(systemName: report.result == .pass ? "checkmark.circle.fill" : SummaryView.icon(report))
+                    .font(.system(size: 48))
+                    .foregroundStyle(SummaryView.color(report))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(RhythmOnly.cardTitle(report)).font(.serifTitle(.title)).foregroundStyle(Color.ink)
+                        .accessibilityAddTraits(.isHeader)
+                    if !line.isEmpty { Text(line).font(.title3).foregroundStyle(Color.readableSecondary).monospacedDigit() }
+                }
+                Spacer(minLength: 0)
+            }
+            if remarks.count > 3 {
+                DisclosureGroup(isExpanded: $showsDetails) { lines.padding(.top, 6) } label: {
+                    Text("Details, tap by tap").font(.body.weight(.semibold))
+                }
+            } else if !remarks.isEmpty {
+                lines
+            }
+            BalancedCards(minWidth: twoButtons, spacing: Space.m) { buttons }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .pageCard(padding: 20)
+        .onAppear { RhythmResultCard.announce(report) }
+    }
+
+    private var lines: some View {
+        VStack(alignment: .leading, spacing: Space.xs) {
+            ForEach(Array(remarks.enumerated()), id: \.offset) { _, remark in
+                Text(remark.text).font(.body).foregroundStyle(Color.ink).fixedSize(horizontal: false, vertical: true)
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

@@ -129,7 +129,7 @@ private struct TodayLessonCard: View {
             .primaryButton()
             .accessibilityHint("Choose 5, 10 or 20 minutes, or change the song.")
         }
-        .sheet(item: $selected) { SessionPlanView(today: $0) }
+        .fullScreenCover(item: $selected) { SessionPlanView(today: $0) }
     }
 }
 
