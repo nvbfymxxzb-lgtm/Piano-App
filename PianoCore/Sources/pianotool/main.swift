@@ -14,6 +14,7 @@ import TheoryKit
 //                                  (`warmup:<song-id>` for that song's warm-up)
 //   pianotool hand-overlap [song-id] [-v]  every moment the two drawn hands overlap or touch, and why
 //   pianotool check <file>         import a MusicXML/MXL file and report what the app makes of it
+//   pianotool analyse <file>       import a file and work out everything the app does with it (crash probes)
 //   pianotool export-comparisons <folder>  "Hear the difference": its short pages for every song, for the browser test
 //   pianotool hard-parts [song-id] [-v] [-xml <folder>]  "Learn the hard parts first": each song's parts, why, (-v) their
 //                                  stages, and (-xml) each drill as MusicXML
@@ -28,6 +29,13 @@ import TheoryKit
 //        experiment: --on-time-ms N  --accept-ms N  --chord-ms N  --offset-ms N  --strict
 
 let args = Array(CommandLine.arguments.dropFirst())
+
+// Before the bundled songs are read: the crash probes start this once per file, and it needs none of them.
+if args.first == "analyse" {
+    guard args.count > 1 else { print("usage: pianotool analyse <file>"); exit(2) }
+    exit(try AnalyseFile.run(URL(fileURLWithPath: args[1])) ? 0 : 1)
+}
+
 let pack = ContentPack.loadBundled()
 
 func describe(_ song: SongEntry) -> String {
@@ -198,27 +206,6 @@ case "windows":
     for w in DifficultyAnalyzer.windows(song.score, length: length).sorted(by: { $0.total > $1.total }).prefix(12) {
         let parts = w.contributions.filter { $0.value > 0.5 }.sorted { $0.value > $1.value }.map { "\($0.key) \(String(format: "%.1f", $0.value))" }
         print("\(HardParts.barsText(w.measures.lowerBound, w.measures.upperBound, in: song.score))  \(String(format: "%.1f", w.total))  " + parts.joined(separator: ", "))
-    }
-case "drills":
-    // "New in this piece" spots for every skill a song names, or for every song.
-    let chosen = args.count > 1 ? pack.songs.filter { $0.id == args[1] } : pack.songs
-    for song in chosen {
-        print("\(song.id) (level \(song.level))")
-        let drills = PieceDrills.all(for: song)
-        for id in song.skillIds {
-            let title = pack.skill(id)?.title ?? id
-            if let d = drills[id] {
-                let what: String
-                switch d.kind {
-                case .play(let hand): what = "play \(PieceDrills.barsText(d, in: song.score)), \(hand.rawValue)"
-                case .tapRhythm(let hand): what = "tap the \(hand.rawValue) hand's rhythm of \(PieceDrills.barsText(d, in: song.score))"
-                case .warmUp: what = "warm-up"
-                }
-                print("  \(title): \(what). \(d.reason)")
-            } else {
-                print("  \(title): lesson only. \(PieceDrills.noSpotText(id))")
-            }
-        }
     }
 case "check":
     guard args.count > 1 else { print("usage: pianotool check <file>"); exit(2) }

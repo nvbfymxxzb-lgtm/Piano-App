@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<!-- Imports, then: bars with nothing in them at all, first and last -->
+<score-partwise><part-list><score-part id="P1"><part-name>P</part-name></score-part></part-list><part id="P1">
+<measure number="1"><attributes><divisions>4</divisions><key><fifths>0</fifths><mode>major</mode></key><time><beats>4</beats><beat-type>4</beat-type></time><staves>2</staves></attributes></measure>
+<measure number="2"></measure>
+<measure number="3"><note><pitch><step>C</step><alter>0</alter><octave>4</octave></pitch><duration>16</duration><voice>1</voice><staff>1</staff></note></measure>
+<measure number="4"></measure>
+<measure number="5"></measure>
+</part></score-partwise>

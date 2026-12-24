@@ -487,16 +487,18 @@ public struct SongProgress: Codable, Hashable, Sendable {
 
     /// Records a full-speed play-through of the whole piece and schedules the next review.
     /// The first pass schedules a check for tomorrow; each review passed with no mistakes spaces the next one further
-    /// out; a review passed with a slip or two (`clean` false) comes back after the same gap; a failed review brings it
-    /// back to tomorrow-level spacing.
+    /// out; a review passed with a slip or two (`clean` false) comes back after the same gap; a failed review steps
+    /// back one gap. A run before the review is due never moves the schedule, passed or failed (the owner's choice,
+    /// 24 December 2026).
     public mutating func recordFullRun(passed: Bool, clean: Bool = true, now: Date = Date()) {
-        if passed {
-            if reviewBox == 0 { reviewBox = 1 }
-            else if isReviewDue(now: now) { if clean { reviewBox = min(reviewBox + 1, SongProgress.reviewIntervalsInDays.count) } }
-            else { return }   // an extra run before the review is due does not move the schedule
+        if reviewBox == 0 {
+            guard passed else { return }
+            reviewBox = 1
         } else {
-            guard reviewBox > 0 else { return }
-            reviewBox = max(1, reviewBox - 1)
+            // A piece in the schedule whose date was lost (a damaged file) gets a new one from its next full run.
+            guard nextReview == nil || isReviewDue(now: now) else { return }
+            if !passed { reviewBox = max(1, reviewBox - 1) }
+            else if clean { reviewBox = min(reviewBox + 1, SongProgress.reviewIntervalsInDays.count) }
         }
         let days = SongProgress.reviewIntervalsInDays[reviewBox - 1]
         let cal = Calendar(identifier: .gregorian)
@@ -506,6 +508,16 @@ public struct SongProgress: Codable, Hashable, Sendable {
     public func isReviewDue(now: Date = Date()) -> Bool {
         guard reviewBox > 0, let nextReview else { return false }
         return nextReview <= now
+    }
+
+    /// When the next review is, counted in calendar days as the schedule is: "tomorrow", "in 3 days". Nil when none is
+    /// to come.
+    public func nextReviewText(now: Date = Date()) -> String? {
+        guard reviewBox > 0, let nextReview else { return nil }
+        let cal = Calendar(identifier: .gregorian)
+        guard let days = cal.dateComponents([.day], from: cal.startOfDay(for: now), to: cal.startOfDay(for: nextReview)).day,
+              days > 0 else { return nil }
+        return days == 1 ? "tomorrow" : "in \(days) days"
     }
 
     public func fraction(of steps: [LearningStep]) -> Double {

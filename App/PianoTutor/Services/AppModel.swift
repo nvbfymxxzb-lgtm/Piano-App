@@ -235,13 +235,12 @@ final class AppModel: ObservableObject {
             p.recordFullRun(passed: report.result == .pass, clean: report.mistakeCount == 0, now: now)
             if report.result == .pass && firstTime {
                 note = "Come back tomorrow and play it once more. Pieces often feel easier after a night's sleep, and the app will remind you."
-            } else if report.result == .pass && wasDue, let next = p.nextReview {
-                let when = next.formatted(.relative(presentation: .named))
+            } else if report.result == .pass && wasDue, let when = p.nextReviewText(now: now) {
                 note = report.mistakeCount == 0
                     ? "Review done. The next check is \(when)."
                     : "Review passed, with \(report.mistakeCount) slip\(report.mistakeCount == 1 ? "" : "s"), so the gap stays the same: the next check is \(when). A run with no mistakes spaces it further out."
-            } else if report.result == .fail && wasDue {
-                note = "This one slipped a little since last time, which is normal. It will come back for review tomorrow."
+            } else if report.result == .fail && wasDue, let when = p.nextReviewText(now: now) {
+                note = "This one slipped a little since last time, which is normal. It will come back for review \(when)."
             }
         }
         progress.songs[song.id] = p
