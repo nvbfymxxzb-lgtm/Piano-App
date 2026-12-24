@@ -68,7 +68,8 @@ final class FingeringRulesTests: XCTestCase {
 
     /// One line of single notes: a staff and voice, chords left out (they take the chord table). `leftHand[i]` is true
     /// when, between notes i-1 and i, the left hand left a bass note to strike a chord above it (a waltz or stride
-    /// bass): the two notes are not played from one hand position, as in the generator's bass rule.
+    /// bass), or either hand struck other keys at two moments or more after the first note was over (the line rests while
+    /// the hand plays another voice): the two notes are not played from one hand position, as in the generator.
     struct Line {
         var song: String; var level: Int; var hand: Hand; var notes: [ScoreNote]; var measures: [String]
         var leftHand: [Bool]
@@ -96,8 +97,10 @@ final class FingeringRulesTests: XCTestCase {
                 let hand = sorted[0].note.hand
                 let times = (struck[hand] ?? [:]).keys.sorted()
                 let leftHand = sorted.indices.map { i -> Bool in
-                    guard i > 0, hand == .left else { return false }
-                    let before = sorted[i - 1]
+                    guard i > 0 else { return false }
+                    let before = sorted[i - 1], over = before.position + before.note.duration
+                    if times.filter({ $0 >= over && $0 < sorted[i].position }).count > 1 { return true }
+                    guard hand == .left else { return false }
                     guard let next = times.first(where: { $0 > before.position }), next < sorted[i].position,
                           let chord = struck[hand]?[next], chord.count >= 2 else { return false }
                     return chord.min()! >= before.note.midi + 3
@@ -154,6 +157,8 @@ final class FingeringRulesTests: XCTestCase {
                 let next = Set(groups[i + 1].value.map(\.midi))
                 guard Set(group.value.map(\.midi)).count == 1, let a = group.value.first, let f = a.finger,
                       next.count >= 2, next.min()! >= a.midi + 3 else { continue }
+                // Over a lower key that is still held (Solace's left hand), it is not the bass: that key has the 5.
+                if attacks.contains(where: { $0.midi < a.midi && $0.timeUs < a.timeUs && $0.timeUs + $0.durationUs > a.timeUs }) { continue }
                 count += 1
                 if f < 4 { others.append("\(song.id) m\(a.measureIndex) \(MIDINote.name(a.midi)) finger \(f)") }
             }

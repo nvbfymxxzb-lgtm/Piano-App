@@ -118,6 +118,73 @@ public struct FingerNumbersCheck {
         return found.first { $0 == page[a.noteId] } ?? found.first
     }
 
+    /// Two keys one hand has down at once, as the music is written, with finger numbers it cannot have there.
+    public struct HeldPair: Sendable {
+        public enum Kind: String, CaseIterable, Sendable {
+            /// In the order of the hand, but further apart than those two fingers reach: only the pedal, or a rolled
+            /// chord, makes it possible.
+            case tooWide = "too wide"
+            case crossed
+            case sameFinger = "one finger on two keys"
+        }
+        public var kind: Kind
+        /// The bar the later of the two is struck in, as the music prints it.
+        public var bar: String
+        public var hand: Hand
+        public var low: (midi: Int, finger: Int)
+        public var high: (midi: Int, finger: Int)
+        /// Struck together: a chord. Else one is held while the other is struck.
+        public var together: Bool
+
+        public var text: String {
+            "bar \(bar) \(hand.rawValue) \(MIDINote.name(low.midi)) \(low.finger) + \(MIDINote.name(high.midi)) \(high.finger), \(kind.rawValue)"
+        }
+    }
+
+    /// Every pair of keys that sound at the same time in one hand, ties joined, whose numbers on the music do not go
+    /// together, by the span table of `FingeringRules` for an average hand. A finger may pass beyond the thumb in a run,
+    /// not while the thumb's key is down. The line fingers and the app's chord fingers count alike; `numbers` (note id →
+    /// finger) counts others than those on the music.
+    public func heldPairs(numbers: [String: Int]? = nil) -> [HeldPair] {
+        struct Sounding { var note: ScoreNote; var start: Rational; var end: Rational; var finger: Int }
+        let numbers = numbers ?? page
+        let score = piece.score
+        var starts: [Int: Rational] = [:]
+        var at = Rational(0)
+        for m in score.measures { starts[m.index] = at; at = at + m.length }
+        let notes = score.notes.filter { !$0.isGrace }.map { (note: $0, start: starts[$0.measureIndex]! + $0.onset) }
+            .sorted { ($0.start, $0.note.midi) < ($1.start, $1.note.midi) }
+        // A tie holds the key on: from the last note backwards, so that each one knows when the next ends.
+        struct Key: Hashable { var staff: Int; var midi: Int; var at: Rational }
+        var tied: [Key: Rational] = [:]
+        var ends: [String: Rational] = [:]
+        for (n, start) in notes.reversed() {
+            let end = start + n.duration
+            ends[n.id] = tied[Key(staff: n.staff, midi: n.midi, at: end)] ?? end
+            if !n.isAttack { tied[Key(staff: n.staff, midi: n.midi, at: start)] = ends[n.id]! }
+        }
+        var out: [HeldPair] = []
+        var down: [Hand: [Sounding]] = [:]
+        for (n, start) in notes where n.isAttack {
+            guard let finger = numbers[n.id] else { continue }
+            var others = (down[n.hand] ?? []).filter { $0.end > start }
+            for o in others where o.note.midi != n.midi {
+                let mine = (midi: n.midi, finger: finger), its = (midi: o.note.midi, finger: o.finger)
+                let (low, high) = n.midi < o.note.midi ? (mine, its) : (its, mine)
+                let kind: HeldPair.Kind
+                if low.finger == high.finger { kind = .sameFinger }
+                else if (low.finger < high.finger) != (n.hand == .right) { kind = .crossed }
+                else if !FingeringRules.withinReach(finger: low.finger, midi: low.midi, finger: high.finger, midi: high.midi, hand: n.hand) { kind = .tooWide }
+                else { continue }
+                out.append(HeldPair(kind: kind, bar: score.measures[n.measureIndex].number, hand: n.hand, low: low, high: high,
+                                    together: o.start == start))
+            }
+            others.append(Sounding(note: n, start: start, end: ends[n.id]!, finger: finger))
+            down[n.hand] = others
+        }
+        return out
+    }
+
     /// The numbers on the drawn music, by note id: the practice screen's own notation file, read back in.
     static func printed(_ piece: SongEntry, size: HandSize) -> [String: Int] {
         let xml = piece.notation(chordNames: true, fingering: true, handSize: size)

@@ -85,12 +85,12 @@ clair-de-lune
     hold drill 0-1 right wait 100; change drill 2-3 right wait 100; music piece 21-21 right rhythm 100
   rhythm|R|m2 — The rhythm of bar 3. Notes start between the beats and carry over them (syncopation), and notes come in just after the beat, after a rest; the whole piece is full of it.
     tap piece 2-2 right tap 70; play piece 2-2 right rhythm 100
-  passage|m25-26 — Bars 26–27. The hands play different rhythms, and quick leaps of more than 2 octaves in the left hand.
-    rh piece 25-26 right wait 100; lh piece 25-26 left wait 100; wait piece 25-26 both wait 100; slow piece 25-26 both rhythm 60; fast piece 25-26 both rhythm 100
-  passage|m34-35 — Bars 35–36. The hands play different rhythms, and the thumb passes under once and a finger crosses over 3 times.
-    rh piece 34-35 right wait 100; lh piece 34-35 left wait 100; wait piece 34-35 both wait 100; slow piece 34-35 both rhythm 60; fast piece 34-35 both rhythm 100
-  join|0-3,24-27,32-35 — Put it back together. Play each hard spot inside its phrase, so it joins the music around it.
-    p0 piece 0-3 both rhythm 100; p6 piece 24-27 both rhythm 100; p8 piece 32-35 both rhythm 100
+  passage|m31-32 — Bars 32–33. The hands play different rhythms, and the thumb passes under once and a finger crosses over 4 times.
+    rh piece 31-32 right wait 100; lh piece 31-32 left wait 100; wait piece 31-32 both wait 100; slow piece 31-32 both rhythm 60; fast piece 31-32 both rhythm 100
+  passage|m66-67 — Bars 67–68. The hands play different rhythms, and the thumb passes under once and a finger crosses over 3 times.
+    rh piece 66-67 right wait 100; lh piece 66-67 left wait 100; wait piece 66-67 both wait 100; slow piece 66-67 both rhythm 60; fast piece 66-67 both rhythm 100
+  join|0-3,28-31,64-67 — Put it back together. Play each hard spot inside its phrase, so it joins the music around it.
+    p0 piece 0-3 both rhythm 100; p7 piece 28-31 both rhythm 100; p16 piece 64-67 both rhythm 100
 cold-iron-signal
   passage|m7-8 — Bars 8–9. The thumb passes under once and a finger crosses over once, and the hands play different rhythms.
     rh piece 7-8 right wait 100; lh piece 7-8 left wait 100; wait piece 7-8 both wait 100; slow piece 7-8 both rhythm 60; fast piece 7-8 both rhythm 100
@@ -178,10 +178,10 @@ gluckes-genug
     tap piece 24-24 right tap 70; play piece 24-24 right rhythm 100
   passage|m15-16 — Bars 15–16. Fast notes, up to 6 a second in the right hand, and quick leaps of more than an octave in the right hand.
     rh piece 15-16 right wait 100; lh piece 15-16 left wait 100; wait piece 15-16 both wait 100; slow piece 15-16 both rhythm 60; fast piece 15-16 both rhythm 100
-  passage|m19-20 — Bars 19–20. Fast notes, up to 6 a second in the right hand, and notes an octave apart, one after the other, in the left hand.
-    rh piece 19-20 right wait 100; lh piece 19-20 left wait 100; wait piece 19-20 both wait 100; slow piece 19-20 both rhythm 60; fast piece 19-20 both rhythm 100
-  join|5-8,13-16,17-20 — Put it back together. Play each hard spot inside its phrase, so it joins the music around it.
-    p1 piece 5-8 both rhythm 100; p3 piece 13-16 both rhythm 100; p4 piece 17-20 both rhythm 100
+  passage|m23-24 — Bars 23–24. Fast notes, up to 6 a second in the right hand, and notes an octave apart, one after the other, in the left hand.
+    rh piece 23-24 right wait 100; lh piece 23-24 left wait 100; wait piece 23-24 both wait 100; slow piece 23-24 both rhythm 60; fast piece 23-24 both rhythm 100
+  join|5-8,13-16,21-24 — Put it back together. Play each hard spot inside its phrase, so it joins the music around it.
+    p1 piece 5-8 both rhythm 100; p3 piece 13-16 both rhythm 100; p5 piece 21-24 both rhythm 100
 gravel-road
   passage|m9-10 — Bars 10–11. The hands play different rhythms, and two notes at once in one hand.
     rh piece 9-10 right wait 100; lh piece 9-10 left wait 100; wait piece 9-10 both wait 100; slow piece 9-10 both rhythm 60; fast piece 9-10 both rhythm 100
@@ -346,10 +346,10 @@ old-french-song
     land drill 0-3 left wait 100; slow piece 17-18 left rhythm 60; fast piece 17-18 left rhythm 100
   passage|m7-8 — Bars 7–8. The hands play different rhythms, and quick leaps of more than an octave in the left hand.
     rh piece 7-8 right wait 100; lh piece 7-8 left wait 100; wait piece 7-8 both wait 100; slow piece 7-8 both rhythm 60; fast piece 7-8 both rhythm 100
-  passage|m30-31 — Bars 30–31. Two lines in one hand, and two notes at once in one hand.
-    rh piece 30-31 right wait 100; lh piece 30-31 left wait 100; wait piece 30-31 both wait 100; slow piece 30-31 both rhythm 60; fast piece 30-31 both rhythm 100
-  join|5-8,17-20,29-32 — Put it back together. Play each hard spot inside its phrase, so it joins the music around it.
-    p1 piece 5-8 both rhythm 100; p4 piece 17-20 both rhythm 100; p7 piece 29-32 both rhythm 100
+  passage|m21-22 — Bars 21–22. The hands play different rhythms, and chords of three notes in one hand.
+    rh piece 21-22 right wait 100; lh piece 21-22 left wait 100; wait piece 21-22 both wait 100; slow piece 21-22 both rhythm 60; fast piece 21-22 both rhythm 100
+  join|5-8,17-20,21-24 — Put it back together. Play each hard spot inside its phrase, so it joins the music around it.
+    p1 piece 5-8 both rhythm 100; p4 piece 17-20 both rhythm 100; p5 piece 21-24 both rhythm 100
 penny-rag
   passage|m2-3 — Bars 3–4. Wide jumps between notes in the right hand, and the hands play different rhythms.
     rh piece 2-3 right wait 100; lh piece 2-3 left wait 100; wait piece 2-3 both wait 100; slow piece 2-3 both rhythm 60; fast piece 2-3 both rhythm 100
@@ -440,12 +440,12 @@ solace
     land drill 0-3 left wait 100; slow piece 90-90 left rhythm 60; fast piece 90-90 left rhythm 100
   rhythm|R|m8 — The rhythm of bar 9. Notes start between the beats and carry over them (syncopation); the whole piece is full of it.
     tap piece 8-8 right tap 70; play piece 8-8 right rhythm 100
-  passage|m19-20 — Bars 20–21. Notes an octave apart, one after the other, in the left hand, and the thumb passes under twice and a finger crosses over once.
-    rh piece 19-20 right wait 100; lh piece 19-20 left wait 100; wait piece 19-20 both wait 100; slow piece 19-20 both rhythm 60; fast piece 19-20 both rhythm 100
+  passage|m15-16 — Bars 16–17. Quick leaps of more than an octave in the left hand, and fast notes, up to 4 a second in the right hand.
+    rh piece 15-16 right wait 100; lh piece 15-16 left wait 100; wait piece 15-16 both wait 100; slow piece 15-16 both rhythm 60; fast piece 15-16 both rhythm 100
   passage|m34-35 — Bars 35–36. The hands play different rhythms, and quick leaps of more than an octave in the left hand.
     rh piece 34-35 right wait 100; lh piece 34-35 left wait 100; wait piece 34-35 both wait 100; slow piece 34-35 both rhythm 60; fast piece 34-35 both rhythm 100
-  join|8-11,16-19,32-35 — Put it back together. Play each hard spot inside its phrase, so it joins the music around it.
-    p2 piece 8-11 both rhythm 100; p4 piece 16-19 both rhythm 100; p8 piece 32-35 both rhythm 100
+  join|8-11,12-15,32-35 — Put it back together. Play each hard spot inside its phrase, so it joins the music around it.
+    p2 piece 8-11 both rhythm 100; p3 piece 12-15 both rhythm 100; p8 piece 32-35 both rhythm 100
 steel-horizon
   jump|L|57>40|m2 — Left hand jump, bars 3–4. The left hand leaps down more than an octave, from A to E, in an eighth note.
     land drill 0-3 left wait 100; slow piece 2-3 left rhythm 60; fast piece 2-3 left rhythm 100
@@ -496,7 +496,7 @@ tidewater-lantern
 traumerei
   jump|L|49>64|m6 — Left hand jump, bar 6. The left hand leaps up more than an octave, from D♭ to E, in a thirty-second note.
     land drill 0-3 left wait 100; slow piece 6-6 left rhythm 60; fast piece 6-6 left rhythm 100
-  passage|m2-3 — Bars 2–3. Notes an octave apart, one after the other, in the right hand, and the thumb passes under 3 times.
+  passage|m2-3 — Bars 2–3. Notes an octave apart, one after the other, in the right hand, and the hand keeps changing place.
     rh piece 2-3 right wait 100; lh piece 2-3 left wait 100; wait piece 2-3 both wait 100; slow piece 2-3 both rhythm 60; fast piece 2-3 both rhythm 100
   passage|m5-6 — Bars 5–6. Quick leaps of more than an octave in the left hand, and stretches wider than an octave.
     rh piece 5-6 right wait 100; lh piece 5-6 left wait 100; wait piece 5-6 both wait 100; slow piece 5-6 both rhythm 60; fast piece 5-6 both rhythm 100

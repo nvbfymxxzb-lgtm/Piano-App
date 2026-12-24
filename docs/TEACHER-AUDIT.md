@@ -37,25 +37,27 @@ Left-hand B♭, E♭ and A♭ major scales used to end the octave on finger 3. T
 
 ## Notes held in one voice while another voice plays
 
-Added 11 December 2026, automated. Where a converted piece has two voices on one staff, the draft fingers each voice on its own. Notes the two voices strike *together* already lose their printed fingers (`docs/FINGERING.md`, 9 December). Notes that one voice *holds* while the other voice strikes were not checked until now. A script compared them: in the places below, the held note and the new note have fingers that cannot both be down at once (the same finger, or fingers in the wrong order for the hand).
+Added 11 December 2026, automated. Where a converted piece has two voices on one staff, the draft fingers each voice on its own. Notes the two voices strike *together* already lose their printed fingers (`docs/FINGERING.md`, 9 December). Notes that one voice *holds* while the other voice strikes were not checked until then. A script compared them: in the places below, the held note and the new note have fingers that cannot both be down at once (the same finger, or fingers in the wrong order for the hand). Counted again on 24 December 2026, after the draft learned to finger the voices of a hand together (`docs/FINGERING.md`, "Held keys"):
 
 | Piece | Bars (of) | Right hand | Left hand |
 |---|---|---|---|
-| Clair de Lune | 72 | 34 | 48 |
-| Glückes genug | 25 | 25 | 2 |
-| Gymnopédie No. 1 | 12 | 0 | 12 |
-| Maple Leaf Rag | 144 | 0 | 3 |
-| Minuet in G (complete) | 32 | 0 | 3 |
-| Morning Prayer | 24 | 6 | 2 |
-| Old French Song | 33 | 1 | 6 |
-| Solace | 148 | 17 | 98 |
-| The Easy Winners | 152 | 22 | 0 |
-| The Entertainer | 152 | 10 | 2 |
-| Träumerei | 25 | 20 | 13 |
+| Clair de Lune | 72 | 34 → 8 | 48 → 18 |
+| Glückes genug | 25 | 25 → 24 | 2 → 0 |
+| Gymnopédie No. 1 | 12 | 0 | 12 → 12 |
+| Maple Leaf Rag | 144 | 0 | 3 → 0 |
+| Minuet in G (complete) | 32 | 0 | 3 → 0 |
+| Morning Prayer | 24 | 6 → 0 | 2 → 0 |
+| Old French Song | 33 | 1 → 0 | 6 → 0 |
+| Solace | 148 | 17 → 2 | 98 → 47 |
+| The Easy Winners | 152 | 22 → 12 | 0 |
+| The Entertainer | 152 | 10 → 8 | 2 → 2 |
+| Träumerei | 25 | 20 → 15 | 14 → 9 |
 
-Many of these are fine at the piano: the note is held by the pedal (Gymnopédie's bass, above), or a player lets the held note go a little early, or changes finger on it silently. Others need a different finger on one of the two notes. A script cannot tell which. Nothing was changed then. Open question 9 below.
+(Träumerei's left hand was first counted as 13.) Nearly all that is left has a chord in it: the app fingers a chord by itself, without looking at a key another voice holds. The numbers written on the lines clash in two places only, bars 2 and 18 of Träumerei (B♭2 rolled over a low F2 that the pedal holds, both on 5).
 
-24 December 2026: notes struck together in two voices now have numbers again, chosen for the chord and the line at once (`docs/FINGERING.md`, "The single-note generator"), and where a line was fingered again for that, it also minds the keys still held. Counted another way (every overlapping pair of numbers on the printed page, in the converted pieces above), the pairs that cannot both be down fell from 1,360 to 1,223. The table above has not been counted again. The rest still needs a teacher.
+Many of these are fine at the piano: the note is held by the pedal (Gymnopédie's bass, above), or a player lets the held note go a little early, or changes finger on it silently. Others need a different finger on one of the two notes. A script cannot tell which. Open question 9 below.
+
+24 December 2026: notes struck together in two voices now have numbers again, chosen for the chord and the line at once (`docs/FINGERING.md`, "The single-note generator"), and the voices of a hand mind the keys the others hold. Question 9 has the count by pairs. `HeldKeysTests` fails if a song gets more of them.
 
 ## Each song
 
@@ -165,6 +167,8 @@ Level 6, 7/8. Both hands are fingered riffs and both change place a lot, includi
 
 Automated, like the rest of this file: the hand positions, moves and chord fingers come from `pianotool positions <song-id>`, the finger numbers from the songs as the app exports them (`pianotool export-xml`), and the stretch check uses the comfortable spans of the span table (Parncutt et al.'s Table A, `docs/FINGERING.md`). Bar numbers are the app's. Nothing was changed. No teacher has looked at any of this.
 
+The fingers of eleven converted pieces changed on 24 December 2026 (`docs/FINGERING.md` lists them). Their paragraphs below were corrected where they talk of held keys, but not counted again: their counts of moves, thumbs and crossings are from 11 December. `pianotool positions` gives today's.
+
 ### Beginner classics
 
 #### Of Foreign Lands and Peoples (theme)
@@ -251,7 +255,7 @@ Right hand: short three-note stabs on 1 2 5 and 1 4 5. Left hand: the funk bass 
 
 #### Minuet in G (complete)
 
-The first half matches the shorter Minuet (above): D with 5, then G A B C D as 1 2 3 4 5. Right hand: eight moves, finger 2 over the thumb to F♯ five times, the thumb on F♯ once (bar 15). Left hand: 19 moves. In bars 25 and 26 the left hand has two voices: B and D both on 2, C and E both on the thumb, one held while the other plays (the table above). Open: give those inner notes different fingers (2 and 1, 1 and 2)?
+The first half matches the shorter Minuet (above): D with 5, then G A B C D as 1 2 3 4 5. Right hand: eight moves, finger 2 over the thumb to F♯ five times, the thumb on F♯ once (bar 15). Left hand: 19 moves. In bars 25 and 26 the left hand has two voices; since 24 December 2026 the held B and the D over it are 3 and 2, the held C and the E over it 2 and 1 (before, one finger had both).
 
 #### Arabesque
 
@@ -273,19 +277,19 @@ Right hand: A G F♯ E D as 5 4 3 2 1, the usual start. The thumb on C♯ (bar 1
 
 #### Glückes genug
 
-Two voices in the right hand in every bar, the melody imitated under itself. Each was fingered on its own, and in all 25 bars a held note of one voice and a new note of the other have fingers that cannot both be down (bar 1: A held with the thumb while E is struck with the thumb). In bar 9 the left hand jumps a tenth with finger 5 on both notes (a move). The thumb is on a black key in bars 21 to 23 (right) and 5 and 13 (left). This piece needs a fingered edition or a teacher more than any other. Open question 9.
+Two voices in the right hand in every bar, the melody imitated under itself. In 24 of the 25 bars a held note of the tune and a chord under it, or the reverse, have fingers that cannot both be down: the app fingers those chords by themselves. In bar 9 the left hand jumps a tenth with finger 5 on both notes (a move). The thumb is on a black key in bars 21 to 23 (right) and 5 and 13 (left). This piece needs a fingered edition or a teacher more than any other. Open question 9.
 
 #### Maple Leaf Rag
 
-Right hand: mostly broken octaves and chords, the octaves on 1 5, so the thumb is on a black key 55 times, nearly all the lower note of an octave, which is normal in rags. 43 moves, three same-finger hops of a fourth (bars 11, 27, 75). Left hand: almost all chords and octaves on 5 1; 27 moves. A bass A♭ held with 3 while the A♭ an octave up is struck with 5 (bars 7, 23, 71). Open question 10 (the thumb on black keys).
+Right hand: mostly broken octaves and chords, the octaves on 1 5, so the thumb is on a black key 55 times, nearly all the lower note of an octave, which is normal in rags. 43 moves, three same-finger hops of a fourth (bars 11, 27, 75). Left hand: almost all chords and octaves on 5 1; 27 moves. Open question 10 (the thumb on black keys).
 
 #### The Easy Winners
 
-Right hand: running lines in A♭ that follow the standard A♭ major scale fingering (C on 1, B♭ on 4, bars 2 and 3). The thumb starts on E♭ in bar 1 and lands on a black key 44 times; 130 moves in 152 bars (repeats written out). Several thirds between neighbouring fingers (bars 90 to 102), a sixth between 2 and 5 (bars 41, 57). In 22 bars two right-hand voices collide (table above). Left hand: stride bass on 5, bouncing to chords. Open: the thumb on E♭ at the start of a run, which the app allows from level 4.
+Right hand: running lines in A♭ that follow the standard A♭ major scale fingering (C on 1, B♭ on 4, bars 2 and 3). The thumb starts on E♭ in bar 1 and lands on a black key 44 times; 130 moves in 152 bars (repeats written out). Several thirds between neighbouring fingers (bars 90 to 102), a sixth between 2 and 5 (bars 41, 57). In 12 bars two right-hand voices collide (table above; 22 before 24 December 2026). Left hand: stride bass on 5, bouncing to chords. Open: the thumb on E♭ at the start of a run, which the app allows from level 4.
 
 #### Solace
 
-Habanera bass. The left hand has two voices: a held bass (D held with 3 in bar 5) and an upper line starting on 5 above it, which cannot both be down. 98 of 148 bars (table above). 227 left-hand moves. The right hand has 60 moves; in bar 85 C to A is a major sixth between the thumb and 2. Open: the left hand needs one plan for both voices; until then, treat its numbers as a rough guide only.
+Habanera bass. The left hand has two voices: a held bass and an upper line that starts on a single note and goes on in chords. Since 24 December 2026 the bass takes 5 or 4 and the note above it 1 to 3 (D3 5, G3 3 in bar 5); the chords after it, which the app fingers by themselves, still often put 5 on their lowest note while the bass is held. 47 of 148 bars, 98 before (table above). 227 left-hand moves. The right hand has 60 moves; in bar 85 C to A is a major sixth between the thumb and 2. Open: is the bass held by the hand or by the pedal? If by the hand, the chords need other fingers.
 
 ## The words in the lessons
 
@@ -316,7 +320,10 @@ No lesson tells you to drop the wrist, lock the elbow, or practise through pain.
 7. Hand size: the span table is for an average adult man's hand. Settings now offers "Smaller" (0.9 times the stretches) for chord fingers. Is 0.9 right, and should a smaller hand also get different printed finger numbers?
 
 8. Songs added on 11 December (above): First Spark (keep the C place at level 1), Night Drive and Steel Horizon (one fixed left-hand shape), Mars (change fingers on the repeated G?), Late Bus Swing (5 3 2 1 or the crossing), Für Elise complete (the theme's fingers differ from the short version; standard arpeggio and chromatic fingers), Musette (an octave frame), Minuet complete bars 25–26.
-9. Two voices in one hand (the table "Notes held in one voice while another voice plays"): Glückes genug, Solace, Clair de Lune and Träumerei most of all. Which finger should change on each collision, or should those numbers be left off like the struck-together ones?
+9. Two voices in one hand (the table "Notes held in one voice while another voice plays"): Glückes genug, Solace, Clair de Lune and Träumerei most of all. Which finger should change on each collision, or should those numbers be left off?
+    - Counted by pairs, ties joined, as if nothing were let go of (24 December 2026): keys one hand has down together whose numbers are too wide apart, crossed, or one finger on two keys. In the numbers written on the lines there were 555 (194 too wide, 217 crossed, 144 one finger): Clair de Lune 265, Solace 177, The Easy Winners 35, Träumerei 32, Morning Prayer 19, eight or fewer in five others. Now 167 (165 too wide, 2 one finger): Solace 77, Clair de Lune 75, Träumerei 12, Glückes genug 3.
+    - With the app's own chord fingers counted too, there were 1,473 and are 961 (483 too wide, 247 crossed, 231 one finger): Clair de Lune 314, Solace 245, Glückes genug 111, The Entertainer 110, Träumerei 85, The Easy Winners 60, Gymnopédie No. 1 36. `HeldKeysTests` holds these; `swift run pianotool finger-numbers -v` lists them.
+    - Too wide apart is mostly a bass written longer than a hand can hold it, for the pedal. Crossed and one finger are mostly a chord the app fingers without looking at a key held in the other voice. Should the chord change, or is the key let go?
 10. Thumb on black keys at levels 4 to 6 (Maple Leaf Rag, The Easy Winners): fine in octaves, but is it fine at the start of a run?
 11. Notes with no finger number (24 December 2026; the learner sees the key's letter alone, and `FingerNumbersAgreeTests` lists them):
     - Träumerei bar 6, right hand, A4 in G4 A4 A5: the thumb on G and A together, or G in the left hand?
