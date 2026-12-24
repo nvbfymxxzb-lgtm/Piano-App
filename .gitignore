@@ -6,6 +6,7 @@ xcuserdata/
 node_modules/
 .DS_Store
 .scratch/
+PianoCore/test.log
 PianoTutor.xcodeproj/
 App/PianoTutor/Info.plist
 __pycache__/
