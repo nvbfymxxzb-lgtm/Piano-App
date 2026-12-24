@@ -1,7 +1,7 @@
 {
   "id": "old-french-song",
   "level": 4,
-  "about": "A gentle tune in G minor from Tchaikovsky's Album for the Young (Op. 39), over a steady left hand. It starts with a short pickup note before the first full measure. Let each phrase sing and breathe.",
+  "about": "A gentle tune in G minor from Tchaikovsky's Album for the Young (Op. 39), over a steady left hand. It starts with a short pickup note before the first full bar. Let each phrase sing and breathe.",
   "skillIds": [
     "p.legato",
     "m.minorKeys",
@@ -17,7 +17,7 @@
   "provenance": {
     "melodySource": "Tchaikovsky, Old French Song, Album for the Young Op. 39 No. 16, Schirmer (1904), as typeset by the Mutopia Project (David McNamara, public domain).",
     "referenceEdition": "Mutopia Project typeset edition (David McNamara) of Schirmer (1904)",
-    "measureMap": "The first measure is the one-note pickup (numbered 0); the rest follow the converted file.",
+    "measureMap": "The first bar is the one-note pickup (numbered 0); the rest follow the converted file.",
     "arrangementChanges": [
       "Notes, timing, key, time signature and tempo are read from the Mutopia edition's MIDI file; the converter checks every note against it.",
       "Accidentals are spelled by the key signature, so a few may be spelled differently from the printed edition.",

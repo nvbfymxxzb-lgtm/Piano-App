@@ -78,10 +78,10 @@ public enum RhythmOnly {
         public var offMs: Int?
         public var text: String {
             switch kind {
-            case .early: return "Measure \(measureNumber), \(position): \(offMs ?? 0) ms early."
-            case .late: return "Measure \(measureNumber), \(position): \(offMs ?? 0) ms late."
-            case .missed: return "Measure \(measureNumber), \(position): no tap."
-            case .extra: return "Measure \(measureNumber): a tap where the music has none (a rest, or a held or tied note)."
+            case .early: return "Bar \(measureNumber), \(position): \(offMs ?? 0) ms early."
+            case .late: return "Bar \(measureNumber), \(position): \(offMs ?? 0) ms late."
+            case .missed: return "Bar \(measureNumber), \(position): no tap."
+            case .extra: return "Bar \(measureNumber): a tap where the music has none (a rest, or a held or tied note)."
             }
         }
     }

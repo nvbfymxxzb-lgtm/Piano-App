@@ -16,11 +16,11 @@
   "provenance": {
     "melodySource": "Minuet in G, BWV Anh. 114, from the Anna Magdalena Bach Notebook (1725), attributed to Christian Petzold, from the Bach-Gesellschaft edition, as typeset by the Mutopia Project (Allen Garvin, public domain, Mutopia id 75). Mutopia lists it under J. S. Bach.",
     "referenceEdition": "Mutopia Project typeset edition (Allen Garvin) of the Bach-Gesellschaft edition, Mutopia id 75",
-    "measureMap": "Each half is played once: the MIDI file does not play the repeats, so the 32 measures follow the printed edition's numbers.",
+    "measureMap": "Each half is played once: the MIDI file does not play the repeats, so the 32 bars follow the printed edition's numbers.",
     "arrangementChanges": [
       "Notes, timing, key, time signature and tempo are read from the Mutopia edition's MIDI file; the converter checks every note against it.",
       "The repeats are not played: each half is played once.",
-      "The grace note before measure 8 and the ornament signs are left out.",
+      "The grace note before bar 8 and the ornament signs are left out.",
       "Accidentals are spelled by the key signature. Phrasing and articulation are not included.",
       "Suggested finger numbers are an unchecked draft made by a program. They are not the printed edition's fingering, and no musician has checked them."
     ],

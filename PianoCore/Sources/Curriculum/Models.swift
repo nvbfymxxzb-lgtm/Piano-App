@@ -631,25 +631,44 @@ public struct AppProgress: Codable, Hashable, Sendable {
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         schemaVersion = try c.decodeIfPresent(Int.self, forKey: .schemaVersion) ?? 1
-        songs = try c.decodeIfPresent([String: SongProgress].self, forKey: .songs) ?? [:]
-        lessons = try c.decodeIfPresent([String: LessonProgress].self, forKey: .lessons) ?? [:]
-        skills = try c.decodeIfPresent([String: SkillProgress].self, forKey: .skills) ?? [:]
-        settings = try c.decodeIfPresent(AppSettings.self, forKey: .settings) ?? AppSettings()
-        practiceSeconds = try c.decodeIfPresent(Double.self, forKey: .practiceSeconds) ?? 0
-        techniqueHistory = try c.decodeIfPresent([TechniqueSample].self, forKey: .techniqueHistory) ?? []
-        // A damaged placement is dropped rather than losing the rest of the progress.
-        placement = (try? c.decodeIfPresent(PlacementProfile.self, forKey: .placement)) ?? nil
-        sessions = (try? c.decodeIfPresent([SessionRecord].self, forKey: .sessions)) ?? []
-        gradeFeedback = (try? c.decodeIfPresent([GradeFeedback].self, forKey: .gradeFeedback)) ?? []
-        // Older files have no log; a damaged one is dropped rather than losing the rest of the progress.
-        practiceLog = (try? c.decodeIfPresent(PracticeLog.self, forKey: .practiceLog)) ?? PracticeLog()
-        // Older files have none; a damaged entry is dropped rather than losing the rest of the progress.
-        easierStepsDone = (try? c.decodeIfPresent([String: Set<String>].self, forKey: .easierStepsDone)) ?? [:]
-        if let saved = try? c.decode(EarProgress.self, forKey: .ear), saved.valid { ear = saved }
-        if let saved = try? c.decode(ChordChangeProgress.self, forKey: .chordChanges), saved.valid { chordChanges = saved }
-        sightReadingDays = (try? c.decodeIfPresent(Set<String>.self, forKey: .sightReadingDays)) ?? []
-        hardPartsDone = (try? c.decodeIfPresent([String: Set<String>].self, forKey: .hardPartsDone)) ?? [:]
-        hardPartsOffered = (try? c.decodeIfPresent(Set<String>.self, forKey: .hardPartsOffered)) ?? []
+        // One damaged song, lesson or skill loses only itself, never the rest (audit finding 13). What was lost is noted
+        // in `DamageLog`, so that `ProgressStore.load` can keep a copy of the file and the app can say so.
+        let damage = decoder.userInfo[.damageLog] as? DamageLog
+        func each<T: Decodable>(_ key: CodingKeys) -> [String: T] {
+            guard c.contains(key), (try? c.decodeNil(forKey: key)) != true else { return [:] }
+            guard let read = try? c.decode([String: Lossy<T>].self, forKey: key) else { damage?.lost.append(key.rawValue); return [:] }
+            for id in read.keys.sorted() where read[id]?.value == nil { damage?.lost.append("\(key.rawValue)/\(id)") }
+            return read.compactMapValues(\.value)
+        }
+        songs = each(.songs)
+        lessons = each(.lessons)
+        skills = each(.skills)
+        do {
+            let read = try c.decodeIfPresent([Lossy<TechniqueSample>].self, forKey: .techniqueHistory) ?? []
+            techniqueHistory = read.compactMap(\.value)
+            if techniqueHistory.count < read.count { damage?.lost.append(CodingKeys.techniqueHistory.rawValue) }
+        } catch { damage?.lost.append(CodingKeys.techniqueHistory.rawValue) }
+        // The other parts are dropped whole when damaged, and noted the same way.
+        func part<T: Decodable>(_ key: CodingKeys, _ otherwise: T, valid: (T) -> Bool = { _ in true }) -> T {
+            do {
+                guard let read = try c.decodeIfPresent(T.self, forKey: key) else { return otherwise }
+                if valid(read) { return read }
+            } catch {}
+            damage?.lost.append(key.rawValue)
+            return otherwise
+        }
+        settings = part(.settings, AppSettings())
+        practiceSeconds = part(.practiceSeconds, 0)
+        placement = part(.placement, nil as PlacementProfile?)
+        sessions = part(.sessions, [])
+        gradeFeedback = part(.gradeFeedback, [])
+        practiceLog = part(.practiceLog, PracticeLog())     // Older files have no log. It drops single damaged days itself.
+        easierStepsDone = part(.easierStepsDone, [:])
+        ear = part(.ear, EarProgress(), valid: \.valid)
+        chordChanges = part(.chordChanges, ChordChangeProgress(), valid: \.valid)
+        sightReadingDays = part(.sightReadingDays, [])
+        hardPartsDone = part(.hardPartsDone, [:])
+        hardPartsOffered = part(.hardPartsOffered, [])
     }
 
     /// Settings → "Reset all progress": everything learned and recorded starts again, but the settings stay, the measured
@@ -760,6 +779,17 @@ public enum ProgressResetText {
         + "Your settings stay, the timing correction among them, and so do imported songs and saved recordings."
 }
 
+/// Reads a value, or nothing if it is damaged, so its neighbours can still be read.
+struct Lossy<T: Decodable>: Decodable {
+    let value: T?
+    init(from decoder: Decoder) throws { value = try? T(from: decoder) }
+}
+
+/// What a progress file held that could not be read: "songs/ode-to-joy", or "settings" for a whole part.
+final class DamageLog { var lost: [String] = [] }
+
+extension CodingUserInfoKey { static let damageLog = CodingUserInfoKey(rawValue: "PianoTutor.damageLog")! }
+
 public enum ProgressStore {
     public enum ImportError: Error, Equatable, CustomStringConvertible {
         case notProgressFile
@@ -777,38 +807,91 @@ public enum ProgressStore {
 
     /// Reads a backup, refusing anything that is not a progress file this version understands.
     public static func decodeBackup(_ data: Data) throws -> AppProgress {
+        try readBackup(data).progress
+    }
+
+    /// A backup, and what in it was damaged and left out ("songs/ode-to-joy"), to say before it replaces anything.
+    public static func readBackup(_ data: Data) throws -> (progress: AppProgress, lost: [String]) {
         // Older files may lack newer fields, but every real progress file has these two.
-        struct Signature: Decodable { let schemaVersion: Int; let songs: [String: SongProgress] }
-        guard (try? decoder.decode(Signature.self, from: data)) != nil,
-              let progress = try? decoder.decode(AppProgress.self, from: data) else { throw ImportError.notProgressFile }
-        guard progress.schemaVersion <= AppProgress.currentSchemaVersion else { throw ImportError.newerVersion(progress.schemaVersion) }
-        return progress
+        struct Signature: Decodable { let schemaVersion: Int; let songs: [String: Lossy<SongProgress>] }
+        guard (try? decoder.decode(Signature.self, from: data)) != nil, let read = parse(data) else { throw ImportError.notProgressFile }
+        guard read.progress.schemaVersion <= AppProgress.currentSchemaVersion else { throw ImportError.newerVersion(read.progress.schemaVersion) }
+        return read
+    }
+
+    private static func parse(_ data: Data) -> (progress: AppProgress, lost: [String])? {
+        let log = DamageLog(), d = decoder
+        d.userInfo[.damageLog] = log
+        guard let progress = try? d.decode(AppProgress.self, from: data) else { return nil }
+        return (progress, log.lost)
     }
 
     public static func encodeBackup(_ progress: AppProgress) throws -> Data { try encoder.encode(progress) }
 
     public struct LoadResult: Equatable, Sendable {
         public var progress: AppProgress
+        /// The copy kept of a file that was damaged, whole or in part.
         public var setAside: URL?
-        public init(progress: AppProgress, setAside: URL? = nil) {
+        /// The damaged parts left out ("songs/ode-to-joy"); empty when all was read, or when none of it could be.
+        public var lost: [String]
+        /// None of the file could be read, so this is the last good copy.
+        public var fromLastGood: Bool
+        public init(progress: AppProgress, setAside: URL? = nil, lost: [String] = [], fromLastGood: Bool = false) {
             self.progress = progress
             self.setAside = setAside
+            self.lost = lost
+            self.fromLastGood = fromLastGood
         }
+
+        /// What to tell the learner, in plain words. Nil when all was read.
+        public var message: String? {
+            if fromLastGood {
+                return "Your progress file was damaged, so the app went back to its last good copy. Practice since you last opened the app may be missing."
+            }
+            guard !lost.isEmpty else {
+                return setAside == nil ? nil : "Your progress file was damaged and could not be read. A copy of it was kept."
+            }
+            return "\(ProgressStore.lostText(lost)) in your progress file could not be read. Everything else is here, and a copy of the file was kept."
+        }
+    }
+
+    /// "1 song and 2 lessons".
+    public static func lostText(_ lost: [String]) -> String {
+        let kinds = [("songs", "song", "songs"), ("lessons", "lesson", "lessons"), ("skills", "skill", "skills")]
+        var parts: [String] = kinds.compactMap { key, one, many in
+            if lost.contains(key) { return "all \(many)" }
+            let n = lost.filter { $0.hasPrefix(key + "/") }.count
+            return n == 0 ? nil : "\(n) \(n == 1 ? one : many)"
+        }
+        if lost.contains("settings") { parts.append("the settings") }
+        if lost.contains(where: { l in l != "settings" && !kinds.contains { l == $0.0 || l.hasPrefix($0.0 + "/") } }) {
+            parts.append("some practice history")
+        }
+        let text = parts.count < 2 ? parts.first ?? "something" : parts.dropLast().joined(separator: ", ") + " and " + parts.last!
+        return text.prefix(1).uppercased() + text.dropFirst()
+    }
+
+    /// The progress as it was when the app last opened and could read all of it.
+    static func lastGoodURL(beside url: URL) -> URL {
+        url.deletingLastPathComponent().appendingPathComponent("\(url.lastPathComponent).last-good")
     }
 
     public static func load(from url: URL, now: Date = Date()) -> LoadResult {
         guard let data = try? Data(contentsOf: url) else { return LoadResult(progress: AppProgress()) }
-        let d = JSONDecoder(); d.dateDecodingStrategy = .iso8601
-        guard let progress = try? d.decode(AppProgress.self, from: data) else {
-            let copy = unreadableCopyURL(beside: url, now: now)
-            do {
-                try data.write(to: copy, options: .atomic)
-                return LoadResult(progress: AppProgress(), setAside: copy)
-            } catch {
-                return LoadResult(progress: AppProgress())
-            }
+        let good = lastGoodURL(beside: url)
+        if let read = parse(data), read.lost.isEmpty {
+            // A failed copy costs nothing now; the next launch tries again.
+            if (try? Data(contentsOf: good)) != data { try? data.write(to: good, options: .atomic) }
+            return LoadResult(progress: read.progress)
         }
-        return LoadResult(progress: progress)
+        // Damaged: the file is kept as it was before anything is saved over it.
+        let copy = unreadableCopyURL(beside: url, now: now)
+        let kept = (try? data.write(to: copy, options: .atomic)) == nil ? nil : copy
+        if let read = parse(data) { return LoadResult(progress: read.progress, setAside: kept, lost: read.lost) }
+        if let old = try? Data(contentsOf: good), let read = parse(old) {
+            return LoadResult(progress: read.progress, setAside: kept, lost: read.lost, fromLastGood: true)
+        }
+        return LoadResult(progress: AppProgress(), setAside: kept)
     }
 
     static func unreadableCopyURL(beside url: URL, now: Date) -> URL {

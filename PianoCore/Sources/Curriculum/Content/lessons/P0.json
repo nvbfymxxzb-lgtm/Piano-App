@@ -3,7 +3,7 @@
   "track": "pianoTechnique",
   "order": 0,
   "title": "Reading and rhythm basics",
-  "summary": "Landmark notes, steps and skips, the two staves, and rhythm on its own, each tied to a real two-measure phrase.",
+  "summary": "Landmark notes, steps and skips, the two staves, and rhythm on its own, each tied to a real two-bar phrase.",
   "lessons": [
     {
       "id": "b1.1",
@@ -123,7 +123,7 @@
         },
         {
           "type": "text",
-          "text": "Read the left hand of the same two measures: one held chord per measure: C, E and G, then B, D and G. Then put the hands together, still at your own pace."
+          "text": "Read the left hand of the same two bars: one held chord per bar: C, E and G, then B, D and G. Then put the hands together, still at your own pace."
         },
         {
           "type": "phrase",
@@ -178,7 +178,7 @@
         },
         {
           "type": "text",
-          "text": "Three-four time has three beats in a measure. Amazing Grace starts before the first full measure: that single note is a pickup, on beat 3."
+          "text": "Three-four time has three beats in a bar. Amazing Grace starts before the first full bar: that single note is a pickup, on beat 3."
         },
         {
           "type": "phrase",
@@ -223,7 +223,7 @@
         },
         {
           "type": "text",
-          "text": "Six-eight time is felt as two beats, each split into three. Greensleeves starts on a pickup eighth note, the last one before the first full measure."
+          "text": "Six-eight time is felt as two beats, each split into three. Greensleeves starts on a pickup eighth note, the last one before the first full bar."
         },
         {
           "type": "phrase",

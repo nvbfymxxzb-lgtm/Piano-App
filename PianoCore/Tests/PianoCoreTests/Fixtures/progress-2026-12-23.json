@@ -1,0 +1,260 @@
+{
+  "chordChanges" : {
+    "best" : {
+
+    },
+    "options" : {
+      "beats" : 4,
+      "bpm" : 75,
+      "drill" : 0,
+      "guided" : true,
+      "right" : false
+    },
+    "rounds" : [
+
+    ]
+  },
+  "ear" : {
+    "assisted" : 0,
+    "attempts" : 1,
+    "day" : "2026-12-23",
+    "elapsed" : 0,
+    "first" : 1,
+    "helped" : false,
+    "history" : {
+
+    },
+    "index" : 2,
+    "level" : 0,
+    "recent" : [
+      true
+    ],
+    "retried" : 0,
+    "skipped" : 0,
+    "solved" : true
+  },
+  "easierStepsDone" : {
+    "fur-elise" : [
+      "easy.melody"
+    ]
+  },
+  "gradeFeedback" : [
+    {
+      "date" : "2026-12-23T00:00:00Z",
+      "note" : "seemed wrong",
+      "result" : "fail",
+      "songId" : "ode-to-joy",
+      "traceFile" : "x.jsonl"
+    }
+  ],
+  "hardPartsDone" : {
+    "the-entertainer" : [
+      "chord|L|x#hold"
+    ]
+  },
+  "hardPartsOffered" : [
+    "the-entertainer"
+  ],
+  "lessons" : {
+    "m1.1" : {
+      "bestScore" : 0,
+      "checklistsDone" : [
+
+      ],
+      "completed" : false,
+      "taskResults" : {
+
+      }
+    },
+    "p1.1" : {
+      "bestScore" : 0.9,
+      "checklistsDone" : [
+        2
+      ],
+      "completed" : true,
+      "completedAt" : "2026-12-23T00:00:00Z",
+      "creditedThrough" : "2026-12-23T00:00:00Z",
+      "firstViewed" : "2026-12-23T00:00:00Z",
+      "lastOpened" : "2026-12-23T00:00:00Z",
+      "taskResults" : {
+        "1" : {
+          "answeredAt" : "2026-12-23T00:00:00Z",
+          "assisted" : true,
+          "score" : 0.9
+        }
+      }
+    }
+  },
+  "placement" : {
+    "adjustment" : 1,
+    "canDo" : [
+      "read.landmarks"
+    ],
+    "savedAt" : "2026-12-23T00:00:00Z"
+  },
+  "practiceLog" : {
+    "entries" : [
+      {
+        "day" : "2026-12-23",
+        "gradedRuns" : 1,
+        "seconds" : 60
+      }
+    ],
+    "firstDayMayBePartial" : true
+  },
+  "practiceSeconds" : 660,
+  "schemaVersion" : 1,
+  "sessions" : [
+    {
+      "checkPassed" : true,
+      "date" : "2026-12-23T00:00:00Z",
+      "done" : [
+        "focus"
+      ],
+      "focusPassed" : true,
+      "goalSongId" : "ode-to-joy",
+      "lastPassage" : {
+        "detail" : "",
+        "firstMeasure" : 0,
+        "hand" : "right",
+        "id" : "p0.rh",
+        "kind" : "phrase",
+        "lastMeasure" : 3,
+        "mode" : "wait",
+        "tempoPercent" : 100,
+        "title" : "Phrase 1: right hand"
+      },
+      "minutes" : 10,
+      "reflection" : "easy"
+    }
+  ],
+  "settings" : {
+    "accompanyOtherHand" : true,
+    "calibrationOffsetMs" : 42,
+    "demoThroughPiano" : true,
+    "easierWaysIn" : true,
+    "handGuide" : "full",
+    "handHints" : "sentences",
+    "handSize" : "smaller",
+    "helpLevel" : "little",
+    "keyTouchNote" : "Medium",
+    "metronomeOn" : true,
+    "musicSize" : "stand",
+    "showChordHints" : true,
+    "showChordNames" : true,
+    "showNoteNames" : false,
+    "strictChords" : true
+  },
+  "sightReadingDays" : [
+    "2026-12-23"
+  ],
+  "skills" : {
+    "m.triads" : {
+      "box" : 1,
+      "correct" : 1,
+      "incorrect" : 0,
+      "nextReview" : "2026-12-24T00:00:00Z",
+      "skillId" : "m.triads"
+    },
+    "p.legato" : {
+      "box" : 1,
+      "correct" : 1,
+      "incorrect" : 0,
+      "nextReview" : "2026-12-24T00:00:00Z",
+      "skillId" : "p.legato"
+    }
+  },
+  "songs" : {
+    "amazing-grace" : {
+      "attempts" : 0,
+      "bestFullTempoPercent" : 0,
+      "completedSteps" : [
+
+      ],
+      "errorFreeRuns" : 0,
+      "gradedRuns" : 0,
+      "interruptedRuns" : 0,
+      "legacyRunsWithoutErrorFreeData" : 0,
+      "passedRuns" : 0,
+      "recentRuns" : [
+
+      ],
+      "retentionChecks" : 0,
+      "retentionPasses" : 0,
+      "reviewBox" : 0,
+      "songId" : "amazing-grace",
+      "troubleHistory" : [
+
+      ]
+    },
+    "ode-to-joy" : {
+      "attempts" : 9,
+      "bestFullTempoPercent" : 80,
+      "completedSteps" : [
+        "p0.rh",
+        "listen",
+        "p0.lh"
+      ],
+      "errorFreeRuns" : 2,
+      "gradedRuns" : 7,
+      "interruptedRuns" : 2,
+      "lastPracticed" : "2026-12-23T00:00:00Z",
+      "legacyRunsWithoutErrorFreeData" : 1,
+      "nextReview" : "2026-12-24T00:00:00Z",
+      "passedRuns" : 5,
+      "phraseArchive" : {
+        "0-3.left" : {
+          "bestCleanTempo" : 100,
+          "foundNotes" : true,
+          "lastCheckClean" : true,
+          "lastCheckTempo" : 100,
+          "mastered" : true,
+          "needsWork" : false
+        }
+      },
+      "recentRuns" : [
+        {
+          "assisted" : false,
+          "context" : {
+            "firstMeasure" : 0,
+            "hand" : "right",
+            "helpLevel" : "full",
+            "lastMeasure" : 3,
+            "mode" : "rhythm",
+            "noteNamesShown" : true,
+            "tempoPercent" : 80
+          },
+          "date" : "2026-12-23T00:00:00Z",
+          "errorFree" : true,
+          "mistakes" : 0,
+          "passed" : true,
+          "phase" : "retention"
+        }
+      ],
+      "retentionChecks" : 2,
+      "retentionPasses" : 1,
+      "reviewBox" : 2,
+      "songId" : "ode-to-joy",
+      "troubleHistory" : [
+        [
+          1,
+          2
+        ],
+        [
+
+        ]
+      ],
+      "userRating" : 3
+    }
+  },
+  "techniqueHistory" : [
+    {
+      "date" : "2026-12-23T00:00:00Z",
+      "handBalance" : 5,
+      "legatoShare" : 0.7,
+      "songId" : "ode-to-joy",
+      "timingSpreadMs" : 21,
+      "velocitySpread" : 8
+    }
+  ]
+}

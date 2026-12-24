@@ -26,7 +26,7 @@
   "provenance": {
     "melodySource": "Grieg, Peer Gynt Suite I Op. 46 No. 4, In the Hall of the Mountain King. Grieg's piano arrangement.",
     "referenceEdition": "The University Society (1918), Mutopia public-domain edition by Coyau. https://www.mutopiaproject.org/ftp/GriegE/O46/Dans_l_antre_du_roi_de_la_montagne/",
-    "measureMap": "App measures 1–8 map to edition measures 2–9. App measure 9 is an added ending.",
+    "measureMap": "App bars 1–8 map to edition bars 2–9. App bar 9 is an added ending.",
     "arrangementChanges": [
       "The opening octave and fermata are omitted. The melody is moved into the right-hand register.",
       "The right hand follows the written rhythms. The final octave is reduced to its upper note.",

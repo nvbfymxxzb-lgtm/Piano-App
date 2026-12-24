@@ -160,6 +160,8 @@ The owner asked for an audit of the whole app at maximum effort. This is a fresh
 
 **Fix (S).** A fixture of a full progress file from today's build, loaded by a test; read songs one by one, setting aside only a damaged one; a steps lock (each song's step ids with their bars), updated on purpose like the fingering lock. **Smoothness:** none.
 
+**Fixed (23 December 2026, the owner's choice).** Every part of the file, and every song, lesson and skill, is read on its own (`AppProgress.init(from:)`): a damaged one is left out, the rest stays, a copy of the whole file is kept, and the app says at launch what was lost. When none of the file can be read, the app goes back to `progress.json.last-good`, a copy written at each launch that read everything. A backup with a damaged part can be restored, and the dialog says what will be missing. `SafeProgressTests`: a made-up but complete progress file as the app writes it today (`Fixtures/progress-2026-12-23.json`, never remade), each kind of damage, and the steps lock (`Fixtures/steps-lock.txt`). Automated only.
+
 ### 14. Tests
 
 **What is wrong.** (a) `HarmonyHintsTests.testEverySongHasAHintForEveryMeasureQuickly` asserts under 2.0 s of wall-clock time in a debug build on shared machines; it failed on main's cloud Mac at 2.075 s (14 December) and took 0.97 s on Linux today. PR #90 makes the work faster but keeps the wall-clock limit, so a slow machine can still fail it by chance. (b) The practice screen's rules (credit, free practice, the message during a run, the count-in, hands-free gating) live in `PracticeViewModel.swift` (1,732 lines), which cannot be compiled on Linux and is reached only by the 18 scripted runs on the Mac; findings 1 to 3 slipped through that way. (c) The crash probes import hostile files only; an imported score then goes through the hard parts, hand guide, hints and piece outline, which are tested on the 53 bundled songs and small made-up scores.
@@ -200,6 +202,8 @@ The owner asked for an audit of the whole app at maximum effort. This is a fresh
 ### 18. "Bar" and "measure" for the same thing
 
 **What is wrong.** One result card says "You played C♯ where G was due, bar 1" above "Measure to work on: 1" (`14`); the song page has "Today's focus: Measures 10–11" above "Bars 11–12" (`03`); Progress has "Bars 1–4" over "Measures 1–4" (`09`). **Overlap:** an input for 8.7 (words), the look chat's. **Size S. Smoothness:** none.
+
+**Fixed (23 December 2026, the owner's choice).** The app, its songs' texts and its lessons say "bar" everywhere. The time-signature lesson says once "(also called a measure)". Code names and the MusicXML format keep "measure".
 
 ### 19. Unused code
 

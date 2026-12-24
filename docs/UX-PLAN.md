@@ -41,7 +41,7 @@ Saved checks has the song's name first in each row, and a green tick or an orang
 **Runners-up, for a later night:**
 - **The practice plan** (21, 21b): today's song is named twice, the lesson's length comes before what the lesson is, and the steps' pictures and words do not line up.
 - **Rhythm practice** (05, 62b): its way in on Theory is a grey bar unlike the cards around it, and its own page is four lines on an empty screen with no sign of what is finished.
-- **Settings** (12, 12b): 20 or so rows in one long list, with everyday choices beside ones needed once.
+- **Settings** (12, 12b): 20 or so rows in one long list, with everyday choices beside ones needed once. **Built, 23 December 2026 (the owner's choice):** one page holds what changes from day to day: the piano's connection, "While you practise" (help, hand guide, chords together, metronome, the other hand) and "On the screen" (music size, chord names, hint box, note names). Under "More settings" five rows, each saying what is inside, open the rest: piano sound and timing, your hands, starting point and easier versions, backup and reset, about and diagnostics. Every setting, sentence and ⓘ is still there. `SettingsView`, `SettingsMore` and `SettingsPage` in `Services/ProgressAndSettings.swift`. Not on screen during a run.
 
 ## Phase 8: one designed product (review of 14 December 2026)
 
@@ -193,7 +193,7 @@ The rules, tested in `PianoCore` (`SongShelves`):
 
 8.2 first, as one pull request (every later change then uses the same colours, type and buttons, and it fixes the contrast); then 8.1 in its three parts (the screen used most); 8.4 (small, seen after every run); 8.3; 8.6; 8.5; 8.7 alongside; 8.8 last. Each is its own pull request with before and after screenshots, merged once the cloud build passes with every speed median within its limit; 8.1 also needs the owner's five-minute check at the piano.
 
-**Not proposed:** dark mode (dropped by the owner); new colours or a new look for the drawn hands (the owner kept them as they are on 14 December); falling-note bars, points or streak pressure; a mascot; celebration sounds; any animation during a run.
+**Not proposed:** dark mode (dropped by the owner); new colours or a new look for the drawn hands (the owner kept them as they are on 14 December) (since 23 December the owner has asked ChatGPT to rework them); falling-note bars, points or streak pressure; a mascot; celebration sounds; any animation during a run.
 
 ## Learn the hard parts first (proposed 14 December, built 15 December 2026)
 

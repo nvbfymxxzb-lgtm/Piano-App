@@ -16,7 +16,7 @@
   "provenance": {
     "melodySource": "Scott Joplin, The Easy Winners, original edition (1901), as typeset by the Mutopia Project (Tom Harke, public domain, Mutopia id 352).",
     "referenceEdition": "Mutopia Project typeset edition (Tom Harke) of the original edition, Mutopia id 352",
-    "measureMap": "Repeats are played out in full, so the measures run on (152 in all) and do not match the printed edition's numbers.",
+    "measureMap": "Repeats are played out in full, so the bars run on (152 in all) and do not match the printed edition's numbers.",
     "arrangementChanges": [
       "Notes, timing, key, time signature and tempo are read from the Mutopia edition's MIDI file; the converter checks every note against it.",
       "Accidentals are spelled by the key signature, so a few may be spelled differently from the printed edition.",

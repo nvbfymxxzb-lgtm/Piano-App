@@ -619,11 +619,11 @@ final class ProgressChartsTests: XCTestCase {
     }
 
     func testTrendLineInPlainWords() {
-        XCTAssertEqual(ProgressCharts.trendLine(passage: "Measures 1–4, right hand, In time", earlier: 1.7, recent: 0.3),
-                       "Measures 1–4, right hand, In time: fewer mistakes lately")
+        XCTAssertEqual(ProgressCharts.trendLine(passage: "Bars 1–4, right hand, In time", earlier: 1.7, recent: 0.3),
+                       "Bars 1–4, right hand, In time: fewer mistakes lately")
         XCTAssertEqual(ProgressCharts.trend(earlier: 0.5, recent: 1.0), .more)
         XCTAssertEqual(ProgressCharts.trend(earlier: 1.0, recent: 1.04), .same)
-        XCTAssertTrue(ProgressCharts.trendLine(passage: "Measure 3", earlier: 1, recent: 1).hasSuffix("about as many mistakes as at first"))
+        XCTAssertTrue(ProgressCharts.trendLine(passage: "Bar 3", earlier: 1, recent: 1).hasSuffix("about as many mistakes as at first"))
     }
 
     func testLaterChecksAreCountedByWeek() {

@@ -16,7 +16,7 @@
   "provenance": {
     "melodySource": "Mozart, Piano Sonata No. 11 in A (K. 331), third movement, Rondo alla Turca, from an IMSLP source, as typeset by the Mutopia Project (Rune Zedeler and Chris Sawer, public domain).",
     "referenceEdition": "Mutopia Project typeset edition (Rune Zedeler and Chris Sawer), from an IMSLP source",
-    "measureMap": "Repeats are played out in full, so the measures run on (128 in all) and may not match the printed edition's numbers.",
+    "measureMap": "Repeats are played out in full, so the bars run on (128 in all) and may not match the printed edition's numbers.",
     "arrangementChanges": [
       "Notes, timing, key and time signature are read from the Mutopia edition's MIDI file; the converter checks every note against it.",
       "The grace notes (the small ornamental notes before many main notes) are left out. The main notes are graded at their printed lengths.",

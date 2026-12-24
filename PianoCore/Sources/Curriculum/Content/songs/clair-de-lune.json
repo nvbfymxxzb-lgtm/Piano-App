@@ -18,7 +18,7 @@
   "provenance": {
     "melodySource": "Claude Debussy, Suite bergamasque, Clair de Lune (L. 75), E. Fromont (1905), as typeset by the Mutopia Project (Keith OHara, public domain).",
     "referenceEdition": "Mutopia Project typeset edition (Keith OHara) of E. Fromont (1905), plate E. 1404 F.",
-    "measureMap": "The measures follow the printed edition's order, with no repeats.",
+    "measureMap": "The bars follow the printed edition's order, with no repeats.",
     "arrangementChanges": [
       "Notes, timing, key, time signature and tempo are read from the Mutopia edition's MIDI file; the converter checks every note against it.",
       "Accidentals are spelled by the key signature, so a few may be spelled differently from the printed edition.",

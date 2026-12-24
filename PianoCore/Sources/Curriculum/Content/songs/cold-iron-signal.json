@@ -1,7 +1,7 @@
 {
   "id": "cold-iron-signal",
   "level": 3,
-  "about": "An original piece in the style of metal. Begin softly with a picked-sounding pattern. At measure 9, bring out the low riff. Learn the riff with the left hand, then add the upper melody. It does not copy an existing song.",
+  "about": "An original piece in the style of metal. Begin softly with a picked-sounding pattern. At bar 9, bring out the low riff. Learn the riff with the left hand, then add the upper melody. It does not copy an existing song.",
   "skillIds": [
     "p.brokenChords",
     "p.handIndependence",
@@ -23,7 +23,7 @@
     "measureMap": null,
     "arrangementChanges": [
       "The opening uses picked eighth notes beneath a slow melody in D minor.",
-      "From measure 9 the left hand alternates repeated low notes and fifths.",
+      "From bar 9 the left hand alternates repeated low notes and fifths.",
       "The melody narrows back to D over a final low fifth.",
       "Suggested finger numbers are an unchecked draft. Chords have none."
     ],

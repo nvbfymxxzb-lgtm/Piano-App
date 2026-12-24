@@ -79,13 +79,13 @@ def progression(prompt, specs, labels, explanation=None):
     return ex("playProgression", prompt, **kw)
 
 def phrase(song_id, first, last, hand, mode="wait", tempo=None):
-    """Play measures first..last (indexes; a pickup is index 0) of a bundled song, one hand or both."""
+    """Play bars first..last (indexes; a pickup is index 0) of a bundled song, one hand or both."""
     b = {"type": "phrase", "songId": song_id, "measures": [first, last], "phraseMode": mode, "hand": hand}
     if tempo: b["tempoPercent"] = tempo
     return b
 
 def pattern(title, lh, rh=None, hand="left", time="4/4", tempo=72, mode="wait", tempo_percent=None, caption=None):
-    """A few measures written into the lesson itself (a left-hand pattern), practised like a song's phrase.
+    """A few bars written into the lesson itself (a left-hand pattern), practised like a song's phrase.
     Original exercises on I, IV and V; with no right hand, the right hand rests."""
     bars = lh.count("|") + 1
     rest = {"4/4": "r:w", "3/4": "r:h."}[time]
@@ -117,7 +117,7 @@ UNITS.append({
     "track": "pianoTechnique",
     "order": 0,
     "title": "Reading and rhythm basics",
-    "summary": "Landmark notes, steps and skips, the two staves, and rhythm on its own, each tied to a real two-measure phrase.",
+    "summary": "Landmark notes, steps and skips, the two staves, and rhythm on its own, each tied to a real two-bar phrase.",
     "lessons": [
         {
             "id": "b1.1",
@@ -237,7 +237,7 @@ UNITS.append({
                 },
                 {
                     "type": "text",
-                    "text": "Read the left hand of the same two measures: one held chord per measure: C, E and G, then B, D and G. Then put the hands together, still at your own pace."
+                    "text": "Read the left hand of the same two bars: one held chord per bar: C, E and G, then B, D and G. Then put the hands together, still at your own pace."
                 },
                 {
                     "type": "phrase",
@@ -292,7 +292,7 @@ UNITS.append({
                 },
                 {
                     "type": "text",
-                    "text": "Three-four time has three beats in a measure. Amazing Grace starts before the first full measure: that single note is a pickup, on beat 3."
+                    "text": "Three-four time has three beats in a bar. Amazing Grace starts before the first full bar: that single note is a pickup, on beat 3."
                 },
                 {
                     "type": "phrase",
@@ -337,7 +337,7 @@ UNITS.append({
                 },
                 {
                     "type": "text",
-                    "text": "Six-eight time is felt as two beats, each split into three. Greensleeves starts on a pickup eighth note, the last one before the first full measure."
+                    "text": "Six-eight time is felt as two beats, each split into three. Greensleeves starts on a pickup eighth note, the last one before the first full bar."
                 },
                 {
                     "type": "phrase",
@@ -543,7 +543,7 @@ unit("P3", "pianoTechnique", 4, "Chords on the keyboard", "Triad shapes, inversi
         text("The thumb jumps further here than in a scale. Let the wrist glide sideways, and if the joins cannot be smooth "
              "yet, a tiny gap after each thumb is fine. Never force a stretch that hurts."),
         text("Evenness matters more than speed. Start slowly with a steady beat. The app's timing spread figure tells you how even the notes were after a clean run."),
-        song("prelude-in-c", "Bach's Prelude in C is one broken chord per measure: the best possible arpeggio study."),
+        song("prelude-in-c", "Bach's Prelude in C is one broken chord per bar: the best possible arpeggio study."),
         song("auld-lang-syne", "Auld Lang Syne has broken chords in the left hand under the tune."),
     ], sources=["Arpeggio fingering: R. T. Kelley, Arpeggio Fingering Chart, and J. Morin, Scale & Arpeggio Fingerings for Piano (two octaves)."]),
 ])
@@ -561,7 +561,7 @@ unit("P5", "pianoTechnique", 7, "Playing from chord symbols", "Turn a melody and
     ]),
     lesson("p5.2", "Left-hand patterns", "Four ways to turn a chord symbol into an accompaniment.", 12, ["p.leadSheet", "p.brokenChords"], [
         text("Once you know the chord, the left hand can play it in different ways. Choose the pattern to suit the song."),
-        text("1. Block chord: all three notes together, held for the measure. Calm and simple."),
+        text("1. Block chord: all three notes together, held for the bar. Calm and simple."),
         text("2. Root and fifth: just the two outer notes, an open sound that leaves room for the melody. In C that is C and G."),
         text("3. Broken chord: root, fifth, then the third an octave up, for example C – G – E, repeated. Good for flowing ballads."),
         text("4. Root then chord: a low root on beat 1, then the chord on beats 2 and 3 (or 2, 3 and 4). This is the waltz or march pattern."),
@@ -591,7 +591,7 @@ unit("P5", "pianoTechnique", 7, "Playing from chord symbols", "Turn a melody and
         text("Here are the four patterns from P5.2, written out on the same chords: C, F, G and back to C. The F and G chords are the inversions nearest to C (F with C at the bottom, G with B at the bottom), so the hand hardly moves and you can watch the music, not your hand."),
         text("Play each one at your own pace first: the music waits for every note. The finger numbers are a suggestion; a teacher has not checked them."),
         pattern("Block chords on C, F, G, C", "[C3 E3 G3]:w | [C3 F3 A3]:w | [B2 D3 G3]:w | [C3 E3 G3]:w",
-                caption="1. Block chords: all three notes together, held for the measure."),
+                caption="1. Block chords: all three notes together, held for the bar."),
         pattern("Root and fifth on C, F, G, C", "[C3 G3]:w | [F2 C3]:w | [G2 D3]:w | [C3 G3]:w",
                 caption="2. Root and fifth: the two outer notes of each chord, with the root at the bottom. The hand moves a little for F and G."),
         pattern("Broken chords on C, F, G, C", "C3:q/5 E3/3 G3/1 E3/3 | C3/5 F3/2 A3/1 F3/2 | B2/5 D3/3 G3/1 D3/3 | [C3 E3 G3]:w",
@@ -636,14 +636,14 @@ unit("P4", "pianoTechnique", 5, "Touch, balance and pedal", "Joining notes, keep
                ["The right hand was louder, as it should be", "The left hand was louder than the tune", "You played 12 wrong notes", "The tempo was 12% slow"], 1,
                "Balance is right-hand loudness minus left-hand loudness. A negative number means the left hand was louder than the tune, so lighten the left hand."),
         song("auld-lang-syne", "In Auld Lang Syne the left-hand broken chords should stay well under the tune."),
-        song("brahms-lullaby", "In the Lullaby the two soft chords in each measure must be quieter than the melody."),
+        song("brahms-lullaby", "In the Lullaby the two soft chords in each bar must be quieter than the melody."),
     ]),
     lesson("p4.3", "The right pedal", "Change the pedal just after the new chord, not before.", 8, ["p.pedal"], [
         text("The right pedal lifts the dampers so notes keep sounding after you release the keys. It joins chords that the hands cannot join, but if you hold it through a change of chord the two harmonies blur together."),
         text("The clean way is called legato pedaling. Play the new chord, and at that moment, or a split second after, lift the pedal and press it straight down again. The foot goes up as the hands go down."),
         text("The common mistake is to lift and press the pedal before the new chord, which leaves a gap in the sound, or not to lift it at all. The app can time your pedal against the chord changes when your pedal is connected."),
         choice("When should the pedal come up in legato pedaling?",
-               ["Just before the new chord, to clear the old one", "As the new chord sounds, or just after", "Half-way through the measure", "Never; hold it down"], 1,
+               ["Just before the new chord, to clear the old one", "As the new chord sounds, or just after", "Half-way through the bar", "Never; hold it down"], 1,
                "Lift as the new chord sounds and press again straight away. That clears the old harmony while the new one is held by your fingers."),
         song("gymnopedie-1", "Gymnopédie No. 1 needs one pedal change on each bass note."),
     ]),
@@ -670,7 +670,7 @@ unit("P4", "pianoTechnique", 5, "Touch, balance and pedal", "Joining notes, keep
     lesson("p4.4", "How to practise", "Short loops, slow tempo, and stopping while it is still going well.", 6, ["p.practice"], [
         text("Most progress comes from playing a small passage correctly several times, not from playing a whole piece through with the same mistakes."),
         checklist([
-            "Work on two to four measures at a time.",
+            "Work on two to four bars at a time.",
             "Learn each hand alone before putting them together.",
             "Choose a tempo slow enough to play with no mistakes, then raise it in small steps.",
             "When a spot keeps going wrong, shrink the loop to the two or three notes around it.",
@@ -687,17 +687,17 @@ unit("M1", "musicTheory", 1, "Rhythm and meter", "How long notes last and how be
     lesson("m1.1", "Note values and time signatures", "Whole, half, quarter, eighth, and what the two numbers mean.", 8, ["m.rhythm"], [
         text("Each note value lasts half as long as the one before: a whole note equals two half notes, a half note equals two quarter notes, a quarter note equals two eighth notes, and an eighth equals two sixteenths."),
         text("A dot after a note adds half of its length again. A dotted half note lasts three quarter notes; a dotted quarter lasts three eighths."),
-        text("A time signature has two numbers. The top number says how many beats are in each measure. The bottom number says which note value gets one beat: 4 means a quarter note. So 3/4 means three quarter-note beats in each measure."),
+        text("A time signature has two numbers. The top number says how many beats are in each bar (also called a measure). The bottom number says which note value gets one beat: 4 means a quarter note. So 3/4 means three quarter-note beats in each bar."),
         choice("How many quarter notes last as long as one dotted half note?", ["Two", "Three", "Four", "Six"], 1, "A half note is two quarters, and the dot adds half again: three."),
-        choice("In 4/4 time, how many eighth notes fill one measure?", ["Four", "Six", "Eight", "Sixteen"], 2, "Four quarter-note beats, two eighths in each: eight."),
-        choice("A piece is in 3/4. Which of these fills exactly one measure?", ["A whole note", "A dotted half note", "Two half notes", "Four quarter notes"], 1, "Three quarter beats equal one dotted half note."),
-        text("Some tunes begin before the first full measure. Those opening notes are called a pickup, and the last measure of the piece is shortened to make up for them."),
+        choice("In 4/4 time, how many eighth notes fill one bar?", ["Four", "Six", "Eight", "Sixteen"], 2, "Four quarter-note beats, two eighths in each: eight."),
+        choice("A piece is in 3/4. Which of these fills exactly one bar?", ["A whole note", "A dotted half note", "Two half notes", "Four quarter notes"], 1, "Three quarter beats equal one dotted half note."),
+        text("Some tunes begin before the first full bar. Those opening notes are called a pickup, and the last bar of the piece is shortened to make up for them."),
         song("amazing-grace", "Amazing Grace is in 3/4 and starts with a one-beat pickup."),
     ]),
     lesson("m1.2", "Six-eight time", "Two big beats, each divided in three.", 6, ["m.compoundMeter"], [
-        text("In 6/8 there are six eighth notes in a measure, but they are felt in two groups of three. You count two beats per measure, and each beat is a dotted quarter note."),
+        text("In 6/8 there are six eighth notes in a bar, but they are felt in two groups of three. You count two beats per bar, and each beat is a dotted quarter note."),
         text("That grouping is what separates 6/8 from 3/4. Both hold six eighth notes, but 3/4 has three beats divided in two, and 6/8 has two beats divided in three."),
-        choice("How many main beats do you feel in a measure of 6/8?", ["Two", "Three", "Six", "Eight"], 0, "Two dotted-quarter beats, each made of three eighths."),
+        choice("How many main beats do you feel in a bar of 6/8?", ["Two", "Three", "Six", "Eight"], 0, "Two dotted-quarter beats, each made of three eighths."),
         choice("Which note gets one main beat in 6/8?", ["An eighth note", "A quarter note", "A dotted quarter note", "A half note"], 2, "Three eighths make a dotted quarter."),
         song("greensleeves", "Greensleeves is in 6/8: listen for long–short, long–short in each beat."),
     ]),
@@ -800,7 +800,7 @@ unit("M4", "musicTheory", 4, "Chords", "How chords are built, how they belong to
         play_chord("Play C major seventh (Cmaj7).", chord("C", "major7")),
         play_chord("Play D minor seventh (Dm7).", chord("D", "minor7")),
         gen("chordSpell", 5, keys=["C", "G", "D", "F", "A"], qualities=["dominant7", "major7", "minor7"]),
-        song("prelude-in-c", "Bach's Prelude in C spells out one chord per measure. The second measure is a D minor seventh chord over C."),
+        song("prelude-in-c", "Bach's Prelude in C spells out one chord per bar. The second bar is a D minor seventh chord over C."),
         song("gymnopedie-1", "The opening of Gymnopédie No. 1 rocks between two major seventh chords."),
     ]),
 ])

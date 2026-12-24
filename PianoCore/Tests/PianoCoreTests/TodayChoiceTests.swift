@@ -397,6 +397,6 @@ extension TodayChoiceTests {
         let spot = try XCTUnwrap(TodayLesson.make(choice: choice, songs: songs, progress: p, now: now))
         XCTAssertTrue(spot.passage.hasPrefix("Bar"), spot.passage)
         XCTAssertTrue(spot.passage.hasSuffix("both hands"), spot.passage)
-        XCTAssertFalse(spot.passage.contains("Measure"), spot.passage)
+        XCTAssertEqual(spot.passage.lowercased().components(separatedBy: "bar").count, 2, "the bars are said once: " + spot.passage)
     }
 }

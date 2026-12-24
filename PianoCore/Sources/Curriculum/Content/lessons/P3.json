@@ -655,7 +655,7 @@
         {
           "type": "songLink",
           "songId": "prelude-in-c",
-          "text": "Bach's Prelude in C is one broken chord per measure: the best possible arpeggio study."
+          "text": "Bach's Prelude in C is one broken chord per bar: the best possible arpeggio study."
         },
         {
           "type": "songLink",

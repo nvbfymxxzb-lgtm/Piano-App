@@ -17,7 +17,7 @@ Write your results in the blanks. At the end you send back **one file**, and the
 ## 1. Pairing (Bluetooth)
 
 1. Turn on the piano. **Close Roland's Piano Partner app** if it is open, because only one app can be connected at a time.
-2. In Piano Tutor, open **Settings → Connection → Pair Bluetooth MIDI**, choose the piano, and wait for "Connected".
+2. In Piano Tutor, open **Settings → Piano → Pair Bluetooth MIDI**, choose the piano, and wait for "Connected".
 3. Repeat ten times. Each time, turn the piano off and on, or walk out of range and back, then reconnect.
 
 | | Result |
@@ -39,7 +39,7 @@ On the same **Connection** screen, press all 88 keys from bottom to top, then pr
 
 ## 3. Timing (latency)
 
-1. **Settings → Timing → Measure it.** Press any key exactly with each click, by ear rather than by eye. Each trial shows how many taps landed, the middle value and the spread. Do **five trials** and write down each middle value and spread. The app offers a new correction only when two steady trials agree; accept it at the end if it matches your notes.
+1. **Settings → Piano sound and timing → Measure it.** Press any key exactly with each click, by ear rather than by eye. Each trial shows how many taps landed, the middle value and the spread. Do **five trials** and write down each middle value and spread. The app offers a new correction only when two steady trials agree; accept it at the end if it matches your notes.
 2. If you have the USB cable, connect it, turn Bluetooth off on the iPad, and measure five more times.
 
 | | Run 1 | Run 2 | Run 3 | Run 4 | Run 5 |
@@ -65,7 +65,7 @@ Leave the timing correction set from your last Bluetooth run. This number correc
 
 ## 5. Chords
 
-In **Wait for me** mode, with **Strict chords** on in Settings, open any song with left-hand chords (for example Ode to Joy, Phrase 1: left hand). Then:
+In **Wait for me** mode, with **Chords must sound together** on in Settings, open any song with left-hand chords (for example Ode to Joy, Phrase 1: left hand). Then:
 
 1. Play each chord as one crisp chord.
 2. Play each chord slightly rolled, as a relaxed hand often does.
@@ -95,7 +95,7 @@ On any song, press **Listen**.
 
 ## 7b. Two connections at once
 
-1. With Bluetooth connected, also plug in the USB cable. **Settings → Connection** should ask which one to use, rather than listening to both.
+1. With Bluetooth connected, also plug in the USB cable. **Settings → Piano** should ask which one to use, rather than listening to both.
 2. Choose one and play a phrase: each key should count once.
 3. Unplug (or turn off) the connection you chose while the other stays connected. The app should say the piano disconnected; the other connection must not take over.
 
@@ -107,7 +107,7 @@ If any run in this session got a grade that seemed wrong, tap **This grade seems
 
 ## 8. Send the results back
 
-1. **Settings → Export diagnostics**, then save the file to Files (or AirDrop it to the Mac).
+1. **Settings → About and diagnostics → Export diagnostics**, then save the file to Files (or AirDrop it to the Mac).
 2. Attach the file in the chat if you want it reviewed. The GitHub repository is public.
 3. Include this sheet's answers. A photo of the filled-in page is fine.
 

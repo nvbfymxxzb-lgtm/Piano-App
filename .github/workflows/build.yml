@@ -107,8 +107,9 @@ jobs:
     runs-on: macos-15
     # The speed check adds about twenty minutes (a second app build, then sixteen launches of about a minute each:
     # four per song for this change and four for main), more if a run hangs. Builds of main add about twelve for the
-    # core tests on the Mac.
-    timeout-minutes: 115
+    # core tests on the Mac. The screenshots take over an hour, and a second look at the speed another twenty minutes:
+    # at 115 minutes, a build was stopped in the middle of one with every other check passed (23 December 2026).
+    timeout-minutes: 160
     permissions:
       contents: write
     steps:
@@ -206,8 +207,11 @@ jobs:
           songs songs-search 02g-songs-search -uiSampleProgress -uiSongsSearch moon
           shoot 02h-songs-shelves-narrow songs -uiSampleProgress -uiNarrow -uiSongsShelf classical
           shoot 12-settings settings
-          # Settings (UX plan 6.2): the lower half of the page, the Hand guide ⓘ opened, and a one-third width.
-          shoot 12b-settings-end settings:end
+          # Settings: the pages behind "More settings" (its Hands page is 55i), the Hand guide ⓘ opened, and a one-third width.
+          shoot 12b-settings-backup settings:backup
+          shoot 12e-settings-piano settings:piano
+          shoot 12f-settings-songs settings:songs
+          shoot 12g-settings-about settings:about
           shoot 12c-settings-info settings:info
           # 12d came out blank (UX plan 7.8): a longer wait, so a slow launch is not mistaken for a fault.
           WAIT=14 shoot 12d-settings-narrow settings -uiNarrow

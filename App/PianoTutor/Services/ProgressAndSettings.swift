@@ -331,114 +331,23 @@ struct NumberTileView: View {
     }
 }
 
+/// Settings: one page with what is changed from day to day, and a row for each set of things chosen once
+/// (`SettingsMore`). Before 23 December 2026 all of it, some 24 rows, was one long list.
 struct SettingsView: View {
     @EnvironmentObject private var app: AppModel
-    @State private var confirmReset = false
-    @State private var calibrating = false
-    @State private var shareURL: URL?
-    @State private var shareError: String?
-    @State private var showRestorePicker = false
-    @State private var pendingRestore: AppProgress?
-    @State private var showPlacement = false
-    @State private var confirmDiagnostics = false
-    /// For the cloud build's screenshots only: `end` scrolls to the last row, `hands` to the Hands section, `info`
-    /// opens the Hand guide ⓘ.
+    /// For the cloud build's screenshots only: `info` opens the Hand guide ⓘ.
     var launchOption: String? = nil
 
     var body: some View {
-        // The page's width decides once whether wide controls go under their words (`SettingRow`). Measured outside
-        // the list, so no row's height depends on its own layout: the one-third-width screenshot `12d` came out
-        // blank, a layout loop being the likely cause (UX plan 7.8; one of those crashed the Progress page, 5.6).
-        GeometryReader { geometry in
-            ScrollViewReader { proxy in
-                form.onAppear {
-                    // `hands`: the Hands section at the top, for the Hand hints row's screenshot.
-                    guard launchOption == "end" || launchOption == "hands" else { return }
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
-                        if launchOption == "hands" { proxy.scrollTo("hands", anchor: .top) } else { proxy.scrollTo("about", anchor: .bottom) }
-                    }
-                }
-            }
-            .environment(\.settingsAreNarrow, geometry.size.width < SettingsNarrowKey.width)
-        }
-        .navigationTitle("Settings")
-        .confirmationDialog("Reset all progress?", isPresented: $confirmReset) {
-            Button("Reset", role: .destructive) { app.resetProgress() }
-        } message: { Text(ProgressResetText.message) }
-        .sheet(isPresented: $calibrating) { CalibrationView() }
-        .confirmationDialog("What the diagnostics file contains", isPresented: $confirmDiagnostics, titleVisibility: .visible) {
-            Button("Create the file") { share { try app.makeDiagnostics() } }
-        } message: {
-            Text("\(app.recordingCount) recordings of your playing: every key you pressed, when, and how hard, plus the pedal; the notes of each song; any grades you marked as seeming wrong, with your note; your settings, including anything you typed in the Key Touch note; the MIDI device names (\((app.midi.sourceNames + app.midi.destinationNames).joined(separator: ", ").isEmpty ? "none connected" : (app.midi.sourceNames + app.midi.destinationNames).joined(separator: ", "))); the iPad model and iPadOS version. No audio, no name or account details.")
-        }
-        .sheet(item: Binding(get: { shareURL.map(SharedFile.init) }, set: { shareURL = $0?.url })) { file in
-            NavigationStack {
-                VStack(spacing: 18) {
-                    Image(systemName: "doc.text").font(.largeTitle).foregroundStyle(Color.readableSecondary).accessibilityHidden(true)
-                    Text(file.url.lastPathComponent).font(.headline).multilineTextAlignment(.center)
-                    ShareLink(item: file.url) {
-                        Label("Save or send", systemImage: "square.and.arrow.up")
-                            .font(.headline).frame(maxWidth: .infinity, minHeight: 48)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    Text("Choose Files, iCloud Drive, or another app. Nothing leaves this iPad unless you send it.")
-                        .font(.subheadline).foregroundStyle(Color.readableSecondary).multilineTextAlignment(.center)
-                }
-                .padding(28)
-                .navigationTitle("Your file is ready")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { shareURL = nil } } }
-            }
-            .presentationDetents([.medium])
-        }
-        .fileImporter(isPresented: $showRestorePicker, allowedContentTypes: [.json]) { result in
-            switch result {
-            case .success(let url):
-                do { pendingRestore = try app.readProgressBackup(from: url) }
-                catch { shareError = (error as? ProgressStore.ImportError)?.description ?? "The backup could not be read." }
-            case .failure(let error):
-                if !SongsView.isCancellation(error) { shareError = "The backup could not be opened." }
-            }
-        }
-        .confirmationDialog("Replace your current progress with this backup?",
-                            isPresented: Binding(get: { pendingRestore != nil }, set: { if !$0 { pendingRestore = nil } }), titleVisibility: .visible) {
-            Button("Replace", role: .destructive) { if let backup = pendingRestore { app.replaceProgress(with: backup) }; pendingRestore = nil }
-        } message: {
-            Text("The backup has \(pendingRestore?.songs.count ?? 0) songs and \(pendingRestore?.lessons.count ?? 0) lessons. Your current progress will be replaced.")
-        }
-        .alert("Something went wrong", isPresented: Binding(get: { shareError != nil }, set: { if !$0 { shareError = nil } })) {
-            Button("OK", role: .cancel) {}
-        } message: { Text(shareError ?? "") }
-        .sheet(isPresented: $showPlacement) { PlacementView() }
-    }
-
-    /// Each setting is one row: its name, at most one sentence under it, and an ⓘ for the rest (UX plan 6.2).
-    /// Every setting and every sentence of the page before 6.2 is still here, in a row or behind an ⓘ.
-    private var form: some View {
         let settings = $app.progress.settings
         let current = app.progress.settings
-        return Form {
-            Section("Piano") {
+        SettingsPage(title: "Settings") {
+            Section {
                 NavigationLink { ConnectionView() } label: {
-                    LabeledContent("Connection", value: app.isPianoConnected ? "Piano connected" : "Not connected")
-                }
-                SettingRow(title: "Key Touch setting on the piano",
-                           detail: "Loudness figures depend on it, so keep it the same while you track your progress.",
-                           stacksWhenNarrow: true) {
-                    TextField("For your notes", text: settings.keyTouchNote)
-                        .textFieldStyle(.roundedBorder)
-                        .frame(width: 240)
-                        .accessibilityLabel("Key Touch setting on the piano, for your notes")
+                    LabeledContent("Piano", value: app.isPianoConnected ? "Connected" : "Not connected")
                 }
             }
-            Section("Playing") {
-                SettingRow(title: "Chords must sound together",
-                           detail: "Off lets a chord's notes come in any order, which is easier while it is new.",
-                           info: SettingInfo(title: "Chords must sound together", lines: [
-                               "On: the notes of a chord have to land at nearly the same moment. Off: any order is fine, which is easier while a chord is new.",
-                           ])) {
-                    Toggle("Chords must sound together", isOn: settings.strictChords).labelsHidden()
-                }
+            Section("While you practise") {
                 SettingRow(title: "Help while finding notes", detail: current.helpLevel.shortExplanation,
                            info: SettingInfo(title: "Help while finding notes",
                                              choices: HelpLevel.allCases.map { .init(name: $0.title, text: $0.explanation, chosen: $0 == current.helpLevel) },
@@ -449,24 +358,30 @@ struct SettingsView: View {
                     }
                     .labelsHidden().tint(Color.secondary)
                 }
+                SettingRow(title: "Hand guide", detail: current.handGuide.shortExplanation,
+                           info: SettingInfo(title: "Hand guide",
+                                             choices: HandGuideLevel.allCases.map { .init(name: $0.title, text: $0.explanation, chosen: $0 == current.handGuide) }),
+                           openInfoAtLaunch: launchOption == "info", stacksWhenNarrow: true) {
+                    Picker("Hand guide", selection: settings.handGuide) {
+                        ForEach(HandGuideLevel.allCases, id: \.self) { Text($0.title).tag($0) }
+                    }
+                    .labelsHidden().tint(Color.secondary)
+                }
+                SettingRow(title: "Chords must sound together",
+                           detail: "Off lets a chord's notes come in any order, which is easier while it is new.",
+                           info: SettingInfo(title: "Chords must sound together", lines: [
+                               "On: the notes of a chord have to land at nearly the same moment. Off: any order is fine, which is easier while a chord is new.",
+                           ])) {
+                    Toggle("Chords must sound together", isOn: settings.strictChords).labelsHidden()
+                }
                 SettingRow(title: "Metronome in time mode") {
                     Toggle("Metronome in time mode", isOn: settings.metronomeOn).labelsHidden()
                 }
                 SettingRow(title: "Play the other hand when practising one hand") {
                     Toggle("Play the other hand when practising one hand", isOn: settings.accompanyOtherHand).labelsHidden()
                 }
-                SettingRow(title: "Play demonstrations on the piano") {
-                    Toggle("Play demonstrations on the piano", isOn: settings.demoThroughPiano).labelsHidden()
-                }
-                SettingRow(title: "Melody first (easier versions)",
-                           detail: "Song pages offer the melody alone, then with one bass note per bar, before the full piece.",
-                           info: SettingInfo(title: "Melody first (easier versions)", lines: [
-                               "Some song pages offer the melody alone, then the melody with one bass note per bar, before the full piece. Off hides them.",
-                           ])) {
-                    Toggle("Melody first (easier versions)", isOn: settings.easierWaysIn).labelsHidden()
-                }
             }
-            Section("Music and hints") {
+            Section("On the screen") {
                 SettingRow(title: "Music size", detail: current.musicSize.shortExplanation,
                            info: SettingInfo(title: "Music size",
                                              choices: MusicSize.allCases.map { .init(name: $0.title, text: $0.explanation, chosen: $0 == current.musicSize) },
@@ -488,17 +403,145 @@ struct SettingsView: View {
                     Toggle("Always show note names on the keyboard", isOn: settings.showNoteNames).labelsHidden()
                 }
             }
-            Section("Hands") {
-                SettingRow(title: "Hand guide", detail: current.handGuide.shortExplanation,
-                           info: SettingInfo(title: "Hand guide",
-                                             choices: HandGuideLevel.allCases.map { .init(name: $0.title, text: $0.explanation, chosen: $0 == current.handGuide) }),
-                           openInfoAtLaunch: launchOption == "info", stacksWhenNarrow: true) {
-                    Picker("Hand guide", selection: settings.handGuide) {
-                        ForEach(HandGuideLevel.allCases, id: \.self) { Text($0.title).tag($0) }
+            Section("More settings") {
+                ForEach(SettingsMore.allCases, id: \.self) { page in
+                    NavigationLink { page.destination } label: { SettingsMoreRow(page: page) }
+                }
+            }
+        }
+    }
+}
+
+/// The pages behind Settings' "More settings" rows: things chosen once, or needed now and then.
+enum SettingsMore: String, CaseIterable {
+    case piano, hands, songs, backup, about
+
+    var title: String {
+        switch self {
+        case .piano: return "Piano sound and timing"
+        case .hands: return "Your hands"
+        case .songs: return "Starting point and easier versions"
+        case .backup: return "Backup and reset"
+        case .about: return "About and diagnostics"
+        }
+    }
+
+    /// What is inside, so nobody has to open every page to find a setting.
+    var detail: String {
+        switch self {
+        case .piano: return "Key Touch, demonstrations on the piano, timing correction"
+        case .hands: return "Hand size, and how the hand hints are written"
+        case .songs: return "Find your starting point again, melody first"
+        case .backup: return "Save, restore or clear your progress"
+        case .about: return "Where the music comes from, and a file for tuning the grading"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .piano: return "pianokeys"
+        case .hands: return "hand.raised"
+        case .songs: return "flag"
+        case .backup: return "externaldrive"
+        case .about: return "info.circle"
+        }
+    }
+
+    @ViewBuilder var destination: some View {
+        switch self {
+        case .piano: PianoSettings()
+        case .hands: HandSettings()
+        case .songs: SongSettings()
+        case .backup: BackupSettings()
+        case .about: AboutSettings()
+        }
+    }
+}
+
+private struct SettingsMoreRow: View {
+    let page: SettingsMore
+    @ScaledMetric(relativeTo: .body) private var symbolWidth = 28.0
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: page.symbol).foregroundStyle(Color.brand).frame(width: symbolWidth).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(page.title)
+                Text(page.detail).font(.subheadline).foregroundStyle(Color.readableSecondary)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// The frame of every Settings page.
+///
+/// The page's width decides once whether wide controls go under their words (`SettingRow`). It is measured outside
+/// the list, so no row's height depends on its own layout: the one-third-width screenshot `12d` came out blank, a
+/// layout loop being the likely cause (UX plan 7.8; one of those crashed the Progress page, 5.6).
+private struct SettingsPage<Content: View>: View {
+    let title: String
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        GeometryReader { geometry in
+            Form { content }
+                .paperPage()
+                .environment(\.settingsAreNarrow, geometry.size.width < SettingsNarrowKey.width)
+        }
+        .navigationTitle(title)
+    }
+}
+
+private struct PianoSettings: View {
+    @EnvironmentObject private var app: AppModel
+    @State private var calibrating = false
+
+    var body: some View {
+        let settings = $app.progress.settings
+        SettingsPage(title: SettingsMore.piano.title) {
+            Section("Sound") {
+                SettingRow(title: "Play demonstrations on the piano") {
+                    Toggle("Play demonstrations on the piano", isOn: settings.demoThroughPiano).labelsHidden()
+                }
+                SettingRow(title: "Key Touch setting on the piano",
+                           detail: "Loudness figures depend on it, so keep it the same while you track your progress.",
+                           stacksWhenNarrow: true) {
+                    TextField("For your notes", text: settings.keyTouchNote)
+                        .textFieldStyle(.roundedBorder)
+                        .frame(width: 240)
+                        .accessibilityLabel("Key Touch setting on the piano, for your notes")
+                }
+            }
+            Section {
+                Stepper("Timing correction: \(app.progress.settings.calibrationOffsetMs) ms", value: settings.calibrationOffsetMs, in: -150...150, step: 5)
+                Button("Measure it") { calibrating = true }
+            } header: { Text("Timing") } footer: {
+                Text("If the app keeps saying you are late when you feel on time, measure the delay: tap along with the clicks and the app sets the correction.")
+            }
+        }
+        .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $calibrating) { CalibrationView() }
+    }
+}
+
+private struct HandSettings: View {
+    @EnvironmentObject private var app: AppModel
+
+    var body: some View {
+        let settings = $app.progress.settings
+        let current = app.progress.settings
+        SettingsPage(title: SettingsMore.hands.title) {
+            Section {
+                SettingRow(title: "Hand size", detail: current.handSize.shortExplanation,
+                           info: SettingInfo(title: "Hand size",
+                                             choices: HandSize.allCases.map { .init(name: $0.title, text: $0.explanation, chosen: $0 == current.handSize) }),
+                           stacksWhenNarrow: true) {
+                    Picker("Hand size", selection: settings.handSize) {
+                        ForEach(HandSize.allCases, id: \.self) { Text($0.title).tag($0) }
                     }
                     .labelsHidden().tint(Color.secondary)
                 }
-                .id("hands")
                 SettingRow(title: "Hand hints", detail: current.handHints.shortExplanation,
                            info: SettingInfo(title: "Hand hints",
                                              choices: HandHintStyle.allCases.map { .init(name: $0.title, text: $0.explanation, chosen: $0 == current.handHints) },
@@ -509,29 +552,54 @@ struct SettingsView: View {
                     }
                     .labelsHidden().tint(Color.secondary)
                 }
-                SettingRow(title: "Hand size", detail: current.handSize.shortExplanation,
-                           info: SettingInfo(title: "Hand size",
-                                             choices: HandSize.allCases.map { .init(name: $0.title, text: $0.explanation, chosen: $0 == current.handSize) }),
-                           stacksWhenNarrow: true) {
-                    Picker("Hand size", selection: settings.handSize) {
-                        ForEach(HandSize.allCases, id: \.self) { Text($0.title).tag($0) }
-                    }
-                    .labelsHidden().tint(Color.secondary)
-                }
+            } footer: {
+                Text("The hand guide itself (off, light or full) is on the main Settings page, and behind the Hands button while you practise.")
             }
-            Section {
-                Stepper("Timing correction: \(app.progress.settings.calibrationOffsetMs) ms", value: settings.calibrationOffsetMs, in: -150...150, step: 5)
-                Button("Measure it") { calibrating = true }
-            } header: { Text("Timing") } footer: {
-                Text("If the app keeps saying you are late when you feel on time, measure the delay: tap along with the clicks and the app sets the correction.")
-            }
+        }
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+private struct SongSettings: View {
+    @EnvironmentObject private var app: AppModel
+    @State private var showPlacement = false
+
+    var body: some View {
+        let settings = $app.progress.settings
+        SettingsPage(title: SettingsMore.songs.title) {
             Section("Starting point") {
                 Button("Find my starting point again") { showPlacement = true }
             }
+            Section("Easier versions") {
+                SettingRow(title: "Melody first (easier versions)",
+                           detail: "Song pages offer the melody alone, then with one bass note per bar, before the full piece.",
+                           info: SettingInfo(title: "Melody first (easier versions)", lines: [
+                               "Some song pages offer the melody alone, then the melody with one bass note per bar, before the full piece. Off hides them.",
+                           ])) {
+                    Toggle("Melody first (easier versions)", isOn: settings.easierWaysIn).labelsHidden()
+                }
+            }
+        }
+        .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $showPlacement) { PlacementView() }
+    }
+}
+
+private struct BackupSettings: View {
+    @EnvironmentObject private var app: AppModel
+    @State private var confirmReset = false
+    @State private var file = FileToShare()
+    @State private var showRestorePicker = false
+    @State private var pendingRestore: AppProgress?
+    /// What in that backup was damaged and is left out.
+    @State private var restoreLost: [String] = []
+
+    var body: some View {
+        SettingsPage(title: SettingsMore.backup.title) {
             Section {
                 // Two buttons in one row: both borderless, or a tap anywhere in the row would press both.
                 HStack(spacing: 12) {
-                    Button { share { try app.makeProgressBackup() } } label: {
+                    Button { file.make { try app.makeProgressBackup() } } label: {
                         Text("Save a backup of my progress").frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
                     }
                     .buttonStyle(.borderless)
@@ -544,25 +612,98 @@ struct SettingsView: View {
             } header: { Text("Your progress") } footer: {
                 Text("Progress is stored only on this iPad, and deleting the app deletes it, so save a backup to Files or iCloud Drive now and then.")
             }
+        }
+        .navigationBarTitleDisplayMode(.inline)
+        .confirmationDialog("Reset all progress?", isPresented: $confirmReset) {
+            Button("Reset", role: .destructive) { app.resetProgress() }
+        } message: { Text(ProgressResetText.message) }
+        .fileImporter(isPresented: $showRestorePicker, allowedContentTypes: [.json]) { result in
+            switch result {
+            case .success(let url):
+                do {
+                    let backup = try app.readProgressBackup(from: url)
+                    restoreLost = backup.lost
+                    pendingRestore = backup.progress
+                }
+                catch { file.error = (error as? ProgressStore.ImportError)?.description ?? "The backup could not be read." }
+            case .failure(let error):
+                if !SongsView.isCancellation(error) { file.error = "The backup could not be opened." }
+            }
+        }
+        .confirmationDialog("Replace your current progress with this backup?",
+                            isPresented: Binding(get: { pendingRestore != nil }, set: { if !$0 { pendingRestore = nil } }), titleVisibility: .visible) {
+            Button("Replace", role: .destructive) { if let backup = pendingRestore { app.replaceProgress(with: backup) }; pendingRestore = nil }
+        } message: {
+            Text("The backup has \(pendingRestore?.songs.count ?? 0) songs and \(pendingRestore?.lessons.count ?? 0) lessons.\(restoreLost.isEmpty ? "" : " \(ProgressStore.lostText(restoreLost)) in it could not be read and will be missing.") Your current progress will be replaced.")
+        }
+        .sharing($file)
+    }
+}
+
+private struct AboutSettings: View {
+    @EnvironmentObject private var app: AppModel
+    @State private var file = FileToShare()
+    @State private var confirmDiagnostics = false
+
+    var body: some View {
+        SettingsPage(title: SettingsMore.about.title) {
+            Section("About") {
+                Text("Sheet music is drawn with OpenSheetMusicDisplay (BSD 3-Clause licence). Songs are public-domain compositions arranged for this app. Lessons are drafts that have not been reviewed by a teacher.")
+                    .font(.footnote).foregroundStyle(Color.readableSecondary)
+            }
             Section {
                 Button("Export diagnostics (\(app.recordingCount) recordings)") { confirmDiagnostics = true }
                     .disabled(app.recordingCount == 0)
             } header: { Text("Diagnostics") } footer: {
                 Text("A file with your recent runs so the grading can be tuned to your piano. You choose where it goes; the app never sends it anywhere by itself.")
             }
-            Section("About") {
-                Text("Sheet music is drawn with OpenSheetMusicDisplay (BSD 3-Clause licence). Songs are public-domain compositions arranged for this app. Lessons are drafts that have not been reviewed by a teacher.")
-                    .font(.footnote).foregroundStyle(Color.readableSecondary)
-                    .id("about")
-            }
         }
-        .paperPage()
+        .navigationBarTitleDisplayMode(.inline)
+        .confirmationDialog("What the diagnostics file contains", isPresented: $confirmDiagnostics, titleVisibility: .visible) {
+            Button("Create the file") { file.make { try app.makeDiagnostics() } }
+        } message: {
+            Text("\(app.recordingCount) recordings of your playing: every key you pressed, when, and how hard, plus the pedal; the notes of each song; any grades you marked as seeming wrong, with your note; your settings, including anything you typed in the Key Touch note; the MIDI device names (\((app.midi.sourceNames + app.midi.destinationNames).joined(separator: ", ").isEmpty ? "none connected" : (app.midi.sourceNames + app.midi.destinationNames).joined(separator: ", "))); the iPad model and iPadOS version. No audio, no name or account details.")
+        }
+        .sharing($file)
     }
 }
 
-extension SettingsView {
-    fileprivate func share(_ make: () throws -> URL) {
-        do { shareURL = try make() } catch { shareError = "The file could not be created: \(error.localizedDescription)" }
+/// A file a Settings page has made to be saved or sent, or why it could not be made.
+private struct FileToShare {
+    var url: URL?
+    var error: String?
+
+    mutating func make(_ write: () throws -> URL) {
+        do { url = try write() } catch { self.error = "The file could not be created: \(error.localizedDescription)" }
+    }
+}
+
+private extension View {
+    func sharing(_ file: Binding<FileToShare>) -> some View {
+        self
+        .sheet(item: Binding(get: { file.wrappedValue.url.map(SharedFile.init) }, set: { file.wrappedValue.url = $0?.url })) { shared in
+            NavigationStack {
+                VStack(spacing: 18) {
+                    Image(systemName: "doc.text").font(.largeTitle).foregroundStyle(Color.readableSecondary).accessibilityHidden(true)
+                    Text(shared.url.lastPathComponent).font(.headline).multilineTextAlignment(.center)
+                    ShareLink(item: shared.url) {
+                        Label("Save or send", systemImage: "square.and.arrow.up")
+                            .font(.headline).frame(maxWidth: .infinity, minHeight: 48)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    Text("Choose Files, iCloud Drive, or another app. Nothing leaves this iPad unless you send it.")
+                        .font(.subheadline).foregroundStyle(Color.readableSecondary).multilineTextAlignment(.center)
+                }
+                .padding(28)
+                .navigationTitle("Your file is ready")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { file.wrappedValue.url = nil } } }
+            }
+            .presentationDetents([.medium])
+        }
+        .alert("Something went wrong", isPresented: Binding(get: { file.wrappedValue.error != nil }, set: { if !$0 { file.wrappedValue.error = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: { Text(file.wrappedValue.error ?? "") }
     }
 }
 

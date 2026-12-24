@@ -40,6 +40,8 @@ final class AppModel: ObservableObject {
     @Published var notice: String?
     /// A save that failed. Shown once; the session carries on.
     @Published var saveProblem: String?
+    /// Said once at launch when the progress file was damaged, whole or in part (audit finding 13).
+    @Published var loadProblem: String?
 
     /// The practice screen sets this to receive every message with its exact time.
     var practiceHandler: ((MIDIDecoder.Message, Int64) -> Void)?
@@ -60,9 +62,7 @@ final class AppModel: ObservableObject {
         pack = ContentPack.loadBundled()
         let loaded = ProgressStore.load(from: progressURL)
         progress = loaded.progress
-        if loaded.setAside != nil {
-            saveProblem = "The old progress was kept as a copy and could not be read."
-        }
+        loadProblem = loaded.message
         reloadSongs()
         isPianoConnected = midi.isConnected
 
@@ -376,10 +376,10 @@ final class AppModel: ObservableObject {
     }
 
     /// Reads a backup without changing anything yet.
-    func readProgressBackup(from url: URL) throws -> AppProgress {
+    func readProgressBackup(from url: URL) throws -> (progress: AppProgress, lost: [String]) {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-        return try ProgressStore.decodeBackup(Data(contentsOf: url))
+        return try ProgressStore.readBackup(Data(contentsOf: url))
     }
 
     func replaceProgress(with backup: AppProgress) { progress = backup }

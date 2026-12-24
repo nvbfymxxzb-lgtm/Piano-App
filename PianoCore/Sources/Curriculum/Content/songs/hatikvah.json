@@ -34,7 +34,7 @@
   "provenance": {
     "melodySource": "Hatikvah (The Hope), words by Naftali Herz Imber; melody as printed in \"Hatikvoh\", arr. A. R. Zagler, in \"Zion Songs: Popular Hebrew National Songs\" (S. Schenker, 66 Canal St., New York, 1910), public domain in the US (published before 1931).",
     "referenceEdition": "Zion Songs (S. Schenker, 1910), printed pages 2–3, the voice part, verse 1 and chorus; scan by the University of Wisconsin Digital Collections (PDF pages 3–4). https://asset.library.wisc.edu/1711.dl/QSM274QW3DD278L/E/file-07b6d.pdf (record: https://digital.library.wisc.edu/1711.dl/GHDQ4FUNPVYX586)",
-    "measureMap": "App measures 1–16 follow the voice part's verse (edition measures 5–12, after the four-measure piano introduction) and chorus (edition measures 13–20).",
+    "measureMap": "App bars 1–16 follow the voice part's verse (edition bars 5–12, after the four-bar piano introduction) and chorus (edition bars 13–20).",
     "arrangementChanges": [
       "The right hand plays the printed voice part, verse 1 and chorus, in the edition's key of D minor and rhythm.",
       "The piano introduction, the second verse and its repeat of the chorus are left out.",

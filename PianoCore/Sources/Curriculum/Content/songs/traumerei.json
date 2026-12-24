@@ -17,7 +17,7 @@
   "provenance": {
     "melodySource": "Schumann, Träumerei, Kinderszenen Op. 15 No. 7, from \"Leichte Stucke\" (1900), as typeset by the Mutopia Project (Ying-Chun Liu, public domain).",
     "referenceEdition": "Mutopia Project typeset edition (Ying-Chun Liu) of \"Leichte Stucke\" (1900)",
-    "measureMap": "The first measure is the one-beat pickup (numbered 0); the rest follow the printed edition's order.",
+    "measureMap": "The first bar is the one-beat pickup (numbered 0); the rest follow the printed edition's order.",
     "arrangementChanges": [
       "Notes, timing, key and time signature are read from the Mutopia edition's MIDI file; the converter checks every note against it.",
       "The MIDI file imitates a free, expressive tempo with many small changes. The app uses one tempo, the one that lasts longest (56 beats a minute).",

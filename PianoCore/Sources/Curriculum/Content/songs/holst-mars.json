@@ -1,7 +1,7 @@
 {
   "id": "holst-mars",
   "level": 3,
-  "about": "Count five beats per measure. The left hand starts each measure with three even notes on beat one, then keeps the march going. Practise that rhythm alone before adding the long right-hand notes.",
+  "about": "Count five beats per bar. The left hand starts each bar with three even notes on beat one, then keeps the march going. Practise that rhythm alone before adding the long right-hand notes.",
   "skillIds": [
     "p.handIndependence",
     "p.dynamics",
@@ -35,7 +35,7 @@
   "provenance": {
     "melodySource": "Holst, The Planets, Op. 32, I. Mars, the Bringer of War.",
     "referenceEdition": "Goodwin & Tabb (1921), University of Toronto scan, printed pages 1–3. https://archive.org/details/planets00hols/page/n10/mode/2up",
-    "measureMap": "App measures 1–16 follow the opening 16 measures of the orchestral score.",
+    "measureMap": "App bars 1–16 follow the opening 16 bars of the orchestral score.",
     "arrangementChanges": [
       "A single low G plays the written five-beat timpani and string rhythm at a steady practice tempo.",
       "The right hand plays one line from the bassoons, bass oboe and oboes, moved by octaves to fit the piano.",

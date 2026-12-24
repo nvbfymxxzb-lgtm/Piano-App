@@ -96,7 +96,7 @@
         {
           "type": "songLink",
           "songId": "brahms-lullaby",
-          "text": "In the Lullaby the two soft chords in each measure must be quieter than the melody."
+          "text": "In the Lullaby the two soft chords in each bar must be quieter than the melody."
         }
       ]
     },
@@ -131,7 +131,7 @@
             "options": [
               "Just before the new chord, to clear the old one",
               "As the new chord sounds, or just after",
-              "Half-way through the measure",
+              "Half-way through the bar",
               "Never; hold it down"
             ],
             "answer": 1,
@@ -223,7 +223,7 @@
         {
           "type": "checklist",
           "items": [
-            "Work on two to four measures at a time.",
+            "Work on two to four bars at a time.",
             "Learn each hand alone before putting them together.",
             "Choose a tempo slow enough to play with no mistakes, then raise it in small steps.",
             "When a spot keeps going wrong, shrink the loop to the two or three notes around it.",

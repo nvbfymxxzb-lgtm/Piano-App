@@ -240,7 +240,7 @@ public enum MelodyCheck {
         let otherMeasures = Set(score.notes.filter { $0.hand == other && $0.isAttack }.map(\.measureIndex))
         let silent = otherMeasures.subtracting(mineMeasures).count
         if !score.measures.isEmpty && Double(silent) > silentMeasureLimit * Double(score.measures.count) {
-            problems.append("In \(silent) of \(score.measures.count) measures only the left hand plays, so the tune may move there.")
+            problems.append("In \(silent) of \(score.measures.count) bars only the left hand plays, so the tune may move there.")
         }
         return Report(problems: problems, lineNotes: line.count, uncoveredOnsets: uncovered, innerVoiceNotes: inner, leaps: leaps,
                       silentMeasures: silent)

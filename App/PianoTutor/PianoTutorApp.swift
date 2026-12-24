@@ -17,9 +17,11 @@ struct PianoTutorApp: App {
             RootView()
                 .environmentObject(app)
                 .environmentObject(app.held)
-                .alert("Not saved", isPresented: Binding(get: { app.saveProblem != nil }, set: { if !$0 { app.saveProblem = nil } })) {
+                .alert(app.loadProblem != nil ? "Some progress was damaged" : "Not saved",
+                       isPresented: Binding(get: { app.loadProblem != nil || app.saveProblem != nil },
+                                            set: { if !$0 { if app.loadProblem != nil { app.loadProblem = nil } else { app.saveProblem = nil } } })) {
                     Button("OK", role: .cancel) {}
-                } message: { Text(app.saveProblem ?? "") }
+                } message: { Text(app.loadProblem ?? app.saveProblem ?? "") }
                 .sheet(isPresented: Binding(get: { !didOnboard && LaunchScreen.requested == nil }, set: { if !$0 { didOnboard = true } })) {
                     WelcomeView { didOnboard = true }
                         .environmentObject(app)
@@ -234,8 +236,11 @@ struct DirectScreen: View {
             // progress:practise the coach's "Practise this now" passage.
             case "progress": ProgressScreen(launchOption: id.isEmpty ? nil : id)
             case "connection": NavigationStack { ConnectionView() }
-            // settings:end scrolls to the last row, settings:hands to the Hands section; settings:info opens the Hand guide ⓘ (UX plan 6.2 screenshots).
-            case "settings": NavigationStack { SettingsView(launchOption: id.isEmpty ? nil : id) }
+            // settings:piano, hands, songs, backup and about open the page behind that row; settings:info opens the Hand guide ⓘ.
+            case "settings":
+                NavigationStack {
+                    if let page = SettingsMore(rawValue: id) { page.destination } else { SettingsView(launchOption: id.isEmpty ? nil : id) }
+                }
             case "welcome": WelcomeView {}
             case "placement": PlacementView()
             case "plan": SessionPlanView(length: .ten, goalId: id.isEmpty ? (app.songs.first?.id ?? "") : id)

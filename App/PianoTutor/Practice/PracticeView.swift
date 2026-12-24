@@ -338,7 +338,7 @@ struct PracticeView: View {
     private var passageText: String {
         let a = model.score.measures.indices.contains(model.firstMeasure) ? model.score.measures[model.firstMeasure].number : "1"
         let b = model.score.measures.indices.contains(model.lastMeasure) ? model.score.measures[model.lastMeasure].number : a
-        return a == b ? "Measure \(a)" : "Measures \(a)–\(b)"
+        return a == b ? "Bar \(a)" : "Bars \(a)–\(b)"
     }
 
     /// The top bar's second line: the passage and the key it starts in, "Measures 5–7 · G major" (UX plan 8.1b). It
@@ -372,7 +372,7 @@ struct PracticeView: View {
                     .frame(minHeight: secondaryLineHeight)
                     .frame(height: handHints == .sentences ? sentenceBandHeight : nil)
             } else if model.phase == .playing || model.phase == .countIn {
-                Text(model.justPlaying ? "Tap any bar to play from there." : "Tap an earlier measure to go back to its start.")
+                Text(model.justPlaying ? "Tap any bar to play from there." : "Tap an earlier bar to go back to its start.")
                     .font(.subheadline).foregroundStyle(Color.readableSecondary)
                     .lineLimit(1).minimumScaleFactor(0.7)
                     .frame(minHeight: secondaryLineHeight)
@@ -564,7 +564,7 @@ struct SummaryView: View {
                         if report.assisted { row("Hints", "Used") }
                         if !report.troubleMeasures.isEmpty {
                             let numbers = report.troubleMeasures.prefix(3).map { model.score.measures.indices.contains($0) ? model.score.measures[$0].number : "\($0 + 1)" }
-                            row(numbers.count == 1 ? "Measure to work on" : "Measures to work on", numbers.joined(separator: ", "))
+                            row(numbers.count == 1 ? "Bar to work on" : "Bars to work on", numbers.joined(separator: ", "))
                         }
                     }
                     if let note = model.reviewNote {
@@ -599,7 +599,7 @@ struct SummaryView: View {
                             if let held = t.heldFullShare {
                                 let where_ = t.shortNoteMeasures.compactMap { model.score.measures.indices.contains($0) ? model.score.measures[$0].number : nil }
                                 row("Long notes held for their full length", String(format: "%.0f%%", held * 100),
-                                    hint: where_.isEmpty ? "The pedal counts as holding a note." : "Cut short in measure\(where_.count > 1 ? "s" : "") \(where_.joined(separator: ", ")). The pedal counts as holding a note.")
+                                    hint: where_.isEmpty ? "The pedal counts as holding a note." : "Cut short in bar\(where_.count > 1 ? "s" : "") \(where_.joined(separator: ", ")). The pedal counts as holding a note.")
                             }
                             if let v = t.handBalance {
                                 let melody = model.song.intent.melody
@@ -610,7 +610,7 @@ struct SummaryView: View {
                             }
                             if let v = t.handSyncMs { row("Hands together", String(format: "%.0f ms apart", v), hint: "How far apart the hands landed when they should be together.") }
                             ForEach(t.outliers.prefix(3), id: \.self) { o in
-                                Text("Measure \(model.score.measures.indices.contains(o.measureIndex) ? model.score.measures[o.measureIndex].number : "?"): a note was \(o.reason) than the rest.")
+                                Text("Bar \(model.score.measures.indices.contains(o.measureIndex) ? model.score.measures[o.measureIndex].number : "?"): a note was \(o.reason) than the rest.")
                                     .font(.footnote).foregroundStyle(Color.readableSecondary)
                             }
                         } header: { Text("How it sounded") } footer: {
@@ -648,7 +648,7 @@ struct SummaryView: View {
         let parts = detail.split(separator: ":")
         guard parts.count == 2, let m = Int(parts[1]) else { return detail }
         let number = model.score.measures.indices.contains(m) ? model.score.measures[m].number : "\(m + 1)"
-        return "Measure \(number): " + TechniqueMetrics.pedalAdvice(String(parts[0]))
+        return "Bar \(number): " + TechniqueMetrics.pedalAdvice(String(parts[0]))
     }
 
     static func ungradedNote(_ report: AttemptReport) -> String {
@@ -797,8 +797,8 @@ struct ResultPanel: View {
         guard !report.troubleMeasures.isEmpty else { return nil }
         let numbers = report.troubleMeasures.prefix(3).map(measureName)
         return numbers.count == 1
-            ? "Measure to work on: \(numbers[0]), outlined on the music"
-            : "Measures to work on: \(numbers.joined(separator: ", ")). The first is outlined on the music"
+            ? "Bar to work on: \(numbers[0]), outlined on the music"
+            : "Bars to work on: \(numbers.joined(separator: ", ")). The first is outlined on the music"
     }
 
     /// A second, plain "Try again" beside a different suggestion. Not for a mix: it steps on to its next phrase
@@ -2120,7 +2120,7 @@ struct PracticeTools: View, Equatable {
                     Toggle("Chord names above the music", isOn: Binding(get: { chordNames },
                                                                          set: { app.progress.settings.showChordNames = $0 }))
                     Text(model.song.chordNames.isEmpty
-                         ? "This piece has no chord names: too few of its measures are plain chords the app can name."
+                         ? "This piece has no chord names: too few of its bars are plain chords the app can name."
                          : "Worked out by the app from the notes, not checked by a teacher.")
                 }
             }
