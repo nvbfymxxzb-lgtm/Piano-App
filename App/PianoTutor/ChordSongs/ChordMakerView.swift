@@ -58,6 +58,9 @@ struct ChordMakerView: View {
                 }
                 .scrollDismissesKeyboard(.interactively)
                 .onChange(of: maker.shown) { _, _ in show(reader) }
+                .onChange(of: maker.selected) { _, now in
+                    if let now, let bar = maker.selectedBar { reader.scrollTo("line \(now.part) \((bar - 1) / barsToALine)") }
+                }
                 .onChange(of: maker.ghosts.count) { old, now in if now > old { reader.scrollTo("end \(maker.part)") } }
                 .onAppear {
                     guard let openAt else { return }
@@ -109,7 +112,7 @@ struct ChordMakerView: View {
             Button("Save the changes") { finish() }
             Button("Not now", role: .cancel) {}
         } message: { count in
-            Text("The notes change, so \(count == 1 ? "one tick you earned does" : "\(count) ticks you earned do") not count for them. Parts that stay the same keep their ticks, and the others come back if you change the song back.")
+            Text("The notes change, so \(count == 1 ? "one step you have done does" : "\(count) steps you have done do") not count for them. What stays the same stays done, and the rest comes back if you change the song back.")
         }
     }
 
@@ -324,6 +327,7 @@ struct ChordMakerView: View {
                         Text("\(sheet.speed)").font(.title3.weight(.bold)).monospacedDigit()
                         Text("beats a minute").font(.subheadline).foregroundStyle(Color.readableSecondary)
                     }
+                    .fixedSize()
                     .frame(minWidth: 138)
                     .accessibilityElement(children: .combine)
                     stepButton("plus", "Faster") { maker.setSpeed(sheet.speed + 1) }
@@ -412,7 +416,7 @@ struct ChordMakerView: View {
             if let problem = sheet.problem {
                 Label(problem, systemImage: "exclamationmark.triangle").foregroundStyle(Color.ink)
             } else if let first = maker.firstBars {
-                FirstBarsNotation(xml: first.xml, wide: !narrow && !sideways)
+                FirstBarsNotation(xml: first.xml)
             } else {
                 ProgressView().frame(maxWidth: .infinity, minHeight: 120)
             }
@@ -534,6 +538,7 @@ private struct ChordPartCard: View {
                 .frame(height: boxHeight)
                 // The last line can be scrolled to: it is where the next chord goes.
                 .background { if row + barsToALine >= cells.count { Color.clear.id("end \(part.id)") } }
+                .background { Color.clear.id("line \(part.id) \(row / barsToALine)") }
             }
         }
     }
@@ -651,7 +656,7 @@ private struct ChordDock: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityHint(maker.selected == nil ? "Adds a bar to \(maker.partName)." : "Puts it in the box you chose.")
+            .accessibilityHint(maker.selected == nil ? "Adds a bar to \(maker.partName)." : "Puts it in the chosen box and goes to the next one.")
         }
     }
 
@@ -684,7 +689,7 @@ private struct ChordDock: View {
         let box = maker.selectedBox, chord = box?.reading.chord
         return ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: Space.s) {
-                Text(maker.selectedBar.map { "Bar \($0)" } ?? "").font(.headline).foregroundStyle(Color.ink).fixedSize()
+                Text(maker.selectedBar.map { "Changing bar \($0)" } ?? "").font(.headline).foregroundStyle(Color.ink).fixedSize()
                 if let help = box?.reading.help, let near = help.suggestion {
                     Button("Use \(near)") { maker.setText(near) }.buttonStyle(.borderedProminent).font(.headline)
                 }
@@ -848,28 +853,36 @@ private struct ChordTextField: UIViewRepresentable {
 
 // MARK: - The first bars
 
-/// The first bars as the practice screen draws them. One web page for as long as the card is there: it draws again when
-/// the music changes, instead of opening another page each time.
+/// The first bars as the practice screen draws them, at least two to a line, in a box as tall as the music. One web page
+/// for as long as the card is there: it draws again when the music changes, instead of opening another page each time.
 private struct FirstBarsNotation: View {
     let xml: String
-    /// A line holds all four bars.
-    let wide: Bool
     @StateObject private var controller = NotationController()
     @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var width: CGFloat = 0
+    @State private var height: CGFloat = 260
 
     var body: some View {
         NotationView(controller: controller)
-            .frame(height: (wide ? 300 : 460) * NotationScale.factor(for: typeSize))
+            .frame(height: height)
             .clipShape(RoundedRectangle(cornerRadius: 10))
             .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.secondary.opacity(0.25)))
-            .onAppear(perform: draw)
+            .background {
+                GeometryReader { proxy in
+                    Color.clear
+                        .onAppear { width = proxy.size.width; draw() }
+                        .onChange(of: proxy.size.width) { _, now in width = now; draw() }
+                }
+            }
             .onChange(of: xml) { _, _ in draw() }
             .onChange(of: typeSize) { _, _ in draw() }
             .accessibilityLabel("The first bars of the music")
     }
 
     private func draw() {
-        let size = 0.9 * NotationScale.factor(for: typeSize)
+        // Measured in a browser over every way of playing: the largest size that still puts two bars on a line.
+        let size = (width >= 600 ? 0.9 : width >= 490 ? 0.8 : 0.7) * NotationScale.factor(for: typeSize)
+        controller.onExampleHeight = { height = min(max($0, 160), 700) }
         controller.exampleFloor = size
         controller.load(xml: xml, zoom: size)
     }

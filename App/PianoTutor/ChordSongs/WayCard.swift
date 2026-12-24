@@ -30,7 +30,7 @@ struct WayCard: View {
     let beats: ChordSheet.Beats
     /// What the hands do; left out where the card is only a switch.
     var line: String?
-    /// "Level 2", "Level 2 · fits you", "Level 2 · 6 ticks".
+    /// "Level 2", "Level 2 · fits you", "Level 2 · 6 steps done".
     let badge: String?
     var goodBadge = false
     let chosen: Bool
@@ -136,7 +136,7 @@ struct ChordWaysSection: View {
             VStack(alignment: .leading, spacing: Space.m) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("How to play it").font(.serifTitle(.title2)).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
-                    Text("Change it whenever you like. Your ticks for each way are kept.").font(.subheadline).foregroundStyle(Color.readableSecondary)
+                    Text("Change it whenever you like. The steps you have done are kept for each way.").font(.subheadline).foregroundStyle(Color.readableSecondary)
                 }
                 Grid(horizontalSpacing: Space.m, verticalSpacing: Space.m) {
                     let ways = ChordWay.inOrder(made.sheet.beats), columns = width > 560 ? 2 : 1
@@ -191,7 +191,7 @@ struct ChordWaysSection: View {
             var out: [ChordWay: String] = [:]
             for (way, level) in made.sheet.levels() {
                 let done = progress.ticks(made, way: way)?.done ?? 0
-                out[way] = "Level \(level)" + (done == 0 ? "" : " \u{00B7} \(done) tick\(done == 1 ? "" : "s")")
+                out[way] = "Level \(level)" + (done == 0 ? "" : " \u{00B7} \(done) step\(done == 1 ? "" : "s") done")
             }
             return out
         }.value

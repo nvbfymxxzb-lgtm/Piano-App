@@ -204,6 +204,28 @@ final class ChordMusicTests: XCTestCase {
         XCTAssertEqual(ChordSheet().key.name, "C major")
     }
 
+    /// A minor key and the major one it shares its chords with: the song and its parts start at home, wherever they end.
+    func testMinorKeys() {
+        func key(_ parts: String...) -> String {
+            ChordSheet(parts: parts.enumerated().map { i, s in .init(id: "\(i)", name: "P", boxes: s.split(separator: " ").map { .init(String($0)) }) },
+                       order: parts.indices.map(String.init)).key.name
+        }
+        for (chords, name) in [("Em C G D", "E minor"), ("Am F C G", "A minor"), ("Bm G D A", "B minor"), ("Dm Bb F C", "D minor"),
+                               ("Cm Ab Eb Bb", "C minor"), ("F#m D A E", "F♯ minor"), ("Am G F G", "A minor"), ("Em D C D", "E minor"),
+                               ("Am Dm Em Am", "A minor"), ("Em G D A", "E minor"), ("Am C D F", "A minor"), ("Am C G D", "A minor")] {
+            XCTAssertEqual(key(chords), name, chords)
+            XCTAssertEqual(key("\(chords) \(chords)", chords), name, chords)
+        }
+        // Verses at home in the minor, a chorus that leans on the major.
+        XCTAssertEqual(key("Em C G D Em C G D", "C G D Em C G D D", "Em C G D Em C G D"), "E minor")
+        XCTAssertEqual(key("Em C G D/F# Em C G D", "C D G Em C D G G", "Am7 C D D"), "E minor")
+        // The major ones are still major.
+        XCTAssertEqual(key("G D Em C G D Em C", "C G D Em C G D G"), "G major")
+        XCTAssertEqual(key("C G Am F", "F G C Am F G C C"), "C major")
+        XCTAssertEqual(key("D A Bm G", "G A D Bm G A D D"), "D major")
+        XCTAssertEqual(key("C Am F G", "Am F C G C"), "C major")
+    }
+
     /// The names follow the key's own signature: A♯ typed in F major is its B♭.
     func testNamesFollowTheKey() {
         func written(_ s: String) -> [String] { let sheet = Self.sheet(s); return sheet.parts[0].boxes.compactMap { $0.reading.chord.map { sheet.key.spelled($0).symbol } } }

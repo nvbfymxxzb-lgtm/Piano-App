@@ -587,6 +587,9 @@
         var info = { type: "loaded", gen: myGen, measures: measureBoxes.length, notes: Object.keys(noteMap).length,
                      zoom: mine.zoom, tallestLine: Math.round(tallest), view: view, width: window.innerWidth,
                      drawings: drawings, measured: measuredDrawings.slice(), predicted: !!predicted };
+        // How tall an example's box must be to show all of it (the page's own padding, 10 above and below, included).
+        var example = exampleFloor ? document.querySelector("#score svg") : null;
+        if (example) { info.exampleHeight = Math.ceil(example.getBoundingClientRect().height) + 20; }
         return whenShown().then(function (ms) {
           // A newer load came meanwhile and cleared this drawing: it reports its own.
           if (seq !== loadSeq) { return superseded; }

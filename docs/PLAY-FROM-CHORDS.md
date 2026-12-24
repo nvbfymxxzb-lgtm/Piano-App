@@ -7,7 +7,7 @@ The owner's goal: "play current modern songs … at my level". You put in a song
 ## What you can do
 
 1. **Add a song.** On the Songs page, **Add** has two choices: "From its chords" and "From a music file". A song you began and did not finish is there too, under "Not finished".
-2. **Put in the chords.** One box is one bar. Tap the key's usual chords along the bottom, type them (`G D/F# Em C`), or paste a page of chords: the app keeps the chords and drops the words at once. Tap a box to change its chord or make it half a bar or two bars. "Fill in an example" shows a short made-up song.
+2. **Put in the chords.** One box is one bar. Tap the key's usual chords along the bottom, type them (`G D/F# Em C`), or paste a page of chords: the app keeps the chords and drops the words at once. Tap a box to change its chord or make it half a bar or two bars; with a box chosen, each chord button fills it and moves on to the next. "Fill in an example" shows a short made-up song.
 3. **Put the parts in order.** Each part is written once, however often it is played.
 4. **Say how it goes:** four or three beats, or 6/8; the speed, which you can tap along with the recording; the key, which the app works out; and moving every chord up or down.
 5. **Choose how to play it**, from Held chords to Driving. Each way shows its level and has a button to hear it. One that fits your level is already chosen. The first bars of the music change as you type.
@@ -43,7 +43,7 @@ Core, in `PianoCore/Sources/Curriculum/ChordSongs/`:
 | `ChordWay.swift` | The seven ways to play, their order for each kind of beat, their pictures and lessons. |
 | `ChordMusic.swift` | The rules that turn a sheet into notes, in the compact notation `SightReading` uses. |
 | `ChordNotes.swift` | The notes as saved, and the `SongEntry` made from them with its phrases and steps. |
-| `ChordSong.swift` | Saving, changing, deleting and restoring; ticks kept for each version of the notes. |
+| `ChordSong.swift` | Saving, changing, deleting and restoring; steps done kept for each version of the notes. |
 | `TapSpeed.swift` | The speed from taps. |
 
 Screens, in `App/PianoTutor/ChordSongs/`: `ChordMakerView` (the page) and `ChordMaker` (its state), `WayCard`, and `OwnSongLaunchScreen` (`-uiScreen own:<page>`, for the cloud build). The design is in `docs/design/play-from-chords/`.
@@ -53,10 +53,11 @@ Screens, in `App/PianoTutor/ChordSongs/`: `ChordMakerView` (the page) and `Chord
 ### Decisions, and why
 
 - **The notes are saved with the song**, so a later change to the rules never alters a song being learned. The rules run again only when the chords, key, speed or way are changed.
-- **Ticks belong to the notes that were played.** The song's entry id carries a mark made from its notes. Other notes have their own ticks, and going back brings the first ones back. Saving a change that leaves ticks behind asks first.
+- **Steps done belong to the notes that were played.** The song's entry id carries a mark made from its notes. Other notes have their own steps done, and going back brings the first ones back. Saving a change that leaves some behind asks first.
 - **The names above the music are always the typed ones**, in the key's spelling, whatever Hints is set to: these songs are their chords.
 - **These songs do not count** towards the learner's level, the starting-point questions, sight-reading's level or today's suggestion (unless already begun). Their level is the app's estimate of its own part.
 - **An easier key is offered only when it lowers the level**, and it says the part then differs from the recording.
+- **The key** is the one the chords fit best, and the chords that start the song and each part, and end the song, count for more. That is what tells E minor from G major. The learner can choose another.
 - **In 6/8 the writer beams eighths in threes.** The drawing alone left them as loose flags. The rule is in `MusicXMLWriter`; no other song's file changed.
 - **Playing along is Just play** (whole song, Wait for me, no clicks). The app's sound mixes with the Music app's (`SoundPlayer`, `.mixWithOthers`).
 

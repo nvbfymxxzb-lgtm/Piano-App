@@ -231,6 +231,7 @@ final class NotationController: NSObject, ObservableObject, WKNavigationDelegate
                            "beforeSending": waitingToSend]
             recordShown(body)
             errorMessage = nil
+            if let height = body["exampleHeight"] as? Int { onExampleHeight?(CGFloat(height)) }
             drawSignpost?.drawn()
             drawSignpost = nil
             let calls = queued
@@ -379,6 +380,8 @@ final class NotationController: NSObject, ObservableObject, WKNavigationDelegate
     /// A lesson example (UX plan 5.7): drawn in the middle of its box, and smaller, down to this zoom, when the zoom
     /// asked for would put it on more lines. Set before `load`; nil on the practice screen.
     var exampleFloor: Double?
+    /// Told how tall an example turned out, for a box that fits its music. Nil for every other drawing.
+    var onExampleHeight: ((CGFloat) -> Void)?
     /// Notes an easier version leaves out, greyed after every load. Set before `load`; never changed during a run.
     var droppedKeys: [String] = []
     func clearDroppedNotes() {

@@ -158,10 +158,14 @@ final class ChordMaker: ObservableObject {
         }
     }
 
-    /// One of the key's chords: into the box being changed, else one more bar.
+    /// One of the key's chords: into the box being changed and on to the next box, so a line is filled with one tap for
+    /// each; after a part's last box, or with none chosen, one more bar.
     func tap(_ chord: TypedChord) {
-        if selected != nil {
+        if let place = selected {
             editBox { $0 = ChordSheet.Box(chord.ascii, length: $0.length) }
+            let next = place.box + 1, more = sheet.part(place.part)?.boxes.indices.contains(next) ?? false
+            selected = more ? Selection(part: place.part, box: next) : nil
+            if !more { show() }
         } else {
             append([ChordSheet.Box(chord.ascii)])
         }

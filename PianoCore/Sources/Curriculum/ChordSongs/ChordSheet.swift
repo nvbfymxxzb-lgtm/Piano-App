@@ -250,7 +250,10 @@ public struct ChordSheet: Codable, Hashable, Sendable {
     }
 
     /// The key: the chosen one, else the one the chords fit best.
-    public var key: ChordKey { chosenKey ?? ChordKey.find(played.isEmpty ? parts.flatMap(\.boxes).compactMap(\.reading.chord) : played) }
+    public var key: ChordKey { chosenKey ?? 
+        ChordKey.find(played.isEmpty ? parts.flatMap(\.boxes).compactMap(\.reading.chord) : played,
+                      starts: order.compactMap(part).compactMap { $0.boxes.lazy.compactMap(\.reading.chord).first })
+    }
 
     /// Moves the chords to where the recording sounds, by the page's capo: up by it, or down to the same chords when that is nearer.
     public mutating func moveToCapo() { move(by: (capo > 6 ? capo - 12 : capo) - moved) }
@@ -403,9 +406,10 @@ public struct ChordKey: Codable, Hashable, Sendable {
     static func candidates(minor: Bool) -> [ChordKey] { (-7...7).map { ChordKey(fifths: $0, minor: minor) } }
 
     /// The key the chords fit best: how many of them belong to it, how strongly each points to it, and whether the
-    /// song starts and ends at home. Rock songs borrow the major chord a step below home (B♭ in C), so that one
+    /// song and its parts start at home, and the song ends there. That is what tells E minor from G major, which share
+    /// their chords. Rock songs borrow the major chord a step below home (B♭ in C), so that one
     /// counts for the key too. C major when there is nothing to go by.
-    static func find(_ chords: [TypedChord]) -> ChordKey {
+    static func find(_ chords: [TypedChord], starts: [TypedChord] = []) -> ChordKey {
         guard let first = chords.first, let last = chords.last else { return ChordKey(fifths: 0) }
         // Semitones above home → how strongly a chord there says "this key", by whether its third is minor.
         let inMajor: [Int: (major: Double, minor: Double)] = [0: (3, -2), 5: (2, 0.3), 7: (2, 0), 9: (-0.5, 1.6), 2: (-0.3, 1.2), 4: (-0.4, 1.0), 10: (1, -1), 11: (-1, -0.5), 8: (0.2, -1), 3: (0.2, -1)]
@@ -427,7 +431,8 @@ public struct ChordKey: Codable, Hashable, Sendable {
             func atHome(_ c: TypedChord) -> Bool {
                 c.root.pitchClass == home && (c.kind.tones.first?.semitones != (key.minor ? 4 : 3))
             }
-            return sum / total + (atHome(first) ? 0.8 : 0) + (atHome(last) ? 0.9 : 0)
+            let homeStarts = starts.isEmpty ? 0 : Double(starts.filter(atHome).count) / Double(starts.count)
+            return sum / total + (atHome(first) ? 0.8 : 0) + (atHome(last) ? 0.9 : 0) + 0.7 * homeStarts
         }
         // Of the two ways to write one key (F♯ or G♭), the one that agrees with the names typed, then fewer signs.
         func disagree(_ key: ChordKey) -> Int {
