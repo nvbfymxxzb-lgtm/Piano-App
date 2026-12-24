@@ -1,0 +1,35 @@
+import Foundation
+import MusicModel
+import PracticeEngine
+import Curriculum
+
+/// Scratch: "pass the thumb under" and "cross finger over the thumb": how often it is one line of single notes.
+enum CaptionCross {
+    static func run(pack: ContentPack) {
+        var all = 0, plain = 0, kinds: [String: Int] = [:], ex: [String: [String]] = [:]
+        var placeSeconds: [Int: [Double]] = [:]
+        for song in pack.songs {
+            let (ms, places, names) = CaptionAudit.moments(song, 0, song.score.measures.count - 1, .both)
+            for hand in [Hand.left, .right] {
+                let list = places.places(hand), st = CaptionDraft.steps(ms, hand, list, names: names)
+                for (a, b) in zip(list, list.dropFirst()) { placeSeconds[song.level, default: []].append(Double(b.timeUs - a.timeUs) / 1e6) }
+                for (s, step) in st.enumerated() where s > 0 && st[s - 1].place != step.place {
+                    let p = list[step.place]
+                    guard p.isCrossing, p.announced else { continue }
+                    all += 1
+                    let was = st[s - 1].notes, now = step.notes
+                    let gap = Double(step.timeUs - st[s - 1].timeUs) / 1e6
+                    var k: [String] = []
+                    if was.count > 1 && now.count > 1 { k.append("chord to chord") } else if now.count > 1 { k.append("onto a chord") } else if was.count > 1 { k.append("from a chord") }
+                    if was.contains(where: { $0.finger == 5 }) && was.count == 1 { k.append("from the little finger") }
+                    if gap > 1.5 { k.append("after a pause of more than 1.5 s") }
+                    if k.isEmpty { plain += 1 } else { for x in k { kinds[x, default: 0] += 1; ex[x, default: []].append("\(song.id) bar \(step.bar) \(hand): " + was.map { "\($0.name)\($0.midi / 12 - 1)/\($0.finger ?? 0)" }.joined(separator: " ") + " → " + now.map { "\($0.name)\($0.midi / 12 - 1)/\($0.finger ?? 0)" }.joined(separator: " ") + "  »" + HandCueLine(place: p, kind: .now).sentence) } }
+                }
+            }
+        }
+        print("crossings said (both hands, whole pieces): \(all), one single note to the next: \(plain)", kinds)
+        for (k, v) in ex { print("\n" + k); for e in v.shuffled().prefix(7) { print("   " + e) } }
+        print("\nhow long a hand stays in one place, at full speed: level, places, median seconds, under 1 s")
+        for l in placeSeconds.keys.sorted() { let s = placeSeconds[l]!.sorted(); print("  \(l)  \(s.count)  \(String(format: "%.1f", s[s.count / 2]))  \(100 * s.filter { $0 < 1 }.count / s.count)%") }
+    }
+}

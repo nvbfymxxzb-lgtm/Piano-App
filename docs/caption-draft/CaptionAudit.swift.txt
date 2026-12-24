@@ -1,0 +1,65 @@
+import Foundation
+import MusicModel
+import PracticeEngine
+import Curriculum
+
+/// Scratch: `pianotool captions <song-id> [first bar] [last bar] [right|left|both]`: what the practice screen says above
+/// the keys at every moment of a passage, beside the notes due, their fingers, and the drawn hand.
+enum CaptionAudit {
+    struct Moment {
+        var bar: String
+        var due: [ExpectedAttack]
+        var fingers: [String: Int]      // attack id -> finger shown
+        var shapes: [HandShape]
+        var lines: [HandCueLine]
+        var timeUs: Int64
+        var measure: Int
+    }
+
+    static func moments(_ song: SongEntry, _ first: Int, _ last: Int, _ hand: HandSelection, level: Int? = nil) -> ([Moment], HandPlaces, [String: String]) {
+        let score = song.score
+        var names: [String: String] = [:]
+        for n in score.notes { names[n.id] = n.pitch.name }
+        let numbers = ChordFingers.suggested(for: score, size: .average)
+        let attacks = score.timeline(passage: score.passage(measures: first, last), tempoPercent: 100).attacks(for: hand)
+        let guide = HandGuide.Prepared(attacks: attacks, handSize: .average, chordNumbers: numbers)
+        let places = HandPlaces(attacks: attacks, names: names, guide: guide, level: level ?? song.level, preferFlats: score.prefersFlats, chordNumbers: numbers)
+        let groups = DueNow.groups(attacks)
+        var out: [Moment] = []
+        for (i, g) in groups.enumerated() {
+            let lines = places.lines(due: g.attacks, nextAtUs: i + 1 < groups.count ? groups[i + 1].timeUs : nil)
+            let shapes = guide.shapes(atUs: g.timeUs)
+            let frame = PracticeHands(shapes: shapes, due: g.attacks, cues: lines, chordNumbers: numbers)
+            var f: [String: Int] = [:]
+            for a in g.attacks { if let t = frame.parts.first(where: { $0.hand == a.hand })?.targets.first(where: { $0.midi == a.midi }), let n = t.finger { f[a.id] = n } }
+            out.append(Moment(bar: score.measures[g.attacks[0].measureIndex].number, due: g.attacks, fingers: f, shapes: shapes, lines: frame.cues,
+                              timeUs: g.timeUs, measure: g.attacks[0].measureIndex))
+        }
+        return (out, places, names)
+    }
+
+    static func midiOfWhite(_ white: Int) -> Int { let o = Int((Double(white) / 7).rounded(.down)); return o * 12 + [0, 2, 4, 5, 7, 9, 11][white - o * 7] }
+    static func keyName(_ p: Double) -> String {
+        let white = Int(p.rounded(.down))
+        let midi = abs(p - Double(white) - 0.5) < 0.26 ? midiOfWhite(white) : midiOfWhite(Int(p.rounded()) - 1) + 1
+        return MIDINote.name(midi)
+    }
+
+    static func run(_ args: [String], pack: ContentPack) {
+        guard let id = args.first, let song = pack.songs.first(where: { $0.id == id }) else { print("usage: pianotool captions <song-id> [first] [last] [hand]"); return }
+        let score = song.score
+        func index(_ s: String?) -> Int? { s.flatMap { n in score.measures.firstIndex { $0.number == n } } }
+        let first = index(args.count > 1 ? args[1] : nil) ?? 0, last = index(args.count > 2 ? args[2] : nil) ?? score.measures.count - 1
+        let hand: HandSelection = args.count > 3 ? (args[3] == "right" ? .right : args[3] == "left" ? .left : .both) : .both
+        let (ms, places, names) = moments(song, first, last, hand)
+        print("\(song.title), level \(song.level), bars \(score.measures[first].number)-\(score.measures[last].number), \(hand)")
+        print("start: " + places.startLines.map(\.sentence).joined(separator: "  "))
+        for m in ms {
+            let due = m.due.sorted { ($0.hand == .left ? 0 : 1, $0.midi) < ($1.hand == .left ? 0 : 1, $1.midi) }
+                .map { "\($0.hand == .left ? "L" : "R")\(names[$0.noteId] ?? "")\($0.midi / 12 - 1)/\(m.fingers[$0.id].map(String.init) ?? "-")" }.joined(separator: " ")
+            print("bar \(m.bar)  due \(due)")
+            for s in m.shapes { print("        \(s.hand == .left ? "L" : "R") drawn: " + s.positions.enumerated().map { "\($0.offset + 1)=\(keyName($0.element))\(s.keys[$0.offset] == nil ? "" : "*")" }.joined(separator: " ")) }
+            for l in m.lines { print("        \(l.kind)  \(l.sentence)") }
+        }
+    }
+}
