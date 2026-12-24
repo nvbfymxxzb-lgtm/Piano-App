@@ -25,7 +25,7 @@ struct OwnSongLaunchScreen: View {
                         if name == "play" {
                             PracticeView(app: app, song: song, justPlay: true)
                         } else if name == "run" {
-                            PracticeView(app: app, song: song, step: song.steps.first { $0.mode == .wait && $0.hand == .both })
+                            PracticeView(app: app, song: song, step: song.steps.first { $0.kind == .phrase && $0.mode == .wait && $0.hand == .both })
                         } else {
                             SongDetailView(song: song)
                         }

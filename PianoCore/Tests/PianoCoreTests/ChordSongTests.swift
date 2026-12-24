@@ -306,6 +306,13 @@ final class ChordSongTests: XCTestCase {
         XCTAssertEqual(p.chordSongs["a"]?.entry()?.coverName, "G")
     }
 
+    /// The cloud build saves the page's example, plays its first phrase and looks for this tick after a new launch
+    /// (.github/workflows/build.yml, "own-song-check"): change it there too.
+    func testTheStepTheCloudBuildPlays() throws {
+        let song = try XCTUnwrap(ChordSong(id: "example", sheet: .example, now: now).sheet.preview(.broken))
+        XCTAssertEqual(song.steps.first { $0.kind == .phrase && $0.mode == .wait && $0.hand == .both }?.id, "p.d6c6eabb.both.wait")
+    }
+
     func testTapAlong() {
         var t = TapSpeed()
         XCTAssertNil(t.tap(at: 10)); XCTAssertNil(t.tap(at: 11))

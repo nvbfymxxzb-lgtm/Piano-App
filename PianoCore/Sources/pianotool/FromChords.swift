@@ -39,8 +39,13 @@ enum FromChords {
                   + (sheet.easierMove(way).map { "; easier moved by \($0)" } ?? ""))
             if steps, way == .held { for s in song.steps { print("      \(s.title) [\(s.firstMeasure + 1)–\(s.lastMeasure + 1)] \(s.id)") } }
             if let folder {
-                let name = "\(url.deletingPathExtension().lastPathComponent)-\(way.rawValue).musicxml"
-                try Data(song.notation(chordNames: true, fingering: true, handSize: .average).utf8).write(to: folder.appendingPathComponent(name))
+                let name = "\(url.deletingPathExtension().lastPathComponent)-\(way.rawValue)"
+                try Data(song.notation(chordNames: true, fingering: true, handSize: .average).utf8).write(to: folder.appendingPathComponent(name + ".musicxml"))
+                // For the browser test (tools/notation-test/own-songs.js): the notes and the chord names it must find.
+                let keys = song.score.timeline(passage: song.score.wholePassage).attacks.map(\.matchKey)
+                try JSONEncoder().encode(Array(Set(keys)).sorted()).write(to: folder.appendingPathComponent(name + ".keys.json"))
+                let names = sheet.parts.flatMap(\.boxes).map { $0.reading.chord.map(sheet.key.spelled)?.symbol ?? "N.C." }
+                try JSONEncoder().encode(Array(Set(names)).sorted()).write(to: folder.appendingPathComponent(name + ".names.json"))
             }
         }
         return true

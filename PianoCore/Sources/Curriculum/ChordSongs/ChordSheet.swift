@@ -362,7 +362,7 @@ public struct ChordKey: Codable, Hashable, Sendable {
 
     /// The chord's root and bass spelled as the key writes them: A♯ in F major is the B♭ of its signature. A note
     /// outside the key keeps the name typed for it unless the other one needs fewer sharps and flats.
-    func spelled(_ chord: TypedChord) -> TypedChord {
+    public func spelled(_ chord: TypedChord) -> TypedChord {
         func other(_ n: NoteName) -> NoteName {
             let p = SpelledPitch.from(midi: 60 + n.pitchClass, preferFlats: n.alter > 0)
             return NoteName(p.step, p.alter)
