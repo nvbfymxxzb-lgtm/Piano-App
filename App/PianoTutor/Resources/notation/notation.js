@@ -333,6 +333,43 @@
     return most;
   }
 
+  // The finger numbers struck at one moment stand in a stack, in the order of the keys: the lowest key's at the bottom.
+  // OSMD orders one voice's numbers that way, but adds a second voice's after them, so an A, E and C with 1, 2 and 5 in two
+  // voices read 5 1 2 from the top (The Easy Winners, bar 51). Before it places them, the voices' numbers are put in one
+  // list, nearest the staff first, and the voices are put back when it is done.
+  function stackFingersByKey(library) {
+    var calculator = library.MusicSheetCalculator && library.MusicSheetCalculator.prototype;
+    if (!calculator || !calculator.calculateFingerings || calculator.stacksByKey) { return; }
+    var ABOVE = 0;   // OSMD's PlacementEnum.Above, which its file does not export
+    var place = calculator.calculateFingerings;
+    calculator.stacksByKey = true;
+    calculator.calculateFingerings = function () {
+      var changed = [];
+      try { reorder(this, changed); } catch (e) { /* the library's own order, rather than no music */ }
+      try { place.call(this); } finally { changed.forEach(function (c) { c[0].graphicalVoiceEntries = c[1]; }); }
+    };
+
+    function reorder(sheet, changed) {
+      sheet.musicSystems.forEach(function (system) { system.StaffLines.forEach(function (line) { line.Measures.forEach(function (measure) {
+        var up = sheet.getFingeringPlacement(measure) === ABOVE ? 1 : -1;
+        measure.staffEntries.forEach(function (entry) {
+          var numbers = [], voices = 0;
+          entry.graphicalVoiceEntries.forEach(function (voice) {
+            var own = voice.parentVoiceEntry.IsGrace ? [] : voice.parentVoiceEntry.TechnicalInstructions.filter(function (t) {
+              return t.type === library.TechnicalInstructionType.Fingering;
+            });
+            if (own.length) { voices++; numbers = numbers.concat(own); }
+          });
+          if (voices < 2) { return; }
+          numbers.sort(function (a, b) { return up * (a.sourceNote.Pitch.getHalfTone() - b.sourceNote.Pitch.getHalfTone()); });
+          changed.push([entry, entry.graphicalVoiceEntries]);
+          // No notes: OSMD looks through them for the highest, to guess whether to turn the list around.
+          entry.graphicalVoiceEntries = [{ parentVoiceEntry: { IsGrace: false, TechnicalInstructions: numbers }, notes: [] }];
+        });
+      }); }); });
+    }
+  }
+
   // Draws the score again at zoom `z`, laid out afresh. OSMD keeps the places it moved labels to (finger numbers,
   // chord names) when it lays a drawing out again, and the new layout starts from there: drawn again smaller, the
   // Arabesque's tallest line measured 323 px where a fresh drawing at the same zoom measures 266, so the fit shrank it
@@ -466,6 +503,7 @@
       // size). The older load then stops: it draws nothing more and reports nothing, so only the newest drawing counts.
       var seq = ++loadSeq;
       var superseded = { type: "superseded" };
+      stackFingersByKey(opensheetmusicdisplay);
       var mine = osmd = new opensheetmusicdisplay.OpenSheetMusicDisplay(container, {
         backend: "svg", autoResize: false, drawTitle: false, drawSubtitle: false, drawComposer: false, drawLyricist: false,
         // Measure numbers only at the start of each line (EngravingRules.RenderMeasureNumbersOnlyAtSystemStart),

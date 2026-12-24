@@ -28,6 +28,8 @@ A note with neither has no number in any place: the learner sees the key's lette
 
 `swift run pianotool finger-numbers [song-id] [-v]` compares the places for every note of every song and warm-up, both hand sizes, both hands and each alone, reading the music's number back from the page's own file (`FingerNumbersCheck`). `FingerNumbersAgreeTests` fails on any difference and holds the list of notes with no number, by name, with the reason. It also checks every practice step's passage, the easier versions, the drills, the lesson patterns and sight reading.
 
+The page then has to draw the numbers in the order of the notes. A stack of them is read from the top like the notes under it, but the music library put a second voice's numbers after the first's (The Easy Winners bar 51 read 5 1 2 for 5 2 1). `stackFingersByKey` in `notation.js` orders each stack by key, and the music display test checks every stack of every song.
+
 One exception, on purpose: a file the learner imports is drawn as it came, without the app's suggestions, while the keyboard still suggests fingers for it.
 
 ## Sources
@@ -338,4 +340,5 @@ The hypotheses about Eliyahu HaNavi, Adon Olam, Hevenu Shalom and Shalom Aleiche
   - **Why written fingers changed, and the lock with them:** a voice's line was fingered as if the hand's other voice were not there, so its numbers often left no way to play the notes struck with it. That is where most of the gaps came from. The generator now fingers those lines again near such chords, and gives fingers back to most of the notes left bare on 9 December. Changed: Clair de Lune, Glückes genug, Morning Prayer, Old French Song, the Turkish March, Solace, The Easy Winners, The Entertainer and Träumerei. No other song's written numbers changed; the Toccata in D minor has two more chord fingers (bar 8, left hand), shown and not stored.
   - **Set by hand** (`finger_overrides` in `tools/build_songs.py`, with the reasons there): Morning Prayer bars 20 to 22, left hand; Träumerei, a few notes so that a figure keeps its fingers when it returns; Solace bars 85, 89, 93, 101, 105 and 109 and the Turkish March bars 14 and 78, right hand, which keep the fingering they had.
   - **Hard parts:** three of the picks move, because thumb passes and crossings count toward them and there are fewer now: Clair de Lune bars 40–41 become 26–27, The Entertainer's 98–99 become 5–6 and Glückes genug's 18–19 become 19–20. A tick saved on one of the old parts no longer shows.
+  - **Stacks of numbers on the page** now follow the keys when the notes are in two voices (above). Five were out of order before this change: Clair de Lune bar 23 (two), Solace bars 18, 34 and 82.
   - **Scales:** D flat major and B minor (four warm-ups) had no fingers of their own, so the music showed none; they now have the guide's (Part 3), the same table `tools/test_scale_runs.py` holds.

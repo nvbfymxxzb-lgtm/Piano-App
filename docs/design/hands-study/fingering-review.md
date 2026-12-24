@@ -38,6 +38,7 @@ With the smaller hand, 85 differed and 82 had no number: now 0 and the same 4. P
 | A chord wider than a hand holds got no finger at all | Fingered as rolled, or only the outer keys as 1 and 5 |
 | A note struck while a tie holds the rest of its chord was treated as a chord and lost its number | It is a note of the line and gets a finger |
 | The warm-up scales in B minor and D flat major had no standard fingering in the app | The guide's table, already held by `tools/test_scale_runs.py` |
+| The music library drew two voices' numbers one voice after the other, not in the order of the notes (5 stacks before; 63 with the new numbers) | The page orders each stack by key; the music display test checks all 5,062 |
 | A hint named the key beside a thumb tucked under the hand | The hint, the "1" on the keyboard and the picture use one thumb key |
 
 ## Notes with no number
@@ -75,5 +76,6 @@ Before and now, drawn from the app's own pictures and numbers (illustrations, no
 
 - **Drawn hands:** 125,264 of 128,352 checked layouts show a hand, against 125,432 before: 526 lost and 358 gained. Lost where a line's new fingers make a shape no picture was drawn for (most in Clair de Lune, Solace and Träumerei); the numbers show as coloured labels there, as before for such shapes. Drawing those shapes would bring them back.
 - **Hand moves:** 6,443 over all songs and warm-ups, against 6,582 before. More in Morning Prayer (64 to 69), the March of the Wooden Soldiers (103 to 112, from where the resting thumb is said to be; its numbers did not change) and Rondo alla Turca (297 to 298). Fewer or the same everywhere else.
+- **iPad mini held sideways:** the line with bar 67 of The Easy Winners is 1 point too tall at the smallest size, and the lines with bars 51 and 67 up to 18 points with chord names on, from the two numbers added there. It filled the window exactly before.
 - **Held keys:** where a voice holds a key while another moves, two numbers can still ask for one finger (`docs/TEACHER-AUDIT.md`, question 9).
 - **Imported files** show their own numbers on the page and the app's suggestions on the keyboard, on purpose.
