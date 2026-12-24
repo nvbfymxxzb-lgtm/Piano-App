@@ -8,9 +8,11 @@ public struct HarmonyLabel: Hashable, Sendable {
     public var text: String          // what to print after the root, such as "m7"
     public var bassStep: Step?
     public var bassAlter: Int
-    public init(rootStep: Step, rootAlter: Int, kind: String, text: String, bassStep: Step? = nil, bassAlter: Int = 0) {
+    /// Notes added to the kind, as MusicXML `<degree>`s: 9 for an added ninth. Empty for every chord named by its kind alone.
+    public var added: [Int]
+    public init(rootStep: Step, rootAlter: Int, kind: String, text: String, bassStep: Step? = nil, bassAlter: Int = 0, added: [Int] = []) {
         self.rootStep = rootStep; self.rootAlter = rootAlter; self.kind = kind; self.text = text
-        self.bassStep = bassStep; self.bassAlter = bassAlter
+        self.bassStep = bassStep; self.bassAlter = bassAlter; self.added = added
     }
 }
 
@@ -70,6 +72,9 @@ public enum MusicXMLWriter {
             x += "<bass><bass-step>\(b.letter)</bass-step>"
             if h.bassAlter != 0 { x += "<bass-alter>\(h.bassAlter)</bass-alter>" }
             x += "</bass>"
+        }
+        for d in h.added {
+            x += "<degree><degree-value>\(d)</degree-value><degree-alter>0</degree-alter><degree-type>add</degree-type></degree>"
         }
         return x + "<staff>1</staff></harmony>"
     }
@@ -158,10 +163,26 @@ public enum MusicXMLWriter {
                         if inside.contains(where: { (($0.onset - first) / d).d != 1 }) { return nil }
                         return Int(at.n)
                     }
+                    // Three plain eighths that fill one of 6/8's two beats share a beam, as printed music has them. The
+                    // drawing's own beaming goes by twos and left them as six loose flags.
+                    func threePlace(_ onset: Rational) -> Int? {
+                        guard m.time.beatType == 8, m.time.beats % 3 == 0, !m.isPickup else { return nil }
+                        let eighth = Rational(1, 8), q = onset / eighth
+                        guard q.d == 1 else { return nil }
+                        let first = Rational(q.n / 3 * 3, 8)
+                        for k in 0..<3 {
+                            let here = voiceNotes.filter { $0.onset == first + Rational(k, 8) }
+                            if here.isEmpty || here.contains(where: { $0.duration != eighth }) { return nil }
+                        }
+                        let within = voiceNotes.filter { $0.onset >= first && $0.onset < first + Rational(3, 8) }
+                        guard within.allSatisfy({ (($0.onset - first) / eighth).d == 1 }) else { return nil }
+                        return Int(q.n % 3)
+                    }
                     for onset in onsets {
                         if onset > cursor { rest(onset - cursor) }
                         let chord = voiceNotes.filter { $0.onset == onset }.sorted { $0.midi < $1.midi }
                         let place = chord.first.flatMap { tripletPlace(onset, $0.duration) }
+                        let three = place == nil ? threePlace(onset) : nil
                         for (i, n) in chord.enumerated() {
                             x += "<note>"
                             if i > 0 { x += "<chord/>" }
@@ -171,8 +192,8 @@ public enum MusicXMLWriter {
                             if n.tie == .stop || n.tie == .continue { x += "<tie type=\"stop\"/>" }
                             if n.tie == .start || n.tie == .continue { x += "<tie type=\"start\"/>" }
                             x += "<voice>\(xmlVoice)</voice>\(typeXML(n.duration))<staff>\(singleStaff ? 1 : n.staff)</staff>"
-                            if i == 0, let place, n.duration <= Rational(1, 12) {
-                                x += "<beam number=\"1\">\(place == 0 ? "begin" : place == 2 ? "end" : "continue")</beam>"
+                            if i == 0, let at = n.duration <= Rational(1, 12) ? place : three {
+                                x += "<beam number=\"1\">\(at == 0 ? "begin" : at == 2 ? "end" : "continue")</beam>"
                             }
                             var notations = ""
                             if i == 0, let place, place != 1 { notations += "<tuplet type=\"\(place == 0 ? "start" : "stop")\" bracket=\"no\"/>" }

@@ -46,8 +46,10 @@ Read this file and `docs/STATUS.md` first. Together they are enough to start; op
 - Core tests: `cd PianoCore && swift test` (works on Linux with Swift 6.0).
 - Crash probes: `cd PianoCore && swift build --product pianotool && ../tools/crash-probes/run.sh .build/debug/pianotool`. Each odd or hostile file goes through the import and every analysis the app runs on an imported song (`pianotool analyse <file>`), in its own process with a 60 s limit. A new `odd-*` file must import.
 - Music display test (every song drawn in a browser in five iPad window sizes; needs Playwright with Chromium, as in cloud sessions): after the crash probes' build, `.build/debug/pianotool export-xml /tmp/xml && node ../tools/notation-test/test.js /tmp/xml`. The cloud build runs it. It also checks every song is drawn once held sideways, using the shipped hints (`App/PianoTutor/Resources/notation/fit-hints.json`): after changing a song or the drawing, add `--write-hints=<song-id>,…` (or `--write-hints` for all, about fifteen minutes) and commit the file.
+- Songs from their chords, drawn in a browser (every note found, every line whole, every chord name as typed): `.build/debug/pianotool from-chords ../tools/chord-songs/every-kind.txt /tmp/own` for each file there, then `node ../tools/notation-test/own-songs.js /tmp/own`.
 - Hear the difference's pages (every song, each hand, drawn in a browser): `.build/debug/pianotool export-comparisons /tmp/cmp && node ../tools/notation-test/comparison.js /tmp/cmp`.
 - Check a score: `swift run pianotool check file.musicxml`
+- A song from its chords: `swift run pianotool from-chords ../tools/chord-songs/slow-ballad.txt [folder] [--beats 6/8]` prints each way's level and writes its MusicXML (`docs/PLAY-FROM-CHORDS.md`).
 - `swift run pianotool finger-numbers [song-id] [-v]` compares the finger numbers the music, the keys and the hints show, lists the notes with none, and counts the keys one hand holds together with numbers it cannot have there.
 - Before writing a lesson from a song's bars: `swift run pianotool positions <song-id>` prints each bar's hand positions, hand moves and chord fingers, as the app works them out.
 - See the drawn hands without an iPad: `swift run pianotool hand-svg out.svg [white key width] [key height]` (an SVG of the same shapes the app draws); `hand-svg-song out.svg <song-id> <first bar> [last bar]` draws the hands a song's bars show, as the app places them).
@@ -67,7 +69,7 @@ Read this file and `docs/STATUS.md` first. Together they are enough to start; op
 | `docs/FINGERING.md` | How finger numbers and chord fingers are chosen, the sources, the tests, and the guide's open hypotheses. |
 | `docs/TEACHER-AUDIT.md` | Automated fingering review, song by song, and the open fingering questions. |
 | `docs/PIANO-SESSION.md` | The owner's checklist for the real piano. |
-| `docs/PLAY-FROM-CHORDS.md` | Making a song from its chords: the plan now, how it works once built. |
+| `docs/PLAY-FROM-CHORDS.md` | Songs made from their chords: what the app does, how it works, the rules, the decisions. |
 | `docs/UX-PLAN.md` | Proposed UI and experience plan, with the speed budget any UI change must keep. **Read before changing screens.** |
 | `docs/archive/` | Old plans, reviews and reports. History only: **skip unless asked.** |
 | `docs/research/` | The owner's research uploads (large PDFs). **Skip unless asked.** |

@@ -72,6 +72,7 @@ final class AppModel: ObservableObject {
             // Scripted runs start from empty progress so the cloud build can check exactly what one run saved.
             isPianoConnected = true
             progress = AppProgress()
+            reloadChordSongs()
             // Recordings live in their own folder, so clear it too: each scripted run counts only its own.
             try? FileManager.default.removeItem(at: root.appendingPathComponent("recordings", isDirectory: true))
             try? FileManager.default.removeItem(at: AppModel.autoPlayResultURL)
@@ -122,12 +123,95 @@ final class AppModel: ObservableObject {
 
     // MARK: Songs
 
+    /// Songs made from chords, ready for the library, by id and title: only a changed one is made again.
+    private var chordEntries: [String: SongEntry] = [:]
+
     private func reloadSongs() {
-        songs = ContentPack.ranked(pack.songs + importStore.loadAll())
+        songs = ContentPack.ranked(pack.songs + importStore.loadAll() + loadChordSongs())
+    }
+
+    /// Only the songs made from chords again, after one was added, changed or deleted.
+    private func reloadChordSongs() {
+        songs = ContentPack.ranked(songs.filter { $0.origin != .chords } + loadChordSongs())
+    }
+
+    private func loadChordSongs() -> [SongEntry] {
+        func key(_ song: ChordSong) -> String { "\(song.entryId ?? "")|\(song.title)" }
+        let finished = progress.chordSongs.values.filter(\.isFinished)
+        let missing = finished.filter { chordEntries[key($0)] == nil }
+        // Side by side on the processor's cores, so that opening the app with thirty of them is not slower to see.
+        var made = [SongEntry?](repeating: nil, count: missing.count)
+        made.withUnsafeMutableBufferPointer { buffer in
+            let places = buffer
+            DispatchQueue.concurrentPerform(iterations: missing.count) { i in places[i] = missing[i].entry() }
+        }
+        for (song, entry) in zip(missing, made) { chordEntries[key(song)] = entry }
+        let wanted = Set(finished.map(key))
+        chordEntries = chordEntries.filter { wanted.contains($0.key) }
+        return finished.compactMap { chordEntries[key($0)] }
     }
 
     func songs(level: Int) -> [SongEntry] { songs.filter { $0.level == level } }
-    func song(_ id: String) -> SongEntry? { songs.first { $0.id == id } }
+    /// A song made from chords gets another id when its notes change: a page still open on the earlier one finds it here.
+    func song(_ id: String) -> SongEntry? {
+        songs.first { $0.id == id } ?? ChordSong.songId(of: id).flatMap { own in songs.first { ChordSong.songId(of: $0.id) == own } }
+    }
+
+    // MARK: Songs made from chords
+
+    /// What the song was made from. Nil for every other song.
+    func chordSong(_ song: SongEntry) -> ChordSong? {
+        guard song.origin == .chords, let id = ChordSong.songId(of: song.id) else { return nil }
+        return progress.chordSongs[id]
+    }
+
+    /// The learner's level, as the Songs page has it, for the way of playing that fits.
+    var learnerLevel: Int { SongShelves.level(songs: songs, progress: progress) }
+
+    /// Keeps what the making page holds while it is typed.
+    func keepChordDraft(_ id: String, _ sheet: ChordSheet) {
+        var p = progress
+        p.keepChordDraft(id, sheet)
+        if p.chordSongs[id] != progress.chordSongs[id] { progress = p }
+    }
+
+    /// Saves a song made from chords and puts it on its shelf. Returns its id in the library, or nil when the chords are not ready.
+    @discardableResult
+    func finishChordSong(_ id: String, sheet: ChordSheet, way: ChordWay) -> String? {
+        var p = progress
+        guard let entry = p.finishChordSong(id, sheet: sheet, way: way) else { return nil }
+        progress = p
+        reloadChordSongs()
+        return entry
+    }
+
+    /// The saved song played another way, from its page.
+    func playChordSong(_ id: String, way: ChordWay) {
+        var p = progress
+        guard p.playChordSong(id, way: way) != nil else { return }
+        progress = p
+        reloadChordSongs()
+    }
+
+    func deleteChordSong(_ id: String) {
+        progress.deleteChordSong(id)
+        reloadChordSongs()
+    }
+
+    /// Plays some bars on the piano or the iPad, for "Listen" and the ways of playing. `silence()` stops it. Calls `ended` when it is over.
+    func play(_ score: Score, ended: @escaping () -> Void) {
+        silence()
+        let timeline = score.timeline(passage: score.wholePassage, tempoPercent: 100)
+        var end = 0.0
+        for note in timeline.attacks {
+            let start = 0.1 + Double(note.timeUs) / 1_000_000, length = Double(note.durationUs) / 1_000_000 * 0.94
+            // The low notes a little softer, so the chords are heard over them.
+            scheduleDemo(after: start) { self.noteOn(note.midi, velocity: note.hand == .left ? 62 : 70) }
+            scheduleDemo(after: start + length) { self.noteOff(note.midi) }
+            end = max(end, start + length)
+        }
+        scheduleDemo(after: end + 0.05, ended)
+    }
 
     /// Reads a file and builds the song the import screen shows. Nothing is saved until `commitImport`.
     func makeImportPreview(from url: URL) throws -> PendingImport {
@@ -143,7 +227,7 @@ final class AppModel: ObservableObject {
     func commitImport(_ preview: PendingImport) throws {
         let song = try importStore.add(data: preview.data, filename: preview.filename)
         reloadSongs()
-        notice = "Added \(song.title). It is on the Imported shelf, at the end of the Songs page."
+        notice = "Added \(song.title). It is on the shelf \u{201C}\(SongShelves.ownTitle)\u{201D}, at the end of the Songs page."
     }
 
     func importSong(from url: URL) {
@@ -153,7 +237,7 @@ final class AppModel: ObservableObject {
             let data = try Data(contentsOf: url)
             let song = try importStore.add(data: data, filename: url.lastPathComponent)
             reloadSongs()
-            notice = "Added \(song.title). It is on the Imported shelf, at the end of the Songs page."
+            notice = "Added \(song.title). It is on the shelf \u{201C}\(SongShelves.ownTitle)\u{201D}, at the end of the Songs page."
         } catch let error as ScoreImportError {
             importError = error.description
         } catch {
@@ -162,6 +246,7 @@ final class AppModel: ObservableObject {
     }
 
     func deleteSong(_ song: SongEntry) {
+        if song.origin == .chords, let id = ChordSong.songId(of: song.id) { return deleteChordSong(id) }
         guard song.origin == .imported else { return }
         importStore.delete(id: song.id)
         progress.songs[song.id] = nil
@@ -220,7 +305,10 @@ final class AppModel: ObservableObject {
                        seconds: Double, trace: TraceDraft) -> String? {
         var p = songProgress(song.id)
         let now = Date()
-        p.record(report, context: context, now: now, phrases: song.phrases)
+        // A chorus played where it comes back is the one chorus the steps teach (songs made from chords only).
+        var counted = report
+        counted.troubleMeasures = song.whereTaught(report.troubleMeasures)
+        p.record(counted, context: context.map(song.whereTaught), now: now, phrases: song.phrases)
         if let step, report.result == .pass { p.completedSteps.insert(step.id) }
         let wholePiece = trace.passage == song.score.wholePassage
         if report.result == .pass, report.mode == .rhythm, wholePiece {
@@ -381,7 +469,11 @@ final class AppModel: ObservableObject {
         return try ProgressStore.readBackup(Data(contentsOf: url))
     }
 
-    func replaceProgress(with backup: AppProgress) { progress = backup }
+    /// Songs made from chords that are here and not in the backup stay (`AppProgress.restored`).
+    func replaceProgress(with backup: AppProgress) {
+        progress = backup.restored(over: progress)
+        reloadChordSongs()
+    }
 
     /// Recent recordings, calibration and piano details, in one file to send for grading to be tuned.
     func makeDiagnostics() throws -> URL {

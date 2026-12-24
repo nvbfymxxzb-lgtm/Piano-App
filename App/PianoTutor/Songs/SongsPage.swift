@@ -18,7 +18,7 @@ struct SongsView: View {
     @State private var pageWidth: CGFloat = 820
     @State private var showImporter = false
     @State private var skillFilter: String?
-    /// A kind of music, or the imported songs.
+    /// A kind of music, or the learner's own songs.
     @State private var kindFilter: SongListPage?
     /// Today's sight-reading piece, made once per day, level and "Another" count (not in `body`).
     @State private var sight: SightReading.Piece?
@@ -31,6 +31,11 @@ struct SongsView: View {
     @State private var todayTarget: TodayTarget?
     @State private var pendingDelete: SongEntry?
     @State private var importPreview: PendingImport?
+    /// "A song from its chords", open over this page, and the song to open once it closes.
+    @State private var making: MakingChords?
+    @State private var madeSong: String?
+
+    struct MakingChords: Identifiable { let id: String }
     /// Opened by a launch option for a screenshot only (`openForScreenshot`).
     @State private var screenshotList: SongListPage?
     /// The song the welcome's "I'm new to the piano" asked for (UX plan 8.5): opened once, then cleared.
@@ -140,19 +145,16 @@ struct SongsView: View {
                 }
             }
             .fullScreenCover(item: $selectedLesson) { SessionPlanView(today: $0) }
+            .fullScreenCover(item: $making, onDismiss: {
+                if let id = madeSong { madeSong = nil; todayTarget = .song(id) }
+            }) { song in
+                ChordMakerView(app: app, id: song.id, back: "Songs") { madeSong = $0 }
+            }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { ConnectionBadge() }
                 ToolbarItem(placement: .topBarTrailing) { filterMenu }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button { showImporter = true } label: {
-                        HStack(spacing: 4) {
-                            Image(systemName: "square.and.arrow.down")
-                            // In a narrow window the picture alone, so the bar keeps room for the page's name.
-                            if !narrow { Text("Import") }
-                        }
-                    }
-                    .accessibilityLabel("Import")
-                    .accessibilityHint("Opens a MusicXML file from Files.")
+                    addMenu
                 }
             }
             .fileImporter(isPresented: $showImporter, allowedContentTypes: importTypes, allowsMultipleSelection: false) { result in
@@ -188,7 +190,7 @@ struct SongsView: View {
             .alert("Song added", isPresented: Binding(get: { app.notice != nil }, set: { if !$0 { app.notice = nil } })) {
                 Button("OK", role: .cancel) {}
             } message: { Text(app.notice ?? "") }
-            .deletesImportedSong($pendingDelete)
+            .deletesOwnSong($pendingDelete)
         }
     }
 
@@ -209,6 +211,40 @@ struct SongsView: View {
         if let shelf = value("-uiSongsShelf") {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) { reader.scrollTo(shelf, anchor: .top) }
         }
+    }
+
+    // MARK: Add
+
+    /// A song from its chords, a music file, or a song begun and not finished.
+    private var addMenu: some View {
+        Menu {
+            Button { making = MakingChords(id: ChordSong.newId()) } label: {
+                Text("From its chords")
+                Text("Type or paste them. The app makes the part.")
+                Image(systemName: "square.and.pencil")
+            }
+            Button { showImporter = true } label: {
+                Text("From a music file")
+                Text("MusicXML, from Files.")
+                Image(systemName: "doc")
+            }
+            let unfinished = app.progress.unfinishedChordSongs.prefix(5)
+            if !unfinished.isEmpty {
+                Section("Not finished") {
+                    ForEach(unfinished) { song in
+                        Button("Carry on: \(song.title)", systemImage: "arrow.uturn.forward") { making = MakingChords(id: song.id) }
+                    }
+                }
+            }
+        } label: {
+            HStack(spacing: 4) {
+                Image(systemName: "plus")
+                // In a narrow window the picture alone, so the bar keeps room for the page's name.
+                if !narrow { Text("Add") }
+            }
+        }
+        .accessibilityLabel("Add a song")
+        .accessibilityHint("From its chords, or from a music file.")
     }
 
     // MARK: Filter
@@ -629,7 +665,7 @@ struct SongsView: View {
                 .accessibilityLabel("\(SongState(done: done, total: total).spoken(song)) \(next.map { "Next: \(SongShelves.spoken($0))." } ?? "")")
             }
             .buttonStyle(.plain)
-            .importedSongMenu(song) { pendingDelete = $0 }
+            .ownSongMenu(song) { pendingDelete = $0 }
             Button { todayTarget = .practice(songId: song.id, step: next) } label: {
                 Image(systemName: "play.fill")
                     .font(.system(size: 17, weight: .semibold))
@@ -665,7 +701,7 @@ struct SongsView: View {
                                 .padding(.bottom, Space.xs + 2)
                             Text(song.title).font(.songTitle(.headline)).foregroundStyle(Color.ink)
                                 .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
-                            Text("\(song.style?.title ?? "Imported") \u{00B7} \(bars) bars").font(.footnote).foregroundStyle(Color.readableSecondary)
+                            Text("\(SongStyleLook(song).name) \u{00B7} \(bars) bars").font(.footnote).foregroundStyle(Color.readableSecondary)
                         }
                         .multilineTextAlignment(.leading)
                         .contentShape(Rectangle())
@@ -681,7 +717,7 @@ struct SongsView: View {
     /// One kind of music: its songs easiest first on a shelf to swipe, opened at the learner's level. At the
     /// accessibility text sizes, a few plain rows from that level instead.
     private func shelfSection(_ shelf: SongShelves.Shelf) -> some View {
-        let page = shelf.kind.map(SongListPage.kind) ?? .imported
+        let page = shelf.kind.map(SongListPage.kind) ?? .own
         return VStack(alignment: .leading, spacing: Space.s) {
             SectionHeading(shelf.title, link: ("See all \(shelf.songs.count)", page))
             if typeSize.isAccessibilitySize {
@@ -756,28 +792,28 @@ struct SongsView: View {
 
 /// A list of songs of one sort, opened from a heading's link.
 enum SongListPage: Hashable {
-    case kind(SongStyle), imported, all, underway, finished
+    case kind(SongStyle), own, all, underway, finished
 
     var title: String {
         switch self {
         case .kind(let style): return style.title
-        case .imported: return "Imported"
+        case .own: return SongShelves.ownTitle
         case .all: return "All songs"
         case .underway: return "Under way"
         case .finished: return "Finished"
         }
     }
 
-    /// The kinds that have songs, in the shelves' order, then the imported songs.
+    /// The kinds that have songs, in the shelves' order, then the learner's own songs.
     static func kinds(in app: AppModel) -> [SongListPage] {
-        SongShelves.shelves(songs: app.songs, level: 1).map { $0.kind.map(SongListPage.kind) ?? .imported }
+        SongShelves.shelves(songs: app.songs, level: 1).map { $0.kind.map(SongListPage.kind) ?? .own }
     }
 
     /// Library order (easiest first), or the most recently practised first for songs under way and finished.
     func songs(in app: AppModel) -> [SongEntry] {
         switch self {
         case .kind(let style): return app.songs.filter { $0.style == style }
-        case .imported: return app.songs.filter { $0.origin == .imported }
+        case .own: return app.songs.filter { $0.origin.isOwn }
         case .all: return app.songs
         case .underway: return SongShelves.underway(songs: app.songs, progress: app.progress)
         case .finished: return SongShelves.finished(songs: app.songs, progress: app.progress)
@@ -810,7 +846,7 @@ struct SongListView: View {
             VStack(alignment: .leading, spacing: Space.xl) {
                 if browsing { chips }
                 if songs.isEmpty {
-                    Text(page == .imported ? "No imported songs yet. Import on the Songs page opens a MusicXML file." : "No songs here yet.")
+                    Text(page == .own ? "No songs of your own yet. Add, on the Songs page, makes one from its chords or opens a music file." : "No songs here yet.")
                         .foregroundStyle(Color.readableSecondary)
                 } else if browsing && order == .level {
                     let byLevel = Dictionary(grouping: songs, by: \.level)
@@ -858,7 +894,7 @@ struct SongListView: View {
                 }
             }
         }
-        .deletesImportedSong($pendingDelete)
+        .deletesOwnSong($pendingDelete)
     }
 
     private func rows(_ songs: [SongEntry]) -> some View {
@@ -928,7 +964,7 @@ struct SongState: Equatable {
     func spoken(_ song: SongEntry) -> String {
         let steps = finished ? "Finished" : (done == 0 ? "Not started" : "\(done) of \(total) steps done")
         let by = song.composer.isEmpty ? "" : ", \(song.composer)"
-        return "\(song.title)\(by). Level \(song.level), \(SongStyleLook(song.style).name). \(steps)."
+        return "\(song.title)\(by). Level \(song.level), \(SongStyleLook(song).name). \(steps)."
     }
 }
 
@@ -978,7 +1014,7 @@ private struct ShelfRow: View {
                                 .songsProbe(in: "shelf") { if song.id == shelf.openAt, index > 0 { $0.opened[shelf.id] = $1.minX } }
                         }
                         .buttonStyle(.plain)
-                        .importedSongMenu(song, delete: delete)
+                        .ownSongMenu(song, delete: delete)
                     }
                 }
             }
@@ -1064,7 +1100,7 @@ private struct SongRows: View {
             ForEach(songs) { song in
                 NavigationLink(value: song.id) { row(song).songsProbe { $0.rows[song.id] = $1 } }
                     .buttonStyle(.plain)
-                    .importedSongMenu(song, delete: delete)
+                    .ownSongMenu(song, delete: delete)
             }
         }
     }
@@ -1199,10 +1235,10 @@ private struct Hairline: View {
     }
 }
 
-private extension View {
-    /// Touch and hold an imported song to delete it, or use the VoiceOver action. The app's own songs have no menu.
-    @ViewBuilder func importedSongMenu(_ song: SongEntry, delete: @escaping (SongEntry) -> Void) -> some View {
-        if song.origin == .imported {
+extension View {
+    /// Touch and hold one of the learner's own songs to delete it, or use the VoiceOver action. The app's songs have no menu.
+    @ViewBuilder func ownSongMenu(_ song: SongEntry, delete: @escaping (SongEntry) -> Void) -> some View {
+        if song.origin.isOwn {
             contextMenu { Button("Delete", systemImage: "trash", role: .destructive) { delete(song) } }
                 .accessibilityAction(named: "Delete") { delete(song) }
         } else {
@@ -1210,21 +1246,26 @@ private extension View {
         }
     }
 
-    /// Asks before deleting the imported song in `song`.
-    func deletesImportedSong(_ song: Binding<SongEntry?>) -> some View { modifier(DeleteImportedSong(song: song)) }
+    /// Asks before deleting the learner's own song in `song`; `deleted` runs once it is gone.
+    func deletesOwnSong(_ song: Binding<SongEntry?>, deleted: @escaping () -> Void = {}) -> some View {
+        modifier(DeleteOwnSong(song: song, deleted: deleted))
+    }
 }
 
-private struct DeleteImportedSong: ViewModifier {
+private struct DeleteOwnSong: ViewModifier {
     @EnvironmentObject private var app: AppModel
     @Binding var song: SongEntry?
+    let deleted: () -> Void
 
     func body(content: Content) -> some View {
-        content.confirmationDialog("Delete this imported song?", isPresented: Binding(get: { song != nil }, set: { if !$0 { song = nil } }),
+        content.confirmationDialog("Delete this song?", isPresented: Binding(get: { song != nil }, set: { if !$0 { song = nil } }),
                                    titleVisibility: .visible, presenting: song) { song in
-            Button("Delete \(song.title)", role: .destructive) { app.deleteSong(song) }
+            Button("Delete \(song.title)", role: .destructive) { app.deleteSong(song); deleted() }
             Button("Cancel", role: .cancel) {}
         } message: { song in
-            Text("\(song.title) and its practice record on this iPad will be removed. The original file you imported is left where it is.")
+            Text(song.origin == .chords
+                ? "\(song.title), the chords you put in and its practice record will be removed from this iPad."
+                : "\(song.title) and its practice record on this iPad will be removed. The original file you imported is left where it is.")
         }
     }
 }

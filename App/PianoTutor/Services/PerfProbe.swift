@@ -8,7 +8,7 @@ import PianoCore
 //
 // 1. Timing points for Instruments, in every build: subsystem "PianoTutor", category "Performance".
 //    They cost next to nothing when nothing is recording, and add no other work to the per-note path.
-//    - ScoreDraw: the score is sent to the page, until the page reports it drawn ("loaded").
+//    - ScoreDraw: the score is sent to the page, until the page reports it drawn and shown ("loaded").
 //    - KeyToScreen: a key press to the score update (the JavaScript call finishing). It begins when the call is sent,
 //      carrying the key's age since its MIDI time stamp. Outside a performance run it ends as the call is sent.
 //    - StartToFirstNote: Start, until the first note to play is shown.
@@ -276,6 +276,8 @@ final class PerfProbe: NSObject {
         fields["frameGapsOver50Ms"] = gapsMs.map { PerfProbe.ms($0) }
         fields["longestFrameGapMs"] = PerfProbe.ms(longestGapMs)
         if let drawUs { fields["drawMs"] = PerfProbe.ms(drawUs) }
+        // The part of drawMs after the score was drawn, until the page had shown it.
+        if let shown = model?.notation.lastDrawing?["shownMs"] as? Int { fields["shownMs"] = shown }
         if let startToFirstNoteUs { fields["startToFirstNoteMs"] = PerfProbe.ms(startToFirstNoteUs) }
         if let firstNoteDueUs { fields["firstNoteDueMs"] = PerfProbe.ms(firstNoteDueUs) }
         if let p50 = percentile(0.5) { fields["keyToScreenP50Ms"] = p50 }

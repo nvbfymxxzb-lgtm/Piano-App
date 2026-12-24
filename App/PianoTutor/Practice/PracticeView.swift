@@ -2139,9 +2139,13 @@ struct PracticeTools: View, Equatable {
                 Text("Used in Wait for me. In time does not show note names while you play.")
                 // Chord names were only in Settings. Same setting, one tap away, to learn the chords as you play.
                 Section {
-                    Toggle("Chord names above the music", isOn: Binding(get: { chordNames },
+                    // A song made from its chords is its chords: their names always show, whatever the hints.
+                    let ownChords = model.song.origin == .chords
+                    Toggle("Chord names above the music", isOn: Binding(get: { chordNames || ownChords },
                                                                          set: { app.progress.settings.showChordNames = $0 }))
-                    Text(model.song.chordNames.isEmpty
+                        .disabled(ownChords)
+                    Text(ownChords ? "The chords you put in. Their names always show above this song."
+                         : model.song.chordNames.isEmpty
                          ? "This piece has no chord names: too few of its bars are plain chords the app can name."
                          : "Worked out by the app from the notes, not checked by a teacher.")
                 }
@@ -2506,6 +2510,8 @@ struct RoleChip: View {
                     .font(.footnote.weight(.semibold))
                     .padding(.horizontal, 7).padding(.vertical, 2)
                     .background(Capsule().fill(Color.brand.opacity(0.15)))
+                    // Its word first: side by side, the two share the width evenly, and "Away" was cut to "A…" beside "chord IV".
+                    .layoutPriority(1)
             }
             // Labelled, so the numeral does not look like a stray bar line.
             if let roman { Text("chord \(roman)").font(.footnote.weight(.semibold)).foregroundStyle(Color.readableSecondary) }
