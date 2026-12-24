@@ -52,7 +52,8 @@ final class NotationController: NSObject, ObservableObject, WKNavigationDelegate
     // is sent once more (the page loaded again first if it is not there); nothing heard again: Start is let go and the
     // music area offers Try again. A drawing that is merely long keeps saying so, and is never asked for twice.
     private var pageURL: URL?
-    /// Each request to the page (`startLoad`), numbered; only the newest one's answers count.
+    /// Each request to the page (`startLoad`), numbered; only the newest one's answers count. `load` raises it as well,
+    /// so between asking and sending no answer counts.
     private var drawGen = 0
     /// Each score asked for (`load`); a watchdog left from an older one does nothing.
     private var drawRequest = 0
@@ -68,6 +69,12 @@ final class NotationController: NSObject, ObservableObject, WKNavigationDelegate
     /// The cloud build's checks (`-uiAutoPlay draw-lost-answer` or `draw-lost-requests`): the page's first answer, or
     /// every request, is lost on the way, with the waits four times shorter.
     private static var answersToLose = LaunchScreen.autoPlay == "draw-lost-answer" ? 1 : 0
+    /// `draw-replaced`: the music is asked for again when the page has just drawn it, before it says so.
+    private static var replacesDrawing = LaunchScreen.autoPlay == "draw-replaced"
+    static var drawingReplaced: Bool { !replacesDrawing }
+    private var drawnGen: Int?
+    /// A request is asked for and not yet sent (the 0.12 s in `load`).
+    private var waitingToSend = false
     private static let losesRequests = LaunchScreen.autoPlay == "draw-lost-requests"
     private static let watchdogScale = LaunchScreen.autoPlay?.hasPrefix("draw-lost") == true ? 0.25 : 1.0
 
@@ -204,6 +211,13 @@ final class NotationController: NSObject, ObservableObject, WKNavigationDelegate
         case "drawing":
             // At work, on this request or on an older one it will finish first: either way the page is alive.
             if isDrawing { armWatchdog(Self.quietSeconds) }
+            if Self.replacesDrawing, current, let (xml, zoom, floor) = lastLoad {
+                // The page's first word about a request comes before the drawing, its second after it.
+                if drawnGen != drawGen { drawnGen = drawGen } else {
+                    Self.replacesDrawing = false
+                    load(xml: xml, zoom: zoom, fitFloor: floor, fit: pendingFit)
+                }
+            }
         case "loaded":
             // An older drawing finished: the newest request comes next.
             guard current else { if isDrawing { armWatchdog(Self.answerSeconds) }; return }
@@ -213,7 +227,9 @@ final class NotationController: NSObject, ObservableObject, WKNavigationDelegate
             isDrawing = false
             rememberFit(body)
             lastDrawing = ["drawings": body["drawings"] ?? 0, "zoom": body["zoom"] ?? 0, "predicted": body["predicted"] ?? false,
-                           "drawMs": Int((Clock.nowUs - drawStartedUs) / 1000)]
+                           "drawMs": Int((Clock.nowUs - drawStartedUs) / 1000), "shownMs": body["shownMs"] ?? NSNull(),
+                           "beforeSending": waitingToSend]
+            recordShown(body)
             errorMessage = nil
             drawSignpost?.drawn()
             drawSignpost = nil
@@ -231,6 +247,19 @@ final class NotationController: NSObject, ObservableObject, WKNavigationDelegate
             if let measure = body["measure"] as? Int { onMeasureTapped?(measure) }
         default: break
         }
+    }
+
+    /// The cloud build only: how long after each drawing the page showed it, one line each in Documents, printed in the log.
+    private func recordShown(_ body: [String: Any]) {
+        guard let screen = LaunchScreen.requested, PerfProbe.shared == nil,
+              let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
+        let shown = (body["shownMs"] as? Int).map { "shown \($0) ms after drawn" } ?? "no frame came"
+        let file = folder.appendingPathComponent("drawings.txt")
+        // The launch's own words tell one picture from another of the same screen.
+        let launch = ProcessInfo.processInfo.arguments.dropFirst().filter { $0 != "-uiScreen" && $0 != screen }.joined(separator: " ")
+        let line = "\(screen) \(launch): \(shown), \((Clock.nowUs - drawStartedUs) / 1000) ms in all\n"
+        let old = (try? String(contentsOf: file, encoding: .utf8)) ?? ""
+        try? (old + line).write(to: file, atomically: true, encoding: .utf8)
     }
 
     /// `done` is given only for calls timed in a performance run (`PerfProbe`). Those return a value,
@@ -264,6 +293,9 @@ final class NotationController: NSObject, ObservableObject, WKNavigationDelegate
         lastLoad = (xml, zoom, fitFloor)
         drawRequest += 1
         drawResent = 0
+        // Raised here too, not only when the request is sent 0.12 s later: the answer to the drawing this one replaces
+        // must not count as this one's in between (it took "Drawing the music…" away over a page about to be cleared).
+        drawGen += 1
         guard pageReady else {
             pendingXML = (xml, zoom, fitFloor)
             armWatchdog(Self.pageSeconds, scaled: false)
@@ -271,6 +303,7 @@ final class NotationController: NSObject, ObservableObject, WKNavigationDelegate
         }
         armWatchdog(Self.answerSeconds)
         loadWork?.cancel()
+        waitingToSend = true
         let work = DispatchWorkItem { [weak self] in self?.startLoad(xml: xml, zoom: zoom, fitFloor: fitFloor) }
         loadWork = work
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.12, execute: work)
@@ -278,6 +311,7 @@ final class NotationController: NSObject, ObservableObject, WKNavigationDelegate
 
     /// Draws the score; commands queued since `load` was called run once drawing finishes.
     private func startLoad(xml: String, zoom: Double, fitFloor: Double?) {
+        waitingToSend = false
         drawSignpost = ScoreDrawSignpost()
         drawStartedUs = Clock.nowUs
         let name = fitFloor == nil ? nil : pendingFit
