@@ -33,3 +33,48 @@ func renumber(_ events: [PerformanceEvent]) -> [PerformanceEvent] {
 
 let twoHandPiece = (rh: "C4:q D4 E4 F4 | G4 A4 B4 C5 | C5 B4 A4 G4 | F4 E4 D4 C4",
                     lh: "[C3 G3]:h [C3 G3] | [C3 E3]:h [F3 A3] | [C3 E3]:h [F3 A3] | [G2 G3]:h C3")
+
+/// Processor time this thread spends on `work`, in seconds. Unlike time on the clock it does not grow while the machine
+/// does something else.
+func processorSeconds(_ work: () -> Void) -> Double {
+    func now() -> Double {
+        var t = timespec()
+        clock_gettime(CLOCK_THREAD_CPUTIME_ID, &t)
+        return Double(t.tv_sec) + Double(t.tv_nsec) / 1e9
+    }
+    let start = now()
+    work()
+    return now() - start
+}
+
+/// A fixed piece of work of the kind the app's analyses do (strings as keys, grouping, sorting), and none of the app's own
+/// code: how long it takes says how fast this machine and this build are. A time limit counted in yardsticks is the same
+/// limit on a slow machine as on a fast one (audit finding 14 a). Never change it: every limit in yardsticks would move.
+func yardstick() {
+    struct Item { var id: String; var bar: Int; var midi: Int }
+    var total = 0
+    for round in 0..<10 {
+        var x: UInt64 = 88_172_645_463_325_252 &+ UInt64(round)
+        let items = (0..<2_000).map { i -> Item in
+            x ^= x << 13; x ^= x >> 7; x ^= x << 17   // a fixed sequence, the same on every machine
+            return Item(id: "m\(i / 8).e\(i % 8)", bar: i / 8, midi: 36 + Int(x % 48))
+        }
+        var groups: [String: [Item]] = [:]
+        for item in items { groups["\(item.bar)|\(item.midi % 12)", default: []].append(item) }
+        for (_, group) in groups.sorted(by: { $0.key < $1.key }) {
+            total &+= group.sorted { ($0.midi, $0.id) < ($1.midi, $1.id) }.reduce(0) { $0 + $1.midi } + Set(group.map(\.midi)).count
+        }
+    }
+    precondition(total != 0)
+}
+
+/// How many yardsticks `work` takes: the quickest of `times` goes of each, taking turns, so a pause in one of them does
+/// not count.
+func yardsticks(times: Int = 3, _ work: () -> Void) -> (count: Double, seconds: Double) {
+    var best = Double.infinity, unit = Double.infinity
+    for _ in 0..<times {
+        unit = min(unit, processorSeconds(yardstick))
+        best = min(best, processorSeconds(work))
+    }
+    return (best / unit, best)
+}

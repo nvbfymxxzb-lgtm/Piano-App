@@ -140,15 +140,22 @@ final class HarmonyHintsTests: XCTestCase {
         }
     }
 
+    /// Every song has a hint for every bar, and working them all out stays quick. The time is counted in yardsticks
+    /// (`Helpers.swift`), not seconds on the clock: a limit of 2.0 s failed by chance on a busy cloud Mac.
     func testEverySongHasAHintForEveryMeasureQuickly() {
-        let start = Date()
-        for s in Self.pack.songs {
-            let h = HarmonyHints.make(score: s.score, chordNames: s.chordNames)
-            for m in s.score.measures { XCTAssertNotNil(h[m.index], "\(s.id) m\(m.number)") }
+        var made: [String: [Int: HarmonyHint]] = [:]
+        let time = yardsticks {
+            for s in Self.pack.songs { made[s.id] = HarmonyHints.make(score: s.score, chordNames: s.chordNames) }
         }
-        let seconds = Date().timeIntervalSince(start)
+        XCTAssertFalse(Self.pack.songs.isEmpty)
+        for s in Self.pack.songs {
+            for m in s.score.measures { XCTAssertNotNil(made[s.id]?[m.index], "\(s.id) m\(m.number)") }
+        }
         // Printed when it passes too, so the build log shows how much room is left under the limit.
-        print(String(format: "Hints for every song worked out in %.3f s (limit 2.0 s)", seconds))
-        XCTAssertLessThan(seconds, 2.0)
+        print(String(format: "Hints for every song worked out in %.3f s of processor time: %.1f yardsticks (limit %.0f)",
+                     time.seconds, time.count, Self.hintLimit))
+        XCTAssertLessThan(time.count, Self.hintLimit)
     }
+
+    static let hintLimit = 40.0
 }
