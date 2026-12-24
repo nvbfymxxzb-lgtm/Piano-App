@@ -139,7 +139,7 @@ struct SongsView: View {
                     if let piece = sight { sightReadingPractice(piece) } else { Text("Today's piece is still being made.") }
                 }
             }
-            .sheet(item: $selectedLesson) { SessionPlanView(today: $0) }
+            .fullScreenCover(item: $selectedLesson) { SessionPlanView(today: $0) }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { ConnectionBadge() }
                 ToolbarItem(placement: .topBarTrailing) { filterMenu }

@@ -9,7 +9,7 @@ Finished work, word for word: `docs/archive/STATUS-2026-12-24.md` (to 24 Decembe
 - **Songs:** 61, public domain or original (`docs/SONGS.md`). **Lessons:** 39.
 - **Practice:** steps, Just play, hands-free, Learn the hard parts first, Help me fix this, Hear my run, Hear the difference, phrase transitions, short passage reviews, the mastery map. **Theory:** lessons, rhythm practice, play by ear, chord changes. What each grades and saves: `docs/GRADING.md`.
 - **Look:** Phase 8 (the look and feel) and Phase 9 (the Progress page) of `docs/UX-PLAN.md` are built. Plum is the left hand, teal the right, on every screen; the two colours are set only in `App/PianoTutor/Services/Theme.swift`.
-- **Audit of 15 December** (`docs/AUDIT.md`): every finding is done except 9 (big imported files, not chosen by the owner), 14 b (practice rules no core test reaches; a proposal is with the coordinator) and 16 (chosen by the owner, being built: "Who owns what"). 14 a and c, 15 and 19 are in PR #132, waiting for its build.
+- **Audit of 15 December** (`docs/AUDIT.md`): every finding is done except 9 (big imported files, not chosen by the owner) and 14 b (practice rules no core test reaches; a proposal is coming from the Clean-up chat).
 - **Cloud build:** one per push, none for docs. A build GitHub dropped for want of a Mac restarts by itself (`AGENTS.md`). The speed check times this change against `main` on the same machine (`docs/UX-PLAN.md`, "Speed budget"); single runs vary, so a chance failure still happens. The owner can press "Re-run failed jobs" on the build's page.
 - The owner prefers simulator pictures to checking on screen: send before and after pictures.
 
@@ -76,7 +76,7 @@ Finished work, word for word: `docs/archive/STATUS-2026-12-24.md` (to 24 Decembe
 2. Open a hand-position lesson (P6, near the start). Does the heading look right, does the text start at the same edge as the heading, are the shifts and chord patterns clear, and do the song phrases start? In a lesson's "Tap the rhythm", is the result readable from the bench? (9, 14, 16, 38)
 3. Progress, after a few days: do the seven bars match the days you played? Does the top card name a passage you really played, and is its success line true? Does "Open lesson" start what to play next? (19, 39)
 4. "Practise this now": right song, bars, hand and speed? Under "Your songs", does tapping a song's bars open that passage? "See saved checks by passage" → "Only show checks that didn't pass": does a tap start that passage? (19, 39)
-5. The practice plan: is "Warm up in …" a good first step? (16)
+5. Today's lesson (new page, 24 December): can you see at a glance what to play, how long and where to press? Can you read its music from the bench, and does it arrive soon enough? Is "Warm up in …" a good first step? (16)
 6. Settings: is every setting you use still there, also behind "More settings"? Tap an ⓘ: is the full text in the bubble, and does a tap outside close it? In Split View (a third of the screen), does Settings show its rows? (13, 16)
 
 **J. Newer features, with their steps written out elsewhere. Pick one or two:**
@@ -86,7 +86,8 @@ Finished work, word for word: `docs/archive/STATUS-2026-12-24.md` (to 24 Decembe
 - [The mastery map](PIANO-SESSION.md#try-the-mastery-map)
 - [Play by Ear](PLAY-BY-EAR.md#real-ipad-and-roland-frp-1-check)
 - [Chord changes](CHORD-CHANGES.md#real-ipad-and-roland-frp-1-check)
-- No steps written yet: Rhythm practice (tap on the iPad and on the piano), today's 5, 10 or 20 minute lesson with a short passage review in it, and the practice screen's Hints choices (Teach me, Guide me, Score only).
+- Rhythm practice (new pages, 24 December): tap one exercise on the iPad and one on a piano key, turn the iPad sideways at the result, go back: is your best result kept?
+- No steps written yet: today's 5, 10 or 20 minute lesson with a short passage review in it, and the practice screen's Hints choices (Teach me, Guide me, Score only).
 
 **The long one, about an hour:** `docs/PIANO-SESSION.md`, sections 1 to 8 (connecting, timing, whether the grading is fair, chords). It sends back one file that the grading is tuned from.
 
@@ -129,9 +130,8 @@ If an item's build still has no Mac runner after its automatic restarts, or its 
 
 - **Three chats started 24 December (owner's request); each asks the coordinator before touching another's files, and only the coordinator merges and edits this file.**
   - **Finger numbers agree** (branch `claude/finger-numbers-agree`): one finger per note on the music, the key, the drawn hand and the hints (75 disagreements and 82 gaps in `docs/design/hands-study/fingering-review.md`). Owns `HandGuide.swift`, `HandPlaces.swift`, `HandCueSentences.swift`, `ChordFingers.swift`, `FingeringRules.swift`, `PracticeHands.swift`, `tools/draft_fingerings.py`, `docs/FINGERING.md`, the fingering lock, and for this task `HardParts.swift`, `FingeringTips.swift`, the scale table in `Theory.swift`, `notation.js`, `fit-hints.json`, `tools/notation-test/test.js`, `tools/build_songs.py`, `docs/TEACHER-AUDIT.md`, `docs/design/hands-study/`. PR #136: all places agree; it is correcting fingers that cannot be played over a held key. The look of the hands is finished and stays as it is.
-  - **Practice plan and Rhythm practice pages** (branch `claude/practice-pages`): **the owner chose plan A ("Today's piece"), the Rhythm practice and Theory designs as drawn, and yes to saving rhythm results (24 December).** Built (from the pictures in `docs/design/practice-pages/` on that branch), waiting for its cloud build. Owns `SessionPlanView.swift`, `RhythmPracticeView.swift`, `TheoryView.swift`, `TheoryCards.swift`, `BridgeViews.swift`, the line that opens the plan in `SongsPage.swift` and `ProgressCoachView.swift`, `Models.swift` (the rhythm record only), `docs/design/practice-pages/`.
-  - **Clean-up** (branch `claude/clean-up`): audit findings 14, 15 and 19, old notes, `build.yml`, and a shorter version of this file (done, PR #133). The rest is PR #132, waiting for its build. Owns `build.yml`, `README.md`, `AGENTS.md`, `docs/AUDIT.md`, `docs/GRADING.md`, `docs/SONGS.md`, `tools/crash-probes/`. Merge it before the next item.
-  - **Early plays** (coordinator; branch `claude/early-plays`, built on Clean-up): finding 16, the owner's choice: playing a piece before its review is due never moves the review. Owns `SongProgress.recordFullRun` in `LessonEngine.swift` and `recordAttempt` in `AppModel.swift`. Waiting for its build.
+  - **Practice plan and Rhythm practice pages** (merged, PR #135): "Today's lesson" (plan A), the Rhythm practice list, exercise and result with the best result kept per exercise and speed (`AppProgress.rhythm`), and the Theory page's "Short exercises". Drawings beside the finished pages: `docs/design/practice-pages/`. Automated checks and simulator pictures only; VoiceOver not run.
+  - **Clean-up** (merged, PRs #132 and #133) and **early plays** (merged, PR #134): playing a piece before its review is due never moves the review; after a failed review the card names the real day.
 
 Which files each finished feature covers is in `docs/archive/STATUS-2026-12-24.md`, "Who owns what".
 

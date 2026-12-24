@@ -49,8 +49,10 @@ struct BalancedCards: Layout {
     var spacing: CGFloat
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        // A row that asks how wide the cards could get offers an endless width: the answer is as wide as it likes, and the
+        // cards are arranged at an ordinary width to give it a height (an endless one cannot be shared out, and crashed).
         let width = proposal.width ?? 1000
-        return CGSize(width: width, height: arrange(subviews, width: width).height)
+        return CGSize(width: width, height: arrange(subviews, width: width.isFinite ? width : 1000).height)
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
