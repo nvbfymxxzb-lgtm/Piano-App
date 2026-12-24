@@ -33,7 +33,7 @@ Two pages looked unfinished beside the rest: the practice plan and Rhythm practi
 
 **The Theory page** has the three ways in as cards of one kind under "Short exercises", each with a small picture and where the learner is, then "Lessons".
 
-**Speed:** the plan's page shows first and its web view is made about a third of a second later. The rhythms are painted by SwiftUI, with no web view, so the list opens at once; a tap redraws the count of taps, not the rhythm. Screens during a run of a piece did not change.
+**Speed:** the plan's page shows first and its web view is made about a third of a second later. The rhythms are painted by SwiftUI, with no web view, so the list opens at once; a tap redraws the count of taps, not the rhythm. Automated, in the cloud's iPad simulator: the page showed after 77 to 121 ms and its music after 1.5 to 2.0 seconds, in one drawing (two builds). Screens during a run of a piece did not change.
 
 ## Phase 9: a Progress page that shows the week and the next step (23 December 2026)
 

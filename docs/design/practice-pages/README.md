@@ -2,6 +2,8 @@
 
 **The owner chose plan A, and the Rhythm practice and Theory designs as drawn, on 24 December 2026, and said yes to saving rhythm results.** What was built from them, and where it differs, is in `docs/UX-PLAN.md`, "Today's lesson, Rhythm practice and the short exercises".
 
+**As built:** `after-plan.jpg`, `after-plan-2.jpg`, `after-rhythm.jpg`, `after-rhythm-2.jpg` and `after-theory.jpg` show the app's own pictures from the cloud build's iPad simulator beside the drawings (13-inch iPad upright; the sideways and narrow ones are laid out at the 11-inch iPad's and a narrow window's size). Not yet seen on the real iPad.
+
 **These are drawings, not the app.** The songs, music, finger numbers, bars, steps, minutes, exercises, counts and chords come from the app's own code. The progress shown (lesson steps passed, rhythm results, "2 of 5 minutes", "best 70 BPM") is made up. The two uneven taps are an example, marked by the app's own rhythm check.
 
 Start with **`0-plan-side-by-side.jpg`**, then **`0-rhythm-side-by-side.jpg`** and **`theory-1-upright.jpg`**.
