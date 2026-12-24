@@ -76,7 +76,7 @@ Finished work, word for word: `docs/archive/STATUS-2026-12-24.md` (to 24 Decembe
 2. Open a hand-position lesson (P6, near the start). Does the heading look right, does the text start at the same edge as the heading, are the shifts and chord patterns clear, and do the song phrases start? In a lesson's "Tap the rhythm", is the result readable from the bench? (9, 14, 16, 38)
 3. Progress, after a few days: do the seven bars match the days you played? Does the top card name a passage you really played, and is its success line true? Does "Open lesson" start what to play next? (19, 39)
 4. "Practise this now": right song, bars, hand and speed? Under "Your songs", does tapping a song's bars open that passage? "See saved checks by passage" → "Only show checks that didn't pass": does a tap start that passage? (19, 39)
-5. The practice plan: is "Warm up in …" a good first step? (16)
+5. Today's lesson (new page, 24 December): can you see at a glance what to play, how long and where to press? Can you read its music from the bench, and does it arrive soon enough? Is "Warm up in …" a good first step? (16)
 6. Settings: is every setting you use still there, also behind "More settings"? Tap an ⓘ: is the full text in the bubble, and does a tap outside close it? In Split View (a third of the screen), does Settings show its rows? (13, 16)
 
 **J. Newer features, with their steps written out elsewhere. Pick one or two:**
@@ -86,7 +86,8 @@ Finished work, word for word: `docs/archive/STATUS-2026-12-24.md` (to 24 Decembe
 - [The mastery map](PIANO-SESSION.md#try-the-mastery-map)
 - [Play by Ear](PLAY-BY-EAR.md#real-ipad-and-roland-frp-1-check)
 - [Chord changes](CHORD-CHANGES.md#real-ipad-and-roland-frp-1-check)
-- No steps written yet: Rhythm practice (tap on the iPad and on the piano), today's 5, 10 or 20 minute lesson with a short passage review in it, and the practice screen's Hints choices (Teach me, Guide me, Score only).
+- Rhythm practice (new pages, 24 December): tap one exercise on the iPad and one on a piano key, turn the iPad sideways at the result, go back: is your best result kept?
+- No steps written yet: today's 5, 10 or 20 minute lesson with a short passage review in it, and the practice screen's Hints choices (Teach me, Guide me, Score only).
 
 **The long one, about an hour:** `docs/PIANO-SESSION.md`, sections 1 to 8 (connecting, timing, whether the grading is fair, chords). It sends back one file that the grading is tuned from.
 
@@ -129,7 +130,7 @@ If an item's build still has no Mac runner after its automatic restarts, or its 
 
 - **Three chats started 24 December (owner's request); each asks the coordinator before touching another's files, and only the coordinator merges and edits this file.**
   - **Finger numbers agree** (branch `claude/finger-numbers-agree`): one finger per note on the music, the key, the drawn hand and the hints (75 disagreements and 82 gaps in `docs/design/hands-study/fingering-review.md`). Owns `HandGuide.swift`, `HandPlaces.swift`, `HandCueSentences.swift`, `ChordFingers.swift`, `FingeringRules.swift`, `PracticeHands.swift`, `tools/draft_fingerings.py`, `docs/FINGERING.md`, the fingering lock, and for this task `HardParts.swift`, `FingeringTips.swift`, the scale table in `Theory.swift`, `notation.js`, `fit-hints.json`, `tools/notation-test/test.js`, `tools/build_songs.py`, `docs/TEACHER-AUDIT.md`, `docs/design/hands-study/`. PR #136: all places agree; it is correcting fingers that cannot be played over a held key. The look of the hands is finished and stays as it is.
-  - **Practice plan and Rhythm practice pages** (branch `claude/practice-pages`): **the owner chose plan A ("Today's piece"), the Rhythm practice and Theory designs as drawn, and yes to saving rhythm results (24 December).** Built (from the pictures in `docs/design/practice-pages/` on that branch), waiting for its cloud build. Owns `SessionPlanView.swift`, `RhythmPracticeView.swift`, `TheoryView.swift`, `TheoryCards.swift`, `BridgeViews.swift`, the line that opens the plan in `SongsPage.swift` and `ProgressCoachView.swift`, `Models.swift` (the rhythm record only), `docs/design/practice-pages/`.
+  - **Practice plan and Rhythm practice pages** (merged, PR #135): "Today's lesson" (plan A), the Rhythm practice list, exercise and result with the best result kept per exercise and speed (`AppProgress.rhythm`), and the Theory page's "Short exercises". Drawings beside the finished pages: `docs/design/practice-pages/`. Automated checks and simulator pictures only; VoiceOver not run.
   - **Clean-up** (merged, PRs #132 and #133) and **early plays** (merged, PR #134): playing a piece before its review is due never moves the review; after a failed review the card names the real day.
 
 Which files each finished feature covers is in `docs/archive/STATUS-2026-12-24.md`, "Who owns what".
