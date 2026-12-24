@@ -15,7 +15,7 @@ Finished work, word for word: `docs/archive/STATUS-2026-12-24.md` (to 24 Decembe
 
 ## The owner's next actions
 
-**First: install.** `README.md`, "Getting it onto your iPad": double-click `Install Piano Tutor.command` (the same double-click is the weekly refresh). **No real install has been tried with it: this first run is the test.** Is your earlier progress still in the app afterwards? If it fails, `./setup.sh` and ⌘R in Xcode still work: give the same bundle identifier as before. (1)
+**First: install.** In the app, Settings → "Save a backup of my progress", and do not delete the old app (that erases progress). Then `README.md`, "Getting it onto your iPad": double-click `Install Piano Tutor.command` (the same double-click is the weekly refresh). **No real install has been tried with it: this first run is the test.** Is your earlier progress still in the app afterwards? If it fails, `./setup.sh` and ⌘R in Xcode still work: give the same bundle identifier as before. (1)
 
 **Two questions to answer, no piano needed**
 
@@ -106,7 +106,7 @@ Finished work, word for word: `docs/archive/STATUS-2026-12-24.md` (to 24 Decembe
 - Grading, pedals and reconnecting are untested on the real iPad and Roland (`docs/PIANO-SESSION.md`). So are VoiceOver and resizing Split View by hand.
 - Fingerings and arrangements are teacher-unchecked drafts: `docs/TEACHER-AUDIT.md`, "Open questions, gathered" (every song has a section there; automated, not a teacher's). Missing and conflicting finger numbers: `docs/design/hands-study/fingering-review.md`. Song fingerings and position cues changed on 21 December (PR #112) still need a try at the piano.
 - Hatikvah: you compared it with the printed page on screen and it matches; not yet played on the piano.
-- Drawn hands: 34 moments still overlap, all where the music puts both hands on the same or crossing keys (Träumerei, Clair de Lune, Gymnopédie); 88 chords cannot be held by one hand with the music's fingers (`docs/FINGERING.md`).
+- Drawn hands (new since PR #130, 24 December): in about 2 of 100 positions, mostly where the hands cross or share keys, the app shows coloured key labels and no hand (2,920 of 128,352 checked layouts). A finger that is not playing can rest between two keys. In the Hand positions close-up the right hand may need a scroll. The figures in `docs/FINGERING.md`, "The two hands side by side", were measured with the earlier drawing.
 - The mini and 13-inch iPads draw a song two or three times the first time it is opened sideways, then once. On a mini held sideways, Clair de Lune and The Entertainer with chord names scroll. On a mini held upright, five rags have a line with little room above the fade.
 - In Full sentences the hint box's own fingering line still uses the short symbols.
 - The pedal box can say "Press" while the pedal is already down, after going back to an earlier bar.
@@ -117,7 +117,7 @@ Finished work, word for word: `docs/archive/STATUS-2026-12-24.md` (to 24 Decembe
 
 ## Decided by the owner
 
-- Dark mode is dropped. The owner's iPad is the regular 11-inch (1180 × 820 points sideways). The drawn hands keep their look ("Keep as they are", 14 December).
+- Dark mode is dropped. The owner's iPad is the regular 11-inch (1180 × 820 points sideways). The drawn hands are ChatGPT's (PR #130, merged by the owner on 24 December); their look is finished.
 - Add no converted song until the owner checks it against the source.
 - Possible later, if the owner asks: the Toccata's opening short trill written out as notes; a fuller Rhapsody with the inner chromatic line, as a level-up (the coordinator will ask).
 
@@ -136,7 +136,7 @@ If an item's build still has no Mac runner after its automatic restarts, or its 
 - **Three chats started 24 December (owner's request); each asks the coordinator before touching another's files, and only the coordinator merges and edits this file.**
   - **Finger numbers agree** (branch `claude/finger-numbers-agree`): one finger per note on the music, the key, the drawn hand and the hints (75 disagreements and 82 gaps in `docs/design/hands-study/fingering-review.md`). Owns `HandGuide.swift`, `HandPlaces.swift`, `HandCueSentences.swift`, `ChordFingers.swift`, `FingeringRules.swift`, `PracticeHands.swift`, `tools/draft_fingerings.py`, `docs/FINGERING.md`, the fingering lock. The look of the hands is finished and stays as it is.
   - **Practice plan and Rhythm practice pages** (branch `claude/practice-pages`): designs drawn 24 December (`docs/design/practice-pages/` on that branch); **waiting for the owner to pick plan A, B or C and to say whether rhythm results may be saved.** Nothing is built. Owns `SessionPlanView.swift`, `RhythmPracticeView.swift`, `TheoryView.swift`, `TheoryCards.swift`, `BridgeViews.swift`, the line that opens the plan in `SongsPage.swift` and `ProgressCoachView.swift`, `docs/design/practice-pages/`.
-  - **Clean-up** (branch `claude/clean-up`): audit findings 14, 15 and 19, old notes, `build.yml`, and a shorter version of this file. Owns `build.yml`, `README.md`, `AGENTS.md`, `docs/AUDIT.md`, `docs/GRADING.md`, `docs/SONGS.md`, `tools/crash-probes/`. Finding 16 waits for the owner's answer.
+  - **Clean-up** (branch `claude/clean-up`): audit findings 14, 15 and 19, old notes, `build.yml`, and a shorter version of this file (done, PR #133). The rest is PR #132, waiting for its build. Owns `build.yml`, `README.md`, `AGENTS.md`, `docs/AUDIT.md`, `docs/GRADING.md`, `docs/SONGS.md`, `tools/crash-probes/`. Finding 16 waits for the owner's answer.
 
 Which files each finished feature covers is in `docs/archive/STATUS-2026-12-24.md`, "Who owns what".
 
