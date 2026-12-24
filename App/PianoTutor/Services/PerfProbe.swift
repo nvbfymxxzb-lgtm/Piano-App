@@ -8,7 +8,7 @@ import PianoCore
 //
 // 1. Timing points for Instruments, in every build: subsystem "PianoTutor", category "Performance".
 //    They cost next to nothing when nothing is recording, and add no other work to the per-note path.
-//    - ScoreDraw: the score is sent to the page, until the page reports it drawn ("loaded").
+//    - ScoreDraw: the score is sent to the page, until the page reports it drawn and shown ("loaded").
 //    - KeyToScreen: a key press to the score update (the JavaScript call finishing). It begins when the call is sent,
 //      carrying the key's age since its MIDI time stamp. Outside a performance run it ends as the call is sent.
 //    - StartToFirstNote: Start, until the first note to play is shown.

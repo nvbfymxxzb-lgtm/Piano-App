@@ -205,6 +205,71 @@ function readAhead([keys, byMeasure]) {
     console.log(`${ok ? 'ok  ' : 'FAIL'} two loads at once: first ${race.a}, second ${race.b}, ${race.svgs} drawing(s)`);
   }
 
+  // The app takes "Drawing the music…" away and lets Start work at "loaded": once per request, after the page has shown
+  // the drawing (the frame after the one that paints it has begun), and never for a drawing replaced by a newer one.
+  {
+    const { xml } = read(files.find(f => f.startsWith('minuet-in-g')) || files[0]);
+    const res = await p.evaluate(async ([xml, z, f]) => {
+      const n = window.notation, frame = window.requestAnimationFrame;
+      const wait = ms => new Promise(r => setTimeout(r, ms));
+      let words, onDrawn;
+      window.webkit = { messageHandlers: { notation: { postMessage(m) {
+        words.push(m);
+        // A request's second "drawing" comes when it has been drawn.
+        if (m.type === 'drawing' && words.filter(w => w.type === 'drawing' && w.gen === m.gen).length === 2) onDrawn(m.gen);
+      } } } };
+      const answers = () => words.filter(w => w.type !== 'drawing').map(w => `${w.type} ${w.gen}`).join(', ');
+      const out = {};
+      // Shown before it is reported.
+      let frames = 0, atLoaded = null;
+      words = []; onDrawn = () => { frame(() => { frames++; frame(() => { frames++; }); }); };
+      const push = words.push.bind(words);
+      words.push = m => { if (m.type === 'loaded') atLoaded = frames; return push(m); };
+      const one = await n.load(xml, z, f, null, null, null, 1);
+      await wait(700);
+      out.shown = { frames: atLoaded, ms: one.shownMs, answers: answers() };
+      // Replaced after it was drawn, before it was shown: only the newer one answers.
+      let second = null;
+      words = []; onDrawn = gen => { if (gen === 2) frame(() => { second = n.load(xml, z, f, null, null, null, 3); }); };
+      const first = await n.load(xml, z, f, null, null, null, 2);
+      const newer = await second;
+      await wait(700);
+      out.replaced = { first: first.type, second: newer && newer.type, answers: answers(), svgs: document.querySelectorAll('#score svg').length };
+      // No animation frames (the page is not on screen): still one answer, also when replaced; an error is not held back.
+      window.requestAnimationFrame = () => 0;
+      words = []; onDrawn = () => {};
+      const from = performance.now();
+      const hidden = await n.load(xml, z, f, null, null, null, 4);
+      await wait(700);
+      out.hidden = { ms: hidden.shownMs, answers: answers(), took: Math.round(performance.now() - from) };
+      words = []; second = null;
+      onDrawn = gen => { if (gen === 5) setTimeout(() => { second = n.load(xml, z, f, null, null, null, 6); }, 100); };
+      await n.load(xml, z, f, null, null, null, 5);
+      await second;
+      await wait(700);
+      out.hiddenReplaced = answers();
+      words = [];
+      await n.load('<not music', z, f, null, null, null, 7);
+      out.error = { answers: answers(), message: document.getElementById('message').style.display };
+      await wait(700);
+      out.error.later = answers();
+      window.requestAnimationFrame = frame;
+      delete window.webkit;
+      return out;
+    }, [xml, ZOOM, FIT]);
+    const checks = [
+      ['"loaded" comes once, after the drawing has been shown', res.shown.frames >= 2 && res.shown.ms >= 0 && res.shown.ms !== null && res.shown.answers === 'loaded 1', res.shown],
+      ['a drawing replaced before it was shown: only the newer one answers', res.replaced.first === 'superseded' && res.replaced.second === 'loaded' && res.replaced.answers === 'loaded 3' && res.replaced.svgs === 1, res.replaced],
+      ['no animation frames: "loaded" still comes, once', res.hidden.ms === null && res.hidden.answers === 'loaded 4', res.hidden],
+      ['no animation frames and replaced: only the newer one answers', res.hiddenReplaced === 'loaded 6', res.hiddenReplaced],
+      ['an error is reported at once, and only once', res.error.answers === 'error 7' && res.error.later === 'error 7' && res.error.message === 'block', res.error],
+    ];
+    for (const [name, ok, got] of checks) {
+      if (!ok) failed++;
+      console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}: ${JSON.stringify(got)}`);
+    }
+  }
+
   // Drawn again in a window of the same size, with the zoom it was fitted to before (the app remembers it while it
   // runs): one drawing, at that zoom.
   {
