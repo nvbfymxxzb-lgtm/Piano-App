@@ -75,6 +75,9 @@ jobs:
         run: |
           .build/debug/pianotool export-xml ../notation-xml
           .build/debug/pianotool export-comparisons ../notation-xml/comparisons
+          .build/debug/pianotool from-chords ../tools/chord-songs/heavy.txt ../notation-xml/own-songs
+          .build/debug/pianotool from-chords ../tools/chord-songs/slow-ballad.txt ../notation-xml/own-songs --beats 6/8
+          .build/debug/pianotool from-chords ../tools/chord-songs/every-kind.txt ../notation-xml/own-songs --beats 3/4
       - uses: actions/upload-artifact@v4
         with:
           name: notation-xml
@@ -103,6 +106,8 @@ jobs:
         run: node tools/notation-test/test.js notation-xml
       - name: Draw the Hear the difference pages in the browser
         run: node tools/notation-test/comparison.js notation-xml/comparisons
+      - name: Draw songs made from their chords in the browser
+        run: node tools/notation-test/own-songs.js notation-xml/own-songs
 
   ipad-app:
     name: iPad app build and screenshots
@@ -391,6 +396,35 @@ jobs:
           fi
           cp "$DATA/Documents/autoplay-result.json" "results/hardpart-hold.json" 2>/dev/null || echo '{"missing": true}' > "results/hardpart-hold.json"
           echo "hardpart-hold: $(cat results/hardpart-hold.json)"
+          # A song from its chords (docs/PLAY-FROM-CHORDS.md). The page's own example is saved and its first phrase played
+          # with no mistakes; then the app starts again, and the song and its tick must have come back from the file.
+          WAIT=20 shoot 68-own-song-passed own:run -uiAutoPlay wait-no-mistakes
+          DATA=$(xcrun simctl get_app_container "$DEVICE" "$BUNDLE_ID" data)
+          if [ ! -f "$DATA/Documents/autoplay-result.json" ]; then
+            for _ in $(seq 1 20); do [ -f "$DATA/Documents/autoplay-result.json" ] && break; sleep 1; done
+            sleep 1
+            xcrun simctl io "$DEVICE" screenshot "screenshots/68-own-song-passed.png"
+          fi
+          cp "$DATA/Documents/autoplay-result.json" "results/own-song-run.json" 2>/dev/null || echo '{"missing": true}' > "results/own-song-run.json"
+          echo "own-song-run: $(cat results/own-song-run.json)"
+          rm -f "$DATA/Documents/own-song-check.json"
+          shoot 68b-own-song-after-relaunch own:check
+          cp "$DATA/Documents/own-song-check.json" "results/own-song-check.json" 2>/dev/null || echo '{"missing": true}' > "results/own-song-check.json"
+          echo "own-song-check: $(cat results/own-song-check.json)"
+          # The making page: empty, being filled, the example from top to bottom, a box being changed, sideways with the
+          # keyboard up, one third of the iPad; the song's page and Play along.
+          shoot 69-chords-empty own:empty
+          shoot 69b-chords-half own:half
+          WAIT=12 shoot 69c-chords-example own:making
+          WAIT=12 shoot 69d-chords-how own:making@how
+          WAIT=12 shoot 69e-chords-ways own:making@ways
+          shoot 69f-chords-change own:change
+          WAIT=12 shoot 69g-chords-sideways-11in own:making -uiPreviewSize 1180x820
+          WAIT=12 shoot 69h-chords-keyboard own:typing -uiLandscape
+          WAIT=12 shoot 69i-chords-narrow own:making -uiNarrow
+          WAIT=12 shoot 69j-own-song-page own:song
+          WAIT=12 shoot 69k-own-song-page-sideways-11in own:song -uiPreviewSize 1180x820
+          WAIT=12 shoot 69l-own-song-play-along own:play
           tap 31-tap-in-time tap-in-time
           tap 32-tap-one-late tap-one-late
           tap 33-tap-disconnect tap-disconnect-half
@@ -636,6 +670,9 @@ jobs:
             "wait-easier-grey":      {"result": "pass", "errorFree": True, "mistakes": 0, "credited": True, "easierDone": ["easy.melody"], "attempts": 0, "songsSaved": 0},
             # Learn the hard parts first: a chord's "Find it and hold it" passed ticks that step in full; no song progress.
             "hardpart-hold":         {"result": "pass", "credit": "full", "hardPartsDone": ["chord|L|D♯dim7/F♯|54.57.60.63#hold"], "attempts": 0, "songsSaved": 0},
+            # A song from its chords: the run passed and ticked its step, and both came back after the app started again.
+            "own-song-run":          {"result": "pass", "errorFree": True, "mistakes": 0},
+            "own-song-check":        {"song": "Paper Lanterns", "chordSongs": 1, "ticks": ["p.d6c6eabb.both.wait"]},
             # R3 and R9 on the rhythm-only screen.
             "tap-screen-pattern":    {"result": "pass", "graded": True, "onTime": 8, "scored": 8, "headline": "Every tap in time."},
             "tap-screen-late":       {"result": "pass", "graded": True, "onTime": 10, "scored": 11},

@@ -499,6 +499,14 @@
     keepLineInView(parseInt(key, 10), els[0], true);
   }
 
+  // Chord names as chord sheets write them, for songs made from their chords: the drawing's own are "Cmaj6" and "C(9)".
+  function nameChords(rules) {
+    if (!rules || !rules.addChordName) { return; }
+    rules.setChordSymbolLabelText(opensheetmusicdisplay.ChordSymbolEnum.majorsixth, "6");
+    rules.addChordName("add9", "major", ["9"], [], []);
+    rules.addChordName("madd9", "minor", ["9"], [], []);
+  }
+
   var api = {
     // `exampleFloor`, for a lesson example only: draw it in the middle of its box, and smaller, down to this zoom,
     // when the zoom asked for would put it on more lines than at the floor.
@@ -532,6 +540,7 @@
       // Bar numbers smaller than finger numbers (and grey and italic once drawn, in styleBarNumbers), so the number
       // at the start of a line no longer reads as a finger number (UX plan 5.4).
       if (mine.EngravingRules) { mine.EngravingRules.MeasureNumberLabelHeight *= 0.75; }
+      nameChords(mine.EngravingRules);
       return mine.load(xml).then(function () {
         if (seq !== loadSeq) { return superseded; }
         mine.zoom = zoom || 1.0;
