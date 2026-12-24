@@ -20,19 +20,19 @@ The owner asked for an audit of the whole app at maximum effort. This is a fresh
 | 4 | Sideways, most songs are drawn 2 or 3 times before the music shows, and Start works while it still says "Drawing the music…" **Fixed (C)** | Checked | M | Improves it |
 | 5 | Wrong-note advice names sharps in flat keys ("A♯4" where the music shows B♭4) **Fixed (A)** | Checked | S | None |
 | 6 | Minuet in G (first half), written from memory, differs at bar 8 from the edition the app already has; 8 songs have empty provenance **Fixed (B)** | Checked | S | None |
-| 7 | The "later check" rule: a slower warm-up the same day stops the full-speed run counting as a later check, unlike `GRADING.md` | Checked | S | None |
+| 7 | The "later check" rule: a slower warm-up the same day stops the full-speed run counting as a later check, unlike `GRADING.md` **Fixed** | Checked | S | None |
 | 8 | An imported song loses its name when the app restarts ("Imported song") **Fixed (B)** | Checked | S | None |
 | 9 | Imported files are read on the main thread, at import and again at every launch, with no size the practice screen can cope with | Checked (Linux), device judgement | M | None during a run |
 | 10 | "Reset all progress" also resets every setting, the timing correction included, and does not say so **Fixed (B)** | Checked (code) | S | None |
-| 11 | Each saved recording carries the whole score: about 1 MB per run of The Entertainer, written on the main thread as the result appears | Checked | S–M | Improves the moment the result appears |
-| 12 | A change of hand, mode or loop on a long piece works out the hand guide three times on the main thread; the keyboard's range is recomputed on every key press | Checked (code, Linux timing) | S | Low; improves taps before a run |
-| 13 | Guards for progress surviving updates are thin: no real old progress file in the tests, one damaged song entry sets all progress aside, step ticks are tied to phrase numbers | Judgement | S | None |
-| 14 | Tests: a wall-clock limit in a debug build; findings 1–3 live in app code no test reaches; imported files meet analyses tested only on the bundled songs | Checked | S–M | None |
-| 15 | Docs that no longer match the app (a next-action check for a card that is gone, README's 46 songs, and more) | Checked | S | None |
-| 16 | A failed extra whole-piece run moves the review earlier even when no review is due; `GRADING.md` says only a failed review does | Checked | S | None |
-| 17 | Wait for me: a wrong key exactly between two chord keys is pinned on either one, at random per launch (already known) | Checked (code) | S | None |
-| 18 | "Bar" and "measure" both used for the same thing on one card | Checked (screenshots) | S | None |
-| 19 | `PieceDrills.swift` is no longer used by the app | Checked | S | None |
+| 11 | Each saved recording carries the whole score: about 1 MB per run of The Entertainer, written on the main thread as the result appears **Fixed** | Checked | S–M | Improves the moment the result appears |
+| 12 | A change of hand, mode or loop on a long piece works out the hand guide three times on the main thread; the keyboard's range is recomputed on every key press **Fixed (PR #108)** | Checked (code, Linux timing) | S | Low; improves taps before a run |
+| 13 | Guards for progress surviving updates are thin: no real old progress file in the tests, one damaged song entry sets all progress aside, step ticks are tied to phrase numbers **Fixed** | Judgement | S | None |
+| 14 | Tests: a wall-clock limit in a debug build; findings 1–3 live in app code no test reaches; imported files meet analyses tested only on the bundled songs **(a) and (c) fixed, (b) open** | Checked | S–M | None |
+| 15 | Docs that no longer match the app (a next-action check for a card that is gone, README's 46 songs, and more) **Fixed** | Checked | S | None |
+| 16 | A failed extra whole-piece run moves the review earlier even when no review is due; `GRADING.md` says only a failed review does **Documented, code unchanged** | Checked | S | None |
+| 17 | Wait for me: a wrong key exactly between two chord keys is pinned on either one, at random per launch (already known) **Fixed** | Checked (code) | S | None |
+| 18 | "Bar" and "measure" both used for the same thing on one card **Fixed** | Checked (screenshots) | S | None |
+| 19 | `PieceDrills.swift` is no longer used by the app **Removed** | Checked | S | None |
 
 ## The findings
 
@@ -170,6 +170,8 @@ The owner asked for an audit of the whole app at maximum effort. This is a fresh
 
 **Fix (S–M).** Make the time test relative (old way against new, as `HandGuideCacheTests` does) or far looser, and leave speed to the speed check; move the credit and suggestion rules into PianoCore where they can be unit tested; run the analyses over the probe and fixture files. **Overlap:** (a) is the test PR #90 touches; coordinate with it. **Smoothness:** none.
 
+**(a) and (c) fixed, (b) open (24 December 2026, branch `claude/clean-up`).** (a) The hint time test counts processor time in "yardsticks" (a fixed piece of work timed on the same machine, `Helpers.swift`), so a slow or busy machine has the same limit as a fast one. Normal work measured 9 to 15 yardsticks on Linux, with the processors idle or overloaded; the limit is 40, and five times the work measured 53 and failed. The check that every bar of every song has a hint is unchanged. The other time limits have at least six times the time they need and were left alone. (c) `pianotool analyse` runs the import and everything the app works out for an imported song; the crash probes run it on every probe and fixture file (33, 16 of them new), one process each, with a 60 s limit. No crash and no hang, also in 1,500 random odd files tried once. (b) The practice screen's rules are still in `PracticeViewModel.swift`; which ones to move first is a proposal to the coordinator.
+
 ### 15. Docs that no longer match the app
 
 **Checked, each one:**
@@ -183,6 +185,8 @@ The owner asked for an audit of the whole app at maximum effort. This is a fresh
 
 **Fix (S).** One docs pass. **Smoothness:** none.
 
+**Fixed (24 December 2026, branch `claude/clean-up`)**, except the `docs/STATUS.md` lines, which go with that file's shortening: README (61 pieces, the Hand guide line, "Carry on"), `docs/GRADING.md` (the review schedule), `docs/PIANO-SESSION.md` (names of screens), `AGENTS.md` (the map, the crash probes), and the screenshots, now `34d-hard-parts-card-arabesque` and `34e-hard-parts-card-fur-elise-narrow`. Every song has had a provenance record since finding 6.
+
 ### 16. A failed extra whole-piece run moves the review earlier
 
 **What is wrong.** A passing whole-piece run before its review is due changes nothing, but a failing one steps the review back: the next check comes sooner. `docs/GRADING.md` says "a failed review steps it back", not any failed run. Defensible teaching, but undocumented and lopsided.
@@ -190,6 +194,8 @@ The owner asked for an audit of the whole app at maximum effort. This is a fresh
 **Evidence (checked).** Scratch test of `SongProgress.recordFullRun` (`LessonEngine.swift:441–453`): review step 3, next check on 26 January; an extra pass before then changes nothing; an extra fail moves it to step 2 and 23 January.
 
 **Fix (S).** Decide; then change the code or the doc. **Smoothness:** none.
+
+**Documented, code unchanged (24 December 2026).** `docs/GRADING.md`, "Review schedule", now says what the app does. Found while checking: after a failed review the card always says the piece "will come back for review tomorrow" (`AppModel.recordAttempt`), but from a gap of 7, 14 or 30 days it comes back in 3, 7 or 14 days. Left as it is, for the owner to decide with this finding.
 
 ### 17. Wait for me: a wrong key between two chord keys
 
@@ -208,6 +214,8 @@ The owner asked for an audit of the whole app at maximum effort. This is a fresh
 ### 19. Unused code
 
 `Curriculum/PieceDrills.swift` (283 lines, with its tests and `pianotool drills`) is no longer used by the app since the hard parts card replaced "New in this piece". Keep or remove on purpose. **Size S. Smoothness:** none.
+
+**Removed (24 December 2026, branch `claude/clean-up`)**: `PieceDrills.swift`, its eight tests and `pianotool drills`. No app code used them. The hard parts have their own drills and tests (`HardPartsTests`).
 
 ## Checked and found sound
 

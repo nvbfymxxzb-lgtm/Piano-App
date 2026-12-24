@@ -17,7 +17,7 @@ Write your results in the blanks. At the end you send back **one file**, and the
 ## 1. Pairing (Bluetooth)
 
 1. Turn on the piano. **Close Roland's Piano Partner app** if it is open, because only one app can be connected at a time.
-2. In Piano Tutor, open **Settings → Piano → Pair Bluetooth MIDI**, choose the piano, and wait for "Connected".
+2. In Piano Tutor, open **Settings → Piano → Pair Bluetooth MIDI**, choose the piano, and wait for "Piano connected".
 3. Repeat ten times. Each time, turn the piano off and on, or walk out of range and back, then reconnect.
 
 | | Result |
@@ -28,7 +28,7 @@ Write your results in the blanks. At the end you send back **one file**, and the
 
 ## 2. Every key and the pedal
 
-On the same **Connection** screen, press all 88 keys from bottom to top, then press and release the pedal a few times.
+On the same screen, **Piano connection**, press all 88 keys from bottom to top, then press and release the pedal a few times.
 
 | | Result |
 |---|---|
@@ -61,7 +61,7 @@ Leave the timing correction set from your last Bluetooth run. This number correc
 | You felt on time, and the app agreed | ☐ |
 | You felt on time, but the app said **late** | ☐ |
 | You felt on time, but the app said **early** | ☐ |
-| A note you played right was marked wrong | ☐ Which measure? ____ |
+| A note you played right was marked wrong | ☐ Which bar? ____ |
 
 ## 5. Chords
 
@@ -95,7 +95,7 @@ On any song, press **Listen**.
 
 ## 7b. Two connections at once
 
-1. With Bluetooth connected, also plug in the USB cable. **Settings → Piano** should ask which one to use, rather than listening to both.
+1. With Bluetooth connected, also plug in the USB cable. **Settings → Piano** should ask "Which one is your piano?", rather than listening to both.
 2. Choose one and play a phrase: each key should count once.
 3. Unplug (or turn off) the connection you chose while the other stays connected. The app should say the piano disconnected; the other connection must not take over.
 
