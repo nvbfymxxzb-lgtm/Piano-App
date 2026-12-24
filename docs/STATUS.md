@@ -9,18 +9,13 @@ Finished work, word for word: `docs/archive/STATUS-2026-12-24.md` (to 24 Decembe
 - **Songs:** 61, public domain or original (`docs/SONGS.md`). **Lessons:** 39.
 - **Practice:** steps, Just play, hands-free, Learn the hard parts first, Help me fix this, Hear my run, Hear the difference, phrase transitions, short passage reviews, the mastery map. **Theory:** lessons, rhythm practice, play by ear, chord changes. What each grades and saves: `docs/GRADING.md`.
 - **Look:** Phase 8 (the look and feel) and Phase 9 (the Progress page) of `docs/UX-PLAN.md` are built. Plum is the left hand, teal the right, on every screen; the two colours are set only in `App/PianoTutor/Services/Theme.swift`.
-- **Audit of 15 December** (`docs/AUDIT.md`): every finding is done except 9 (big imported files, not chosen by the owner), 14 b (practice rules no core test reaches; a proposal is with the coordinator) and 16 (below). 14 a and c, 15 and 19 are in PR #132, waiting for its build.
+- **Audit of 15 December** (`docs/AUDIT.md`): every finding is done except 9 (big imported files, not chosen by the owner) and 14 b (practice rules no core test reaches; a proposal is coming from the Clean-up chat).
 - **Cloud build:** one per push, none for docs. A build GitHub dropped for want of a Mac restarts by itself (`AGENTS.md`). The speed check times this change against `main` on the same machine (`docs/UX-PLAN.md`, "Speed budget"); single runs vary, so a chance failure still happens. The owner can press "Re-run failed jobs" on the build's page.
 - The owner prefers simulator pictures to checking on screen: send before and after pictures.
 
 ## The owner's next actions
 
 **First: install.** In the app, Settings → "Save a backup of my progress", and do not delete the old app (that erases progress). Then `README.md`, "Getting it onto your iPad": double-click `Install Piano Tutor.command` (the same double-click is the weekly refresh). **No real install has been tried with it: this first run is the test.** Is your earlier progress still in the app afterwards? If it fails, `./setup.sh` and ⌘R in Xcode still work: give the same bundle identifier as before. (1)
-
-**Two questions to answer, no piano needed**
-
-- Practice plan and Rhythm practice pages: pick plan A, B or C, and say whether rhythm results may be saved.
-- Finding 16: once a piece comes back for reviews, a failed extra full-speed run also makes it come back sooner. Keep it like that, or only count runs on the day a review is due?
 
 **Then pick any one session, about 15 minutes each.** The number in brackets is the check's number in the old list. A note of what felt wrong is enough.
 
@@ -112,7 +107,6 @@ Finished work, word for word: `docs/archive/STATUS-2026-12-24.md` (to 24 Decembe
 - The pedal box can say "Press" while the pedal is already down, after going back to an earlier bar.
 - Speed to watch: on Just play's build (PR #126) Clair de Lune's key to screen was 68 ms against main's 46 ms, over the limit in 2 of 4 pairs. Look at that number in the next builds.
 - "Drawing the music…" once stayed on for good on main's build of e260dda (cause unknown). Since PR #99 the app asks again and then offers Try again.
-- After a failed review the card says the piece comes back tomorrow, but after a gap of 7, 14 or 30 days it comes back in 3, 7 or 14 days (`docs/GRADING.md`, "Review schedule").
 - The brochure's pictures (`docs/brochure/`) are from 13 December: old hand colours, no "Your week at the piano". Rebuild with `node docs/brochure/make.js`.
 
 ## Decided by the owner
@@ -134,9 +128,9 @@ If an item's build still has no Mac runner after its automatic restarts, or its 
 - **Coordinator** (owner's request, 11 December): the "Main piano chat" session (find it with list_sessions). Before starting work, check this section and send it one line; it sets the merge order when two chats touch the same files. Check with it before editing `App/PianoTutor`.
 
 - **Three chats started 24 December (owner's request); each asks the coordinator before touching another's files, and only the coordinator merges and edits this file.**
-  - **Finger numbers agree** (branch `claude/finger-numbers-agree`): one finger per note on the music, the key, the drawn hand and the hints (75 disagreements and 82 gaps in `docs/design/hands-study/fingering-review.md`). Owns `HandGuide.swift`, `HandPlaces.swift`, `HandCueSentences.swift`, `ChordFingers.swift`, `FingeringRules.swift`, `PracticeHands.swift`, `tools/draft_fingerings.py`, `docs/FINGERING.md`, the fingering lock. The look of the hands is finished and stays as it is.
-  - **Practice plan and Rhythm practice pages** (branch `claude/practice-pages`): designs drawn 24 December (`docs/design/practice-pages/` on that branch); **waiting for the owner to pick plan A, B or C and to say whether rhythm results may be saved.** Nothing is built. Owns `SessionPlanView.swift`, `RhythmPracticeView.swift`, `TheoryView.swift`, `TheoryCards.swift`, `BridgeViews.swift`, the line that opens the plan in `SongsPage.swift` and `ProgressCoachView.swift`, `docs/design/practice-pages/`.
-  - **Clean-up** (branch `claude/clean-up`): audit findings 14, 15 and 19, old notes, `build.yml`, and a shorter version of this file (done, PR #133). The rest is PR #132, waiting for its build. Owns `build.yml`, `README.md`, `AGENTS.md`, `docs/AUDIT.md`, `docs/GRADING.md`, `docs/SONGS.md`, `tools/crash-probes/`. Finding 16 waits for the owner's answer.
+  - **Finger numbers agree** (branch `claude/finger-numbers-agree`): one finger per note on the music, the key, the drawn hand and the hints (75 disagreements and 82 gaps in `docs/design/hands-study/fingering-review.md`). Owns `HandGuide.swift`, `HandPlaces.swift`, `HandCueSentences.swift`, `ChordFingers.swift`, `FingeringRules.swift`, `PracticeHands.swift`, `tools/draft_fingerings.py`, `docs/FINGERING.md`, the fingering lock, and for this task `HardParts.swift`, `FingeringTips.swift`, the scale table in `Theory.swift`, `notation.js`, `fit-hints.json`, `tools/notation-test/test.js`, `tools/build_songs.py`, `docs/TEACHER-AUDIT.md`, `docs/design/hands-study/`. PR #136: all places agree; it is correcting fingers that cannot be played over a held key. The look of the hands is finished and stays as it is.
+  - **Practice plan and Rhythm practice pages** (branch `claude/practice-pages`): **the owner chose plan A ("Today's piece"), the Rhythm practice and Theory designs as drawn, and yes to saving rhythm results (24 December).** Built (from the pictures in `docs/design/practice-pages/` on that branch), waiting for its cloud build. Owns `SessionPlanView.swift`, `RhythmPracticeView.swift`, `TheoryView.swift`, `TheoryCards.swift`, `BridgeViews.swift`, the line that opens the plan in `SongsPage.swift` and `ProgressCoachView.swift`, `Models.swift` (the rhythm record only), `docs/design/practice-pages/`.
+  - **Clean-up** (merged, PRs #132 and #133) and **early plays** (merged, PR #134): playing a piece before its review is due never moves the review; after a failed review the card names the real day.
 
 Which files each finished feature covers is in `docs/archive/STATUS-2026-12-24.md`, "Who owns what".
 
