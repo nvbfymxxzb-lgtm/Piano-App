@@ -67,6 +67,7 @@ Read this file and `docs/STATUS.md` first. Together they are enough to start; op
 | `docs/FINGERING.md` | How finger numbers and chord fingers are chosen, the sources, the tests, and the guide's open hypotheses. |
 | `docs/TEACHER-AUDIT.md` | Automated fingering review, song by song, and the open fingering questions. |
 | `docs/PIANO-SESSION.md` | The owner's checklist for the real piano. |
+| `docs/PLAY-FROM-CHORDS.md` | Making a song from its chords: the plan now, how it works once built. |
 | `docs/UX-PLAN.md` | Proposed UI and experience plan, with the speed budget any UI change must keep. **Read before changing screens.** |
 | `docs/archive/` | Old plans, reviews and reports. History only: **skip unless asked.** |
 | `docs/research/` | The owner's research uploads (large PDFs). **Skip unless asked.** |

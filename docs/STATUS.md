@@ -24,6 +24,7 @@ Finished work, word for word: `docs/archive/STATUS-2026-12-24.md` (to 24 Decembe
 2. Is the new icon (gold notes over the keys, on blue) easy to find on the Home Screen? (35)
 3. Piano off: does the big button say "Connect piano", easy to find, and is the grey "Not connected" pill calm? Piano on: does it say "Start"? (2, 28)
 4. Look round Songs, a song page, Theory, Progress and Settings. Is anything hard to read from the bench, the grey text above all? (16, 28)
+5. A one-minute test for songs from their chords: set the piano's Transpose to any number except 0, open Settings → Piano and press one key. Does the key that lights up match the one you pressed? Set Transpose back to 0 afterwards.
 
 **B. Finding something to play**
 1. Songs, upright and sideways: does the blue "today" card make it clear what to play? Do the shelves scroll smoothly, and are the cards easy to scan and tap from the bench? (34)
@@ -129,12 +130,14 @@ If an item's build still has no Mac runner after its automatic restarts, or its 
 
 - **Coordinator** (owner's request, 11 December): the "Main piano chat" session (find it with list_sessions). Before starting work, check this section and send it one line; it sets the merge order when two chats touch the same files. Check with it before editing `App/PianoTutor`.
 
-- **Three chats started 24 December (owner's request); each asks the coordinator before touching another's files, and only the coordinator merges and edits this file.**
-  - **Finger numbers agree** (merged, PR #136): one finger per note on the music, the key, the drawn hand, the hints and the small music panels. Automated checks only; every number is still a teacher-unchecked draft, and four notes have none (Träumerei bars 6 and 22, Clair de Lune bar 17). No test covers chord numbers on "Rhythm only" for a passage.
+- **At work now. Each chat asks the coordinator before touching another's files; only the coordinator merges and edits this file.**
+  - **Play a song from its chords** (owner's request, 24 December; branch `claude/play-from-chords`): type or paste a song's chords and get a two-hand part at your level. The plan is `docs/PLAY-FROM-CHORDS.md`. Owns that page, `docs/design/play-from-chords/`, its new chord files, `SongsPage.swift`, `SongsView.swift`, `SongCover.swift`, `AppModel.swift`, `ProgressAndSettings.swift`, `Models.swift` and `SongShelves.swift` (Curriculum), and, once the branch below is merged, what it needs in `PracticeView.swift`, `PracticeViewModel.swift`, `notation.js`, `tools/notation-test/` and `build.yml`.
   - **Music shown before Start** (Clean-up chat; branch `claude/music-shown-before-start`): the page said "loaded" before the browser had shown the drawing, so "Drawing the music…" could go while the page was still blank (picture `04-practice`, 2 of the last 45 builds; that this gap caused them is likely, not proven). Owns `NotationView.swift`, `notation.js`, `tools/notation-test/`.
+- **Merged on 24 December:**
+  - **Finger numbers agree** (merged, PR #136): one finger per note on the music, the key, the drawn hand, the hints and the small music panels. Automated checks only; every number is still a teacher-unchecked draft, and four notes have none (Träumerei bars 6 and 22, Clair de Lune bar 17). No test covers chord numbers on "Rhythm only" for a passage.
   - **Practice plan and Rhythm practice pages** (merged, PR #135): "Today's lesson" (plan A), the Rhythm practice list, exercise and result with the best result kept per exercise and speed (`AppProgress.rhythm`), and the Theory page's "Short exercises". Drawings beside the finished pages: `docs/design/practice-pages/`. Automated checks and simulator pictures only; VoiceOver not run.
   - **Clean-up** (merged, PRs #132 and #133) and **early plays** (merged, PR #134): playing a piece before its review is due never moves the review; after a failed review the card names the real day.
-  - **Sturdier Mac tests** (merged, PR #137): on builds of `main` the core tests run first on the Mac and try again when Apple's test runner does not start; the automatic restart no longer waits for a build GitHub has lost. The first real run of both is `main`'s next build.
+  - **Sturdier Mac tests** (merged, PR #137): on builds of `main` the core tests run first on the Mac and try again when Apple's test runner does not start; the automatic restart no longer waits for a build GitHub has lost. Both have since worked on `main`'s own builds.
 
 Which files each finished feature covers is in `docs/archive/STATUS-2026-12-24.md`, "Who owns what".
 
@@ -142,6 +145,6 @@ Which files each finished feature covers is in `docs/archive/STATUS-2026-12-24.m
 
 The owner deletes branches on GitHub's Branches page (agents get HTTP 403). Checked against `main` on 24 December:
 
-- **Keep:** `main`, `ci-screenshots`, and the branches of the three chats above.
+- **Keep:** `main`, `ci-screenshots`, and the branches named under "At work now".
 - **Can be deleted, all of it is in `main`:** every other `claude/`, `codex/` and `cursor/` branch except the eight below.
 - **Can be deleted too, but hold a few commits that never went into `main`:** pictures and speed or Mac trials (`claude/hand-closeups`, `claude/look-8-2-test-practice`, `claude/look-8-2-test-rest`, `codex/rhythm-intel-validation`, `codex/transition-intel-validation`), early drafts of the look that was then built in other branches (`claude/look-8-8-theory-progress`, `claude/look-8-chain-test`), and the declined hand drawing (`claude/hand-look-draft`).
