@@ -40,13 +40,15 @@ public enum FingeringTips {
     public static func all(score: Score, handSize: HandSize = .average, level: Int? = nil) -> [Int: [FingeringTip]] {
         let attacks = score.timeline(passage: score.wholePassage).attacks
         guard !attacks.isEmpty else { return [:] }
+        let chordNumbers = ChordFingers.suggested(for: score, size: handSize)
         var names: [String: String] = [:]
         for n in score.notes { names[n.id] = n.pitch.name }
         func name(_ a: ExpectedAttack) -> String { names[a.noteId] ?? MIDINote.name(a.midi) }
         // Every place change of each hand, worded as the practice screen's hand cue says it.
         var found: [Int: [(Int, Int, FingeringTip)]] = [:]
         let measureOf = Dictionary(attacks.map { ($0.id, $0.measureIndex) }, uniquingKeysWith: { a, _ in a })
-        for place in HandPlaces(attacks: attacks, handSize: handSize, names: names, level: level, preferFlats: score.prefersFlats).all {
+        for place in HandPlaces(attacks: attacks, handSize: handSize, names: names, level: level, preferFlats: score.prefersFlats,
+                                chordNumbers: chordNumbers).all {
             guard place.change != .start, place.announced, let measure = measureOf[place.attackId] else { continue }
             let line = HandCueLine(place: place, kind: .now)
             found[measure, default: []].append((place.isCrossing ? 1 : 0, place.hand == .right ? 0 : 1, FingeringTip(
@@ -55,29 +57,31 @@ public enum FingeringTips {
         for (order, hand) in [Hand.right, .left].enumerated() {
             let who = hand == .right ? "Right hand" : "Left hand"
             let mine = attacks.filter { $0.hand == hand }
-            var shownChords = Set<String>()
-            // The same chord comes back often (a rag's left hand): its fingers are worked out once.
-            var chordFingers: [[Int]: [Int]?] = [:]
+            struct Chord { var measure: Int; var notes: [String]; var fingers: [Int?]; var written: Bool; var midis: [Int] }
+            var chords: [Chord] = []
             for (_, group) in ExpectedAttack.groupedByTime(mine) {
-                // A single note has no chord fingers to give.
-                guard group.count >= 2 else { continue }
                 let midis = Array(Set(group.map(\.midi))).sorted()
-                let measure = group[0].measureIndex
-                if midis.count >= 2 {
-                    guard group.allSatisfy({ $0.finger == nil }),
-                          let fingers = chordFingers[midis] ?? {
-                              let found = HandShape.suggestedChordFingers(midis, hand: hand, size: handSize)
-                              chordFingers[midis] = .some(found)
-                              return found
-                          }() else { continue }
-                    let notes = midis.map { m in group.first { $0.midi == m }.map(name) ?? MIDINote.name(m) }
-                    var text = "\(who) chord \(notes.joined(separator: " ")): fingers \(fingers.map(String.init).joined(separator: " "))"
-                    if let shape = triadShape(midis) { text += " (\(shape))" }
-                    text += "."
-                    // Each chord's fingers once per song: the first time it comes.
-                    if shownChords.insert(text).inserted {
-                        found[measure, default: []].append((2, order, FingeringTip(text: text, hand: hand, picture: .chord(notes: notes, fingers: fingers))))
-                    }
+                // A single note has no chord fingers to give.
+                guard midis.count >= 2 else { continue }
+                let one = midis.map { m in group.first { $0.midi == m }! }
+                chords.append(Chord(measure: group[0].measureIndex, notes: one.map(name),
+                                    fingers: one.map { $0.finger ?? chordNumbers[$0.noteId] },
+                                    written: group.contains { $0.finger != nil }, midis: midis))
+            }
+            // A chord a bar fingers two ways (each time for the line it is part of) gets no line there: it could not say
+            // which one it means.
+            struct InBar: Hashable { var measure: Int; var notes: [String] }
+            let ways = Dictionary(grouping: chords) { InBar(measure: $0.measure, notes: $0.notes) }.mapValues { Set($0.map(\.fingers)).count }
+            var shownChords = Set<String>()
+            for chord in chords where !chord.written && ways[InBar(measure: chord.measure, notes: chord.notes)] == 1 {
+                let fingers = chord.fingers.compactMap { $0 }
+                guard fingers.count == chord.midis.count else { continue }
+                var text = "\(who) chord \(chord.notes.joined(separator: " ")): fingers \(fingers.map(String.init).joined(separator: " "))"
+                if let shape = triadShape(chord.midis) { text += " (\(shape))" }
+                text += "."
+                // Each chord's fingers once per song: the first time it comes (again if they are others there).
+                if shownChords.insert(text).inserted {
+                    found[chord.measure, default: []].append((2, order, FingeringTip(text: text, hand: hand, picture: .chord(notes: chord.notes, fingers: fingers))))
                 }
             }
         }

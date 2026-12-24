@@ -29,7 +29,9 @@ const WINDOWS = [{ name: '11-inch sideways', width: 1180, height: 333 }, { name:
 // Pieces with a line taller than the window even at the smallest zoom, FIT: a known limit on an iPad mini held
 // sideways (UX plan 6.5), the same in main, where the export left out the chord fingers that make them taller. Printed
 // on every run; any other piece too tall still fails, and so does a listed piece that fits.
-const TOO_TALL_AT_FIT = { 'mini sideways': ['clair-de-lune', 'the-entertainer-chords'] };
+// The Easy Winners since 24 December 2026: bars 51 and 67 have a number on all three notes under a high flag, not only on
+// the top one, 1 point too tall (18 with chord names). It filled the window exactly before.
+const TOO_TALL_AT_FIT = { 'mini sideways': ['clair-de-lune', 'the-entertainer-chords', 'the-easy-winners', 'the-easy-winners-chords'] };
 // The hints the app ships: each song's tallest line, drawn at each of these zooms in the 11-inch iPad's width held
 // sideways (a line's height depends on the width and the zoom, not on the window's height). The practice screen's music
 // area there is about 333 points high with the drawn hands and full sentences, more without: both are checked.
@@ -62,6 +64,29 @@ function lineOnScreen(m, keys) {
 
 // Shrunk to fit, but not down to the floor: the tallest line fills at least FILL of the window.
 const filled = (info, win) => !(info.zoom < ZOOM && info.zoom > FIT) || info.tallestLine >= FILL * win.height;
+
+// Run inside the page. The finger numbers over each moment, as drawn from the top, against the notes' own numbers from
+// the highest key to the lowest: a learner reads a stack of numbers in the order of the notes under it, in whichever
+// voices those are (`stackFingersByKey` in notation.js). window.calculator: see where the page is opened.
+function fingerStacks() {
+  const out = { stacks: 0, wrong: [] };
+  for (const system of window.calculator.musicSystems) for (const line of system.StaffLines) for (const measure of line.Measures) {
+    for (const entry of measure.staffEntries) {
+      const notes = [];
+      for (const voice of entry.graphicalVoiceEntries) {
+        if (voice.parentVoiceEntry.IsGrace) continue;
+        for (const t of voice.parentVoiceEntry.TechnicalInstructions) {
+          if (t.type === opensheetmusicdisplay.TechnicalInstructionType.Fingering) notes.push([t.sourceNote.Pitch.getHalfTone(), t.value]);
+        }
+      }
+      const drawn = entry.FingeringEntries.map(l => [l.PositionAndShape.RelativePosition.y, l.Label.text]).sort((a, b) => a[0] - b[0]).map(l => l[1]).join(' ');
+      const wanted = notes.sort((a, b) => b[0] - a[0]).map(n => n[1]).join(' ');
+      if (notes.length > 1) out.stacks++;
+      if (drawn !== wanted) out.wrong.push(`${measure.MeasureNumber} (${drawn}, not ${wanted})`);
+    }
+  }
+  return out;
+}
 
 function firstKeyPerMeasure(keys) {
   const byMeasure = {};
@@ -127,7 +152,12 @@ function readAhead([keys, byMeasure]) {
   p.on('pageerror', e => errors.push(String(e)));
   await p.goto('file://' + page);
   await p.addScriptTag({ content: lineOnScreen.toString() + '; window.lineOnScreen = lineOnScreen;' });
-  let failed = 0;
+  // The library's own drawing of the page, for `fingerStacks`.
+  await p.evaluate(() => {
+    const c = opensheetmusicdisplay.MusicSheetCalculator.prototype, place = c.calculateFingerings;
+    c.calculateFingerings = function () { window.calculator = this; return place.call(this); };
+  });
+  let failed = 0, stacksChecked = 0;
   // A tap a little outside a bar still hits it. A tap in empty space does not. Scrolling is not a tap; that is checked by the gesture, not here.
   const hit = await p.evaluate(() => {
     const boxes = [
@@ -248,6 +278,9 @@ function readAhead([keys, byMeasure]) {
     const ok = info.type === 'loaded' && missing.length === 0;
     if (!ok) failed++;
     console.log(`${ok ? 'ok  ' : 'FAIL'} ${id}: ${info.measures} measures, ${keys.length} expected notes, ${missing.length} not found ${missing.slice(0, 5).join(' ')} ${info.message || ''}`);
+    const fingers = await p.evaluate(fingerStacks);
+    stacksChecked += fingers.stacks;
+    if (fingers.wrong.length) { failed++; console.log(`FAIL ${id}: finger numbers not in the order of the notes in measures ${fingers.wrong.slice(0, 5).join(', ')}`); }
     const first = await p.evaluate(firstLine, [keys]);
     if (!first) { failed++; console.log(`FAIL ${id}: first line not whole after drawing (${WINDOWS[0].name})`); }
     if (!filled(info, WINDOWS[0])) { failed++; console.log(`FAIL ${id}: shrunk more than needed, tallest line ${info.tallestLine} in ${WINDOWS[0].height} at zoom ${info.zoom} (${WINDOWS[0].name})`); }
@@ -314,6 +347,7 @@ function readAhead([keys, byMeasure]) {
       console.log(`${ok ? 'ok  ' : 'FAIL'} ${id}: tallest line ${info.tallestLine} in ${win.height} (${win.name}, zoom ${info.zoom}, ${info.drawings} drawings)${first ? '' : ', first line not whole after drawing'}${fill ? '' : ', shrunk more than needed'}`);
     }
   }
+  console.log(`${stacksChecked} stacks of finger numbers checked against the notes under them`);
   if (errors.length) { console.log('page errors:', errors.slice(0, 3)); failed++; }
   console.log(failed ? `${failed} failed` : 'all passed');
   await browser.close();

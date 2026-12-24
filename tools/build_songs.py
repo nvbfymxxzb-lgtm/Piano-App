@@ -479,6 +479,13 @@ CONVERTED = [
                   "Accidentals are spelled by the key signature, so a few may be spelled differently from the printed edition (C sharp for D flat, for example).",
                   "Repeat signs are written out in full. Phrasing, dynamics, articulation, ornaments and pedal marks are not included."]),
     dict(id="clair-de-lune", midi="clair-de-lune.mid", title="Clair de Lune", composer="Claude Debussy", level=6,
+         # Right hand, bar 48: the slow tune over the rocking chord takes the little finger each time, as the same figure
+         # does in bar 47. Left hand, bar 52: A4 C5 E flat 5 F5 A5 is 4 3 2 1 2 over the held F4, one crossing instead of two.
+         # Bar 8: E flat 3 is struck with G flat 3, so it takes that chord's finger. Bar 29: D flat 2, A flat 2 is 5 4, not
+         # 4 5. Bar 67: E3 A flat 3 B3 E4 G flat 4 A flat 4 is 2 1 2 1 2 1; the draft climbed E4 G flat 4 with 2 3 after
+         # the thumb.
+         finger_overrides={(1, "1"): {77: 5, 78: 5, 79: 5}, (2, "5"): {13: 5, 14: 4},
+                           (2, "6"): {2: 0, 134: 4, 135: 3, 136: 2, 137: 1, 138: 2, 187: 2, 188: 1, 189: 2, 190: 1, 191: 2}},
          about="The third movement of Debussy's Suite bergamasque: a slow, quiet piece in nine-eight time, with a melody "
                "floating over broken chords. The hardest parts are the changing rhythms between the hands and keeping the "
                "sound soft and even.",
@@ -493,6 +500,10 @@ CONVERTED = [
                   "Accidentals are spelled by the key signature, so a few may be spelled differently from the printed edition.",
                   "Phrasing, dynamics, articulation and pedal marks are not included. The piece is meant to be played with the pedal and shaped dynamics: these are for a teacher to add."]),
     dict(id="morning-prayer", midi="morning-prayer.mid", title="Morning Prayer", composer="Pyotr Ilyich Tchaikovsky", level=3,
+         # The left hand's line D C B B flat A over the repeated low G, held by finger 5 (bars 20 to 22): 1 2 1 2 3, the
+         # thumb passing under once, and the last G on 5 again. Five notes in a row have only four fingers there, and the
+         # draft ended with the thumb on the A beside the little finger.
+         finger_overrides={(2, "5"): {22: 2, 23: 1, 24: 2, 25: 3, 26: 5}},
          about="The first piece of Tchaikovsky's Album for the Young (Op. 39): a quiet, slow hymn-like piece in three-four time. "
                "Chords move in both hands, so listen for the tune on top and keep the lower notes softer.",
          skills=["p.legato", "p.dynamics", "p.blockChords"],
@@ -533,6 +544,16 @@ CONVERTED = [
                   "Accidentals are spelled by the key signature, so a few may be spelled differently from the printed edition.",
                   "Phrasing, dynamics, articulation (including the short, detached notes of a march) and pedal marks are not included."]),
     dict(id="traumerei", midi="traumerei.mid", title="Träumerei", composer="Robert Schumann", level=5, pickup=24,
+         # Right hand, by hand. Bars 3, 19 and 23: the thumb holds E4 while G4 A4 B flat 4 D5 climb over it as 2 3 4 5; the
+         # C4 (D4 in bar 23) after it takes its chord's finger, the thumb again. Bars 6 and 7: the thumb still holds A4 (a
+         # note with no number, so the draft does not know) under G5 F5 E5 F5 A5 D5, 4 3 2 3 5 2. Then G4 C5 E4 are struck
+         # under the held E5, down to an octave below it: 1 4 1 under 5; the F4 after the next chord takes its own chord's
+         # finger. Bars 13 and 14: A4 B flat 4 D5 F5 B flat 5 is 1 2 3 4 5, no thumb under.
+         # Left hand, bar 7: F3 then G3 under the held C4 is 3 2, not one finger for both (they are in two voices).
+         finger_overrides={(1, "1"): {12: 2, 13: 3, 14: 4, 26: 4, 27: 3, 28: 2, 29: 3, 31: 2, 32: 5, 51: 1, 52: 2, 53: 3, 54: 4,
+                                      73: 2, 74: 3, 75: 4, 90: 5, 91: 2, 92: 3, 93: 4},
+                           (1, "2"): {1: 1, 2: 0, 4: 4, 5: 1, 6: 0, 15: 5, 28: 1, 29: 0, 30: 1, 31: 0},
+                           (2, "6"): {7: 2}},
          about="\"Dreaming\", from Schumann's Scenes from Childhood (Kinderszenen, Op. 15 No. 7): a slow, flowing melody in F major over "
                "moving inner voices. It starts with a one-beat pickup. Shape each phrase with a gentle rise and fall.",
          skills=["p.legato", "p.dynamics", "p.handIndependence"],
@@ -547,6 +568,9 @@ CONVERTED = [
                   "Accidentals are spelled by the key signature, so a few may be spelled differently from the printed edition.",
                   "Phrasing, dynamics, the fermatas and pedal marks are not included."]),
     dict(id="rondo-alla-turca", midi="rondo-alla-turca.mid", title="Rondo alla Turca (Turkish March)", composer="Wolfgang Amadeus Mozart",
+         # Right hand, bars 14 and 78: B4 stays down while E4 is struck under it, so the thumb has to be free for the E
+         # (the app's chord fingers give G sharp 4 and B4 3 and 5).
+         finger_overrides={(1, "1"): {41: 2, 42: 0, 307: 2, 308: 0}, (1, "2"): {2: 0, 3: 1, 6: 0, 7: 1}},
          level=6, tempo=100,
          about="Mozart's Turkish March, the last movement of his Piano Sonata No. 11 (K. 331): a lively march in A minor and A major "
                "with running sixteenth notes. Learn it in small pieces, slowly, and let the left hand's marching chords stay steady.",
@@ -563,6 +587,8 @@ CONVERTED = [
                   "Accidentals are spelled by the key signature. Phrasing, dynamics, articulation and pedal marks are not included."]),
     # Added 2 December 2026, from the owner's verified list (docs/archive/NOTES-2026-12-02.md). Mutopia ids 372, 203, 75 and 79.
     dict(id="gluckes-genug", midi="gluckes-genug.mid", title="Glückes genug", composer="Robert Schumann", level=6, pickup=12,
+         # Right hand, bar 19: G4 A4 A sharp 4 D5 over the held E4 is 2 3 4 5, no finger crossing another.
+         finger_overrides={(1, "1"): {70: 3, 71: 4}},
          # The two grace notes (a low A before measures 5 and 13 in the left hand) are played at full length by this file.
          grace_ticks={2: [3214, 9358]},
          about="\"Happy Enough\", from Schumann's Scenes from Childhood (Kinderszenen, Op. 15 No. 5): a cheerful piece in D major "
@@ -665,6 +691,8 @@ CONVERTED.append(
 # LilyPond header says Public Domain (tools/sources/mutopia/SOURCES.md).
 CONVERTED.extend([
     dict(id="maple-leaf-rag", midi="maple-leaf-rag.mid", title="Maple Leaf Rag", composer="Scott Joplin", level=6,
+         # Left hand, bars 7, 23 and 71: the A flat that is held under the thumb's octave takes 5, not 3.
+         finger_overrides={(2, "5"): {0: 5, 8: 5, 16: 5}},
          about="Joplin's first great hit and the model for a generation of rags: four sixteen-bar tunes over a marching left hand that jumps from a low bass note to a chord in the middle of the keyboard. Learn the left hand's jumps on their own first, slowly, until they land without looking; then add the right hand's syncopations on top.",
          skills=["p.handIndependence", "m.rhythm", "p.blockChords"],
          intent=dict(melody="right", touch="mixed"),
@@ -679,8 +707,8 @@ CONVERTED.extend([
     dict(id="the-easy-winners", midi="the-easy-winners.mid", title="The Easy Winners", composer="Scott Joplin", level=6,
          # The opening run down and back up the A flat major scale (right hand, notes 10-14 of its single notes): the
          # standard scale fingering, Bb 4, Ab 3, G 2, Ab 3, Bb 4, as tools/test_scale_runs.py requires. The draft put
-         # the thumb on the low G.
-         finger_overrides={(1, "1"): {9: 4, 10: 3, 11: 2, 12: 3, 13: 4}},
+         # the thumb on the low G. Bar 8, under the held C5 and E flat 5: the same run as in bars 24 and 72, fingered as there.
+         finger_overrides={(1, "1"): {9: 4, 10: 3, 11: 2, 12: 3, 13: 4}, (1, "2"): {0: 1, 1: 2, 2: 1, 3: 2, 4: 3, 5: 1}},
          about='"A Rag Time Two Step": a sunny rag with a cheerful, bouncing tune. The edition\'s tempo is relaxed, as Joplin asked for in his rags: never play ragtime fast. Keep the left hand\'s bass-chord pattern even and let the tune lean on the notes that fall between the beats.',
          skills=["p.handIndependence", "m.rhythm", "p.blockChords"],
          intent=dict(melody="right", touch="mixed"),
@@ -693,6 +721,19 @@ CONVERTED.extend([
                   "Accidentals are spelled by the key signature, so a few may be spelled differently from the printed edition.",
                   "Repeat signs are written out in full. Phrasing, dynamics, articulation and pedal marks are not included."]),
     dict(id="solace", midi="solace.mid", title="Solace", composer="Scott Joplin", level=6,
+         # Right hand, bars 85, 89, 93 and their returns in 101, 105 and 109: the little finger holds F4 (left to the
+         # app's chord fingers, A3 F4 as 1 5) while 1 2 3 1 climb A3 B flat 3 B3 C4 under it, then A4 on 2. The line of F4
+         # and A4 alone has no room for 5 on the F, since nothing in it says the hand moves.
+         # Left hand, bars 44 to 47 and 60 to 63: the bass under the thumb's octave is 5 on G2, then 4 with 3 on F3 (by the
+         # draft's own rules cheaper than what its search ended with). Bars 132 and 148: F3 C3 F2 under the held A3 is 2 4 5.
+         # Bars 117, 118, 122, 125, 126 and their returns from 133: G2 on 4, not 3, under the thumb's octave (bars 121 and 137
+         # climb F sharp 2 to G2, where 4 would cross under).
+         finger_overrides={(1, "1"): {229: 0, 230: 2, 235: 0, 236: 2, 243: 0, 244: 2, 254: 0, 255: 2, 260: 0, 261: 2, 268: 0, 269: 2},
+                           (1, "2"): {9: 1, 14: 3, 15: 1, 16: 1, 24: 1, 31: 1, 36: 3, 37: 1, 38: 1, 46: 1},
+                           (2, "5"): {113: 5, 114: 5, 115: 4, 117: 4, 118: 4, 142: 5, 143: 5, 144: 4, 146: 4, 147: 4,
+                                      311: 3, 312: 4, 314: 4, 322: 4, 328: 4, 330: 4,
+                                      339: 3, 340: 4, 342: 4, 350: 4, 356: 4, 358: 4},
+                           (2, "6"): {31: 3, 33: 3, 45: 3, 47: 3, 140: 4, 164: 4}},
          about='"A Mexican Serenade": a slow, tender rag with a habanera lilt in the left hand (a long note, a short one, then two even ones). It is the gentlest of these rags, so a good one to start with. Let the melody sing over the left hand and do not rush.',
          skills=["p.handIndependence", "m.rhythm", "p.blockChords"],
          intent=dict(melody="right", touch="mixed"),

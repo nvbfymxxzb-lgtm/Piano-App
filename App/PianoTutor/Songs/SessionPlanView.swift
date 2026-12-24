@@ -205,7 +205,8 @@ struct SessionPlanView: View {
         }
         if small { changeSong }
         if let goal, let focus {
-            PlanMusicPanel(music: music.music(focus, of: goal, width: Double(mainWidth) - (narrow ? 34 : 42), narrow: narrow, text: typeSize),
+            PlanMusicPanel(music: music.music(focus, of: goal, handSize: app.progress.settings.handSize, width: Double(mainWidth) - (narrow ? 34 : 42),
+                                              narrow: narrow, text: typeSize),
                            height: PlanMusicCache.height(focus, narrow: narrow, text: typeSize))
         }
         if small, let reason {
@@ -565,12 +566,12 @@ final class PlanMusicCache {
         return (narrow ? (two ? 164 : 116) : (two ? 256 : 170)) * CGFloat(min(1.25, NotationScale.factor(for: text)))
     }
 
-    func music(_ step: LearningStep, of song: SongEntry, width: Double, narrow: Bool, text: DynamicTypeSize) -> PlanMusic? {
+    func music(_ step: LearningStep, of song: SongEntry, handSize: HandSize, width: Double, narrow: Bool, text: DynamicTypeSize) -> PlanMusic? {
         let height = Double(Self.height(step, narrow: narrow, text: text))
-        let now = "\(song.id) \(step.firstMeasure)-\(step.lastMeasure) \(step.hand) \(Int(width)) \(Int(height))"
+        let now = "\(song.id) \(step.firstMeasure)-\(step.lastMeasure) \(step.hand) \(handSize.rawValue) \(Int(width)) \(Int(height))"
         if now != key {
             key = now
-            last = PlanMusic(step, in: song.score, width: width, height: height, zooms: narrow ? 0.6...1.2 : 0.9...1.6)
+            last = PlanMusic(step, in: song.numberedScore(handSize: handSize), width: width, height: height, zooms: narrow ? 0.6...1.2 : 0.9...1.6)
         }
         return last
     }
@@ -635,11 +636,13 @@ private struct PlanMusicDrawing: View {
             }
     }
 
-    /// One line, whole: smaller if the bars would wrap or a line stands too tall, which `PlanMusic`'s zoom makes rare.
+    /// One line, whole: smaller if the bars would wrap or a line stands too tall, which `PlanMusic`'s zoom makes rare. A
+    /// line too tall may go below the other floor, or the panel would cut off its finger numbers (Clair de Lune, bars 17,
+    /// 21 and 26, in a narrow window).
     private func draw() {
         let floor = max(0.5, music.zoom * 0.7)
         controller.exampleFloor = floor
-        controller.load(xml: music.xml, zoom: music.zoom, fitFloor: floor)
+        controller.load(xml: music.xml, zoom: music.zoom, fitFloor: min(floor, 0.4))
     }
 }
 

@@ -20,6 +20,7 @@ import TheoryKit
 //                                  stages, and (-xml) each drill as MusicXML
 //   pianotool windows <song-id> [1|2]   the hardest stretches of bars, as "Hardest spot" scores them, and why
 //   pianotool positions <song-id>  per bar: each hand's five-key position, hand moves and chord fingers (for lessons)
+//   pianotool finger-numbers [song-id] [-v]    compare the finger numbers the music, keys and hints show, and list the gaps
 //   pianotool grade <song-id> <trace.jsonl>   grade a recorded performance
 //   pianotool chords                           list the chord names worked out for each song
 //   pianotool ratings <progress.json>          compare "how did it feel" ratings with the computed levels
@@ -141,6 +142,10 @@ case "positions":
         for tip in tips[m.index] ?? [] { line += "  | " + tip.text }
         print(line)
     }
+case "finger-numbers":
+    // Where two places show different finger numbers for one note, and the notes with none.
+    let rest = args.dropFirst().filter { $0 != "-v" }
+    FingerNumbersReport.run(rest.first.map { id in pack.songs.filter { $0.id == id } } ?? pack.songs, verbose: args.contains("-v"))
 case "hand-cues":
     // The hand-position hints: each hand's start and every change, as the practice screen says them.
     guard args.count > 1, let song = pack.songs.first(where: { $0.id == args[1] }) else { print("usage: pianotool hand-cues <song-id>"); exit(2) }

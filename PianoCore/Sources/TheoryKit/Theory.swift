@@ -237,7 +237,9 @@ public enum Theory {
                                                   "tritone", "perfect fifth", "minor sixth", "major sixth", "minor seventh", "major seventh", "octave"]
 
     /// Standard one-octave fingering for a scale, rising. Returns nil where the app has no reference fingering.
-    /// These are the fingerings commonly printed in scale manuals; check them against your own reference.
+    /// These are the fingerings commonly printed in scale manuals; check them against your own reference. The same table
+    /// as tools/test_scale_runs.py (the owner's fingering guide, Part 3), but one octave alone: a left hand that starts
+    /// on finger 3 ends on 2.
     public static func scaleFingering(tonic: NoteName, type: ScaleType, hand: Hand) -> [Int]? {
         let table: [String: (rh: [Int], lh: [Int])] = [
             "C": ([1, 2, 3, 1, 2, 3, 4, 5], [5, 4, 3, 2, 1, 3, 2, 1]),
@@ -250,6 +252,7 @@ public enum Theory {
             "Bb": ([2, 1, 2, 3, 1, 2, 3, 4], [3, 2, 1, 4, 3, 2, 1, 2]),
             "Eb": ([3, 1, 2, 3, 4, 1, 2, 3], [3, 2, 1, 4, 3, 2, 1, 2]),
             "Ab": ([3, 4, 1, 2, 3, 1, 2, 3], [3, 2, 1, 4, 3, 2, 1, 2]),
+            "Db": ([2, 3, 1, 2, 3, 4, 1, 2], [3, 2, 1, 4, 3, 2, 1, 2]),
         ]
         let minorTable: [String: (rh: [Int], lh: [Int])] = [
             "A": ([1, 2, 3, 1, 2, 3, 4, 5], [5, 4, 3, 2, 1, 3, 2, 1]),
@@ -257,6 +260,7 @@ public enum Theory {
             "D": ([1, 2, 3, 1, 2, 3, 4, 5], [5, 4, 3, 2, 1, 3, 2, 1]),
             "G": ([1, 2, 3, 1, 2, 3, 4, 5], [5, 4, 3, 2, 1, 3, 2, 1]),
             "C": ([1, 2, 3, 1, 2, 3, 4, 5], [5, 4, 3, 2, 1, 3, 2, 1]),
+            "B": ([1, 2, 3, 1, 2, 3, 4, 5], [4, 3, 2, 1, 4, 3, 2, 1]),
         ]
         let entry = type == .major ? table[tonic.ascii] : minorTable[tonic.ascii]
         guard let entry else { return nil }

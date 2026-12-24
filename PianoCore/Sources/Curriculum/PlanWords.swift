@@ -103,6 +103,7 @@ public struct PlanMusic: Hashable, Sendable {
     /// "The first 3 bars of 16" when the passage is longer than what is drawn; nil when all of it shows.
     public var cutLine: String? { bars < ofBars ? "The first \(bars == 1 ? "bar" : "\(bars) bars") of \(ofBars)" : nil }
 
+    /// `score`: with the finger numbers the song's page shows (`SongEntry.numberedScore`), so the learner sees the same ones here.
     /// `width` and `height`: the panel's, in points. `zooms`: the smallest and the largest the notes may be drawn. As many bars as fit
     /// at the smallest; at least one bar always.
     public init?(_ step: LearningStep, in score: Score, width: Double, height: Double, zooms: ClosedRange<Double>) {
@@ -139,19 +140,24 @@ public struct PlanMusic: Hashable, Sendable {
         return 66 + 30 * Double(max(1, onsets)) + 5 * Double(altered)
     }
     static func height(_ notes: [ScoreNote], staves: Int) -> Double {
-        // Lines and spaces above a staff's top line and below its bottom line, at least -2 (inside the staff).
-        func out(_ p: [Int], top: Int, bottom: Int) -> (above: Double, below: Double) {
-            (Double(max(-2, (p.max() ?? bottom) - top)), Double(max(-2, bottom - (p.min() ?? top))))
+        // Lines and spaces above a staff's top line and below its bottom line, at least -2 (inside the staff), as points.
+        // The finger numbers of a chord stand on one another over it, so each moment counts with its own: a low chord's three
+        // seldom reach over a high note elsewhere.
+        func room(_ notes: [ScoreNote], top: Int, bottom: Int, above: Double, below: Double, number: Double) -> Double {
+            func place(_ n: ScoreNote) -> Int { n.pitch.octave * 7 + n.pitch.step.rawValue }
+            let moments = Dictionary(grouping: notes) { [Rational(Int64($0.measureIndex)), $0.onset] }.values
+            let up = moments.map { struck -> Double in
+                let numbers = struck.filter { $0.finger != nil && $0.isAttack }.count
+                return above * Double(max(-2, struck.map(place).max()! - top)) + number * Double(max(0, numbers - 1))
+            }.max() ?? -2 * above
+            return up + below * Double(max(-2, bottom - (notes.map(place).min() ?? top)))
         }
-        func place(_ n: ScoreNote) -> Int { n.pitch.octave * 7 + n.pitch.step.rawValue }
         if staves == 1 {
-            let places = notes.map(place), bass = (notes.map(\.midi).min() ?? 60) < 55
-            let o = out(places, top: bass ? 26 : 38, bottom: bass ? 18 : 30)
-            return 110 + 3.7 * o.above + 4.4 * o.below
+            let bass = (notes.map(\.midi).min() ?? 60) < 55
+            return 110 + room(notes, top: bass ? 26 : 38, bottom: bass ? 18 : 30, above: 3.7, below: 4.4, number: 13)
         }
-        let upper = out(notes.filter { $0.staff == 1 }.map(place), top: 38, bottom: 30)
-        let lower = out(notes.filter { $0.staff == 2 }.map(place), top: 26, bottom: 18)
-        return 205 + 3.4 * upper.above + 4.3 * upper.below + 4.2 * lower.above + 5.8 * lower.below
+        return 205 + room(notes.filter { $0.staff == 1 }, top: 38, bottom: 30, above: 3.4, below: 4.3, number: 10)
+            + room(notes.filter { $0.staff == 2 }, top: 26, bottom: 18, above: 4.2, below: 5.8, number: 10)
     }
 }
 

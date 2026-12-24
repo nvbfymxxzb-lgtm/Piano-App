@@ -56,19 +56,23 @@ final class HandSizeTests: XCTestCase {
 
     func testEverySongWorksWithTheSmallerHand() {
         // In the songs, only wide two-note chords change: a tritone with 2 and 5 becomes 1 and 3 (2 to 5 is relaxed
-        // up to 6 semitones for an average hand, 5 for a smaller one). Every chord still gets fingers.
-        var changed = 0, chords = 0
+        // up to 6 semitones for an average hand, 5 for a smaller one). Every chord still gets fingers: one too wide
+        // for the smaller hand keeps the average hand's, and is rolled if it is too wide for that.
+        var changed = 0, chords = 0, without = Set<String>()
         for song in pack.songs {
             let attacks = song.score.timeline(passage: song.score.wholePassage).attacks
+            // What the music, the keys and the hints show (`ChordFingers.suggested`).
+            let averageNumbers = ChordFingers.suggested(for: song.score)
+            let smallerNumbers = ChordFingers.suggested(for: song.score, size: .smaller)
             var changedMeasures = Set<Int>()
             for (_, group) in Dictionary(grouping: attacks, by: { "\($0.timeUs) \($0.hand)" })
             where group.count >= 2 && group.allSatisfy({ $0.finger == nil }) {
                 let midis = Array(Set(group.map(\.midi))).sorted()
                 guard midis.count >= 2, midis.count <= 5 else { continue }
                 chords += 1
-                let average = HandShape.suggestedChordFingers(midis, hand: group[0].hand)
-                let smaller = HandShape.suggestedChordFingers(midis, hand: group[0].hand, size: .smaller)
-                XCTAssertNotNil(smaller, "\(song.id) \(midis)")
+                let average = group.map { averageNumbers[$0.noteId] }
+                let smaller = group.map { smallerNumbers[$0.noteId] }
+                for a in group where smallerNumbers[a.noteId] == nil { without.insert("\(song.id) \(midis) \(a.midi)") }
                 if average != smaller { changed += 1; changedMeasures.insert(group[0].measureIndex) }
             }
             // The tips match measure by measure, except next to a chord fingered differently for the smaller hand: the
@@ -81,6 +85,8 @@ final class HandSizeTests: XCTestCase {
             }
             _ = HandGuide.Prepared(attacks: attacks, handSize: .smaller).shapes(atUs: 0)
         }
+        // One chord no hand takes at once has a key with no number (`FingerNumbersAgreeTests.gaps`).
+        XCTAssertEqual(without, ["clair-de-lune [27, 39, 46] 39"], "chord keys with no finger")
         XCTAssertGreaterThan(changed, 0)
         // Only wide chords change (the ragtime left hand's tenths, mostly): a small share of all chords.
         XCTAssertLessThan(changed * 10, chords, "\(changed) of \(chords) chords")

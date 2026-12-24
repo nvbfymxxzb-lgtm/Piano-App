@@ -606,7 +606,7 @@ final class PracticeViewModel: ObservableObject {
             // brackets on the keyboard. The passage is the bar before that note to the bar after it.
             let whole = score.timeline(passage: score.wholePassage).attacks(for: .both)
             let wholePlaces = HandPlaces(attacks: whole, handSize: app.progress.settings.handSize, names: spelledNames, level: song.level,
-                                         preferFlats: score.prefersFlats)
+                                         preferFlats: score.prefersFlats, chordNumbers: notationFingers())
             let moments = Dictionary(grouping: whole, by: \.timeUs).sorted { $0.key < $1.key }.map(\.value)
             let nexts = moments.indices.map { i in
                 wholePlaces.lines(due: moments[i], nextAtUs: i + 1 < moments.count ? moments[i + 1][0].timeUs : nil).filter { $0.kind == .next }.count
@@ -1411,11 +1411,14 @@ final class PracticeViewModel: ObservableObject {
     /// per `prepKey`, so a change of hand, loop, speed or hand size builds it again and nothing else does.
     private func guidePrepared() -> HandGuide.Prepared {
         let handSize = app.progress.settings.handSize
-        return prep.guide(for: prepKey) { HandGuide.Prepared(attacks: prepTimeline().attacks(for: hand), handSize: handSize) }
+        return prep.guide(for: prepKey) {
+            HandGuide.Prepared(attacks: prepTimeline().attacks(for: hand), handSize: handSize, chordNumbers: notationFingers())
+        }
     }
 
-    // Reuse exactly the extra numbers supplied to notation when the guide omits part of a chord.
-    // The score is fixed for this screen. Do this work only on the first such note at a given hand size.
+    // The chord fingers the music shows, worked out over the whole piece: the drawn hands, the keys and the hints of any
+    // passage of it use the same ones (docs/FINGERING.md, "One finger number everywhere"). The score is fixed for this
+    // screen, so once for each hand size, with the first passage prepared, never during a run.
     private var chordNumbers: [HandSize: [String: Int]] = [:]
     private func notationFingers() -> [String: Int] {
         let size = app.progress.settings.handSize
@@ -1456,7 +1459,8 @@ final class PracticeViewModel: ObservableObject {
         // Read from the drawn hands worked out for the same key, so the words say what the picture shows and nothing is
         // worked out twice.
         return prep.places(for: prepKey,
-                           buildGuide: { HandGuide.Prepared(attacks: prepTimeline().attacks(for: hand), handSize: handSize) },
+                           buildGuide: { HandGuide.Prepared(attacks: prepTimeline().attacks(for: hand), handSize: handSize,
+                                                            chordNumbers: notationFingers()) },
                            build: { guide in
                                HandPlaces(attacks: prepTimeline().attacks(for: hand), handSize: handSize, names: names,
                                           guide: guide, level: level, preferFlats: flats)

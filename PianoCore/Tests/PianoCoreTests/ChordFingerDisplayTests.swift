@@ -29,14 +29,16 @@ final class ChordFingerDisplayTests: XCTestCase {
         XCTAssertFalse(out.contains("<fingering>5</fingering>"), "A note's own finger is kept")
     }
 
-    /// Every chord the score leaves unfingered gets distinct fingers in pitch order, in every bundled song.
+    /// Every chord the score leaves unfingered gets distinct fingers in pitch order, in every bundled song. One chord no
+    /// hand takes at once, in Clair de lune (bar 17), has fingers on its outer keys alone (`FingerNumbersAgreeTests.gaps`).
     func testEveryUnfingeredChordGetsFingers() {
         for song in Self.pack.songs {
             let filled = ChordFingers.filled(song.score)
             for g in chordGroups(song.score) where g.allSatisfy({ $0.finger == nil }) && Set(g.map(\.midi)).count <= 5 {
                 let after = g.map { n in filled.notes.first { $0.id == n.id }! }
-                XCTAssertTrue(after.allSatisfy { $0.finger != nil }, "\(song.id) bar \(g[0].measureIndex)")
-                let byKey = Dictionary(after.map { ($0.midi, $0.finger!) }, uniquingKeysWith: { a, _ in a })
+                let without = after.filter { $0.finger == nil }.map(\.midi)
+                XCTAssertEqual(without, song.id == "clair-de-lune" && Set(g.map(\.midi)) == [27, 39, 46] ? [39] : [], "\(song.id) bar \(g[0].measureIndex)")
+                let byKey = Dictionary(after.compactMap { n in n.finger.map { (n.midi, $0) } }, uniquingKeysWith: { a, _ in a })
                 var fingers = byKey.keys.sorted().map { byKey[$0]! }
                 if g[0].hand == .left { fingers.reverse() }
                 XCTAssertEqual(fingers, fingers.sorted(), "\(song.id) bar \(g[0].measureIndex)")

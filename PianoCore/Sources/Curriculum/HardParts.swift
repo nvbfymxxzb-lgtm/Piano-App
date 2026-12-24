@@ -97,9 +97,10 @@ public enum HardParts {
 
     /// The hard parts of a song, worked out from its notes. `familiarChords` are chord names (`ChordSpec.symbol`, or
     /// the keys' names when the app cannot name the chord) the player has already learned elsewhere: they are less
-    /// likely to be picked.
-    public static func plan(for song: SongEntry, familiarChords: Set<String> = []) -> HardPartsPlan {
-        let facts = Facts(song: song)
+    /// likely to be picked. `handSize`: whose chord fingers the drills show, as the music does; the parts picked are the
+    /// same for every hand.
+    public static func plan(for song: SongEntry, familiarChords: Set<String> = [], handSize: HandSize = .average) -> HardPartsPlan {
+        let facts = Facts(song: song, handSize: handSize)
         let cap = maxParts(level: song.level)
 
         let passages = facts.passages()
@@ -329,18 +330,20 @@ private struct Facts {
     let song: SongEntry
     let score: Score
     let strikes: [Strike]
-    let fingers: [String: Int]   // note id → finger: the score's, or the app's chord fingers
+    /// Note id → finger, as the music shows it at this hand size: the score's, or the app's chord fingers.
+    let fingers: [String: Int]
     /// Per measure: how many times the thumb passes under or a finger crosses over, as the hand-position hints say it
     /// (each written note counted once, however often it is repeated).
     let passes: [Int: Int]
     let thumbUnders: [Int: Int]
 
-    init(song: SongEntry) {
+    init(song: SongEntry, handSize: HandSize) {
         self.song = song
         self.score = song.score
-        var suggested = ChordFingers.suggested(for: song.score)
-        for n in song.score.notes { if let f = n.finger { suggested[n.id] = f } }
-        self.fingers = suggested
+        let suggested = ChordFingers.suggested(for: song.score)
+        var fingers = handSize == .average ? suggested : ChordFingers.suggested(for: song.score, size: handSize)
+        for n in song.score.notes { if let f = n.finger { fingers[n.id] = f } }
+        self.fingers = fingers
         // Where each measure starts, in seconds at the written tempo, in score order.
         var start: [Int: Double] = [:], perWhole: [Int: Double] = [:]
         var t = 0.0
@@ -367,7 +370,7 @@ private struct Facts {
         let attacks = score.timeline(passage: score.wholePassage).attacks
         let measureOf = Dictionary(attacks.map { ($0.id, ($0.noteId, $0.measureIndex)) }, uniquingKeysWith: { a, _ in a })
         var seenNotes: Set<String> = [], counted: [Int: Int] = [:], unders: [Int: Int] = [:]
-        for place in HandPlaces(attacks: attacks, level: song.level).all {
+        for place in HandPlaces(attacks: attacks, level: song.level, chordNumbers: suggested).all {
             switch place.change {
             case .thumbUnder, .crossOver:
                 guard let (note, m) = measureOf[place.attackId], !seenNotes.contains(note) else { continue }
@@ -387,14 +390,9 @@ private struct Facts {
     func selection(_ h: Hand) -> HandSelection { h == .right ? .right : .left }
     func bars(_ a: Int, _ b: Int) -> String { HardParts.barsText(a, b, in: score) }
     func names(_ notes: [ScoreNote]) -> String { notes.map(\.pitch.name).joined(separator: " ") }
-    /// A strike's keys with their fingers: the score's when it gives one for every key, otherwise the app's chord
-    /// fingers (the ones the drawn hand uses), otherwise whatever the score gives.
+    /// A strike's keys with their fingers, as the music shows them: the score's, or the app's chord fingers.
     func keys(_ s: Strike) -> [DrillKey] {
-        if s.notes.count >= 2, !s.notes.allSatisfy({ $0.finger != nil }),
-           let suggested = HandShape.suggestedChordFingers(s.midis, hand: s.hand), suggested.count == s.notes.count {
-            return zip(s.notes, suggested).map { DrillKey(pitch: $0.pitch, finger: $1) }
-        }
-        return s.notes.map { DrillKey(pitch: $0.pitch, finger: fingers[$0.id]) }
+        s.notes.map { DrillKey(pitch: $0.pitch, finger: fingers[$0.id]) }
     }
     /// A strike in words: "D", "the octave D", "D and F", "the chord B♭ D F".
     func what(_ s: Strike) -> String {

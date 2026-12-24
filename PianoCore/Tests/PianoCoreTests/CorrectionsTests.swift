@@ -775,10 +775,19 @@ final class ConvertedScoreSongsTests: XCTestCase {
             XCTAssertTrue(fingered.contains { $0.hand == .right }, "\(id): right hand")
             XCTAssertTrue(fingered.contains { $0.hand == .left }, "\(id): left hand")
             XCTAssertGreaterThan(fingered.count, attacks.count / 5, "\(id): too few draft fingers for the single notes")
-            // A written chord is left without a finger, as in the hand-written songs.
-            for note in song.displayXML.components(separatedBy: "<note>") where note.contains("<chord/>") {
-                XCTAssertFalse(note.contains("<fingering>"), "\(id): a chord note was given a finger")
+            // A written chord is left without a finger, as in the hand-written songs. One note struck while a tie holds the
+            // others is a note of the line, not a chord, and has one.
+            var chord: [String] = []
+            func check() {
+                let struck = chord.filter { !$0.contains("<tie type=\"stop\"") }
+                if struck.count > 1 { XCTAssertFalse(struck.contains { $0.contains("<fingering>") }, "\(id): a chord note was given a finger") }
+                XCTAssertFalse(chord.contains { $0.contains("<tie type=\"stop\"") && $0.contains("<fingering>") }, "\(id): a finger on a key that is only held")
             }
+            for note in song.displayXML.components(separatedBy: "<note>").dropFirst() {
+                if !note.contains("<chord/>") { check(); chord = [] }
+                chord.append(note)
+            }
+            check()
         }
     }
 

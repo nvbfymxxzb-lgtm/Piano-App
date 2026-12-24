@@ -266,9 +266,9 @@ struct HardPartLaunchScreen: View {
             }
         }
         .task {
-            let song = self.song
+            let song = self.song, handSize = app.progress.settings.handSize
             let familiar = HardParts.familiarChords(progress: app.progress, except: song.id)
-            plan = await Task.detached(priority: .userInitiated) { HardParts.plan(for: song, familiarChords: familiar) }.value
+            plan = await Task.detached(priority: .userInitiated) { HardParts.plan(for: song, familiarChords: familiar, handSize: handSize) }.value
         }
     }
 }

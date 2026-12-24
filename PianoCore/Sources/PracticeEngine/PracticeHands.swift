@@ -44,10 +44,12 @@ public struct PracticeHands: Equatable, Sendable {
             let place = cues.first { $0.hand == hand && $0.kind != .next }?.place
             var targets: [Target] = []
             for note in due where note.hand == hand && !targets.contains(where: { $0.midi == note.midi }) {
-                // Preserve the existing guide on keys it covers. On a chord beyond the guide's reach, retain
-                // a written number if there is one. Never borrow a finger from a different key or the other hand.
-                let finger = shape?.keys.firstIndex(of: note.midi).map { $0 + 1 } ?? note.finger
-                    ?? chordNumbers()[note.noteId]
+                // The number the music shows: the written one, or the chord's (`ChordFingers`). A note of a chord with
+                // neither has no number anywhere. A note by itself with neither (an imported file's, drawn as it came)
+                // takes the finger the guide put on its key.
+                let chord = due.contains { $0.hand == hand && $0.midi != note.midi }
+                let finger = note.finger ?? chordNumbers()[note.noteId]
+                    ?? (chord ? nil : shape?.keys.firstIndex(of: note.midi).map { $0 + 1 })
                 targets.append(Target(hand: hand, midi: note.midi, finger: finger))
             }
             guard shape != nil || !targets.isEmpty else { continue }
@@ -85,6 +87,15 @@ public struct PracticeHands: Equatable, Sendable {
         }
         let name = (HandPlaces.isBlack(thumb) ? "B_" : "W_") + offsets.joined(separator: "_") + (hand == .left ? "L" : "R")
         return poses[name] == nil ? nil : name
+    }
+
+    /// Whether there is a picture of a hand on these keys (key → finger), with the thumb on its own key or, when it
+    /// plays none, resting anywhere it could be.
+    static func hasPicture(_ fingers: [Int: Int], hand: Hand) -> Bool {
+        guard let nearest = fingers.min(by: { $0.value < $1.value }) else { return true }
+        let targets = fingers.map { Target(hand: hand, midi: $0.key, finger: $0.value) }
+        let thumbs = nearest.value == 1 ? [nearest.key] : (0...16).map { nearest.key + (hand == .right ? -$0 : $0) }
+        return thumbs.contains { asset(hand: hand, thumb: $0, targets: targets) != nil }
     }
 
     struct Pose: Decodable, Sendable {

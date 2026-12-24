@@ -29,7 +29,7 @@ In these three moments the proposal keeps both parts on one keyboard during play
 
 ## What still needs work
 
-The right middle finger in Rondo alla Turca is very bent. The G3 unison in Ode to Joy has no clear choice of thumb. A pianist should check these. The [existing missing or conflicting numbers](../fingering-review.md) and [idle-hand hints](../README.md#what-still-needs-checking) remain unresolved elsewhere.
+The right middle finger in Rondo alla Turca is very bent. The G3 unison in Ode to Joy has no clear choice of thumb. A pianist should check these. Finger numbers no longer conflict; [four notes have none](../fingering-review.md). The [idle-hand hints](../README.md#what-still-needs-checking) remain unresolved elsewhere.
 
 Some of the palm falls outside the current practice strip. In the sideways Maple Leaf Rag crop, the raised fingertips also run off the top. All four active numbers are visible. Pages 3 and 5 show a crop using the available keyboard height and key spacing, scaled along with the rest of the page. The moving view, readability on the stand, all-song coverage, written hints, simulator layout and performance are untested. The offline renderer does not establish what can run at practice speed on an iPad.
 
