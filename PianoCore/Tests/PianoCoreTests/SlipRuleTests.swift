@@ -89,4 +89,46 @@ final class SlipRuleTests: XCTestCase {
         p.recordFullRun(passed: true, clean: true, now: day3)
         XCTAssertEqual(p.reviewBox, 2, "no mistakes: the next review moves further out")
     }
+
+    /// The owner's choice (24 December 2026): playing a piece before its review is due never moves the review.
+    func testARunBeforeTheReviewIsDueNeverMovesIt() throws {
+        let cal = Calendar(identifier: .gregorian)
+        let noon = cal.date(from: DateComponents(year: 2026, month: 11, day: 16, hour: 12))!
+        func day(_ n: Int) -> Date { cal.date(byAdding: .day, value: n, to: noon)! }
+        var p = SongProgress(songId: "x")
+        p.recordFullRun(passed: true, now: day(0)); p.recordFullRun(passed: true, now: day(1)); p.recordFullRun(passed: true, now: day(4))
+        XCTAssertEqual(p.reviewBox, 3)
+        let due = cal.startOfDay(for: day(11))
+        XCTAssertEqual(p.nextReview, due)
+        for (n, passed, clean) in [(4, false, false), (5, false, false), (6, true, true), (7, true, false), (10, false, false)] {
+            p.recordFullRun(passed: passed, clean: clean, now: day(n))
+            XCTAssertEqual(p.reviewBox, 3, "day \(n)"); XCTAssertEqual(p.nextReview, due, "day \(n)")
+        }
+        // On the day it is due, a failed review steps back one gap, once.
+        p.recordFullRun(passed: false, now: day(11))
+        XCTAssertEqual(p.reviewBox, 2); XCTAssertEqual(p.nextReview, cal.startOfDay(for: day(14)))
+        p.recordFullRun(passed: false, now: day(11))
+        XCTAssertEqual(p.reviewBox, 2, "trying again the same day costs nothing more")
+        XCTAssertEqual(p.nextReview, cal.startOfDay(for: day(14)))
+        // A date lost from a damaged file comes back with the next full run.
+        p.nextReview = nil
+        p.recordFullRun(passed: false, now: day(12))
+        XCTAssertEqual(p.nextReview, cal.startOfDay(for: day(13)))
+    }
+
+    func testTheNextReviewIsNamedInCalendarDays() {
+        let cal = Calendar(identifier: .gregorian)
+        let evening = cal.date(from: DateComponents(year: 2026, month: 11, day: 16, hour: 23, minute: 30))!
+        func day(_ n: Int) -> Date { cal.date(byAdding: .day, value: n, to: evening)! }
+        var p = SongProgress(songId: "x")
+        XCTAssertNil(p.nextReviewText(now: evening))
+        p.recordFullRun(passed: true, now: evening)
+        XCTAssertEqual(p.nextReviewText(now: evening), "tomorrow", "half an hour before midnight it is still tomorrow")
+        XCTAssertNil(p.nextReviewText(now: day(1)), "due now")
+        p.recordFullRun(passed: true, now: day(1))
+        XCTAssertEqual(p.nextReviewText(now: day(1)), "in 3 days")
+        p.recordFullRun(passed: true, now: day(4))
+        p.recordFullRun(passed: false, now: day(11))
+        XCTAssertEqual(p.nextReviewText(now: day(11)), "in 3 days", "a failed review after the 7-day gap")
+    }
 }
