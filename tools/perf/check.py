@@ -248,6 +248,11 @@ def app_code_identical(reference_commit, repo=".", paths=APP_CODE_PATHS):
     return mine == theirs
 
 
+def runs_by_file(runs):
+    """The runs as results.json keeps them: every measurement, single key presses included, under the run's file name."""
+    return {r["_file"]: {k: v for k, v in r.items() if k != "_file"} for r in runs}
+
+
 def merge(path, runs, summary, verdict, reference=None):
     results = {}
     if os.path.exists(path):
@@ -257,7 +262,7 @@ def merge(path, runs, summary, verdict, reference=None):
         except (OSError, ValueError):
             results = {}
     results["perf"] = {"verdict": verdict, "summary": summary,
-                       "runs": {r["_file"]: {k: v for k, v in r.items() if k != "_file"} for r in runs}}
+                       "runs": runs_by_file(runs)}
     if reference is not None:
         results["perf"]["reference"] = reference
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
@@ -295,7 +300,8 @@ def main(argv=None):
     reference, ref_info = None, None
     if args.reference:
         reference, ref_summary, why = reference_from(args.reference)
-        ref_info = {"used": reference is not None, "summary": ref_summary}
+        # Main's single runs too, so a slowdown can be compared key by key with main on the same machine.
+        ref_info = {"used": reference is not None, "summary": ref_summary, "runs": runs_by_file(load_runs(args.reference))}
         if why:
             ref_info["why not"] = why
             print(f"{LABEL}: main's runs cannot be used ({why}), so this change is compared with the fixed baseline "
