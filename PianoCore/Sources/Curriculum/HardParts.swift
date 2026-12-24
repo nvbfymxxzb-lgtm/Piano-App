@@ -367,7 +367,7 @@ private struct Facts {
         let attacks = score.timeline(passage: score.wholePassage).attacks
         let measureOf = Dictionary(attacks.map { ($0.id, ($0.noteId, $0.measureIndex)) }, uniquingKeysWith: { a, _ in a })
         var seenNotes: Set<String> = [], counted: [Int: Int] = [:], unders: [Int: Int] = [:]
-        for place in HandPlaces(attacks: attacks, level: song.level).all {
+        for place in HandPlaces(attacks: attacks, level: song.level, chordNumbers: suggested).all {
             switch place.change {
             case .thumbUnder, .crossOver:
                 guard let (note, m) = measureOf[place.attackId], !seenNotes.contains(note) else { continue }
@@ -387,14 +387,9 @@ private struct Facts {
     func selection(_ h: Hand) -> HandSelection { h == .right ? .right : .left }
     func bars(_ a: Int, _ b: Int) -> String { HardParts.barsText(a, b, in: score) }
     func names(_ notes: [ScoreNote]) -> String { notes.map(\.pitch.name).joined(separator: " ") }
-    /// A strike's keys with their fingers: the score's when it gives one for every key, otherwise the app's chord
-    /// fingers (the ones the drawn hand uses), otherwise whatever the score gives.
+    /// A strike's keys with their fingers, as the music shows them: the score's, or the app's chord fingers.
     func keys(_ s: Strike) -> [DrillKey] {
-        if s.notes.count >= 2, !s.notes.allSatisfy({ $0.finger != nil }),
-           let suggested = HandShape.suggestedChordFingers(s.midis, hand: s.hand), suggested.count == s.notes.count {
-            return zip(s.notes, suggested).map { DrillKey(pitch: $0.pitch, finger: $1) }
-        }
-        return s.notes.map { DrillKey(pitch: $0.pitch, finger: fingers[$0.id]) }
+        s.notes.map { DrillKey(pitch: $0.pitch, finger: fingers[$0.id]) }
     }
     /// A strike in words: "D", "the octave D", "D and F", "the chord B♭ D F".
     func what(_ s: Strike) -> String {
@@ -485,7 +480,7 @@ private struct Facts {
             let blacks = s.midis.filter { [1, 3, 6, 8, 10].contains($0 % 12) }.count
             // A shape the app's chord rules cannot finger, or wider than a ninth, is usually rolled or shared
             // between the hands: not one to hold as a chord.
-            guard span <= 14, s.notes.allSatisfy({ $0.finger != nil }) || HandShape.suggestedChordFingers(s.midis, hand: s.hand) != nil else { continue }
+            guard span <= 14, s.notes.allSatisfy({ fingers[$0.id] != nil }) else { continue }
             var weight = 0.0
             var said: [String] = []
             if s.notes.count >= 4 { weight += 1.5; said.append("\(count(s.notes.count)) notes at once") }

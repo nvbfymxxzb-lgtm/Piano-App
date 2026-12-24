@@ -493,6 +493,10 @@ CONVERTED = [
                   "Accidentals are spelled by the key signature, so a few may be spelled differently from the printed edition.",
                   "Phrasing, dynamics, articulation and pedal marks are not included. The piece is meant to be played with the pedal and shaped dynamics: these are for a teacher to add."]),
     dict(id="morning-prayer", midi="morning-prayer.mid", title="Morning Prayer", composer="Pyotr Ilyich Tchaikovsky", level=3,
+         # The left hand's line C B B flat A over the repeated low G, held by finger 5 (bars 21 and 22): 1 2 3 4, and the
+         # last G on 5 again, the thumb sliding from D to C on a long note. Five notes in a row have only four fingers
+         # there, and the draft ended with the thumb on the A beside the little finger.
+         finger_overrides={(2, "5"): {22: 1, 23: 2, 24: 3, 25: 4, 26: 5}},
          about="The first piece of Tchaikovsky's Album for the Young (Op. 39): a quiet, slow hymn-like piece in three-four time. "
                "Chords move in both hands, so listen for the tune on top and keep the lower notes softer.",
          skills=["p.legato", "p.dynamics", "p.blockChords"],
@@ -533,6 +537,10 @@ CONVERTED = [
                   "Accidentals are spelled by the key signature, so a few may be spelled differently from the printed edition.",
                   "Phrasing, dynamics, articulation (including the short, detached notes of a march) and pedal marks are not included."]),
     dict(id="traumerei", midi="traumerei.mid", title="Träumerei", composer="Robert Schumann", level=5, pickup=24,
+         # The same figure gets the same fingers when it comes back. Right hand: the turn C5 F5 over the held F4, 2 5 in
+         # bars 4 and 20 (the thumb is on the F4); the climb to the high A, 3 2 1 2 3 5 in bars 22 and 23 as in 6 and 7.
+         # Left hand: the rolled B flat 2, F3, D4 is 5 3 1 in bars 3 and 19. Counted among each voice's single notes.
+         finger_overrides={(1, "1"): {10: 2, 11: 5, 80: 3, 81: 2, 82: 1, 83: 2, 84: 3, 85: 5}, (2, "7"): {3: 3}},
          about="\"Dreaming\", from Schumann's Scenes from Childhood (Kinderszenen, Op. 15 No. 7): a slow, flowing melody in F major over "
                "moving inner voices. It starts with a one-beat pickup. Shape each phrase with a gentle rise and fall.",
          skills=["p.legato", "p.dynamics", "p.handIndependence"],

@@ -94,6 +94,8 @@ case "export-comparisons":
         }
     }
     print("wrote \(written) comparison pages to \(folder.path)")
+case "hands-shown":
+    HandsShown.run(ContentPack.loadBundled().songs)
 case "hand-svg":
     guard args.count > 1 else { print("usage: pianotool hand-svg <file.svg> [white key width] [key height]"); exit(2) }
     let svg = HandPreview.svg(whiteWidth: args.count > 2 ? Double(args[2]) ?? 32 : 32, keyHeight: args.count > 3 ? Double(args[3]) ?? 112 : 112)
@@ -133,6 +135,12 @@ case "positions":
         for tip in tips[m.index] ?? [] { line += "  | " + tip.text }
         print(line)
     }
+case "finger-dump":
+    FingerNumbersDump.run(pack.songs)
+case "finger-numbers":
+    // Where two places show different finger numbers for one note, and the notes with none.
+    let rest = args.dropFirst().filter { $0 != "-v" }
+    FingerNumbersReport.run(rest.first.map { id in pack.songs.filter { $0.id == id } } ?? pack.songs, verbose: args.contains("-v"))
 case "hand-cues":
     // The hand-position hints: each hand's start and every change, as the practice screen says them.
     guard args.count > 1, let song = pack.songs.first(where: { $0.id == args[1] }) else { print("usage: pianotool hand-cues <song-id>"); exit(2) }

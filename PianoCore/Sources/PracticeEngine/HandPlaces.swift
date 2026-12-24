@@ -179,13 +179,15 @@ public struct HandPlaces: Sendable {
     /// `names`: the score's spelling of each note by note id ("F♯"); a note without one is named from its key.
     /// `guide`: the drawn hands for the same attacks (`HandGuide.Prepared`), when already worked out; the places are
     /// read from them, so the words and the picture always agree.
+    /// `chordNumbers`: as for `HandGuide.Prepared`, which is made here when `guide` is nil.
     /// `level`: the piece's level, for which changes are said as moves (`Rules.forLevel`).
     /// `preferFlats`: a key no note names (a thumb resting on a black key it does not play) is spelled with a flat, as
     /// in a piece with flats in its key signature (`Score.prefersFlats`; audit finding 5).
     public init(attacks: [ExpectedAttack], handSize: HandSize = .average, names: [String: String] = [:],
-                guide: HandGuide.Prepared? = nil, level: Int? = nil, preferFlats: Bool = false) {
+                guide: HandGuide.Prepared? = nil, level: Int? = nil, preferFlats: Bool = false,
+                chordNumbers: [String: Int]? = nil) {
         let rules = Rules.forLevel(level)
-        let guide = guide ?? HandGuide.Prepared(attacks: attacks, handSize: handSize, pictures: false)
+        let guide = guide ?? HandGuide.Prepared(attacks: attacks, handSize: handSize, chordNumbers: chordNumbers, pictures: false)
         var built: [Hand: ([HandPlace], [Int64])] = [:]
         for hand in [Hand.right, .left] {
             built[hand] = HandPlaces.build(hand: hand, attacks: attacks.filter { $0.hand == hand }, guide: guide, names: names,
@@ -295,10 +297,18 @@ public struct HandPlaces: Sendable {
     }
 
     /// The key under a drawn hand's thumb: the key it plays, or the key at its place (a white key, or the black key
-    /// when it rests over one).
+    /// when it rests over one). A thumb with no room of its own, tucked in beside the finger next to it because the
+    /// other hand is there, is on the next white key out, never on the key that finger plays.
     public static func thumbKey(_ shape: HandShape) -> Int {
         if let k = shape.keys[0] { return k }
-        let p = shape.positions[0]
+        let key = keyAt(shape.positions[0])
+        let outward = shape.hand == .right ? -1 : 1
+        guard let played = shape.keys.lazy.compactMap({ $0 }).first, (key - played) * outward <= 0 else { return key }
+        return isBlack(played + outward) ? played + 2 * outward : played + outward
+    }
+
+    /// The key at a place on the white-key scale.
+    private static func keyAt(_ p: Double) -> Int {
         let white = Int(p.rounded(.down))
         if abs(p - Double(white) - 0.5) < 0.26 { return HandGuide.midiOfWhite(white) }
         return HandGuide.midiOfWhite(Int(p.rounded()) - 1) + 1
@@ -314,6 +324,8 @@ public struct HandPlaces: Sendable {
         struct Moment { var time: Int64; var shape: HandShape; var thumb: Int; var notes: [ExpectedAttack] }
         var moments: [Moment] = []
         var uncertainFingering = Set<String>()
+        // Notes no finger number is shown on (a chord wider than a hand): the hint names no finger on them either.
+        var unnumbered = Set<String>()
         let table = hand == .right ? guide.shapeTable.right : guide.shapeTable.left
         for (t, group) in ExpectedAttack.groupedByTime(attacks) {
             guard let shape = table.shape(atUs: t) else { continue }
@@ -331,6 +343,7 @@ public struct HandPlaces: Sendable {
                     if let written = a.finger, written != i + 1 { uncertainFingering.insert(a.id) }
                 } else {
                     uncertainFingering.insert(a.id)
+                    unnumbered.insert(a.id)
                     let at = HandShape.centre(of: a.midi)
                     var best = 0
                     for f in 1..<5 where abs(shape.positions[f] - at) < abs(shape.positions[best] - at) { best = f }
@@ -364,17 +377,22 @@ public struct HandPlaces: Sendable {
             for k in run {
                 for n in moments[k].notes {
                     if thumbNote == nil, n.finger == 1, n.midi == thumbMidi { thumbNote = n }
-                    if fifth == nil, n.finger == 5 { fifth = n }
-                    if n.finger != 1, highest == nil || n.finger! > highest!.finger! { highest = n }
                     lowPlayed = min(lowPlayed, n.midi)
                     highPlayed = max(highPlayed, n.midi)
+                    if !unnumbered.isEmpty, unnumbered.contains(n.id) { continue }
+                    if fifth == nil, n.finger == 5 { fifth = n }
+                    if n.finger != 1, highest == nil || n.finger! > highest!.finger! { highest = n }
                 }
             }
             // The second finger to name: 5, so the span is clear; else the first note's; else the highest that plays here.
             var other = fifth
             if other?.midi == thumbMidi { other = nil }
-            if other == nil, f != 1 { other = first }
+            if other == nil, f != 1, !unnumbered.contains(first.id) { other = first }
             if other == nil, let top = highest { other = top }
+
+            // The place's words are said as it starts: a key it starts on is named with the finger on it now.
+            if let o = other, let now = opening.notes.first(where: { $0.midi == o.midi }), now.finger != o.finger,
+               !unnumbered.contains(now.id) { other = now.finger == 1 ? nil : now }
 
             var change = HandPlace.Change.start
             var repeatedKey = false
@@ -485,8 +503,10 @@ public struct HandPlaces: Sendable {
             let name = places[chordFirst].thumbName
             places[i].change = .jumps
             places[i].announced = true
+            // A bass note on the chord's own thumb key, with another finger on it: there the words say the place itself.
+            guard places[i].otherMidi != chord else { i += 1; continue }
             for k in i..<end {
-                places[k].pattern = HandPlace.Pattern(chordMidi: chord, chordName: name)
+                if places[k].otherMidi != chord { places[k].pattern = HandPlace.Pattern(chordMidi: chord, chordName: name) }
                 if k > i { places[k].announced = false }
             }
             i = end

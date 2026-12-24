@@ -93,24 +93,61 @@ public enum FingeringRules {
     ///
     /// Every pair of notes must lie within its fingers' practical span. Among the fingerings that fit, the cheapest by
     /// the model's span rules (Stretch on every pair; Small-Span and Large-Span between neighbouring notes), with
-    /// finger 4 counted as the weak finger, the thumb kept off black keys where it can be, and the fingers spaced like
-    /// the keys. This gives the usual fingerings in every key: triads 1-3-5, 1-2-5, 1-3-5 in the right hand and
-    /// 5-3-1, 5-3-1, 5-2-1 in the left (root position, first and second inversion); seventh chords 1-2-3-5, 1-2-4-5,
-    /// 1-2-3-5, 1-2-4-5 and 5-3-2-1, 5-3-2-1, 5-3-2-1, 5-4-2-1.
+    /// finger 4 counted as the weak finger, the thumb kept off black keys where it can be, the fingers spaced like
+    /// the keys, and a shape the drawn hand can hold (`outsideTheHand`). This gives the usual fingerings in every key:
+    /// triads 1-3-5, 1-2-5, 1-3-5 in the right hand and 5-3-1, 5-3-1, 5-2-1 in the left (root position, first and
+    /// second inversion); seventh chords 1-2-3-5, 1-2-4-5, 1-2-3-5, 1-2-4-5 and 5-3-2-1, 5-3-2-1, 5-3-2-1, 5-4-2-1.
     public static func chordFingers(_ midis: [Int], hand: Hand, size: HandSize = .average) -> [Int]? {
         let lowToHigh = Array(Set(midis)).sorted()
-        guard lowToHigh.count >= 2, lowToHigh.count <= 5 else { return nil }
+        guard let fingers = inReach(lowToHigh, hand: hand, size: size) else { return nil }
+        return lowToHigh.map { fingers[$0]! }
+    }
+
+    /// The same for one chord of a piece, as key → finger, around the fingers the music writes on some of its keys
+    /// (`given`), which stay. A chord too wide for a smaller hand takes the average hand's fingers. One too wide for that
+    /// too is rolled, the hand opening along it, so each finger only has to reach from its key to the next. Where even
+    /// that does not go, the thumb and the little finger are on the outer keys and the keys between have no number: a
+    /// thumb on two keys, a jump, or a note for the other hand is a teacher's choice.
+    static func fingers(_ midis: [Int], hand: Hand, size: HandSize = .average, given: [Int: Int] = [:]) -> [Int: Int] {
+        let lowToHigh = Array(Set(midis)).sorted()
+        if let fingers = inReach(lowToHigh, hand: hand, size: size, given: given)
+            ?? inReach(lowToHigh, hand: hand, size: .average, given: given)
+            ?? inReach(lowToHigh, hand: hand, size: .average, given: given, rolled: true) { return fingers }
+        guard let low = lowToHigh.first, let high = lowToHigh.last, low != high else { return given }
+        var out = given
+        for (key, finger) in hand == .right ? [(low, 1), (high, 5)] : [(high, 1), (low, 5)]
+        where out[key] == nil && !out.values.contains(finger) { out[key] = finger }
+        return out
+    }
+
+    /// The best fingering within the table's reach, for keys low to high. A tie keeps the thumb-heavy one, and of
+    /// those nearly as good (`nearlyAsGood`) one there is a picture of a hand for comes first.
+    /// `rolled`: only neighbouring notes have to be in reach of each other.
+    private static func inReach(_ lowToHigh: [Int], hand: Hand, size: HandSize, given: [Int: Int] = [:],
+                                rolled: Bool = false) -> [Int: Int]? {
+        guard (2...5).contains(lowToHigh.count) else { return nil }
         // Thumb side first: the lowest note in the right hand, the highest in the left.
         let notes = hand == .right ? lowToHigh : lowToHigh.reversed()
-        var best: (cost: Double, fingers: [Int])?
+        var found: [(cost: Double, fingers: [Int])] = []
         for fingers in combinations(of: notes.count) {
-            guard let c = cost(notes: notes, fingers: fingers, hand: hand, size: size) else { continue }
-            if best == nil || c < best!.cost - 1e-9 { best = (c, fingers) }
+            if !given.isEmpty, zip(notes, fingers).contains(where: { key, f in given[key].map { $0 != f } ?? false }) { continue }
+            if let c = cost(notes: notes, fingers: fingers, hand: hand, size: size, rolled: rolled) { found.append((c, fingers)) }
         }
-        guard let chosen = best?.fingers else { return nil }
-        let byMidi = Dictionary(uniqueKeysWithValues: zip(notes, chosen))
-        return lowToHigh.map { byMidi[$0]! }
+        guard let best = found.min(by: { $0.cost < $1.cost - 1e-9 }) else { return nil }
+        func byKey(_ fingers: [Int]) -> [Int: Int] { Dictionary(uniqueKeysWithValues: zip(notes, fingers)) }
+        let close = found.filter { $0.cost <= best.cost + nearlyAsGood }
+        let pictured = close.count > 1 ? close.filter { PracticeHands.hasPicture(byKey($0.fingers), hand: hand) } : []
+        return byKey((pictured.min { $0.cost < $1.cost - 1e-9 } ?? best).fingers)
     }
+
+    /// How much more than the cheapest a chord fingering may cost and still be chosen because it has a picture.
+    static let nearlyAsGood = 1.0
+
+    /// Added to a chord fingering the drawn hand could not hold (`HandShape.holds`: thumb to index finger up to three
+    /// white keys, the other neighbours up to two). The table measures in semitones and the hand is drawn in white
+    /// keys, so they part at the edges: A E A with 1 2 5 and with 1 3 5 cost the same by the table, and only 1 3 5 is
+    /// a hand at ease. With this the numbers on the music and the drawn hand cannot part.
+    static let outsideTheHand = 5.5
 
     /// Rising finger numbers, `count` of them from 1...5, thumb-heavy first (so a tie keeps the thumb).
     static func combinations(of count: Int) -> [[Int]] {
@@ -124,11 +161,12 @@ public enum FingeringRules {
         return out
     }
 
-    /// The cost of one chord fingering. `notes` and `fingers` are thumb side first. Nil when a pair is out of reach.
-    static func cost(notes: [Int], fingers: [Int], hand: Hand, size: HandSize = .average) -> Double? {
+    /// The cost of one chord fingering. `notes` and `fingers` are thumb side first. Nil when a pair is out of reach; of a
+    /// rolled chord, a pair of neighbours. tools/draft_fingerings.py has the same sum (`chord_cost`).
+    static func cost(notes: [Int], fingers: [Int], hand: Hand, size: HandSize = .average, rolled: Bool = false) -> Double? {
         var total = 0.0
         for i in notes.indices {
-            for j in notes.indices where j > i {
+            for j in notes.indices where j > i && (!rolled || j == i + 1) {
                 guard let s = spans(fingers[i], fingers[j], size: size),
                       let iv = span(finger: fingers[i], midi: notes[i], finger: fingers[j], midi: notes[j], hand: hand)
                 else { return nil }
@@ -150,6 +188,7 @@ public enum FingeringRules {
             let keys = abs(HandShape.centre(of: notes[i + 1]) - HandShape.centre(of: notes[i]))
             total += 0.5 * abs(keys - Double(fingers[i + 1] - fingers[i]))
         }
+        if !rolled, !HandShape.holds(Dictionary(uniqueKeysWithValues: zip(notes, fingers)), hand: hand) { total += outsideTheHand }
         return total
     }
 }
