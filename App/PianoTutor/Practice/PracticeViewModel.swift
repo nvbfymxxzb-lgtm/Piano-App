@@ -162,11 +162,8 @@ final class PracticeViewModel: ObservableObject {
     /// request, 13 December): where each hand sits ("thumb (1) on C, 5 on G"), the change on the notes due now, or
     /// the next change marked "Next" (`HandPlaces.lines`). The cue line draws them; the keyboard marks their keys.
     @Published private(set) var handCues: [HandCueLine] = []
-    /// The five keys each hand covers, when the hand guide is Full. Empty otherwise.
-    /// The drawn hands for Full: where each finger goes, from the score's finger numbers.
-    @Published private(set) var handShapes: [HandShape] = []
-    /// Every hand shape this passage will show, for Full: the keyboard works out their pictures ahead of the run.
-    @Published private(set) var upcomingHandShapes: [HandShape] = []
+    /// Pose and key assignments are published together, once per change of notes.
+    @Published private(set) var drawnHands = PracticeHands.empty
     /// The prepared hand guide and hand-position hints, built once per passage, speed, hand and hand size
     /// (`PassagePrepKey`; audit finding 12). Each note looks them up instead of sorting the passage again.
     private var prep = PassagePrepCache()
@@ -342,6 +339,13 @@ final class PracticeViewModel: ObservableObject {
 
     // MARK: Screen life cycle
 
+    private static var posePreview: (bar: Int, group: Int)? {
+        let args = ProcessInfo.processInfo.arguments
+        guard let i = args.firstIndex(of: "-uiPose"), i + 1 < args.count else { return nil }
+        let parts = args[i + 1].split(separator: ".").compactMap { Int($0) }
+        return parts.count == 2 ? (parts[0], parts[1]) : nil
+    }
+
     func appear() {
         if LaunchScreen.requested != nil, !unassisted, !hideHandGuide {
             let args = ProcessInfo.processInfo.arguments
@@ -362,6 +366,19 @@ final class PracticeViewModel: ObservableObject {
         else if let script = LaunchScreen.autoPlay {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
                 self?.autoPlayWhen({ !$0.drawingMusic }) { $0.runAutoPlay(script) }
+            }
+        } else if LaunchScreen.requested != nil, let moment = Self.posePreview {
+            autoPlayWhen({ !$0.drawingMusic }) { model in
+                let groups = DueNow.groups(model.prepTimeline().attacks(for: model.hand))
+                let matches = groups.indices.filter { groups[$0].attacks.first?.measureIndex == moment.bar - 1 }
+                guard matches.indices.contains(moment.group - 1) else { return }
+                let i = matches[moment.group - 1], notes = groups[i].attacks
+                model.phase = .playing
+                model.feedback = "Play the numbered keys."
+                model.showDue(notes, nextAtUs: i + 1 < groups.count ? groups[i + 1].timeUs : nil)
+                model.expectedNow = Set(notes.map(\.midi))
+                model.expectedHands = Self.hands(of: notes)
+                model.refreshKeyboard()
             }
         } else if LaunchScreen.holdPlaying {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { [weak self] in
@@ -1397,22 +1414,34 @@ final class PracticeViewModel: ObservableObject {
         return prep.guide(for: prepKey) { HandGuide.Prepared(attacks: prepTimeline().attacks(for: hand), handSize: handSize) }
     }
 
-    /// The drawn hands for Full, and the shift list the "Move your hand" line uses.
-    /// At the start of a passage (`time` nil) the outline shows the position of the first fingered notes.
-    private func refreshHandPosition(atUs time: Int64?) {
-        let prepared = guidePrepared()
-        // Before a run, and when it stops: each hand's starting position. During a run `showHandHint` keeps them.
-        if time == nil { setHandCues(handGuideLevel == .off ? [] : placesPrepared().startLines) }
+    // Reuse exactly the extra numbers supplied to notation when the guide omits part of a chord.
+    // The score is fixed for this screen. Do this work only on the first such note at a given hand size.
+    private var chordNumbers: [HandSize: [String: Int]] = [:]
+    private func notationFingers() -> [String: Int] {
+        let size = app.progress.settings.handSize
+        if let numbers = chordNumbers[size] { return numbers }
+        let numbers = ChordFingers.suggested(for: score, size: size)
+        chordNumbers[size] = numbers
+        return numbers
+    }
+
+    private func refreshHandPosition(atUs time: Int64?, due: [ExpectedAttack] = [], nextAtUs: Int64? = nil) {
+        let lines: [HandCueLine]
+        if handGuideLevel == .off { lines = [] }
+        else if time == nil { lines = placesPrepared().startLines }
+        else { lines = placesPrepared().lines(due: due, nextAtUs: nextAtUs) }
         guard handGuideLevel == .full else {
-            if !handShapes.isEmpty { handShapes = [] }
-            if !upcomingHandShapes.isEmpty { upcomingHandShapes = [] }
+            if !drawnHands.parts.isEmpty { drawnHands = .empty }
+            setHandCues(lines)
             return
         }
-        // Published only when the hands change, so a note that keeps the same position redraws nothing.
-        let shapes = prepared.shapes(atUs: time ?? prepared.openingUs)
-        if shapes != handShapes { handShapes = shapes }
-        // The same list during a run (the guide is kept), so this comparison is of one list with itself.
-        if prepared.allShapes != upcomingHandShapes { upcomingHandShapes = prepared.allShapes }
+        let guide = guidePrepared()
+        let at = time ?? guide.openingUs
+        let notes = time == nil ? prepTimeline().attacks(for: hand).filter { $0.timeUs == at } : due
+        let frame = PracticeHands(shapes: guide.shapes(atUs: at), due: notes, cues: lines,
+                                  chordNumbers: notationFingers())
+        if frame != drawnHands { drawnHands = frame }
+        setHandCues(frame.cues)
     }
 
     /// Published only when they change: every set redraws the screen's observers, and this runs on every note.
@@ -1449,10 +1478,9 @@ final class PracticeViewModel: ObservableObject {
     /// "Next" so it never reads as what to play now. Binary searches on lists built once per passage.
     private func showHandHint(_ view: DueNow.View, nextAtUs: Int64?) {
         // Nothing left to play: the hands stay where the last notes left them.
-        if let at = view.handsAtUs { refreshHandPosition(atUs: at) }
-        guard handGuideLevel != .off else { return setHandCues([]) }
-        guard !view.attacks.isEmpty else { return }
-        setHandCues(placesPrepared().lines(due: view.attacks, nextAtUs: nextAtUs))
+        if let at = view.handsAtUs {
+            refreshHandPosition(atUs: at, due: view.attacks, nextAtUs: nextAtUs)
+        }
     }
 
     /// The passage the music shows undimmed, as last sent to the page.

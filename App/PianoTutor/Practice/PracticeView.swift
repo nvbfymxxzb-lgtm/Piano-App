@@ -16,6 +16,46 @@ struct PracticeView: View {
     /// controls and the bands around the music are tighter, so a whole line of music, both hands, has room above at a
     /// larger size (UX plan 6.5).
     private var compact: Bool { screenSize.height > 0 && screenSize.height < 900 }
+    @State private var inspectHands = false
+
+    @ViewBuilder private var practiceKeyboard: some View {
+        let range = model.keyboardRange
+        let height: CGFloat = compact ? 100 : 128
+        if drawsHands && !model.drawnHands.parts.isEmpty {
+            // Keep the same total space below the music. Use more of it for the palm.
+            let rest = CGFloat(HandPicture.restHeight(compact: compact))
+            let palm = rest + (compact ? 4 : 12)
+            DrawnKeyboard(frame: model.drawnHands, range: range, marks: model.keyMarks,
+                          labels: model.keyLabels, rest: palm)
+                .equatable()
+                .frame(height: height + rest)
+                .padding(.horizontal, 6)
+            HStack(spacing: 12) {
+                Button {
+                    inspectHands = true
+                } label: {
+                    Label("Hand positions", systemImage: "hand.raised")
+                        .font(.footnote.weight(.semibold))
+                }
+                .disabled(model.isBusy && model.phase != .paused && !(model.mode == .wait && model.phase == .playing))
+                Spacer()
+                DraftInfoTag(info: Self.drawnHandsDraft).disabled(model.isRunning)
+            }
+            .padding(.horizontal, 12)
+            .padding(.bottom, 2)
+            .sheet(isPresented: $inspectHands) { HandInspection(frame: model.drawnHands) }
+            .onChange(of: model.drawnHands) { _, _ in
+                inspectHands = LaunchScreen.requested != nil && model.phase == .playing
+                    && ProcessInfo.processInfo.arguments.contains("-uiInspectPose")
+            }
+        } else {
+            KeyboardView(lowest: range.lowerBound, highest: range.upperBound, marks: model.keyMarks,
+                         labels: model.keyLabels, keyHands: model.keyHands, handCues: model.handCues)
+                .frame(height: height)
+                .padding(.horizontal, 6)
+        }
+    }
+
     /// Hand guide set to Drawn hands, and this screen shows the guide.
     private var drawsHands: Bool { model.handGuideLevel == .full }
     /// What the drawn hands' "Draft" tag says (UX plan 8.7).
@@ -106,7 +146,7 @@ struct PracticeView: View {
                 NotationView(controller: model.notation)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("Sheet music for \(model.song.title), \(passageText)")
-                    .accessibilityHint(model.preset == .play ? "Follow the score. The keyboard is hidden." : "The keys with a dot on the keyboard are the ones to play.")
+                    .accessibilityHint(model.preset == .play ? "Follow the score. The keyboard is hidden." : "Play the highlighted keys on the keyboard.")
                 // Upright, the music area ends partway through the line after the current one: a short fade to the
                 // page's white instead of a staff cut off in mid-air at the hint strip (UX plan 7.7). Sideways the
                 // music is fitted to whole lines, so there is none.
@@ -144,25 +184,7 @@ struct PracticeView: View {
                 VStack(spacing: 0) {
                     feedbackLine
                     if model.preset != .play {
-                        // With drawn hands, a strip below the keys holds the backs of the hands (they fade out toward you).
-                        let handRoom: CGFloat = drawsHands ? CGFloat(HandPicture.restHeight(compact: compact)) : 0
-                        KeyboardView(lowest: model.keyboardRange.lowerBound, highest: model.keyboardRange.upperBound,
-                                     marks: model.keyMarks, labels: model.keyLabels, keyHands: model.keyHands, hands: model.handShapes,
-                                     upcomingHands: model.upcomingHandShapes, handRoom: handRoom, handCues: model.handCues)
-                            .frame(height: (compact ? 100 : 128) + handRoom)
-                            .padding(.horizontal, 6)
-                        if drawsHands {
-                            // The drawn hands' caution, said once in a "Draft" tag's ⓘ instead of a sentence under the keys
-                            // in every run (UX plan 8.7); the Hands menu and Settings say it too. Kept in place (only
-                            // hidden) while no hand shows, so nothing comes and goes mid-run; no popover during a run.
-                            DraftInfoTag(info: Self.drawnHandsDraft)
-                                .frame(maxWidth: .infinity, alignment: .trailing)
-                                .padding(.horizontal, 12)
-                                .padding(.bottom, 2)
-                                .disabled(model.isRunning)
-                                .opacity(model.handShapes.isEmpty ? 0 : 1)
-                                .accessibilityHidden(model.handShapes.isEmpty)
-                        }
+                        practiceKeyboard
                     }
                 }
                 ControlsBar(model: model, app: app, short: compact, showsTools: !toolsUp)

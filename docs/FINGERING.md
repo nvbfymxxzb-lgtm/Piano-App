@@ -130,6 +130,16 @@ The owner saw the drawn short line (PR #73) and said the information is right bu
 
 ## The drawn hands
 
+In Drawn hands, the practice screen uses `PracticeHands` and `DrawnKeyboard`. The score, the hand guide, chord rules and grading are unchanged. Each note group uses the guide's existing finger on its key, then the note's own number or the chord suggestion already supplied to notation. A letter alone identifies the hand where none gives a number. See the [existing differences between the guide and notation](design/hands-study/fingering-review.md). No fingering lock was regenerated.
+
+The [approved poses and asset sources](design/hands-study/jointed/) use a jointed hand with fixed bone lengths. The app scales the entire rendered hand with the white keys. The lookup in `PracticeEngine/HandPoses` uses a white or black thumb key, five offsets from the thumb in half white keys (`x` for an idle finger), then L or R. `index.json` gives the image rectangle and five projected pad centres in white keys. The images are sampled at 32 pixels per white key. Left and right are separate renders with coloured cuffs. Only the artwork is precomputed. The numbers and key highlights are placed on the actual keyboard as the music changes.
+
+On a crossing, a shared key or a pose that cannot be placed, the two parts are labelled on the keyboard. Hand positions can show each side separately before starting, while paused and while waiting for a note. A current thumb hint supplies the same anchor as the picture. A second finger is omitted from the hint if it would contradict the picture. Next still describes a future move. The geometry sweep lives in `PracticeHandsTests`.
+
+### Previous outline renderer
+
+The following measurements describe the earlier design. The command-line SVG previews and their geometry tests still use it as a reference. The practice screen no longer builds these outlines.
+
 Rebuilt on 10 December 2026 at the owner's request: in a screenshot the right thumb "looked like an index finger. Not normal", and the owner asked for the fingers and proportions to be redone from research, in poses a human hand can make. The shapes come from `PracticeEngine/HandPicture.swift`; the app (`Practice/KeyboardView.swift`) and `swift run pianotool hand-svg out.svg 37 130` draw the same shapes.
 
 **The hand** (`HandPicture.Anatomy`, millimetres, drawn at 0.95 of the figures below, between women's and men's averages):

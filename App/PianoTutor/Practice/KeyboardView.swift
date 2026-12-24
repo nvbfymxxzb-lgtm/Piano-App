@@ -17,22 +17,10 @@ struct KeyboardView: View {
     var labels: [Int: String] = [:]
     /// The hand that plays each dotted key. A dot with a hand takes that hand's colour and letter.
     var keyHands: [Int: Hand] = [:]
-    /// Drawn hands from the hand guide (Full). Advice from the score's finger numbers, not a reading of the learner's hands.
-    var hands: [HandShape] = []
-    /// Every hand shape the passage will show (`HandGuide.Prepared.allShapes`): their pictures are worked out on another
-    /// thread as soon as the keyboard's size is known, so a run only looks them up.
-    var upcomingHands: [HandShape] = []
-    /// A strip below the keys where the drawn hands' backs show. Kept whenever the hand guide draws hands, even while
-    /// no hand shows, so the keys do not move.
-    var handRoom: CGFloat = 0
     /// The hand-position hints (`HandPlaces`): a bracket over the keys each hand covers and a "1" on the thumb's key;
     /// dashed for the next place, ahead of a change.
     var handCues: [HandCueLine] = []
     var onTap: ((Int) -> Void)? = nil
-    /// The drawn hands' geometry, worked out ahead (`upcomingHands`) and looked up only when the hands or the keyboard's
-    /// size change, not on every key press.
-    @State private var handPictures = HandPictureMemo()
-
     private static let blackClasses: Set<Int> = [1, 3, 6, 8, 10]
     private func isBlack(_ note: Int) -> Bool { KeyboardView.blackClasses.contains(((note % 12) + 12) % 12) }
 
@@ -49,8 +37,6 @@ struct KeyboardView: View {
 
     private func color(_ mark: KeyMark) -> Color {
         switch mark {
-        // Named colours (UX plan 8.2): the keys to play and the demonstration's keys in the Now blue, not orange,
-        // which the left hand already uses.
         case .expected: return Color.now
         case .correct: return Color.correct
         case .wrong: return Color.wrong
@@ -63,11 +49,7 @@ struct KeyboardView: View {
         GeometryReader { geometry in
             let whites = range.filter { !isBlack($0) }
             let whiteWidth = geometry.size.width / CGFloat(max(whites.count, 1))
-            let height = max(geometry.size.height - handRoom, 20)
-            let handGeometry = whites.first.map {
-                HandPictureCache.Geometry(lowestWhite: HandShape.centre(of: $0) - 0.5, whiteWidth: Double(whiteWidth),
-                                          keyHeight: Double(height), rest: Double(handRoom))
-            }
+            let height = max(geometry.size.height, 20)
             ZStack(alignment: .topLeading) {
                 ForEach(Array(whites.enumerated()), id: \.element) { index, note in
                     keyShape(note: note, black: false, width: whiteWidth, height: height)
@@ -83,23 +65,6 @@ struct KeyboardView: View {
                     HandPlaceMarks(cues: handCues, whites: whites, whiteWidth: whiteWidth, keyHeight: height)
                         .equatable()
                 }
-                if !hands.isEmpty, let handGeometry {
-                    let drawn = handPictures.pictures(for: hands, in: handGeometry)
-                    // Equatable: a key press changes the marks but not the hands, so the hands are not redrawn for it.
-                    HandsLayer(pictures: drawn, keyHeight: height, rest: handRoom)
-                        .equatable()
-                    FingerNumbersLayer(hands: hands, pictures: drawn, whiteWidth: whiteWidth, keyHeight: height, rest: handRoom,
-                                       pressing: Set(marks.compactMap { $0.value == .expected ? $0.key : nil }))
-                }
-            }
-            // The passage's drawn hands, worked out on another thread before the run reaches them, so the main thread
-            // only looks them up while the music plays (speed budget, docs/UX-PLAN.md). A new passage or keyboard size
-            // starts it again, and the older one stops (`HandPictureCache.prepare`).
-            .task(id: HandsAhead(shapes: upcomingHands, geometry: handGeometry)) {
-                guard !upcomingHands.isEmpty, let handGeometry, handGeometry.whiteWidth > 4 else { return }
-                let cache = handPictures.cache
-                let shapes = upcomingHands
-                await Task.detached(priority: .utility) { cache.prepare(shapes, in: handGeometry) }.value
             }
         }
         .accessibilityElement(children: .ignore)
@@ -161,11 +126,6 @@ struct KeyboardView: View {
         }
         if !wrong.isEmpty { parts.append("Wrong keys held: \(wrong.joined(separator: ", ")).") }
         for cue in handCues { parts.append(cue.text + ".") }
-        for shape in hands {
-            let which = shape.hand == .right ? "right" : "left"
-            let fingers = (1...5).compactMap { f in shape.keys[f - 1].map { "finger \(f) on \(MIDINote.name($0))" } }
-            parts.append("Suggested \(which)-hand position: \(fingers.joined(separator: ", ")). Advice from the music, not a check of your hands.")
-        }
         return parts.joined(separator: " ")
     }
 }
@@ -247,181 +207,10 @@ struct HandPlaceMarks: View, Equatable {
     }
 }
 
-/// The suggested hands (Hand guide, Drawn hands), seen from above as a player sees their own: fingertips on the keys
-/// the music's finger numbers give, knuckles just in front of the keys, the thumb from low on the palm pointing a
-/// little in toward the fingers, and the palm coming toward the player into a strip below the keys, where it fades out. The shapes come from `HandPicture` (PracticeEngine),
-/// which `pianotool hand-svg` also draws for checking without an iPad. Redrawn only when the hands move, not for a key
-/// press (Equatable). The finger numbers are a separate, lighter layer, so the finger that plays next can light up.
-struct HandsLayer: View, Equatable {
-    /// One picture per hand, from `HandPictureMemo` (looked up when the hands change).
-    let pictures: [HandPicture]
-    /// The keys' length; the hands' strip is below it.
-    let keyHeight: CGFloat
-    let rest: CGFloat
-
+enum HandsLayer {
     static func colour(_ hand: Hand) -> Color {
-        hand == .right ? Color.rightHand : Color.leftHand
-    }
-    /// For words and small letters in the hand's colour: the left hand's orange a shade deeper, so text passes
-    /// 4.5 : 1 (UX plan 8.2); the right hand's violet already does (6.7 : 1).
-    static func textColour(_ hand: Hand) -> Color {
-        hand == .right ? Color.rightHand : Color.leftHandText
-    }
-    /// The skin: a light tint of the hand's colour, a little deeper toward the wrist.
-    static func skin(_ hand: Hand) -> (light: Color, deep: Color) {
-        hand == .right
-            ? (Color(red: 0.914, green: 0.898, blue: 0.98), Color(red: 0.81, green: 0.776, blue: 0.95))
-            : (Color(red: 0.984, green: 0.918, blue: 0.859), Color(red: 0.945, green: 0.812, blue: 0.682))
+        hand == .right ? .rightHand : .leftHand
     }
 
-    var body: some View {
-        ZStack(alignment: .topLeading) {
-            // Each hand its own Equatable view: when one hand moves, the other is not drawn again.
-            ForEach(pictures.indices, id: \.self) { index in
-                DrawnHand(pic: pictures[index], keyHeight: keyHeight, rest: rest).equatable()
-            }
-        }
-        .frame(width: nil, height: keyHeight + rest, alignment: .topLeading)
-        .clipped()
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
-}
-
-/// One drawn hand of `HandsLayer`. Few views, so moving a hand is quick to draw (speed budget): all the outlines of a
-/// layer as one path, the fills, then the creases and the nails each as one path.
-struct DrawnHand: View, Equatable {
-    let pic: HandPicture
-    let keyHeight: CGFloat
-    let rest: CGFloat
-
-    var body: some View {
-        let total = keyHeight + rest
-        let keysShare = total > 0 ? keyHeight / total : 1
-        let ink = HandsLayer.colour(pic.hand)
-        let tint = HandsLayer.skin(pic.hand)
-        let fill = LinearGradient(stops: [.init(color: tint.light, location: 0), .init(color: tint.light, location: keysShare),
-                                          .init(color: tint.deep, location: 1)], startPoint: .top, endPoint: .bottom)
-        ZStack(alignment: .topLeading) {
-            ZStack(alignment: .topLeading) {
-                // The thumb and hand as one shape, or the thumb first when it passes under the hand, so it shows going
-                // under (`layers`). Within each, the outline of every part first, then every part filled on top: only
-                // the outer edge shows, so the parts read as one. (Each part is filled on its own: two parts drawn in
-                // opposite directions would leave a hole where they overlap if filled as one path.)
-                let layers = pic.layers
-                ForEach(layers.indices, id: \.self) { layer in
-                    let shapes = layers[layer]
-                    Path(joined: shapes).stroke(ink.opacity(0.55), style: StrokeStyle(lineWidth: 2.2, lineJoin: .round))
-                    ForEach(shapes.indices, id: \.self) { i in Path(shapes[i]).fill(fill) }
-                }
-                Path(joined: pic.creases).stroke(ink.opacity(0.28), style: StrokeStyle(lineWidth: 1.2, lineCap: .round))
-                // The nails do not overlap, so they fill as one path.
-                let nails = Path(joined: pic.nails)
-                nails.fill(Color.white.opacity(0.75))
-                nails.stroke(ink.opacity(0.35), lineWidth: 1)
-            }
-            // The back of the hand fades out toward the player, so it reads as a hand coming from below.
-            .mask(LinearGradient(stops: [.init(color: .white, location: 0),
-                                         .init(color: .white, location: total > 0 ? (keyHeight + rest * HandPicture.fadeFrom) / total : 1),
-                                         .init(color: .white.opacity(0.15), location: 1)], startPoint: .top, endPoint: .bottom))
-            Text(pic.hand == .right ? "R" : "L")
-                .font(.system(size: 12, weight: .heavy, design: .rounded))
-                .foregroundStyle(ink)
-                .position(CGPoint(x: pic.label.x, y: pic.label.y))
-        }
-    }
-}
-
-/// The finger numbers on the drawn hands: on each finger, over the key it plays, large enough to read from the bench.
-/// The finger that plays next is filled in the hand's colour, so a glance at the hand shows which finger goes down.
-/// A finger the music does not number (filled in between) has a fainter number.
-struct FingerNumbersLayer: View {
-    let hands: [HandShape]
-    /// The same pictures as `HandsLayer`, in the same order as `hands`.
-    let pictures: [HandPicture]
-    let whiteWidth: CGFloat
-    let keyHeight: CGFloat
-    let rest: CGFloat
-    /// Keys to press now.
-    let pressing: Set<Int>
-
-    var body: some View {
-        // 18 points where the keys are wide (an iPad held sideways); smaller on narrow keys (Split View), so the
-        // numbers of neighbouring fingers do not run into each other.
-        let size = CGFloat(HandPicture.numberSize(whiteWidth: Double(whiteWidth)))
-        ZStack(alignment: .topLeading) {
-            ForEach(pictures.indices, id: \.self) { index in
-                let pic = pictures[index]
-                let shape = hands[index]
-                let ink = HandsLayer.colour(shape.hand)
-                ForEach(0..<5, id: \.self) { i in
-                    let now = shape.keys[i].map { pressing.contains($0) } ?? false
-                    let fromMusic = shape.isFromMusic(i + 1)
-                    Text("\(i + 1)")
-                        .font(.system(size: size, weight: .heavy, design: .rounded))
-                        .foregroundStyle(now ? Color.white : ink.opacity(fromMusic ? 1 : 0.6))
-                        .frame(width: size * HandPicture.discScale, height: size * HandPicture.discScale)
-                        .background(Circle().fill(now ? ink : Color.white.opacity(0.92)))
-                        .overlay(Circle().stroke(ink.opacity(now || fromMusic ? 0.9 : 0.45), lineWidth: 1.5))
-                        .overlay(Circle().stroke(ink.opacity(now ? 0.3 : 0), lineWidth: 5).padding(-3))
-                        .position(CGPoint(x: pic.numbers[i].x, y: pic.numbers[i].y))
-                }
-            }
-        }
-        .frame(width: nil, height: keyHeight + rest, alignment: .topLeading)
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
-}
-
-extension Path {
-    /// One of `HandPicture`'s shapes.
-    init(_ shape: HandPicture.Shape) {
-        self.init()
-        add(shape)
-    }
-
-    /// Several of `HandPicture`'s shapes as one path (each starts its own outline).
-    init(joined shapes: [HandPicture.Shape]) {
-        self.init()
-        for shape in shapes { add(shape) }
-    }
-
-    private mutating func add(_ shape: HandPicture.Shape) {
-        for segment in shape {
-            switch segment {
-            case .move(let p): move(to: CGPoint(x: p.x, y: p.y))
-            case .line(let p): addLine(to: CGPoint(x: p.x, y: p.y))
-            case .quad(let p, let c): addQuadCurve(to: CGPoint(x: p.x, y: p.y), control: CGPoint(x: c.x, y: c.y))
-            case .cubic(let p, let c1, let c2):
-                addCurve(to: CGPoint(x: p.x, y: p.y), control1: CGPoint(x: c1.x, y: c1.y), control2: CGPoint(x: c2.x, y: c2.y))
-            case .close: closeSubpath()
-            }
-        }
-    }
-}
-
-/// Keeps the drawn hands' geometry between key presses. A key press redraws the keyboard, but the hands only move when
-/// the music's hand positions do, so the pictures are looked up only when the hands or the keyboard's size change. The
-/// pictures themselves come from `cache`, worked out ahead of the run on another thread (`KeyboardView.upcomingHands`);
-/// one not ready yet is worked out here, on the main thread, about half a millisecond.
-final class HandPictureMemo {
-    let cache = HandPictureCache()
-    private var hands: [HandShape]?
-    private var geometry: HandPictureCache.Geometry?
-    private var pictures: [HandPicture] = []
-
-    func pictures(for hands: [HandShape], in geometry: HandPictureCache.Geometry) -> [HandPicture] {
-        if hands == self.hands, geometry == self.geometry { return pictures }
-        self.hands = hands
-        self.geometry = geometry
-        pictures = hands.map { cache.picture(for: $0, in: geometry) }
-        return pictures
-    }
-}
-
-/// What the drawn hands are worked out ahead for: the passage's hand shapes on this keyboard.
-private struct HandsAhead: Equatable {
-    var shapes: [HandShape]
-    var geometry: HandPictureCache.Geometry?
+    static func textColour(_ hand: Hand) -> Color { colour(hand) }
 }
