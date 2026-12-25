@@ -131,8 +131,9 @@ struct KeyboardView: View {
 }
 
 /// The hand-position hints on the keys: over each hand's keys a bar in the hand's colour, and on the thumb's key a
-/// "1" disc, so "thumb (1) on C" can be found on the keyboard at a glance. They show where the hand is now, never the next
-/// place, and nothing for a hand with nothing left to play. Few views, Equatable: redrawn only when a hint changes, not for a key press (speed budget).
+/// "1" disc, so "thumb (1) on C" can be found on the keyboard at a glance. They show where the hand is now, never the
+/// next place, and nothing for a hand with nothing left to play. Few views, Equatable: redrawn only when a hint changes,
+/// not for a key press (speed budget).
 struct HandPlaceMarks: View, Equatable {
     let cues: [HandCueLine]
     let whites: [Int]
