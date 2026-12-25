@@ -206,10 +206,8 @@ struct SongDetailView: View {
                 if song.origin == .chords { playAlongButton }
                 // When Listen is already the next step, the big button says so: no second Listen button.
                 let extraListen = listen?.id == next?.id ? nil : listen
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 10) { headerButtons(listen: extraListen, key: key) }
-                    VStack(alignment: .leading, spacing: 10) { headerButtons(listen: extraListen, key: key) }
-                }
+                // Not ViewThatFits: in a narrow window it kept them on one line, and "By heart: 1 of 4 phrases" was cut short.
+                SideBySideOrUnder(spacing: 10, lineSpacing: 10) { headerButtons(listen: extraListen, key: key) }
             }
             .padding(.vertical, 8)
         }
@@ -309,7 +307,7 @@ struct SongDetailView: View {
         .accessibilityHint(warmUpText)
         // A choice, never a step: nothing else in the app opens it (docs/BY-HEART.md).
         Button { headerTarget = .byHeart } label: {
-            Label(byHeartLine ?? "Learn it by heart", systemImage: "brain.head.profile").font(.headline).lineLimit(1).frame(minHeight: 44)
+            Label(byHeartLine ?? "Learn it by heart", systemImage: "brain.head.profile").font(.headline).frame(minHeight: 44)
         }
         .buttonStyle(.bordered)
         .accessibilityHint("The music fades a few bars at a time as you play them right, until you play from memory.")
