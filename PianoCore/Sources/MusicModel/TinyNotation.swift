@@ -18,6 +18,8 @@ public struct SongSource: Codable, Hashable, Sendable {
     public var minor: Bool
     public var time: String
     public var tempo: Int
+    /// Speeds that change on the way: [measure index, quarter notes a minute]. Nil when one speed holds throughout.
+    public var tempos: [[Int]]?
     public var pickup: Bool
     public var rh: String
     public var lh: String
@@ -25,9 +27,10 @@ public struct SongSource: Codable, Hashable, Sendable {
     public var lh2: String?
 
     public init(title: String, composer: String = "", keyFifths: Int = 0, minor: Bool = false, time: String = "4/4",
-                tempo: Int = 80, pickup: Bool = false, rh: String, lh: String, rh2: String? = nil, lh2: String? = nil) {
+                tempo: Int = 80, pickup: Bool = false, rh: String, lh: String, rh2: String? = nil, lh2: String? = nil,
+                tempos: [[Int]]? = nil) {
         self.title = title; self.composer = composer; self.keyFifths = keyFifths; self.minor = minor
-        self.time = time; self.tempo = tempo; self.pickup = pickup; self.rh = rh; self.lh = lh; self.rh2 = rh2; self.lh2 = lh2
+        self.time = time; self.tempo = tempo; self.pickup = pickup; self.rh = rh; self.lh = lh; self.rh2 = rh2; self.lh2 = lh2; self.tempos = tempos
     }
 }
 
@@ -144,6 +147,14 @@ public enum TinyNotation {
             throw TinyNotationError(message: "\(source.title): \(v.name) has \(v.measures.count) measures but rh has \(count)")
         }
 
+        var tempos = [0: source.tempo]
+        for change in source.tempos ?? [] {
+            guard change.count == 2, (1..<count).contains(change[0]), (20...400).contains(change[1]) else {
+                throw TinyNotationError(message: "\(source.title): bad speed change \(change)")
+            }
+            tempos[change[0]] = change[1]
+        }
+
         var measures: [Measure] = []
         var notes: [ScoreNote] = []
         var pendingTies: [String: Set<Int>] = [:]
@@ -168,7 +179,7 @@ public enum TinyNotation {
             }
             let number = source.pickup ? "\(mi)" : "\(mi + 1)"
             measures.append(Measure(index: mi, number: number, length: length, time: time, keyFifths: source.keyFifths,
-                                    minor: source.minor, tempoBPM: mi == 0 ? source.tempo : nil,
+                                    minor: source.minor, tempoBPM: tempos[mi],
                                     repeatStart: voices[0].measures[mi].repeatStart, repeatEnd: voices[0].measures[mi].repeatEnd,
                                     endings: [], isPickup: isPickup))
             for v in voices {

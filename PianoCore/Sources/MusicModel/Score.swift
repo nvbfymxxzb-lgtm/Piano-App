@@ -169,6 +169,15 @@ public struct Score: Codable, Hashable, Sendable {
         return ("♩", q, false)
     }
 
+    /// The tempo in words for a song's page: "♩ = 80", or "♩ = 80 to 144" when the speed changes on the way.
+    public var tempoText: String {
+        let marks = measures.isEmpty ? [tempoMark(atMeasure: 0)] : measures.map { tempoMark(atMeasure: $0.index) }
+        let speeds = marks.map(\.perMinute), slow = speeds.min()!, fast = speeds.max()!
+        // Meters with different beats have no one unit to give a range in: the first speed, as before.
+        guard slow != fast, Set(marks.map(\.unit)).count == 1 else { return "\(marks[0].unit) = \(marks[0].perMinute)" }
+        return "\(marks[0].unit) = \(slow) to \(fast)"
+    }
+
     public func notes(inMeasure index: Int) -> [ScoreNote] { notes.filter { $0.measureIndex == index } }
 
     /// Measures in the order they are played, with repeats and first/second endings expanded.

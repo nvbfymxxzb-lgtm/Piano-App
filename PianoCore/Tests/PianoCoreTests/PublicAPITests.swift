@@ -163,6 +163,7 @@ final class PublicAPITests: XCTestCase {
         let replayed = Replay.run(fullTrace, fallbackScore: nil)
         _ = (replayed?.report.result, replayed?.matchesOriginal, replayed?.limitations, replayed?.isExperiment, replayed?.usedRecordedScore, Replay.hash(song.score))
         _ = (song.score.tempoMark(atMeasure: 0).unit, song.score.tempoMark(atMeasure: 0).perMinute)
+        _ = song.score.tempoText
 
         let block = try XCTUnwrap(lesson.blocks.first)
         _ = (block.text, block.keys, block.labels, block.scaleTonic, block.scaleType, block.hand, block.chords, block.chordLabels, block.exercise, block.generator, block.songId, block.items)
