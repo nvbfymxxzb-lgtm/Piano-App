@@ -5,7 +5,7 @@ description: Add a new song to the piano app from a sheet-music PDF the owner up
 
 # Add a song from a PDF score
 
-Follow `AGENTS.md` throughout: public domain or CC0 only, no false claims, keep the owner's name and email out of everything, and plain-words updates for the owner (not a programmer). The worked examples to copy are the seven songs in `tools/new_classics.py` (Swan Lake, Gnossienne No. 1, Habanera, The Swan, Rhapsody in Blue, Moonlight Sonata, Toccata in D minor) and their files in `docs/song-checks/`.
+Follow `AGENTS.md` throughout: public domain or CC0 only, no false claims, keep the owner's name and email out of everything, and plain-words updates for the owner (not a programmer). The worked examples to copy are the seven songs in `tools/new_classics.py` (Swan Lake, Gnossienne No. 1, Habanera, The Swan, Rhapsody love theme, Moonlight Sonata, Toccata in D minor) and their files in `docs/song-checks/`.
 
 ## 1. Check the source before anything else
 

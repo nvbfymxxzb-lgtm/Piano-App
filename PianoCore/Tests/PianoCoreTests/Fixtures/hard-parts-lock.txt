@@ -164,17 +164,11 @@ fur-elise-complete
     rh piece 79-80 right wait 100; lh piece 79-80 left wait 100; wait piece 79-80 both wait 100; slow piece 79-80 both rhythm 60; fast piece 79-80 both rhythm 100
   join|29-32,57-60,77-80 — Put it back together. Play each hard spot inside its phrase, so it joins the music around it.
     p7 piece 29-32 both rhythm 100; p14 piece 57-60 both rhythm 100; p19 piece 77-80 both rhythm 100
-gershwin-rhapsody-in-blue
-  chord|L|A♭/E♭|51.56.60 — A♭ major chord, left hand. Two black keys and the root is not at the bottom (second inversion).
-    hold drill 0-1 left wait 100; change drill 2-3 left wait 100; music piece 46-46 left rhythm 100
-  jump|L|44>54.60|m4 — Left hand jump, bar 5. The left hand leaps up more than an octave, from A♭ to G♭ and C, in an eighth note, and does it again and again, all through the piece.
-    land drill 0-3 left wait 100; slow piece 4-4 left rhythm 60; fast piece 4-4 left rhythm 100
-  passage|m1-2 — Bars 2–3. The thumb passes under 4 times, and fast notes, up to 6 a second in the right hand.
-    rh piece 1-2 right wait 100; lh piece 1-2 left wait 100; wait piece 1-2 both wait 100; slow piece 1-2 both rhythm 60; fast piece 1-2 both rhythm 100
-  passage|m48-49 — Bars 49–50. Quick leaps of more than 2 octaves in the right hand, and fast notes, up to 4 a second in the right hand.
-    rh piece 48-49 right wait 100; lh piece 48-49 left wait 100; wait piece 48-49 both wait 100; slow piece 48-49 both rhythm 60; fast piece 48-49 both rhythm 100
-  join|0-2,3-6,48-50 — Put it back together. Play each hard spot inside its phrase, so it joins the music around it.
-    p0 piece 0-2 both rhythm 100; p1 piece 3-6 both rhythm 100; p10 piece 48-50 both rhythm 100
+gershwin-rhapsody-love-theme
+  passage|m1-2 — Bars 2–3. The hands play different rhythms, and wide stretches.
+    wait piece 1-2 both wait 100; slow piece 1-2 both rhythm 60; fast piece 1-2 both rhythm 100
+  join|0-1 — Put it back together. Play the hard spot inside its phrase, so it joins the music around it.
+    p0 piece 0-1 both rhythm 100
 gluckes-genug
   chord|L|shape 0-12|37.49 — Octave C♯, left hand. Two black keys and the hand stretches a whole octave; it comes 3 times in the piece.
     hold drill 0-1 left wait 100; change drill 2-3 left wait 100; music piece 8-9 left rhythm 100
