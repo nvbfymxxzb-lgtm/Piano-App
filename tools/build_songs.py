@@ -14,7 +14,7 @@ RIGHTS_TRAD = "Traditional tune, public domain. Arrangement written for this app
 SONGS = []
 
 def song(id, level, title, composer, about, skills, key, time, tempo, rh, lh, minor=False, pickup=False, rh2=None, lh2=None,
-         rights=RIGHTS_TRAD, anchor=None, phrases=None, pedal_each_measure=False):
+         rights=RIGHTS_TRAD, anchor=None, phrases=None, pedal_each_measure=False, pedal=None):
     src = dict(title=title, composer=composer, keyFifths=key, minor=minor, time=time, tempo=tempo, pickup=pickup,
                rh=" ".join(rh.split()), lh=" ".join(lh.split()))
     if rh2: src["rh2"] = " ".join(rh2.split())
@@ -26,6 +26,12 @@ def song(id, level, title, composer, about, skills, key, time, tempo, rh, lh, mi
         # The harmony changes on every downbeat: a pedal change belongs there. A pickup has no change of its own.
         count = len([m for m in src["rh"].split("|") if m.strip()])
         d["chordChanges"] = [[m, 0, 1] for m in range(1 if pickup else 0, count)]
+    if pedal:
+        # Pedal changes named one by one, for a harmony that does not change bar by bar: (measure index, onset numerator,
+        # onset denominator), the onset in whole notes, and a fourth value for anything but "clearAndRepedal".
+        d["chordChanges"] = [list(p[:3]) for p in pedal]
+        if any(len(p) > 3 for p in pedal):
+            d["pedalTasks"] = [p[3] if len(p) > 3 else "clearAndRepedal" for p in pedal]
     SONGS.append(d)
 
 C, G7, F = "[C3 E3 G3]", "[B2 D3 G3]", "[C3 F3 A3]"

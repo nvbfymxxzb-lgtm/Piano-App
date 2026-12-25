@@ -88,6 +88,47 @@ function fingerStacks() {
   return out;
 }
 
+// Run inside the page. The sharps, flats and naturals drawn, against the rule a reader goes by: a sign holds to the end of
+// the bar on its own line or space, for both voices there, and a changed note needs a new one (`rememberSigns` in
+// notation.js). `fifths`: the key signature of each bar. A note tied over from the bar before needs none and sets nothing.
+function signs(fifths) {
+  const ORDER = [5, 0, 7, 2, 9, 4, 11], LETTER = { 0: 'C', 2: 'D', 4: 'E', 5: 'F', 7: 'G', 9: 'A', 11: 'B' };
+  const out = { needed: 0, wrong: [] };
+  window.calculator.graphicalMusicSheet.MeasureList.forEach((staves, m) => staves.forEach((measure, staff) => {
+    if (!measure) return;
+    const inKey = {}, now = {}, moments = [];
+    for (let i = 0; i < Math.abs(fifths[m]); i++) inKey[ORDER[fifths[m] > 0 ? i : 6 - i]] = Math.sign(fifths[m]);
+    for (const entry of measure.staffEntries) for (const grace of [true, false]) {
+      const notes = [];
+      for (const voice of entry.graphicalVoiceEntries) for (const g of voice.notes) {
+        const n = g.sourceNote;
+        if (!n || !n.Pitch || n.isRest() || !g.vfnote || !!voice.parentVoiceEntry.IsGrace !== grace) continue;
+        if (n.NoteTie && n.NoteTie.StartNote !== n) continue;
+        const drawn = g.vfnote[0].modifiers.some(x => x.getCategory() === 'accidentals' && x.index === g.vfnote[1]);
+        notes.push({ line: n.Pitch.FundamentalNote + 12 * n.Pitch.Octave, letter: n.Pitch.FundamentalNote, alter: n.Pitch.AccidentalHalfTones, drawn });
+      }
+      if (notes.length) moments.push(notes);
+    }
+    for (const notes of moments) {
+      for (const n of notes) {
+        const holds = n.line in now ? now[n.line] : inKey[n.letter] || 0, needs = n.alter !== holds;
+        if (needs) out.needed++;
+        // Two voices on one key: one sign serves both.
+        const drawn = n.drawn || notes.some(o => o.line === n.line && o.alter === n.alter && o.drawn);
+        if (needs !== drawn) out.wrong.push(`${m} ${staff ? 'left' : 'right'} hand's staff, ${LETTER[n.letter]}: ${needs ? 'not drawn' : 'drawn but not needed'}`);
+      }
+      for (const n of notes) now[n.line] = n.alter;
+    }
+  }));
+  return out;
+}
+
+// The key signature in force in each bar of a score.
+function keySignatures(xml) {
+  let fifths = 0;
+  return xml.split(/<measure[ >]/).slice(1).map(bar => { const k = bar.match(/<fifths>(-?\d+)/); if (k) fifths = Number(k[1]); return fifths; });
+}
+
 function firstKeyPerMeasure(keys) {
   const byMeasure = {};
   for (const k of keys) { const m = parseInt(k, 10); if (!(m in byMeasure)) byMeasure[m] = k; }
@@ -157,7 +198,7 @@ function readAhead([keys, byMeasure]) {
     const c = opensheetmusicdisplay.MusicSheetCalculator.prototype, place = c.calculateFingerings;
     c.calculateFingerings = function () { window.calculator = this; return place.call(this); };
   });
-  let failed = 0, stacksChecked = 0;
+  let failed = 0, stacksChecked = 0, signsChecked = 0;
   // A tap a little outside a bar still hits it. A tap in empty space does not. Scrolling is not a tap; that is checked by the gesture, not here.
   const hit = await p.evaluate(() => {
     const boxes = [
@@ -347,6 +388,9 @@ function readAhead([keys, byMeasure]) {
     const fingers = await p.evaluate(fingerStacks);
     stacksChecked += fingers.stacks;
     if (fingers.wrong.length) { failed++; console.log(`FAIL ${id}: finger numbers not in the order of the notes in measures ${fingers.wrong.slice(0, 5).join(', ')}`); }
+    const marks = await p.evaluate(signs, keySignatures(xml));
+    signsChecked += marks.needed;
+    if (marks.wrong.length) { failed++; console.log(`FAIL ${id}: ${marks.wrong.length} sharps, flats or naturals not as a reader needs them, in measures ${marks.wrong.slice(0, 4).join('; ')}`); }
     const first = await p.evaluate(firstLine, [keys]);
     if (!first) { failed++; console.log(`FAIL ${id}: first line not whole after drawing (${WINDOWS[0].name})`); }
     if (!filled(info, WINDOWS[0])) { failed++; console.log(`FAIL ${id}: shrunk more than needed, tallest line ${info.tallestLine} in ${WINDOWS[0].height} at zoom ${info.zoom} (${WINDOWS[0].name})`); }
@@ -414,6 +458,7 @@ function readAhead([keys, byMeasure]) {
     }
   }
   console.log(`${stacksChecked} stacks of finger numbers checked against the notes under them`);
+  console.log(`${signsChecked} sharps, flats and naturals checked against what a reader needs`);
   if (errors.length) { console.log('page errors:', errors.slice(0, 3)); failed++; }
   console.log(failed ? `${failed} failed` : 'all passed');
   await browser.close();

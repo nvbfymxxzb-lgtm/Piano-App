@@ -516,6 +516,24 @@
     }
   }
 
+  // A sharp, flat or natural holds to the end of the bar on its own line or space, and a changed note there needs a new
+  // one. OSMD 1.9.0 forgets a natural: it goes on believing the flat before it still holds. So in a bar that goes flat,
+  // natural, flat, the last flat was not drawn (35 signs in four songs: Solace, Rondo alla Turca, March of the Wooden
+  // Soldiers, Für Elise), and a natural played twice was drawn twice. After each note it is told what now holds there. A
+  // note tied over from the bar before sets nothing.
+  function rememberSigns(library) {
+    var signs = library.AccidentalCalculator && library.AccidentalCalculator.prototype;
+    if (!signs || !signs.checkAccidental || signs.remembers) { return; }
+    var check = signs.checkAccidental;
+    signs.remembers = true;
+    signs.checkAccidental = function (graphicalNote, pitch) {
+      check.call(this, graphicalNote, pitch);
+      var note = graphicalNote.sourceNote, tie = note.NoteTie;
+      if (!pitch || !this.currentInMeasureNoteAlterationsDict || (tie && note !== tie.StartNote)) { return; }
+      this.currentInMeasureNoteAlterationsDict.setValue(pitch.FundamentalNote + 12 * pitch.Octave, pitch.AccidentalHalfTones);
+    };
+  }
+
   // Draws the score again at zoom `z`, laid out afresh. OSMD keeps the places it moved labels to (finger numbers,
   // chord names) when it lays a drawing out again, and the new layout starts from there: drawn again smaller, the
   // Arabesque's tallest line measured 323 px where a fresh drawing at the same zoom measures 266, so the fit shrank it
@@ -661,6 +679,7 @@
       var seq = ++loadSeq;
       var superseded = { type: "superseded" };
       stackFingersByKey(opensheetmusicdisplay);
+      rememberSigns(opensheetmusicdisplay);
       var mine = osmd = new opensheetmusicdisplay.OpenSheetMusicDisplay(container, {
         backend: "svg", autoResize: false, drawTitle: false, drawSubtitle: false, drawComposer: false, drawLyricist: false,
         // Measure numbers only at the start of each line (EngravingRules.RenderMeasureNumbersOnlyAtSystemStart),
