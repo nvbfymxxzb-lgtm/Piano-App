@@ -51,10 +51,11 @@ public struct TeachStrip: Hashable, Sendable {
 
 extension TeachPlan {
     /// What stands over the keys while a step is played: this hand's boxes; with both hands, those of the hand the lesson
-    /// began with. Nil for a stretch longer than the lesson's bars (the song joined up).
+    /// began with. Nil in time, at a lesson's end: by then it is to be done without (first full, then blank, then gone). Nil too
+    /// for a stretch longer than the lesson's bars (the song joined up).
     public func strip(for step: TeachStep, in lesson: TeachLesson) -> TeachStrip? {
         if !step.drillCells.isEmpty { return TeachStrip(cells: step.drillCells, hand: step.hand == .left ? .left : .right, strikes: step.drillBox) }
-        guard lesson.bars.contains(step.bars.lowerBound), lesson.bars.contains(step.bars.upperBound), step.bars.count <= 12 else { return nil }
+        guard step.mode == .wait, lesson.bars.contains(step.bars.lowerBound), lesson.bars.contains(step.bars.upperBound), step.bars.count <= 12 else { return nil }
         let hand: Hand = step.hand == .left ? .left : step.hand == .right ? .right : lesson.leads
         let own = (cells[hand] ?? []).filter { step.bars.contains($0.bar) }
         return own.contains { !$0.isRest } ? TeachStrip(cells: own, hand: hand) : nil

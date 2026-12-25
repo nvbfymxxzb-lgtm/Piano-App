@@ -404,6 +404,7 @@ final class TeachMeTests: XCTestCase {
                 for step in lesson.steps {
                     guard let strip = plan.strip(for: step, in: lesson) else { continue }
                     withStrip += 1
+                    XCTAssertEqual(step.mode, .wait, "The run in time at a lesson's end is without it")
                     if step.drill.isEmpty {
                         XCTAssertEqual(Set(strip.cells.map(\.bar)), Set(step.bars), "\(song.id) \(step.id)")
                         for n in song.score.notes where n.isAttack && !n.isGrace && step.bars.contains(n.measureIndex) {

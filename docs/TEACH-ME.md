@@ -2,7 +2,7 @@
 
 The owner's words (25 December 2026): "I need help learning how to learn the songs … teach it to me or something that just kind of breaks it down … if you're switching back and forth between two chords, mention that … one chord and then another chord, and then a third chord, and then you go back to the first one, there's some kind of pattern … call that out for the user … it's not really like playing this song, I'm just like playing a chord at a time or a key at a time … more comprehensive and more educational."
 
-**Planned 25 December 2026, not built.** Part 1 is what the owner was told they will get. Part 2 is what to build. Pictures: `docs/design/teach-me/` (`0-side-by-side.jpg`); drawings, not app screens.
+**Built 25 December 2026** ("As built", at the end, says where it differs from the plan). Nobody has tried it on a real piano, and no teacher has read its words. Part 1 is what the owner was told they will get. Part 2 is the plan it was built from. Pictures: `docs/design/teach-me/` (`0-side-by-side.jpg`); drawings, not app screens.
 
 ## Part 1: what you will be able to do
 
@@ -114,3 +114,31 @@ Reading the cards aloud; asking the app free questions; theory lessons inside a 
 2. The strip's groups cover each lesson's bars with no gap or overlap.
 3. The cloud build: a scripted run through a whole lesson of Ode to Joy (its ticks land on the song's steps, and nothing else changes), the same grades for the runs it has today, the speed check, and pictures (series 77): the song page, map, both cards, the strip full, half blank and blank, a nearly-same lesson, an honest "no pattern" card, a song from chords; upright, sideways, narrow, large text.
 4. Then the owner, with a song they do not know yet: does it feel like being taught? Is any sentence wrong, obvious, or one too many?
+
+## As built
+
+**Where it is.** Core: `PianoCore/Sources/Curriculum/TeachMe/`. The finder reads the notes (`TeachNotes`, `TeachFinder`), `TeachPlan` picks and makes the lessons, `TeachWords` words them, `TeachStrip` follows the boxes and asks "Your turn", `TeachProgress` is what is saved. `TeachCheck` reads each finished sentence back and checks it against the score; it shares no code with the finder. Screens: `App/PianoTutor/TeachMe/`. Tests: `TeachMeTests`.
+
+**Printing the lessons:** `swift run pianotool teach ode-to-joy`; without a song, every song is checked and the faults counted (25 December: 65 songs, 2,075 sentences, 0 faults). It also takes a file of chords (`../tools/chord-songs/slow-ballad.txt`).
+
+**What it checks for "nothing here".** "No simple pattern here" is a claim too. The checker looks for the plain patterns by itself and calls it a fault when the card missed one. 83 cards say it, in the harder pieces.
+
+**Different from the plan, and why**
+
+| Plan | Built | Why |
+|---|---|---|
+| After a pass the lesson goes on by itself | By itself, after two seconds, only when there were no mistakes; any button stops it. A pass with slips keeps its result card, with "Go on" first and "Once more" beside it | The card names the bar to work on, and it would be gone before it was read |
+| "Your turn" with the strip blank | A screen of its own: the empty boxes and a keyboard, no music. The keys on the piano or on the screen answer | The music would give the answer away |
+| "Step 1 of 8", one big Next | The same, with the steps' numbers along the top; each opens its step, done or not | "Nothing is locked", in one tap |
+| A shape is what the hand holds in a bar or half bar | Also in a beat, or in two bars, when that is where the pattern is | Gymnopédie's pattern is two bars long |
+| Minutes for the song | Only for each lesson | A sum for a long piece says more than anybody knows |
+
+**Rules worth knowing before changing it**
+
+- A lesson counts as done when the song's own steps in it are ticked, wherever they were played.
+- Lessons are saved by the song's id. A chord song whose chords change gets a new version, so the lessons start again; ticks of parts that did not change come along, as with By heart.
+- Changing a sentence: change `TeachWords`, teach `TeachCheck` to read it, and run both the tests and `pianotool teach`. A sentence the checker cannot read is a fault.
+- Songs whose bars cannot be told apart by their numbers have no card, because every sentence names bars.
+- The strip is full while a hand is learned, empty in "Your turn", and gone in the slow run in time at the end. A stretch longer than the lesson, or than 12 bars, has none.
+
+**Not checked:** any of it on a real iPad or piano; the words by a teacher; whether the minutes are right.
