@@ -245,15 +245,16 @@ jobs:
           # Simulated piano: scripted performances through the same path real MIDI uses.
           # Each run saves what it recorded to the app's Documents; it is copied out and checked in the next step.
           mkdir -p results
-          play() { play_screen "$1" "practice:ode-to-joy@$2" "$3" "$4"; }
+          play() { name=$1; bars=$2; shift 2; play_screen "$name" "practice:ode-to-joy@$bars" "$@"; }
           # How long before now a run saved its result: waiting its picture did not need. Only a line for the log.
           spare() {
-            saved=$(stat -f %m "$DATA/Documents/autoplay-result.json" 2>/dev/null) || return 0
-            echo "SPARE WAIT $1: $(( $(date +%s) - saved )) s"
+            written=$(stat -f %m "$DATA/Documents/autoplay-result.json" 2>/dev/null) || return 0
+            echo "SPARE WAIT $1: $(( $(date +%s) - written )) s"
           }
           # Any screen: name, screen, script, wait, then more launch options.
           play_screen() {
             name=$1; screen=$2; script=$3; wait=$4; shift 4
+            saved=${SAVED:-$script}
             WAIT=$wait shoot "$name" "$screen" -uiAutoPlay "$script" "$@"
             DATA=$(xcrun simctl get_app_container "$DEVICE" "$BUNDLE_ID" data)
             spare "$name"
@@ -264,10 +265,10 @@ jobs:
               sleep 1
               xcrun simctl io "$DEVICE" screenshot "screenshots/$name.png"
             fi
-            cp "$DATA/Documents/autoplay-result.json" "results/$script.json" 2>/dev/null || echo '{"missing": true}' > "results/$script.json"
-            echo "$script: $(cat results/$script.json)"
+            cp "$DATA/Documents/autoplay-result.json" "results/$saved.json" 2>/dev/null || echo '{"missing": true}' > "results/$saved.json"
+            echo "$saved: $(cat results/$saved.json)"
             # No result: what the music page went through, if anything went wrong with it ("notation:" lines).
-            if grep -q '"missing"' "results/$script.json"; then
+            if grep -q '"missing"' "results/$saved.json"; then
               xcrun simctl spawn "$DEVICE" log show --last 2m --style compact \
                 --predicate 'process == "PianoTutor" AND eventMessage CONTAINS "notation:"' 2>/dev/null | tail -20 || true
             fi
@@ -368,6 +369,38 @@ jobs:
           shoot 72-by-heart-button-begun-narrow song:ode-to-joy -uiNarrow
           WAIT=26 shoot 71l-by-heart-chord-song own:heart -uiAutoPlay by-heart-half
           shoot 72b-by-heart-button-sideways-11in song:ode-to-joy -uiPreviewSize 1180x820
+          # "Something's off" (docs/SOMETHING-OFF.md): four of the runs above again, with the flag tapped in the middle: Wait for
+          # me, in time, a hands-free set, and by heart in a hidden bar. The check below holds each beside its twin without a tap.
+          SAVED=wait-one-slip-flag play 75s-flag-run-wait p0.both.wait wait-one-slip 12 -uiFlag run
+          SAVED=rhythm-one-slip-flag play 75t-flag-run-in-time p0.both.80 rhythm-one-slip 26 -uiFlag run
+          SAVED=rhythm-hands-free-flag play 75u-flag-run-hands-free p0.both.80 rhythm-hands-free 43 -uiFlag run
+          SAVED=by-heart-learn-flag play 75v-flag-run-by-heart heart by-heart-learn 40 -uiFlag run
+          # Pictures: the flag before a run, during one and with its tick, held at the same notes (nothing may move between
+          # them); in a hidden bar; the sheet; the list with three made-up notes and empty; and a spot opened from it.
+          FLAG="practice:minuet-in-g@p0.both.wait"
+          shoot 75-flag-before-sideways-11in "$FLAG" -uiHandGuide full -uiPreviewSize 1180x820
+          WAIT=14 shoot 75b-flag-running-sideways-11in "$FLAG" -uiHandGuide full -uiHoldPlaying -uiPreviewSize 1180x820
+          WAIT=14 shoot 75c-flag-tick-sideways-11in "$FLAG" -uiHandGuide full -uiHoldPlaying -uiFlag tick -uiPreviewSize 1180x820
+          shoot 75d-flag-before "$FLAG"
+          WAIT=14 shoot 75e-flag-tick "$FLAG" -uiHoldPlaying -uiFlag tick
+          shoot 75f-flag-before-narrow "$FLAG" -uiNarrow
+          WAIT=14 shoot 75g-flag-tick-narrow "$FLAG" -uiHoldPlaying -uiFlag tick -uiNarrow
+          WAIT=24 shoot 75h-flag-tick-by-heart-sideways-11in "practice:ode-to-joy@heart" -uiAutoPlay by-heart-half -uiHandGuide full -uiFlag tick -uiPreviewSize 1180x820
+          WAIT=12 shoot 75i-flag-sheet "$FLAG" -uiFlag sheet
+          WAIT=12 shoot 75j-flag-sheet-sideways-11in "$FLAG" -uiFlag sheet -uiPreviewSize 1180x820
+          WAIT=12 shoot 75k-flag-sheet-narrow "$FLAG" -uiFlag sheet -uiNarrow
+          shoot 75l-noted-three settings:noted -uiNoted three
+          shoot 75m-noted-three-sideways-11in settings:noted -uiNoted three -uiPreviewSize 1180x820
+          shoot 75n-noted-three-narrow settings:noted -uiNoted three -uiNarrow
+          shoot 75o-noted-none settings:noted -uiNoted none
+          WAIT=12 shoot 75p-noted-spot-opened-sideways-11in noted:0 -uiNoted three -uiPreviewSize 1180x820
+          WAIT=12 shoot 75q-noted-spot-opened noted:1 -uiNoted three
+          xcrun simctl ui "$DEVICE" content_size accessibility-large || true
+          shoot 75w-large-text-flag "$FLAG"
+          WAIT=12 shoot 75x-large-text-flag-sheet "$FLAG" -uiFlag sheet
+          shoot 75y-large-text-noted settings:noted -uiNoted three
+          shoot 75z-large-text-noted-narrow settings:noted -uiNoted three -uiNarrow
+          xcrun simctl ui "$DEVICE" content_size large || true
           # "Help me fix this": the drill sheet after a one-slip run, with one wrong key pressed in it, upright and at one-third
           # width (large text below). A sheet is not inside the -uiPreviewSize frame, so sideways shows the result card that
           # offers it after a failed run (the big button) on the owner's 11-inch iPad. Then the whole path: the drill, the
@@ -748,6 +781,21 @@ jobs:
               status = "ok  " if not bad else "FAIL"
               if bad: failures += 1
               print(f"{status} {script}: " + ("matches" if not bad else ", ".join(f"{k} expected {v[0]!r} got {v[1]!r}" for k, v in bad.items())))
+          # "Something's off": a tap on the flag in the middle of a run changes nothing the run saves. Each run with a tap says
+          # the same as its twin without one, in every field, and really was tapped while playing.
+          own = {"flagTappedIn", "noted", "notedMoments", "notedKeys", "notedHidden", "notedNotes", "notedVersion"}
+          # Measured from the clock, so they differ a little between any two runs: not compared.
+          clock = {"heldFullShare", "tailEvents"}
+          for script in ("wait-one-slip", "rhythm-one-slip", "rhythm-hands-free", "by-heart-learn"):
+              plain, tapped = (json.load(open(f"results/{script}{end}.json")) for end in ("", "-flag"))
+              bad = [f"{k}: {plain.get(k)!r} without a tap, {tapped.get(k)!r} with one" for k in sorted((set(plain) | set(tapped)) - own - clock) if plain.get(k) != tapped.get(k)]
+              hidden = script == "by-heart-learn"
+              made = tapped.get("flagTappedIn") == "playing" and tapped.get("noted") == 1 and tapped.get("notedMoments", 0) > 2 \
+                  and tapped.get("notedNotes", 0) > 0 and tapped.get("notedKeys", 0) > 0 and tapped.get("notedHidden") == hidden
+              if not made: bad.append("the note: " + ", ".join(f"{k} {tapped.get(k)!r}" for k in sorted(own)))
+              if bad: failures += 1
+              expect[f"{script}-flag"] = {}
+              print(f"{'FAIL' if bad else 'ok  '} {script} with the flag tapped: " + ("; ".join(bad) or "the same as without"))
           os.makedirs("screenshots", exist_ok=True)
           json.dump({s: json.load(open(f"results/{s}.json")) for s in expect}, open("screenshots/results.json", "w"), indent=1, sort_keys=True)
           sys.exit(1 if failures else 0)

@@ -196,6 +196,7 @@ extension AppProgress {
     /// ticks the backup knows nothing about stay too.
     public func restored(over here: AppProgress) -> AppProgress {
         var out = self
+        out.notedSpots = AppProgress.together(notedSpots, here.notedSpots)
         for (id, mine) in here.chordSongs {
             if let theirs = out.chordSongs[id], theirs.changed >= mine.changed || theirs == mine { continue }
             out.chordSongs[id] = mine

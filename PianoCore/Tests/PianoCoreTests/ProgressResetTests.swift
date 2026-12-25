@@ -38,6 +38,7 @@ final class ProgressResetTests: XCTestCase {
         p.byHeart["ode-to-joy"] = ByHeartProgress()
         XCTAssertNotNil(p.finishChordSong("typed", sheet: .example, way: .held, now: now))
         p.chordSongs["half"] = ChordSong(sheet: ChordSheet(name: "Half made"), now: now)
+        p.keep([KeptSpot(NotedSpot(date: now, app: "test", words: "made up"))])
         // Settings away from their defaults, the timing correction among them.
         p.settings.calibrationOffsetMs = 42
         p.settings.handSize = .smaller
@@ -48,7 +49,7 @@ final class ProgressResetTests: XCTestCase {
 
     func testResetKeepsTheSettingsAndClearsEverythingElse() {
         var p = full()
-        let settings = p.settings, typed = p.chordSongs
+        let settings = p.settings, typed = p.chordSongs, noted = p.notedSpots
         XCTAssertEqual(typed.count, 2)
         XCTAssertNotEqual(settings, AppSettings())
         XCTAssertFalse(p.rhythm.isEmpty)
@@ -57,6 +58,8 @@ final class ProgressResetTests: XCTestCase {
         expected.settings = settings
         // Songs typed in by hand stay, without their ticks.
         expected.chordSongs = typed
+        expected.notedSpots = noted
+        XCTAssertEqual(noted.count, 1)
         XCTAssertEqual(p, expected)
         XCTAssertEqual(p.settings.calibrationOffsetMs, 42)
     }
@@ -71,14 +74,14 @@ final class ProgressResetTests: XCTestCase {
             "hardPartsOffered": "hard-parts", "ear": "ear training", "chordChanges": "chord changes",
             "rhythm": "rhythm practice results", "byHeart": "what you know by heart",
         ]
-        let kept: Set<String> = ["schemaVersion", "settings", "chordSongs"]
+        let kept: Set<String> = ["schemaVersion", "settings", "chordSongs", "notedSpots"]
         for child in Mirror(reflecting: full()).children {
             guard let label = child.label, !kept.contains(label) else { continue }
             guard let words = named[label] else { XCTFail("\(label) is cleared by Reset but not named in ProgressResetText"); continue }
             XCTAssertTrue(ProgressResetText.message.contains(words), "\(label): \(words)")
         }
         XCTAssertTrue(ProgressResetText.message.contains("Your settings stay, the timing correction among them"))
-        XCTAssertTrue(ProgressResetText.message.contains("so do songs you made from their chords, imported songs and saved recordings"))
+        XCTAssertTrue(ProgressResetText.message.contains("so do songs you made from their chords, the things you noted, imported songs and saved recordings"))
     }
 }
 

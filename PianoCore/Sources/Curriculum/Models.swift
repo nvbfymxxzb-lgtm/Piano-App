@@ -690,12 +690,15 @@ public struct AppProgress: Codable, Hashable, Sendable {
     /// "Learn it by heart", per song: the parts known and the bars hidden (docs/BY-HEART.md). Kept apart from `songs`:
     /// a part known by heart is not a step, a pass or a review.
     public var byHeart: [String: ByHeartProgress] = [:]
+    /// "Something's off": the spots the learner noted, oldest first (docs/SOMETHING-OFF.md). Reset keeps them and
+    /// restoring a backup never removes one, like `chordSongs`: the learner wrote them.
+    public var notedSpots: [KeptSpot] = []
     public static let sessionHistoryLength = 30
     public static let feedbackLength = 50
 
     public init() {}
 
-    enum CodingKeys: String, CodingKey { case schemaVersion, songs, lessons, skills, settings, practiceSeconds, techniqueHistory, placement, sessions, gradeFeedback, practiceLog, easierStepsDone, sightReadingDays, hardPartsDone, hardPartsOffered, ear, chordChanges, rhythm, chordSongs, byHeart }
+    enum CodingKeys: String, CodingKey { case schemaVersion, songs, lessons, skills, settings, practiceSeconds, techniqueHistory, placement, sessions, gradeFeedback, practiceLog, easierStepsDone, sightReadingDays, hardPartsDone, hardPartsOffered, ear, chordChanges, rhythm, chordSongs, byHeart, notedSpots }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -717,6 +720,11 @@ public struct AppProgress: Codable, Hashable, Sendable {
             techniqueHistory = read.compactMap(\.value)
             if techniqueHistory.count < read.count { damage?.lost.append(CodingKeys.techniqueHistory.rawValue) }
         } catch { damage?.lost.append(CodingKeys.techniqueHistory.rawValue) }
+        do {
+            let read = try c.decodeIfPresent([Lossy<KeptSpot>].self, forKey: .notedSpots) ?? []
+            notedSpots = read.compactMap(\.value)
+            for i in read.indices where read[i].value == nil { damage?.lost.append("\(CodingKeys.notedSpots.rawValue)/\(i)") }
+        } catch { damage?.lost.append(CodingKeys.notedSpots.rawValue) }
         // The other parts are dropped whole when damaged, and noted the same way.
         func part<T: Decodable>(_ key: CodingKeys, _ otherwise: T, valid: (T) -> Bool = { _ in true }) -> T {
             do {
@@ -745,12 +753,13 @@ public struct AppProgress: Codable, Hashable, Sendable {
 
     /// Settings → "Reset all progress": everything learned and recorded starts again, but the settings stay, the measured
     /// timing correction among them (audit finding 10, 16 December 2026: Reset used to put every setting back too), and
-    /// so do the songs the learner typed in from their chords.
+    /// so do the songs the learner typed in from their chords and the spots they noted.
     public mutating func resetKeepingSettings() {
-        let kept = settings, typed = chordSongs
+        let kept = settings, typed = chordSongs, noted = notedSpots
         self = AppProgress()
         settings = kept
         chordSongs = typed
+        notedSpots = noted
     }
 
     /// Ticks today's sight-reading. Only the last 400 days are kept.
@@ -850,7 +859,7 @@ public struct AppProgress: Codable, Hashable, Sendable {
 public enum ProgressResetText {
     public static let message = "This clears every song's steps, runs and reviews, lesson answers, skills, the practice log, practice plans, "
         + "ear training, chord changes, rhythm practice results, technique history, hard-parts and easier-version ticks, what you know by heart, sight-reading days, your starting point and the grades you flagged. "
-        + "Your settings stay, the timing correction among them, and so do songs you made from their chords, imported songs and saved recordings."
+        + "Your settings stay, the timing correction among them, and so do songs you made from their chords, the things you noted, imported songs and saved recordings."
 }
 
 /// Reads a value, or nothing if it is damaged, so its neighbours can still be read.
@@ -932,7 +941,7 @@ public enum ProgressStore {
     /// "1 song and 2 lessons".
     public static func lostText(_ lost: [String]) -> String {
         let kinds = [("songs", "song", "songs"), ("lessons", "lesson", "lessons"), ("skills", "skill", "skills"),
-                     ("chordSongs", "song made from chords", "songs made from chords")]
+                     ("chordSongs", "song made from chords", "songs made from chords"), ("notedSpots", "thing you noted", "things you noted")]
         var parts: [String] = kinds.compactMap { key, one, many in
             if lost.contains(key) { return "all \(many)" }
             let n = lost.filter { $0.hasPrefix(key + "/") }.count

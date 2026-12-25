@@ -145,6 +145,18 @@ From those, the next build uses timing windows fitted to your piano, and the REA
 2. Get stuck on purpose in an empty bar. Tap the bar, or press **Show this bar**. Is it easy to bring the bar back?
 3. Can you still play it by heart the next day? Open it the same way: it asks you for what you knew.
 
+## Something's off (never tried on a real iPad or piano)
+
+Checked by automated tests and in the simulator only. Use it whenever something looks or sounds wrong, instead of filming the screen.
+
+1. Open any song and press **Start**. While you play, tap the small **flag** at the top right, left of "Piano connected".
+   ☐ The flag turns into a tick for a moment. ☐ The music, the clicks and your run go on as if nothing had been pressed.
+2. Play to the end. ☐ The result is what you would expect without the tap, and nothing asks you about it.
+3. Now tap the flag while nothing is playing. ☐ A small sheet asks what was off. Tap a choice or type a few words, or just press **Done**.
+4. Open **Settings → Things you noted**. ☐ Both spots are there, with the bar and what the line above the keys said.
+5. Press **Open this spot** on one. ☐ The practice screen has the same bars, hand, mode, speed and hints.
+6. Press **Copy all** and paste the text into the chat with Claude. The lines of letters and numbers at its end are for Claude: leave them in. Nothing is sent unless you paste or send it.
+
 ## Hear the difference (never tried on a real iPad or piano)
 
 1. Play Ode to Joy, bars 1–4, In time at 80%. Press one wrong key and play one note clearly late. On the result, press **Hear the difference**.

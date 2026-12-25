@@ -1,6 +1,7 @@
 import Combine
 import Foundation
 import SwiftUI
+import UIKit
 import PianoCore
 
 /// Runs one practice screen: demonstration, wait mode, rhythm mode, grading and the suggestion afterwards.
@@ -29,13 +30,23 @@ final class PracticeViewModel: ObservableObject {
     let easier: EasierStep?
     private let keptNoteIds: Set<String>?
     @Published private(set) var preset: PracticePreset = .custom
-    var helpSettings: AppSettings { preset.applying(to: app.progress.settings) }
+    var helpSettings: AppSettings { preset.applying(to: notedHints?.applied(to: app.progress.settings) ?? app.progress.settings) }
+    /// Opened on a noted spot: the hints as they were then, on this screen only, until others are chosen here.
+    @Published private var notedHints: NotedSpot.Screen?
 
     func selectPreset(_ value: PracticePreset) {
         guard !isBusy, !unassisted, !hideHandGuide, value != preset else { return }
         preset = value
         handGuideChanged()
         refreshKeyboard()
+    }
+
+    /// A choice in the Hints or Hands menu ends the hints a noted spot was opened with.
+    func hintsChosen() {
+        guard notedHints != nil else { return }
+        notedHints = nil
+        // After the setting itself is set: the same value as before would not redraw anything.
+        DispatchQueue.main.async { [weak self] in self?.handGuideChanged(); self?.refreshKeyboard() }
     }
 
     var handGuideLevel: HandGuideLevel { hideHandGuide ? .off : helpSettings.handGuide }
@@ -246,6 +257,10 @@ final class PracticeViewModel: ObservableObject {
         let heardRun: HeardRun?
     }
     private var barsChosen: BarChoice?
+    /// "Something's off" (docs/SOMETHING-OFF.md): the last moments the screen showed. Not published: remembering one
+    /// redraws nothing.
+    private var recent = RecentMoments()
+    let flag = SpotFlag()
     /// Learn it by heart (docs/BY-HEART.md; `PracticeByHeart.swift`): what is hidden and what each time through changes.
     /// Nil on every other screen, where nothing below does any work. The rounds go as Just play's do.
     @Published var byHeart: ByHeartSession?
@@ -408,6 +423,7 @@ final class PracticeViewModel: ObservableObject {
                 self?.autoPlayWhen({ !$0.drawingMusic }) { $0.start() }
             }
         }
+        if let flag = LaunchScreen.flag { autoPlayFlag(flag) }
         PerfProbe.shared?.attach(self)
     }
 
@@ -1201,6 +1217,7 @@ final class PracticeViewModel: ObservableObject {
         seq += 1
         events.append(PerformanceEvent(seq: seq, type: .seek, timeUs: jump.timeUs))
         wentBackTo = jump.timeUs
+        recent.startOver()
         notation.clearMarks()
         litAttacks = []
         wrongHeld = []
@@ -1484,7 +1501,11 @@ final class PracticeViewModel: ObservableObject {
             let count = handGuideLevel == .off ? 0 : captionsPrepared().startLines.count
             if cueLines != count { cueLines = count }
         }
-        if fromMemory { return hideHands() }
+        if fromMemory {
+            hideHands()
+            if time == nil { remember(openingNotes(), beforeStart: true) }
+            return
+        }
         let lines: [HandCueLine]
         if handGuideLevel == .off { lines = [] }
         else if let time { lines = captionsPrepared().lines(atUs: time, nextAtUs: nextAtUs, wentBackTo: wentBackTo) }
@@ -1492,6 +1513,7 @@ final class PracticeViewModel: ObservableObject {
         guard handGuideLevel == .full else {
             if !drawnHands.parts.isEmpty { drawnHands = .empty }
             setHandCues(lines)
+            if time == nil { remember(openingNotes(), beforeStart: true) }
             return
         }
         let guide = guidePrepared()
@@ -1501,6 +1523,23 @@ final class PracticeViewModel: ObservableObject {
                                   chordNumbers: notationFingers())
         if frame != drawnHands { drawnHands = frame }
         setHandCues(frame.cues)
+        if time == nil { remember(notes, beforeStart: true) }
+    }
+
+    /// The passage's first notes, as the drawn hands' opening position has them.
+    private func openingNotes() -> [ExpectedAttack] {
+        let attacks = prepTimeline().attacks
+        func plays(_ a: ExpectedAttack) -> Bool { hand == .both || a.hand == (hand == .left ? .left : .right) }
+        guard let i = attacks.firstIndex(where: plays) else { return [] }
+        return attacks[i...].prefix { $0.timeUs == attacks[i].timeUs }.filter(plays)
+    }
+
+    /// What every display has just been set to, for a note: the values themselves, no text and nothing published.
+    private func remember(_ due: [ExpectedAttack], beforeStart: Bool = false, nextHidden: Bool = false) {
+        let made = timelineMade ?? (firstMeasure, lastMeasure, tempoPercent)
+        recent.add(.init(kind: beforeStart ? .beforeStart : phase == .demo ? .listening : .playing, due: due, lines: handCues, hands: drawnHands,
+                         passage: .init(first: made.first, last: made.last, hand: hand, tempoPercent: made.tempo, inTime: mode == .rhythm || phase == .demo),
+                         wentBackToUs: beforeStart ? nil : wentBackTo, hidden: fromMemory, nextHidden: nextHidden, cameUpUs: Clock.nowUs))
     }
 
     /// Learn it by heart, in a hidden bar: no drawn hands and no hint of where they go.
@@ -1543,16 +1582,22 @@ final class PracticeViewModel: ObservableObject {
     /// and the bar's hint, all from one `DueNow.View`, so they never disagree. The keyboard's dots are set by the
     /// caller (Wait for me shows only the keys of a chord still to play). Each display publishes only on a change.
     private func showDue(_ due: [ExpectedAttack], nextAtUs: Int64?, scroll: Bool = true) {
-        var nextAtUs = nextAtUs
+        var nextAtUs = nextAtUs, nextHidden = false
         if byHeart != nil, phase != .demo {
             byHeartMoved(to: due, scroll: scroll)
-            if fromMemory { return hideHands() }
-            nextAtUs = byHeartNext(nextAtUs)
+            if fromMemory {
+                hideHands()
+                return remember(due)
+            }
+            let next = byHeartNext(nextAtUs)
+            nextHidden = nextAtUs != nil && next == nil
+            nextAtUs = next
         }
         let view = DueNow.view(of: due)
         notation.setCurrent(view.matchKeys, scroll: scroll)
         showHandHint(view, nextAtUs: nextAtUs)
         if let m = view.measureIndex { showHarmonyHint(measure: m) }
+        remember(due, nextHidden: nextHidden)
     }
 
     /// The drawn hands at the notes due now, and each hand's line about them (`HandCaptions`). `nextAtUs`: when the notes
@@ -1638,6 +1683,72 @@ final class PracticeViewModel: ObservableObject {
             if let advice = suggestion?.message { feedback = advice }
         }
         refreshKeyboard()
+        app.keepNotes()
+    }
+
+    // MARK: Something's off
+
+    /// The flag was tapped (docs/SOMETHING-OFF.md). Notes what the screen shows and has shown, and nothing else: the run,
+    /// its grade, the recording and the sound go on as they are. Copies references here; the note is written out on
+    /// another thread, and kept when the run is over (`AppModel.noted`).
+    func noteSpot() {
+        let now = Clock.nowUs, id = UUID().uuidString, date = Date()
+        let song = self.song, recent = self.recent, events = self.events, startUs = self.startUs
+        let line = StepStripLabel.line(of: step, in: song.steps) ?? step?.title
+        func bar(_ i: Int) -> String { measureNumber(i) }
+        var place = NotedSpot.Place(songId: song.id, title: song.title, first: firstMeasure, last: lastMeasure, firstBar: bar(firstMeasure),
+                                    lastBar: bar(lastMeasure), hand: hand, mode: mode, tempoPercent: tempoPercent)
+        place.stepId = step?.id; place.stepTitle = line
+        place.justPlay = justPlaying && step == nil && byHeart == nil
+        place.byHeart = byHeart != nil
+        place.easierId = easier?.id
+        place.exercise = onExerciseFinished != nil
+        let window = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.windows.first }.first?.bounds.size ?? .zero
+        let textSize = UIApplication.shared.preferredContentSizeCategory.rawValue.replacingOccurrences(of: "UICTContentSizeCategory", with: "")
+        let screen = NotedSpot.Screen(width: Int(window.width), height: Int(window.height), textSize: textSize, hints: preset.rawValue,
+                                      shown: helpSettings, hands: handGuideLevel)
+        let message = feedback, inTime = mode == .rhythm, opened = place
+        // Worked out with the first passage prepared, except with the hand guide off; then there, not here.
+        let size = app.progress.settings.handSize, numbers = chordNumbers[size]
+        let shown = recent.all.last?.due.first.map { bar($0.measureIndex) }
+        flag.tap()
+        if !isBusy { flag.asksAbout = .init(id: id, heading: "\(song.title), bar \(shown ?? opened.firstBar)") }
+        if LaunchScreen.flag == "run" { app.flagTappedIn = "\(phase)" }
+        DispatchQueue.global(qos: .utility).async { [weak self, app] in
+            let score = song.score
+            var place = opened
+            place.scoreHash = Replay.hash(score)
+            let names = Dictionary(score.notes.map { ($0.id, $0.pitch.name) }, uniquingKeysWith: { a, _ in a })
+            let spot = NotedSpot(id: id, date: date, place: place,
+                                 moments: recent.noted(atUs: now, bars: score.measures, names: names,
+                                                       chordNumbers: numbers ?? ChordFingers.suggested(for: score, size: size)),
+                                 keys: NotedSpot.keys(in: events, startUs: startUs, nowUs: now, inTime: inTime),
+                                 message: message, screen: screen, app: AppModel.version)
+            let kept = KeptSpot(spot)
+            DispatchQueue.main.async { [weak self] in app.noted(kept, running: self?.isBusy ?? false) }
+        }
+    }
+
+    /// Opens a noted spot: the same bars, hand, mode, speed and hints. Before the screen appears.
+    func open(_ spot: NotedSpot) {
+        guard let place = spot.place, !score.measures.isEmpty else { return }
+        let end = score.measures.count - 1
+        firstMeasure = min(max(place.first, 0), end)
+        lastMeasure = min(max(place.last, firstMeasure), end)
+        hand = place.hand; mode = place.mode; passageMode = place.mode; tempoPercent = place.tempoPercent
+        preset = spot.screen.flatMap { PracticePreset(rawValue: $0.hints) } ?? .custom
+        notedHints = preset == .custom ? spot.screen : nil
+    }
+
+    /// The cloud build's taps: the same as a finger's on the flag.
+    private func autoPlayFlag(_ when: String) {
+        autoPlayWhen({ model in
+            switch when {
+            case "run": return model.phase == .playing && (model.byHeart != nil ? model.fromMemory : model.progressFraction >= 0.4)
+            case "tick": return model.phase == .playing && (model.byHeart == nil || model.fromMemory)
+            default: return !model.drawingMusic && model.phase == .idle
+            }
+        }) { $0.noteSpot() }
     }
 
     // MARK: Demonstration
@@ -1823,6 +1934,7 @@ final class PracticeViewModel: ObservableObject {
             transitionContext = context
         }
         attemptToken = life.begin(currentSpec)
+        recent.startOver()
         byHeartBegins()
         if mode == .wait { startWait() } else { startRhythm() }
     }
@@ -2212,6 +2324,7 @@ final class PracticeViewModel: ObservableObject {
 
     private func completeObservation(_ done: AttemptLifecycle.Completed, timeline t: PassageTimeline) {
         let result = done.report, spec = done.spec
+        app.keepNotes()
         updatePitchTarget(result, spec)
         updateTransitionOffer(result, spec: spec, timeline: t)
         pendingResult = nil

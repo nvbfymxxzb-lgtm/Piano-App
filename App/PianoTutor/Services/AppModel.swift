@@ -90,6 +90,9 @@ final class AppModel: ObservableObject {
         if let hints = LaunchScreen.handHints {
             progress.settings.handHints = hints
         }
+        if let noted = LaunchScreen.noted {
+            progress.notedSpots = noted == "three" ? NotedSpot.madeUp(songs).map(KeptSpot.init) : []
+        }
     }
 
     /// Where a scripted run writes what it saved, for the cloud build to check.
@@ -99,7 +102,10 @@ final class AppModel: ObservableObject {
     }
 
     func writeAutoPlayResult(_ fields: [String: Any]) {
-        guard LaunchScreen.autoPlay != nil, let data = try? JSONSerialization.data(withJSONObject: fields, options: [.sortedKeys]) else { return }
+        guard LaunchScreen.autoPlay != nil else { return }
+        var fields = fields
+        if LaunchScreen.flag == "run" { fields.merge(scriptedNote) { mine, _ in mine } }
+        guard let data = try? JSONSerialization.data(withJSONObject: fields, options: [.sortedKeys]) else { return }
         try? data.write(to: AppModel.autoPlayResultURL, options: .atomic)
     }
 
@@ -453,6 +459,72 @@ final class AppModel: ObservableObject {
         progress.saveLesson(lesson, results: results, checklistsDone: checklistsDone).outcome
     }
 
+    // MARK: Things noted (docs/SOMETHING-OFF.md)
+
+    /// Notes made during a run. Kept here, not published, until the run is over: setting `progress` redraws the screens
+    /// that observe the app and starts a save of all of it.
+    private var newNotes: [KeptSpot] = []
+    /// Words said about a note that is still being written out.
+    private var earlyWords: [String: (about: NotedSpot.About?, words: String)] = [:]
+
+    /// A note, written out by now. `running`: a run is going on, whose end keeps it (`keepNotes`).
+    func noted(_ spot: KeptSpot, running: Bool) {
+        var spot = spot
+        if let said = earlyWords.removeValue(forKey: spot.id) { spot.about = said.about; spot.words = said.words }
+        newNotes.append(spot)
+        if !running { keepNotes() }
+    }
+
+    /// Puts the notes of a run with the rest: with the run's own save, at Stop, on leaving the screen and when the app is
+    /// switched away from. Nothing happens when there are none.
+    func keepNotes() {
+        guard !newNotes.isEmpty else { return }
+        let notes = newNotes
+        newNotes = []
+        progress.keep(notes)
+    }
+
+    func say(_ about: NotedSpot.About?, _ words: String, ofNote id: String) {
+        if let i = progress.notedSpots.firstIndex(where: { $0.id == id }) {
+            guard progress.notedSpots[i].about != about || progress.notedSpots[i].words != words else { return }
+            var note = progress.notedSpots[i]
+            note.about = about; note.words = words
+            progress.notedSpots[i] = note
+        } else if let i = newNotes.firstIndex(where: { $0.id == id }) {
+            newNotes[i].about = about; newNotes[i].words = words
+        } else {
+            earlyWords[id] = (about, words)
+        }
+    }
+
+    /// A note without a spot, written in the list. Nothing typed, nothing kept.
+    func writeNote(_ words: String, id: String) {
+        guard !words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        if progress.notedSpots.contains(where: { $0.id == id }) { return say(nil, words, ofNote: id) }
+        progress.keep([KeptSpot(NotedSpot(id: id, date: Date(), app: AppModel.version, words: words))])
+    }
+
+    func deleteNote(_ id: String) { progress.notedSpots.removeAll { $0.id == id } }
+
+    func makeNotedText(_ text: String) throws -> URL {
+        let stamp = Date().formatted(.iso8601.year().month().day())
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("PianoTutor-noted-\(stamp).txt")
+        try Data(text.utf8).write(to: url, options: .atomic)
+        return url
+    }
+
+    /// Which copy of the code this app was made from, for the notes.
+    static let version = NotedSpot.version(Bundle.main.url(forResource: "version", withExtension: "txt").flatMap { try? String(contentsOf: $0, encoding: .utf8) })
+
+    /// What a scripted run says of the flag it tapped (`-uiFlag run`): in which phase, and what the note holds.
+    var flagTappedIn = ""
+    private var scriptedNote: [String: Any] {
+        let last = progress.notedSpots.last?.spot
+        return ["flagTappedIn": flagTappedIn, "noted": progress.notedSpots.count, "notedMoments": last?.moments.count ?? 0,
+                "notedKeys": last?.keys.count ?? 0, "notedHidden": last?.last?.hidden ?? false, "notedNotes": last?.last?.notes.count ?? 0,
+                "notedVersion": last?.app ?? ""]
+    }
+
     // MARK: Backups and diagnostics
 
     /// Writes a copy of all progress to a file that can be saved or sent with the share sheet.
@@ -502,6 +574,7 @@ final class AppModel: ObservableObject {
     /// the half-second save below runs (audit, 30 November). A save still pending afterwards just writes the same again.
     func saveNow() {
         recordings.flush()
+        keepNotes()
         guard !LaunchScreen.songsFull else { return }   // Made-up progress for a screenshot is never saved.
         do { try ProgressStore.save(progress, to: progressURL) }
         catch { saveProblem = "Your progress could not be saved just now (\(error.localizedDescription)). The app will try again after your next change." }
