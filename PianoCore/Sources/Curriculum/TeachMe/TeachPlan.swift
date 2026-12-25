@@ -11,6 +11,15 @@ public struct TeachLine: Hashable, Sendable {
     public var hand: Hand?
     /// The bars it speaks of, when it names none.
     public var bars: ClosedRange<Int>
+
+    /// "Left hand:", to stand before a line shown away from its hand's own card. Without it "Only two chords" would be
+    /// said of the whole song. Nil when it speaks of both, or names its hand itself.
+    public var handName: String? {
+        guard let hand, text.range(of: "(left|right) hand", options: [.regularExpression, .caseInsensitive]) == nil else { return nil }
+        return hand == .left ? "Left hand:" : "Right hand:"
+    }
+    /// The whole sentence, with its hand.
+    public var full: String { handName.map { "\($0) \(text)" } ?? text }
 }
 
 /// What a Look step shows.

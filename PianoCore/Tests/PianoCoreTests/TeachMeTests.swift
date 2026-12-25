@@ -145,6 +145,35 @@ final class TeachMeTests: XCTestCase {
         XCTAssertFalse(said.contains { $0.contains("places") }, "\(said)")
     }
 
+    /// Seen in a picture of the lessons' page: "Only two chords, C and G" stood there without its hand, as if said of the
+    /// whole song. What the page shows (`full`) names the hand wherever the line speaks of one, and so does a card for both.
+    func testALineAwayFromItsHandsCardNamesTheHand() throws {
+        let ode = try XCTUnwrap(Self.plans.first { $0.0.id == "ode-to-joy" }).1
+        XCTAssertEqual(ode.headline?.full, "Left hand: Only two chords, C and G, back and forth.")
+        XCTAssertEqual(ode.map[1].full, "Right hand: Five keys side by side, C to G, one finger each; only bar 12 leaves them.")
+        XCTAssertEqual(ode.map[2].full, "Bars 5–8 are bars 1–4 again, but bar 8 is new.")
+        func names(_ text: String, _ hand: Hand) -> Bool { text.lowercased().contains(hand == .left ? "left" : "right") }
+        // And the checker reads what the page shows: without its hand, or with the other one, it is a fault.
+        let s = try song("ode-to-joy"), check = TeachCheck(score: s.numberedScore(handSize: .average), printed: s.printedNames), all = 0...15
+        for l in ode.map.prefix(2) {
+            XCTAssertNil(check.shown(l.full, all))
+            XCTAssertEqual(check.shown(l.text, all), "not so", l.text)
+        }
+        XCTAssertEqual(check.shown("Right hand: Only two chords, C and G, back and forth.", all), "not so")
+        XCTAssertNotNil(TeachCheck.unsaid(.left, "It ends on C this time, not G."))
+        for (song, plan) in Self.plans {
+            for l in plan.map { if let hand = l.hand { XCTAssertTrue(names(l.full, hand), "\(song.id): \(l.full)") } }
+            XCTAssertEqual(Set(plan.map.map(\.full)).count, plan.map.count, "\(song.id): the same line twice")
+            for step in plan.lessons.flatMap(\.steps) {
+                if let card = step.card {
+                    XCTAssertEqual(Set(card.lines.map(\.text)).count, card.lines.count, "\(song.id) \(step.id): the same line twice")
+                    for l in card.allLines where card.hand == nil { if let hand = l.hand { XCTAssertTrue(names(l.text, hand), "\(song.id) \(step.id): \(l.text)") } }
+                }
+                if step.hand == .both, let l = step.line, let hand = l.hand { XCTAssertTrue(names(l.text, hand), "\(song.id) \(step.id): \(l.text)") }
+            }
+        }
+    }
+
     func testTunes() throws {
         XCTAssertEqual(try right("E4:q F4 G4 F4 | E4 D4 C4 D4 | E4 G4 F4 D4 | C4:w").prefix(2), ["Five keys side by side", "They go from C to G."])
         XCTAssertEqual(try right("E4:q C5 G4 E4 | F4 D4 B4 D4 | E4:q C5 G4 E4 | C4 G4 C4:h").prefix(2), ["Two bars, then again with a new end", "Bars 3 and 4 are bars 1 and 2 again, but bar 4 is new."])

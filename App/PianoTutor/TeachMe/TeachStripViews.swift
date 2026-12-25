@@ -64,6 +64,9 @@ struct TeachStripBar: View {
     /// Sideways: one line, without the bars' numbers under the boxes.
     let oneLine: Bool
     @ScaledMetric(relativeTo: .title3) private var letter: CGFloat = 11.5
+    /// The line of the bars' numbers under the boxes. The type stops growing at the size set below, and so does its line.
+    @ScaledMetric(relativeTo: .caption) private var numbersLine: CGFloat = 16
+    private var under: CGFloat { max(26, min(numbersLine, 28) + 6) }
 
     var body: some View {
         if let strip = guide.strip {
@@ -80,7 +83,7 @@ struct TeachStripBar: View {
                             }
                         } else {
                             VStack(spacing: 2) {
-                                boxes(bar, strip, height: max(26, room.size.height - 26))
+                                boxes(bar, strip, height: max(26, room.size.height - under))
                                 Text(TeachStripWords.bar(bar.bar, guide.names)).font(.caption).foregroundStyle(Color.readableSecondary).lineLimit(1)
                             }
                         }

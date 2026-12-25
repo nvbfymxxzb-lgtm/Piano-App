@@ -75,10 +75,11 @@ struct TeachTurnView: View {
     }
 
     private func hear(_ notes: Set<Int>) {
-        let wanted = turn.wanted
+        // "Yes, that was G.": the next question already stands above it.
+        let wanted = turn.wanted, yes = turn.box.map { "Yes, that was \(strip.cells[$0].label)." } ?? "Yes."
         switch turn.hear(notes) {
         case .nothing: if notes.isEmpty { wrong = [] }
-        case .right: right = wanted; wrong = []; message = "Yes."; say("Yes. \(turn.question)")
+        case .right: right = wanted; wrong = []; message = yes; say("\(yes) \(turn.question)")
         case .finished: right = wanted; wrong = []; message = ""; say("That is the whole pattern."); finished()
         case .wrong: right = []; wrong = notes.subtracting(wanted); message = "Not that one. Lift, and try again."; say(message)
         case .shown: right = []; wrong = notes.subtracting(wanted); message = turn.answer; say(message)

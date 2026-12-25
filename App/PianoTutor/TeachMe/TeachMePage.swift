@@ -19,7 +19,7 @@ struct TeachMeSection: View {
                                 line: plan.map(count) ?? "Short lessons, one part at a time",
                                 info: SettingInfo(title: "Teach me this song", lines: TeachMePage.about))
                 // A line's room is there from the start, so that little moves when the words come.
-                Text(plan?.headline?.text ?? plan?.lessons.first?.summary ?? " ").font(.body)
+                Text(plan?.headline?.full ?? plan?.lessons.first?.summary ?? " ").font(.body)
                     .fixedSize(horizontal: false, vertical: true)
                     .listRowSeparator(.hidden)
                     // On a row, not on the section: a list gives a section's modifiers to each of its rows.
@@ -119,7 +119,7 @@ struct TeachMePage: View {
             Text(plan.lessons.count == 1 ? "\(song.title), in one lesson" : "\(song.title), in \(plan.lessons.count) lessons")
                 .font(.serifTitle(.largeTitle)).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
             Text(plan.intro).font(.title3).fixedSize(horizontal: false, vertical: true)
-            ForEach(plan.map, id: \.text) { line in
+            ForEach(plan.map, id: \.full) { line in
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
                     Text("•").accessibilityHidden(true)
                     mapLine(line).fixedSize(horizontal: false, vertical: true)
@@ -147,9 +147,8 @@ struct TeachMePage: View {
 
     /// "Left hand:" in the hand's colour, as on the practice screen.
     private func mapLine(_ line: TeachLine) -> Text {
-        guard let hand = line.hand, let colon = line.text.range(of: ": ") else { return Text(line.text) }
-        let name = String(line.text[..<colon.upperBound]), rest = String(line.text[colon.upperBound...])
-        return Text(name).fontWeight(.semibold).foregroundColor(hand.teachColor) + Text(rest)
+        guard let hand = line.hand, let name = line.handName else { return Text(line.text) }
+        return Text(name).fontWeight(.semibold).foregroundColor(hand.teachColor) + Text(" \(line.text)")
     }
 
     private func lessons(_ plan: TeachPlan, _ place: TeachPlace) -> some View {

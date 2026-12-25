@@ -1080,6 +1080,18 @@ public struct TeachCheck {
         return read ? "not so" : "cannot be read"
     }
 
+    /// A line of the map as the learner reads it: "Left hand: Only two chords, C and G, back and forth." One that names no
+    /// hand is said of both, and is judged so.
+    func shown(_ text: String, _ bars: ClosedRange<Int>) -> String? {
+        let hand: Hand? = text.hasPrefix("Left hand: ") ? .left : text.hasPrefix("Right hand: ") ? .right : nil
+        return judge(hand == nil ? text : String(text[text.range(of: ": ")!.upperBound...]), TeachCheck.map + TeachCheck.lines, About(hand: hand, bars: bars))
+    }
+    /// Where both hands are shown together, a sentence about one has to say which.
+    static func unsaid(_ hand: Hand?, _ text: String) -> String? {
+        guard let hand, !text.lowercased().contains(hand == .left ? "left" : "right") else { return nil }
+        return "does not say which hand"
+    }
+
     /// The boxes cover the bars once, in order, and each says what is played under it.
     func strip(_ cells: [TeachCell], _ hand: Hand, _ bars: ClosedRange<Int>) -> String? {
         var bar = bars.lowerBound, at = Rational.zero
@@ -1107,7 +1119,8 @@ public struct TeachCheck {
     public static func faults(_ plan: TeachPlan, _ song: SongEntry, handSize: HandSize = .average) -> [TeachFault] {
         let c = TeachCheck(score: song.numberedScore(handSize: handSize), printed: song.printedNames), whole = 0...(song.score.measures.count - 1)
         var out: [TeachFault] = []
-        for l in plan.map { if let why = c.judge(l.text, map + lines, About(hand: l.hand, bars: l.hand == nil ? whole : l.bars)) { out.append(.init(lesson: nil, text: l.text, why: why)) } }
+        // As the lessons' page and the song's page show them: the hand is read from the sentence, not from the plan.
+        for l in plan.map + [plan.headline].compactMap({ $0 }) { if let why = c.shown(l.full, l.hand == nil ? whole : l.bars) { out.append(.init(lesson: nil, text: l.full, why: why)) } }
         let bars = song.score.measures.filter { !$0.isPickup }.count
         if ![ "It is \(bars) bars long.", "It is \(bars) bars long, but there is less to learn than that:"].contains(plan.intro) { out.append(.init(lesson: nil, text: plan.intro, why: "not so")) }
         for lesson in plan.lessons {
@@ -1119,10 +1132,12 @@ public struct TeachCheck {
                     let all = card.allLines.map(\.text)
                     for l in card.allLines {
                         let about = About(hand: l.hand, bars: l.bars, strip: card.strip, others: [card.title.text] + all.filter { $0 != l.text && $0 != card.title.text })
+                        if card.hand == nil, let why = TeachCheck.unsaid(l.hand, l.text) { bad(l.text, why) }
                         if l.kind == .trick { if !c.trick(l.text, about) { bad(l.text, "the trick is not so") } }
                         else if let why = c.judge(l.text, l.kind == .title ? titles : lines, about) { bad(l.text, why) }
                     }
                 }
+                if step.hand == .both, let l = step.line, let why = TeachCheck.unsaid(l.hand, l.text) { bad(l.text, why) }
                 if let l = step.line, let why = c.judge(l.text, lines, About(hand: l.hand, bars: l.bars)) { bad(l.text, why) }
                 if let id = step.songStep {
                     guard let s = song.steps.first(where: { $0.id == id }) else { bad(step.title, "no such step in the song"); continue }

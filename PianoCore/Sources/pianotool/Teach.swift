@@ -55,7 +55,7 @@ extension Teach {
         guard let plan = TeachPlan.make(song) else { print("\(song.title): nothing to teach"); return }
         print("\n════ \(song.title) [\(song.id)], level \(song.level), in \(plan.lessons.count) lesson\(plan.lessons.count == 1 ? "" : "s")")
         print(plan.intro)
-        for l in plan.map { print("  • \(l.hand.map { $0 == .left ? "Left hand: " : "Right hand: " } ?? "")\(l.text)") }
+        for l in plan.map { print("  • \(l.full)") }
         for lesson in plan.lessons {
             print("\nLesson \(lesson.number) · \(lesson.title) · about \(lesson.minutes) min\n  \(lesson.summary)")
             if let h = lesson.hardLine { print("  \(h.text)") }
