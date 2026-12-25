@@ -1,8 +1,8 @@
 # Two new songs to listen to
 
-Computer recordings of two new arrangements for the app, both level 4 by the app's own estimate. They are drafts: checked by programs against their sources, not yet by a teacher or on a real piano. A real player would bend the speed; the computer keeps it steady.
+Computer recordings of new arrangements for the app. They are drafts: checked by programs against their sources, not yet by a teacher or on a real piano. A real player would bend the speed; the computer keeps each part steady.
 
-To hear one: tap the `.mp3` name, then the download button. The `.png` with the same name shows all the music.
+To hear one: tap the `.mp3` name, then the download button. For the Canon, the `.png` shows all the music.
 
 ## Canon in D (`canon-in-d.mp3`, 45 bars, 2 minutes 30)
 
@@ -17,17 +17,21 @@ To hear one: tap the `.mp3` name, then the download button. The `.png` with the 
 | 2:00 | 37 | The fast, famous part everybody waits for. This is the hardest bit. |
 | 2:13 | 41 | The slow tune in two voices again, quietly, then the last chord. |
 
-## Rhapsody in Blue, main themes (`rhapsody-in-blue.mp3`, 51 bars, 2 minutes 40)
+## Rhapsody in Blue, highlights: two versions, 1 minute 12 each
+
+The same music twice. Choose the one you like better, or both. The tunes are the same; what is around them is different.
+
+- **A, easier** (`rhapsody-highlights-easier.mp3`): the tune mostly in single notes, a light left hand.
+- **B, fuller** (`rhapsody-highlights-fuller.mp3`): full chords and octaves, closer to Gershwin's own piano version, and harder to play.
 
 | Time | Bar | Listen for |
 |---|---|---|
-| 0:00 | 1 | The clarinet's opening: a slow trill, then the long run up. |
-| 0:06 | 3 | The opening tune. |
-| 0:22 | 8 | The big slow theme, quietly. While its long notes are held, a second line moves below them. |
-| 1:06 | 22 | The tune climbs higher. |
-| 1:18 | 26 | The link that leads back. |
-| 1:31 | 30 | The slow theme again, loud, with full chords in the left hand. |
-| 2:22 | 46 | The opening tune comes back for the grand ending. |
+| 0:00 | 1 | The clarinet's trill and its long run up, then the bluesy opening tune. |
+| 0:12 | 5 | The fast tune with the repeated notes. |
+| 0:25 | 13 | The low, swaggering tune, with short chords. |
+| 0:32 | 17 | The big love theme, once. A second line keeps moving under its long notes. |
+| 0:49 | 25 | The fast tune again, grander. |
+| 0:54 | 28 | It broadens into the grand ending. |
 
 ## Where the music comes from
 
