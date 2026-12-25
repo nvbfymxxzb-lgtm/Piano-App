@@ -395,4 +395,97 @@ final class TeachMeTests: XCTestCase {
             XCTAssertLessThan(t.count, 60, "\(id): \(t.seconds) s")
         }
     }
+
+    /// The strip over the keys: every note of every step falls in one box, and the boxes shown always hold it.
+    func testTheStripFollowsEveryNote() throws {
+        var withStrip = 0
+        for (song, plan) in Self.plans {
+            for lesson in plan.lessons {
+                for step in lesson.steps {
+                    guard let strip = plan.strip(for: step, in: lesson) else { continue }
+                    withStrip += 1
+                    if step.drill.isEmpty {
+                        XCTAssertEqual(Set(strip.cells.map(\.bar)), Set(step.bars), "\(song.id) \(step.id)")
+                        for n in song.score.notes where n.isAttack && !n.isGrace && step.bars.contains(n.measureIndex) {
+                            let here = strip.cells.indices.filter { strip.cells[$0].bar == n.measureIndex && strip.cells[$0].onset <= n.onset && n.onset < strip.cells[$0].end }
+                            XCTAssertEqual(here.count, 1, "\(song.id) \(step.id) \(n.id)")
+                            XCTAssertEqual(strip.index(measure: n.measureIndex, onset: n.onset), here.first)
+                        }
+                    } else {
+                        for i in step.drill.indices { XCTAssertEqual(strip.index(measure: i / 2, onset: i % 2 == 0 ? .zero : Rational(1, 2)), step.drillBox[i]) }
+                    }
+                    XCTAssertEqual(strip.bars.flatMap { Array($0.cells) }, Array(strip.cells.indices))
+                    for room in [150.0, 380, 1100] {
+                        for i in strip.cells.indices {
+                            let page = strip.page(at: i, room: room, between: 12) { 16 + 11 * Double($0.label.count) }
+                            XCTAssertTrue(page.contains { $0.cells.contains(i) })
+                        }
+                    }
+                }
+            }
+        }
+        XCTAssertGreaterThan(withStrip, 1500)
+    }
+
+    func testYourTurn() throws {
+        let plan = try XCTUnwrap(Self.plans.first { $0.song.id == "ode-to-joy" }).plan
+        let step = try XCTUnwrap(plan.lessons[0].steps.first { $0.kind == .turn })
+        var turn = TeachTurn(step)
+        let c: Set = [48, 52, 55], g: Set = [47, 50, 55]
+        XCTAssertEqual(step.drill.prefix(2).map { Set($0.map(\.midi)) }, [c, g])
+        XCTAssertEqual(turn.question, "What comes first?")
+        XCTAssertFalse(turn.isFilled(0))
+        // The keys go down one after another; the same chord an octave higher is not a wrong try.
+        XCTAssertEqual(turn.hear([48]), .nothing)
+        XCTAssertEqual(turn.hear([]), .nothing)
+        XCTAssertEqual(turn.hear([60, 64, 67]), .elsewhere)
+        XCTAssertEqual(turn.hear([]), .nothing)
+        XCTAssertEqual(turn.hear(c), .right)
+        XCTAssertTrue(turn.isFilled(0)); XCTAssertFalse(turn.isFilled(1))
+        XCTAssertEqual(turn.question, "What comes after C?")
+        // Held on is no answer. A wrong try counts once, however many keys; after two the answer is shown.
+        XCTAssertEqual(turn.hear(c), .nothing)
+        XCTAssertEqual(turn.hear([55]), .nothing, "The thumb may stay")
+        XCTAssertEqual(turn.hear([55, 53]), .wrong)
+        XCTAssertEqual(turn.hear([55, 53, 57]), .nothing)
+        XCTAssertEqual(turn.hear([55]), .nothing)
+        XCTAssertFalse(turn.isShown)
+        XCTAssertEqual(turn.hear([55, 53]), .shown)
+        XCTAssertTrue(turn.isShown && turn.isFilled(1))
+        XCTAssertEqual(turn.answer, "It is G: B, D and G.")
+        XCTAssertEqual(turn.hear([]), .nothing)
+        XCTAssertEqual(turn.hear(g), .right)
+        XCTAssertFalse(turn.isShown)
+        // Every turn of every song can be played to its end, and its questions say something.
+        for (song, plan) in Self.plans {
+            for step in plan.lessons.flatMap(\.steps) where step.kind == .turn {
+                var turn = TeachTurn(step)
+                for (i, keys) in step.drill.enumerated() {
+                    XCTAssertFalse(turn.question.isEmpty || turn.answer.isEmpty)
+                    _ = turn.hear([])
+                    XCTAssertEqual(turn.hear(Set(keys.map(\.midi))), i + 1 == step.drill.count ? .finished : .right, "\(song.id) \(step.id) \(i)")
+                }
+                XCTAssertTrue(turn.isFinished)
+            }
+        }
+    }
+
+    /// As with the song's steps and By heart: what is saved belongs to one version of the notes. Lessons whose notes did
+    /// not change stay learned, as their steps' ticks come along; the lesson with the changed chord starts again.
+    func testChangedChordsStartTheirLessonAgain() throws {
+        var p = AppProgress()
+        let id = try XCTUnwrap(p.finishChordSong("a", sheet: .example, way: .held)), song = try XCTUnwrap(p.chordSongs["a"]?.entry()), plan = try XCTUnwrap(TeachPlan.make(song))
+        XCTAssertGreaterThan(plan.lessons.count, 2)
+        p.songs[id] = SongProgress(songId: id)
+        p.songs[id]!.completedSteps = Set(song.steps.map(\.id))
+        var place = TeachPlace(plan: plan, progress: TeachProgress(), songSteps: p.songs[id]!.completedSteps)
+        XCTAssertNil(place.next)
+        var sheet = ChordSheet.example
+        sheet.parts[0].boxes[0] = ChordSheet.Box("Dm")
+        let after = try XCTUnwrap(p.finishChordSong("a", sheet: sheet, way: .held)), changed = try XCTUnwrap(p.chordSongs["a"]?.entry())
+        XCTAssertNotEqual(after, id)
+        place = TeachPlace(plan: try XCTUnwrap(TeachPlan.make(changed)), progress: TeachProgress(), songSteps: p.songs[after]?.completedSteps ?? [])
+        XCTAssertEqual(place.next?.number, 1, "The changed chord is in the first part")
+        XCTAssertTrue(place.plan.lessons.dropFirst().dropLast().contains { place.isDone($0) }, "What did not change is still learned")
+    }
 }

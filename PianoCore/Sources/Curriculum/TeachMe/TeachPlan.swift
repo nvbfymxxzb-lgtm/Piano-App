@@ -70,6 +70,8 @@ public struct TeachLesson: Hashable, Sendable, Identifiable {
     public var hardLine: TeachLine?
     /// Nothing but its own steps decides it: the first step's place in the song.
     public var id: String
+    /// The hand it begins with; the left where one card speaks of both.
+    public var leads: Hand { steps.lazy.compactMap { $0.card?.hand }.first ?? .left }
 }
 
 /// "Teach me this song": what it is made of, and its lessons.
@@ -81,6 +83,8 @@ public struct TeachPlan: Sendable {
     /// The most telling line, for the song's page.
     public var headline: TeachLine?
     public var lessons: [TeachLesson]
+    /// Each hand's boxes, bar by bar.
+    public var cells: [Hand: [TeachCell]]
     /// Every sentence, for the checker.
     public var lines: [TeachLine] {
         map + lessons.flatMap { l in l.steps.flatMap { ($0.card?.allLines ?? []) + ($0.line.map { [$0] } ?? []) } }
@@ -535,7 +539,8 @@ struct TeachMaker {
         let map = self.map()
         let repeats = outline.parts.contains { $0.kind != .new } || !map.isEmpty
         let n = score.measures.filter { !$0.isPickup }.count
-        return TeachPlan(songId: song.id, intro: repeats ? "It is \(n) bars long, but there is less to learn than that:" : "It is \(n) bars long.", map: map, headline: map.first, lessons: lessons)
+        return TeachPlan(songId: song.id, intro: repeats ? "It is \(n) bars long, but there is less to learn than that:" : "It is \(n) bars long.", map: map, headline: map.first, lessons: lessons,
+                        cells: [.left: finder.left.cells.flatMap { $0 }, .right: finder.right.cells.flatMap { $0 }])
     }
 
     /// "Bars 13–16 are bars 5–8 again."

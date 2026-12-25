@@ -82,3 +82,27 @@ extension TeachStep {
     /// Which strike of the drill the notes at this place are.
     public static func strike(measure: Int, onset: Rational) -> Int { measure * 2 + (onset == .zero ? 0 : 1) }
 }
+
+extension TeachStep {
+    /// What to do in this step, in a line; its card's own words say what to look for.
+    public func how(in song: SongEntry) -> String {
+        if let songStep, let own = song.steps.first(where: { $0.id == songStep }) {
+            return own.mode == .wait ? "The notes as they are written. The app waits for you." : own.detail
+        }
+        switch kind {
+        case .look: return ""
+        case .find: return "Each one as a single chord, in the order they come in the song. The app waits for you."
+        case .turn: return "The same order, from memory. Play each one; nothing is marked."
+        case .piece, .play: return "Only \(bars.count == 1 ? "this bar" : "these bars"), as slowly as you like. The app waits for you."
+        }
+    }
+
+    /// The button that leads to it: "Next: find the chords".
+    public var nextTitle: String {
+        switch kind {
+        case .look: return "Next: look at the \(hand == .left ? "left hand" : hand == .right ? "right hand" : "bars")"
+        case .turn: return "Next: your turn"
+        default: return "Next: " + title.prefix(1).lowercased() + title.dropFirst()
+        }
+    }
+}
