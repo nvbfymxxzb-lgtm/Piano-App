@@ -651,10 +651,17 @@ final class PracticeViewModel: ObservableObject {
             firstMeasure = 0; lastMeasure = score.measures.count - 1
             passageChanged()
             let whole = DueNow.groups(makeTimeline(tempo: 100).attacks(for: .both)), found = thens(whole)
-            guard let most = found.max(), most > 0, let at = found.firstIndex(of: most) else { break }
-            let bar = whole[at].measureIndex
-            firstMeasure = max(0, bar - 1); lastMeasure = min(score.measures.count - 1, bar + 1)
-            passageChanged()
+            // Three bars on their own can put a hand elsewhere than the whole piece does, and have no "Then": the next
+            // such moment then (Minuet in G: not bars 1 and 2, but 1 to 3).
+            var tried: Set<Int> = []
+            for at in found.indices.filter({ found[$0] > 0 }).sorted(by: { (-found[$0], $0) < (-found[$1], $1) }) {
+                let bar = whole[at].measureIndex
+                guard tried.insert(bar).inserted else { continue }
+                firstMeasure = max(0, bar - 1); lastMeasure = min(score.measures.count - 1, bar + 1)
+                passageChanged()
+                if thens(DueNow.groups(makeTimeline(tempo: 100).attacks(for: .both))).contains(where: { $0 > 0 }) { break }
+            }
+            guard !tried.isEmpty else { break }
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in
                 guard let self else { return }
                 let groups = DueNow.groups(self.makeTimeline(tempo: 100).attacks(for: .both)), shown = self.thens(groups)

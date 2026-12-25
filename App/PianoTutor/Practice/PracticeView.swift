@@ -2745,27 +2745,29 @@ struct HandCueSentence: View {
     var body: some View {
         if let start = line.startRest, let short = line.startRestShort {
             // Where the player puts the hand down: its position, then the finger that begins. As much as fits, in the room of
-            // any other line: all of it (each sentence on a line of its own where there are two), then without that key.
-            ViewThatFits(in: .horizontal) {
-                if wraps {
-                    sentence(Text(line.rest + "\n" + start)).fixedSize()
-                } else {
-                    sentence(Text(line.rest + " " + start)).fixedSize()
-                }
-                sentence(Text(line.rest + " " + short))
+            // any other line, and never cut: all of it (each sentence on a line of its own where there are two), then without
+            // that key, then smaller, and in the tightest room (a narrow window with large text) only the finger that begins.
+            // One line is measured by its width, two by their height, so there they are laid out with no limit of lines.
+            ViewThatFits(in: wraps ? .vertical : .horizontal) {
+                sentence(line.rest + (wraps ? "\n" : " ") + start, whole: true)
+                sentence(line.rest + " " + short, whole: true)
+                sentence(line.rest + " " + short, type: .headline, whole: true)
+                sentence(line.rest + " " + short, type: .subheadline.weight(.semibold), whole: true)
+                sentence(start)
             }
         } else {
-            sentence(Text(line.rest))
+            sentence(line.rest)
         }
     }
 
-    private func sentence(_ words: Text) -> some View {
+    /// `whole`: at its own size with every word, to see whether it fits; otherwise drawn smaller where it has to be.
+    private func sentence(_ words: String, type smaller: Font? = nil, whole: Bool = false) -> some View {
         let ink = HandsLayer.textColour(line.hand)
         let type: Font = compact ? .headline : .title3.weight(.semibold)
         return HStack(alignment: .firstTextBaseline, spacing: 6) {
             Text(line.isEmpty ? " " : line.lead).font(type.weight(.heavy)).foregroundStyle(ink).fixedSize()
-            words.font(type)
-                .lineLimit(wraps ? 2 : 1).minimumScaleFactor(0.7)
+            Text(words).font(smaller ?? type)
+                .lineLimit(wraps ? (whole ? nil : 2) : 1).minimumScaleFactor(whole ? 1 : 0.7)
             if let then = line.thenRest {
                 ThenMark(font: type.weight(.heavy), ink: ink)
                 Text(then).font(type)
