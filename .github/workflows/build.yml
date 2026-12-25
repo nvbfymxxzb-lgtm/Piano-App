@@ -515,6 +515,36 @@ jobs:
           shoot 76r-tap-after-relaunch own:tapcheck
           cp "$DATA/Documents/own-tap-check.json" "results/own-tap-check.json" 2>/dev/null || echo '{"missing": true}' > "results/own-tap-check.json"
           echo "own-tap-check: $(cat results/own-tap-check.json)"
+          # "Teach me this song" (docs/TEACH-ME.md): its card on the song's page, the lessons, a card to look at, one to find on
+          # the keys, the strip under the music, "Your turn" half filled in, a part nearly the same as one before, a hand
+          # with no simple pattern, a song from its chords, a pass with a slip, the next day. The run at the end shows a lesson's end.
+          shoot 77-teach-song-page song:ode-to-joy
+          shoot 77b-teach-lessons teach:ode-to-joy
+          shoot 77c-teach-lessons-sideways-11in teach:ode-to-joy -uiPreviewSize 1180x820
+          shoot 77d-teach-lessons-narrow teach:ode-to-joy -uiNarrow
+          shoot 77e-teach-look teach:ode-to-joy@1
+          shoot 77f-teach-look-sideways-11in teach:ode-to-joy@1 -uiPreviewSize 1180x820
+          shoot 77h-teach-find teach:ode-to-joy@1#2
+          WAIT=14 shoot 77i-teach-strip teach:ode-to-joy@1#3play -uiHoldPlaying
+          WAIT=14 shoot 77j-teach-strip-sideways-11in teach:ode-to-joy@1#3play -uiHoldPlaying -uiPreviewSize 1180x820
+          WAIT=14 shoot 77k-teach-strip-narrow teach:ode-to-joy@1#3play -uiHoldPlaying -uiNarrow
+          WAIT=12 shoot 77m-teach-turn-half teach:ode-to-joy@1#7 -uiAutoPlay teach-half
+          shoot 77p-teach-nearly-the-same teach:ode-to-joy@2
+          shoot 77q-teach-no-pattern teach:the-entertainer@1#5
+          shoot 77s-teach-chord-song teach:own
+          WAIT=16 shoot 77v-teach-passed-with-a-slip teach:ode-to-joy@1#3play -uiAutoPlay wait-one-slip
+          shoot 77w-teach-next-day teach:ode-to-joy@again
+          xcrun simctl ui "$DEVICE" content_size accessibility-large || true
+          shoot 77x-large-text-teach-look-narrow teach:ode-to-joy@1 -uiNarrow
+          WAIT=14 shoot 77y-large-text-teach-strip teach:ode-to-joy@1#3play -uiHoldPlaying
+          xcrun simctl ui "$DEVICE" content_size large || true
+          # A whole lesson, every step played right by the simulated piano, until it says it is at the end.
+          WAIT=60 shoot 77za-teach-lesson-run teach:ode-to-joy@1 -uiAutoPlay teach-lesson
+          DATA=$(xcrun simctl get_app_container "$DEVICE" "$BUNDLE_ID" data)
+          for _ in $(seq 1 90); do grep -q '"step":"end"' "$DATA/Documents/autoplay-result.json" 2>/dev/null && break; sleep 1; done
+          xcrun simctl io "$DEVICE" screenshot screenshots/77za-teach-lesson-run.png
+          cp "$DATA/Documents/autoplay-result.json" results/teach-lesson.json 2>/dev/null || echo '{"missing": true}' > results/teach-lesson.json
+          echo "teach-lesson: $(cat results/teach-lesson.json)"
           tap 31-tap-in-time tap-in-time
           tap 32-tap-one-late tap-one-late
           tap 33-tap-disconnect tap-disconnect-half
@@ -794,6 +824,10 @@ jobs:
             "own-song-check":        {"song": "Paper Lanterns", "chordSongs": 1, "ticks": ["p.d6c6eabb.both.wait"]},
             # Tap the changes: the lengths tapped (quarters of a bar), not the example's own, and the speed of the taps.
             "own-tap-check":         {"lengths": ["4 4 4 4 2 2 8 4", "4 4 4 4 4 4 2 2 8"], "bars": 34, "speed": 100},
+            # Teach me this song: lesson 1 of Ode to Joy, all eight steps. The song's own steps are ticked by its own runs, the
+            # rest is kept apart, and no other song's progress is touched.
+            "teach-lesson":          {"lesson": 1, "step": "end", "lessonDone": True, "completedSteps": ["p0.both.60", "p0.both.wait", "p0.lh", "p0.rh"],
+                                      "teachDone": ["find.0-3.lh", "look.0-3.lh", "look.0-3.rh", "turn.0-3.lh"], "attempts": 4, "songsSaved": 1},
             # R3 and R9 on the rhythm-only screen.
             "tap-screen-pattern":    {"result": "pass", "graded": True, "onTime": 8, "scored": 8, "headline": "Every tap in time."},
             "tap-screen-late":       {"result": "pass", "graded": True, "onTime": 10, "scored": 11},

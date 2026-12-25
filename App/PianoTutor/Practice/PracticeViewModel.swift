@@ -17,6 +17,8 @@ final class PracticeViewModel: ObservableObject {
     var onExerciseFinished: ((AttemptReport, TechniqueReport?, AttemptSpec) -> Void)?
     /// Called after an ordinary attempt is saved, with exactly that attempt's result and spec (review R7).
     var onAttemptCompleted: ((AttemptReport, AttemptSpec) -> Void)?
+    /// Opened on a step of "Teach me this song" (docs/TEACH-ME.md): its title and the strip of the pattern's boxes.
+    var teach: TeachGuide?
     /// A plan's check (review T12): the least help whatever the setting, so the run counts as unassisted.
     var unassisted = false
     var hideHandGuide = false
@@ -648,6 +650,12 @@ final class PracticeViewModel: ObservableObject {
             autoPlayJustPlay(script)
         case _ where script.hasPrefix("by-heart"):
             autoPlayByHeart(script)
+        case "teach-lesson":
+            // A step of a lesson, played right as the step sets it (`TeachLessonView` goes on to the next).
+            start()
+            if mode == .rhythm { autoPlayRound() } else {
+                for (i, pitches) in groups.enumerated() { for p in pitches { press(p, at: 0.3 + Double(i) * 0.22) } }
+            }
         case "free-practice-pass":
             // Review R1: opened on "Whole piece, full speed", switched to the right hand and Wait, played perfectly.
             // The screen reacts to the picker changes on its next update (and, correctly, cancels anything running),
@@ -1594,6 +1602,7 @@ final class PracticeViewModel: ObservableObject {
             nextAtUs = next
         }
         let view = DueNow.view(of: due)
+        if let teach, let first = view.attacks.first { teach.due(first) }
         notation.setCurrent(view.matchKeys, scroll: scroll)
         showHandHint(view, nextAtUs: nextAtUs)
         if let m = view.measureIndex { showHarmonyHint(measure: m) }

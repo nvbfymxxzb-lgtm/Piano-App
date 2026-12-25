@@ -36,6 +36,7 @@ final class ProgressResetTests: XCTestCase {
         p.markHardPartsOffered(songId: "the-entertainer")
         p.techniqueHistory = [AppProgress.TechniqueSample(date: now, songId: "ode-to-joy", report: TechniqueReport(outliers: []))]
         p.byHeart["ode-to-joy"] = ByHeartProgress()
+        p.teachMe["ode-to-joy"] = TeachProgress()
         XCTAssertNotNil(p.finishChordSong("typed", sheet: .example, way: .held, now: now))
         p.chordSongs["half"] = ChordSong(sheet: ChordSheet(name: "Half made"), now: now)
         p.keep([KeptSpot(NotedSpot(date: now, app: "test", words: "made up"))])
@@ -72,7 +73,7 @@ final class ProgressResetTests: XCTestCase {
             "placement": "your starting point", "sessions": "practice plans", "gradeFeedback": "the grades you flagged",
             "easierStepsDone": "easier-version ticks", "sightReadingDays": "sight-reading days", "hardPartsDone": "hard-parts",
             "hardPartsOffered": "hard-parts", "ear": "ear training", "chordChanges": "chord changes",
-            "rhythm": "rhythm practice results", "byHeart": "what you know by heart",
+            "rhythm": "rhythm practice results", "byHeart": "what you know by heart", "teachMe": "your place in Teach me",
         ]
         let kept: Set<String> = ["schemaVersion", "settings", "chordSongs", "notedSpots"]
         for child in Mirror(reflecting: full()).children {

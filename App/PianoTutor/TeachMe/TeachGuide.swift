@@ -29,9 +29,11 @@ final class TeachGuide: ObservableObject, Hashable {
         current = i
     }
 
-    /// The result came up: after a run with no mistakes the lesson goes on by itself, unless something is pressed first.
-    func resultShown(_ report: AttemptReport?) {
-        guard isPassed, let report, report.result == .pass, report.isErrorFree else { return }
+    /// The result came up, or went (nil). After a run with no mistakes the lesson goes on by itself, unless something is
+    /// touched first. Not while VoiceOver is on: it would leave in the middle of reading the card.
+    func result(_ report: AttemptReport?) {
+        stay()
+        guard isPassed, let report, report.result == .pass, report.isErrorFree, !UIAccessibility.isVoiceOverRunning else { return }
         let work = DispatchWorkItem { [weak self] in self?.goOn() }
         leaving = work
         DispatchQueue.main.asyncAfter(deadline: .now() + 2, execute: work)
