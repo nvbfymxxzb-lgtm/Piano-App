@@ -875,6 +875,8 @@ PROVENANCE[CANON] = provenance(
     "together (bars 5–6, first and second violins). 13–40: statements 3 to 9 (bars 7–20), four app bars each. 41–44: as "
     "9–12. 45: a last D chord, added.",
     [
+        "Compared with the source by the coordinator chat (automated, on the owner's request, 24 December 2026); the owner "
+        "has not compared it yet.",
         "Easy arrangement AI-assisted, made for this app at the owner's request. The edition's notes were read from its "
         "LilyPond source by a program and matched its MIDI file in every note of all three violins (automated).",
         "The right hand keeps the violins' notes, octave and rhythm in every statement it plays (checked by a "
@@ -900,6 +902,8 @@ PROVENANCE[RHAPSODY] = provenance(
     "theme, Andantino moderato, its bars 1–22 (PDF pages 18–19). App bars 30–37: its bars 23–30, and app bars 38–45: "
     "its bars 37–44 (PDF pages 19–20). App bars 46–51: the last six bars, from Molto allargando (PDF page 29).",
     [
+        "Compared with the source by the coordinator chat (automated, on the owner's request, 24 December 2026); the owner "
+        "has not compared it yet.",
         "Easy arrangement AI-assisted, made for this app at the owner's request, read by eye from the scan of the 1927 "
         "edition. A program found every note of the arrangement in its edition bar (automated).",
         "Everything is in C major: the opening and the ending are printed in B flat (up a whole step), the slow theme in E "
