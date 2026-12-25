@@ -24,7 +24,7 @@ Finished work, word for word: `docs/archive/STATUS-2026-12-24.md` (to 24 Decembe
 
 **A. First look and connecting**
 1. The welcome (it shows the first time the app opens): does its first page make you want to start? On the second page press a key: does it name the key you played? On the last page, does "I'm new to the piano" open First Spark, and is "Find my starting point" the blue button? (16, 36)
-2. Is the new icon (gold notes over the keys, on blue) easy to find on the Home Screen? (35)
+2. Is the new icon (dark notes over the keys, on yellow) easy to find on the Home Screen? (35)
 3. Piano off: does the big button say "Connect piano", easy to find, and is the grey "Not connected" pill calm? Piano on: does it say "Start"? (2, 28)
 4. Look round Songs, a song page, Theory, Progress and Settings. Is anything hard to read from the bench, the grey text above all? (16, 28)
 5. A one-minute test for songs from their chords: set the piano's Transpose to any number except 0, open Settings → Piano and press one key. Does the key that lights up match the one you pressed? Set Transpose back to 0 afterwards.
