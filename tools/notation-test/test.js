@@ -123,6 +123,23 @@ function signs(fifths) {
   return out;
 }
 
+// Run inside the page. A song that changes speed has a mark ("♩ = 144") where each speed starts. Those after the first
+// stand over notes and finger numbers, and must touch nothing (`liftTempoMarks` in notation.js).
+function speedMarks() {
+  const shapes = [...document.querySelectorAll('#score svg path, #score svg text, #score svg rect')].map(el => ({ el, box: el.getBoundingClientRect() }));
+  const texts = shapes.filter(s => s.el.tagName.toLowerCase() === 'text' && /^\s*=\s*\d/.test(s.el.textContent));
+  const out = { marks: texts.length, touched: [] };
+  for (const { el } of texts.slice(1)) {
+    const stem = el.previousElementSibling, own = [el, stem, stem.previousElementSibling], boxes = own.map(e => e.getBoundingClientRect());
+    const left = Math.min(...boxes.map(b => b.left)), right = Math.max(...boxes.map(b => b.right));
+    const top = Math.min(...boxes.map(b => b.top)), bottom = Math.max(...boxes.map(b => b.bottom));
+    if (shapes.some(({ el: other, box: b }) => !own.includes(other) && (b.width || b.height) && b.right > left && b.left < right && b.bottom > top && b.top < bottom)) {
+      out.touched.push(el.textContent.trim());
+    }
+  }
+  return out;
+}
+
 // The key signature in force in each bar of a score.
 function keySignatures(xml) {
   let fifths = 0;
@@ -198,7 +215,7 @@ function readAhead([keys, byMeasure]) {
     const c = opensheetmusicdisplay.MusicSheetCalculator.prototype, place = c.calculateFingerings;
     c.calculateFingerings = function () { window.calculator = this; return place.call(this); };
   });
-  let failed = 0, stacksChecked = 0, signsChecked = 0;
+  let failed = 0, stacksChecked = 0, signsChecked = 0, speedsChecked = 0;
   // A tap a little outside a bar still hits it. A tap in empty space does not. Scrolling is not a tap; that is checked by the gesture, not here.
   const hit = await p.evaluate(() => {
     const boxes = [
@@ -391,6 +408,9 @@ function readAhead([keys, byMeasure]) {
     const marks = await p.evaluate(signs, keySignatures(xml));
     signsChecked += marks.needed;
     if (marks.wrong.length) { failed++; console.log(`FAIL ${id}: ${marks.wrong.length} sharps, flats or naturals not as a reader needs them, in measures ${marks.wrong.slice(0, 4).join('; ')}`); }
+    const speeds = await p.evaluate(speedMarks);
+    speedsChecked += Math.max(0, speeds.marks - 1);
+    if (speeds.touched.length) { failed++; console.log(`FAIL ${id}: speed marks drawn over notes or finger numbers: ${speeds.touched.join(', ')}`); }
     const first = await p.evaluate(firstLine, [keys]);
     if (!first) { failed++; console.log(`FAIL ${id}: first line not whole after drawing (${WINDOWS[0].name})`); }
     if (!filled(info, WINDOWS[0])) { failed++; console.log(`FAIL ${id}: shrunk more than needed, tallest line ${info.tallestLine} in ${WINDOWS[0].height} at zoom ${info.zoom} (${WINDOWS[0].name})`); }
@@ -459,6 +479,7 @@ function readAhead([keys, byMeasure]) {
   }
   console.log(`${stacksChecked} stacks of finger numbers checked against the notes under them`);
   console.log(`${signsChecked} sharps, flats and naturals checked against what a reader needs`);
+  console.log(`${speedsChecked} changes of speed checked for a mark drawn over the music`);
   if (errors.length) { console.log('page errors:', errors.slice(0, 3)); failed++; }
   console.log(failed ? `${failed} failed` : 'all passed');
   await browser.close();

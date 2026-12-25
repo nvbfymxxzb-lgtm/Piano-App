@@ -170,16 +170,12 @@
     var score = document.getElementById("score");
     var origin = score.getBoundingClientRect();
     var shapes = score.querySelectorAll("svg path, svg text, svg rect");
+    liftTempoMarks(shapes, origin);
     for (var k = 0; k < shapes.length; k++) {
       var r = shapes[k].getBoundingClientRect();
       if (r.width === 0 && r.height === 0) { continue; }
       var top = r.top - origin.top, bottom = r.bottom - origin.top, mid = (top + bottom) / 2;
-      var best = -1, bestDistance = Infinity;
-      for (var j = 0; j < lines.length; j++) {
-        var L = lines[j];
-        var d = mid < L.staffTop ? L.staffTop - mid : (mid > L.staffBottom ? mid - L.staffBottom : 0);
-        if (d < bestDistance) { bestDistance = d; best = j; }
-      }
+      var best = nearestLine(mid);
       if (best >= 0) {
         lines[best].top = Math.min(lines[best].top, top);
         lines[best].bottom = Math.max(lines[best].bottom, bottom);
@@ -188,6 +184,55 @@
     // Page coordinates: #score starts at the top of the page.
     var shift = origin.top + window.scrollY;
     for (var q = 0; q < lines.length; q++) { lines[q].top += shift; lines[q].bottom += shift; lines[q].staffTop += shift; lines[q].staffBottom += shift; }
+  }
+
+  // The line whose staves are nearest to a height, measured from the top of #score (while measureLines runs).
+  function nearestLine(y) {
+    var best = -1, bestDistance = Infinity;
+    for (var j = 0; j < lines.length; j++) {
+      var L = lines[j];
+      var d = y < L.staffTop ? L.staffTop - y : (y > L.staffBottom ? y - L.staffBottom : 0);
+      if (d < bestDistance) { bestDistance = d; best = j; }
+    }
+    return best;
+  }
+
+  // A speed that changes on the way: OSMD draws "♩ = 144" at one height over the staff, on top of a high note or its
+  // finger number. Each mark after the first moves up clear of what is drawn below it. A song with one speed is left
+  // exactly as it was. `lines` holds the staves (not yet the shapes), measured from the top of #score.
+  function liftTempoMarks(shapes, origin) {
+    var marks = [];
+    for (var i = 0; i < shapes.length; i++) {
+      if (shapes[i].tagName.toLowerCase() === "text" && /=\s*\d/.test(shapes[i].textContent) && tempoMark(shapes[i])) { marks.push(shapes[i]); }
+    }
+    if (marks.length < 2) { return; }
+    var boxes = Array.prototype.map.call(shapes, function (el) { return el.getBoundingClientRect(); });
+    for (var m = 1; m < marks.length; m++) {
+      var parts = [marks[m]], before = marks[m].previousElementSibling;
+      while (before && /^(path|rect)$/i.test(before.tagName) && tempoMark(before) && parts.length < 3) { parts.push(before); before = before.previousElementSibling; }
+      var left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
+      parts.forEach(function (el) {
+        var b = el.getBoundingClientRect();
+        left = Math.min(left, b.left); right = Math.max(right, b.right || b.left); top = Math.min(top, b.top); bottom = Math.max(bottom, b.bottom);
+      });
+      // The line the mark stands over, and half way up to the staves above it: what is higher belongs to that line.
+      var l = nearestLine((top + bottom) / 2 - origin.top);
+      var ceiling = l > 0 ? (lines[l - 1].staffBottom + lines[l].staffTop) / 2 + origin.top : -Infinity;
+      // Finger numbers over a chord stand in a pile, so clearing one can meet the next: again until nothing is in the way.
+      var up = 0, moved = true;
+      while (moved) {
+        moved = false;
+        for (var k = 0; k < shapes.length; k++) {
+          var b = boxes[k];
+          if (parts.indexOf(shapes[k]) >= 0 || (b.width === 0 && b.height === 0)) { continue; }
+          if (b.right < left - 2 || b.left > right + 2 || b.bottom < top - up || b.top >= bottom - up) { continue; }
+          if ((b.top + b.bottom) / 2 > ceiling && bottom - b.top + 3 > up) { up = bottom - b.top + 3; moved = true; }
+        }
+      }
+      if (!up) { continue; }
+      var matrix = marks[m].getScreenCTM(), distance = up / ((matrix && matrix.d) || 1);
+      parts.forEach(function (el) { el.setAttribute("transform", "translate(0 " + (-distance) + ")"); });
+    }
   }
 
   function paint(el, color, faded) {
