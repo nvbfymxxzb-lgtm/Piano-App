@@ -164,11 +164,30 @@ fur-elise-complete
     rh piece 79-80 right wait 100; lh piece 79-80 left wait 100; wait piece 79-80 both wait 100; slow piece 79-80 both rhythm 60; fast piece 79-80 both rhythm 100
   join|29-32,57-60,77-80 — Put it back together. Play each hard spot inside its phrase, so it joins the music around it.
     p7 piece 29-32 both rhythm 100; p14 piece 57-60 both rhythm 100; p19 piece 77-80 both rhythm 100
-gershwin-rhapsody-love-theme
-  passage|m1-2 — Bars 2–3. The hands play different rhythms, and wide stretches.
-    wait piece 1-2 both wait 100; slow piece 1-2 both rhythm 60; fast piece 1-2 both rhythm 100
-  join|0-1 — Put it back together. Play the hard spot inside its phrase, so it joins the music around it.
-    p0 piece 0-1 both rhythm 100
+gershwin-rhapsody-highlights-easier
+  chord|L|shape 0-6-9|52.58.61 — Chord E B♭ D♭, left hand. Two black keys; it comes 5 times in the piece.
+    hold drill 0-1 left wait 100; change drill 2-3 left wait 100; music piece 2-2 left rhythm 100
+  rhythm|R|m2 — The rhythm of bar 3. Notes start between the beats and carry over them (syncopation), and notes come in just after the beat, after a rest; the whole piece is full of it.
+    tap piece 2-2 right tap 70; play piece 2-2 right rhythm 100
+  passage|m0-1 — Bars 1–2. Fast notes, up to 8 a second in the right hand, and the thumb passes under 4 times.
+    rh piece 0-1 right wait 100; lh piece 0-1 left wait 100; wait piece 0-1 both wait 100; slow piece 0-1 both rhythm 60; fast piece 0-1 both rhythm 100
+  passage|m30-31 — Bars 31–32. Quick leaps of more than an octave in the right hand, and fast notes, up to 4 a second in the right hand.
+    rh piece 30-31 right wait 100; lh piece 30-31 left wait 100; wait piece 30-31 both wait 100; slow piece 30-31 both rhythm 60; fast piece 30-31 both rhythm 100
+  join|0-3,28-30 — Put it back together. Play each hard spot inside its phrase, so it joins the music around it.
+    p0 piece 0-3 both rhythm 100; p7 piece 28-30 both rhythm 100
+gershwin-rhapsody-highlights-fuller
+  chord|R|B/D♯|75.78.83.87 — B major chord, right hand. Four notes at once, three black keys, the hand stretches a whole octave, and the root is not at the bottom (first inversion); it comes 8 times in the piece.
+    hold drill 0-1 right wait 100; change drill 2-3 right wait 100; music piece 5-5 right rhythm 100
+  chord|R|Ddim/A♭|68.74.77.80 — D diminished chord, right hand. Four notes at once, two black keys, the hand stretches a whole octave, and the root is not at the bottom (second inversion); it comes 3 times in the piece.
+    hold drill 0-1 right wait 100; change drill 2-3 right wait 100; music piece 28-29 right rhythm 100
+  rhythm|R|m2 — The rhythm of bar 3. Notes start between the beats and carry over them (syncopation), and notes come in just after the beat, after a rest; the whole piece is full of it.
+    tap piece 2-2 right tap 70; play piece 2-2 right rhythm 100
+  passage|m0-1 — Bars 1–2. Fast notes, up to 8 a second in the right hand, and the thumb passes under 4 times.
+    rh piece 0-1 right wait 100; lh piece 0-1 left wait 100; wait piece 0-1 both wait 100; slow piece 0-1 both rhythm 60; fast piece 0-1 both rhythm 100
+  passage|m7-8 — Bars 8–9. Quick leaps of 2 octaves in the left hand, and the hands play different rhythms.
+    rh piece 7-8 right wait 100; lh piece 7-8 left wait 100; wait piece 7-8 both wait 100; slow piece 7-8 both rhythm 60; fast piece 7-8 both rhythm 100
+  join|0-3,4-7,28-30 — Put it back together. Play each hard spot inside its phrase, so it joins the music around it.
+    p0 piece 0-3 both rhythm 100; p1 piece 4-7 both rhythm 100; p7 piece 28-30 both rhythm 100
 gluckes-genug
   chord|L|shape 0-12|37.49 — Octave C♯, left hand. Two black keys and the hand stretches a whole octave; it comes 3 times in the piece.
     hold drill 0-1 left wait 100; change drill 2-3 left wait 100; music piece 8-9 left rhythm 100

@@ -1,0 +1,171 @@
+{
+  "id": "gershwin-rhapsody-highlights-easier",
+  "level": 4,
+  "about": "The best-known tunes of the Rhapsody, one after another: the clarinet's run up and the bluesy opening, the fast tune with the repeated notes, the low swaggering one, the big love theme, and the grand ending. The tune is mostly single notes. Each part has its own speed, so learn them as separate little pieces and join them later. In the love theme your little finger holds the long note while the other fingers play a line below it.",
+  "skillIds": [
+    "p.handIndependence",
+    "p.pedal",
+    "p.handPositions",
+    "m.rhythm"
+  ],
+  "reviewState": "draft",
+  "rights": "Composition by Gershwin (Rhapsody in Blue, 1924; this piano solo edition 1927), public domain in the US. Arrangement made for this app from that edition.",
+  "phrases": [
+    [
+      0,
+      3
+    ],
+    [
+      4,
+      7
+    ],
+    [
+      8,
+      11
+    ],
+    [
+      12,
+      15
+    ],
+    [
+      16,
+      19
+    ],
+    [
+      20,
+      23
+    ],
+    [
+      24,
+      27
+    ],
+    [
+      28,
+      30
+    ],
+    [
+      31,
+      33
+    ]
+  ],
+  "chordChanges": [
+    [
+      16,
+      0,
+      1
+    ],
+    [
+      17,
+      0,
+      1
+    ],
+    [
+      18,
+      0,
+      1
+    ],
+    [
+      19,
+      0,
+      1
+    ],
+    [
+      20,
+      0,
+      1
+    ],
+    [
+      21,
+      0,
+      1
+    ],
+    [
+      22,
+      0,
+      1
+    ],
+    [
+      23,
+      0,
+      1
+    ],
+    [
+      24,
+      0,
+      1
+    ]
+  ],
+  "pedalTasks": [
+    "clearAndRepedal",
+    "clearAndRepedal",
+    "clearAndRepedal",
+    "clearAndRepedal",
+    "clearAndRepedal",
+    "clearAndRepedal",
+    "clearAndRepedal",
+    "clearAndRepedal",
+    "releaseOnly"
+  ],
+  "style": "classical",
+  "intent": {
+    "melody": "right"
+  },
+  "provenance": {
+    "melodySource": "George Gershwin, Rhapsody in Blue (1924), in Gershwin's piano solo version. Public domain in the US (published 1924 and 1927). Not the 1942 orchestration, and no later arrangement.",
+    "referenceEdition": "New World Music Corp. (the page prints \"Copyright MCMXXVII by Harms Inc., N.Y.\"), 1927, plate S-109, piano solo: IMSLP #04305, downloaded by the owner on 16 December 2026. Kept in this repository: tools/sources/imslp/IMSLP04305-rhapsody-in-blue-piano-solo-1927.pdf (PDF pages 1, 9, 15, 19, 28 and 29).",
+    "measureMap": "App bars 1–4: the opening, edition bars 1–4 (PDF page 1; the last beat of app bar 4 is the run before the \"ff\" on page 9). 5–12: the fast tune, eight bars from that \"ff\" (page 9). 13–16: page 15, bars 5–8. 17–24: the slow theme, Andantino moderato, its bars 23–30 (page 19). 25–28: the Grandioso, the last bar of page 28 and the first three of page 29. 29–34: the last six bars, from Molto allargando (page 29).",
+    "arrangementChanges": [
+      "Compared with the source by the coordinator chat (automated, on the owner's request, 25 December 2026); the owner heard both recordings and approved them, and has not compared the notes yet.",
+      "Arrangement AI-assisted, made for this app at the owner's request, read by eye from the scan of the 1927 edition.",
+      "Everything is in C major: the opening and the ending are printed in B flat (up a whole step), pages 14 and 15 in G (up a fourth), the slow theme in E (down a major third), the Grandioso in E flat (down a minor third).",
+      "Only the opening's speed, quarter note = 80, is printed. The others were chosen by ear: 144 from bar 5, 116 from bar 17, 132 from bar 25 and 80 from bar 28. The Grandioso's sixteenth notes are written as eighths.",
+      "Bar 1: the trill is seven notes long, then the edition's whole run of 17 notes, in triplet sixteenths. Bar 4: a turn of four 32nd notes is two sixteenths. Grace notes, slides, the later shake and the fast run in bar 29 are left out.",
+      "Bars 13–16: the tune is an octave higher than the moved print and its chords an octave lower, so the hands do not cross. The last three notes of bar 28, and bars 29–34, are an octave lower than printed, like the opening.",
+      "The easier version: chords and octaves are thinned, mostly to the tune alone in the right hand and one or two notes in the left. In bar 8 the left hand plays the close line of the edition's alternating octaves (B flat, A flat) by itself. In bars 7 and 11 the left hand takes two notes of the edition's last right-hand chord. In bars 17 and 18 the left-hand chords are the edition's, thinned; in bars 19–24 the left hand repeats its chord in quarters.",
+      "The parts follow one another as in the edition, but most of what lies between them is left out.",
+      "The edition's dynamics and accents are not shown. The pedal marks in bars 17–25 and the draft fingering were added for the app."
+    ],
+    "checks": {
+      "pitches": "pending",
+      "rhythm": "pending",
+      "bass": "pending",
+      "accidentals": "pending",
+      "repeats": "pending",
+      "ties": "pending",
+      "phrases": "pending",
+      "physicalSpans": "pending"
+    },
+    "signedOffBy": null,
+    "signedOffOn": null
+  },
+  "source": {
+    "title": "Rhapsody in Blue, highlights (easier)",
+    "composer": "George Gershwin, arr.",
+    "keyFifths": 0,
+    "minor": false,
+    "time": "4/4",
+    "tempo": 80,
+    "pickup": false,
+    "rh": "G3:et/2 A3:st/3 G3/2 A3/3 G3/2 A3/3 G3/2 A3/3 B3/4 C4/1 D4/2 E4/3 F4/1 G4/2 A4/3 B4/4 C5/1 D5/2 E5/3 F5/1 G5/2 A5/3 B5/4 | C6:h/5 Bb5:et/4 Ab5/3 Bb5/4 Ab5/3 Bb5/4 Ab5/3 | G5:e/2 F5/1 E5/3 Eb5~/2 Eb5 F5/3 F#5/4 G5~/5 | G5:e E5/4 C5:s/2 B4/1 Bb4:e~/3 Bb4 Ab4/2 G4:s/1 F4/3 E4/2 D4/1 | r:e C6/3 C6/3 C6/3 C6/3 Bb5/2 Bb5/2 Bb5/2 | Bb5:e/2 C6/1 C6/1 C6/1 C6/1 D#6/3 D#6/3 D#6/3 | D#6:e/3 E6/4 C6/2 A5/1 Bb5/4 A5/3 G5/2 D#5/1 | E5:e/2 G5/4 E5/2 C5~/1 C5:h | r:e C6/3 C6/3 C6/3 C6/3 Bb5/2 Bb5/2 Bb5/2 | Bb5:e/2 C6/1 C6/1 C6/1 C6/1 D#6/3 D#6/3 D#6/3 | D#6:e/3 E6/4 C6/2 A5/1 Bb5/4 A5/3 G5/2 D#5/1 | E5:e/2 G5/4 E5/2 C5~/1 C5 C6/5 C6/5 C6/5 | G4:e/2 A4/3 C5/5 C5~/5 C5 G4/2 A4/3 G4/2 | Bb4:h/5 A4:e/4 G4:q./3 | F4:qt/2 E4/1 F4/3 D4:h~/2 | D4:e E4/3 F4/1 G4/2 A4/3 B4/4 C5/1 D5/2 | E5:q/3 F5/4 G5/5 G4~/1 | G4:q A4/2 B4/3 C5/4 | D5:w~/5 | D5:w | D#5:w~/5 | D#5:w | E5:w~/5 | E5:w | r:e C6/3 C6/3 C6/3 C6/3 Bb5/2 Bb5/2 Bb5/2 | Bb5:e/2 C6/1 C6/1 C6/1 C6/1 Eb6/3 Eb6/3 Eb6/3 | Eb6:e/3 E6/4 C6/2 A5/1 Bb5/4 A5/3 G5/2 Eb5/1 | E5:e/2 G5/4 E5/2 C5~/1 C5 r G5:et/3 A5/4 B5/5 | [E5 G5 C6]:h Bb5:et/4 Ab5/3 Bb5/4 Ab5/3 Bb5/4 Ab5/3 | G5:e/2 F5/1 E5/3 Eb5~/2 Eb5 F5/3 F#5/4 G5~/5 | G5:e E5/3 C5/1 Bb4~/3 Bb4 Ab4/2 [B3 D4 G4]:q | r:s G5/1 A5/2 G5/1 Bb5:e/3 Bb5/3 r:s G5/1 A5/2 G5/1 Bb5/3 C6/4 Bb5/3 A5/2 | [E6 G6]:q [C4 E4] [C5 E5] [E6 G6] | [G6 C7]:e r r:q r:h",
+    "lh": "r:w | C3:q/5 [G3 C4 E4] [F3 B3 D#4]:h | [E3 Bb3 D4]:q [E3 Bb3 Db4] [F3 A3 C4] [F3 Ab3 C4] | [E3 G3 C4]:q Ab2:e/5 [Gb3 C4]:q G2:e/5 [F3 B3]:q | [C3 C4]:q [C4 E4] G2/5 [Bb3 D4] | C3:q/5 [C4 E4] G2/5 [B3 D#4] | C3:q/5 [C4 E4] G2/5 [Bb3 D4]:e [B3 D#4] | C3:h/5 Bb3:et/1 Ab3/2 Bb3/1 Ab3/2 Bb3/1 Ab3/2 | C3:q/5 [C4 E4] G2/5 [Bb3 D4] | C3:q/5 [C4 E4] G2/5 [B3 D#4] | C3:q/5 [C4 E4] G2/5 [Bb3 D4]:e [B3 D#4] | C3:q./1 C3:e~/1 C3 Bb2/2 A2/3 G2/4 | [E3 G3 C4]:e r [E3 G3 C4] r [E3 G3 C4] r [E3 G3 C4] r | [E3 Bb3 C#4]:e r [E3 Bb3 C#4] r [E3 Bb3 C#4] r [E3 Bb3 C#4] r | [F3 Ab3 C4]:e r [F3 Ab3 C4] r [D3 G3 B3] r [D3 G3 B3] r | [F3 G3 B3]:e r r:q r:h | C2:q/5 [F3 D4] [G3 E4] [C3 E3] | E2:q/5 [A2 C3 E3] [B2 E3 G3] [C3 E3 G3] | D2:q/5 [C3 F#3] [C3 F#3] [C3 F#3] | D2:q/5 [C3 F#3] [C3 F#3] [C3 F#3] | G2:q/5 [F3 B3] [F3 B3] [F3 B3] | G2:q/5 [F3 B3] [F3 B3] [F3 B3] | C2:q/5 [C3 E3 G3] [C3 E3 G3] [C3 E3 G3] | C2:q/5 [C3 E3 G3] [C3 E3 G3] [C3 E3 G3] | C3:q/5 [C4 E4] G2/5 [Bb3 D4] | C3:q/5 [C4 E4] G2/5 [Ab3 C4] | C3:q/5 [E3 C4]:e [C3 A3] [C3 Bb3] [C3 A3] [C3 G3] [Ab2 Eb3] | E3:e/2 G3/1 E3/2 C3~/4 C3 r F3:et/1 E3/2 D3/3 | [C2 C3]:q [E3 G3 C4] G2/5 [F3 B3] | C3:e/4 D3/3 E3/2 F3~/1 F3 [F3 C4] [Eb3 C4] [E3 C4]~ | [E3 C4]:e [C3 G3] G2:q/5 [F3 B3] [G2 G3] | [C3 G3 C4]:w | [C4 G4]:q [C2 C3] [C3 G3] [C4 G4] | [C2 C3]:e r r:q r:h",
+    "tempos": [
+      [
+        4,
+        144
+      ],
+      [
+        16,
+        116
+      ],
+      [
+        24,
+        132
+      ],
+      [
+        27,
+        80
+      ]
+    ],
+    "rh2": "- | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | B4:e/3 Bb4/2 A4:q/1 B4/3 Bb4/2 | A4:e/1 B4/3 Bb4:q/2 A4/1 B4/3 | Bb4:e/2 A4/1 B4:q/3 Bb4/2 A4/1 | B4:e/3 Bb4/2 A4:q/1 B4/3 Bb4/2 | A4:e/1 B4/3 Bb4:q/2 A4/1 B4/3 | Bb4:e/2 A4/1 B4:q/3 Bb4/2 A4/1 | - | - | - | - | - | - | - | - | - | -"
+  }
+}
