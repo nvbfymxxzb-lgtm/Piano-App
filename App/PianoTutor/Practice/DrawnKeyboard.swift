@@ -38,7 +38,7 @@ struct DrawnKeyboard: View, Equatable {
         for pitch in marks.keys.sorted() where marks[pitch] == .wrong {
             words.append("Wrong key held, \(MIDINote.name(pitch)).")
         }
-        words += frame.cues.filter { inspecting == nil || $0.hand == inspecting }.map(\.sentence)
+        words += frame.cues.filter { !$0.isEmpty && (inspecting == nil || $0.hand == inspecting) }.map(\.sentence)
         return words.joined(separator: " ")
     }
 

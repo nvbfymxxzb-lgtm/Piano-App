@@ -547,8 +547,8 @@ public enum HandHintStyle: String, Codable, CaseIterable, Hashable, Sendable {
 
     public var explanation: String {
         switch self {
-        case .sentences: return "One sentence per hand, in larger type: \"Left hand: thumb (1) on D, little finger (5) on G.\" Before a move: \"Next: move right hand 3 white keys to the right, thumb (1) on C.\" Fingers are numbered 1 to 5 from the thumb."
-        case .short: return "Symbols in one line, for when you know them: the hand (L or R), finger numbers in circles and the key, an arrow and the distance for a move, \"Next\" before a move."
+        case .sentences: return "One sentence per hand, in larger type: \"Left hand: thumb (1) on D, little finger (5) on G.\" When it moves on the notes after: \"Right hand: stay. Then move 3 white keys to the right.\" Fingers are numbered 1 to 5 from the thumb."
+        case .short: return "Symbols in one line, for when you know them: the hand (L or R), finger numbers in circles and the key, an arrow and the distance for a move, \"Then\" before what comes on the next notes."
         }
     }
 

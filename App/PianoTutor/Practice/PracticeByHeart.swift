@@ -14,8 +14,6 @@ struct ByHeartRun {
     var line = ""
     /// What the last time through changed ("Right! Bar 4 is hidden now."), until the first hidden bar of the next.
     var news: String?
-    /// Lines of hand hints this passage has, so that their room stays while a hidden bar leaves them off.
-    var cueLines = 0
     /// Times through since the screen opened.
     var times = 0
 }
@@ -56,7 +54,6 @@ extension PracticeViewModel {
     func coverBeforePlaying() {
         guard let byHeart else { return }
         cover(ahead: nil, due: byHeart.part.bars.first)
-        byHeartRun.cueLines = startCueLines
         notation.markBar(nil, scroll: false)
     }
 
@@ -78,7 +75,7 @@ extension PracticeViewModel {
         if phase == .playing { feedback = byHeartRun.line }
     }
 
-    /// The time of the next notes, unless they are in a hidden bar: "Next: move …" would point at them.
+    /// The time of the next notes, unless they are in a hidden bar: "Then move …" would point at them.
     func byHeartNext(_ time: Int64?) -> Int64? {
         guard let time, let place = byHeartRun.place, let at = place.occurrence(atUs: time), !byHeartRun.covered.contains(place.bar(at)) else { return nil }
         return time

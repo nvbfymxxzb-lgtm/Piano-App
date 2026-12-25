@@ -1,61 +1,83 @@
-/// The hand-position hints in full sentences (owner's request, 14 December: "keep your left hand with your first
-/// finger on C, and then when I need to shift, say, okay, now shift your left hand 2 spots to the right"), chosen in
-/// Settings ("Hand hints: Full sentences"); "Short" keeps the drawn symbols of PR #73.
+import MusicModel
+
+/// The hand lines in full sentences (owner's request, 14 December: "keep your left hand with your first finger on C, and
+/// then when I need to shift, say, okay, now shift your left hand 2 spots to the right"), chosen in Settings ("Hand
+/// hints: Full sentences"). "Short" draws the same `HandSay` as symbols; VoiceOver reads the sentence in both.
 ///
 /// The usual piano convention: fingers 1 to 5, 1 = the thumb, 5 = the little finger. Directions are "to the right"
-/// (toward higher notes) and "to the left", as the owner said it and as the arrows of the short hints and the marks
-/// over the keys show it; never "up" or "down", which at the piano can mean the page, the staff or the keyboard
-/// (docs/FINGERING.md, "Full sentences"). Distances count white keys; when a black key is under the thumb before or
-/// after, every key is counted ("4 keys").
+/// (toward higher notes) and "to the left", as the owner said it and as the arrows of the short hints show it; never
+/// "up" or "down", which at the piano can mean the page, the staff or the keyboard (docs/FINGERING.md, "Full
+/// sentences"). Distances count white keys and octaves only.
 ///
-/// Worked out from the same `HandPlace` as the short hints: only the words differ. Built when a hint changes, never
-/// per note or per frame.
+/// - where the hand is: "Left hand: thumb (1) on D, little finger (5) on G."
+/// - where the player puts it down: "Right hand: thumb (1) on C, little finger (5) on G. Start with finger 3 on E."
+/// - while it stays: "Left hand: stay, thumb (1) on D."
+/// - a move: "Right hand: move 3 white keys to the right, thumb (1) on C.", or only its way: "move to the right, …"
+/// - what comes on the very next notes: "Right hand: stay. Then move 3 white keys to the left."
+/// - the thumb passing under, a finger crossing over: "Right hand: pass the thumb (1) under to F.", "Right hand: cross
+///   finger 2 over the thumb to F♯."; a note early: "Then pass the thumb (1) under.", "Then cross finger 2 over the thumb."
+/// - a stride, while it lasts: "Left hand: jump between bass and chord, little finger (5) on G."; in time, one line for both
+///   sides: "(chord: thumb (1) on C)."
+/// - notes without finger numbers: "Right hand: play C, E and G."
+/// - in time, too fast to say each: "Right hand: quick moves here, follow the finger numbers."
 extension HandCueLine {
-    /// The sentence in two parts: the lead, drawn in the hand's colour ("Left hand:", or "Next:" for a change coming
-    /// up, so the look-ahead is clearly not "now"), and the rest. Together they read
-    /// - before playing: "Left hand: thumb (1) on D, little finger (5) on G."
-    /// - while the hand stays: "Left hand: stay, thumb (1) on D."
-    /// - a move, on its note: "Right hand: move 3 white keys to the right, thumb (1) on C."
-    /// - a move, the note before: "Next: move right hand 3 white keys to the right, thumb (1) on C."
-    /// - the thumb passing under: "Right hand: pass the thumb (1) under to F." / "Next: pass right thumb (1) under to F."
-    /// - a finger crossing over: "Right hand: cross finger 2 over the thumb to F♯." /
-    ///   "Next: cross right-hand finger 2 over the thumb to F♯."
-    /// - a stride, once, and while it lasts: "Left hand: jump between bass and chord, thumb (1) on C." /
-    ///   "Next: left hand jumps between bass and chord, thumb (1) on C."
-    public var sentenceParts: (lead: String, rest: String) {
-        let p = place
-        let hand = p.hand == .right ? "right" : "left"
-        let Hand = p.hand == .right ? "Right hand:" : "Left hand:"
-        if let pattern = p.pattern, kind == .position || p.change == .jumps {
-            let sides = p.hand == .left ? "bass and chord" : "low and high"
-            let words = "between \(sides), \(HandCueLine.fingerWords(1)) on \(pattern.chordName)."
-            if kind == .next { return ("Next:", "\(hand) hand jumps " + words) }
-            return (Hand, "jump " + words)
-        }
-        switch (kind, p.change) {
-        case (.position, _), (_, .start):
-            if staying { return (Hand, "stay, \(HandCueLine.fingerWords(1)) on \(p.thumbName).") }
-            return (Hand, "\(HandCueLine.spanWords(p)).")
-        case let (_, .move(whiteKeys, direction)):
-            let how = HandCueLine.moveWords(whiteKeys: whiteKeys, keys: p.keysMoved, direction: direction)
-            let fingers = HandCueLine.moveFingerWords(p)
-            if kind == .next { return ("Next:", "move \(hand) hand\(how), \(fingers).") }
-            return (Hand, "move\(how), \(fingers).")
-        case (_, .thumbUnder):
-            if kind == .next { return ("Next:", "pass \(hand) thumb (1) under to \(p.firstName).") }
-            return (Hand, "pass the thumb (1) under to \(p.firstName).")
-        case let (_, .crossOver(finger)):
-            if kind == .next { return ("Next:", "cross \(hand)-hand finger \(finger) over the thumb to \(p.firstName).") }
-            return (Hand, "cross finger \(finger) over the thumb to \(p.firstName).")
-        case (_, .jumps):
-            return (Hand, "\(HandCueLine.spanWords(p)).")
-        }
+    /// "Left hand:", drawn in the hand's colour.
+    public var lead: String { hand == .right ? "Right hand:" : "Left hand:" }
+
+    /// The whole sentence, for VoiceOver, the checker and `pianotool captions`; empty with nothing left to play.
+    public var sentence: String {
+        guard now != nil else { return "" }
+        if let startRest { return "\(lead) \(rest) \(startRest)" }
+        return thenRest.map { "\(lead) \(rest) Then \($0)" } ?? "\(lead) \(rest)"
     }
 
-    /// The whole sentence, for VoiceOver, the tests and `pianotool hand-cues`.
-    public var sentence: String {
-        let s = sentenceParts
-        return s.lead + " " + s.rest
+    /// `names`: false behind "Then", which says how the hand will go; the keys are named when it is time.
+    /// Put together in one text, as a long piece has a thousand of these to make before Start.
+    static func words(_ say: HandSay, hand: Hand, names: Bool = true) -> String {
+        var out = ""
+        out.reserveCapacity(72)
+        switch say.verb {
+        case .position:
+            if names, !say.named.isEmpty { addNamed(say.named, to: &out) } else { out += "stay" }
+        case .stay:
+            out += "stay"
+            if names { addNamed(say.named, more: true, to: &out) }
+        case let .move(whiteKeys, direction):
+            out += "move "
+            addDistance(whiteKeys, direction, to: &out)
+            // With a distance the little finger is "finger 5", or the line would not fit (65 characters).
+            if whiteKeys != nil, names, let n = say.named.first, n.finger == 5 {
+                out += ", finger 5 on "
+                out += n.name
+            } else {
+                if names { addNamed(say.named, more: true, to: &out) }
+            }
+        case .thumbUnder:
+            out += "pass the thumb (1) under"
+            if names { out += " to \(say.named[0].name)" }
+        case let .crossOver(finger):
+            out += "cross finger \(finger) over the thumb"
+            if names { out += " to \(say.named[0].name)" }
+        case let .jumps(steadyIsHigh):
+            let sides = hand == .left ? ("bass", "chord") : ("low", "high")
+            out += "jump between \(sides.0) and \(sides.1)"
+            if names, steadyIsHigh == nil { addNamed(say.named, more: true, to: &out) }
+            if names, let steadyIsHigh, !say.named.isEmpty {
+                out += " (\(steadyIsHigh ? sides.1 : sides.0): "
+                addNamed(say.named, to: &out)
+                out += ")"
+            }
+        case .keys:
+            out += "play "
+            for (i, key) in say.named.enumerated() {
+                if i > 0 { out += i == say.named.count - 1 ? " and " : ", " }
+                out += key.name
+            }
+        case .quickMoves:
+            out += "quick moves here, follow the finger numbers"
+        }
+        out += "."
+        return out
     }
 
     /// "thumb (1)", "little finger (5)", "finger 3".
@@ -67,30 +89,32 @@ extension HandCueLine {
         }
     }
 
-    /// Both ends of the hand: "thumb (1) on D, little finger (5) on G"; the thumb alone when nothing else plays.
-    static func spanWords(_ p: HandPlace) -> String {
-        var s = "\(fingerWords(1)) on \(p.thumbName)"
-        if let f = p.otherFinger, let name = p.otherName { s += ", \(fingerWords(f)) on \(name)" }
-        return s
+    /// "thumb (1) on F, little finger (5) on D"; the same letter twice: "little finger (5) on the D below".
+    /// `more`: after other words.
+    private static func addNamed(_ named: [HandSay.Named], more: Bool = false, to out: inout String) {
+        guard let first = named.first else { return }
+        out += (more ? alsoOn : on)[first.finger ?? 0]
+        out += first.name
+        guard named.count > 1 else { return }
+        out += alsoOn[named[1].finger ?? 0]
+        out += keyWords(named[1], after: first)
+    }
+    private static let on = (0...5).map { fingerWords($0) + " on " }
+    private static let alsoOn = on.map { ", " + $0 }
+
+    /// "D", or "the D below" when the key before it has the same letter.
+    public static func keyWords(_ key: HandSay.Named, after first: HandSay.Named) -> String {
+        key.name == first.name ? "the \(key.name) \(key.midi > first.midi ? "above" : "below")" : key.name
     }
 
-    /// Where a move lands: the thumb's key, as the owner put it ("now your first finger on E"). The marks over the
-    /// keyboard show the whole span, and the line stays one line upright on the 11-inch iPad.
-    static func moveFingerWords(_ p: HandPlace) -> String { "\(fingerWords(1)) on \(p.thumbName)" }
-
-    /// " 3 white keys to the right", " an octave to the left", " 4 keys to the right" (a black key: every key counted),
-    /// " to the right" when there is no count; with its leading space, or empty for no direction.
-    static func moveWords(whiteKeys: Int?, keys: Int, direction: Int) -> String {
-        guard direction != 0 else { return "" }
-        let way = direction < 0 ? "to the left" : "to the right"
+    /// "3 white keys to the right", "an octave to the left", "far to the left" beyond that, "to the right" when only the
+    /// way is true.
+    private static func addDistance(_ whiteKeys: Int?, _ direction: Int, to out: inout String) {
         if let n = whiteKeys, n > 0 {
-            if n % 7 == 0 { return n == 7 ? " an octave \(way)" : " \(n / 7) octaves \(way)" }
-            return " \(n) white key\(n == 1 ? "" : "s") \(way)"
+            if n == 7 { out += "an octave " }
+            else if n > HandSay.countedKeys { out += "far " }
+            else { out += n == 1 ? "1 white key " : "\(n) white keys " }
         }
-        if keys > 0 {
-            if keys % 12 == 0 { return keys == 12 ? " an octave \(way)" : " \(keys / 12) octaves \(way)" }
-            return " \(keys) key\(keys == 1 ? "" : "s") \(way)"
-        }
-        return " \(way)"
+        out += direction < 0 ? "to the left" : "to the right"
     }
 }

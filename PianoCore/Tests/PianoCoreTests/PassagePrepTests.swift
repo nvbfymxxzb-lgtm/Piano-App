@@ -13,7 +13,7 @@ final class PassagePrepTests: XCTestCase {
         try XCTUnwrap(pack.songs.first { $0.id == id }, id)
     }
 
-    /// Built the way the practice screen builds them (`PracticeViewModel.guidePrepared` and `placesPrepared`).
+    /// Built the way the practice screen builds them (`PracticeViewModel.guidePrepared` and `captionsPrepared`).
     struct Screen {
         let song: SongEntry
         var cache = PassagePrepCache()
@@ -37,17 +37,23 @@ final class PassagePrepTests: XCTestCase {
             return cache.guide(for: key) { fresh(key) }
         }
 
-        mutating func places(_ key: PassagePrepKey) -> HandPlaces {
-            let fresh = freshGuide, build = freshPlaces
-            return cache.places(for: key, buildGuide: { fresh(key) }, build: { build(key, $0) })
+        func freshCaptions(_ key: PassagePrepKey, inTime: Bool, guide: HandGuide.Prepared) -> HandCaptions {
+            let t = timeline(key), names = song.score.notes.reduce(into: [String: String]()) { $0[$1.id] = MIDINote.name($1.midi) }
+            return HandCaptions(attacks: t.attacks(for: key.hand), places: freshPlaces(key, guide: guide), guide: guide, names: names,
+                                level: song.level, preferFlats: song.score.prefersFlats, barStartsUs: t.measureStartsUs, inTime: inTime)
+        }
+
+        mutating func captions(_ key: PassagePrepKey, inTime: Bool = false) -> HandCaptions {
+            let fresh = freshGuide, build = freshCaptions
+            return cache.captions(for: key, inTime: inTime, buildGuide: { fresh(key) }, build: { build(key, inTime, $0) })
         }
 
         /// What `PracticeViewModel.passageChanged` asks for: the drawn hands (`refreshHandPosition`: the guide, then the
-        /// start lines from the hints), then the bar's fingering tip (`showHarmonyHint` → `fingeringTip`: the hints).
+        /// start lines), then the bar's fingering tip (`showHarmonyHint` → `fingeringTip`: the changes).
         mutating func passageChanged(_ key: PassagePrepKey) {
             _ = guide(key)
-            _ = places(key).startLines
-            _ = places(key).all
+            _ = captions(key).startLines
+            _ = captions(key).changes
         }
     }
 
@@ -63,16 +69,22 @@ final class PassagePrepTests: XCTestCase {
         let whole = key(0, entertainer.score.measures.count - 1)
         screen.passageChanged(whole)
         XCTAssertEqual(screen.cache.guideBuilds, 1)
-        XCTAssertEqual(screen.cache.placesBuilds, 1)
+        XCTAssertEqual(screen.cache.captionBuilds, 1)
         // Start (`makeTimeline` → `refreshHandPosition`), then every note (`showDue`): all from the same key.
         screen.passageChanged(whole)
-        for _ in 0..<50 { _ = screen.guide(whole); _ = screen.places(whole) }
+        for _ in 0..<50 { _ = screen.guide(whole); _ = screen.captions(whole) }
         XCTAssertEqual(screen.cache.guideBuilds, 1)
-        XCTAssertEqual(screen.cache.placesBuilds, 1)
+        XCTAssertEqual(screen.cache.captionBuilds, 1)
+        // In time has lines of its own, from the same guide; going back to Wait for me builds nothing.
+        _ = screen.captions(whole, inTime: true)
+        _ = screen.captions(whole)
+        _ = screen.captions(whole, inTime: true)
+        XCTAssertEqual(screen.cache.guideBuilds, 1)
+        XCTAssertEqual(screen.cache.captionBuilds, 2)
         // Another hand: built again, once each.
         screen.passageChanged(key(0, entertainer.score.measures.count - 1, hand: .right))
         XCTAssertEqual(screen.cache.guideBuilds, 2)
-        XCTAssertEqual(screen.cache.placesBuilds, 2)
+        XCTAssertEqual(screen.cache.captionBuilds, 3)
     }
 
     /// Every input the guide and hints depend on builds them again: a stale guide is never returned.
@@ -82,10 +94,10 @@ final class PassagePrepTests: XCTestCase {
         let changes = [key(1, 3), key(0, 2), key(0, 3, tempo: 60), key(0, 3, hand: .left), key(0, 3, size: .smaller)]
         for (n, changed) in changes.enumerated() {
             screen.passageChanged(start)
-            let builds = screen.cache.guideBuilds, placesBuilds = screen.cache.placesBuilds
+            let builds = screen.cache.guideBuilds, captionBuilds = screen.cache.captionBuilds
             screen.passageChanged(changed)
             XCTAssertEqual(screen.cache.guideBuilds, builds + 1, "change \(n)")
-            XCTAssertEqual(screen.cache.placesBuilds, placesBuilds + 1, "change \(n)")
+            XCTAssertEqual(screen.cache.captionBuilds, captionBuilds + 1, "change \(n)")
         }
         // Clearing (a hand-size change in Settings) builds them again for the same key.
         screen.passageChanged(start)
@@ -105,21 +117,22 @@ final class PassagePrepTests: XCTestCase {
                         key(0, min(3, last), tempo: 70, hand: .left), key(0, last, size: .smaller), key(0, last, size: .smaller),
                         key(min(2, last), last, hand: .both), key(0, last)]
             for k in keys {
-                let guide = screen.guide(k), places = screen.places(k)
-                let freshGuide = screen.freshGuide(k), fresh = screen.freshPlaces(k, guide: freshGuide)
+                let guide = screen.guide(k), captions = screen.captions(k), inTime = screen.captions(k, inTime: true)
+                let freshGuide = screen.freshGuide(k), fresh = screen.freshCaptions(k, inTime: false, guide: freshGuide)
+                let freshInTime = screen.freshCaptions(k, inTime: true, guide: freshGuide)
                 let label = "\(id) \(k)"
                 XCTAssertEqual(guide.shifts, freshGuide.shifts, label)
                 XCTAssertEqual(guide.allShapes, freshGuide.allShapes, label)
                 XCTAssertEqual(guide.openingUs, freshGuide.openingUs, label)
-                XCTAssertEqual(places.all, fresh.all, label)
-                XCTAssertEqual(places.startLines, fresh.startLines, label)
+                XCTAssertEqual(captions.changes, fresh.changes, label)
+                XCTAssertEqual(captions.startLines, fresh.startLines, label)
                 let attacks = screen.timeline(k).attacks(for: k.hand)
                 let times = Array(Set(attacks.map { $0.timeUs })).sorted()
                 for (i, time) in times.enumerated() {
                     XCTAssertEqual(guide.shapes(atUs: time), freshGuide.shapes(atUs: time), "\(label) at \(time)")
-                    let due = attacks.filter { $0.timeUs == time }
                     let next = i + 1 < times.count ? times[i + 1] : nil
-                    XCTAssertEqual(places.lines(due: due, nextAtUs: next), fresh.lines(due: due, nextAtUs: next), "\(label) at \(time)")
+                    XCTAssertEqual(captions.lines(atUs: time, nextAtUs: next), fresh.lines(atUs: time, nextAtUs: next), "\(label) at \(time)")
+                    XCTAssertEqual(inTime.lines(atUs: time, nextAtUs: next), freshInTime.lines(atUs: time, nextAtUs: next), "\(label) at \(time)")
                 }
             }
         }

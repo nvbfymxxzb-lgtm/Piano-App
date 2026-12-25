@@ -22,12 +22,14 @@ final class PracticeHandsTests: XCTestCase {
                         let attacks = timeline.attacks(for: selection)
                         let guide = HandGuide.Prepared(attacks: attacks, handSize: size)
                         let places = HandPlaces(attacks: attacks, handSize: size, guide: guide, level: piece.level)
+                        let captions = HandCaptions(attacks: attacks, places: places, guide: guide, level: piece.level,
+                                                    barStartsUs: timeline.measureStartsUs)
                         let groups = DueNow.groups(attacks)
                         var counts: [Int: Int] = [:]
                         for (i, group) in groups.enumerated() {
                             let due = group.attacks
                             let shapes = guide.shapes(atUs: group.timeUs)
-                            let cues = places.lines(due: due, nextAtUs: i+1 < groups.count ? groups[i+1].timeUs : nil)
+                            let cues = captions.lines(atUs: group.timeUs, nextAtUs: i+1 < groups.count ? groups[i+1].timeUs : nil)
                             let frame = PracticeHands(shapes: shapes, due: due, cues: cues, chordNumbers: numbers)
                             let bar = due[0].measureIndex + 1
                             counts[bar, default: 0] += 1
@@ -36,7 +38,7 @@ final class PracticeHandsTests: XCTestCase {
                                 if failures.count < 10 { failures.append("\(moment) \(size) \(selection) \(why)") }
                             }
                             for part in frame.parts {
-                                if let cue = cues.first(where: { $0.hand == part.hand && $0.kind != .next }),
+                                if let cue = cues.first(where: { $0.hand == part.hand && !$0.handGoesAhead }),
                                    cue.place.thumbMidi != part.thumb { problem("thumb hint") }
                                 let source = shapes.first { $0.hand == part.hand }
                                 for key in part.targets {

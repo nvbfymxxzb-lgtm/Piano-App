@@ -133,6 +133,8 @@ public enum HandGuide {
         /// Every hand shape the passage uses, once each, in the order they first come (both hands): the drawn hands to
         /// work out before a run reaches them (`HandPictureCache.prepare`).
         public let allShapes: [HandShape]
+        /// The chord fingers the drawn hands were made with, by note id: the ones the music shows.
+        let chordNumbers: [String: Int]
 
         /// `chordNumbers`: the whole piece's `ChordFingers.suggested` at this hand size, by note id, so a passage, one
         /// hand alone and an easier version put the same fingers on a chord as the music shows. Nil: worked out from
@@ -145,7 +147,9 @@ public enum HandGuide {
         /// draw none.
         init(attacks: [ExpectedAttack], handSize: HandSize, chordNumbers: [String: Int]?, pictures: Bool) {
             shifts = HandGuide.shiftIds(attacks)
-            let table = HandShapeTable(attacks: attacks, chordNumbers: chordNumbers ?? ChordFingers.suggested(for: attacks, size: handSize))
+            let numbers = chordNumbers ?? ChordFingers.suggested(for: attacks, size: handSize)
+            self.chordNumbers = numbers
+            let table = HandShapeTable(attacks: attacks, chordNumbers: numbers)
             shapeTable = table
             allShapes = pictures ? table.firstUses : []
             openingUs = attacks.map(\.timeUs).min() ?? 0

@@ -15,9 +15,9 @@ final class FingeringTipsTests: XCTestCase {
     func testOdeToJoyNamesTheOneMoveAndTheChordFingers() throws {
         let (score, tips) = try tips("ode-to-joy")
         // The leap down to G and the way back up are the only moves.
-        let move = tips.values.filter { $0.hasPrefix("Move ") }.sorted()
-        XCTAssertEqual(move, ["Move right hand 3 white keys to the left: thumb (1) on G.",
-                              "Move right hand 3 white keys to the right: thumb (1) on C, 5 on G."])
+        let move = tips.values.filter { $0.contains(": move ") }.sorted()
+        XCTAssertEqual(move, ["Right hand: move 3 white keys to the left, thumb (1) on G.",
+                              "Right hand: move 3 white keys to the right, finger 3 on E."])
         XCTAssertEqual(tips[score.measures[0].index], "Left hand chord C E G: fingers 5 3 1 (root position).")
         XCTAssertEqual(tips[score.measures[1].index], "Left hand chord B D G: fingers 5 3 1 (first inversion).")
         // A chord already shown is not repeated.
@@ -35,7 +35,7 @@ final class FingeringTipsTests: XCTestCase {
             XCTAssertEqual(m.hand, .right)
             // The strip and the practice screen's hand cue share one sentence.
             guard case let .hand(line) = m.picture else { return XCTFail("a move is drawn as a hand cue") }
-            XCTAssertEqual(m.text, line.text + ".")
+            XCTAssertEqual(m.text, line.sentence)
             XCTAssertEqual(line.place.noteId, m.moveNoteId)
         }
         // Every measure's list starts with the single tip.
@@ -60,8 +60,9 @@ final class FingeringTipsTests: XCTestCase {
                 let picture = try XCTUnwrap(tip.picture, "\(song.id): \(tip.text)")
                 switch picture {
                 case let .hand(line):
-                    XCTAssertEqual(tip.text, line.text + ".")
-                    XCTAssertEqual(line.kind, .now)
+                    XCTAssertEqual(tip.text, line.sentence)
+                    XCTAssertEqual(line.now?.isChange, true)
+                    XCTAssertNil(line.then)
                     XCTAssertNotEqual(line.place.change, .start, "the start of the piece is not a tip")
                 case let .chord(notes, fingers):
                     XCTAssertEqual(notes.count, fingers.count)
@@ -73,8 +74,8 @@ final class FingeringTipsTests: XCTestCase {
 
     func testThumbPassesAreNamed() {
         let all = pack.songs.flatMap { FingeringTips.make(score: $0.score).values }
-        XCTAssertTrue(all.contains { $0.contains("thumb (1) passes under to") })
-        XCTAssertTrue(all.contains { $0.contains("crosses over the thumb to") })
+        XCTAssertTrue(all.contains { $0.contains("pass the thumb (1) under to") })
+        XCTAssertTrue(all.contains { $0.contains(" over the thumb to ") })
     }
 
     func testTriadShapes() {
