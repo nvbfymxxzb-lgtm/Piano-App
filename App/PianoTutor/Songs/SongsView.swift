@@ -541,7 +541,7 @@ struct SongDetailView: View {
                 if !song.about.isEmpty { Text(song.about) }
                 LabeledContent("Level", value: "\(song.level)\(song.levelIsEstimated ? " (estimated from the notes)" : "")")
                 LabeledContent("Key", value: Theory.keyName(fifths: song.score.measures.first?.keyFifths ?? 0, minor: song.score.measures.first?.minor ?? false))
-                LabeledContent("Tempo", value: "\(song.score.tempoMark(atMeasure: 0).unit) = \(song.score.tempoMark(atMeasure: 0).perMinute)")
+                LabeledContent("Tempo", value: song.score.tempoText)
             } label: {
                 Text("About this piece").frame(minHeight: 44, alignment: .leading)
             }

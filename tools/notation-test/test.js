@@ -31,7 +31,11 @@ const WINDOWS = [{ name: '11-inch sideways', width: 1180, height: 333 }, { name:
 // on every run; any other piece too tall still fails, and so does a listed piece that fits.
 // The Easy Winners since 24 December 2026: bars 51 and 67 have a number on all three notes under a high flag, not only on
 // the top one, 1 point too tall (18 with chord names). It filled the window exactly before.
-const TOO_TALL_AT_FIT = { 'mini sideways': ['clair-de-lune', 'the-entertainer-chords', 'the-easy-winners', 'the-easy-winners-chords'] };
+// Rhapsody in Blue, highlights (fuller), since 25 December 2026: the last line, from the final high chord with its four
+// finger numbers down to the low C.
+// Each with its tallest line, which may not grow: a listed piece taller than this fails too.
+const TOO_TALL_AT_FIT = { 'mini sideways': { 'clair-de-lune': 275, 'the-entertainer-chords': 260, 'the-easy-winners': 257,
+                                             'the-easy-winners-chords': 274, 'gershwin-rhapsody-highlights-fuller': 267 } };
 // The hints the app ships: each song's tallest line, drawn at each of these zooms in the 11-inch iPad's width held
 // sideways (a line's height depends on the width and the zoom, not on the window's height). The practice screen's music
 // area there is about 333 points high with the drawn hands and full sentences, more without: both are checked.
@@ -123,6 +127,23 @@ function signs(fifths) {
   return out;
 }
 
+// Run inside the page. A song that changes speed has a mark ("♩ = 144") where each speed starts. Those after the first
+// stand over notes and finger numbers, and must touch nothing (`liftTempoMarks` in notation.js).
+function speedMarks() {
+  const shapes = [...document.querySelectorAll('#score svg path, #score svg text, #score svg rect')].map(el => ({ el, box: el.getBoundingClientRect() }));
+  const texts = shapes.filter(s => s.el.tagName.toLowerCase() === 'text' && /^\s*=\s*\d/.test(s.el.textContent));
+  const out = { marks: texts.length, touched: [] };
+  for (const { el } of texts.slice(1)) {
+    const stem = el.previousElementSibling, own = [el, stem, stem.previousElementSibling], boxes = own.map(e => e.getBoundingClientRect());
+    const left = Math.min(...boxes.map(b => b.left)), right = Math.max(...boxes.map(b => b.right));
+    const top = Math.min(...boxes.map(b => b.top)), bottom = Math.max(...boxes.map(b => b.bottom));
+    if (shapes.some(({ el: other, box: b }) => !own.includes(other) && (b.width || b.height) && b.right > left && b.left < right && b.bottom > top && b.top < bottom)) {
+      out.touched.push(el.textContent.trim());
+    }
+  }
+  return out;
+}
+
 // The key signature in force in each bar of a score.
 function keySignatures(xml) {
   let fifths = 0;
@@ -198,7 +219,7 @@ function readAhead([keys, byMeasure]) {
     const c = opensheetmusicdisplay.MusicSheetCalculator.prototype, place = c.calculateFingerings;
     c.calculateFingerings = function () { window.calculator = this; return place.call(this); };
   });
-  let failed = 0, stacksChecked = 0, signsChecked = 0;
+  let failed = 0, stacksChecked = 0, signsChecked = 0, speedsChecked = 0;
   // A tap a little outside a bar still hits it. A tap in empty space does not. Scrolling is not a tap; that is checked by the gesture, not here.
   const hit = await p.evaluate(() => {
     const boxes = [
@@ -391,6 +412,9 @@ function readAhead([keys, byMeasure]) {
     const marks = await p.evaluate(signs, keySignatures(xml));
     signsChecked += marks.needed;
     if (marks.wrong.length) { failed++; console.log(`FAIL ${id}: ${marks.wrong.length} sharps, flats or naturals not as a reader needs them, in measures ${marks.wrong.slice(0, 4).join('; ')}`); }
+    const speeds = await p.evaluate(speedMarks);
+    speedsChecked += Math.max(0, speeds.marks - 1);
+    if (speeds.touched.length) { failed++; console.log(`FAIL ${id}: speed marks drawn over notes or finger numbers: ${speeds.touched.join(', ')}`); }
     const first = await p.evaluate(firstLine, [keys]);
     if (!first) { failed++; console.log(`FAIL ${id}: first line not whole after drawing (${WINDOWS[0].name})`); }
     if (!filled(info, WINDOWS[0])) { failed++; console.log(`FAIL ${id}: shrunk more than needed, tallest line ${info.tallestLine} in ${WINDOWS[0].height} at zoom ${info.zoom} (${WINDOWS[0].name})`); }
@@ -443,11 +467,14 @@ function readAhead([keys, byMeasure]) {
       const view = await p.evaluate(follow, [keys, byMeasure]);
       const ahead = await p.evaluate(readAhead, [keys, byMeasure]);
       const fill = filled(info, win);
-      if ((TOO_TALL_AT_FIT[win.name] || []).includes(id)) {
-        // Still drawn at the floor and still too tall; one that fits now fails, so the list cannot go stale.
-        const known = info.type === 'loaded' && info.zoom === FIT && info.tallestLine > win.height;
+      const limit = (TOO_TALL_AT_FIT[win.name] || {})[id];
+      if (limit) {
+        // Still drawn at the floor and still too tall, by no more than written; one that fits now fails, so the list
+        // cannot go stale.
+        const fits = info.tallestLine <= win.height;
+        const known = info.type === 'loaded' && info.zoom === FIT && !fits && info.tallestLine <= limit;
         if (!known) failed++;
-        console.log(`${known ? 'ok  ' : 'FAIL'} ${id}: known: too tall at the smallest size, tallest line ${info.tallestLine} in ${win.height} (${win.name}, zoom ${info.zoom}, ${info.drawings} drawings)${known ? '' : '; it fits now: take it off TOO_TALL_AT_FIT'}`);
+        console.log(`${known ? 'ok  ' : 'FAIL'} ${id}: known: too tall at the smallest size, tallest line ${info.tallestLine} in ${win.height} (${win.name}, zoom ${info.zoom}, ${info.drawings} drawings)${known ? '' : fits ? '; it fits now: take it off TOO_TALL_AT_FIT' : `; more than the ${limit} written in TOO_TALL_AT_FIT`}`);
         continue;
       }
       const ok = info.type === 'loaded' && info.tallestLine <= win.height && fill && first && view.bad.length === 0 && ahead.length === 0;
@@ -459,6 +486,7 @@ function readAhead([keys, byMeasure]) {
   }
   console.log(`${stacksChecked} stacks of finger numbers checked against the notes under them`);
   console.log(`${signsChecked} sharps, flats and naturals checked against what a reader needs`);
+  console.log(`${speedsChecked} changes of speed checked for a mark drawn over the music`);
   if (errors.length) { console.log('page errors:', errors.slice(0, 3)); failed++; }
   console.log(failed ? `${failed} failed` : 'all passed');
   await browser.close();

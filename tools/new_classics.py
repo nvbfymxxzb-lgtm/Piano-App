@@ -12,10 +12,9 @@ SWAN_LAKE = "tchaikovsky-swan-lake-theme"
 GNOSSIENNE = "satie-gnossienne-1"
 HABANERA = "bizet-habanera"
 THE_SWAN = "saint-saens-the-swan"
-RHAPSODY = "gershwin-rhapsody-love-theme"
 MOONLIGHT = "beethoven-moonlight-sonata"
 
-SONG_IDS = [SWAN_LAKE, GNOSSIENNE, HABANERA, THE_SWAN, RHAPSODY, MOONLIGHT]
+SONG_IDS = [SWAN_LAKE, GNOSSIENNE, HABANERA, THE_SWAN, MOONLIGHT]
 
 IMSLP = "tools/sources/imslp/"
 
@@ -150,25 +149,6 @@ def register(song):
         phrases=[[0, 4], [5, 8], [9, 12], [13, 14]],
     )
 
-    # Rhapsody in Blue, the Andantino moderato ("love theme"): George Gershwin's piano solo edition (New World Music
-    # Corp., New York, 1927, plate S-109; IMSLP #04305; tools/sources/imslp/IMSLP04305-rhapsody-in-blue-piano-solo-1927.pdf,
-    # printed page 20 = PDF page 18), edition measures 1-8, the theme's first phrase, which ends on the home chord.
-    # Transposed from E major to C major (down a major third) for ease. The right hand plays the melody: the top notes
-    # of the edition's chords, including measures 1 (beat 4) and 2, where the edition gives it to the right hand on the
-    # bass staff. The edition's inner chromatic line is left out. The left hand holds the edition's bass notes.
-    song(
-        RHAPSODY, 2, "Rhapsody in Blue (love theme)", "George Gershwin, easy piano",
-        "The slow, singing theme from Rhapsody in Blue, moved to C major so there are few black keys. The melody climbs "
-        "step by step, then holds long notes while the left hand changes the harmony underneath. Count all four beats "
-        "of every long note.",
-        ["p.legato", "m.rhythm", "m.seventhChords"], 0, "4/4", 72,
-        "E4:q F4 G4 G3~ | G3:q A3 B3 C4 | D4:w~ | D4:w | D#4:w~ | D#4:w | E4:w~ | E4:w",
-        "C2:w | E2:w | [D2 C3]:w~ | [D2 C3]:w | [G2 F3]:w~ | [G2 F3]:w | [C2 G2]:w~ | [C2 G2]:w",
-        rights="Composition by Gershwin (Rhapsody in Blue, 1924; this piano solo edition 1927), public domain in the US. "
-               "Easy arrangement made for this app from the 1927 edition, transposed to C major.",
-        phrases=[[0, 1], [2, 7]],
-    )
-
     # Moonlight Sonata, first movement (Piano Sonata No. 14 in C sharp minor, Op. 27 No. 2, Adagio sostenuto), from
     # tools/sources/pianomi/moonlight-sonata-1st-movement.pdf (Timbo101's CC0 transcription, printed by pianomi.app):
     # edition measures 1-9 (the four-bar opening and the melody's first phrase), then 58-60 (the closing cadence
@@ -230,7 +210,6 @@ INTENT = {
     GNOSSIENNE: {"melody": "right", "touch": "legato"},
     HABANERA: {"melody": "right"},
     THE_SWAN: {"melody": "right", "touch": "legato"},
-    RHAPSODY: {"melody": "right", "touch": "legato"},
     MOONLIGHT: {"melody": "right", "touch": "legato"},
 }
 
@@ -318,33 +297,6 @@ PROVENANCE = {
             "bars the left hand holds a G chord in place of the edition's high broken chords.",
             "The piano's right-hand sixteenth notes are left out. The edition gives no metronome mark (Adagio); the app "
             "uses quarter note = 60. Draft fingering was added for the app.",
-        ],
-    ),
-    RHAPSODY: provenance(
-        "George Gershwin, Rhapsody in Blue (1924), the Andantino moderato theme, in Gershwin's piano solo version. "
-        "Public domain in the US (published 1924 and 1927). Not the 1942 orchestration, and no later arrangement.",
-        "New World Music Corp., New York (Harms), 1927, plate S-109, piano solo: IMSLP #04305, downloaded by the owner on "
-        f"16 December 2026. Kept in this repository: {IMSLP}IMSLP04305-rhapsody-in-blue-piano-solo-1927.pdf (printed "
-        "page 20 = PDF page 18).",
-        "App bars 1–8 follow edition bars 1–8 of the Andantino moderato (printed page 20, systems 2–3), the "
-        "theme's first phrase, ending on the home chord.",
-        [
-            "Compared with the source by the coordinator chat (automated, on the owner's request, 16 December 2026); "
-            "the owner has not compared it yet.",
-            "Easy arrangement AI-assisted, made for this app at the owner's request, checked and corrected against the "
-            "1927 New World Music piano solo edition by the new-songs chat.",
-            "Transposed from E major to C major for ease (every note a major third lower).",
-            "The owner's AI-made easy sheet was checked first: its bars 1–4 matched the edition (from bar 2 an "
-            "octave higher); from bar 5 its long notes did not (D flat and C where the edition has, in C, D sharp "
-            "and E). So the arrangement was rewritten from the edition.",
-            "The right hand plays the melody, the top notes of the edition's chords, in the edition's rhythm. In "
-            "bars 1 (beat 4) and 2 the edition gives the melody to the right hand on the bass staff; the app keeps "
-            "it in the right hand, at the printed pitch.",
-            "The edition's inner chromatic line under the long notes, and its chords' inner notes, are left out.",
-            "The left hand holds the edition's bass notes, simplified: the upper note of each bass octave, and in "
-            "bars 3–8 one more note of the edition's left-hand chord.",
-            "The edition gives no metronome mark (Andantino moderato); the app uses quarter note = 72. Draft fingering "
-            "was added for the app.",
         ],
     ),
     MOONLIGHT: provenance(
@@ -825,3 +777,267 @@ PROVENANCE[CANON] = provenance(
         "The pedal marks and the draft fingering were added for the app; the edition prints none.",
     ],
 )
+
+
+# Rhapsody in Blue, highlights (added December 2026, branch claude/rhapsody-highlights-songs), in two versions with the
+# same tunes, in place of the eight-bar love theme (id gershwin-rhapsody-love-theme; its saved progress: see
+# RetiredSongTests). George Gershwin's piano solo edition, New York, 1927, plate S-109, IMSLP #04305
+# (tools/sources/imslp/IMSLP04305-rhapsody-in-blue-piano-solo-1927.pdf). Everything is in C major. Bar by bar beside the
+# edition: docs/song-checks/rhapsody-in-blue.md. Each bar: right hand, the line under its long notes, left hand.
+# Fingers written here are set by hand: 5 holds the long note over 3 2 1 (1 and 5 hold the octave round 4 3 2 in the fuller
+# version), a repeated key keeps its finger, and the run in bar 1 takes the C major scale's (tools/test_scale_runs.py).
+RHAPSODY_EASIER = "gershwin-rhapsody-highlights-easier"
+RHAPSODY_FULLER = "gershwin-rhapsody-highlights-fuller"
+SONG_IDS += [RHAPSODY_EASIER, RHAPSODY_FULLER]
+
+_HIGHLIGHTS = {
+    1: ("G3:et/2 A3:st/3 G3/2 A3/3 G3/2 A3/3 G3/2 A3/3 B3/4 C4/1 D4/2 E4/3 F4/1 G4/2 A4/3 B4/4 C5/1 D5/2 E5/3 F5/1 G5/2 A5/3 B5/4", "-",
+        "r:w"),
+    2: ("C6:h/5 Bb5:et/4 Ab5/3 Bb5/4 Ab5/3 Bb5/4 Ab5/3", "-",
+        "C3:q [G3 C4 E4] [F3 B3 D#4]:h"),
+    3: ("G5:e/2 F5/1 E5/3 Eb5~/2 Eb5 F5/3 F#5/4 G5~/5", "-",
+        "[E3 Bb3 D4]:q [E3 Bb3 Db4] [F3 A3 C4] [F3 Ab3 C4]"),
+    4: ("G5:e E5/4 C5:s/2 B4/1 Bb4:e~/3 Bb4 Ab4/2 G4:s/1 F4/3 E4/2 D4/1", "-",
+        "[E3 G3 C4]:q Ab2:e/5 [Gb3 C4]:q G2:e/5 [F3 B3]:q"),
+    5: ("r:e C6/3 C6/3 C6/3 C6/3 Bb5/2 Bb5/2 Bb5/2", "-",
+        "[C3 C4]:q [C4 E4] G2 [Bb3 D4]"),
+    6: ("Bb5:e/2 C6/1 C6/1 C6/1 C6/1 D#6/3 D#6/3 D#6/3", "-",
+        "C3:q [C4 E4] G2 [B3 D#4]"),
+    7: ("D#6:e/3 E6/4 C6/2 A5/1 Bb5/4 A5/3 G5/2 D#5/1", "-",
+        "C3:q [C4 E4] G2 [Bb3 D4]:e [B3 D#4]"),
+    8: ("E5:e/2 G5/4 E5/2 C5~/1 C5:h", "-",
+        "C3:h/5 Bb3:et/1 Ab3/2 Bb3/1 Ab3/2 Bb3/1 Ab3/2"),
+    9: ("r:e C6/3 C6/3 C6/3 C6/3 Bb5/2 Bb5/2 Bb5/2", "-",
+        "C3:q [C4 E4] G2 [Bb3 D4]"),
+    10: ("Bb5:e/2 C6/1 C6/1 C6/1 C6/1 D#6/3 D#6/3 D#6/3", "-",
+        "C3:q [C4 E4] G2 [B3 D#4]"),
+    11: ("D#6:e/3 E6/4 C6/2 A5/1 Bb5/4 A5/3 G5/2 D#5/1", "-",
+        "C3:q [C4 E4] G2 [Bb3 D4]:e [B3 D#4]"),
+    12: ("E5:e/2 G5/4 E5/2 C5~/1 C5 C6/5 C6/5 C6/5", "-",
+        "C3:q. C3:e~ C3 Bb2 A2 G2"),
+    13: ("G4:e/2 A4/3 C5/5 C5~/5 C5 G4/2 A4/3 G4/2", "-",
+        "[E3 G3 C4]:e r [E3 G3 C4] r [E3 G3 C4] r [E3 G3 C4] r"),
+    14: ("Bb4:h/5 A4:e/4 G4:q./3", "-",
+        "[E3 Bb3 C#4]:e r [E3 Bb3 C#4] r [E3 Bb3 C#4] r [E3 Bb3 C#4] r"),
+    15: ("F4:qt/2 E4/1 F4/3 D4:h~/2", "-",
+        "[F3 Ab3 C4]:e r [F3 Ab3 C4] r [D3 G3 B3] r [D3 G3 B3] r"),
+    16: ("D4:e E4/3 F4/1 G4/2 A4/3 B4/4 C5/1 D5/2", "-",
+        "[F3 G3 B3]:e r r:q r:h"),
+    17: ("E5:q F5 G5 G4~", "-",
+        "C2:q [F3 D4] [G3 E4] [C3 E3]"),
+    18: ("G4:q A4/2 B4/3 C5/4", "-",
+        "E2:q [A2 C3 E3] [B2 E3 G3] [C3 E3 G3]"),
+    19: ("D5:w~/5", "B4:e/3 Bb4/2 A4:q/1 B4/3 Bb4/2",
+        "D2:q [C3 F#3] [C3 F#3] [C3 F#3]"),
+    20: ("D5:w", "A4:e/1 B4/3 Bb4:q/2 A4/1 B4/3",
+        "D2:q [C3 F#3] [C3 F#3] [C3 F#3]"),
+    21: ("D#5:w~/5", "Bb4:e/2 A4/1 B4:q/3 Bb4/2 A4/1",
+        "G2:q [F3 B3] [F3 B3] [F3 B3]"),
+    22: ("D#5:w", "B4:e/3 Bb4/2 A4:q/1 B4/3 Bb4/2",
+        "G2:q [F3 B3] [F3 B3] [F3 B3]"),
+    23: ("E5:w~/5", "A4:e/1 B4/3 Bb4:q/2 A4/1 B4/3",
+        "C2:q [C3 E3 G3] [C3 E3 G3] [C3 E3 G3]"),
+    24: ("E5:w", "Bb4:e/2 A4/1 B4:q/3 Bb4/2 A4/1",
+        "C2:q [C3 E3 G3] [C3 E3 G3] [C3 E3 G3]"),
+    25: ("r:e C6/3 C6/3 C6/3 C6/3 Bb5/2 Bb5/2 Bb5/2", "-",
+        "C3:q [C4 E4] G2 [Bb3 D4]"),
+    26: ("Bb5:e/2 C6/1 C6/1 C6/1 C6/1 Eb6/3 Eb6/3 Eb6/3", "-",
+        "C3:q [C4 E4] G2 [Ab3 C4]"),
+    27: ("Eb6:e/3 E6/4 C6/2 A5/1 Bb5/4 A5/3 G5/2 Eb5/1", "-",
+        "C3:q [E3 C4]:e [C3 A3] [C3 Bb3] [C3 A3] [C3 G3] [Ab2 Eb3]"),
+    28: ("E5:e/2 G5/4 E5/2 C5~/1 C5 r G5:et/3 A5/4 B5/5", "-",
+        "E3:e G3 E3 C3~ C3 r F3:et E3 D3"),
+    29: ("[E5 G5 C6]:h Bb5:et Ab5 Bb5 Ab5 Bb5 Ab5", "-",
+        "[C2 C3]:q [E3 G3 C4] G2 [F3 B3]"),
+    30: ("G5:e/2 F5/1 E5/3 Eb5~/2 Eb5 F5/3 F#5/4 G5~/5", "-",
+        "C3:e D3 E3 F3~ F3 [F3 C4] [Eb3 C4] [E3 C4]~"),
+    31: ("G5:e E5/3 C5/1 Bb4~/3 Bb4 Ab4/2 [B3 D4 G4]:q", "-",
+        "[E3 C4]:e [C3 G3] G2:q [F3 B3] [G2 G3]"),
+    32: ("r:s G5/1 A5/2 G5/1 Bb5:e/3 Bb5/3 r:s G5/1 A5/2 G5/1 Bb5/3 C6/4 Bb5/3 A5/2", "-",
+        "[C3 G3 C4]:w"),
+    33: ("[E6 G6]:q [C4 E4] [C5 E5] [E6 G6]", "-",
+        "[C4 G4]:q [C2 C3] [C3 G3] [C4 G4]"),
+    34: ("[G6 C7]:e r r:q r:h", "-",
+        "[C2 C3]:e r r:q r:h"),
+}
+# The fuller version: the bars that differ.
+_FULLER = {
+    2: ("C6:h/5 Bb5:et/4 Ab5/3 Bb5/4 Ab5/3 Bb5/4 Ab5/3", "-",
+        "[C2 C3]:q [G3 C4 E4] [F3 B3 D#4]:h"),
+    4: ("G5:e E5/4 C5:s/2 B4/1 Bb4:e~/3 Bb4 Ab4/2 G4:s/1 F4/4 E4/3 D4/2", "-",
+        "[E3 G3 C4]:q Ab2:e/5 [Gb3 C4]:q G2:e/5 G3:s/1 F3/2 E3/3 D3/4"),
+    5: ("C4:e [C5 E5 G5 C6] [C5 E5 G5 C6] [C5 E5 G5 C6] [C5 E5 G5 C6] [Bb4 D5 F5 Bb5] [Bb4 D5 F5 Bb5] [Bb4 D5 F5 Bb5]", "-",
+        "[C2 C3]:q [G3 C4 E4] [G1 G2] [F3 Bb3 D4]"),
+    6: ("[Bb4 D5 F5 Bb5]:e [C5 E5 G5 C6] [C5 E5 G5 C6] [C5 E5 G5 C6] [C5 E5 G5 C6] [D#5 F#5 B5 D#6] [D#5 F#5 B5 D#6] [D#5 F#5 B5 D#6]", "-",
+        "[C2 C3]:q [G3 C4 E4] [G1 G2] [F#3 B3 D#4]"),
+    7: ("[D#5 F#5 B5 D#6]:e [E5 G5 C6 E6] [C5 E5 G5 C6] [A4 C5 E5 A5] [Bb4 D5 F5 Bb5] [A4 C5 E5 A5] [G4 Bb4 D5 G5] [D#4 F#4 B4 D#5]", "-",
+        "[C2 C3]:q [G3 C4 E4] [G1 G2] [F3 Bb3 D4]"),
+    8: ("[E4 G4 C5 E5]:e [G4 C5 E5 G5] [E4 G4 C5 E5] [E4 G4 C5]~ [E4 G4 C5]:qt [Bb3 Bb4]:et r [Bb3 Bb4] r", "-",
+        "[C3 C4]:h [Bb2 Bb3]:et [Ab2 Ab3] r [Ab2 Ab3] r [Ab2 Ab3]"),
+    9: ("r:e [C5 E5 G5 C6] [C5 E5 G5 C6] [C5 E5 G5 C6] [C5 E5 G5 C6] [Bb4 D5 F5 Bb5] [Bb4 D5 F5 Bb5] [Bb4 D5 F5 Bb5]", "-",
+        "[C3 G3]:q [G3 C4 E4] [G1 G2] [F3 Bb3 D4]"),
+    10: ("[Bb4 D5 F5 Bb5]:e [C5 E5 G5 C6] [C5 E5 G5 C6] [C5 E5 G5 C6] [C5 E5 G5 C6] [D#5 F#5 B5 D#6] [D#5 F#5 B5 D#6] [D#5 F#5 B5 D#6]", "-",
+        "[C2 C3]:q [G3 C4 E4] [G1 G2] [F#3 B3 D#4]"),
+    11: ("[D#5 F#5 B5 D#6]:e [E5 G5 C6 E6] [C5 E5 G5 C6] [A4 C5 E5 A5] [Bb4 D5 F5 Bb5] [A4 C5 E5 A5] [G4 Bb4 D5 G5] [D#4 F#4 B4 D#5]", "-",
+        "[C2 C3]:q [G3 C4 E4] [G1 G2] [F3 Bb3 D4]"),
+    12: ("[E4 G4 C5 E5]:e [G4 C5 E5 G5] [E4 G4 C5 E5] [E4 G4 C5]~ [E4 G4 C5] [E5 G5 C6] [E5 G5 C6] [E5 G5 C6]", "-",
+        "[C3 C4]:q. [C3 C4]:e~ [C3 C4] [Bb2 Bb3] [A2 A3] [G2 G3]"),
+    14: ("Bb4:h/5 A4:e/4 G4:q./3", "-",
+        "[E3 G3 Bb3 C#4]:e r [E3 G3 Bb3 C#4]:e r [E3 G3 Bb3 C#4]:e r [E3 G3 Bb3 C#4]:e r"),
+    15: ("F4:qt/2 E4/1 F4/3 D4:h~/2", "-",
+        "[D3 F3 Ab3 C4]:e r [D3 F3 Ab3 C4] r [D3 G3 B3] r [D3 G3 B3] r"),
+    16: ("D4:e E4/3 F4/1 G4/2 A4/3 B4/4 C5/1 D5/2", "-",
+        "[F3 G3 B3]:e r r:q r:h"),
+    17: ("[E4 G4 C5 E5]:q [F4 G4 D5 F5] [G4 C5 E5 G5] [G3 C4 E4 G4]~", "-",
+        "[C2 C3]:q [F3 G3 D4] [C3 E3 G3] [G2 C3 E3]"),
+    18: ("[G3 C4 E4 G4]:q [A3 C4 E4 A4] [B3 E4 G4 B4] [C4 E4 G4 C5]", "-",
+        "[E2 E3]:q [C3 E3 G3] [B2 E3 G3] [C3 E3 G3]"),
+    19: ("[D4/1 D5/5]:w~", "B4:e/4 Bb4/3 A4:q/2 B4/4 Bb4/3",
+        "[D2 D3]:q [F#3 C4] [F#3 C4] [F#3 C4]"),
+    20: ("[D4/1 D5/5]:w", "A4:e/2 B4/4 Bb4:q/3 A4/2 B4/4",
+        "[D2 D3]:q [F#3 C4] [F#3 C4] [F#3 C4]"),
+    21: ("[D#4/1 D#5/5]:w~", "Bb4:e/3 A4/2 B4:q/4 Bb4/3 A4/2",
+        "[G1 G2]:q [F3 B3] [F3 B3] [F3 B3]"),
+    22: ("[D#4/1 D#5/5]:w", "B4:e/4 Bb4/3 A4:q/2 B4/4 Bb4/3",
+        "[G1 G2]:q [F3 B3] [F3 B3] [F3 B3]"),
+    23: ("E5:w~/5", "A4:e/1 B4/3 Bb4:q/2 A4/1 B4/3",
+        "[C2 C3]:q [E3 G3 C4] [E3 G3 C4] [E3 G3 C4]"),
+    24: ("E5:w", "Bb4:e/2 A4/1 B4:q/3 Bb4/2 A4/1",
+        "[C2 C3]:q [E3 G3 C4] [E3 G3 C4] [E3 G3 C4]"),
+    25: ("r:e [C5 C6] [C5 E5 G5 C6] [C5 C6] [C5 C6] [Bb4 Bb5] [Bb4 D5 F5 Bb5] [Bb4 Bb5]", "-",
+        "[C2 C3]:q [E3 G3 C4 E4] [G1 G2] [F3 Bb3 D4 F4]"),
+    26: ("[Bb4 D5 F5 Bb5]:e [C5 C6] [C5 E5 G5 C6] [C5 C6] [C5 C6] [Eb5 Eb6] [Eb5 Ab5 C6 Eb6] [Eb5 Eb6]", "-",
+        "[C2 C3]:q [E3 G3 C4 E4] [G1 G2] [Eb3 Ab3 C4 Eb4]"),
+    27: ("[Eb5 Eb6]:e [E5 E6] [C5 E5 G5 C6] [A4 C5 E5 A5] [Bb4 C5 E5 Bb5] [A4 C5 E5 A5] [G4 C5 E5 G5] [Eb4 Ab4 C5 Eb5]", "-",
+        "[C2 C3]:q [C3 E3 G3 C4]:e [A2 C3 E3 A3] [Bb2 C3 E3 Bb3] [A2 C3 E3 A3] [G2 C3 E3 G3] [Eb2 Ab2 C3 Eb3]"),
+    28: ("[E4 G4 C5 E5]:e [G4 C5 E5 G5] [E4 G4 C5 E5] [C4 E4 G4 C5]~ [C4 E4 G4 C5] r [G4 B4 D5 G5]:et [A4 C5 F5 A5] [B4 D5 F5 B5]", "-",
+        "[E2 G2 C3 E3]:e [G2 C3 E3 G3] [E2 G2 C3 E3] [C2 E2 G2 C3]~ [C2 E2 G2 C3] r [F2 F3]:et [E2 E3] [D2 D3]"),
+    29: ("[C5 E5 G5 C6]:h [Bb4 D5 F5 Bb5]:et [Ab4 D5 F5 Ab5] [Bb4 D5 F5 Bb5] [Ab4 D5 F5 Ab5] [Bb4 D5 F5 Bb5] [Ab4 D5 F5 Ab5]", "-",
+        "[C2 C3]:q [E3 G3 C4] G2:et [F3 B3] [F3 B3] [F3 B3] [F3 B3] [F3 B3]"),
+    30: ("[G4 C5 E5 G5]:e [F4 B4 D5 F5] [E4 G4 C5 E5] [Eb4 A4 C5 Eb5]~ [Eb4 A4 C5 Eb5] [F4 A4 C5 F5] [F#4 Ab4 C5 F#5] [G4 C5 E5 G5]~", "-",
+        "[C2 C3]:e [D2 D3] [E2 E3] [F2 F3]~ [F2 F3] [F3 A3 C4] [Eb3 Ab3 C4] [E3 G3 C4]~"),
+    31: ("[G4 C5 E5 G5]:e [E4 G4 C5 E5] [C4 E4 G4 C5] [Bb3 F4 Bb4]~ [Bb3 F4 Bb4] [Ab3 D4 F4 Ab4] [G3 D4 F4 G4]:q", "-",
+        "[E3 G3 C4]:e [C3 E3 G3] [G2 G3]:q [F3 B3] [G2 D3 G3]"),
+    32: ("r:s [G4 G5] [A4 A5] [G4 G5] [Bb4 Bb5]:e [Bb4 Bb5] r:s [G4 G5] [A4 A5] [G4 G5] [Bb4 Bb5] [C5 C6] [Bb4 Bb5] [A4 A5]", "-",
+        "[C2 C3]:e [G3 C4 E4]:q.~ [G3 C4 E4]:h"),
+    33: ("[G5 C6 E6 G6]:q [G3 C4 E4] [E4 G4 C5 E5] [G5 C6 E6 G6]", "-",
+        "[G3 C4 E4 G4]:q [C2 G2 C3] [C3 G3 C4] [C4 E4 G4]"),
+    34: ("[C6 E6 G6 C7]:e r r:q r:h", "-",
+        "[C2 G2 C3]:e r r:q r:h"),
+}
+
+
+
+def _split_fingers(voice):
+    """The voice without the fingers written after its single notes ("G5:e/2"), and those fingers as FINGER_OVERRIDES
+    wants them: by position among the voice's single-note attacks. Fingers inside a chord stay where they are."""
+    plain, fingers, attack, tied = [], {}, 0, False
+    for token in re.findall(r"\[[^\]]*\]\S*|\S+", voice):
+        if token == "|":                       # a tie goes over the bar line
+            plain.append(token)
+            continue
+        if token[0] in "ABCDEFG":
+            token, _, finger = token.partition("/")
+            assert not (tied and finger), f"a finger on a note that is only held: {token}"
+            if finger:
+                fingers[attack] = int(finger)
+            if not tied:
+                attack += 1
+            tied = token.endswith("~")
+        else:
+            tied = False
+        plain.append(token)
+    return " ".join(plain), fingers
+
+
+def _highlights_voices(own):
+    """The three voices of a version, plain, and their fingers. `own`: the bars it does not share."""
+    bars = [own.get(n, _HIGHLIGHTS[n]) for n in sorted(_HIGHLIGHTS)]
+    split = [_split_fingers(" | ".join(bar[i] for bar in bars)) for i in range(3)]
+    return [voice for voice, _ in split], {key: f for key, (_, f) in zip(("rh", "rh2", "lh"), split)}
+
+
+FINGER_OVERRIDES[RHAPSODY_EASIER] = _highlights_voices({})[1]
+FINGER_OVERRIDES[RHAPSODY_FULLER] = _highlights_voices(_FULLER)[1]
+_register_before_rhapsody = register
+
+
+def register(song):
+    _register_before_rhapsody(song)
+    for sid, level, title, about, skills, own in (
+        (RHAPSODY_EASIER, 4, "Rhapsody in Blue, highlights (easier)",
+         "The best-known tunes of the Rhapsody, one after another: the clarinet's run up and the bluesy opening, the fast "
+         "tune with the repeated notes, the low swaggering one, the big love theme, and the grand ending. The tune is mostly "
+         "single notes. Each part has its own speed, so learn them as separate little pieces and join them later. In the "
+         "love theme your little finger holds the long note while the other fingers play a line below it.",
+         ["p.handIndependence", "p.pedal", "p.handPositions", "m.rhythm"], {}),
+        (RHAPSODY_FULLER, 5, "Rhapsody in Blue, highlights (fuller)",
+         "The same highlights with full chords and octaves, closer to Gershwin's own piano version. This one is hard: fast "
+         "four-note chords, octaves and wide leaps in both hands. Learn the easier version first; the tunes are the same. "
+         "Take the fast parts slowly and stop when your hand feels tired. In most of the love theme your thumb and little finger "
+         "hold an octave while the fingers between them play the moving line.",
+         ["p.handIndependence", "p.pedal", "p.handPositions", "p.blockChords"], _FULLER),
+    ):
+        (rh, rh2, lh), _ = _highlights_voices(own)
+        song(
+            sid, level, title, "George Gershwin, arr.", about, skills, 0, "4/4", 80,
+            rh, lh, rh2=rh2,
+            rights="Composition by Gershwin (Rhapsody in Blue, 1924; this piano solo edition 1927), public domain in the US. "
+                   "Arrangement made for this app from that edition.",
+            phrases=[[0, 3], [4, 7], [8, 11], [12, 15], [16, 19], [20, 23], [24, 27], [28, 30], [31, 33]],
+            # The love theme only, where each harmony lasts a bar. The app's pedal cues take one pressed stretch in a song.
+            pedal=[(m, 0, 1) for m in range(16, 24)] + [(24, 0, 1, "releaseOnly")],
+            tempos=[(4, 144), (16, 116), (24, 132), (27, 80)],
+        )
+
+
+INTENT[RHAPSODY_EASIER] = {"melody": "right"}
+INTENT[RHAPSODY_FULLER] = {"melody": "right"}
+
+
+def _highlights_provenance(own_changes):
+    return provenance(
+        "George Gershwin, Rhapsody in Blue (1924), in Gershwin's piano solo version. Public domain in the US (published 1924 "
+        "and 1927). Not the 1942 orchestration, and no later arrangement.",
+        "New World Music Corp. (the page prints \"Copyright MCMXXVII by Harms Inc., N.Y.\"), 1927, plate S-109, piano solo: "
+        "IMSLP #04305, downloaded by the owner on 16 December 2026. Kept in this repository: "
+        f"{IMSLP}IMSLP04305-rhapsody-in-blue-piano-solo-1927.pdf (PDF pages 1, 9, 15, 19, 28 and 29).",
+        "App bars 1–4: the opening, edition bars 1–4 (PDF page 1; the last beat of app bar 4 is the run before the \"ff\" on "
+        "page 9). 5–12: the fast tune, eight bars from that \"ff\" (page 9). 13–16: page 15, bars 5–8. 17–24: the slow "
+        "theme, Andantino moderato, its bars 23–30 (page 19). 25–28: the Grandioso, the last bar of page 28 and the first three "
+        "of page 29. 29–34: the last six bars, from Molto allargando (page 29).",
+        [
+            "Compared with the source by the coordinator chat (automated, on the owner's request, 25 December 2026); the owner "
+            "heard both recordings and approved them, and has not compared the notes yet.",
+            "Arrangement AI-assisted, made for this app at the owner's request, read by eye from the scan of the 1927 edition.",
+            "Everything is in C major: the opening and the ending are printed in B flat (up a whole step), pages 14 and 15 in G "
+            "(up a fourth), the slow theme in E (down a major third), the Grandioso in E flat (down a minor third).",
+            "Only the opening's speed, quarter note = 80, is printed. The others were chosen by ear: 144 from bar 5, 116 from "
+            "bar 17, 132 from bar 25 and 80 from bar 28. The Grandioso's sixteenth notes are written as eighths.",
+            "Bar 1: the trill is seven notes long, then the edition's whole run of 17 notes, in triplet sixteenths. Bar 4: a "
+            "turn of four 32nd notes is two sixteenths. Grace notes, slides, the later shake and the fast run in bar 29 are "
+            "left out.",
+            "Bars 13–16: the tune is an octave higher than the moved print and its chords an octave lower, so the hands do not "
+            "cross. The last three notes of bar 28, and bars 29–34, are an octave lower than printed, like the opening.",
+            *own_changes,
+            "The parts follow one another as in the edition, but most of what lies between them is left out.",
+            "The edition's dynamics and accents are not shown. The pedal marks in bars 17–25 and the draft fingering were added "
+            "for the app.",
+        ],
+    )
+
+
+PROVENANCE[RHAPSODY_EASIER] = _highlights_provenance([
+    "The easier version: chords and octaves are thinned, mostly to the tune alone in the right hand and one or two notes in "
+    "the left. In bar 8 the left hand plays the close line of the edition's alternating octaves (B flat, A flat) by itself. "
+    "In bars 7 and 11 the left hand takes two notes of the edition's last right-hand chord. In bars 17 and 18 the left-hand "
+    "chords are the edition's, thinned; in bars 19–24 the left hand repeats its chord in quarters.",
+])
+PROVENANCE[RHAPSODY_FULLER] = _highlights_provenance([
+    "The fuller version keeps the edition's chords and octaves in the fast tunes. In bars 17–24 the left hand repeats its chord "
+    "in quarters, where the edition holds the bass and doubles the moving line. In bars 23 and 24 "
+    "the long E is a single note, not an octave, so that no hand must stretch a fourth between fingers 4 and 5. "
+    "Five bars changed a little after the owner heard this version: the tie into bar 16, the left hand in bars 17 and 18, and "
+    "that long E. "
+    "In bars 28–34 some chords are thinned.",
+])

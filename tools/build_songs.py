@@ -14,9 +14,10 @@ RIGHTS_TRAD = "Traditional tune, public domain. Arrangement written for this app
 SONGS = []
 
 def song(id, level, title, composer, about, skills, key, time, tempo, rh, lh, minor=False, pickup=False, rh2=None, lh2=None,
-         rights=RIGHTS_TRAD, anchor=None, phrases=None, pedal_each_measure=False, pedal=None):
+         rights=RIGHTS_TRAD, anchor=None, phrases=None, pedal_each_measure=False, pedal=None, tempos=None):
     src = dict(title=title, composer=composer, keyFifths=key, minor=minor, time=time, tempo=tempo, pickup=pickup,
                rh=" ".join(rh.split()), lh=" ".join(lh.split()))
+    if tempos: src["tempos"] = [list(t) for t in tempos]   # speed changes: (measure index, quarter notes a minute)
     if rh2: src["rh2"] = " ".join(rh2.split())
     if lh2: src["lh2"] = " ".join(lh2.split())
     d = dict(id=id, level=level, about=about, skillIds=skills, reviewState="draft", rights=rights, source=src)
