@@ -350,6 +350,11 @@ old-french-song
     rh piece 21-22 right wait 100; lh piece 21-22 left wait 100; wait piece 21-22 both wait 100; slow piece 21-22 both rhythm 60; fast piece 21-22 both rhythm 100
   join|5-8,17-20,21-24 — Put it back together. Play each hard spot inside its phrase, so it joins the music around it.
     p1 piece 5-8 both rhythm 100; p4 piece 17-20 both rhythm 100; p5 piece 21-24 both rhythm 100
+pachelbel-canon-in-d
+  passage|m38-39 — Bars 39–40. The thumb passes under 3 times, and fast notes, up to 5 a second in the right hand.
+    rh piece 38-39 right wait 100; lh piece 38-39 left wait 100; wait piece 38-39 both wait 100; slow piece 38-39 both rhythm 60; fast piece 38-39 both rhythm 100
+  join|36-39 — Put it back together. Play the hard spot inside its phrase, so it joins the music around it.
+    p9 piece 36-39 both rhythm 100
 penny-rag
   passage|m2-3 — Bars 3–4. Wide jumps between notes in the right hand, and the hands play different rhythms.
     rh piece 2-3 right wait 100; lh piece 2-3 left wait 100; wait piece 2-3 both wait 100; slow piece 2-3 both rhythm 60; fast piece 2-3 both rhythm 100

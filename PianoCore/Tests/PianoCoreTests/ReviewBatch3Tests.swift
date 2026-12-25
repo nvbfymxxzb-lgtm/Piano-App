@@ -442,7 +442,7 @@ final class T13CheckedPiecesTests: XCTestCase {
         let beginnerClassics: Set<String> = ["schumann-foreign-lands", "grieg-mountain-king", "chopin-prelude-e-minor", "holst-mars",
                                                       "hatikvah", "satie-gnossienne-1", "tchaikovsky-swan-lake-theme",
                                                       "bizet-habanera", "saint-saens-the-swan",
-                                                      "gershwin-rhapsody-love-theme", "bach-toccata-d-minor", "beethoven-moonlight-sonata",
+                                                      "gershwin-rhapsody-love-theme", "pachelbel-canon-in-d", "bach-toccata-d-minor", "beethoven-moonlight-sonata",
                                                       "beethoven-moonlight-sonata-simplified"]
         let recordedIds = Set(recorded.map { $0.id })
         XCTAssertTrue(original.isSubset(of: recordedIds))

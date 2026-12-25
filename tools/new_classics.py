@@ -1,11 +1,13 @@
 """Public-domain pieces the owner asked for (December 2026), each copied from a named edition.
 
-Each piece is copied bar by bar from the printed sheet named beside it, which the owner downloaded and which is
-kept in tools/sources/vivace/ (see SOURCES.md there). Nothing here is written from memory: do not change these notes
-without that sheet in front of you. Grace notes are left out, because the app cannot grade them, and repeated
+Each piece is copied or arranged bar by bar from the edition named beside it, kept in tools/sources/ (see SOURCES.md
+there; the Canon in D's edition is credited but not kept). Nothing here is written from memory: do not change these
+notes without that edition in front of you. Grace notes are left out, because the app cannot grade them, and repeated
 sections are played once. Registered from tools/build_songs.py, like tools/beginner_classics.py.
 Every finger number is a draft made by tools/draft_fingerings.py.
 """
+import re
+
 SWAN_LAKE = "tchaikovsky-swan-lake-theme"
 GNOSSIENNE = "satie-gnossienne-1"
 HABANERA = "bizet-habanera"
@@ -694,5 +696,132 @@ PROVENANCE[MOONLIGHT_SIMPLIFIED] = provenance(
         "a triplet eighth rest and a triplet eighth; long melody notes are shortened to quarter notes with rests; the bass "
         "octaves are single notes; the triplets pass between the hands.",
         "The arrangement prints no dynamics, pedal marks or fermatas. Draft fingering was added for the app.",
+    ],
+)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Canon in D, the long version (added December 2026, branch claude/canon-rhapsody). Its own block. The short theme in
+# tools/build_songs.py ("canon-in-d") stays: it is the first step.
+#
+# Read from Mutopia piece 2047 (violin_common.ily and violoncello.ily), whose licence is CC BY 4.0: the files are not in
+# this repository, and the credit is in the rights line and the provenance. Every length is doubled, so one edition
+# measure is two here and the eight bass notes fill four. "Statement n" is the first violin's edition measures 2n+1 and
+# 2n+2. The right hand keeps the violin's notes, octave and rhythm; the left hand's bass keeps the cello's octave.
+CANON = "pachelbel-canon-in-d"
+SONG_IDS.append(CANON)
+
+_CANON_BASS = "D3:h A2 | B2:h F#2 | G2:h D2 | G2:h A2"
+_CANON_FIFTHS = "[D3 A3]:h [A2 E3] | [B2 F#3]:h [F#2 C#3] | [G2 D3]:h [D2 A2] | [G2 D3]:h [A2 E3]"
+_CANON_QUARTERS = "D3:q A3 A2 E3 | B2:q F#3 F#2 C#3 | G2:q D3 D2 A2 | G2:q D3 A2 E3"
+_CANON_FLOWING = ("D3:e A3 D4 A3 A2 E3 A3 E3 | B2:e F#3 B3 F#3 F#2 C#3 F#3 C#3 | "
+                  "G2:e D3 G3 D3 D2 A2 D3 A2 | G2:e D3 G3 D3 A2 E3 A3 E3")
+_CANON_TWO_VIOLINS = "[D5 F#5]:h [C#5 E5] | [B4 D5]:h [A4 C#5] | [G4 B4]:h [F#4 A4] | [G4 B4]:h [E4 C#5]"
+# (right hand, left hand), four measures each: the sections in order.
+_CANON_SECTIONS = [
+    ("r:w | r:w | r:w | r:w", _CANON_BASS),                                                      # 1-4 the bass alone
+    ("F#5:h E5 | D5:h C#5 | B4:h A4 | B4:h C#5", _CANON_BASS),                                   # 5-8 statement 1
+    (_CANON_TWO_VIOLINS, _CANON_BASS),                                                           # 9-12 statements 1 and 2
+    ("D4:q F#4 A4 G4 | F#4:q D4 F#4 E4 | D4:q B3 D4 A4 | G4:q B4 A4 G4", _CANON_QUARTERS),       # 13-16 statement 3
+    ("F#4:q D4 E4 C#5 | D5:q F#5 A5 A4 | B4:q G4 A4 F#4 | D4:q D5 D5:q. C#5:e", _CANON_QUARTERS),  # 17-20 statement 4
+    ("D5:e C#5 D5 D4 C#4 A4 E4 F#4 | D4:e D5 C#5 B4 C#5 F#5 A5 B5 | "
+     "G5:e F#5 E5 G5 F#5 E5 D5 C#5 | B4:e A4 G4 F#4 E4 G4 F#4 E4", _CANON_FIFTHS),               # 21-24 statement 5
+    ("D4:e E4 F#4 G4 A4 E4 A4 G4 | F#4:e B4 A4 G4 A4 G4 F#4 E4 | "
+     "D4:e B3 B4 C#5 D5 C#5 B4 A4 | G4:e F#4 E4 B4 A4 B4 A4 G4", _CANON_FIFTHS),                 # 25-28 statement 6
+    ("F#4:q F#5 E5:h | r:q D5 F#5:h | B5:h A5 | B5:h C#6", _CANON_FLOWING),                      # 29-32 statement 7
+    ("D6:q D5 C#5:h | r:q B4 D5:h | D5:h. D5:q | D5:q G5 E5 A5", _CANON_FLOWING),                # 33-36 statement 8
+    ("A5:e F#5:s G5 A5:e F#5:s G5 A5:s A4 B4 C#5 D5 E5 F#5 G5 | "
+     "F#5:e D5:s E5 F#5:e F#4:s G4 A4:s B4 A4 G4 A4 F#4 G4 A4 | "
+     "G4:e B4:s A4 G4:e F#4:s E4 F#4:s E4 D4 E4 F#4 G4 A4 B4 | "
+     "G4:e B4:s A4 B4:e C#5:s D5 A4:s B4 C#5 D5 E5 F#5 G5 A5", _CANON_FIFTHS),                   # 37-40 statement 9
+    (_CANON_TWO_VIOLINS, _CANON_BASS),                                                           # 41-44 statements 1 and 2
+]
+
+_register_before_canon = register
+
+
+def register(song):
+    _register_before_canon(song)
+    song(
+        CANON, 4, "Canon in D", "Johann Pachelbel, easy piano",
+        "The famous canon, in a version that keeps the violins' own tunes. The same eight bass notes come round again "
+        "and again while the right hand gets busier: long notes, two violins together, quarters, eighths, wide leaps, "
+        "then the quick rolling tune everybody waits for, and a quiet close. Learn the eight bass notes by heart first: "
+        "they never change. Each tune is four bars long, so take them one at a time.",
+        ["p.handIndependence", "p.brokenChords", "p.scales", "m.majorKeys"], 2, "4/4", 72,
+        " | ".join([rh for rh, _ in _CANON_SECTIONS] + ["[F#4 A4 D5]:w"]),
+        " | ".join([lh for _, lh in _CANON_SECTIONS] + ["[D2 A2 D3]:w"]),
+        rights="Composition by Pachelbel (died 1706), public domain. Easy arrangement made for this app, adapted from Mutopia "
+               "Project piece 2047, typeset by Michael Fischer v. Mollard (2015), licensed CC BY 4.0 "
+               "(https://creativecommons.org/licenses/by/4.0/). Changes were made: lengths doubled, parts left out, "
+               "left hand added.",
+        phrases=[[4 * i, 4 * i + 3] for i in range(10)] + [[40, 44]],
+        pedal=[(m, half, 2) for m in range(44) for half in (0, 1)] + [(44, 0, 1)],
+    )
+
+
+def _bar_fingers(voice, bars):
+    """Finger numbers given bar by bar, as FINGER_OVERRIDES wants them (by position among the voice's single-note
+    attacks). `bars` maps app bar numbers (from 1) to one finger for each single note struck in that bar."""
+    found, index, held = {}, 0, False
+    for number, bar in enumerate(voice.split("|"), 1):
+        struck = []
+        for token in re.findall(r"\[[^\]]*\]\S*|\S+", bar):
+            if token != "-" and token[0] not in "r[":
+                if not held:
+                    struck.append(index)
+                    index += 1
+            held = token.endswith("~")
+        if number in bars:
+            wanted = [int(f) for f in bars[number].split()]
+            assert len(wanted) == len(struck), f"bar {number}: {len(struck)} single notes, {len(wanted)} fingers"
+            found.update(zip(struck, wanted))
+    return found
+
+
+# Canon in D. Left hand: the same fingers each time a pattern comes back: 5 1 for each root and fifth in quarters (2 on
+# the black C#3, and 2 on the first D3, where the hand hops up from 2 on A2), 5 2 1 2 in the flowing eighths, and the
+# eight bass notes at the end as at the start (the draft started each differently from the way it repeated it). Right
+# hand: bars 15 to 17 had 2 and 3 a fifth apart (D4 A4) and 2 on both E4 and C#5; bars 26 to 27 had 3 crossing 2
+# (F#4 E4) and 4 over 5 (B4 C#5); bar 29 takes the octave with 1 and 5. The scale runs in bars 23, 24 and 40 take the
+# standard D major fingering (tools/test_scale_runs.py).
+FINGER_OVERRIDES[CANON] = {
+    "rh": _bar_fingers(" | ".join(rh for rh, _ in _CANON_SECTIONS),
+                       {15: "2 1 2 5", 16: "3 5 4 3", 17: "2 1 2 5", 23: "4 3 2 4 3 2 1 4",
+                        24: "3 2 1 3 2 4 3 2", 26: "2 5 4 3 4 3 2 1", 27: "2 1 3 4 5 4 3 2", 29: "1 5 4",
+                        40: "1 3 2 3 4 5 2 3 4 1 2 3 1 2"}),
+    "lh": _bar_fingers(" | ".join(lh for _, lh in _CANON_SECTIONS), {
+        **{bar: "5 1 5 2" if bar in (14, 18) else "5 1 5 1" for bar in range(13, 21)}, 13: "2 1 5 1",
+        **{bar: "5 2 1 2 5 2 1 2" for bar in range(29, 37)},
+        41: "1 2", 42: "1 3", 43: "2 5", 44: "3 2",
+    }),
+}
+
+INTENT[CANON] = {"melody": "right"}
+
+PROVENANCE[CANON] = provenance(
+    "Johann Pachelbel, Canon per 3 Violini e Basso (Canon in D). Public domain.",
+    "Mutopia Project piece 2047 (Mutopia-2015/09/02-2047), \"Canon per 3 Violini e Basso\", typeset by Michael Fischer "
+    "v. Mollard, 2015, licensed Creative Commons Attribution 4.0 International "
+    "(https://creativecommons.org/licenses/by/4.0/). https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=2047 "
+    "This song is an arrangement of that edition, with changes. Its files are not kept in this repository.",
+    "One edition bar is two app bars (every length is doubled). \"Statement n\" is the first violin's edition bars 2n+1 "
+    "and 2n+2. App bars 1–4: the bass alone (edition bars 1–2). 5–8: statement 1 (bars 3–4). 9–12: statements 1 and 2 "
+    "together (bars 5–6, first and second violins). 13–40: statements 3 to 9 (bars 7–20), four app bars each. 41–44: as "
+    "9–12. 45: a last D chord, added.",
+    [
+        "Compared with the source by the coordinator chat (automated, on the owner's request, 24 December 2026); the owner "
+        "has not compared it yet.",
+        "Easy arrangement AI-assisted, made for this app at the owner's request. The edition's notes were read from its "
+        "LilyPond source by a program and matched its MIDI file in every note of all three violins (automated).",
+        "The right hand keeps the violins' notes, octave and rhythm in every statement it plays (checked by a "
+        "program); each length is doubled, and the tempo is quarter note = 72.",
+        "In bars 9–12 and 41–44 the right hand plays two violins at once: statement 1 (the second violin's part there) on "
+        "top and statement 2 (the first violin's) below it.",
+        "Everywhere else the second and third violins are left out, and so is everything after the first violin's statement 9 "
+        "(edition bars 21 to the end). Statements 1 and 2 come back as a close, and the last chord is added.",
+        "The bass notes are the cello's, at its octave. The fifths, octaves and flowing eighth notes above them in the "
+        "left hand are added for this arrangement; they are not in the edition.",
+        "The pedal marks and the draft fingering were added for the app; the edition prints none.",
     ],
 )
