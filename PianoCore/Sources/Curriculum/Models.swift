@@ -687,12 +687,15 @@ public struct AppProgress: Codable, Hashable, Sendable {
     /// Songs the learner made from their chords, by `ChordSong.id`. Typed by hand, so Reset keeps them and restoring a
     /// backup never removes one (`restored(over:)`).
     public var chordSongs: [String: ChordSong] = [:]
+    /// "Learn it by heart", per song: the parts known and the bars hidden (docs/BY-HEART.md). Kept apart from `songs`:
+    /// a part known by heart is not a step, a pass or a review.
+    public var byHeart: [String: ByHeartProgress] = [:]
     public static let sessionHistoryLength = 30
     public static let feedbackLength = 50
 
     public init() {}
 
-    enum CodingKeys: String, CodingKey { case schemaVersion, songs, lessons, skills, settings, practiceSeconds, techniqueHistory, placement, sessions, gradeFeedback, practiceLog, easierStepsDone, sightReadingDays, hardPartsDone, hardPartsOffered, ear, chordChanges, rhythm, chordSongs }
+    enum CodingKeys: String, CodingKey { case schemaVersion, songs, lessons, skills, settings, practiceSeconds, techniqueHistory, placement, sessions, gradeFeedback, practiceLog, easierStepsDone, sightReadingDays, hardPartsDone, hardPartsOffered, ear, chordChanges, rhythm, chordSongs, byHeart }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -737,6 +740,7 @@ public struct AppProgress: Codable, Hashable, Sendable {
         hardPartsDone = part(.hardPartsDone, [:])
         hardPartsOffered = part(.hardPartsOffered, [])
         chordSongs = each(.chordSongs)
+        byHeart = each(.byHeart)
     }
 
     /// Settings → "Reset all progress": everything learned and recorded starts again, but the settings stay, the measured
@@ -845,7 +849,7 @@ public struct AppProgress: Codable, Hashable, Sendable {
 /// stays (audit finding 10). `ProgressResetTests` fails when a new kind of progress is added without being named here.
 public enum ProgressResetText {
     public static let message = "This clears every song's steps, runs and reviews, lesson answers, skills, the practice log, practice plans, "
-        + "ear training, chord changes, rhythm practice results, technique history, hard-parts and easier-version ticks, sight-reading days, your starting point and the grades you flagged. "
+        + "ear training, chord changes, rhythm practice results, technique history, hard-parts and easier-version ticks, what you know by heart, sight-reading days, your starting point and the grades you flagged. "
         + "Your settings stay, the timing correction among them, and so do songs you made from their chords, imported songs and saved recordings."
 }
 

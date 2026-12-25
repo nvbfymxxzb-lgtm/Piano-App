@@ -288,6 +288,9 @@ final class NotationController: NSObject, ObservableObject, WKNavigationDelegate
         // and an easier version's grey notes, painted once as soon as the drawing is done.
         if !droppedKeys.isEmpty { queued.append(("window.notation.setDropped(keys);", ["keys": droppedKeys])) }
         if let outlined { queued.append(("window.notation.outline(m);", ["m": outlined])) }
+        // Learn it by heart: a hidden bar must not come back with a new drawing.
+        if !covered.isEmpty { queued.append(("window.notation.cover(bars, []);", ["bars": covered])) }
+        if let here { queued.append(("window.notation.here(m, true);", ["m": here])) }
         if !isDrawing { isDrawing = true }
         // Try again after giving up: "Drawing the music…" again, not the message about the last try.
         if errorMessage?.hasPrefix(Self.notFinishedLine) == true { errorMessage = nil }
@@ -390,6 +393,20 @@ final class NotationController: NSObject, ObservableObject, WKNavigationDelegate
     }
     func setRange(first: Int, last: Int) { call("window.notation.setRange(first, last);", ["first": first, "last": last]) }
     func clearRange() { call("window.notation.setRange(null, null);") }
+    /// Learn it by heart (docs/BY-HEART.md): the bars whose notes are off the page, and the bar being played. Never
+    /// called on another screen, so an ordinary run does nothing for them.
+    private var covered: [Int] = []
+    private var here: Int?
+    /// Takes the notes of these bars off the page and puts every other bar's back. `fading` ones fade, the rest go at once.
+    func cover(_ bars: Set<Int>, fading: Set<Int>) {
+        covered = bars.sorted()
+        call("window.notation.cover(bars, fading);", ["bars": covered, "fading": fading.sorted()])
+    }
+    /// A soft edge around the bar being played, nil for none. `scroll`: bring its line into view, as the current note does.
+    func markBar(_ index: Int?, scroll: Bool) {
+        here = index
+        call("window.notation.here(m, scroll);", ["m": index ?? -1, "scroll": scroll])
+    }
     func scrollToMeasure(_ index: Int) { call("window.notation.scrollToMeasure(m);", ["m": index]) }
 }
 
