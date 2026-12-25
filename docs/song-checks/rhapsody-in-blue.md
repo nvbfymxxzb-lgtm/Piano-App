@@ -94,10 +94,10 @@ The bar numbers here are the app's.
 
 **Ending**
 
-- Bars 46–48: the tune is an octave lower than printed, the same octave as the opening.
+- Bars 46–48: the tune is an octave lower than printed, the same octave as the opening, so bar 48 falls as bar 5 does. In bar 49 the edition has the tune in octaves and the app plays the lower one.
 - Bar 46: the fast run up is left out.
 - Bar 47: the grace notes are left out. The left hand plays the lower line, then thinned chords.
-- Bar 48: the shake is a held note.
+- Bar 48: the shake is a held note. The last chord is thinned and moved: G4 on top, with B3 and D4 under it.
 - Bar 49: the right hand's held chord and the doubled notes are left out.
 - Bar 50: the last left-hand chord repeats the first one. The printed chord (in C: C4 G4 E5) is wider than an octave.
 
