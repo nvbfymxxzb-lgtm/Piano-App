@@ -455,6 +455,33 @@ jobs:
           WAIT=12 shoot 69k-own-song-page-sideways-11in own:song -uiPreviewSize 1180x820
           WAIT=12 shoot 69l-own-song-play-along own:play
           WAIT=12 shoot 69m-chords-long-sideways-11in own:long@ways -uiPreviewSize 1180x820
+          # Tap the changes (docs/PLAY-FROM-CHORDS.md): its button on the making page, then the page at each stage, tapped by
+          # the simulated piano through the path Core MIDI uses.
+          WAIT=12 shoot 76-tap-changes-button own:making@tap
+          WAIT=12 shoot 76b-tap-changes-button-sideways-11in own:making@tap -uiPreviewSize 1180x820
+          shoot 76c-tap-beat own:tap@beat
+          shoot 76d-tap-changes own:tap@changes
+          shoot 76e-tap-changes-sideways-11in own:tap@changes -uiPreviewSize 1180x820
+          shoot 76f-tap-changes-narrow own:tap@changes -uiNarrow
+          shoot 76g-tap-part-again own:tap@again
+          shoot 76h-tap-part-again-narrow own:tap@again -uiNarrow
+          shoot 76i-tap-result own:tap@result
+          shoot 76j-tap-result-sideways-11in own:tap@result -uiPreviewSize 1180x820
+          shoot 76k-tap-result-narrow own:tap@result -uiNarrow
+          shoot 76l-tap-beat-sideways-11in own:tap@beat -uiPreviewSize 1180x820
+          xcrun simctl ui "$DEVICE" content_size accessibility-large || true
+          shoot 76m-large-text-tap-beat-narrow own:tap@beat -uiNarrow
+          shoot 76n-large-text-tap-part-again own:tap@again
+          shoot 76o-large-text-tap-changes-sideways-11in own:tap@changes -uiPreviewSize 1180x820
+          shoot 76p-large-text-tap-result own:tap@result
+          xcrun simctl ui "$DEVICE" content_size large || true
+          # The whole way: tapped, used, undone, used again and saved; then read back by the app started again.
+          shoot 76q-tap-used own:tap@run
+          DATA=$(xcrun simctl get_app_container "$DEVICE" "$BUNDLE_ID" data)
+          rm -f "$DATA/Documents/own-tap-check.json"
+          shoot 76r-tap-after-relaunch own:tapcheck
+          cp "$DATA/Documents/own-tap-check.json" "results/own-tap-check.json" 2>/dev/null || echo '{"missing": true}' > "results/own-tap-check.json"
+          echo "own-tap-check: $(cat results/own-tap-check.json)"
           tap 31-tap-in-time tap-in-time
           tap 32-tap-one-late tap-one-late
           tap 33-tap-disconnect tap-disconnect-half
@@ -732,6 +759,8 @@ jobs:
             # A song from its chords: the run passed and ticked its step, and both came back after the app started again.
             "own-song-run":          {"result": "pass", "errorFree": True, "mistakes": 0},
             "own-song-check":        {"song": "Paper Lanterns", "chordSongs": 1, "ticks": ["p.d6c6eabb.both.wait"]},
+            # Tap the changes: the lengths tapped (quarters of a bar), not the example's own, and the speed of the taps.
+            "own-tap-check":         {"lengths": ["4 4 4 4 2 2 8 4", "4 4 4 4 4 4 2 2 8"], "bars": 34, "speed": 100},
             # R3 and R9 on the rhythm-only screen.
             "tap-screen-pattern":    {"result": "pass", "graded": True, "onTime": 8, "scored": 8, "headline": "Every tap in time."},
             "tap-screen-late":       {"result": "pass", "graded": True, "onTime": 10, "scored": 11},
