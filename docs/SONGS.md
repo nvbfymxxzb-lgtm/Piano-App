@@ -1,8 +1,8 @@
 # Songs
 
-62 songs, levels 1–6. Levels follow the app's difficulty score and are kept within one step of it. The arrangements, fingerings and levels are teacher-unchecked drafts.
+64 songs, levels 1–6. Levels follow the app's difficulty score and are kept within one step of it. The arrangements, fingerings and levels are teacher-unchecked drafts.
 
-Where they are made: starter arrangements in `tools/build_songs.py`, beginner classics and Hatikvah in `tools/beginner_classics.py`, the easy-piano pieces of December 2026 in `tools/new_classics.py`, originals in `tools/original_rock.py` and `tools/original_jazz.py`, converted pieces by `tools/midi_to_musicxml.py` from the files in `tools/sources/mutopia/` (sources in its `SOURCES.md`). Each song's JSON carries its full provenance and rights note.
+Where they are made: starter arrangements in `tools/build_songs.py`, beginner classics and Hatikvah in `tools/beginner_classics.py`, the easy-piano pieces of December 2026 in `tools/new_classics.py`, originals in `tools/original_rock.py`, `tools/original_jazz.py` and `tools/original_modern.py`, converted pieces by `tools/midi_to_musicxml.py` from the files in `tools/sources/mutopia/` (sources in its `SOURCES.md`). Each song's JSON carries its full provenance and rights note.
 
 The song list's style filter reads each song's `style` (classical, folk & hymns, ragtime & jazz, rock & blues), set in the `STYLE` table of `tools/build_songs.py`. A new song needs an entry there, or the build stops.
 
@@ -17,6 +17,7 @@ The song list's style filter reads each song's `style` (classical, folk & hymns,
 | 2 | Ember Hymn | Original (rock power ballad) | Original |
 | 2 | Hatikvah | Melody as printed in *Zion Songs* (New York, 1910) | Transcribed from a printed edition |
 | 2 | Gravel Road | Original (driving rock) | Original |
+| 2 | Letters on the Stairs | Original (pop ballad) | Original |
 | 2 | Night Drive | Original (driving rock) | Original |
 | 2 | Of Foreign Lands and Peoples (theme) | Schumann | Beginner classic |
 | 2 | Rhapsody in Blue (love theme) | Gershwin; 1927 piano solo edition, in C | Easy arrangement from a printed edition |
@@ -44,6 +45,7 @@ The song list's style filter reads each song's `style` (classical, folk & hymns,
 | 3 | The Swan (Le Cygne) | Saint-Saëns; Durand & Schoenewerk edition, 1887 | Easy arrangement from a printed edition |
 | 3 | Toccata in D minor (opening) | Bach, BWV 565; Bach-Gesellschaft edition, 1867 (Mutopia) | Easy arrangement from a printed edition |
 | 3 | Velvet Hour | Original (jazz ballad, seventh chords) | Original |
+| 4 | Ashes in the Orchard | Original (dark, heavy ballad) | Original |
 | 4 | Canon in D | Pachelbel; adapted from the Mutopia edition (CC BY 4.0) | Easy arrangement from an edition |
 | 4 | Dust and Diesel | Original (blues-rock, 12/8) | Original |
 | 4 | Habanera (Carmen) | Bizet; Vivace Music easy arrangement | Copied from an easy edition |
@@ -139,3 +141,25 @@ The owner asked for Swan Lake, Gnossienne No. 1, the Habanera from *Carmen*, The
 Written for this app in the style of a genre, not of a named band. None quotes an existing song, riff or title.
 
 Ragtime, jazz and funk originals (`tools/original_jazz.py`, December 9, 2026). The owner's favourite jazz (Take Five, Autumn Leaves) and Uptown Funk are still in copyright, so these are new pieces in those styles: *Count of Five* is in five-four time, *October Steps* uses the circle-of-fifths chord sequence many standards share, and *Rooftop Strut* is a funk groove. None uses those songs' tunes, riffs, bass lines or titles. Swing is written out in twelve-eight so the grader expects what a swing player plays. All of them show chord names.
+
+Pop and rock-ballad originals (`tools/original_modern.py`, December 24, 2026). The owner asked for modern music at their level; the real songs are still in copyright, so these are new pieces that feel like that music. Both have 42 bars: a way in, a verse, a chorus, something different, a fuller last chorus and an ending, and a part that comes back has the same tune.
+
+- *Letters on the Stairs* (level 2, C major): a pop ballad; the chorus climbs three notes and falls three over a bass that walks down. It shows chord names.
+- *Ashes in the Orchard* (level 4, E minor): a dark ballad; the same tune over quiet broken chords, then over power chords. It shows no chord names, because too few of its bars hold a plain chord.
+
+Drafts: the checks were automated only, and no teacher has seen them. Each title was searched on the web, and the first phrases and hooks were compared with known songs from memory; nothing alike was found, which cannot prove that nothing is alike.
+
+## Written, not in the app yet
+
+Four more pieces by the same hand are finished and saved in `tools/original_modern.py`, switched off (the owner's word, 24 December 2026: two go in, the rest wait). The same checks and warnings hold for them. Recordings and pictures of the music: `docs/listen/` on the branch `claude/modern-songs-listen`, which never goes into `main` and stays while these wait.
+
+| Level | Song | Kind |
+|---|---|---|
+| 3 | Corner Shop Sunshine | Upbeat pop |
+| 3 | Every Window Singing | Slow rock ballad, 6/8 |
+| 3 | Snow on the Observatory | Film music, 3/4 |
+| 3 | Ten Thousand Torches | Arena anthem |
+
+To switch one on: add its id to `READY` in `tools/original_modern.py` and to `ready` in `ModernSongsTests`, and run `python3 -B tools/build_songs.py`. Add its row to the table at the top, and change the song counts here, in `README.md` and in `ContentTests`; Every Window Singing and Snow on the Observatory have pedal marks, so they join the list in `StageATests`. Then write the fingering, hard-parts and steps locks and the drawing hints (`AGENTS.md`, "Commands") and run every test. To switch one off, undo the same, and delete its lines from the hints file, which keeps them. Both ways were tried on 25 December 2026 (automated): after switching songs on and off again, every file was the same as before.
+
+A "Pop & film" shelf for all six is saved too: `docs/saved/pop-and-film-shelf.patch`. Its first lines say how to use it.

@@ -1,0 +1,218 @@
+A shelf of its own for pop and film music ("Pop & film", second after Classical), saved for the day when more of the
+pieces in tools/original_modern.py go into the app (docs/SONGS.md, "Written, not in the app yet").
+
+It applies to commit bd819f73527b22e164415a9a305323de28da8c20.
+From the top of the repository: git apply --3way docs/saved/pop-and-film-shelf.patch
+(git skips these first lines.) Then delete this file.
+
+- Switch on at least one of the level 3 pieces first: the shelf tests expect every kind to have a level 3 song.
+- It moves every piece that is switched on from the Rock shelf to the new one; run python3 -B tools/build_songs.py after it.
+- It also changes: the cover's colour and shape, the kind's name under "Good next pieces", five covers in a row there,
+  the shelf numbers the cloud build expects, and the tests that count or name the kinds.
+- Tried on 25 December 2026 with one level 3 piece and with all four (the song, shelf and fingering tests, automated).
+  The app's own files were only checked for spelling (swiftc -parse): no cloud build has compiled them.
+
+diff --git a/.github/workflows/build.yml b/.github/workflows/build.yml
+index ca15e13..9f3fb2c 100644
+--- a/.github/workflows/build.yml
++++ b/.github/workflows/build.yml
+@@ -625,12 +625,12 @@ jobs:
+             "changes-repair": {"correct": 8, "onBeat": 6, "pair": 1, "repaired": True, "interrupted": True, "saved": 1, "released": True, "songs": 0},
+             # The Songs page really drew: today's card, a shelf for each kind of music with songs on it; rows for "See
+             # all" and a search ("moon"). Songs are counted only where a shelf is in sight.
+-            "songs-first-day":       {"todayCard": True, "shelves": 4, "hasSongsOnShelves": True},
+-            "songs-page":            {"todayCard": True, "shelves": 4, "hasSongsOnShelves": True},
+-            "songs-sideways":        {"todayCard": True, "shelves": 4},
+-            "songs-narrow":          {"todayCard": True, "shelves": 4},
+-            "songs-full":            {"todayCard": True, "shelves": 5, "hasSongsOnShelves": True,
+-                                      # Classical, rock and jazz open at their first level 3 song; all of folk fits on the screen.
++            "songs-first-day":       {"todayCard": True, "shelves": 5, "hasSongsOnShelves": True},
++            "songs-page":            {"todayCard": True, "shelves": 5, "hasSongsOnShelves": True},
++            "songs-sideways":        {"todayCard": True, "shelves": 5},
++            "songs-narrow":          {"todayCard": True, "shelves": 5},
++            "songs-full":            {"todayCard": True, "shelves": 6, "hasSongsOnShelves": True,
++                                      # Classical, rock and jazz open at their first level 3 song; pop and film, and folk, about fit on the screen.
+                                       "shelvesOpenedFurtherAlong": 3},
+             "songs-see-all":         {"hasRows": True},
+             "songs-search":          {"hasRows": True},
+diff --git a/App/PianoTutor/Songs/SongCover.swift b/App/PianoTutor/Songs/SongCover.swift
+index 9945d93..30ab6ec 100644
+--- a/App/PianoTutor/Songs/SongCover.swift
++++ b/App/PianoTutor/Songs/SongCover.swift
+@@ -20,6 +20,7 @@ struct SongStyleLook {
+         case .classical: color = Color(red: 0.25, green: 0.28, blue: 0.56); symbol = "music.quarternote.3"; name = "Classical"
+         case .folk: color = Color(red: 0.16, green: 0.43, blue: 0.32); symbol = "music.note"; name = "Folk and hymns"
+         case .jazz: color = Color(red: 0.62, green: 0.34, blue: 0.08); symbol = "music.note.list"; name = "Ragtime and jazz"
++        case .pop: color = Color(red: 0.66, green: 0.18, blue: 0.47); symbol = "music.mic"; name = "Pop and film"
+         case .rock: color = Color(red: 0.64, green: 0.17, blue: 0.20); symbol = "bolt.fill"; name = "Rock and blues"
+         case nil: color = Color(red: 0.38, green: 0.41, blue: 0.46); symbol = "doc.richtext"; name = "Imported"
+         }
+diff --git a/App/PianoTutor/Songs/SongsPage.swift b/App/PianoTutor/Songs/SongsPage.swift
+index 2ec5fe0..2b37f46 100644
+--- a/App/PianoTutor/Songs/SongsPage.swift
++++ b/App/PianoTutor/Songs/SongsPage.swift
+@@ -201,7 +201,7 @@ struct SongsView: View {
+         if app.song(id) != nil { todayTarget = .song(id) }
+     }
+ 
+-    /// The cloud build's screenshots of what is under the first screen: `-uiSongsShelf <classical|rock|jazz|folk>` scrolls
++    /// The cloud build's screenshots of what is under the first screen: `-uiSongsShelf <classical|pop|rock|jazz|folk>` scrolls
+     /// to a shelf, `-uiSongsList <the same>` opens its "See all", `-uiSongsSearch <words>` searches.
+     private func openForScreenshot(_ reader: ScrollViewProxy) {
+         let args = ProcessInfo.processInfo.arguments
+@@ -688,7 +688,8 @@ struct SongsView: View {
+     // MARK: Good next pieces and the shelves
+ 
+     private func nextPieces(_ next: SongShelves.Suggestions) -> some View {
+-        let columns = typeSize.isAccessibilitySize ? (narrow ? 1 : 2) : (narrow ? 2 : 4)
++        // One of each kind makes five: all in one row where there is room, so none stands alone under the rest.
++        let columns = typeSize.isAccessibilitySize ? (narrow ? 1 : 2) : (narrow ? 2 : max(4, next.songIds.count))
+         return VStack(alignment: .leading, spacing: Space.m) {
+             SectionHeading(next.title, line: next.line)
+             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Space.m + 2, alignment: .top), count: columns),
+@@ -701,7 +702,8 @@ struct SongsView: View {
+                                 .padding(.bottom, Space.xs + 2)
+                             Text(song.title).font(.songTitle(.headline)).foregroundStyle(Color.ink)
+                                 .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
+-                            Text("\(SongStyleLook(song).name) \u{00B7} \(bars) bars").font(.footnote).foregroundStyle(Color.readableSecondary)
++                            Text("\(song.style?.title ?? SongStyleLook(song).name) \u{00B7} \(bars) bars").font(.footnote).foregroundStyle(Color.readableSecondary)
++                                .lineLimit(typeSize.isAccessibilitySize ? nil : 1).minimumScaleFactor(0.8)
+                         }
+                         .multilineTextAlignment(.leading)
+                         .contentShape(Rectangle())
+diff --git a/App/PianoTutor/Theory/LessonHeading.swift b/App/PianoTutor/Theory/LessonHeading.swift
+index f74f1b3..0a8b759 100644
+--- a/App/PianoTutor/Theory/LessonHeading.swift
++++ b/App/PianoTutor/Theory/LessonHeading.swift
+@@ -2,7 +2,7 @@ import SwiftUI
+ import PianoCore
+ 
+ /// The colour and picture for a lesson's track (docs/UX-PLAN.md 6.3): olive for At the piano, walnut brown for Music
+-/// theory, apart from the four song styles' colours and from the hands' plum and teal. Dark enough that the white picture on them passes contrast.
++/// theory, apart from the song styles' colours and from the hands' plum and teal. Dark enough that the white picture on them passes contrast.
+ struct LessonTrackLook {
+     let color: Color
+     let symbol: String
+diff --git a/PianoCore/Sources/Curriculum/Models.swift b/PianoCore/Sources/Curriculum/Models.swift
+index d5d2036..3d7c6ad 100644
+--- a/PianoCore/Sources/Curriculum/Models.swift
++++ b/PianoCore/Sources/Curriculum/Models.swift
+@@ -111,7 +111,7 @@ public struct SongProvenance: Codable, Hashable, Sendable {
+ 
+ /// The kind of music a bundled piece is, for the song list's style filter.
+ public enum SongStyle: String, Codable, CaseIterable, Hashable, Sendable {
+-    case classical, folk, jazz, rock
++    case classical, folk, jazz, pop, rock
+ 
+     /// The filter's name for it.
+     public var title: String {
+@@ -119,6 +119,7 @@ public enum SongStyle: String, Codable, CaseIterable, Hashable, Sendable {
+         case .classical: return "Classical"
+         case .folk: return "Folk & hymns"
+         case .jazz: return "Ragtime & jazz"
++        case .pop: return "Pop & film"
+         case .rock: return "Rock & blues"
+         }
+     }
+diff --git a/PianoCore/Sources/Curriculum/SongShelves.swift b/PianoCore/Sources/Curriculum/SongShelves.swift
+index d98f418..ab64eb2 100644
+--- a/PianoCore/Sources/Curriculum/SongShelves.swift
++++ b/PianoCore/Sources/Curriculum/SongShelves.swift
+@@ -63,8 +63,8 @@ public enum SongShelves {
+ 
+     // MARK: Shelves
+ 
+-    /// The shelves' order on the page: the largest first, folk and hymns last.
+-    public static let kinds: [SongStyle] = [.classical, .rock, .jazz, .folk]
++    /// The shelves' order on the page: classical, then pop and film (the owner's choice), folk and hymns last.
++    public static let kinds: [SongStyle] = [.classical, .pop, .rock, .jazz, .folk]
+ 
+     public struct Shelf: Identifiable, Sendable {
+         /// Nil for the learner's own songs: imported, or made from chords.
+diff --git a/PianoCore/Tests/PianoCoreTests/ModernSongsTests.swift b/PianoCore/Tests/PianoCoreTests/ModernSongsTests.swift
+index 94a91cd..8351b88 100644
+--- a/PianoCore/Tests/PianoCoreTests/ModernSongsTests.swift
++++ b/PianoCore/Tests/PianoCoreTests/ModernSongsTests.swift
+@@ -60,7 +60,7 @@ final class ModernSongsTests: XCTestCase {
+         for piece in pieces {
+             let song = try song(piece.id)
+             XCTAssertEqual(song.level, piece.level, piece.id)
+-            XCTAssertEqual(song.style, .rock, piece.id)
++            XCTAssertEqual(song.style, .pop, piece.id)
+             XCTAssertEqual(song.score.composer, "Original", piece.id)
+             XCTAssertTrue(song.about.contains("An original piece in the style of \(piece.genre)"), song.about)
+             XCTAssertTrue(song.about.contains("does not copy an existing song"), piece.id)
+diff --git a/PianoCore/Tests/PianoCoreTests/SongShelvesTests.swift b/PianoCore/Tests/PianoCoreTests/SongShelvesTests.swift
+index 6bd5055..4c7f925 100644
+--- a/PianoCore/Tests/PianoCoreTests/SongShelvesTests.swift
++++ b/PianoCore/Tests/PianoCoreTests/SongShelvesTests.swift
+@@ -140,6 +140,7 @@ final class SongShelvesTests: XCTestCase {
+         XCTAssertEqual(five.first { $0.style == .classical }?.level, 5)
+         XCTAssertEqual(five.first { $0.style == .jazz }?.level, 4, "levels 4 and 6 are as near; the easier one wins")
+         XCTAssertEqual(five.first { $0.style == .folk }?.level, 3)
++        XCTAssertEqual(five.first { $0.style == .pop }?.level, 4, "pop and film has levels 2 to 4")
+         XCTAssertEqual(SongShelves.suggestions(songs: songs, progress: placed(at: 5))?.line, "New to you, near your level, one of each kind")
+     }
+ 
+@@ -159,10 +160,10 @@ final class SongShelvesTests: XCTestCase {
+     func testEverySongIsOnExactlyOneShelf() {
+         let library = ContentPack.ranked(pack.songs + [imported(level: 2), imported(level: 5)])
+         let shelves = SongShelves.shelves(songs: library, level: 1)
+-        XCTAssertEqual(shelves.map(\.title), ["Classical", "Rock & blues", "Ragtime & jazz", "Folk & hymns", "Your own songs"])
++        XCTAssertEqual(shelves.map(\.title), ["Classical", "Pop & film", "Rock & blues", "Ragtime & jazz", "Folk & hymns", "Your own songs"])
+         XCTAssertEqual(shelves.flatMap(\.songs).map(\.id).sorted(), library.map(\.id).sorted())
+         for shelf in shelves { XCTAssertEqual(shelf.songs.map(\.level), shelf.songs.map(\.level).sorted()) }
+-        XCTAssertEqual(SongShelves.shelves(songs: songs, level: 1).count, 4, "no empty Imported shelf")
++        XCTAssertEqual(SongShelves.shelves(songs: songs, level: 1).count, 5, "no empty Imported shelf")
+     }
+ 
+     func testAShelfOpensAtTheLearnersLevel() {
+diff --git a/PianoCore/Tests/PianoCoreTests/SongStyleTests.swift b/PianoCore/Tests/PianoCoreTests/SongStyleTests.swift
+index 9ba261a..1522841 100644
+--- a/PianoCore/Tests/PianoCoreTests/SongStyleTests.swift
++++ b/PianoCore/Tests/PianoCoreTests/SongStyleTests.swift
+@@ -28,7 +28,7 @@ final class SongStyleTests: XCTestCase {
+     }
+ 
+     func testStyleNamesForTheFilter() {
+-        XCTAssertEqual(SongStyle.allCases.map(\.title), ["Classical", "Folk & hymns", "Ragtime & jazz", "Rock & blues"])
++        XCTAssertEqual(SongStyle.allCases.map(\.title), ["Classical", "Folk & hymns", "Ragtime & jazz", "Pop & film", "Rock & blues"])
+     }
+ 
+     func testALearnersOwnFileHasNoStyle() {
+diff --git a/docs/SONGS.md b/docs/SONGS.md
+index c4c2a85..dd605af 100644
+--- a/docs/SONGS.md
++++ b/docs/SONGS.md
+@@ -4,7 +4,7 @@
+ 
+ Where they are made: starter arrangements in `tools/build_songs.py`, beginner classics and Hatikvah in `tools/beginner_classics.py`, the easy-piano pieces of December 2026 in `tools/new_classics.py`, originals in `tools/original_rock.py`, `tools/original_jazz.py` and `tools/original_modern.py`, converted pieces by `tools/midi_to_musicxml.py` from the files in `tools/sources/mutopia/` (sources in its `SOURCES.md`). Each song's JSON carries its full provenance and rights note.
+ 
+-The song list's style filter reads each song's `style` (classical, folk & hymns, ragtime & jazz, rock & blues), set in the `STYLE` table of `tools/build_songs.py`. A new song needs an entry there, or the build stops.
++The song list's style filter reads each song's `style` (classical, pop & film, rock & blues, ragtime & jazz, folk & hymns), set in the `STYLE` table of `tools/build_songs.py`. A new song needs an entry there, or the build stops.
+ 
+ | Level | Song | Composer or source | Kind |
+ |---|---|---|---|
+diff --git a/tools/build_songs.py b/tools/build_songs.py
+index 2436065..bb09571 100644
+--- a/tools/build_songs.py
++++ b/tools/build_songs.py
+@@ -816,7 +816,7 @@ for s in SONGS:
+                 s["source"][key] = draft_fingerings.replace_fingers(s["source"][key], overrides)
+ 
+ # The kind of music, for the song list's style filter: classical, folk (folk tunes and hymns), jazz (ragtime and
+-# jazz) or rock (rock and blues). Every song needs one.
++# jazz), rock (rock and blues) or pop (pop and film). Every song needs one.
+ STYLE = {
+     "classical": ["brahms-lullaby", "burgmuller-arabesque", "canon-in-d", "chopin-prelude-e-minor", "clair-de-lune",
+                   "fur-elise", "fur-elise-complete", "gluckes-genug", "grieg-mountain-king", "gymnopedie-1", "holst-mars",
+@@ -828,7 +828,8 @@ STYLE = {
+              "late-bus-swing", "velvet-hour", "count-of-five", "october-steps", "rooftop-strut"],
+     "rock": ["cold-iron-signal", "cypress-porch-shuffle", "dust-and-diesel", "ember-hymn", "first-spark", "foundation-fire",
+              "gravel-road", "iron-hooves", "neon-pinwheel-boogie", "night-drive", "piston-row", "rusted-weathervane-blues",
+-             "steel-horizon", "tidewater-lantern", "uneven-ground", *sorted(original_modern.READY)],
++             "steel-horizon", "tidewater-lantern", "uneven-ground"],
++    "pop": sorted(original_modern.READY),
+ }
+ STYLE_OF = {song_id: style for style, ids in STYLE.items() for song_id in ids}
+ assert len(STYLE_OF) == sum(len(ids) for ids in STYLE.values()), "a song is listed under two styles"

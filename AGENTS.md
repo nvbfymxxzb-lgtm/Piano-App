@@ -28,7 +28,7 @@ Read this file and `docs/STATUS.md` first. Together they are enough to start; op
 | `PianoCore/` | Swift package with all logic, testable on Linux. Modules: `MusicModel` (notes, timing, MusicXML writer), `ScoreImport` (MusicXML/MXL import with safety limits), `PracticeEngine` (grading, hand guide, seek, lesson steps), `Difficulty`, `TheoryKit`, `Curriculum` (songs, lessons, progress), `pianotool` (CLI). |
 | `PianoCore/Sources/Curriculum/Content/` | Generated JSON songs and lessons, and `scores/*.musicxml` (converted pieces). **Generated: edit the Python in `tools/`, not these files.** |
 | `App/PianoTutor/` | SwiftUI iPad app. `Practice/PracticeViewModel.swift` runs a practice screen; `Services/` has MIDI, shared state, settings; `Resources/notation/` draws music (OpenSheetMusicDisplay in a web view). |
-| `tools/build_songs.py`, `beginner_classics.py`, `new_classics.py`, `original_rock.py`, `original_jazz.py` | Song sources (`new_classics.py`: pieces copied from easy editions kept in `tools/sources/`). Run `python3 -B tools/build_songs.py` after editing. |
+| `tools/build_songs.py`, `beginner_classics.py`, `new_classics.py`, `original_rock.py`, `original_jazz.py`, `original_modern.py` | Song sources (`new_classics.py`: pieces copied from easy editions kept in `tools/sources/`). Run `python3 -B tools/build_songs.py` after editing. |
 | `tools/build_lessons.py` | Lesson sources. |
 | `.claude/skills/add-song-from-pdf/` | Skill: how to add a song from a public-domain or CC0 PDF score (licence check, source filing, `tools/new_classics.py`, check picture, every test, source check and merge). |
 | `tools/midi_to_musicxml.py` | Converts Mutopia public-domain MIDI to MusicXML, checking every note. Sources listed in `tools/sources/mutopia/SOURCES.md`. |
