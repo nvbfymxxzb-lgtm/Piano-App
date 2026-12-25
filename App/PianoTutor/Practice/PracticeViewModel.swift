@@ -583,6 +583,18 @@ final class PracticeViewModel: ObservableObject {
             for (i, group) in session.groups.prefix(count).enumerated() {
                 for p in group.pitches { press(p, at: 0.3 + Double(i) * 0.25) }
             }
+        case _ where script.hasPrefix("wait-hold-") && Int(script.dropFirst("wait-hold-".count)) != nil:
+            // Screenshots of the hand lines at one moment ("wait-hold-3"): Wait for me, whatever the step is, that many
+            // groups of notes played right, then the hands rest.
+            let count = Int(script.dropFirst("wait-hold-".count)) ?? 0
+            mode = .wait; passageChanged()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in
+                guard let self else { return }
+                self.start()
+                for (i, group) in (self.wait?.groups ?? []).prefix(count).enumerated() {
+                    for p in group.pitches { self.press(p, at: 0.3 + Double(i) * 0.25) }
+                }
+            }
         case "rhythm-hold-after-note":
             // Screenshot of one moment (hint timing): In time, the first notes played on the beat, then the run's clock
             // is stopped 0.1 s later, so the screen holds what it shows just after a correct note. Not graded.
