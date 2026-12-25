@@ -37,10 +37,12 @@ struct NotedSpotsPage: View {
                     Label(copied ? "Copied" : "Copy all", systemImage: copied ? "checkmark" : "doc.on.doc")
                 }
                 .disabled(count == 0)
+                .opacity(count == 0 ? 0.4 : 1)   // the list's own colours leave a disabled row looking ready to press
                 Button { withText { text in file.make { try app.makeNotedText(text) } } } label: {
                     Label("Save or send", systemImage: "square.and.arrow.up")
                 }
                 .disabled(count == 0)
+                .opacity(count == 0 ? 0.4 : 1)   // the list's own colours leave a disabled row looking ready to press
                 Button { writing = Writing() } label: { Label("Add a note", systemImage: "square.and.pencil") }
             } footer: { Text(footer(count)) }
             if count == 0 {

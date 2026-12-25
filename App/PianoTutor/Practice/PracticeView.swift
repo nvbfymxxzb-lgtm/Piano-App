@@ -533,7 +533,8 @@ private struct PracticeTopBar: View, Equatable {
             .toolbar {
                 ToolbarItem(placement: .principal) {
                     VStack(spacing: 0) {
-                        Text(title).font(.headline).lineLimit(1)
+                        // Smaller rather than cut off, where the flag leaves it less room in a narrow window.
+                        Text(title).font(.headline).lineLimit(1).minimumScaleFactor(0.7)
                         Text(passage).font(.caption).foregroundStyle(Color.readableSecondary).lineLimit(1)
                     }
                     .accessibilityElement(children: .combine)
