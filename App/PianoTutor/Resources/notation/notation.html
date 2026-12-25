@@ -15,6 +15,12 @@
   .dim { position: absolute; background: rgba(255,255,255,0.62); pointer-events: none; }
   /* The measure to work on: dashed, in the app's blue (UX plan 8.2); plum and teal are the hands' colours. */
   .pt-outline { position: absolute; z-index: 2; pointer-events: none; border: 3px dashed #28588f; border-radius: 6px; }
+  /* Learn it by heart (docs/BY-HEART.md): notes taken off the page, and the bar being played. */
+  .pt-away { opacity: 0; }
+  .pt-fading { transition: opacity 0.9s ease-in; }
+  @media (prefers-reduced-motion: reduce) { .pt-fading { transition: none; } }
+  .pt-here { position: absolute; z-index: 1; pointer-events: none; box-sizing: border-box; border-radius: 12px;
+    border: 2.5px solid rgba(40,88,143,0.55); box-shadow: 0 0 0 5px rgba(40,88,143,0.10); background: rgba(40,88,143,0.035); }
   .pt-mark { position: absolute; z-index: 3; pointer-events: none; width: 18px; height: 18px; line-height: 16px;
     text-align: center; font: 700 13px -apple-system, system-ui, sans-serif; color: #111; background: #fff;
     border: 1.5px solid #111; border-radius: 9px; }
