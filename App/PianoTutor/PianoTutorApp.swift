@@ -245,7 +245,12 @@ struct DirectScreen: View {
             // progress:practise the coach's "Practise this now" passage.
             case "progress": ProgressScreen(launchOption: id.isEmpty ? nil : id)
             case "connection": NavigationStack { ConnectionView() }
-            // settings:piano, hands, songs, backup and about open the page behind that row; settings:info opens the Hand guide ⓘ.
+            // noted:<n> opens the spot of the nth made-up note (with -uiNoted three), as the list's button does.
+            case "noted":
+                if let i = Int(id), app.progress.notedSpots.indices.contains(i) {
+                    NavigationStack { NotedSpotScreen(spot: app.progress.notedSpots[i].spot) }
+                }
+            // settings:piano, hands, songs, noted, backup and about open the page behind that row; settings:info opens the Hand guide ⓘ.
             case "settings":
                 NavigationStack {
                     if let page = SettingsMore(rawValue: id) { page.destination } else { SettingsView(launchOption: id.isEmpty ? nil : id) }

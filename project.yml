@@ -19,6 +19,8 @@ targets:
       - path: App/PianoTutor/Resources/notation
         type: folder
         buildPhase: resources
+      - path: App/PianoTutor/Resources/version.txt
+        buildPhase: resources
     dependencies:
       - package: PianoCore
         product: PianoCore

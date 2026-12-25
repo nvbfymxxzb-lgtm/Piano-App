@@ -1,0 +1,3 @@
+# GitHub fills in the commit and its day in this one file when it packs the code (a ZIP or tar.gz), so that a note made in
+# the app can say which version it was made in (docs/SOMETHING-OFF.md).
+App/PianoTutor/Resources/version.txt export-subst

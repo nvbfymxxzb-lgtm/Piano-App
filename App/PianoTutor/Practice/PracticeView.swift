@@ -70,6 +70,11 @@ struct PracticeView: View {
     /// title (an iPad held sideways), so the controls under the keyboard fit one row and the music gets that row
     /// (UX plan 8.1a). Upright and in Split View they stay at the end of the controls. Measured only while idle.
     private var toolsUp: Bool { screenSize.width >= 1100 }
+    /// "Something's off" beside the flag only where the title, the pill and the tools leave room for it (upright on a large
+    /// iPad, the widest windows sideways, by heart sideways); elsewhere the flag alone.
+    private var flagWords: Bool {
+        dynamicTypeSize <= .xLarge && (screenSize.width >= 1300 || screenSize.width >= 1000 && !(toolsUp && model.byHeart == nil))
+    }
     private var hintLayout: ChordHintBox.Layout {
         if compact { return .oneLine }
         if narrow || dynamicTypeSize.isAccessibilitySize { return .stacked }
@@ -115,15 +120,16 @@ struct PracticeView: View {
     private let stepStripSwitches: Bool
 
     /// `justPlay`: opened to play, not to learn a step: any bars, no result card unless asked for (UX plan, "Just play").
-    /// `byHeart`: opened to learn the song by heart (docs/BY-HEART.md).
+    /// `byHeart`: opened to learn the song by heart (docs/BY-HEART.md). `spot`: opened on something noted there.
     init(app: AppModel, song: SongEntry, step: LearningStep? = nil, easier: EasierStep? = nil, justPlay: Bool = false, byHeart: Bool = false, unassisted: Bool = false, hideHandGuide: Bool = false, guidedFocus: Bool = false,
+         spot: NotedSpot? = nil,   // before the closures: callers pass the last one after the brackets
          onAttemptCompleted: ((AttemptReport, AttemptSpec) -> Void)? = nil,
          onExerciseFinished: ((AttemptReport, TechniqueReport?, AttemptSpec) -> Void)? = nil) {
         // Built inside the autoclosure, so it runs once per screen. A parent re-evaluates `PracticeView(...)` on every
         // key press (it observes AppModel); building the model here each time made a web view and a sequencer for nothing.
         _model = StateObject(wrappedValue: Self.makeModel(app: app, song: song, step: step, easier: easier, justPlay: justPlay, byHeart: byHeart, unassisted: unassisted,
                                                           hideHandGuide: hideHandGuide, guidedFocus: guidedFocus, onAttemptCompleted: onAttemptCompleted,
-                                                          onExerciseFinished: onExerciseFinished))
+                                                          onExerciseFinished: onExerciseFinished, spot: spot))
         showsSteps = onExerciseFinished == nil
         showsStepStrip = onExerciseFinished == nil && step.map { s in song.steps.contains { $0.id == s.id } } == true
         stepStripSwitches = onAttemptCompleted == nil && !unassisted && !hideHandGuide
@@ -131,13 +137,14 @@ struct PracticeView: View {
 
     private static func makeModel(app: AppModel, song: SongEntry, step: LearningStep?, easier: EasierStep?, justPlay: Bool, byHeart: Bool, unassisted: Bool, hideHandGuide: Bool, guidedFocus: Bool,
                                   onAttemptCompleted: ((AttemptReport, AttemptSpec) -> Void)?,
-                                  onExerciseFinished: ((AttemptReport, TechniqueReport?, AttemptSpec) -> Void)?) -> PracticeViewModel {
+                                  onExerciseFinished: ((AttemptReport, TechniqueReport?, AttemptSpec) -> Void)?, spot: NotedSpot?) -> PracticeViewModel {
         let viewModel = PracticeViewModel(app: app, song: song, step: step, easier: easier, justPlay: justPlay, byHeart: byHeart)
         viewModel.unassisted = unassisted
         viewModel.hideHandGuide = hideHandGuide
         viewModel.focusStep = guidedFocus ? step : nil
         viewModel.onAttemptCompleted = onAttemptCompleted
         viewModel.onExerciseFinished = onExerciseFinished
+        if let spot { viewModel.open(spot) }
         return viewModel
     }
 
@@ -220,7 +227,8 @@ struct PracticeView: View {
         // The top bar from its own Equatable view, so it is built again only when the passage changes, not on every
         // update of this screen during a run (speed budget).
         .background(PracticeTopBar(title: model.song.title, passage: passageAndKey,
-                                   tools: toolsUp && model.byHeart == nil ? PracticeTools(model: model, app: app, inTopBar: true) : nil).equatable())
+                                   tools: toolsUp && model.byHeart == nil ? PracticeTools(model: model, app: app, inTopBar: true) : nil,
+                                   flag: SpotFlagButton(model: model, app: app, words: flagWords)).equatable())
         .onAppear { model.appear() }
         .onDisappear { model.disappear() }
         // Leaving the app during an in-time run stops it without saving (a paused run must not be graded).
@@ -517,13 +525,16 @@ private struct PracticeTopBar: View, Equatable {
     let passage: String
     /// Hints, Hands and Loop, where the window is wide enough for them up here (UX plan 8.1a); nil otherwise.
     let tools: PracticeTools?
+    /// "Something's off": beside the pill before, during and after a run (docs/SOMETHING-OFF.md).
+    let flag: SpotFlagButton
 
     var body: some View {
         Color.clear
             .toolbar {
                 ToolbarItem(placement: .principal) {
                     VStack(spacing: 0) {
-                        Text(title).font(.headline).lineLimit(1)
+                        // Smaller rather than cut off, where the flag leaves it less room in a narrow window.
+                        Text(title).font(.headline).lineLimit(1).minimumScaleFactor(0.7)
                         Text(passage).font(.caption).foregroundStyle(Color.readableSecondary).lineLimit(1)
                     }
                     .accessibilityElement(children: .combine)
@@ -531,6 +542,7 @@ private struct PracticeTopBar: View, Equatable {
                 }
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     if let tools { tools.equatable() }
+                    flag.equatable()
                     ConnectionBadge()
                 }
             }
@@ -2161,7 +2173,7 @@ struct PracticeTools: View, Equatable {
             case .play: Text("More room for the score: no keyboard and no hints.")
             case .custom:
                 Picker("Help while finding notes",
-                       selection: Binding(get: { app.progress.settings.helpLevel }, set: { app.progress.settings.helpLevel = $0 })) {
+                       selection: Binding(get: { helpLevel }, set: { model.hintsChosen(); app.progress.settings.helpLevel = $0 })) {
                     ForEach(HelpLevel.allCases, id: \.self) { level in
                         Text(level.title).tag(level)
                     }
@@ -2173,7 +2185,7 @@ struct PracticeTools: View, Equatable {
                     // A song made from its chords is its chords: their names always show, whatever the hints.
                     let ownChords = model.song.origin == .chords
                     Toggle("Chord names above the music", isOn: Binding(get: { chordNames || ownChords },
-                                                                         set: { app.progress.settings.showChordNames = $0 }))
+                                                                         set: { model.hintsChosen(); app.progress.settings.showChordNames = $0 }))
                         .disabled(ownChords)
                     Text(ownChords ? "The chords you put in. Their names always show above this song."
                          : model.song.chordNames.isEmpty
@@ -2195,8 +2207,8 @@ struct PracticeTools: View, Equatable {
     // The hand guide used to be only in Settings, nine rows down. Same setting, one tap away.
     private var handsMenu: some View {
         Menu {
-            Picker("Hand guide", selection: Binding(get: { app.progress.settings.handGuide },
-                                                    set: { app.progress.settings.handGuide = $0 })) {
+            Picker("Hand guide", selection: Binding(get: { handGuide },
+                                                    set: { model.hintsChosen(); app.progress.settings.handGuide = $0 })) {
                 ForEach(HandGuideLevel.allCases, id: \.self) { level in Text(level.practiceTitle).tag(level) }
             }
             Text(handGuide.explanation)
