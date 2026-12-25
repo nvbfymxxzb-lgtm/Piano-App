@@ -74,14 +74,18 @@ enum AnalyseFile {
                 let guide = HandGuide.Prepared(attacks: attacks, handSize: size)
                 part("hand places (\(size.rawValue) hand, \(hand.rawValue))")
                 let places = HandPlaces(attacks: attacks, handSize: size, names: spelled, guide: guide, level: song.level, preferFlats: score.prefersFlats)
-                for line in places.startLines { _ = (line.text, line.sentence) }
+                let captions = [false, true].map { inTime in
+                    HandCaptions(attacks: attacks, places: places, guide: guide, names: spelled, level: song.level,
+                                 preferFlats: score.prefersFlats, barStartsUs: t.measureStartsUs, inTime: inTime)
+                }
+                _ = captions.flatMap(\.changes)
                 part("drawn hands (\(size.rawValue) hand, \(hand.rawValue))")
                 let byTime = Dictionary(grouping: attacks, by: \.timeUs)
                 let times = byTime.keys.sorted()
-                for (i, time) in times.enumerated().prefix(moments) {
+                for time in times.prefix(moments) {
                     let due = byTime[time] ?? []
-                    let lines = places.lines(due: due, nextAtUs: i + 1 < times.count ? times[i + 1] : nil)
-                    for line in lines { _ = (line.text, line.sentence) }
+                    let lines = captions[0].lines(atUs: time, nextAtUs: time + 1)
+                    _ = captions.flatMap { $0.lines(atUs: time, nextAtUs: time + 1) + $0.lines(atUs: time, nextAtUs: nil, wentBackTo: time) }.map(\.sentence)
                     _ = PracticeHands(shapes: guide.shapes(atUs: time), due: due, cues: lines, chordNumbers: chordNumbers)
                 }
             }

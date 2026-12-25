@@ -3,7 +3,8 @@ import MusicModel
 /// Everything the practice screen's hand guide and hand-position hints for one passage are worked out from that can
 /// change while the screen is open (audit finding 12). The song, its level, its note spellings and an easier step's kept
 /// notes are fixed for a screen, so they are not part of it. Mode is not either: both modes read the same passage; Wait
-/// for me's run uses tempo 100, which is part of the key.
+/// for me's run uses tempo 100, which is part of the key. Only the lines differ, and are kept for each
+/// (`PassagePrepCache.captions`).
 public struct PassagePrepKey: Hashable, Sendable {
     public var firstMeasure: Int
     public var lastMeasure: Int
@@ -21,16 +22,17 @@ public struct PassagePrepKey: Hashable, Sendable {
     }
 }
 
-/// The prepared hand guide and hand-position hints of the passage now shown, each built once per `PassagePrepKey`.
+/// The prepared hand guide and hand lines of the passage now shown, each built once per `PassagePrepKey`.
 /// Before (audit finding 12), the screen kept them only while a run's timeline existed, so each change of hand, mode or
 /// loop built the guide three times and the hints twice. A key that differs in anything builds them again, so a stale
 /// guide is never returned. Counts the builds, for the tests.
 public struct PassagePrepCache {
     private var guide: (key: PassagePrepKey, value: HandGuide.Prepared)?
-    private var places: (key: PassagePrepKey, value: HandPlaces)?
-    /// How many times a guide and a set of hints were built.
+    /// The lines of Wait for me, and those of a run in time.
+    private var captions: [Bool: (key: PassagePrepKey, value: HandCaptions)] = [:]
+    /// How many times a guide and a set of lines were built.
     public private(set) var guideBuilds = 0
-    public private(set) var placesBuilds = 0
+    public private(set) var captionBuilds = 0
 
     public init() {}
 
@@ -43,21 +45,21 @@ public struct PassagePrepCache {
         return value
     }
 
-    /// The hints for `key`, built from the same key's guide (`buildGuide` only when that is not stored either), so the
-    /// words read the same drawn hands the screen shows.
-    public mutating func places(for key: PassagePrepKey, buildGuide: () -> HandGuide.Prepared,
-                                build: (HandGuide.Prepared) -> HandPlaces) -> HandPlaces {
-        if let places, places.key == key { return places.value }
+    /// The hand lines for `key`, built from the same key's guide (`buildGuide` only when that is not stored either), so
+    /// the words read the same drawn hands the screen shows.
+    public mutating func captions(for key: PassagePrepKey, inTime: Bool, buildGuide: () -> HandGuide.Prepared,
+                                  build: (HandGuide.Prepared) -> HandCaptions) -> HandCaptions {
+        if let stored = captions[inTime], stored.key == key { return stored.value }
         let value = build(guide(for: key, build: buildGuide))
-        placesBuilds += 1
-        places = (key, value)
+        captionBuilds += 1
+        captions[inTime] = (key, value)
         return value
     }
 
     /// Forgets both, so the next question builds them again.
     public mutating func clear() {
         guide = nil
-        places = nil
+        captions = [:]
     }
 }
 

@@ -61,39 +61,25 @@ public struct FingerNumbersCheck {
         let attacks = timeline.attacks(for: selection)
         let guide = HandGuide.Prepared(attacks: attacks, handSize: size, chordNumbers: suggested)
         let places = HandPlaces(attacks: attacks, handSize: size, guide: guide, level: piece.level)
+        let captions = HandCaptions(attacks: attacks, places: places, guide: guide, level: piece.level, barStartsUs: timeline.measureStartsUs)
         let groups = DueNow.groups(attacks)
         var counts: [Int: Int] = [:]
         var out: [Row] = []
         for (i, group) in groups.enumerated() {
-            let cues = places.lines(due: group.attacks, nextAtUs: i + 1 < groups.count ? groups[i + 1].timeUs : nil)
+            let cues = captions.lines(atUs: group.timeUs, nextAtUs: i + 1 < groups.count ? groups[i + 1].timeUs : nil)
             let frame = PracticeHands(shapes: guide.shapes(atUs: group.timeUs), due: group.attacks, cues: cues, chordNumbers: suggested)
             let bar = group.attacks[0].measureIndex
             counts[bar, default: 0] += 1
             for a in group.attacks {
                 let part = frame.parts.first { $0.hand == a.hand }
-                let cue = frame.cues.first { $0.hand == a.hand && $0.kind != .next }
+                let cue = frame.cues.first { $0.hand == a.hand }
                 out.append(Row(bar: score.measures[bar].number, group: counts[bar]!, attack: a, music: page[a.noteId],
                                keyboard: part?.targets.first { $0.midi == a.midi }?.finger,
-                               hint: cue.flatMap { FingerNumbersCheck.named(in: $0, attacks: attacks)[a.midi] },
+                               hint: cue?.now?.named.first { $0.midi == a.midi }?.finger,
                                strip: strip(for: a, with: group.attacks.filter { $0.hand == a.hand }),
                                handShown: part?.asset != nil))
             }
         }
-        return out
-    }
-
-    /// The keys a hint line names with a finger, as its words do (`HandPlace.positionText`, `changeText` and
-    /// `HandCueSentences`): both ends of the hand, the chord side's thumb in a stride, or the note the thumb passes to.
-    static func named(in line: HandCueLine, attacks: [ExpectedAttack]) -> [Int: Int] {
-        let place = line.place
-        if place.isCrossing, line.kind == .now {
-            guard let first = attacks.first(where: { $0.id == place.attackId }) else { return [:] }
-            return [first.midi: place.firstFinger]
-        }
-        if let pattern = place.pattern { return [pattern.chordMidi: 1] }
-        var out: [Int: Int] = [:]
-        if let midi = place.otherMidi, let finger = place.otherFinger { out[midi] = finger }
-        out[place.thumbMidi] = 1
         return out
     }
 
@@ -108,9 +94,8 @@ public struct FingerNumbersCheck {
                 let mine = keys.map { k in chord.first { $0.midi == k }.flatMap { names[$0.noteId] } ?? "" }
                 if keys.count >= 2, notes == mine, let i = keys.firstIndex(of: a.midi) { found.append(fingers[i]) }
             case let .hand(line):
-                let starts = timeline.attacks.filter { $0.id == line.place.attackId }
-                if starts.contains(where: { $0.noteId == a.noteId }),
-                   let finger = FingerNumbersCheck.named(in: line, attacks: starts)[a.midi] { return finger }
+                // Not a stride's: its line names the steady side, not the note it starts on.
+                if line.place.noteId == a.noteId, let named = line.now?.named.first(where: { $0.midi == a.midi }) { return named.finger }
             case nil: continue
             }
         }

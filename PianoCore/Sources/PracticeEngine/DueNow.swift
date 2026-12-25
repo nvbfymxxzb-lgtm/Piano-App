@@ -9,7 +9,7 @@ import MusicModel
 /// which moves on to the next notes as soon as the notes due now have all been played, or shortly before the next
 /// notes' beat if they were not. Before, In time kept showing the notes just played until the very beat of the next
 /// ones, so between notes every display named a note already passed. Both modes then build what they show with
-/// `DueNow.view(of:guide:)`.
+/// `DueNow.view(of:)`.
 public enum DueNow {
     /// The notes that start together, earliest first, as Wait for me groups them (unscored notes included: they are
     /// shown in time, as the score marks them).
@@ -34,32 +34,16 @@ public enum DueNow {
         public var measureIndex: Int?
         /// The moment the drawn hands show: the start of the notes due now.
         public var handsAtUs: Int64?
-        /// The hand move to show, if any: a move to a note due now, or (`moveIsNext`) the move to the notes right after.
-        public var move: ExpectedAttack?
-        /// True when `move` is for the notes after the ones due now: the cue must read "next", never "now".
-        public var moveIsNext: Bool
 
-        public static let nothing = View(attacks: [], pitches: [], matchKeys: [], measureIndex: nil, handsAtUs: nil, move: nil, moveIsNext: false)
+        public static let nothing = View(attacks: [], pitches: [], matchKeys: [], measureIndex: nil, handsAtUs: nil)
     }
 
-    /// What to show for `due`. Every display reads this one value, so they always name the same notes.
-    /// `nextAtUs` is when the notes after `due` start: a move cue shown early must be for exactly those notes. The
-    /// guide looks ahead to the next fingered note, which can be several notes later (The Entertainer's unfingered
-    /// octaves); such a cue would name neither the notes due now nor the next ones, so it waits for its own note.
-    public static func view(of due: [ExpectedAttack], nextAtUs: Int64?, guide: HandGuide.Prepared?) -> View {
+    /// What to show for `due`. Every display reads this one value, so they always name the same notes. What each hand is
+    /// told about them is looked up in `HandCaptions` by the same moment (`handsAtUs`).
+    public static func view(of due: [ExpectedAttack]) -> View {
         guard !due.isEmpty else { return .nothing }
-        let ids = Set(due.map(\.id))
-        var move = guide?.announcedShift(among: due)
-        if let m = move, !ids.contains(m.id), m.timeUs != nextAtUs { move = nil }
         return View(attacks: due, pitches: Set(due.map(\.midi)), matchKeys: due.map(\.matchKey),
-                    measureIndex: due.first?.measureIndex, handsAtUs: due.map(\.timeUs).min(),
-                    move: move, moveIsNext: move.map { !ids.contains($0.id) } ?? false)
-    }
-
-    /// The same for a group of `groups`, looking ahead only to the group after it.
-    public static func view(of index: Int, in groups: [OnsetGroup], guide: HandGuide.Prepared?) -> View {
-        guard groups.indices.contains(index) else { return .nothing }
-        return view(of: groups[index].attacks, nextAtUs: index + 1 < groups.count ? groups[index + 1].timeUs : nil, guide: guide)
+                    measureIndex: due.first?.measureIndex, handsAtUs: due.map(\.timeUs).min())
     }
 
     /// In time: when each group of notes becomes the one shown as due now, if the player has not already played the
@@ -97,7 +81,7 @@ public enum DueNow {
         public var current: OnsetGroup? { index < groups.count ? groups[index] : nil }
         public var due: [ExpectedAttack] { current?.attacks ?? [] }
         /// What every display shows now.
-        public func view(guide: HandGuide.Prepared?) -> View { DueNow.view(of: index, in: groups, guide: guide) }
+        public var view: View { DueNow.view(of: due) }
 
         /// The run's clock reached `timeUs`: show the latest group whose show time has come.
         @discardableResult
