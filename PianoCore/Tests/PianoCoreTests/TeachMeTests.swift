@@ -21,7 +21,7 @@ final class TeachMeTests: XCTestCase {
     /// What the first card for this hand says.
     func card(_ rh: String, _ lh: String, _ hand: Hand, line: UInt = #line) throws -> [String] {
         let plan = try made(rh, lh, line: line).1
-        return try XCTUnwrap(plan.lessons.flatMap(\.steps).first { $0.card?.hand == hand }?.card, line: line).allLines.map(\.text)
+        return try XCTUnwrap(plan.lessons.flatMap(\.steps).first { $0.card?.hand == hand || $0.card?.isHonest == true && $0.card?.hand == nil }?.card, line: line).allLines.map(\.text)
     }
     static let tune = "E4:h G4 | D4:q F4 A4:h | C5:q G4 E4 D4 | C4:w"
     func left(_ lh: String, line: UInt = #line) throws -> [String] { try card(Self.tune, lh, .left, line: line) }
@@ -50,7 +50,7 @@ final class TeachMeTests: XCTestCase {
             for l in plan.lessons {
                 XCTAssertTrue((1...10).contains(l.steps.count) || l.number == plan.lessons.count, "\(song.id) lesson \(l.number): \(l.steps.count) steps")
                 XCTAssertFalse(l.summary.isEmpty, song.id)
-                for c in l.steps.compactMap(\.card) { XCTAssertLessThanOrEqual(c.lines.count, 2 + (c.isHonest ? 1 : 0), "\(song.id): “\(c.title.text)”") }
+                for c in l.steps.compactMap(\.card) { XCTAssertLessThanOrEqual(c.lines.count, 3, "\(song.id): “\(c.title.text)”") }
             }
             let last = plan.lessons.last?.steps.last?.songStep
             XCTAssertEqual(last, song.steps.last { $0.kind == .wholeSlow }?.id ?? last, song.id)
@@ -94,8 +94,30 @@ final class TeachMeTests: XCTestCase {
     func testAPieceWithNoPatternSaysSo() throws {
         let plan = try XCTUnwrap(TeachPlan.make(song("clair-de-lune")))
         let honest = plan.lessons.flatMap(\.steps).compactMap(\.card).filter(\.isHonest)
-        XCTAssertGreaterThan(honest.count, 10)
-        XCTAssertTrue(honest.allSatisfy { $0.title.text == "No simple pattern here" && $0.lines.first?.text == "Take these bars two at a time." })
+        XCTAssertGreaterThan(honest.count, 3)
+        XCTAssertTrue(honest.allSatisfy { $0.title.text == "No simple pattern here" && $0.lines.first?.text.hasPrefix("Take these bars two at a time") ?? false })
+        // Neither hand has one: a single card says so for both.
+        XCTAssertTrue(honest.contains { $0.hand == nil })
+    }
+
+    /// What a teacher would point at and the first version did not (the coordinator's list, 25 December 2026).
+    func testLikenessesAcrossTheWholeSongAreSaid() throws {
+        func said(_ id: String, _ hand: Hand, _ first: Int) throws -> [String] {
+            let plan = try XCTUnwrap(Self.plans.first { $0.song.id == id }).plan
+            return try XCTUnwrap(plan.lessons.flatMap(\.steps).compactMap(\.card).first { $0.hand == hand && $0.title.bars.lowerBound == first }, "\(id) \(first)").allLines.map(\.text)
+        }
+        XCTAssertEqual(try said("the-entertainer", .right, 0).first, "Bar 2 is bar 1 again, with only the lower note of each octave")
+        XCTAssertEqual(try said("the-entertainer", .right, 4).first, "Bar 5: E and C, back and forth")
+        XCTAssertEqual(try said("the-entertainer", .right, 16).prefix(2), ["Only bar 17 is new", "Bar 18 is bar 17 again, and bars 19 and 20 are bars 7 and 8."])
+        XCTAssertEqual(try said("night-drive", .right, 0), ["Only notes of each bar's chord", "The chords: Am, F, C, G.", "Bar 4 is bar 2 again, one step higher."])
+        XCTAssertEqual(try said("auld-lang-syne", .right, 9), ["Every bar here is like an earlier one", "Bar 9 is bar 5 again, and bar 12 is bar 4.", "Bar 10 is bar 2 again, but ends on D.", "Bar 11 is bar 5 again, but ends on C."])
+        XCTAssertEqual(try said("minuet-in-g", .right, 12).prefix(2), ["Only bar 16 is new", "Bars 13–15 are one shape, each time one step lower."])
+        XCTAssertEqual(try said("minuet-in-g", .left, 12).first, "Bars 15 and 16 end with a note and its octave below: D, then G")
+        XCTAssertEqual(try said("hatikvah", .right, 12).last, "Bar 16 is bar 8 again.")
+        XCTAssertEqual(try said("hatikvah", .left, 0), ["One note at a time", "In bars 2–4: two notes in each bar, low, then higher."])
+        XCTAssertEqual(try said("clair-de-lune", .right, 0).first, "Bars 2–4 start alike, each bar one step lower")
+        XCTAssertEqual(try said("clair-de-lune", .right, 48).first, "Bar 52 is bar 2 again, an octave higher")
+        XCTAssertEqual(try said("fur-elise", .left, 5), ["You know all of this", "Bars 6–8 are bars 2–4 again."], "How long the last note lasts is nothing to learn")
     }
 
     // MARK: Each pattern, and what only looks like it
@@ -126,14 +148,46 @@ final class TeachMeTests: XCTestCase {
     func testTunes() throws {
         XCTAssertEqual(try right("E4:q F4 G4 F4 | E4 D4 C4 D4 | E4 G4 F4 D4 | C4:w").prefix(2), ["Five keys side by side", "They go from C to G."])
         XCTAssertEqual(try right("E4:q C5 G4 E4 | F4 D4 B4 D4 | E4:q C5 G4 E4 | C4 G4 C4:h").prefix(2), ["Two bars, then again with a new end", "Bars 3 and 4 are bars 1 and 2 again, but bar 4 is new."])
-        XCTAssertEqual(try right("C4:q E4 D4 G4 | D4 F4 E4 A4 | E4 G4 F4 B4 | C5:w").first, "One bar, then the same, one step higher")
+        XCTAssertEqual(try right("C4:q E4 D4 G4 | D4 F4 E4 A4 | E4 G4 F4 B4 | C5:w").prefix(2), ["One shape, three times", "Bars 1–3 are one shape, each time one step higher."])
         XCTAssertNotEqual(try right("C4:q E4 D4 G4 | D4 F4 E4 G4 | E4 A4 F4 B4 | C5:w").first, "One bar, then the same, one step higher")
         XCTAssertEqual(try right("C4:e D4 E4 F4 G4 A4 B4 C5 | G4:h E4 | A4:q C4 F4 E4 | C4:w").prefix(2), ["A walk up eight keys", "It starts in bar 1, from C up to C."])
         XCTAssertFalse(try right("C4:e D4 E4 G4 F4 A4 B4 C5 | G4:h E4 | A4:q C4 F4 E4 | C4:w")[0].hasPrefix("A walk up eight"))
     }
 
+    /// Each tie to an earlier bar, and the bar that only nearly has it.
+    func testEachLikenessAndItsNearMiss() throws {
+        func bar(_ second: String, _ first: String = "C5:q A4 E4 G4") throws -> [String] { try right("\(first) | \(second) | F4:q. B4:e D4:h | C4:w") }
+        XCTAssertTrue(try bar("C5:q A4 E4 G4").contains { $0.hasPrefix("Bar 2 is bar 1 again") })
+        XCTAssertTrue(try bar("C4:q A3 E3 G3").contains { $0.hasPrefix("Bar 2 is bar 1 again, an octave lower") })
+        XCTAssertTrue(try bar("D5:q B4 F4 A4").contains { $0.contains("one step higher") })
+        XCTAssertTrue(try bar("C5:q A4 E4 D4").contains { $0.hasPrefix("Bar 2 is bar 1 again, but ends on D") })
+        XCTAssertTrue(try bar("C5:q F4 E4 G4").contains { $0.hasPrefix("Bar 2 is bar 1 again, but with F in place of A") })
+        XCTAssertTrue(try bar("C5:q A4 E4 G4", "[C5 C6]:q [A4 A5] [E4 E5] [G4 G5]").contains { $0.hasPrefix("Bar 2 is bar 1 again, with only the lower note of each octave") })
+        XCTAssertTrue(try bar("[C5 C6]:q [A4 A5] [E4 E5] [G4 G5]").contains { $0.hasPrefix("Bar 2 is bar 1 again, now in octaves") })
+        // At other moments, or with two notes changed, it is another bar.
+        XCTAssertFalse(try bar("C5:h A4:q G4").contains { $0.contains("bar 1 again") })
+        XCTAssertFalse(try bar("C5:q F4 E4 D4").contains { $0.contains("bar 1 again") })
+        XCTAssertFalse(try bar("C#4:q A3 E3 G3").contains { $0.contains("octave lower") }, "C♯ is not C an octave lower")
+        // A bar far back counts too.
+        let far = "C5:q A4 E4 G4 | F4:q. B4:e D4:h | G4:e A4 F5 C4 D4:h | B4:q D4 C5 F4 | E4:h. A4:q | G4:q B4:h A4:q | C5:q A4 E4 G4 | D4:q G4 D5:h"
+        let (_, plan) = try made(far, "C3:w | F3 | G3 | C3 | F3 | G3 | C3 | G3")
+        XCTAssertTrue(plan.lines.contains { $0.hand == .right && $0.text.hasPrefix("Bar 7 is bar 1 again") }, "\(plan.lines.map(\.text))")
+    }
+
+    /// Saying that there is nothing is a claim, and the checker holds it to the notes.
+    func testAFalseNothingIsCaught() throws {
+        for (id, bars, hand) in [("the-entertainer", 0...3, Hand.right), ("the-entertainer", 4...7, .right), ("night-drive", 0...3, .right), ("minuet-in-g", 12...15, .right), ("minuet-in-g", 12...15, .left), ("clair-de-lune", 0...3, .right), ("fur-elise", 5...8, .left)] {
+            let s = try song(id), check = TeachCheck(score: s.numberedScore(handSize: .average), printed: s.printedNames)
+            XCTAssertNotNil(check.judge("No simple pattern here", TeachCheck.titles, .init(hand: hand, bars: bars)), "\(id) \(bars)")
+            XCTAssertNotNil(check.missed(hand, bars), "\(id) \(bars)")
+        }
+        let s = try song("the-entertainer"), check = TeachCheck(score: s.numberedScore(handSize: .average))
+        XCTAssertNil(check.judge("Only bar 17 is new", TeachCheck.titles, .init(hand: .right, bars: 16...19)))
+        XCTAssertNotNil(check.judge("Only bars 17 and 18 are new", TeachCheck.titles, .init(hand: .right, bars: 16...19)), "Bar 18 is bar 17 again")
+    }
+
     func testNothingToSayIsSaid() throws {
-        XCTAssertEqual(try left("C3:q A3:e F2 G3:h | B2:e D3 F3:q A2:h | E3:q. G2:e C4:h | F3:e D2:q A3:e B3:h").prefix(2), ["No simple pattern here", "Take these bars two at a time."])
+        XCTAssertEqual(try left("C3:q A3:e F2 G3:h | B2:e D3 F3:q A2:h | E3:q. G2:e C4:h | F3:e D2:q A3:e B3:h").prefix(2), ["No simple pattern here", "Take these bars two at a time, one hand and then the other."])
     }
 
     // MARK: Other songs
@@ -190,7 +244,7 @@ final class TeachMeTests: XCTestCase {
         for _ in 0..<150 {
             let rh = hand(4), lh = hand(3), song = SongEntry(id: "drawn", origin: .imported, score: try tiny(rh, lh))
             let plan = try XCTUnwrap(TeachPlan.make(song))
-            XCTAssertEqual(TeachCheck.faults(plan, song), [], "\(rh) / \(lh)")
+            XCTAssertEqual(TeachCheck.faults(plan, song), [], "\(rh) / \(lh) \(plan.lines.map(\.text))")
         }
     }
 
@@ -292,7 +346,8 @@ final class TeachMeTests: XCTestCase {
     /// The checker is worth something only if it notices: every number, note, hand and direction changed in turn, in ten songs.
     func testAFalseSentenceIsCaught() throws {
         // Changed, and still true: bars 1 to 3 are alike there.
-        let stillTrue = ["Bars 19 and 20 are bars 1 and 3 again.", "Bars 21 and 22 are bars 5 and 6 again, and bar 24 is bar 2."]
+        let stillTrue = ["Bars 19 and 20 are bars 1 and 3 again.", "Bars 21 and 22 are bars 5 and 6 again, and bar 24 is bar 2.",
+                         "Bars 19 and 20 are both bar 2 again.", "Bar 10 is bar 3 again, and bars 11 and 13 are bars 9 and 10."]
         var tried = 0
         for id in ["ode-to-joy", "night-drive", "auld-lang-syne", "gymnopedie-1", "minuet-in-g", "hatikvah", "fur-elise", "burgmuller-arabesque", "greensleeves", "prelude-in-c"] {
             let (song, plan) = try XCTUnwrap(Self.plans.first { $0.song.id == id })

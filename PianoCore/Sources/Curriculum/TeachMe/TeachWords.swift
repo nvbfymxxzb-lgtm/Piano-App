@@ -81,13 +81,31 @@ struct TeachWords: Sendable {
         case .octaves: return "Octaves all the way"
         case .oneKeyChanges: return "One key changes at a time"
         case .bassWalks(_, let down): return "The lowest note walks \(down ? "down" : "up")"
+        case .chain(_, true): return "One shape, \(TeachWords.times(f.bars.count))"
+        case .chordTones: return "Only notes of each bar's chord"
+        case .chain, .barsRock, .octavePairs, .pairs: return line(f).map { String($0.dropLast()) }
         default: return nil
+        }
+    }
+
+    /// "Bar 18 is bar 17 again", "Bar 4 is bar 2 again, one step higher": without its stop, for a title too.
+    func link(_ l: TeachLink) -> String {
+        let one = l.here.count == 1, here = TeachWords.capital(bars(l.here)), there = bars(l.there), all = l.there.count < l.here.count ? (l.here.count == 2 ? " both" : " all") : ""
+        let again = "\(here) \(one ? "is" : "are")\(all) \(there) again"
+        switch l.kind {
+        case .same: return again
+        case .shifted(let d): return "\(again), \(TeachWords.away(d))"
+        case .oneOfOctave(let lower): return "\(again), with only the \(lower ? "lower" : "higher") note of each octave"
+        case .inOctaves: return "\(again), now in octaves"
+        case .ending(let new, _): return "\(again), but \(one ? "ends" : "end") on \(new.name)"
+        case .oneNote(let new, let old): return "\(again), but with \(new.name == old.name ? "one note an octave \(new.midi > old.midi ? "higher" : "lower")" : "\(new.name) in place of \(old.name)")"
+        case .opens(let d): return "\(here) starts like \(there)\(d == 0 ? "" : ", \(TeachWords.away(d))")"
         }
     }
 
     static func away(_ steps: Int) -> String {
         let n = abs(steps), way = steps > 0 ? "higher" : "lower"
-        return n == 7 ? "an octave \(way)" : n == 1 ? "one step \(way)" : "\(number(n)) steps \(way)"
+        return n == 7 ? "an octave \(way)" : n == 14 ? "two octaves \(way)" : n == 1 ? "one step \(way)" : "\(number(n)) steps \(way)"
     }
 
     static func move(_ m: TeachMove) -> String {
@@ -114,7 +132,8 @@ struct TeachWords: Sendable {
         case .sameRhythm(_, _, true): return nil
         case .sameRhythm(let all, let l, _): return TeachWords.rhythm(l).map { "\(all ? "Every bar has" : "\(TeachWords.capital(bars(f.bars))) have") the same rhythm: \($0)." }
         case .threeAtEnd(let ends, let up): return "\(TeachWords.capital(bars(f.bars))) end with three notes going \(up ? "up" : "down"): \(ends.map { $0.map(\.name).joined(separator: ", ") }.joined(separator: "; then "))."
-        case .stepsBut: return nil
+        // The way a tune turns is said by another line, or not at all.
+        case .stepsBut, .peaks: return nil
         default: return line(f)
         }
     }
@@ -187,7 +206,16 @@ struct TeachWords: Sendable {
             func one(_ s: TeachFinding.Skip) -> String { "from \(s.from.name) \(s.to.midi > s.from.midi ? "up" : "down") to \(s.to.name) in \(bars([s.bar]))" }
             return "It skips keys only \(TeachWords.times(skips.count)): \(TeachWords.list(skips.map(one)))."
         case .byStep(let keys, let chord): return "\(chord ? "After the first chord, each note is beside the last" : "Each one is beside the last"): \(keys.map(\.name).joined(separator: ", "))."
-        case .starts(let keys): return "Know where each bar starts: \(keys.map(\.name).joined(separator: ", "))."
+        case .chain(let by, let whole):
+            let b = TeachWords.capital(bars(f.bars))
+            if by == 0 { return "\(b) start alike." }
+            return whole ? "\(b) are one shape, each time \(TeachWords.away(by))." : "\(b) start alike, each bar \(TeachWords.away(by))."
+        case .chordTones(let names):
+            return names.count == 1 ? "The chord is \(names[0]) all the way." : names.count <= 8 ? "The chords: \(names.joined(separator: ", "))." : nil
+        case .barsRock(let a, let b): return "\(TeachWords.capital(bars(f.bars))): \(a.name) and \(b.name), back and forth."
+        case .octavePairs(let keys, let up):
+            return "\(TeachWords.capital(bars(f.bars))) \(keys.count == 1 ? "ends" : "end") with a note and its octave \(up ? "above" : "below"): \(TeachWords.path(keys.map(\.name)))."
+        case .pairs(let low): return "In \(bars(f.bars)): two notes in each bar, \(low ? "low, then higher" : "high, then lower")."
         case .octaves(false): return nil
         case .octaves(true): return "Thumb and little finger always play the same note, an octave apart."
         case .oneKeyChanges: return "From each chord to the next, only one key changes."
@@ -200,7 +228,6 @@ struct TeachWords: Sendable {
             let s = more.isEmpty ? "The left hand plays only on the first beat of each bar" : "The left hand plays on the first beat of each bar, and once more in \(bars(more))"
             return s + (with ? (more.isEmpty ? ", together with the right." : ".") : ".")
         case .leftNamesChord(let but): return "The left hand plays the note each chord is named after\(but.isEmpty ? "" : ", but not in \(bars(but))")."
-        case .leftWithRight: return "Whenever the left hand plays, the right hand plays too."
         case .unison: return "In \(bars(f.bars)) both hands play the same notes, an octave apart."
         case .alwaysTogether: return "Both hands always play at the same moment."
         case .rightWithLeft: return "Every right-hand note comes together with one in the left hand."

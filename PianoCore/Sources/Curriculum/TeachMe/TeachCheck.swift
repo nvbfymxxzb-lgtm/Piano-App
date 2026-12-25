@@ -62,7 +62,93 @@ public struct TeachCheck {
     func strikes(_ h: Hand, _ b: [Int]) -> [Strike] { b.flatMap { struck[h]![$0] } }
     func same(_ h: Hand?, _ a: Int, _ b: Int) -> Bool {
         guard let h else { return same(.right, a, b) && same(.left, a, b) }
-        return score.measures[a].length == score.measures[b].length && sounding[h]![a] == sounding[h]![b]
+        return moments(h, a) == moments(h, b)
+    }
+    /// What the hand does in a bar: which keys go down, and when.
+    func moments(_ h: Hand, _ b: Int) -> [String] { struck[h]![b].map { "\($0.onset.n)/\($0.onset.d) \($0.midis)" } }
+
+    // MARK: Is there an earlier bar like it?
+
+    /// How this bar is like that one, in the checker's own words; nil when it is not.
+    func likeness(_ h: Hand, _ a: Int, _ b: Int) -> String? {
+        let p = struck[h]![a], q = struck[h]![b]
+        if p.isEmpty || q.isEmpty { return nil }
+        if same(h, a, b) { return "again" }
+        guard p.map(\.onset) == q.map(\.onset), q.count > 2 else { return nil }
+        let lows = q.map { $0.midis[0] }
+        if Set(q.map(\.midis)).count > 1 {
+            if let w = steps(p, q) { return w }
+            let single = { (s: [Strike]) in s.allSatisfy { $0.single != nil } }, octave = { (s: [Strike]) in s.allSatisfy { $0.notes.count == 2 && $0.midis[1] - $0.midis[0] == 12 } }
+            if octave(p), single(q) {
+                if p.map({ $0.midis[0] }) == lows { return "with only the lower note of each octave" }
+                if p.map({ $0.midis[1] }) == lows { return "with only the higher note of each octave" }
+            }
+            if single(p), octave(q), p.map({ $0.midis[0] }) == lows || p.map({ $0.midis[0] }) == q.map({ $0.midis[1] }) { return "now in octaves" }
+        }
+        let d = q.indices.filter { p[$0].midis != q[$0].midis }
+        guard d.count == 1, p[d[0]].notes.count == q[d[0]].notes.count else { return nil }
+        let gone = p[d[0]].notes.filter { !q[d[0]].midis.contains($0.midi) }, came = q[d[0]].notes.filter { !p[d[0]].midis.contains($0.midi) }
+        guard gone.count == 1 else { return nil }
+        if d[0] == q.count - 1 { return "but ends on \(came[0].pitch.name)" }
+        guard q.count > 3 else { return nil }
+        return gone[0].pitch.name == came[0].pitch.name ? "but with one note an octave \(came[0].midi > gone[0].midi ? "higher" : "lower")" : "but with \(came[0].pitch.name) in place of \(gone[0].pitch.name)"
+    }
+    /// "one step higher": every key as far from the other's, by white keys. An octave only when it is one exactly.
+    func steps(_ p: [Strike], _ q: [Strike]) -> String? {
+        guard p.count == q.count, zip(p, q).allSatisfy({ $0.onset == $1.onset && $0.notes.count == $1.notes.count }) else { return nil }
+        let pairs = zip(p, q).flatMap { zip($0.notes, $1.notes) }
+        let far = Set(pairs.map { TeachCheck.place($1) - TeachCheck.place($0) }), exact = Set(pairs.map { $1.midi - $0.midi })
+        guard far.count == 1, let f = far.first, f != 0 else { return nil }
+        let way = f > 0 ? "higher" : "lower"
+        if abs(f) >= 7 { return exact == [12] || exact == [-12] ? "an octave \(way)" : exact == [24] || exact == [-24] ? "two octaves \(way)" : nil }
+        return abs(f) == 1 ? "one step \(way)" : "\(["", "", "two", "three", "four", "five", "six"][abs(f)]) steps \(way)"
+    }
+    /// The bar begins with the notes that bar begins with, as they are ("") or moved: three or more and half of it at least.
+    func startsLike(_ h: Hand, _ a: Int, _ b: Int) -> String? {
+        let p = struck[h]![a], q = struck[h]![b]
+        var found: String?
+        for n in 3...max(3, min(p.count, q.count)) where n <= min(p.count, q.count) && 2 * n >= q.count {
+            let x = Array(p.prefix(n)), y = Array(q.prefix(n))
+            guard Set(y.map(\.midis)).count > 1 else { continue }
+            if zip(x, y).allSatisfy({ $0.onset == $1.onset && $0.midis == $1.midis }) { found = "" } else if let s = steps(x, y) { found = s }
+        }
+        return found
+    }
+    func isLikeEarlier(_ h: Hand, _ b: Int) -> Bool { (0..<b).contains { likeness(h, $0, b) != nil } }
+    /// The bars of a card like no earlier one.
+    func newBars(_ h: Hand, _ r: ClosedRange<Int>) -> [Int] { bars(h, r).filter { !isLikeEarlier(h, $0) } }
+
+    /// Something a teacher would point at, though the card says there is nothing. Nil when there is indeed nothing.
+    func missed(_ h: Hand, _ r: ClosedRange<Int>) -> String? {
+        for b in bars(h, r) {
+            let name = score.measures[b].number, s = struck[h]![b], t = s.compactMap { $0.single?.midi }
+            for a in 0..<b {
+                if let l = likeness(h, a, b), s.count > 1 { return "bar \(name) is bar \(score.measures[a].number), \(l)" }
+                if let l = startsLike(h, a, b), l.isEmpty || a == b - 1 { return "bar \(name) starts like bar \(score.measures[a].number)" }
+            }
+            guard t.count == s.count else { continue }
+            if t.count > 3, t[0] != t[1], t.indices.allSatisfy({ t[$0] == t[$0 % 2] }) { return "bar \(name) goes back and forth" }
+            if t.count == 2 || t.count == 3, abs(t[t.count - 1] - t[t.count - 2]) == 12 { return "bar \(name) ends with a note and its octave" }
+        }
+        return chordOfEachBar(h, bars(h, r), nil) ? "only notes of each bar's chord" : nil
+    }
+    /// Every bar's notes, both hands together, are one plain chord; `names`: these ones, in order, each once while it lasts.
+    func chordOfEachBar(_ h: Hand, _ b: [Int], _ names: [String]?) -> Bool {
+        let other: Hand = h == .right ? .left : .right
+        guard b.count > 2, b.filter({ struck[h]![$0].count > 2 }).count * 2 >= b.count else { return false }
+        var at: Set<Int> = [-1]
+        for bar in b {
+            let mine = struck[h]![bar], all = mine + struck[other]![bar]
+            guard !struck[other]![bar].isEmpty, Set(mine.flatMap(\.midis)).count > 1, Set(all.flatMap(\.midis).map(TeachCheck.pc)).count > 2 else { return false }
+            let is_ = { (n: String) in TeachCheck.isChord(all, n) }
+            guard let names else {
+                guard "C C♯ D E♭ E F F♯ G A♭ A B♭ B".split(separator: " ").contains(where: { r in ["", "m", "7", "dim"].contains { is_(r + $0) } }) else { return false }
+                continue
+            }
+            at = Set(at.flatMap { i in [i, i + 1].filter { $0 >= 0 && $0 < names.count && is_(names[$0]) } })
+            if at.isEmpty { return false }
+        }
+        return names == nil || at.contains(names!.count - 1)
     }
 
     // MARK: Reading words
@@ -264,16 +350,6 @@ public struct TeachCheck {
         }
         return false
     }
-    func shifted(_ h: Hand?, _ b: [Int], _ a: [Int], _ words: String) -> Bool {
-        guard let h, a.count == b.count, !a.isEmpty else { return false }
-        let up = words.hasSuffix("higher"), n = words.hasPrefix("an octave") ? 7 : TeachCheck.number(words.components(separatedBy: " ")[0])
-        return zip(a, b).allSatisfy { x, y in
-            let p = struck[h]![x], q = struck[h]![y]
-            return p.count == q.count && zip(p, q).allSatisfy { s, t in
-                s.onset == t.onset && s.notes.count == t.notes.count && zip(s.notes, t.notes).allSatisfy { TeachCheck.place($1) - TeachCheck.place($0) == (up ? n : -n) }
-            }
-        }
-    }
     func top(_ h: Hand, _ b: Int) -> ScoreNote { struck[h]![b].flatMap(\.notes).max { $0.midi < $1.midi }! }
     func beats(_ h: Hand, _ b: Int) -> [String] { struck[h]![b].map { "\($0.onset.n)/\($0.onset.d) \($0.length.n)/\($0.length.d)" } }
     func hasRhythm(_ h: Hand, _ b: [Int], _ words: String) -> Bool {
@@ -312,11 +388,13 @@ public struct TeachCheck {
         let number = "one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|[0-9]+"
         let label = "[A-G][^ ,.;:]*"
         let run = "[0-9X][0-9A-Za-z]*(?:–[0-9X][0-9A-Za-z]*)?"
-        for (k, v) in ["B": "((?:[Tt]he opening notes(?: and )?)?(?:[Bb]ars? \(run)(?:, \(run))*(?: and \(run))?)?)", "K": "([A-G][♯♭𝄪]*)", "C": "(\(label))",
-                       "P": "(\(label)(?:(?:, then |, | and back to | and )\(label))*)", "N": "((?i:\(number)))", "T": "(once|twice|(?:\(number)) times)",
-                       "H": "(right|left)", "W": "((?:an octave|one step|(?:\(number)) steps) (?:higher|lower))", "X": "(.+?)"] {
-            p = p.replacingOccurrences(of: "\\{\(k)\\}", with: v)
-        }
+        let some: String = "\(run)(?:, \(run))*(?: and \(run))?"
+        var parts: [(String, String)] = [("K", "([A-G][♯♭𝄪]*)"), ("C", "(\(label))"), ("H", "(right|left)"), ("X", "(.+?)"), ("N", "((?i:\(number)))")]
+        parts.append(("B", "((?:[Tt]he opening notes(?: and )?)?(?:[Bb]ars? \(some))?)"))
+        parts.append(("P", "(\(label)(?:(?:, then |, | and back to | and )\(label))*)"))
+        parts.append(("T", "(once|twice|(?:\(number)) times)"))
+        parts.append(("W", "((?:an octave|two octaves|one step|(?:\(number)) steps) (?:higher|lower))"))
+        for (k, v) in parts { p = p.replacingOccurrences(of: "\\{\(k)\\}", with: v) }
         // [a|b] a choice, kept.
         p = p.replacingOccurrences(of: "\\<", with: "<").replacingOccurrences(of: "\\>", with: ">")
         p = p.replacingOccurrences(of: "<", with: "(").replacingOccurrences(of: ">", with: ")").replacingOccurrences(of: "\\|", with: "|").replacingOccurrences(of: ")\\?", with: ")?")
@@ -326,7 +404,8 @@ public struct TeachCheck {
     static func hand(_ w: String) -> Hand { w == "right" ? .right : .left }
     static func noun(_ w: String) -> String { w.hasSuffix("s") ? String(w.dropLast()) : w }
 
-    static let titles: [Rule] = {
+    static let titles: [Rule] = titlesRules()
+    static func titlesRules() -> [Rule] {
         var all: [Rule] = []
         all.append(rule("One note at a time<, step by step>?") { c, a, m in
             guard let h = a.hand else { return false }
@@ -379,8 +458,9 @@ public struct TeachCheck {
         })
         all.append(rule("One bar, again and again") { c, a, _ in a.hand.map { h in let b = c.bars(h, a.bars); return b.count >= 2 && b.allSatisfy { c.same(h, $0, b[0]) } } ?? false })
         all.append(rule("<One bar|Two bars>, then the same, {W}") { c, a, m in
+            guard let h = a.hand else { return false }
             let n = m[1] == "One bar" ? 1 : 2
-            return a.bars.contains { s in s + 2 * n - 1 <= a.bars.upperBound && c.shifted(a.hand, Array((s + n)..<(s + 2 * n)), Array(s..<(s + n)), m[2]) }
+            return a.bars.contains { s in s + 2 * n - 1 <= a.bars.upperBound && (s..<(s + n)).allSatisfy { x in c.steps(c.struck[h]![x], c.struck[h]![x + n]) == m[2] } }
         })
         all.append(rule("A walk <up|down> {N} keys") { c, a, m in
             let w = a.hand.map { c.walks($0, c.bars($0, a.bars)) } ?? []
@@ -429,8 +509,23 @@ public struct TeachCheck {
         all.append(rule("You know all of this") { c, a, _ in a.hand.map { h in c.bars(h, a.bars).allSatisfy { b in (0..<a.bars.lowerBound).contains { c.same(h, $0, b) } } } ?? false })
         all.append(rule("Only {B} <is|are> new") { c, a, m in
             guard let h = a.hand else { return false }
-            let new = c.bars(h, a.bars).filter { b in !(0..<a.bars.lowerBound).contains { c.same(h, $0, b) } }
+            let new = c.newBars(h, a.bars)
             return !new.isEmpty && c.barList(m[1]) == new
+        })
+        all.append(rule("Every bar here is like an earlier one") { c, a, _ in a.hand.map { c.newBars($0, a.bars).isEmpty } ?? false })
+        all.append(rule("Only notes of each bar's chord") { c, a, _ in a.hand.map { c.chordOfEachBar($0, c.bars($0, a.bars), nil) } ?? false })
+        all.append(rule("One shape, {T}") { c, a, m in
+            // The line under it says which bars, when it is not all of them.
+            guard let h = a.hand else { return false }
+            var b: [Int] = []
+            var way = ""
+            for l in a.others { if let g = match("^(Bars .+) are one shape, each time (.+)\\.$", l) { b = c.barList(g[1]); way = g[2] } }
+            return b.count > 2 && b.count == times(m[1]) && zip(b, b.dropFirst()).allSatisfy { c.steps(c.struck[h]![$0], c.struck[h]![$1]) == way }
+        })
+        // A sentence of its own can head a card too.
+        all.append(rule("<Bar|Bars|In bar|In bars> {X}") { c, a, m in
+            for r in ties { if let g = read(r, m[0] + "."), r.says(c, a, g) { return true } }
+            return false
         })
         all.append(rule("{B} again, <but {B} <is|are> new|with a change in every bar>") { c, a, m in
             let there = c.barList(m[1])
@@ -438,22 +533,90 @@ public struct TeachCheck {
             let new = zip(there, a.bars).filter { !c.same(nil, $0, $1) }.map(\.1)
             return m[3].isEmpty ? new.count == a.bars.count : c.barList(m[3]) == new
         })
-        all.append(rule("No simple pattern here") { _, _, _ in true })
+        // Nothing to say is a claim too.
+        all.append(rule("No simple pattern here") { c, a, _ in
+            if let h = a.hand { return c.missed(h, a.bars) == nil }
+            return c.missed(.right, a.bars) == nil && c.missed(.left, a.bars) == nil
+        })
         // A movement heads the card when most bars have it, or when a line says which.
         all.append(rule("{X}") { c, a, m in
             guard isMove(m[1]), let h = a.hand else { return false }
             let b = c.bars(h, a.bars), n = c.moving(h, b, m[1]).count
             if n * 10 >= b.count * 7 { return true }
-            if m[1] == "Two keys, back and forth" {
-                return c.tune(h, b).map { t in t.indices.contains { i in i + 3 < t.count && t[i].note.midi == t[i + 2].note.midi && t[i + 1].note.midi == t[i + 3].note.midi && t[i].note.midi != t[i + 1].note.midi } } ?? false
-            }
-            return n >= 2 && a.others.contains { $0.contains(" go ") && $0.contains("ars ") }
+            if m[1] == "Two keys, back and forth", c.tune(h, b).map({ t in t.indices.contains { i in i + 3 < t.count && t[i].note.midi == t[i + 2].note.midi && t[i + 1].note.midi == t[i + 3].note.midi && t[i].note.midi != t[i + 1].note.midi } }) ?? false { return true }
+            return n >= 2 && a.others.contains { $0.contains("ars ") && ($0.contains(" go ") || $0.hasPrefix("Low key, ") || $0.hasPrefix("High key, ")) }
         })
         return all
-    }()
+    }
 
-    static let lines: [Rule] = {
+    /// What a bar has to do with another, or is made of: a line, or a heading without its stop.
+    static let ties: [Rule] = tiesRules()
+    static func tiesRules() -> [Rule] {
         var all: [Rule] = []
+        all.append(rule("{B} <is|are|are both|are all> {B} again<, and {B} <is|are|are both|are all> {B}>?.") { c, a, m in
+            func ok(_ x: String, _ how: String, _ y: String) -> Bool {
+                let p = c.barList(x), q = c.barList(y)
+                if how == "are both" || how == "are all" { return p.count == (how == "are both" ? 2 : max(3, p.count)) && q.count == 1 && p.allSatisfy { q[0] < $0 && c.same(a.hand, q[0], $0) } }
+                return !p.isEmpty && p.count == q.count && zip(p, q).allSatisfy { $1 < $0 && c.same(a.hand, $1, $0) }
+            }
+            return ok(m[1], m[2], m[3]) && (m[4].isEmpty || ok(m[5], m[6], m[7]))
+        })
+        all.append(rule("{B} <is|are> {B} again, {X}.") { c, a, m in
+            let p = c.barList(m[1]), q = c.barList(m[3])
+            guard let h = a.hand, !p.isEmpty, p.count == q.count else { return false }
+            return zip(p, q).allSatisfy { $1 < $0 && c.likeness(h, $1, $0) == m[4] }
+        })
+        all.append(rule("{B} starts like {B}<, {W}>?.") { c, a, m in
+            guard let h = a.hand, let p = c.barList(m[1]).first, let q = c.barList(m[2]).first else { return false }
+            return q < p && c.startsLike(h, q, p) == m[4] && c.likeness(h, q, p) == nil
+        })
+        all.append(rule("{B} are one shape, each time {W}.") { c, a, m in
+            let b = c.barList(m[1])
+            guard let h = a.hand, b.count > 2 else { return false }
+            return zip(b, b.dropFirst()).allSatisfy { $1 == $0 + 1 && c.steps(c.struck[h]![$0], c.struck[h]![$1]) == m[2] }
+        })
+        all.append(rule("{B} start alike<, each bar {W}>?.") { c, a, m in
+            let b = c.barList(m[1])
+            guard let h = a.hand, b.count > 2 else { return false }
+            return zip(b, b.dropFirst()).allSatisfy { $1 == $0 + 1 && c.startsLike(h, $0, $1) == m[3] }
+        })
+        all.append(rule("{B}: {K} and {K}, back and forth.") { c, a, m in
+            guard let h = a.hand else { return false }
+            let b = c.barList(m[1])
+            return !b.isEmpty && b.allSatisfy { x in
+                let s = c.struck[h]![x], n = s.compactMap { $0.single?.pitch.name }
+                return n.count == s.count && n.count > 3 && n.indices.allSatisfy { n[$0] == m[2 + $0 % 2] } && Set(s.flatMap(\.midis)).count == 2
+            }
+        })
+        all.append(rule("{B} <ends|end> with a note and its octave <above|below>: {P}.") { c, a, m in
+            guard let h = a.hand else { return false }
+            let b = c.barList(m[1]), far = m[3] == "above" ? 12 : -12
+            func last(_ x: Int) -> String? {
+                let s = c.struck[h]![x]
+                guard s.count == 2 || s.count == 3, let p = s[s.count - 2].single, let q = s[s.count - 1].single, s[0].single != nil, q.midi - p.midi == far else { return nil }
+                return q.pitch.name
+            }
+            return !b.isEmpty && b.compactMap(last) == names(m[4]) && b.count == names(m[4]).count
+        })
+        all.append(rule("In {B}: two notes in each bar, <low, then higher|high, then lower>.") { c, a, m in
+            guard let h = a.hand else { return false }
+            let b = c.barList(m[1]), up = m[2] == "low, then higher"
+            func isPair(_ x: Int) -> Bool {
+                let s = c.struck[h]![x]
+                guard s.count == 2, let p = s[0].single, let q = s[1].single, p.midi != q.midi else { return false }
+                return (q.midi > p.midi) == up
+            }
+            return b.count > 1 && b == a.bars.filter(isPair)
+        })
+        return all
+    }
+
+    static let lines: [Rule] = linesRules()
+    static func linesRules() -> [Rule] {
+        var all: [Rule] = ties
+        all.append(rule("The chords: {P}.") { c, a, m in a.hand.map { c.chordOfEachBar($0, c.bars($0, a.bars), names(m[1])) } ?? false })
+        all.append(rule("The chord is {C} all the way.") { c, a, m in a.hand.map { c.chordOfEachBar($0, c.bars($0, a.bars), [m[1]]) } ?? false })
+        all.append(rule("Take these bars <one|two> at a time<, one hand and then the other>?.") { _, a, m in (a.hand == nil) == !m[2].isEmpty && (m[1] == "two" ? a.bars.count > 2 : a.bars.count == 2) })
         // Shapes in order.
         all.append(rule("It is {C} <in every bar|all the way>.") { c, a, m in a.hand.map { h in c.bars(h, a.bars).allSatisfy { c.fits(c.struck[h]![$0], m[1], nil) } } ?? false })
         all.append(rule("It is {K} in {B}<, held into {B}>?.") { c, a, m in
@@ -545,15 +708,10 @@ public struct TeachCheck {
             return c.moving(h, c.bars(h, a.bars), words) == b
         })
         // Bars that come back.
-        all.append(rule("{B} <is|are> {B} again<, and {B} <is|are> {B}>?.") { c, a, m in
-            func ok(_ x: String, _ y: String) -> Bool { let p = c.barList(x), q = c.barList(y); return !p.isEmpty && p.count == q.count && zip(p, q).allSatisfy { $1 < $0 && c.same(a.hand, $1, $0) } }
-            return ok(m[1], m[3]) && (m[4].isEmpty || ok(m[5], m[7]))
-        })
         all.append(rule("{B} are {B} again, but {B} <is|are> new.") { c, a, m in
             let p = c.barList(m[1]), q = c.barList(m[2]), new = c.barList(m[3])
             return !p.isEmpty && p.count == q.count && zip(p, q).filter { !c.same(a.hand, $0, $1) }.map(\.0) == new
         })
-        all.append(rule("{B} <is|are> {B} again, {W}.") { c, a, m in c.shifted(a.hand, c.barList(m[1]), c.barList(m[3]), m[4]) })
         all.append(rule("{B} have the tune of {B}.") { c, _, m in let p = c.barList(m[1]), q = c.barList(m[2]); return !p.isEmpty && p.count == q.count && zip(p, q).allSatisfy { c.same(.right, $0, $1) } })
         all.append(rule("The {H} hand plays {B} again: nothing new.") { c, a, m in let q = c.barList(m[2]); return q.count == a.bars.count && zip(q, a.bars).allSatisfy { $0 < $1 && c.same(hand(m[1]), $0, $1) } })
         all.append(rule("Learn {B} and you know them all.") { c, a, m in a.hand.map { h in c.bars(h, a.bars).allSatisfy { c.same(h, $0, c.barList(m[1])[0]) } } ?? false })
@@ -646,7 +804,6 @@ public struct TeachCheck {
             let n = s.compactMap(\.single)
             return n.count == s.count && n.map(\.pitch.name) == names(m[2]) && zip(n, n.dropFirst()).allSatisfy { abs(place($0) - place($1)) == 1 }
         })
-        all.append(rule("Know where each bar starts: {P}.") { c, a, m in a.hand.map { h in c.bars(h, a.bars).filter { !c.score.measures[$0].isPickup }.map { c.struck[h]![$0][0].notes.last!.pitch.name } == names(m[1]) } ?? false })
         all.append(rule("Thumb and little finger always play the same note, an octave apart.") { c, a, _ in
             a.hand.map { h in c.strikes(h, c.bars(h, a.bars)).allSatisfy { s in s.midis.last! - s.midis[0] == 12 && Set([s.notes[0].finger, s.notes.last!.finger]) == [1, 5] } } ?? false
         })
@@ -656,7 +813,6 @@ public struct TeachCheck {
             let low = a.strip.filter { !$0.isRest }.map { b in c.struck[h]![b.bar].filter { $0.onset >= b.onset && $0.onset < b.end }.flatMap(\.notes).min { $0.midi < $1.midi }!.pitch.name }
             return low.reduce(into: [String]()) { if $0.last != $1 { $0.append($1) } } == names(m[1])
         })
-        all.append(rule("Take these bars two at a time.") { _, a, _ in a.bars.count >= 1 })
         // Both hands.
         all.append(rule("The left hand plays only on the first beat of each bar<, together with the right>?.") { c, a, m in
             a.bars.allSatisfy { b in c.struck[.left]![b].map(\.onset) == [.zero] || c.struck[.left]![b].isEmpty && c.struck[.right]![b].isEmpty } && (m[1].isEmpty || a.bars.allSatisfy { c.struck[.left]![$0].isEmpty || c.struck[.right]![$0].first?.onset == .zero })
@@ -680,7 +836,6 @@ public struct TeachCheck {
                 return ok != not.contains(b)
             }
         })
-        all.append(rule("Whenever the left hand plays, the right hand plays too.") { c, a, _ in a.bars.allSatisfy { b in Set(c.struck[.left]![b].map(\.onset)).isSubset(of: c.struck[.right]![b].map(\.onset)) } })
         all.append(rule("Every right-hand note comes together with one in the left hand.") { c, a, _ in a.bars.allSatisfy { b in Set(c.struck[.right]![b].map(\.onset)).isSubset(of: c.struck[.left]![b].map(\.onset)) } })
         all.append(rule("Both hands always play at the same moment.") { c, a, _ in a.bars.allSatisfy { b in c.struck[.right]![b].map(\.onset) == c.struck[.left]![b].map(\.onset) } })
         all.append(rule("The hands take turns: left first, then right.") { c, a, _ in
@@ -697,10 +852,11 @@ public struct TeachCheck {
             }
         })
         return all
-    }()
+    }
 
     /// The first page: about the whole song.
-    static let map: [Rule] = {
+    static let map: [Rule] = mapRules()
+    static func mapRules() -> [Rule] {
         var all: [Rule] = []
         all.append(rule("Only one <chord|place|note>, {C}, all the way.") { c, a, m in a.hand.map { c.madeOf($0, c.bars($0, a.bars), [m[2]], noun: m[1] == "place" ? nil : m[1]) } ?? false })
         all.append(rule("Only {N} <chords|places|notes>, {P}.") { c, a, m in c.only(a, m[1], m[2], m[3]) })
@@ -726,6 +882,15 @@ public struct TeachCheck {
             }
             return false
         })
+        all.append(rule("Only notes of each bar's chord.") { c, a, _ in a.hand.map { c.chordOfEachBar($0, c.bars($0, a.bars), nil) } ?? false })
+        all.append(rule("{B} come back<, as {B}| {T}>. Learn them once.") { c, _, m in
+            let b = c.barList(m[1]), n = b.count
+            guard n > 3 else { return false }
+            if !m[3].isEmpty { let q = c.barList(m[3]); return q.count == n && q[0] > b.last! && zip(b, q).allSatisfy { c.same(nil, $0, $1) } }
+            var at = b.last! + 1, times = 0
+            while at + n <= c.score.measures.count { if (0..<n).allSatisfy({ c.same(nil, b[$0], at + $0) }) { times += 1; at += n } else { at += 1 } }
+            return times == TeachCheck.times(m[4])
+        })
         all.append(rule("Only {N} different bars; the rest come back.") { c, a, m in
             guard let h = a.hand else { return false }
             var seen: [Int] = []
@@ -744,7 +909,7 @@ public struct TeachCheck {
             return m[2] == "every bar" ? n == b.count : n == number(m[3]) && b.count == number(m[4])
         })
         return all
-    }()
+    }
 
     // MARK: Longer questions
 
@@ -929,7 +1094,9 @@ public struct TeachCheck {
                 ok = shape.label == b.label && Set(shape.keys.map(\.midi)) == Set(s.flatMap(\.midis)) && fits(s, b.label, shape.kind == .chord ? "chord" : shape.kind == .key ? "note" : nil)
             } else {
                 let ends = [s.first!, s.last!].map { $0.notes.last!.pitch.name }
-                ok = b.label == (ends[0] == ends[1] ? ends[0] : ends.joined(separator: "–"))
+                // A tune by its ends; a bar that opens with a chord by that chord.
+                let chord = (1...2).contains { n in s.count >= n && (n == 1 || s[0].isLow && s[1].notes.count > 1) && TeachCheck.isChord(Array(s.prefix(n)), b.label) }
+                ok = chord || b.label == (ends[0] == ends[1] ? ends[0] : ends.joined(separator: " → "))
             }
             if !ok { return "the box “\(b.label)” in bar \(score.measures[b.bar].number)" }
         }
@@ -1007,7 +1174,7 @@ public struct TeachCheck {
             } else { return "cannot be read" }
         }
         // The hand it says comes first does.
-        if let f = hands.first, let card = cards.first, card.hand != f { return "the other hand comes first" }
+        if let f = hands.first, let card = cards.first(where: { $0.hand != nil }), card.hand != f { return "the other hand comes first" }
         return nil
     }
 }

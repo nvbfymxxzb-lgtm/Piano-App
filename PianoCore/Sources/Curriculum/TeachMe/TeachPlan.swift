@@ -109,6 +109,8 @@ struct TeachStory {
     var weight: Int
     var drill: (keys: [[TeachKey]], cells: [TeachCell], box: [Int])?
     var isHonest = false
+    /// Nothing holds the whole stretch together: it is played two bars at a time first.
+    var inPieces = false
     /// The shapes were found on the keys in an earlier lesson.
     var knowsShapes = false
 }
@@ -151,12 +153,12 @@ struct TeachMaker {
             if k.count == 1 { s.lines = [line(.line, "It is \(k[0].name) in \(words.bars(bars))\(held.map { ", held into \(words.bars([$0]))" } ?? "").", hand, r)] }
             return s
         }
-        let shapes = shapeStory(hand, r)
+        let shapes = shapeStory(hand, r), links = finder.links(hand, r)
         // Half of it or more was learned before: that is the thing to say.
-        let known = knownLine(hand, r), runs = finder.known(hand, r), here = runs.flatMap { Array($0.here) }
-        if let known, here.count * 2 >= bars.count {
+        let known = linkLines(links, shapes == nil ? 3 : 2, hand, r), here = finder.known(hand, r).flatMap { Array($0.here) }
+        if !known.isEmpty, here.count * 2 >= bars.count {
             let rest = bars.filter { !here.contains($0) }
-            var s = TeachStory(title: line(.title, rest.isEmpty ? "You know all of this" : "Only \(words.bars(rest)) \(rest.count == 1 ? "is" : "are") new", hand, r), lines: [known], weight: 2)
+            var s = TeachStory(title: rest.isEmpty ? line(.title, "You know all of this", hand, r) : newTitle(links, hand, r), lines: known, weight: 2)
             if let shapes {
                 s.shapes = shapes.shapes; s.drill = shapes.drill; s.knowsShapes = true
                 if var l = shapes.lines.last(where: { $0.text.contains(":") }), !rest.isEmpty {
@@ -168,10 +170,37 @@ struct TeachMaker {
             return s
         }
         if var s = shapes {
-            if s.lines.count < 2, let known { s.lines.append(known) }
+            if s.lines.count < 2, shapes?.shapes.count != 1 { s.lines += known.prefix(2 - s.lines.count) }
             return s
         }
-        return tuneStory(hand, r, known)
+        return tuneStory(hand, r, links)
+    }
+
+    /// "Only bars 17 and 18 are new": the bars like no earlier one, in this lesson or before it.
+    func newTitle(_ links: [TeachLink], _ hand: Hand, _ r: ClosedRange<Int>) -> TeachLine {
+        let new = finder.new(hand, r, links)
+        return line(.title, new.isEmpty ? "Every bar here is like an earlier one" : "Only \(words.bars(new)) \(new.count == 1 ? "is" : "are") new", hand, r)
+    }
+
+    /// The earlier bars these are, the simplest first and in the order they come; two bars that only come back share a line.
+    func linkLines(_ links: [TeachLink], _ most: Int, _ hand: Hand, _ r: ClosedRange<Int>) -> [TeachLine] {
+        var out: [String] = [], same: [TeachLink] = [], left = links
+        // Rests and one held note are no news.
+        left.removeAll { l in l.kind == .same && !l.here.contains { finder.part(hand).bars[$0].count > 1 } }
+        for l in left where l.kind == .same { if same.count < 2, !same.contains(where: { $0.there == l.there }) { same.append(l) } }
+        // Three in a row that go on alike are one thing to know.
+        if let c = finder.chain(hand, r), let said = words.line(c) {
+            out.append(said)
+            left.removeAll { l in l.here.allSatisfy { $0 > c.bars[0] && $0 <= c.bars.last! } && l.there.upperBound == l.here.lowerBound - 1 }
+            same.removeAll { !left.contains($0) }
+        }
+        if !same.isEmpty {
+            let parts = same.map(words.link)
+            // "Bar 9 is bar 5 again, and bar 12 is bar 4."
+            out.append(parts.count == 1 ? parts[0] + "." : "\(parts[0]), and \(parts[1].prefix(1).lowercased() + parts[1].dropFirst().dropLast(" again".count)).")
+        }
+        out += left.filter { $0.kind != .same }.sorted { ($0.isOpening ? 1 : 0, $0.here.lowerBound) < ($1.isOpening ? 1 : 0, $1.here.lowerBound) }.map { words.link($0) + "." }
+        return out.prefix(most).map { line(.line, $0, hand, r) }
     }
 
     /// The shapes a hand goes through, and how it moves in them.
@@ -203,6 +232,8 @@ struct TeachMaker {
             // A long note at a time is a line to follow only while there are not too many.
             guard let title = headed(order, hand, r), !(shapes.noun == .key && shapes.labels.count > 8) else { return nil }
             s = TeachStory(title: title, lines: [said(order, hand, r)].compactMap { $0 }, weight: shapes.distinct.count <= 2 ? 0 : 1)
+            // The strip has the names; how they lie says more.
+            if shapes.noun == .key, shapes.distinct.count > 2, let l = said(finder.pairs(hand, r), hand, r) { s.lines = [l] }
             if let walk = headed(finder.bassWalks(hand, r), hand, r), shapes.distinct.count >= 4 { s.lines.append(line(.line, walk.text + ".", hand, r)) }
         }
         let tricks = finder.trick(hand, r)
@@ -218,7 +249,7 @@ struct TeachMaker {
     func headed(_ f: TeachFinding?, _ hand: Hand, _ r: ClosedRange<Int>) -> TeachLine? { f.flatMap { words.title($0) }.map { line(.title, $0, hand, r) } }
 
     /// No set of shapes: a tune, or a hand on the move. The most helpful finding heads it and one more may follow.
-    func tuneStory(_ hand: Hand, _ r: ClosedRange<Int>, _ known: TeachLine?) -> TeachStory {
+    func tuneStory(_ hand: Hand, _ r: ClosedRange<Int>, _ links: [TeachLink]) -> TeachStory {
         let h = finder.part(hand), bars = finder.playing(hand, r), n = h.strikes(bars).count
         let runs = finder.runs(hand, r), rocks = finder.rocks(hand, r)
         var long = false
@@ -230,33 +261,93 @@ struct TeachMaker {
         let contour = finder.contour(hand, r)
         var contourOfSteps: TeachFinding?
         if let contour, case .contour(_, true) = contour.what { contourOfSteps = contour }
-        // The first that has a title heads the card.
-        let found: [TeachFinding] = [
+        let chain = finder.chain(hand, r), rhythm = finder.rhythm(hand, r), some = finder.someMove(hand, r)
+        var even = false, isHalf = false, isWhole = false
+        if case .sameRhythm(_, _, true)? = rhythm?.what { even = true }
+        if case .movement(_, let n, let of)? = some?.what { isHalf = n * 2 >= of }
+        if case .chain(_, true)? = chain?.what { isWhole = chain!.bars.count * 2 >= bars.count }
+        let new = finder.new(hand, r, links), told = links.filter { !$0.isOpening }
+        // What an earlier bar was is not told of its copy.
+        let unlike = r.filter { b in !told.contains { $0.kind == .same && $0.here.contains(b) } }
+        // What the hand has to hold on to for the whole stretch, the most helpful first; then what is true of a part of it.
+        let strong: [TeachFinding?] = [
             finder.byStep(hand, r), finder.neighbours(hand, r), contourOfSteps, finder.again(hand, r), strict, finder.oneKeyChanges(hand, r),
-            finder.bassWalks(hand, r), finder.moved(hand, r), finder.octaves(hand, r), long ? rocks : nil, runs, finder.stepsBut(hand, r),
-            finder.rhythm(hand, r), finder.threeAtEnd(hand, r), finder.someMove(hand, r), finder.peaks(hand, r), long ? nil : rocks, contourOfSteps == nil ? contour : nil
-        ].compactMap { $0 }
-        guard let first = found.first(where: { words.title($0) != nil }), let title = headed(first, hand, r) else {
+            finder.bassWalks(hand, r), isWhole ? chain : nil, isHalf ? some : nil, finder.chordTones(hand, r), finder.octaves(hand, r)
+        ]
+        let weak: [TeachFinding?] = [
+            finder.moved(hand, r), long ? rocks : nil, runs, finder.stepsBut(hand, r), even ? nil : rhythm, finder.threeAtEnd(hand, r), some, finder.pairs(hand, r),
+            finder.peaks(hand, r), long ? nil : rocks, contourOfSteps == nil ? contour : nil, chain, finder.rockingBars(hand, unlike), finder.octavePairs(hand, r)
+        ]
+        var found: [TeachFinding] = []
+        for f in (strong + weak).compactMap({ $0 }) where !found.contains(f) { found.append(f) }
+        let first = found.first { words.title($0) != nil }
+        // Half of the bars or more are like earlier ones: that comes before anything true of only a few of them.
+        if new.count * 2 <= bars.count, !told.isEmpty, !strong.contains(where: { $0 != nil && $0 == first }) {
+            var s = TeachStory(title: newTitle(links, hand, r), lines: linkLines(links, 3, hand, r), weight: 2)
+            addMore(&s, found, after: nil, hand, r)
+            return s
+        }
+        // Something, if not much: it heads the card, and the bars are still taken two at a time.
+        var linked: TeachStory?
+        let said = linkLines(links, 3, hand, r)
+        if let one = said.first {
+            var s = TeachStory(title: line(.title, String(one.text.dropLast()), hand, r), lines: Array(said.dropFirst().prefix(1)), weight: 8, inPieces: true)
+            addMore(&s, found, after: nil, hand, r)
+            s.lines = Array(s.lines.prefix(2)) + byTwos(hand, r)
+            linked = s
+        }
+        if !told.isEmpty, let s = linked, case .octavePairs? = first?.what { return s }
+        guard let first, let title = headed(first, hand, r) else {
             if n <= 4 {
                 // A few notes need no pattern.
                 let one = h.strikes(bars).allSatisfy(\.isSingle)
                 return TeachStory(title: line(.title, "Only \(TeachWords.number(n)) \(one ? "notes" : "chords")", hand, r),
                                   lines: one ? [line(.line, "In order: \(h.strikes(bars).map { $0.keys[0].name }.joined(separator: ", ")).", hand, r)] : [], weight: 1)
             }
-            var s = TeachStory(title: line(.title, "No simple pattern here", hand, r), lines: [line(.line, "Take these bars two at a time.", hand, r)], weight: 9, isHonest: true)
-            if let l = known ?? said(finder.starts(hand, r), hand, r) { s.lines.append(l) }
-            return s
+            if let s = linked { return s }
+            if even, let rhythm, let title = headed(rhythm, hand, r) { return TeachStory(title: title, lines: [self.said(rhythm, hand, r)].compactMap { $0 } + byTwos(hand, r), weight: 8, inPieces: true) }
+            return TeachStory(title: line(.title, "No simple pattern here", hand, r), lines: byTwos(hand, r), weight: 9, isHonest: true, inPieces: true)
         }
         var s = TeachStory(title: title, weight: 3 + found.firstIndex(of: first)!)
-        s.lines = [said(first, hand, r)].compactMap { $0 }
-        for f in found where s.lines.count < 2 && f != first {
-            // After a movement, that its notes are even is no news.
-            if case .movement = first.what { switch f.what { case .sameRhythm, .threeAtEnd: continue; default: break } }
-            if case .runs = first.what, case .movement(let m, _, _) = f.what { switch m { case .upwards, .downwards: continue; default: break } }
-            if case .byStep = first.what, case .contour = f.what { continue }
-            if let l = words.second(f) { s.lines.append(line(.line, l, hand, r)) } }
-        if let known, s.lines.count < 2 { s.lines.append(known) }
+        s.lines = [self.said(first, hand, r)].compactMap { $0 }.filter { $0.text != title.text + "." }
+        // Where the tune turns says more than its highest notes.
+        if case .peaks = first.what, let l = self.said(contour, hand, r) { s.lines = [l] }
+        // True of a bar or two only: the rest is taken in small pieces.
+        s.inPieces = weak.contains(first) && first.bars.count * 2 < bars.count
+        // An earlier bar is the best help there is; what the heading itself says is not said again.
+        let more = linkLines(links.filter { l in
+            switch first.what {
+            case .again, .everyBarSame, .moved: return !l.here.allSatisfy(first.bars.contains) || !l.there.allSatisfy(first.bars.contains)
+            case .chain: return !l.here.allSatisfy(first.bars.contains)
+            default: return true
+            }
+        }, 2, hand, r).filter { l in l.text != title.text + "." && !s.lines.contains { $0.text == l.text } }
+        if case .chain = first.what { s.lines += more.dropFirst(more.first.map { $0.text.contains(" are one shape") } ?? false ? 1 : 0).prefix(1) } else { s.lines += more.prefix(2 - s.lines.count) }
+        addMore(&s, found, after: first, hand, r)
+        if s.inPieces { s.lines = Array(s.lines.prefix(2)) + byTwos(hand, r) }
         return s
+    }
+
+    /// How to go about bars nothing holds together.
+    func byTwos(_ hand: Hand?, _ r: ClosedRange<Int>) -> [TeachLine] {
+        r.count > 2 ? [line(.line, "Take these bars two at a time\(hand == nil ? ", one hand and then the other" : "").", hand, r)]
+            : r.count == 2 ? [line(.line, "Take these bars one at a time\(hand == nil ? ", one hand and then the other" : "").", hand, r)] : []
+    }
+
+    /// One more finding while there is room.
+    func addMore(_ s: inout TeachStory, _ found: [TeachFinding], after first: TeachFinding?, _ hand: Hand, _ r: ClosedRange<Int>) {
+        for f in found where s.lines.count < 2 && f != first {
+            if let first {
+                // After a movement, that its notes are even is no news.
+                if case .movement = first.what { switch f.what { case .sameRhythm, .threeAtEnd: continue; default: break } }
+                if case .runs = first.what, case .movement(let m, _, _) = f.what { switch m { case .upwards, .downwards: continue; default: break } }
+                if case .byStep = first.what { switch f.what { case .contour, .runs: continue; default: break } }
+                if case .rocks = first.what, case .barsRock = f.what { continue }
+            }
+            // Said by the lines about earlier bars.
+            switch f.what { case .moved, .chain, .again, .everyBarSame: continue; default: break }
+            if let l = words.second(f), !s.lines.contains(where: { $0.text == l }), s.title.text + "." != l { s.lines.append(line(.line, l, hand, r)) }
+        }
     }
 
     /// Which shapes the movement goes through.
@@ -271,14 +362,6 @@ struct TeachMaker {
         if n == 2, labels.count >= 4 { return line(.line, "Two \(what)s, back and forth: \(labels[0]) and \(labels[1]).", hand, r) }
         if one, labels.count == bars.count { return line(.line, "One \(what) in each bar: \(TeachWords.path(labels)).", hand, r) }
         return line(.line, labels.count == 2 ? "First \(labels[0]), then \(labels[1])." : "In order: \(TeachWords.path(labels)).", hand, r)
-    }
-
-    /// "Bars 13 and 14 are bars 1 and 2."
-    func knownLine(_ hand: Hand, _ r: ClosedRange<Int>) -> TeachLine? {
-        let k = finder.known(hand, r).filter { run in run.here.contains { finder.part(hand).bars[$0].count > 1 } }
-        guard !k.isEmpty, k.count <= 2, Set(k.map(\.there)).count == k.count else { return nil }
-        let parts = k.map { "\(words.bars($0.here)) \($0.here.count == 1 ? "is" : "are") \(words.bars($0.there))" }
-        return line(.line, TeachWords.capital(parts.count == 1 ? "\(parts[0]) again." : "\(parts[0]) again, and \(parts[1])."), hand, r)
     }
 
     /// Each shape as one chord (a low note and its chord as two), in the pattern's order.
@@ -316,13 +399,13 @@ struct TeachMaker {
     func id(_ kind: TeachStep.Kind, _ r: ClosedRange<Int>, _ h: Hand?) -> String { "\(kind.rawValue).\(r.lowerBound)-\(r.upperBound).\(TeachMaker.mark(h))" }
 
     /// A hand's steps in these bars: look, find, play.
-    func steps(_ hand: Hand, _ r: ClosedRange<Int>, _ s: TeachStory, alone: Bool) -> [TeachStep] {
+    func steps(_ hand: Hand, _ r: ClosedRange<Int>, _ s: TeachStory, alone: Bool, card shown: Bool = true) -> [TeachStep] {
         let sel = TeachMaker.select(hand)
-        var out = [TeachStep(id: id(.look, r, hand), kind: .look, title: "Look", bars: r, hand: sel, mode: .wait, tempoPercent: 100, card: card(s, hand, r))]
+        var out = !shown ? [] : [TeachStep(id: id(.look, r, hand), kind: .look, title: "Look", bars: r, hand: sel, mode: .wait, tempoPercent: 100, card: card(s, hand, r))]
         if let d = s.drill, !s.knowsShapes {
             out.append(TeachStep(id: id(.find, r, hand), kind: .find, title: "Find the \(s.shapes.allSatisfy { $0.kind == .chord } ? "chords" : "places")", bars: r, hand: sel, mode: .wait, tempoPercent: 100, drill: d.keys, drillCells: d.cells, drillBox: d.box))
         }
-        if s.isHonest, r.count > 2 {
+        if s.inPieces, r.count > 2 {
             var b = r.lowerBound
             while b <= r.upperBound {
                 // Two at a time; an opening pickup goes along with the first two, and a bar left over with the last two.
@@ -400,7 +483,14 @@ struct TeachMaker {
                     if k.count == 1, k[0].here == r, playing.count == 2 { again.append((h, k[0].there)) } else if let s = story(h, r) { stories.append((h, s)) }
                 }
                 stories.sort { ($0.story.weight, $0.hand == .left ? 0 : 1) < ($1.story.weight, $1.hand == .left ? 0 : 1) }
-                for (h, s) in stories { steps += self.steps(h, r, s, alone: playing.count == 1) }
+                // Where neither hand has a pattern one card says so for both.
+                let neither = stories.count == 2 && stories.allSatisfy(\.story.isHonest)
+                if neither {
+                    let card = TeachCard(hand: nil, title: line(.title, "No simple pattern here", nil, r), lines: byTwos(nil, r),
+                                         trick: nil, shapes: [], strip: strip(.left, r), isHonest: true)
+                    steps.append(TeachStep(id: id(.look, r, nil), kind: .look, title: "Look", bars: r, hand: .both, mode: .wait, tempoPercent: 100, card: card))
+                }
+                for (h, s) in stories { steps += self.steps(h, r, s, alone: playing.count == 1, card: !neither) }
                 for (h, there) in again {
                     let l = line(.line, "The \(TeachWords.handName(h)) plays \(words.bars(there)) again: nothing new.", h, r)
                     together = together ?? l
@@ -530,7 +620,10 @@ struct TeachMaker {
             if let text = mapLine(h, whole) { out.append(line(.line, text, h, whole)) }
         }
         let back = outline.parts.enumerated().filter { $0.element.kind != .new }
-        if back.count > 2 {
+        if back.count > 2, let long = finder.comesBack() {
+            let n = long.again.count
+            out.append(line(.line, "\(TeachWords.capital(words.bars(long.bars))) come back\(n == 1 ? ", as \(words.bars(long.again[0]))" : " \(TeachWords.times(n))"). Learn them once.", nil, long.bars))
+        } else if back.count > 2 {
             out.append(line(.line, "\(TeachWords.capital(TeachWords.number(back.count))) of its \(outline.parts.count) parts come back or nearly come back.", nil, whole))
         } else {
             for (_, p) in back {
@@ -540,7 +633,8 @@ struct TeachMaker {
                 case .nearly(let i, _):
                     let there = outline.parts[i].measures, by = p.measures.lowerBound - there.lowerBound
                     let new = p.measures.filter { !finder.right.same($0, $0 - by) || !finder.left.same($0, $0 - by) }
-                    if new.count * 2 <= p.measures.count { out.append(line(.line, "\(TeachWords.capital(words.bars(p.measures))) are \(words.bars(there)) again, but \(words.bars(new)) \(new.count == 1 ? "is" : "are") new.", nil, p.measures)) }
+                    if new.isEmpty { out.append(line(.line, "\(TeachWords.capital(words.bars(p.measures))) are \(words.bars(there)) again.", nil, p.measures)) }
+                    else if new.count * 2 <= p.measures.count { out.append(line(.line, "\(TeachWords.capital(words.bars(p.measures))) are \(words.bars(there)) again, but \(words.bars(new)) \(new.count == 1 ? "is" : "are") new.", nil, p.measures)) }
                 case .new: break
                 }
             }
@@ -570,6 +664,7 @@ struct TeachMaker {
             if let except { s += "; only \(words.bars([except.bar])) leaves them" }
             return s + "."
         }
+        if finder.chordTones(h, whole) != nil { return "Only notes of each bar's chord." }
         if let d = finder.differentBars(h, whole) { return words.line(d) }
         return nil
     }

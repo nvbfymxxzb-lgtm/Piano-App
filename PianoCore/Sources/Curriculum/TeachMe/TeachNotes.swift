@@ -46,7 +46,7 @@ public struct TeachCell: Hashable, Sendable {
     public var end: Rational
     /// Nil where the hand rests, or plays a tune no one shape can stand for.
     public var shape: TeachShape?
-    /// What the box says: "C", "E–G" for a tune from E to G, "rest".
+    /// What the box says: "C", "E → G" for a tune that starts on E and ends on G, "rest".
     public var label: String
     public var isRest: Bool
 }
@@ -92,19 +92,18 @@ struct TeachHand: Sendable {
     let bars: [[TeachStrike]]
     let cells: [[TeachCell]]
     let movements: [TeachMovement]
-    let lengths: [Rational]
     /// Every note of a bar with its length, to tell bars apart; notes held over from the bar before too.
     let music: [Set<Sound>]
     struct Sound: Hashable, Sendable { var onset: Rational; var midi: Int; var length: Rational; var attack: Bool }
 
     func plays(_ bar: Int) -> Bool { !bars[bar].isEmpty }
-    func same(_ a: Int, _ b: Int) -> Bool { lengths[a] == lengths[b] && music[a] == music[b] }
+    /// The same keys at the same moments. How long the last one lasts, and a short last bar, are nothing to learn.
+    func same(_ a: Int, _ b: Int) -> Bool { bars[a].count == bars[b].count && zip(bars[a], bars[b]).allSatisfy { $0.onset == $1.onset && $0.midis == $1.midis } }
     func strikes(_ range: some Sequence<Int>) -> [TeachStrike] { range.flatMap { bars[$0] } }
 
     init(_ hand: Hand, score: Score, names: [ScorePosition: String]) {
         self.hand = hand
         let count = score.measures.count
-        lengths = score.measures.map(\.length)
         var struck: [[Rational: [Int: ScoreNote]]] = Array(repeating: [:], count: count)
         var music: [Set<Sound>] = Array(repeating: [], count: count)
         for n in score.notes where n.hand == hand && !n.isGrace && n.measureIndex >= 0 && n.measureIndex < count {
@@ -198,7 +197,7 @@ struct TeachHand: Sendable {
     static func cells(_ bar: [TeachStrike], bar index: Int, length: Rational, movement: TeachMovement, names: [ScorePosition: String]) -> [TeachCell] {
         func cell(_ strikes: [TeachStrike], from: Rational, to: Rational) -> TeachCell {
             let shape = TeachHand.shape(strikes, name: names[ScorePosition(measureIndex: index, onset: from)])
-            return TeachCell(bar: index, onset: from, end: to, shape: shape, label: shape?.label ?? TeachHand.signpost(strikes), isRest: false)
+            return TeachCell(bar: index, onset: from, end: to, shape: shape, label: shape?.label ?? TeachHand.opening(strikes)?.name ?? TeachHand.signpost(strikes), isRest: false)
         }
         guard !bar.isEmpty else { return [TeachCell(bar: index, onset: .zero, end: length, shape: nil, label: "rest", isRest: true)] }
         /// One box for each stretch, the first from the start of the bar.
@@ -250,6 +249,8 @@ struct TeachHand: Sendable {
         guard low.count <= 6, groups.count <= 5 else { return nil }
         var spellings: [Int: NoteName] = [:]
         for k in low { spellings[k.pitch.pitchClass] = NoteName(k.pitch.step, k.pitch.alter) }
+        // A chord, and then notes of another: one name for all of it would be nobody's chord.
+        if name == nil, !strikes.allSatisfy(\.isSingle), let first = opening(strikes), Set(strikes.flatMap(\.midis).map { $0 % 12 }) != first.classes { return nil }
         if let chord = ChordFinder.identify(pitchClasses: Set(spellings.keys), bassPitchClass: low[0].pitch.pitchClass, spellings: spellings) {
             // The name the learner typed for a song from chords, else the notes' own.
             return TeachShape(kind: .chord, label: name ?? chord.rootName.description + chord.quality.symbolSuffix, keys: low, strikes: groups, root: name.flatMap(TeachHand.root) ?? chord.rootName.pitchClass)
@@ -272,9 +273,22 @@ struct TeachHand: Sendable {
         return ((step.semitones + (mark == "♯" ? 1 : mark == "♭" ? -1 : 0)) % 12 + 12) % 12
     }
 
+    /// The chord these open with: struck at once, or a low note and then the chord.
+    static func opening(_ strikes: [TeachStrike]) -> (name: String, classes: Set<Int>)? {
+        for n in 1...2 where strikes.count >= n && (n == 1 || strikes[0].isBass && strikes[1].keys.count >= 2) {
+            var spellings: [Int: NoteName] = [:]
+            let keys = strikes.prefix(n).flatMap(\.keys)
+            for k in keys { spellings[k.pitch.pitchClass] = NoteName(k.pitch.step, k.pitch.alter) }
+            guard spellings.count >= 3, let low = keys.min(by: { $0.midi < $1.midi }) else { continue }
+            return ChordFinder.identify(pitchClasses: Set(spellings.keys), bassPitchClass: low.pitch.pitchClass, spellings: spellings)
+                .map { ($0.rootName.description + $0.quality.symbolSuffix, Set(spellings.keys)) }
+        }
+        return nil
+    }
+
     /// For a tune: where it starts and where it is at the end of the bar.
     static func signpost(_ strikes: [TeachStrike]) -> String {
         let a = strikes.first!.keys.last!.name, b = strikes.last!.keys.last!.name
-        return a == b ? a : "\(a)–\(b)"
+        return a == b ? a : "\(a) → \(b)"
     }
 }

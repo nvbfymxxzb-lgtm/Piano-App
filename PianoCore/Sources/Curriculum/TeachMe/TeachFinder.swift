@@ -53,8 +53,16 @@ public struct TeachFinding: Hashable, Sendable {
         case stepsBut([Skip])
         /// One key at a time, each next to the last, after a chord at the start or not.
         case byStep([TeachKey], afterChord: Bool)
-        /// Where each bar starts.
-        case starts([TeachKey])
+        /// Bars next to each other, each the one before moved so many letters; `whole`: all of it, not only its start.
+        case chain(by: Int, whole: Bool)
+        /// Only notes of each bar's chord.
+        case chordTones([String])
+        /// Each of these bars is only these two keys, in turn.
+        case barsRock(TeachKey, TeachKey)
+        /// Each of these bars ends with a note and then the same an octave away: which.
+        case octavePairs([TeachKey], up: Bool)
+        /// Two different notes in each bar.
+        case pairs(lowFirst: Bool)
         /// `fingers`: thumb and little finger every time; false when the music has no numbers for them.
         case octaves(fingers: Bool)
         /// From chord to chord never more than one key changes.
@@ -70,8 +78,6 @@ public struct TeachFinding: Hashable, Sendable {
         case leftOnFirstBeat(withRight: Bool, more: [Int])
         /// The left hand's one key is the root of the chord the right hand has, but in these bars.
         case leftNamesChord(but: [Int])
-        /// Whenever the left hand strikes, the right does too.
-        case leftWithRight
         case alwaysTogether
         /// Both hands the same notes, an octave apart.
         case unison
@@ -415,6 +421,8 @@ struct TeachFinder: Sendable {
             i += max(n - 1, 1)
         }
         guard let (at, n) = best else { return nil }
+        // Most of the notes in the bars it names, or it is only a turn on the way.
+        guard n * 2 > part(hand).strikes(Set(line[at..<(at + n)].map(\.bar))).count else { return nil }
         return TeachFinding(hand: hand, bars: Array(Set(line[at..<(at + n)].map(\.bar))).sorted(), what: .rocks(line[at].key, line[at + 1].key, notes: n))
     }
 
@@ -436,6 +444,8 @@ struct TeachFinder: Sendable {
         }
         guard (2...3).contains(best.count) else { return nil }
         let ends = best.map { end($0)! }
+        // The same three every time: the bars themselves are the same, or nearly, which is said another way.
+        guard Set(ends.map { $0.map(\.midi) }).count == ends.count else { return nil }
         return TeachFinding(hand: hand, bars: best, what: .threeAtEnd(ends, up: ends[0][1].midi > ends[0][0].midi))
     }
 
@@ -467,14 +477,6 @@ struct TeachFinder: Sendable {
         return TeachFinding(hand: hand, bars: bars, what: .byStep(keys, afterChord: chord))
     }
 
-    /// The first note of each bar, for a stretch with nothing else to hold on to.
-    func starts(_ hand: Hand, _ r: ClosedRange<Int>) -> TeachFinding? {
-        let bars = playing(hand, r).filter { !score.measures[$0].isPickup }
-        let first = bars.map { part(hand).bars[$0][0].keys.last! }
-        guard (3...5).contains(bars.count), Set(first.map(\.midi)).count >= 2, bars.allSatisfy({ part(hand).bars[$0][0].isSingle }) else { return nil }
-        return TeachFinding(hand: hand, bars: bars, what: .starts(first))
-    }
-
     // MARK: Again
 
     /// Bars of this hand that come back inside these bars: the second half is the first, or nearly.
@@ -496,20 +498,7 @@ struct TeachFinder: Sendable {
     /// A bar, or two, that is an earlier one here moved up or down.
     func moved(_ hand: Hand, _ r: ClosedRange<Int>) -> TeachFinding? {
         let h = part(hand), bars = playing(hand, r)
-        func shift(_ a: Int, _ b: Int) -> Int? {
-            let x = h.bars[a], y = h.bars[b]
-            guard x.count == y.count, x.count >= 3, h.lengths[a] == h.lengths[b], Set(x.flatMap(\.midis)).count >= 2 else { return nil }
-            var by: Int?
-            for (p, q) in zip(x, y) {
-                guard p.onset == q.onset, p.keys.count == q.keys.count else { return nil }
-                for (k, l) in zip(p.keys, q.keys) {
-                    let d = l.letter - k.letter
-                    guard by == nil || by == d else { return nil }
-                    by = d
-                }
-            }
-            return by == 0 ? nil : by
-        }
+        func shift(_ a: Int, _ b: Int) -> Int? { if case .shifted(let d)? = h.link(a, b) { return d }; return nil }
         for size in [2, 1] {
             for a in bars where a + 2 * size - 1 <= r.upperBound {
                 let shifts = (0..<size).map { shift(a + $0, a + size + $0) }
@@ -545,9 +534,8 @@ struct TeachFinder: Sendable {
     /// How few different bars this hand has in all.
     func differentBars(_ hand: Hand, _ r: ClosedRange<Int>) -> TeachFinding? {
         let h = part(hand), bars = playing(hand, r).filter { !score.measures[$0].isPickup }
-        struct Key: Hashable { var length: Rational; var music: Set<TeachHand.Sound> }
-        let n = Set(bars.map { Key(length: h.lengths[$0], music: h.music[$0]) }).count
-        guard bars.count >= 6, n * 2 <= bars.count else { return nil }
+        let n = bars.indices.filter { i in !bars[..<i].contains { h.same($0, bars[i]) } }.count
+        guard bars.count >= 6, n * 2 <= bars.count, n <= 8 else { return nil }
         return TeachFinding(hand: hand, bars: bars, what: .differentBars(n, of: bars.count))
     }
 
@@ -595,7 +583,6 @@ struct TeachFinder: Sendable {
         if both.allSatisfy({ at(left, $0).contains(.zero) }), more.isEmpty || more.count == 1 && both.count >= 4 && at(left, more[0]).count == 2 {
             return made(.leftOnFirstBeat(withRight: both.allSatisfy { at(right, $0).contains(.zero) }, more: more))
         }
-        if both.allSatisfy({ at(left, $0).isSubset(of: at(right, $0)) }) { return made(.leftWithRight) }
         if both.allSatisfy({ at(right, $0).isSubset(of: at(left, $0)) }) { return made(.rightWithLeft) }
         let turns = both.allSatisfy { b in
             let r = at(right, b).subtracting([.zero]), l = at(left, b)
