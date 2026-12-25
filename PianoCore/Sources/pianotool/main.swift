@@ -23,6 +23,7 @@ import TheoryKit
 //   pianotool finger-numbers [song-id] [-v]    compare the finger numbers the music, keys and hints show, and list the gaps
 //   pianotool teach [song-id or chords.txt …] [-v]   "Teach me this song": its lessons, and every sentence checked against
 //                                  the notes; without a song it checks every song and counts the faults (-notes: the notes)
+//   pianotool noted <file>         read the notes "Something's off" made: each place and moment, and what the app says there today
 //   pianotool grade <song-id> <trace.jsonl>   grade a recorded performance
 //   pianotool chords                           list the chord names worked out for each song
 //   pianotool from-chords <file.txt> [folder] [--beats 6/8] [--speed n] [--move n] [--steps]   a song from its chords:
@@ -163,6 +164,10 @@ case "finger-numbers":
 case "captions":
     // What each hand's line says at every moment of a passage, or the checker's counts over every song.
     Captions.run(Array(args.dropFirst()), pack: pack)
+case "noted":
+    // The text "Things you noted" sends: each note's place and moments, and what today's app says there.
+    guard args.count > 1 else { print("usage: pianotool noted <file>"); exit(2) }
+    exit(try Noted.run(URL(fileURLWithPath: args[1]), pack: pack) ? 0 : 1)
 case "hard-parts":
     // "Learn the hard parts first": the parts the app picks for a song (or every song), why, and with -v the stages.
     let verbose = args.contains("-v")

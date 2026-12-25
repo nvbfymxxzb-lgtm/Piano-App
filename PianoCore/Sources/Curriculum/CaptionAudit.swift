@@ -71,10 +71,14 @@ public struct CaptionAudit {
 
     public func shown(_ p: Passage) -> Shown { prepared(p).shown }
 
-    private func prepared(_ p: Passage) -> (shown: Shown, captions: HandCaptions) {
-        let score = piece.score
-        var timeline = score.timeline(passage: score.passage(measures: p.measures.lowerBound, p.measures.upperBound), tempoPercent: p.tempoPercent ?? 100)
-        if let kept { timeline = timeline.keeping(noteIds: kept) }
+    private func timeline(_ p: Passage) -> PassageTimeline {
+        let t = piece.score.timeline(passage: piece.score.passage(measures: p.measures.lowerBound, p.measures.upperBound), tempoPercent: p.tempoPercent ?? 100)
+        return kept.map { t.keeping(noteIds: $0) } ?? t
+    }
+
+    /// The `shown` moments, with what looks up the lines and the drawn hands (`NotedCheck`).
+    func prepared(_ p: Passage) -> (shown: Shown, captions: HandCaptions, guide: HandGuide.Prepared) {
+        let score = piece.score, timeline = timeline(p)
         let attacks = timeline.attacks(for: p.hand)
         let guide = HandGuide.Prepared(attacks: attacks, handSize: size, chordNumbers: numbers)
         let places = HandPlaces(attacks: attacks, handSize: size, names: names, guide: guide, level: piece.level, preferFlats: score.prefersFlats)
@@ -105,7 +109,7 @@ public struct CaptionAudit {
             lines.append(end)
             out.hands.append((start.hand, moments, lines))
         }
-        return (out, captions)
+        return (out, captions, guide)
     }
 
     private func barUs(_ i: Int, _ t: PassageTimeline) -> Int64 {
@@ -117,7 +121,7 @@ public struct CaptionAudit {
     /// Checks a passage: every line, the line before Start, and, with `goingBack`, the lines after going back to each bar.
     public func check(_ p: Passage, goingBack: Bool = false) -> Counts {
         var counts = Counts()
-        let (shown, captions) = prepared(p)
+        let (shown, captions, _) = prepared(p)
         let title = "\(piece.id), bars \(piece.score.measures[p.measures.lowerBound].number)–\(piece.score.measures[p.measures.upperBound].number), \(p.hand)"
             + (p.tempoPercent.map { ", in time at \($0)%" } ?? "")
         let inTime = p.tempoPercent != nil

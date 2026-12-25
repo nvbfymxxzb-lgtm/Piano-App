@@ -414,13 +414,14 @@ struct SettingsView: View {
 
 /// The pages behind Settings' "More settings" rows: things chosen once, or needed now and then.
 enum SettingsMore: String, CaseIterable {
-    case piano, hands, songs, backup, about
+    case piano, hands, songs, noted, backup, about
 
     var title: String {
         switch self {
         case .piano: return "Piano sound and timing"
         case .hands: return "Your hands"
         case .songs: return "Starting point and easier versions"
+        case .noted: return "Things you noted"
         case .backup: return "Backup and reset"
         case .about: return "About and diagnostics"
         }
@@ -432,6 +433,7 @@ enum SettingsMore: String, CaseIterable {
         case .piano: return "Key Touch, demonstrations on the piano, timing correction"
         case .hands: return "Hand size, and how the hand hints are written"
         case .songs: return "Find your starting point again, melody first"
+        case .noted: return "Spots you marked with the flag, to open again or send"
         case .backup: return "Save, restore or clear your progress"
         case .about: return "Where the music comes from, and a file for tuning the grading"
         }
@@ -442,6 +444,7 @@ enum SettingsMore: String, CaseIterable {
         case .piano: return "pianokeys"
         case .hands: return "hand.raised"
         case .songs: return "flag"
+        case .noted: return "list.bullet.clipboard"
         case .backup: return "externaldrive"
         case .about: return "info.circle"
         }
@@ -452,6 +455,7 @@ enum SettingsMore: String, CaseIterable {
         case .piano: PianoSettings()
         case .hands: HandSettings()
         case .songs: SongSettings()
+        case .noted: NotedSpotsPage()
         case .backup: BackupSettings()
         case .about: AboutSettings()
         }
@@ -479,7 +483,7 @@ private struct SettingsMoreRow: View {
 /// The page's width decides once whether wide controls go under their words (`SettingRow`). It is measured outside
 /// the list, so no row's height depends on its own layout: the one-third-width screenshot `12d` came out blank, a
 /// layout loop being the likely cause (UX plan 7.8; one of those crashed the Progress page, 5.6).
-private struct SettingsPage<Content: View>: View {
+struct SettingsPage<Content: View>: View {
     let title: String
     @ViewBuilder var content: Content
 
@@ -604,7 +608,7 @@ private struct BackupSettings: View {
                     }
                     .buttonStyle(.borderless)
                     InfoButton(info: SettingInfo(title: "What a backup holds", lines: [
-                        "The backup holds song steps, lesson answers, skill reviews, settings and the songs you made from their chords. Imported songs and recordings are not in it: keep your MusicXML files, and export diagnostics separately if you need the recordings.",
+                        "The backup holds song steps, lesson answers, skill reviews, settings, the songs you made from their chords and the things you noted. Imported songs and recordings are not in it: keep your MusicXML files, and export diagnostics separately if you need the recordings.",
                     ]))
                 }
                 Button("Restore progress from a backup") { showRestorePicker = true }
@@ -634,9 +638,18 @@ private struct BackupSettings: View {
                             isPresented: Binding(get: { pendingRestore != nil }, set: { if !$0 { pendingRestore = nil } }), titleVisibility: .visible) {
             Button("Replace", role: .destructive) { if let backup = pendingRestore { app.replaceProgress(with: backup) }; pendingRestore = nil }
         } message: {
-            Text("The backup has \(pendingRestore?.songs.count ?? 0) songs and \(pendingRestore?.lessons.count ?? 0) lessons.\(restoreLost.isEmpty ? "" : " \(ProgressStore.lostText(restoreLost)) in it could not be read and will be missing.") Your current progress will be replaced.\(app.progress.chordSongs.isEmpty ? "" : " Songs you made from their chords on this iPad stay.")")
+            Text(restoreText)
         }
         .sharing($file)
+    }
+
+    private var restoreText: String {
+        var text = "The backup has \(pendingRestore?.songs.count ?? 0) songs and \(pendingRestore?.lessons.count ?? 0) lessons."
+        if !restoreLost.isEmpty { text += " \(ProgressStore.lostText(restoreLost)) in it could not be read and will be missing." }
+        text += " Your current progress will be replaced."
+        if !app.progress.chordSongs.isEmpty { text += " Songs you made from their chords on this iPad stay." }
+        if !app.progress.notedSpots.isEmpty { text += " Things you noted on this iPad stay." }
+        return text
     }
 }
 
@@ -669,7 +682,7 @@ private struct AboutSettings: View {
 }
 
 /// A file a Settings page has made to be saved or sent, or why it could not be made.
-private struct FileToShare {
+struct FileToShare {
     var url: URL?
     var error: String?
 
@@ -678,7 +691,7 @@ private struct FileToShare {
     }
 }
 
-private extension View {
+extension View {
     func sharing(_ file: Binding<FileToShare>) -> some View {
         self
         .sheet(item: Binding(get: { file.wrappedValue.url.map(SharedFile.init) }, set: { file.wrappedValue.url = $0?.url })) { shared in
@@ -729,7 +742,7 @@ private struct SettingsNarrowKey: EnvironmentKey {
     static let width: CGFloat = 600
 }
 
-private extension EnvironmentValues {
+extension EnvironmentValues {
     var settingsAreNarrow: Bool {
         get { self[SettingsNarrowKey.self] }
         set { self[SettingsNarrowKey.self] = newValue }
