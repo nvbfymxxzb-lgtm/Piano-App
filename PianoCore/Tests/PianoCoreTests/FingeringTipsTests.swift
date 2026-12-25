@@ -17,7 +17,7 @@ final class FingeringTipsTests: XCTestCase {
         // The leap down to G and the way back up are the only moves.
         let move = tips.values.filter { $0.contains(": move ") }.sorted()
         XCTAssertEqual(move, ["Right hand: move 3 white keys to the left, thumb (1) on G.",
-                              "Right hand: move 3 white keys to the right, thumb (1) on C."])
+                              "Right hand: move 3 white keys to the right, finger 3 on E."])
         XCTAssertEqual(tips[score.measures[0].index], "Left hand chord C E G: fingers 5 3 1 (root position).")
         XCTAssertEqual(tips[score.measures[1].index], "Left hand chord B D G: fingers 5 3 1 (first inversion).")
         // A chord already shown is not repeated.

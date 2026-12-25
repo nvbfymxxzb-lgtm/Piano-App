@@ -14,9 +14,10 @@ public struct HandSay: Equatable, Hashable, Sendable {
         case thumbUnder(after: Int)
         /// `finger` crosses over the thumb.
         case crossOver(finger: Int)
-        /// A hand jumping back and forth, a stride left hand between bass and chord; the named finger is one of the
-        /// steady side (`steadyIsHigh`: the chord, or the high side).
-        case jumps(steadyIsHigh: Bool)
+        /// A hand jumping back and forth, a stride left hand between bass and chord. In time one line holds for all of it
+        /// and names a finger of the steady side (`steadyIsHigh`: the chord, or the high side). Nil in Wait for me: it
+        /// names one that plays now.
+        case jumps(steadyIsHigh: Bool?)
         /// Notes without finger numbers: only their keys.
         case keys
         /// In time: the hand stays less than a second in one place after another.
@@ -38,6 +39,9 @@ public struct HandSay: Equatable, Hashable, Sendable {
         /// As the music spells it, without the octave.
         public var name: String
     }
+
+    /// A move is counted in white keys up to an octave; farther than that it is only "far", as nobody counts to nine.
+    public static let countedKeys = 7
 
     public var verb: Verb
     /// The fingers named, lowest number first: one, or both ends of the hand.
@@ -308,6 +312,7 @@ private struct HandLines: Sendable {
     /// What is said at each step that opens a stay, worked out once.
     private var openings: [Say?] = []
     let quietShift: Int
+    let inTime: Bool
     /// The different lines, and which one shows at each moment.
     private var pool: [HandCueLine] = []
     private var at: [Int] = []
@@ -323,6 +328,7 @@ private struct HandLines: Sendable {
         self.notes = notes
         self.places = places
         self.quietShift = quietShift
+        self.inTime = inTime
         end = HandCueLine(place: last, now: nil)
         var steps = HandLines.read(hand: hand, notes: notes, places: places, guide: guide, barStartsUs: barStartsUs)
         guard !steps.isEmpty else { return nil }
@@ -451,9 +457,9 @@ private struct HandLines: Sendable {
     }
 
     /// The fingers a line may name at step `s`, lowest first: those that play now, and those with a key of their own in
-    /// this stay that the picture shows there now. `tips`: another picture than the one at that step.
-    private func mayName(_ s: Int, tips: PracticeHands.Tips? = nil) -> Stay {
-        let stay = stays[steps[s].stay], tips = tips ?? steps[s].tips
+    /// this stay that the picture `tips` shows there.
+    private func mayName(_ s: Int, tips: PracticeHands.Tips?) -> Stay {
+        let stay = stays[steps[s].stay]
         var out = Stay(steps[s].fingers)
         for f in 1...5 where out[f] == nil {
             guard let n = stay[f] ?? (f == 1 ? stay.restingThumb : nil), HandLines.isShown(n, tips), !steps[s].plays(key: n.midi) else { continue }
@@ -462,11 +468,11 @@ private struct HandLines: Sendable {
         return out
     }
 
-    /// Both ends of the hand at step `s`: where the whole hand is. `ready`: while it waits to play them, and the picture
-    /// shows a hand at rest in that place.
+    /// Where the hand is at step `s`: the fingers that play now, so that words, dot and lit key point at the same keys.
+    /// `ready`: while the hand waits to play them, and the picture shows it at rest in that place, both ends of all of it.
     private func position(_ s: Int, ready: Bool = false) -> Say {
         if steps[s].fingers.isEmpty { return keys(s) }
-        return Say(.position, ends: Letters(steps[s]).clear(mayName(s, tips: ready ? resting(s) : nil)))
+        return ready ? Say(.position, ends: Letters(steps[s]).clear(mayName(s, tips: resting(s)))) : playing(s)
     }
 
     private func keys(_ s: Int) -> Say {
@@ -480,18 +486,8 @@ private struct HandLines: Sendable {
         PracticeHands.tips(hand: hand, thumb: places[steps[s].place].thumbMidi, targets: [])
     }
 
-    /// The fingers that play now; for a single note, both ends of the hand, without a finger that has just left its key
-    /// or is about to.
-    private func playing(_ s: Int) -> Say {
-        guard steps[s].fingers.count == 1 else { return Say(.position, steps[s].fingers.first, steps[s].fingers.last) }
-        var named = mayName(s)
-        for f in 1...5 where named[f] != nil && steps[s].plays(f) == nil {
-            for k in max(0, s - 2)...min(steps.count - 1, s + 2) where steps[k].place == steps[s].place {
-                if let other = steps[k].plays(f), other.midi != named[f]?.midi { named[f] = nil; break }
-            }
-        }
-        return Say(.position, ends: Letters(steps[s]).clear(named))
-    }
+    /// The fingers that play now: the one, or both ends of a chord.
+    private func playing(_ s: Int) -> Say { Say(.position, ends: Stay(steps[s].fingers)) }
 
     // MARK: How the hand gets to its next stay
 
@@ -506,10 +502,10 @@ private struct HandLines: Sendable {
 
         // Each finger with a key before and after, a resting thumb too: how far it goes, in white keys.
         let old = stays[steps[s - 1].stay], new = keysFrom(s)
-        var far: Double?, exactFinger: Key?, low = Double.infinity, high = -Double.infinity, semitones = 0, agree = true
+        var far: Double?, low = Double.infinity, high = -Double.infinity, semitones = 0, agree = true
         for f in 1...5 {
-            guard let a = old[f] ?? (f == 1 ? shownRestingThumb(s - 1) : nil),
-                  let b = new[f] ?? (f == 1 ? shownRestingThumb(s) : nil) else { continue }
+            guard let a = old[f] ?? (f == 1 ? shownRestingThumb(old, s - 1) : nil),
+                  let b = new[f] ?? (f == 1 ? shownRestingThumb(new, s) : nil) else { continue }
             let by = HandShape.centre(of: b.midi) - HandShape.centre(of: a.midi)
             low = min(low, by)
             high = max(high, by)
@@ -517,23 +513,41 @@ private struct HandLines: Sendable {
             guard !HandPlaces.isBlack(a.midi), !HandPlaces.isBlack(b.midi) else { continue }
             if let far, far != by { agree = false }
             far = by
-            // The finger to name: one that plays now, the thumb first, or for a single note a thumb the picture shows.
-            if steps[s].plays(f) != nil { if exactFinger.map({ steps[s].plays($0.finger) == nil }) ?? true { exactFinger = b } }
-            else if f == 1, steps[s].fingers.count == 1, mayName(s).lowest?.midi == b.midi, Letters(steps[s]).isClear(b) { exactFinger = b }
         }
         if low <= high {
             // Back where it was, or fingers that go different ways: the hand opens or closes.
             guard low > 0 || high < 0, semitones > quietShift else { return playing(s) }
             let direction = low > 0 ? 1 : -1
-            if agree, let far, let exactFinger, high - far <= 0.5, far - low <= 0.5 {
-                return Say(.move(whiteKeys: Int(abs(far)), direction: direction), exactFinger)
+            let going = steps[s].fingers.filter { n in far.map { goes(n, $0, old, s) } ?? false }
+            if agree, let far, high - far <= 0.5, far - low <= 0.5, let finger = going.first(where: { old[$0.finger] != nil }) ?? going.first {
+                return Say(.move(whiteKeys: Int(abs(far)), direction: direction), finger)
             }
             // The notes are within reach from where the hand was: it opens, it does not travel.
-            guard !HandLines.fits(steps[s].fingers, into: old, hand: hand) else { return playing(s) }
+            guard !HandLines.fits(steps[s].fingers, into: old, hand: hand), !notesGo(-direction, to: s) else { return playing(s) }
             return Say(.move(whiteKeys: nil, direction: direction), steps[s].fingers[0])
         }
-        guard let direction = wayByOrder(old, new), places[steps[s].place].keysMoved > quietShift else { return playing(s) }
+        guard let direction = wayByOrder(old, new), places[steps[s].place].keysMoved > quietShift, !notesGo(-direction, to: s) else { return playing(s) }
         return Say(.move(whiteKeys: nil, direction: direction), steps[s].fingers[0])
+    }
+
+    /// Whether a finger that plays at step `s` goes `far` white keys to its key: from the one it had, or from the one the
+    /// picture just showed it at rest on.
+    private func goes(_ n: Key, _ far: Double, _ old: Stay, _ s: Int) -> Bool {
+        guard !HandPlaces.isBlack(n.midi) else { return false }
+        let from = HandShape.centre(of: n.midi) - far
+        if let a = old[n.finger] { return !HandPlaces.isBlack(a.midi) && HandShape.centre(of: a.midi) == from }
+        return steps[s - 1].tips.map { abs($0[n.finger] - from) < 0.15 } ?? false
+    }
+
+    /// Whether the notes themselves go that way to step `s`. "Move to the right" without a distance would puzzle on a note
+    /// that goes down.
+    private func notesGo(_ direction: Int, to s: Int) -> Bool {
+        func middle(_ k: Int) -> Double {
+            var low = Double.infinity, high = -Double.infinity
+            for n in steps[k].fingers + steps[k].bare { low = min(low, HandShape.centre(of: n.midi)); high = max(high, HandShape.centre(of: n.midi)) }
+            return (low + high) / 2
+        }
+        return (middle(s) - middle(s - 1)) * Double(direction) > 0
     }
 
     /// The keys the fingers have from step `s` on, in its place and for as long as they go together.
@@ -547,8 +561,8 @@ private struct HandLines: Sendable {
         return keys
     }
 
-    private func shownRestingThumb(_ s: Int) -> Key? {
-        stays[steps[s].stay].restingThumb.flatMap { HandLines.isShown($0, steps[s].tips) ? $0 : nil }
+    private func shownRestingThumb(_ keys: Stay, _ s: Int) -> Key? {
+        HandLines.restingThumb(keys, hand: hand).flatMap { HandLines.isShown($0, steps[s].tips) ? $0 : nil }
     }
 
     /// No finger has a key both before and after: the order of the fingers still shows which way the hand went, when a
@@ -590,13 +604,15 @@ private struct HandLines: Sendable {
         return nil
     }
 
-    /// While a stride holds (`HandPlace.pattern`): the same line on both of its sides, naming the thumb of the steady one.
+    /// While a stride holds (`HandPlace.pattern`): in Wait for me the finger that plays, on each of its sides. In time the
+    /// same line on both, naming the thumb of the steady one.
     /// On the last note before the steady side changes the thumb is left out: the hand goes to another key.
     private func stride(_ s: Int) -> Say? {
-        guard let pattern = places[steps[s].place].pattern, !steps[s].fingers.isEmpty else { return nil }
+        guard let pattern = places[steps[s].place].pattern, let first = steps[s].fingers.first else { return nil }
         let near = max(0, s - 2)...min(steps.count - 1, s + 2)
         // Three notes or more in a row on one side are a run up and down, not a jump back and forth.
         for k in near where near.contains(k + 2) && steps[k].place == steps[k + 2].place { return nil }
+        if !inTime { return Say(.jumps(steadyIsHigh: nil), first) }
         var thumb: Key?, other: Int?
         for k in near {
             if thumb == nil, let t = steps[k].plays(1), t.midi == pattern.chordMidi { thumb = t }
@@ -669,7 +685,7 @@ private struct HandLines: Sendable {
             } else if s == steps.count - 1, !plays, steps[k].endUs <= times[i] {
                 now = nil   // the hand has played its last note
             } else if let jump = stride(k) {
-                now = jump
+                now = plays ? jump : Say(jump.verb)
             } else {
                 then = self.then(after: k, at: i)
                 now = Say(.stay, then == nil ? stayName(k, plays: plays, ahead: ahead) : nil)
@@ -686,10 +702,10 @@ private struct HandLines: Sendable {
         self.at = at
     }
 
-    /// The finger a staying hand is told: the thumb where it has a key here, else the lowest that plays. While only the
-    /// other hand plays, the picture is a hand at rest from the thumb, or already where the hand goes next (`ahead`).
+    /// The finger a staying hand is told: the lowest that plays. While only the other hand plays, its thumb: the picture is
+    /// then a hand at rest from the thumb, or already where the hand goes next (`ahead`: no finger).
     private func stayName(_ s: Int, plays: Bool, ahead: Bool) -> Key? {
-        if plays { return mayName(s)[1].flatMap { Letters(steps[s]).isClear($0) ? $0 : nil } ?? steps[s].fingers.first }
+        if plays { return steps[s].fingers.first }
         let stay = stays[steps[s].stay]
         guard !ahead, let thumb = stay[1] ?? stay.restingThumb, thumb.midi == places[steps[s].place].thumbMidi else { return nil }
         return thumb
@@ -715,7 +731,7 @@ private struct HandLines: Sendable {
         mergeQuick(&segments)
         var lines: [(from: Int, step: Int, now: Say?, then: Say?)] = []
         for g in segments {
-            var from = g.from, to = g.to
+            var from = g.from, to = g.to, say = g.say
             var opening: (from: Int, step: Int, now: Say?, then: Say?)?, closing = opening
             if case .position = g.say.verb {
                 // How the hand gets here, and where it goes next, where there is time to read each.
@@ -730,9 +746,17 @@ private struct HandLines: Sendable {
                     closing = (to - 1, last, Say(.stay), then)
                     to -= 1
                 }
+                // The finger a line names plays while it is up, also where a neighbour took a moment of it.
+                if from < to, g.say.high == nil, let named = g.say.low {
+                    let before = lastStep(at: from), a = steps[before].index < from ? before + 1 : before, b = lastStep(at: to - 1)
+                    if a <= b, !(a...b).contains(where: { steps[$0].plays(named.finger) != nil }) {
+                        say = ends(a, b).say
+                        if say.low == nil { say = Say(.quickMoves) }
+                    }
+                }
             }
             if let opening { lines.append(opening) }
-            if from < to { lines.append((from, g.step, g.say, nil)) }
+            if from < to { lines.append((from, g.step, say, nil)) }
             if let closing { lines.append(closing) }
         }
         var pool: [HandCueLine] = [], at: [Int] = []
@@ -759,21 +783,33 @@ private struct HandLines: Sendable {
         return max(0, lo - 1)
     }
 
+    /// Both ends of the hand over steps `a...b` of one place: the fingers that play one key all through (`kept`: how
+    /// many), or a thumb that rests all through.
+    private func ends(_ a: Int, _ b: Int) -> (say: Say, kept: Int) {
+        var keys = Stay(), left: Set<Int> = [], letters = Letters(steps[a])
+        for s in a...b {
+            for n in steps[s].fingers where keys[n.finger].map({ $0.midi != n.midi }) ?? false { left.insert(n.finger) }
+            keys.add(steps[s].fingers)
+            letters.add(steps[s])
+        }
+        let thumbRests = keys[1] == nil
+        for f in left { keys[f] = nil }
+        let kept = letters.clear(keys).count
+        // At its end the drawn hand may have gone ahead to its next place.
+        let ahead = b + 1 < steps.count && goesAhead(b, at: steps[b + 1].index - 1)
+        if !ahead, thumbRests, let thumb = stays[steps[b].stay].restingThumb,
+           (a...b).allSatisfy({ stays[steps[$0].stay].restingThumb == thumb && HandLines.isShown(thumb, steps[$0].tips) }) {
+            keys[1] = thumb
+        }
+        return (Say(.position, ends: letters.clear(keys)), kept)
+    }
+
+    /// The hand's first notes are named in full.
+    private func isFull(_ a: Int, _ kept: Int) -> Bool { !steps[a].isEntry || kept >= min(2, steps[a].fingers.count) }
+
     /// The passage cut at each new place of the hand, and inside one where no finger keeps its key.
     private func steadySegments() -> [Segment] {
-        var out: [Segment] = [], keys = Stay(), left: Set<Int> = [], first = 0, letters = Letters(steps[0])
-        /// Both ends of the hand over steps `first...last`: the fingers that play one key all through, or a thumb that
-        /// rests all through.
-        func ends(to last: Int) -> Say {
-            // At its end the drawn hand may have gone ahead to its next place.
-            let ahead = last + 1 < steps.count && goesAhead(last, at: steps[last + 1].index - 1)
-            var fingers = keys
-            if !ahead, fingers[1] == nil, let thumb = stays[steps[last].stay].restingThumb,
-               (first...last).allSatisfy({ steps[$0].plays(1) == nil && stays[steps[$0].stay].restingThumb == thumb && HandLines.isShown(thumb, steps[$0].tips) }) {
-                fingers[1] = thumb
-            }
-            return Say(.position, ends: letters.clear(fingers))
-        }
+        var out: [Segment] = []
         for s in steps.indices {
             let from = s == 0 ? 0 : steps[s].index, to = s + 1 < steps.count ? steps[s + 1].index : times.count
             let last = out.last.map(\.say.verb)
@@ -787,30 +823,41 @@ private struct HandLines: Sendable {
                 continue
             }
             if last == .position, steps[s - 1].place == steps[s].place, !steps[s].isEntry {
-                var both = keys
-                let moved = left.union(steps[s].fingers.lazy.filter { n in keys[n.finger].map { $0.midi != n.midi } ?? false }.map { $0.finger })
-                both.add(steps[s].fingers)
-                for f in moved { both[f] = nil }
-                var all = letters
-                all.add(steps[s])
-                let kept = all.clear(both).count
-                // The hand's first notes are named in full as long as that can be read.
-                let full = !steps[first].isEntry || kept >= min(2, steps[first].fingers.count)
-                    || showsUs(out[out.count - 1].from, from) < HandLines.readableUs
-                if kept > 0, full {
-                    keys = both
-                    left = moved
-                    letters = all
+                let first = out[out.count - 1].step, both = ends(first, s)
+                // As long as that can be read.
+                if both.kept > 0, isFull(first, both.kept) || showsUs(out[out.count - 1].from, from) < HandLines.readableUs {
                     out[out.count - 1].to = to
-                    out[out.count - 1].say = ends(to: s)
+                    out[out.count - 1].say = both.say
                     continue
                 }
             }
-            keys = Stay(steps[s].fingers)
-            left = []
-            first = s
-            letters = Letters(steps[s])
-            out.append(Segment(from: from, to: to, step: s, say: ends(to: s)))
+            out.append(Segment(from: from, to: to, step: s, say: ends(s, s).say))
+        }
+        return out.flatMap(naming)
+    }
+
+    /// A line that names one finger, which does not play all the time, cut into lines that each name one that does, or
+    /// both ends of the hand, where every one of them can be read.
+    private func naming(_ g: Segment) -> [Segment] {
+        guard g.say.verb == .position else { return [g] }
+        let last = lastStep(at: g.to - 1)
+        func isGood(_ a: Int, _ b: Int, _ say: Say) -> Bool {
+            say.high != nil || (a...b).allSatisfy { k in say.low.map { steps[k].plays($0.finger) != nil } ?? false }
+        }
+        if isGood(g.step, last, g.say) { return [g] }
+        var out: [Segment] = [], a = g.step
+        while a <= last {
+            var piece = Segment(from: out.last?.to ?? g.from, to: g.to, step: a, say: ends(a, a).say), b = a
+            while b < last {
+                let more = ends(a, b + 1)
+                guard more.kept > 0, isFull(a, more.kept), isGood(a, b + 1, more.say) else { break }
+                b += 1
+                piece.say = more.say
+            }
+            if b < last { piece.to = steps[b + 1].index }
+            guard showsUs(piece.from, piece.to) >= HandLines.readableUs else { return [g] }
+            out.append(piece)
+            a = b + 1
         }
         return out
     }

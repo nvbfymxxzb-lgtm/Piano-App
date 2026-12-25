@@ -2837,10 +2837,11 @@ struct HandCueGlyph: View {
         }
     }
 
-    /// "2 keys", "1 key", "octave", "2 octaves"; nil when only the way is clear.
+    /// "2 keys", "1 key", "octave", "far"; nil when only the way is clear.
     static func distance(_ whiteKeys: Int?) -> String? {
         guard let n = whiteKeys, n > 0 else { return nil }
-        if n % 7 == 0 { return n == 7 ? "octave" : "\(n / 7) octaves" }
+        if n > HandSay.countedKeys { return "far" }
+        if n == 7 { return "octave" }
         return "\(n) key\(n == 1 ? "" : "s")"
     }
 

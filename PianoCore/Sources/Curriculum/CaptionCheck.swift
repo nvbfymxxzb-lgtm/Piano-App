@@ -57,6 +57,8 @@ public struct CaptionCheck {
         case stayButMoves = "stay, but a finger that plays now has to go to another key"
         case distance = "a distance that is not true of the fingers"
         case way = "a way the fingers do not go"
+        case against = "a way without a distance, while the notes themselves go the other way"
+        case idleFinger = "names a finger that does not play, while the hand has notes to play now"
         case pass = "a thumb passing under or a finger crossing over that does not happen"
         case then = "what comes behind Then is not true of the very next notes"
         case stride = "a jump between bass and chord that is not there, or not with that key"
@@ -98,8 +100,8 @@ public struct CaptionCheck {
         var now: Clause
         var names: [Named]
         var then: Clause?
-        /// A stride that names a finger: whether that is on its higher side.
-        var namesHighSide = false
+        /// A stride that names a finger of one side, "(chord: …)": whether that is the higher one.
+        var namesHighSide: Bool?
     }
 
     private static func dropping(_ prefix: String, _ s: Substring) -> Substring? { s.hasPrefix(prefix) ? s.dropFirst(prefix.count) : nil }
@@ -120,15 +122,18 @@ public struct CaptionCheck {
         }
     }
 
+    /// "far": the same true distance for the fingers, but more than an octave, which nobody counts.
+    private static let far = Int.max
+
     private static func way(_ s: Substring) -> (Int?, Int)? {
         for (words, direction) in [("to the right", 1), ("to the left", -1)] where s.hasSuffix(words) {
             let how = s.dropLast(words.count)
             if how.isEmpty { return (nil, direction) }
             if how == "an octave " { return (7, direction) }
+            if how == "far " { return (far, direction) }
             let parts = how.split(separator: " ")
             guard let first = parts.first, let n = Int(first), n > 0 else { return nil }
-            if parts.count == 2, parts[1] == "octaves", n > 1 { return (7 * n, direction) }
-            if parts.count == 3, parts[1] == "white", parts[2] == (n == 1 ? "key" : "keys") { return (n, direction) }
+            if n <= 7, parts.count == 3, parts[1] == "white", parts[2] == (n == 1 ? "key" : "keys") { return (n, direction) }
         }
         return nil
     }
@@ -159,6 +164,7 @@ public struct CaptionCheck {
         }
         if let j = dropping("jump between \(sides)", s) {
             guard !j.isEmpty else { return Line(now: .stride, names: [], then: nil) }
+            if let n = dropping(", ", j).flatMap(named) { return Line(now: .stride, names: [n], then: nil) }
             guard j.hasPrefix(" ("), j.hasSuffix(")"), let colon = j.range(of: ": "),
                   let side = sides.components(separatedBy: " and ").firstIndex(of: String(j[..<colon.lowerBound].dropFirst(2))),
                   let n = named(j[colon.upperBound...].dropLast()) else { return nil }
@@ -179,7 +185,7 @@ public struct CaptionCheck {
             switch say.verb {
             case .position: return .position
             case .stay: return .stay
-            case let .move(n, d): return .move(whiteKeys: n, direction: d)
+            case let .move(n, d): return .move(whiteKeys: n.map { $0 > 7 ? far : $0 }, direction: d)
             case .thumbUnder: return .under(named.first?.name ?? "")
             case let .crossOver(f): return .over(f, named.first?.name ?? "")
             case .jumps: return .stride
@@ -310,10 +316,25 @@ public struct CaptionCheck {
     /// and every other finger goes the same, half a key more or less where one of its keys is black.
     private func fingersGoing(_ n: Int, _ direction: Int, at s: Int) -> Set<Int> {
         guard !isRest(s) else { return [] }
-        let want = Double(n * direction), all = shifts(s)
+        let all = shifts(s)
+        let want = n == CaptionCheck.far ? all.first(where: \.exact)?.by ?? 0 : Double(n * direction)
+        guard n != CaptionCheck.far || want * Double(direction) > 7 else { return [] }
         guard all.allSatisfy({ abs($0.by - want) <= ($0.exact ? 0.01 : 0.51) }) else { return [] }
         return Set(all.filter(\.exact).map(\.finger))
     }
+
+    /// Finger `f`, which plays at step `s`, goes that far to its key: from the one it had, or from the one the picture
+    /// just showed it at rest on, with another finger to show that the hand does.
+    private func goesThatFar(_ f: Int, _ n: Int, _ direction: Int, at s: Int) -> Bool {
+        let going = fingersGoing(n, direction, at: s)
+        guard !going.contains(f) else { return true }
+        guard let other = shifts(s).first(where: { going.contains($0.finger) }), before(s)[f] == nil, let tips = steps[s - 1].tips,
+              let note = steps[s].notes.first(where: { $0.finger == f }), CaptionCheck.white(note.midi) else { return false }
+        return abs(tips[f - 1] + other.by - CaptionCheck.at(note.midi)) < 0.2
+    }
+
+    /// The notes go the other way to step `s`.
+    private func isAgainst(_ direction: Int, at s: Int) -> Bool { s > 0 && (middle(s) - middle(s - 1)) * Double(direction) < 0 }
 
     /// The hand goes that way to step `s`: every finger with a key before and after does. With none, the order of the
     /// fingers shows it: a finger further in lands further out, or one lands beyond the hand's reach.
@@ -425,7 +446,7 @@ public struct CaptionCheck {
     private func isTrue(_ clause: Clause, at s: Int) -> Bool {
         switch clause {
         case let .move(n?, d): return !fingersGoing(n, d, at: s).isEmpty
-        case let .move(nil, d): return goes(d, at: s)
+        case let .move(nil, d): return goes(d, at: s) && !isAgainst(d, at: s)
         case .under: return passes(nil, at: s)
         case let .over(f, _): return passes(f, at: s)
         case .stride: return strides(s)
@@ -482,7 +503,16 @@ public struct CaptionCheck {
             // After going back a hand at rest may be told where it is, or where its next notes are.
             let rests = waitsFor != nil && s >= 0 && (!wrong.isEmpty || line.names.count < 2)
             if rests, !wrong.isEmpty { wrong = c.names(line, at: s, tips: m.tips, playing: [], inTime: inTime) }
-            if line.now != .stride { wrong.forEach(add) }
+            if line.now != .stride || line.namesHighSide == nil { wrong.forEach(add) }
+            // The dot and the lit key show the notes due: a line that names another finger on another key sends it there.
+            // In time a line holds for longer: the one finger it names plays at some time while it is up.
+            if plays, !inTime {
+                if !line.names.allSatisfy({ n in m.notes.contains { $0.finger == n.finger } }) { add(.idleFinger) }
+            } else if plays, line.names.count == 1, line.namesHighSide == nil {
+                func plays(_ k: Int) -> Bool { moments[k].notes.contains { $0.finger == line.names[0].finger } }
+                if !moments[..<i].indices.reversed().prefix(while: { moments[$0].line == m.line }).contains(where: plays),
+                   !moments[i...].indices.prefix(while: { moments[$0].line == m.line }).contains(where: plays) { add(.idleFinger) }
+            }
             if waitsFor != nil || c.isRest(s) && plays || again == s && plays {
                 switch line.now {
                 case .position:
@@ -502,14 +532,14 @@ public struct CaptionCheck {
                     if plays, !c.stays(s) { add(.stayButMoves) }
                 case let .move(n?, d):
                     if !plays { add(.idle) }
-                    else if let f = line.names.first?.finger, c.fingersGoing(n, d, at: s).contains(f) { out.distances += 1 }
+                    else if let f = line.names.first?.finger, c.goesThatFar(f, n, d, at: s) { out.distances += 1 }
                     else { add(.distance) }
                 case let .move(nil, d):
-                    if !plays { add(.idle) } else if !c.goes(d, at: s) { add(.way) }
+                    if !plays { add(.idle) } else if !c.goes(d, at: s) { add(.way) } else if c.isAgainst(d, at: s) { add(.against) }
                 case .under, .over:
                     if !plays { add(.idle) } else if !c.isTrue(line.now, at: s) { add(.pass) }
                 case .stride:
-                    if !c.strides(s) || !line.names.allSatisfy({ c.isInStride($0, high: line.namesHighSide, at: s, inTime: inTime) }) { add(.stride) }
+                    if !c.strides(s) || !line.names.allSatisfy({ n in line.namesHighSide.map { c.isInStride(n, high: $0, at: s, inTime: inTime) } ?? !inTime }) { add(.stride) }
                 case .keys, .quick: add(.noNumber)
                 }
             }

@@ -58,7 +58,8 @@ extension HandCueLine {
         case let .jumps(steadyIsHigh):
             let sides = hand == .left ? ("bass", "chord") : ("low", "high")
             out += "jump between \(sides.0) and \(sides.1)"
-            if names, !say.named.isEmpty {
+            if names, steadyIsHigh == nil { addNamed(say.named, more: true, to: &out) }
+            if names, let steadyIsHigh, !say.named.isEmpty {
                 out += " (\(steadyIsHigh ? sides.1 : sides.0): "
                 addNamed(say.named, to: &out)
                 out += ")"
@@ -103,11 +104,12 @@ extension HandCueLine {
         key.name == first.name ? "the \(key.name) \(key.midi > first.midi ? "above" : "below")" : key.name
     }
 
-    /// "3 white keys to the right", "an octave to the left", "to the right" when only the way is true.
+    /// "3 white keys to the right", "an octave to the left", "far to the left" beyond that, "to the right" when only the
+    /// way is true.
     private static func addDistance(_ whiteKeys: Int?, _ direction: Int, to out: inout String) {
         if let n = whiteKeys, n > 0 {
             if n == 7 { out += "an octave " }
-            else if n % 7 == 0 { out += "\(n / 7) octaves " }
+            else if n > HandSay.countedKeys { out += "far " }
             else { out += n == 1 ? "1 white key " : "\(n) white keys " }
         }
         out += direction < 0 ? "to the left" : "to the right"

@@ -33,7 +33,7 @@ final class HandCueSentencesTests: XCTestCase {
     func testMinuetInGStartMovesAndCrossings() throws {
         let (c, _, _) = try captions("minuet-in-g")
         XCTAssertEqual(c.startLines.map(\.sentence), ["Left hand: thumb (1) on D, little finger (5) on G.",
-                                                      "Right hand: thumb (1) on G, little finger (5) on D."])
+                                                      "Right hand: little finger (5) on D."])
         let then = try thens("minuet-in-g")
         for line in ["Left hand: stay. Then move 1 white key to the left.", "Right hand: stay. Then move to the right.",
                      "Right hand: stay. Then move 3 white keys to the left.", "Right hand: stay. Then cross finger 2 over the thumb."] {
@@ -50,7 +50,7 @@ final class HandCueSentencesTests: XCTestCase {
         let (c, _, _) = try captions("ode-to-joy")
         // The left hand plays chords only (suggested fingers): its span is the C chord's, thumb on G.
         XCTAssertEqual(c.startLines.map(\.sentence), ["Left hand: thumb (1) on G, little finger (5) on C.",
-                                                      "Right hand: thumb (1) on C, little finger (5) on G."])
+                                                      "Right hand: finger 3 on E."])
         XCTAssertTrue(try thens("ode-to-joy").contains("Right hand: stay. Then move 3 white keys to the left."))
     }
 
@@ -71,8 +71,8 @@ final class HandCueSentencesTests: XCTestCase {
     func testWarmUpScaleThumbUnder() throws {
         let song = try XCTUnwrap(pack.songs.first { $0.id == "fur-elise" })
         let (c, _, _) = captions(WarmUp.entry(for: song))
-        // The scale starts A B C with 1 2 3: the span named to the first finger beyond the thumb.
-        XCTAssertEqual(c.startLines.last?.sentence, "Right hand: thumb (1) on A, finger 3 on C.")
+        // The scale starts on A: the finger that plays it.
+        XCTAssertEqual(c.startLines.last?.sentence, "Right hand: thumb (1) on A.")
         let right = c.changes.filter { $0.hand == .right }.map(\.sentence)
         XCTAssertTrue(right.contains("Right hand: pass the thumb (1) under to D."), right.joined(separator: "\n"))
     }
