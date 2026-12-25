@@ -73,6 +73,7 @@ Read this file and `docs/STATUS.md` first. Together they are enough to start; op
 | `docs/PIANO-SESSION.md` | The owner's checklist for the real piano. |
 | `docs/PLAY-FROM-CHORDS.md` | Songs made from their chords: what the app does, how it works, the rules, the decisions. |
 | `docs/BY-HEART.md` | Learn it by heart: the rules, and what was built differently from the plan. |
+| `docs/TEACH-ME.md` | Teach me this song: the plan (patterns named in plain words, lessons part by part), the rules and the research behind it. |
 | `docs/UX-PLAN.md` | Proposed UI and experience plan, with the speed budget any UI change must keep. **Read before changing screens.** |
 | `docs/archive/` | Old plans, reviews and reports. History only: **skip unless asked.** |
 | `docs/research/` | The owner's research uploads (large PDFs). **Skip unless asked.** |
