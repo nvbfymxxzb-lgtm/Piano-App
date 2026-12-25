@@ -37,7 +37,7 @@ final class HandPlacesTests: XCTestCase {
         let s = try song("ode-to-joy")
         // The owner's own example: the left hand's thumb on G, little finger on C (the C chord, fingers 5 3 1).
         XCTAssertEqual(s.captions.startLines.map(\.sentence), ["Left hand: thumb (1) on G, little finger (5) on C.",
-                                                             "Right hand: finger 3 on E."])
+                                                             "Right hand: thumb (1) on C, little finger (5) on G. Start with finger 3 on E."])
         XCTAssertEqual(s.changes, ["bar 12: Right hand: move 3 white keys to the left, thumb (1) on G.",
                                    "bar 13: Right hand: move 3 white keys to the right, finger 3 on E."])
     }
@@ -89,7 +89,7 @@ final class HandPlacesTests: XCTestCase {
     func testMinuetInGNamesMovesThumbUnderAndCrossing() throws {
         let s = try song("minuet-in-g")
         XCTAssertEqual(s.captions.startLines.map(\.sentence), ["Left hand: thumb (1) on D, little finger (5) on G.",
-                                                             "Right hand: little finger (5) on D."])
+                                                             "Right hand: thumb (1) on G, little finger (5) on D."])
         // 14 December 2026: the places are the drawn hands' (the owner: words and picture in sync). The left hand, after
         // the opening chord (suggested 5 3 1, thumb on D), plays A, B, C with 3, 2, 1: it moves to F–C, thumb on C, as
         // the drawn hand now shows. Before, the words kept "thumb on D" through bar 3 while the thumb played C.
@@ -148,9 +148,9 @@ final class HandPlacesTests: XCTestCase {
         // "Then" only for the passage's very next notes: with the left hand's notes between, not yet.
         let both = try song("ode-to-joy")
         for line in both.captions.lines(atUs: times[k - 3], nextAtUs: times[k - 2]) { XCTAssertNil(line.then) }
-        // Before the first note, and on it: the position, never "stay".
-        XCTAssertEqual(s.captions.startLines.map(\.sentence), ["Right hand: finger 3 on E."])
-        XCTAssertEqual(say(0), ["Right hand: finger 3 on E."])
+        // Before the first note, and on it: the position in full, and the finger that begins.
+        XCTAssertEqual(s.captions.startLines.map(\.sentence), ["Right hand: thumb (1) on C, little finger (5) on G. Start with finger 3 on E."])
+        XCTAssertEqual(say(0), ["Right hand: thumb (1) on C, little finger (5) on G. Start with finger 3 on E."])
     }
 
     func testBothHandsGetALineEachLeftFirst() throws {

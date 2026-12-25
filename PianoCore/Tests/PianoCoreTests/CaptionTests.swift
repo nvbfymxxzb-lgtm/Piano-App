@@ -52,7 +52,7 @@ final class CaptionTests: XCTestCase {
     func testTheOwnersExample() throws {
         let lines = try shown(madeUp("C4:q D4 E4 C4 | E4 F4 G4:h", fingers: [1, 2, 3, 1, 1, 2, 3]), "1", "2").map(\.line)
         XCTAssertEqual(lines, [
-            "Right hand: thumb (1) on C.",
+            "Right hand: thumb (1) on C, finger 3 on E.",
             "Right hand: stay, finger 2 on D.",
             "Right hand: stay, finger 3 on E.",
             "Right hand: stay. Then move 2 white keys to the right.",
@@ -149,15 +149,24 @@ final class CaptionTests: XCTestCase {
         }
     }
 
-    /// After going back, the position, not "stay", until the hand has played; then "stay" again. A hand that waits for its
-    /// first notes is told both ends of its place.
-    func testGoingBackNamesThePosition() throws {
+    /// Before Start, on a passage's first notes and after going back, the player puts the hand down: both ends of its
+    /// place, and the finger that begins when that is neither. Then the usual lines again. A hand that waits for its first
+    /// notes is told both ends too.
+    func testPuttingTheHandDownNamesThePositionInFull() throws {
         let (c, times, t) = try captions("ode-to-joy", .right)
         let back = t.measureStartsUs[2], k = try XCTUnwrap(times.firstIndex { $0 >= back })
         XCTAssertEqual(c.lines(atUs: times[k], nextAtUs: times[k + 1]).map(\.sentence), ["Right hand: stay, thumb (1) on C."])
         XCTAssertEqual(c.lines(atUs: times[k], nextAtUs: times[k + 1], wentBackTo: back).map(\.sentence),
-                       ["Right hand: thumb (1) on C."])
+                       ["Right hand: thumb (1) on C, little finger (5) on G."])
         XCTAssertEqual(c.lines(atUs: times[k + 1], nextAtUs: times[k + 2], wentBackTo: back).map(\.sentence), ["Right hand: stay, thumb (1) on C."])
+        let start = "Right hand: thumb (1) on C, little finger (5) on G. Start with finger 3 on E."
+        for inTime in [false, true] { XCTAssertEqual(try captions("ode-to-joy", .right, inTime: inTime).0.startLines.map(\.sentence), [start]) }
+        XCTAssertEqual(c.lines(atUs: times[0], nextAtUs: times[1]).map(\.sentence), [start])
+        let line = try XCTUnwrap(c.startLines.first)
+        XCTAssertEqual([line.rest, line.startRest, line.startRestShort], ["thumb (1) on C, little finger (5) on G.", "Start with finger 3 on E.", "Start with finger 3."])
+        // Two bars back, to a middle finger; and once it has been played, only what plays.
+        let third = t.measureStartsUs[1], j = try XCTUnwrap(times.firstIndex { $0 >= third })
+        XCTAssertEqual(c.lines(atUs: times[j], nextAtUs: times[j + 1], wentBackTo: third).map(\.sentence).first?.contains("thumb (1) on C"), true)
         let waits = try shown(madeUp("r:w | C4:q D4 E4 C4", "C3:w | r:w", fingers: [1, 2, 3, 1]), "1", "2", .both)
         XCTAssertEqual(waits.first?.line, "Right hand: thumb (1) on C, finger 3 on E.")
         // Once a hand has played, its lines are the usual ones again.
@@ -277,7 +286,7 @@ final class CaptionTests: XCTestCase {
         for id in ["ode-to-joy", "hatikvah", "the-entertainer", "clair-de-lune"] {
             let piece = try song(id)
             for hand in CaptionAudit(piece: piece).shown(.init(measures: 0...(piece.score.measures.count - 1), hand: .both)).hands {
-                for m in hand.moments where !m.notes.isEmpty {
+                for m in hand.moments.dropFirst() where !m.notes.isEmpty {
                     for f in 1...5 where m.line.range(of: "(finger \(f)|\\(\(f)\\)) on [A-Gt]", options: .regularExpression) != nil {
                         XCTAssertTrue(m.notes.contains { $0.finger == f }, "\(id) \(m.bar) \(m.words): \(m.line)")
                     }
@@ -351,6 +360,21 @@ final class CaptionTests: XCTestCase {
         XCTAssertTrue(faults(3, "Right hand: hold tight.").contains(.words))
         XCTAssertTrue(faults(3, "Right hand: finger 2 on E.").contains(.notItsKey))
         XCTAssertEqual(faults(3, "Right hand: move 3 white keys to the right, thumb (1) on C.").sorted { $0.rawValue < $1.rawValue }, [.idleFinger])
+        // "Start with": only where the hand is put down, the finger that plays, and only when it is not named already.
+        let ode = try shown(song("ode-to-joy"), "1", "2")
+        func start(_ at: Int, _ line: String) -> [CaptionCheck.Fault] {
+            var wrong = ode
+            wrong[at].line = line
+            return CaptionCheck.check(wrong, hand: .right).faults.filter { $0.index == at }.map(\.fault)
+        }
+        let whole = "Right hand: thumb (1) on C, little finger (5) on G."
+        XCTAssertEqual(ode.map(\.words).prefix(3), ["E4/3", "E4/3", "F4/4"])
+        XCTAssertEqual(start(0, whole + " Start with finger 3 on E."), [])
+        XCTAssertEqual(start(0, whole), [.idleFinger])
+        XCTAssertEqual(start(0, whole + " Start with finger 2 on D."), [.start])
+        XCTAssertEqual(start(0, whole + " Start with finger 3 on F."), [.start])
+        XCTAssertEqual(start(0, "Right hand: finger 3 on E, little finger (5) on G. Start with finger 3 on E."), [.start])
+        XCTAssertTrue(start(1, whole + " Start with finger 3 on E.").contains(.start))
         XCTAssertFalse(faults(right.count - 1, "Right hand: stay, thumb (1) on C.").isEmpty)
     }
 

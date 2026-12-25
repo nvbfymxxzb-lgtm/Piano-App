@@ -59,6 +59,7 @@ public struct CaptionCheck {
         case way = "a way the fingers do not go"
         case against = "a way without a distance, while the notes themselves go the other way"
         case idleFinger = "names a finger that does not play, while the hand has notes to play now"
+        case start = "says which finger begins where nobody begins, or not the finger that plays"
         case pass = "a thumb passing under or a finger crossing over that does not happen"
         case then = "what comes behind Then is not true of the very next notes"
         case stride = "a jump between bass and chord that is not there, or not with that key"
@@ -100,6 +101,8 @@ public struct CaptionCheck {
         var now: Clause
         var names: [Named]
         var then: Clause?
+        /// "Start with finger 3 on E."
+        var start: Named?
         /// A stride that names a finger of one side, "(chord: …)": whether that is the higher one.
         var namesHighSide: Bool?
     }
@@ -150,6 +153,11 @@ public struct CaptionCheck {
             if rest == "jump between \(sides)" { return Line(now: .stay, names: [], then: .stride) }
             return nil
         }
+        if let r = s.range(of: ". Start with ") {
+            guard var line = read(s[..<r.lowerBound], hand: hand), line.now == .position, line.names.count == 2, let first = named(s[r.upperBound...]) else { return nil }
+            line.start = first
+            return line
+        }
         if s == "stay" { return Line(now: .stay, names: [], then: nil) }
         if s == "quick moves here, follow the finger numbers" { return Line(now: .quick, names: [], then: nil) }
         if let n = dropping("stay, ", s).flatMap(named) { return Line(now: .stay, names: [n], then: nil) }
@@ -195,7 +203,7 @@ public struct CaptionCheck {
         }
         guard let now = line.now else { return line.sentence.isEmpty }
         guard let words = read(line.sentence.dropFirst(line.lead.count + 1).dropLast(), hand: line.hand) else { return false }
-        return words.now == clause(now, now.named) && words.then == line.then.map { clause($0, []) }
+        return words.now == clause(now, now.named) && words.start?.finger == now.startsWith?.finger && words.start?.key == now.startsWith?.name && words.then == line.then.map { clause($0, []) }
             && (now.verb == .keys || words.names.map(\.finger) == now.named.map(\.finger) && words.names.map(\.key) == now.named.map(\.name))
     }
 
@@ -484,7 +492,9 @@ public struct CaptionCheck {
                 if plays || s < index.count - 1 { add(.nothing) }
                 continue
             }
-            if m.line.count > 65 { add(.long) }
+            // The finger that begins is a second sentence: it has a line of its own, or leaves out its key.
+            let sentences = m.line.components(separatedBy: " Start with ")
+            if sentences[0].count > 65 || sentences.count > 1 && sentences[1].count > 15 { add(.long) }
             if m.line.hasPrefix("Next: ") { if plays { add(.onlyNext) }; continue }
             guard m.line.hasPrefix(who), m.line.hasSuffix("."),
                   let line = read(m.line.dropFirst(who.count).dropLast(), hand: hand) else { add(.words); continue }
@@ -506,8 +516,13 @@ public struct CaptionCheck {
             if line.now != .stride || line.namesHighSide == nil { wrong.forEach(add) }
             // The dot and the lit key show the notes due: a line that names another finger on another key sends it there.
             // In time a line holds for longer: the one finger it names plays at some time while it is up.
+            // Only where the player puts the hand down may a waiting finger be named, and then the one that begins is too.
+            let begins = plays && !inTime && (i == 0 || i == wentBackTo)
+            if let first = line.start, !begins || !m.notes.contains(where: { $0.finger == first.finger && $0.name == first.key })
+                || line.names.contains(where: { $0.finger == first.finger }) { add(.start) }
             if plays, !inTime {
-                if !line.names.allSatisfy({ n in m.notes.contains { $0.finger == n.finger } }) { add(.idleFinger) }
+                let playing = line.names.filter { n in m.notes.contains { $0.finger == n.finger } }
+                if playing.count < line.names.count, !(begins && line.now == .position && (!playing.isEmpty || line.start != nil)) { add(.idleFinger) }
             } else if plays, line.names.count == 1, line.namesHighSide == nil {
                 func plays(_ k: Int) -> Bool { moments[k].notes.contains { $0.finger == line.names[0].finger } }
                 if !moments[..<i].indices.reversed().prefix(while: { moments[$0].line == m.line }).contains(where: plays),

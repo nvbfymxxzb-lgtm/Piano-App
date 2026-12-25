@@ -10,12 +10,14 @@ import MusicModel
 /// sentences"). Distances count white keys and octaves only.
 ///
 /// - where the hand is: "Left hand: thumb (1) on D, little finger (5) on G."
+/// - where the player puts it down: "Right hand: thumb (1) on C, little finger (5) on G. Start with finger 3 on E."
 /// - while it stays: "Left hand: stay, thumb (1) on D."
 /// - a move: "Right hand: move 3 white keys to the right, thumb (1) on C.", or only its way: "move to the right, …"
 /// - what comes on the very next notes: "Right hand: stay. Then move 3 white keys to the left."
 /// - the thumb passing under, a finger crossing over: "Right hand: pass the thumb (1) under to F.", "Right hand: cross
 ///   finger 2 over the thumb to F♯."; a note early: "Then pass the thumb (1) under.", "Then cross finger 2 over the thumb."
-/// - a stride, while it lasts: "Left hand: jump between bass and chord (chord: thumb (1) on C)."
+/// - a stride, while it lasts: "Left hand: jump between bass and chord, little finger (5) on G."; in time, one line for both
+///   sides: "(chord: thumb (1) on C)."
 /// - notes without finger numbers: "Right hand: play C, E and G."
 /// - in time, too fast to say each: "Right hand: quick moves here, follow the finger numbers."
 extension HandCueLine {
@@ -25,6 +27,7 @@ extension HandCueLine {
     /// The whole sentence, for VoiceOver, the checker and `pianotool captions`; empty with nothing left to play.
     public var sentence: String {
         guard now != nil else { return "" }
+        if let startRest { return "\(lead) \(rest) \(startRest)" }
         return thenRest.map { "\(lead) \(rest) Then \($0)" } ?? "\(lead) \(rest)"
     }
 

@@ -547,8 +547,14 @@ jobs:
           WAIT=16 shoot 74f-line-clip-2-short "$CLIP" -uiHandGuide full -uiHandHints short -uiAutoPlay wait-hold-1
           xcrun simctl ui "$DEVICE" content_size accessibility-large || true
           WAIT=16 shoot 74g-large-text-line-clip-2 "$CLIP" -uiHandGuide full -uiHandHints sentences -uiAutoPlay wait-hold-1
+          shoot 74k-large-text-line-start-narrow practice:ode-to-joy -uiHandGuide full -uiHandHints sentences -uiNarrow
           xcrun simctl ui "$DEVICE" content_size large || true
           WAIT=16 shoot 74h-line-in-time-quick "practice:maple-leaf-rag@p0.both.80" -uiHandGuide full -uiHandHints sentences -uiAutoPlay rhythm-hold-after-note
+          # Before Start: where the whole hand goes, and the finger that begins. Upright, sideways on the 11-inch iPad, as
+          # symbols; and above, in a narrow window with large text.
+          shoot 74i-line-start practice:ode-to-joy -uiHandGuide full -uiHandHints sentences
+          shoot 74j-line-start-sideways-11in practice:ode-to-joy -uiHandGuide full -uiHandHints sentences -uiPreviewSize 1180x820
+          shoot 74l-line-start-short practice:ode-to-joy -uiHandGuide full -uiHandHints short
           # UX plan 8.1a: where the screen is wide (the owner's 11-inch held sideways), Hints, Hands and Loop sit in the top
           # bar and the controls under the keyboard are one row. A run held there (the tools hidden, Stop and the summary),
           # and the Loop editor opened from the top bar.

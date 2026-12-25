@@ -46,6 +46,8 @@ public struct HandSay: Equatable, Hashable, Sendable {
     public var verb: Verb
     /// The fingers named, lowest number first: one, or both ends of the hand.
     public var named: [Named] = []
+    /// Where the player puts the hand down: the finger that begins, when it is neither of the two named.
+    public var startsWith: Named?
 
     /// Said as a change of the hand's place, not as where the hand is.
     public var isChange: Bool { verb.isChange }
@@ -70,6 +72,10 @@ public struct HandCueLine: Equatable, Hashable, Sendable {
     /// The words, made once when the passage is prepared: "stay, thumb (1) on C.", and behind "Then" "move 3 white keys
     /// to the left." (`HandCueSentences.swift`).
     public let rest: String
+    /// "Start with finger 3 on E.", after the position of the whole hand; `startRestShort`, where there is little room:
+    /// "Start with finger 3."
+    public let startRest: String?
+    public var startRestShort: String? { now?.startsWith.map { "Start with \(HandCueLine.fingerWords($0.finger ?? 0))." } }
     public let thenRest: String?
     /// The drawn hand, which plays nothing now, has gone ahead to the place of its next notes.
     let handGoesAhead: Bool
@@ -80,6 +86,7 @@ public struct HandCueLine: Equatable, Hashable, Sendable {
         self.then = then
         self.handGoesAhead = handGoesAhead
         rest = now.map { HandCueLine.words($0, hand: place.hand) } ?? ""
+        startRest = now?.startsWith.map { "Start with \(HandCueLine.fingerWords($0.finger ?? 0)) on \($0.name)." }
         thenRest = then.map { HandCueLine.words($0, hand: place.hand, names: false) }
     }
 
@@ -113,7 +120,7 @@ public struct HandCaptions: Sendable {
             HandLines(hand: hand, notes: notes, places: places.places(hand), guide: guide, quietShift: quietShift,
                       barStartsUs: barStartsUs, inTime: inTime)
         }
-        startLines = hands.map { $0.arriving(at: 0, showsNext: true) }
+        startLines = hands.map { $0.arriving(at: 0, showsNext: true, begins: true) }
         endLines = hands.map(\.end)
     }
 
@@ -172,11 +179,11 @@ private struct HandLines: Sendable {
             guard let say else { return nil }
             var named: [HandSay.Named] = []
             named.reserveCapacity(2)
-            func add(_ k: Key) { named.append(HandSay.Named(finger: k.finger == 0 ? nil : k.finger, midi: k.midi, name: name(k))) }
-            if say.step >= 0 { for k in bare { add(k) } }
-            if let k = say.low { add(k) }
-            if let k = say.high { add(k) }
-            return HandSay(verb: say.verb, named: named)
+            func made(_ k: Key) -> HandSay.Named { HandSay.Named(finger: k.finger == 0 ? nil : k.finger, midi: k.midi, name: name(k)) }
+            if say.step >= 0 { for k in bare { named.append(made(k)) } }
+            if let k = say.low { named.append(made(k)) }
+            if let k = say.high { named.append(made(k)) }
+            return HandSay(verb: say.verb, named: named, startsWith: say.start.map(made))
         }
 
         func sameKey(_ a: Key?, _ b: Key?) -> Bool {
@@ -199,6 +206,8 @@ private struct HandLines: Sendable {
         /// The fingers named, lowest number first: none, one, or both ends of the hand.
         var low: Key?
         var high: Key?
+        /// The finger that begins, when it is neither of these.
+        var start: Key?
         /// For `.keys`: the step whose keys are listed.
         var step = -1
 
@@ -209,7 +218,7 @@ private struct HandLines: Sendable {
 
     private func same(_ a: Say?, _ b: Say?) -> Bool {
         guard let a, let b else { return a == nil && b == nil }
-        return a.verb == b.verb && a.step == b.step && notes.sameKey(a.low, b.low) && notes.sameKey(a.high, b.high)
+        return a.verb == b.verb && a.step == b.step && notes.sameKey(a.low, b.low) && notes.sameKey(a.high, b.high) && notes.sameKey(a.start, b.start)
     }
 
     /// The notes the hand plays at one moment.
@@ -475,6 +484,15 @@ private struct HandLines: Sendable {
         return ready ? Say(.position, ends: Letters(steps[s]).clear(mayName(s, tips: resting(s)))) : playing(s)
     }
 
+    /// Where the player puts the hand down, at the first notes of a passage or after going back: one note does not show where
+    /// the rest of the hand goes, so both ends of all of it, and the finger that begins when that is neither.
+    private func start(_ s: Int) -> Say {
+        guard steps[s].fingers.count == 1, let first = steps[s].fingers.first else { return position(s) }
+        var say = Say(.position, ends: Letters(steps[s]).clear(mayName(s, tips: steps[s].tips)))
+        if say.low?.finger != first.finger, say.high?.finger != first.finger { say.start = first }
+        return say
+    }
+
     private func keys(_ s: Int) -> Say {
         var say = Say(.keys)
         say.step = s
@@ -681,7 +699,7 @@ private struct HandLines: Sendable {
             if s < 0 {
                 now = position(0, ready: true)
             } else if plays, isOpening(k) || steps[k].fingers.isEmpty {
-                now = openings[k] ?? opening(k)
+                now = i == 0 ? start(k) : openings[k] ?? opening(k)
             } else if s == steps.count - 1, !plays, steps[k].endUs <= times[i] {
                 now = nil   // the hand has played its last note
             } else if let jump = stride(k) {
@@ -896,10 +914,10 @@ private struct HandLines: Sendable {
     // MARK: Looking a line up
 
     /// The position at moment `i`, as if the hand had just come: of its notes now, else where it waits for its next ones.
-    /// `showsNext`: false when the notes after these must not be given away.
-    func arriving(at i: Int, showsNext: Bool) -> HandCueLine {
+    /// `showsNext`: false when the notes after these must not be given away. `begins`: the player starts here.
+    func arriving(at i: Int, showsNext: Bool, begins: Bool) -> HandCueLine {
         let s = lastStep(at: i), waits = steps[s].index != i, place = places[steps[s].place]
-        guard waits, steps[s].index < i else { return HandCueLine(place: place, now: notes.made(position(s, ready: waits), bare: steps[s].bare)) }
+        guard waits, steps[s].index < i else { return HandCueLine(place: place, now: notes.made(begins && !waits ? start(s) : position(s, ready: waits), bare: steps[s].bare)) }
         guard s + 1 < steps.count else { return end }
         // The fingers the picture of the hand at rest shows on their keys, or the ones that play next.
         let ahead = showsNext && goesAhead(s, at: i), tips = resting(s)
@@ -916,7 +934,7 @@ private struct HandLines: Sendable {
         if let back = wentBackTo {
             // What the hand played last, before the notes due now.
             let s = lastStep(at: i), last = steps[s].index >= i ? s - 1 : s
-            if last < 0 || steps[last].timeUs < back { return arriving(at: i, showsNext: showsNext) }
+            if last < 0 || steps[last].timeUs < back { return arriving(at: i, showsNext: showsNext, begins: i == 0 || times[i - 1] < back) }
         }
         let line = pool[at[i]]
         guard !showsNext, line.then != nil || line.handGoesAhead else { return line }

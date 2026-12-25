@@ -2685,7 +2685,7 @@ struct HandCueRow: View, Equatable {
     static func == (a: HandCueRow, b: HandCueRow) -> Bool {
         a.disc == b.disc && a.style == b.style && a.wraps == b.wraps && a.compact == b.compact && a.sideBySide == b.sideBySide
             && a.lines.count == b.lines.count
-            && zip(a.lines, b.lines).allSatisfy { $0.hand == $1.hand && $0.rest == $1.rest && $0.thenRest == $1.thenRest }
+            && zip(a.lines, b.lines).allSatisfy { $0.hand == $1.hand && $0.rest == $1.rest && $0.startRest == $1.startRest && $0.thenRest == $1.thenRest }
     }
 
     var body: some View {
@@ -2743,11 +2743,28 @@ struct HandCueSentence: View {
     var compact = false
 
     var body: some View {
+        if let start = line.startRest, let short = line.startRestShort {
+            // Where the player puts the hand down: its position, then the finger that begins. As much as fits, in the room of
+            // any other line: all of it (each sentence on a line of its own where there are two), then without that key.
+            ViewThatFits(in: .horizontal) {
+                if wraps {
+                    sentence(Text(line.rest + "\n" + start)).fixedSize()
+                } else {
+                    sentence(Text(line.rest + " " + start)).fixedSize()
+                }
+                sentence(Text(line.rest + " " + short))
+            }
+        } else {
+            sentence(Text(line.rest))
+        }
+    }
+
+    private func sentence(_ words: Text) -> some View {
         let ink = HandsLayer.textColour(line.hand)
         let type: Font = compact ? .headline : .title3.weight(.semibold)
-        HStack(alignment: .firstTextBaseline, spacing: 6) {
+        return HStack(alignment: .firstTextBaseline, spacing: 6) {
             Text(line.isEmpty ? " " : line.lead).font(type.weight(.heavy)).foregroundStyle(ink).fixedSize()
-            Text(line.rest).font(type)
+            words.font(type)
                 .lineLimit(wraps ? 2 : 1).minimumScaleFactor(0.7)
             if let then = line.thenRest {
                 ThenMark(font: type.weight(.heavy), ink: ink)
@@ -2774,7 +2791,8 @@ struct ThenMark: View {
 
 /// One hand's line drawn as symbols, from the same answer as the sentence (`HandSay`): the hand (L or R in its colour),
 /// then
-/// - where the hand is: [1] C  [5] G (finger discs, the key's name), with "Stay" ahead of it while it stays;
+/// - where the hand is: [1] C  [5] G (finger discs, the key's name), with "Stay" ahead of it while it stays, and where
+///   the player puts it down the finger that begins: "Start" [3] E;
 /// - a move: "Move", an arrow the way it goes and the distance ("2 keys", "octave"), then the finger and its key;
 /// - the thumb passing under: [3] → [1] under to F; a finger crossing: [1] → [3] over to E;
 /// - "Then", dashed, and the change on the very next notes.
@@ -2812,6 +2830,11 @@ struct HandCueGlyph: View {
         switch say.verb {
         case .position:
             fingers(say, ink: ink)
+            if let first = say.startsWith, let finger = first.finger {
+                word("Start").padding(.leading, 6)
+                FingerDisc(finger: finger, ink: ink, size: disc)
+                if detail == .full { noteName(first.name) }
+            }
         case .stay:
             word("Stay")
             fingers(say, ink: ink)
