@@ -129,6 +129,18 @@ From those, the next build uses timing windows fitted to your piano, and the REA
 11. Close the app completely and open it again. The song and the steps you finished should still be there.
 12. How long did it take from **Add** to playing your own song? Which step was slowest or least clear?
 
+**Tap the changes** (about 5 minutes, with a recording you know well):
+
+1. Open your song's chords. Under the parts, tap **Tap the changes**.
+2. Start the recording and tap eight times with the beat, on any piano key. Does the page go on by itself?
+3. Start the recording again from the beginning. Tap when the first part starts, then once at each chord change. Can you read the chord to come from the bench? Is there time to look at the next one?
+4. Make a slip on purpose and press **Take back the last tap**. Then try **This part again**.
+5. When a part comes back, the page should tell you to rest. Is it clear when to tap again?
+6. Look at the result. How many chords have the wrong length? Were those the ones marked **Check**? Is the speed right? Write these down.
+7. Press **Play this part** and start the recording at that part at the same moment. Do they stay together?
+8. Press **Use these**, then **Undo**, then do it again and keep it. How long did it take, compared with setting the boxes by hand?
+9. Try it once with the Music app on the same iPad: start the recording there and come back to the app. The page should still be waiting for you.
+
 ## Just play (never tried on a real iPad or piano)
 
 1. Open a song and press **Just play**. Is it easy to find? Press **Start** and play a few bars. The dots and hands should guide you as usual.

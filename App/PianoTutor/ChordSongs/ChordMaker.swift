@@ -315,6 +315,12 @@ final class ChordMaker: ObservableObject {
         change("speed") { $0.speed = min(max(speed, ChordSheet.speeds.lowerBound), ChordSheet.speeds.upperBound) }
     }
 
+    /// What "Tap the changes" found, once the learner has said to use it. One change, so Undo takes it back whole.
+    func use(_ result: TapResult) {
+        selected = nil
+        change { $0 = result.applied(to: $0) }
+    }
+
     // MARK: Worked out from the sheet
 
     /// The levels, the first bars and an easier key, a moment after the last change and off the main thread.

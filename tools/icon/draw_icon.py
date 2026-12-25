@@ -1,7 +1,7 @@
 """Draws the app icon (original, flat; UX plan 8.6): python3 tools/icon/draw_icon.py App/PianoTutor/Assets.xcassets/AppIcon.appiconset/AppIcon.png
 
-The idea the song covers use: a tune's notes rising in gold over the keys, on green. The keys run off the
-bottom edge, as on the welcome screen. No text, no transparency (the iPad rounds the corners itself).
+The idea the song covers use: a tune's notes rising over the keys. Dark notes on yellow
+(the owner's choice, 25 December 2026: easy to tell from other apps on the Home Screen). The keys run off the bottom edge, as on the welcome screen. No text, no transparency (the iPad rounds the corners itself).
 """
 import sys
 from PIL import Image, ImageDraw
@@ -11,8 +11,8 @@ u = S / 1024
 img = Image.new("RGB", (S, S))
 d = ImageDraw.Draw(img)
 
-# Green with the same lightness and saturation as the old blue, a little lighter at the top.
-top, bot = (52, 164, 101), (28, 110, 64)
+# A clear yellow, a little deeper towards the bottom so that the white keys stand out from it.
+top, bot = (255, 217, 38), (247, 178, 0)
 for y in range(S):
     t = y / S
     d.line([(0, y), (S, y)], fill=tuple(round(a + (b - a) * t) for a, b in zip(top, bot)))
@@ -30,13 +30,13 @@ for i in (1, 2, 4):
     x = kx0 + i * w
     d.rounded_rectangle([x - bw / 2, ky0 - 30 * u, x + bw / 2, ky0 + bh], radius=26 * u, fill=(24, 34, 52))
 
-# The tune: four gold notes rising left to right, stems up, their heads joined by a thin line (as on the covers).
-GOLD = (242, 193, 78)
-LINE = (178, 160, 112)  # the gold, half over the green
+# The tune: four dark notes rising left to right, stems up, their heads joined by a thin line (as on the covers).
+NOTE = (24, 34, 52)  # as the black keys
+LINE = (146, 124, 40)  # the same, half over the yellow
 notes = [(236, 486), (408, 416), (580, 346), (752, 276)]
 d.line([(x * u, y * u) for x, y in notes], fill=LINE, width=round(12 * u), joint="curve")
 for x, y in notes:
-    d.rectangle([(x + 52) * u, (y - 196) * u, (x + 70) * u, (y - 6) * u], fill=GOLD)
+    d.rectangle([(x + 52) * u, (y - 196) * u, (x + 70) * u, (y - 6) * u], fill=NOTE)
 
 
 def head(cx, cy):
@@ -45,7 +45,7 @@ def head(cx, cy):
     mask = Image.new("L", (S, S))
     ImageDraw.Draw(mask).ellipse([cx - r1, cy - r2, cx + r1, cy + r2], fill=255)
     mask = mask.rotate(20, center=(cx, cy))
-    img.paste(GOLD, mask=mask)
+    img.paste(NOTE, mask=mask)
 
 
 for x, y in notes:

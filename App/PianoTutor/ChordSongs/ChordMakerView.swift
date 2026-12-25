@@ -17,6 +17,8 @@ struct ChordMakerView: View {
     @State private var naming: String?
     @State private var newName = ""
     @State private var askThrowAway = false
+    /// "Tap the changes", while it is open.
+    @State private var tapper: ChangeTapper?
     /// How many ticks a save would leave behind, while it is asked.
     @State private var ticksToLeave: Int?
     @FocusState private var nameFocused: Bool
@@ -99,6 +101,7 @@ struct ChordMakerView: View {
         .appLook()
         .onChange(of: scenePhase) { _, phase in if phase != .active { maker.keep(); app.saveNow() } }
         .onDisappear { maker.leave() }
+        .fullScreenCover(item: $tapper) { open in TapChangesView(tapper: open) { tapper = nil } }
         .alert("Name of this part", isPresented: Binding(get: { naming != nil }, set: { if !$0 { naming = nil } }), presenting: naming) { id in
             TextField("Name", text: $newName)
             Button("OK") { maker.rename(id, to: newName) }
@@ -235,6 +238,20 @@ struct ChordMakerView: View {
                 Button("Fill in an example") { maker.fillExample() }.font(.headline).frame(minHeight: 44)
             }
         }
+        if canTap { tapTheChanges }
+    }
+
+    /// Whether a part that is played has a chord.
+    private var canTap: Bool { sheet.order.contains { !(sheet.part($0)?.boxes.isEmpty ?? true) } }
+
+    private var tapTheChanges: some View {
+        VStack(alignment: .leading, spacing: Space.s) {
+            Button { tapper = ChangeTapper(app: app, maker: maker) } label: { Label("Tap the changes", systemImage: "hand.tap").font(.headline).frame(minHeight: 30) }
+                .buttonStyle(.bordered)
+            note("Play the recording and tap at each chord change. The app works out how long each chord lasts.")
+        }
+        .pageCard()
+        .id("tap")
     }
 
     private var order: some View {
@@ -597,7 +614,7 @@ private struct ChordPartCard: View {
 }
 
 /// The boxes of one bar side by side, each as wide as its share of the bar.
-private struct BarRow: Layout {
+struct BarRow: Layout {
     let shares: [CGFloat]
     let spacing: CGFloat
 
