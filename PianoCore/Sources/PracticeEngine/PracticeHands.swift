@@ -36,6 +36,9 @@ public struct PracticeHands: Equatable, Sendable {
     public let cues: [HandCueLine]
     public static let empty = PracticeHands(parts: [], cues: [])
 
+    /// The same picture with nothing said about it: after the last notes.
+    public var withoutCues: PracticeHands { PracticeHands(parts: parts, cues: []) }
+
     private init(parts: [Part], cues: [HandCueLine]) {
         self.parts = parts
         self.cues = cues

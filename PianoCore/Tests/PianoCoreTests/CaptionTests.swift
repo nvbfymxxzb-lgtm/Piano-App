@@ -210,6 +210,52 @@ final class CaptionTests: XCTestCase {
         XCTAssertEqual(HandCueLine.words(HandSay(verb: .keys, named: keys), hand: .right), "play C, E and G.")
     }
 
+    /// The hint strip's hand tip shows only where this passage's own line says the same (rule 13).
+    func testTheStripsTipIsOneOfThePassagesOwnLines() throws {
+        let piece = try song("ode-to-joy"), (whole, _, _) = try captions("ode-to-joy", .right)
+        let tips = FingeringTips.all(score: piece.score).values.flatMap { $0 }.filter { $0.moveNoteId != nil }
+        XCTAssertEqual(tips.count, 2)
+        for tip in tips { XCTAssertTrue(whole.says(tip.text, onNote: tip.moveNoteId!), tip.text) }
+        XCTAssertFalse(whole.says(tips[0].text, onNote: tips[1].moveNoteId!))
+        // Alone, bar 13 starts where the hand goes back to C: its position, no move.
+        let back = try XCTUnwrap(tips.first { $0.text.contains("to the right") }), at = try XCTUnwrap(piece.score.notes.first { $0.id == back.moveNoteId }).measureIndex
+        let attacks = piece.score.timeline(passage: piece.score.passage(measures: at, at)).attacks(for: .right), guide = HandGuide.Prepared(attacks: attacks)
+        let alone = HandCaptions(attacks: attacks, places: HandPlaces(attacks: attacks, guide: guide, level: 1), guide: guide, level: 1)
+        XCTAssertFalse(alone.says(back.text, onNote: back.moveNoteId!))
+    }
+
+    // MARK: The message line
+
+    /// A wrong key in Wait for me: the message is about the keys with a dot, as they are named on the keys.
+    func testTheWrongKeyLineFitsTheDots() throws {
+        let score = try tiny("[F4 A4 D5]:w | E4:w"), t = score.timeline(passage: score.wholePassage)
+        func name(_ midi: Int) -> String { MIDINote.name(midi).filter { !$0.isNumber } }
+        var seq: Int64 = 0
+        func press(_ midi: Int, _ s: inout WaitModeSession) -> WaitFeedback {
+            seq += 1
+            return s.handle(PerformanceEvent(seq: seq, type: .noteOn, pitch: midi, velocity: 80, timeUs: seq * 1_000))
+        }
+        for strict in [true, false] {
+            var tolerances = Tolerances()
+            tolerances.strictChords = strict
+            tolerances.hintAfterWrongNotes = 2
+            var s = WaitModeSession(timeline: t, hand: .right, tolerances: tolerances)
+            _ = press(64, &s)
+            XCTAssertEqual(s.wrongKeyLine(64, octave: false, name: name), "Not E. Find the keys with a dot.")
+            XCTAssertEqual(s.wrongKeyLine(65 + 12, octave: true, name: name), "Right note, wrong octave. Look for the key with a dot.")
+            // With F held: a strict chord keeps all its dots, and the message names them all; else only what is left.
+            _ = press(65, &s)
+            _ = press(64, &s)
+            XCTAssertEqual(s.wrongKeyLine(64, octave: false, name: name), strict ? "Not E. The notes are F, A and D." : "Not E. The notes are A and D.")
+            for key in [65, 69, 74] { _ = press(key, &s) }
+            XCTAssertEqual(s.index, 1)
+            XCTAssertEqual(s.wrongKeyLine(65, octave: false, name: name), "Not F. Find the key with a dot.")
+            _ = press(65, &s)
+            _ = press(65, &s)
+            XCTAssertEqual(s.wrongKeyLine(65, octave: false, name: name), "Not F. The note is E.")
+        }
+    }
+
     // MARK: The checker itself
 
     /// Every kind of wrong line is found: the checker is not blind.

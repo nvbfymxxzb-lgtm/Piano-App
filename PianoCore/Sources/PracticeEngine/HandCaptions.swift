@@ -121,6 +121,11 @@ public struct HandCaptions: Sendable {
         hands.map { $0.line(atUs: time, showsNext: nextAtUs != nil, wentBackTo: wentBackTo) }
     }
 
+    /// Whether the note `id` begins a change of place that is said here in just these words (`HandCueLine.sentence`).
+    public func says(_ sentence: String, onNote id: String) -> Bool {
+        hands.contains { hand in hand.changes(onNote: id).contains { $0.sentence == sentence } }
+    }
+
     /// Every change of place said as one ("move …", "pass the thumb under …"), left hand first, each hand's in order.
     public var changes: [HandCueLine] { hands.flatMap(\.changes) }
 }
@@ -831,10 +836,11 @@ private struct HandLines: Sendable {
         return HandCueLine(place: line.place, now: line.then == nil ? line.now : notes.made(Say(.stay, stayName(s, plays: steps[s].index == i, ahead: false))))
     }
 
-    /// Each change of place said as one, on its own notes.
-    var changes: [HandCueLine] {
+    /// Each change of place said as one, on its own notes; with `id`, only those on that note.
+    var changes: [HandCueLine] { changes(onNote: nil) }
+    func changes(onNote id: String?) -> [HandCueLine] {
         steps.indices.compactMap { s in
-            guard s > 0, let say = openings[s], !steps[s].isEntry else { return nil }
+            guard s > 0, let say = openings[s], !steps[s].isEntry, id == nil || places[steps[s].place].noteId == id else { return nil }
             // A stride is said once, where it starts.
             if case .jumps = say.verb, places[steps[s - 1].place].pattern == places[steps[s].place].pattern { return nil }
             return say.verb.isChange ? HandCueLine(place: places[steps[s].place], now: notes.made(say)) : nil

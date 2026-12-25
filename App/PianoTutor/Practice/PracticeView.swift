@@ -95,19 +95,17 @@ struct PracticeView: View {
     /// Sideways, with both hands in the passage: the two sentences side by side, the left hand's on the left, one line
     /// in all and in the larger type (UX plan 8.1b). Not in a narrow window or with large text, where a sentence may
     /// need two lines. Fixed for the passage, like the band's height.
-    private var sentencesSideBySide: Bool { compact && !sentenceWraps && cueLines == 2 }
-    /// The hands' lines, counted in a hidden bar too, where they are left off but keep their room (by heart).
-    private var cueLines: Int { model.handCues.isEmpty ? model.byHeartRun.cueLines : model.handCues.count }
+    private var sentencesSideBySide: Bool { compact && !sentenceWraps && model.cueLines == 2 }
     /// The room the full sentences take: a line (or two) per hand that plays in the passage, or one line for both side
     /// by side. Fixed while the passage lasts, so the music never moves during a run.
     private var sentenceBandHeight: CGFloat {
         let line = min(compact && !sentencesSideBySide ? sentenceLineShort : sentenceLineTall, compact ? 34 : 40)
-        let hands: CGFloat = sentencesSideBySide ? 1 : CGFloat(max(1, cueLines))
+        let hands: CGFloat = sentencesSideBySide ? 1 : CGFloat(max(1, model.cueLines))
         return hands * line * (sentenceWraps ? 2 : 1) + (hands - 1) * 2
     }
     /// The hint strip leaves out its finger symbols for a hand's place or move when the full sentences under the music
     /// already say it (UX plan 8.1b); a chord's fingers, which the sentences do not give, stay.
-    private var hintHidesHandMoves: Bool { handHints == .sentences && !model.handCues.isEmpty }
+    private var hintHidesHandMoves: Bool { handHints == .sentences && model.cueLines > 0 }
     private let showsSteps: Bool
     /// The step strip: only when the screen was opened on one of the song's own steps (not free practice,
     /// a lesson exercise, or a step made up for the screen such as Today's focus).
@@ -401,30 +399,31 @@ struct PracticeView: View {
         // longer or shorter message never changes the height of the music. What there is sits in its middle, so a
         // one-line message before a run is not left above an empty band (UX plan 6.1).
         let height = feedbackLineHeight * (compact ? 1 : 2) + 4
-            + (handHints == .sentences && cueLines > 0 ? sentenceBandHeight : secondaryLineHeight)
+            + (handHints == .sentences && model.cueLines > 0 ? sentenceBandHeight : secondaryLineHeight)
         return VStack(spacing: 4) {
             Text(model.feedback.isEmpty ? " " : model.feedback)
                 .font(.title2.weight(.semibold))
                 .lineLimit(compact ? 1 : 2).minimumScaleFactor(0.7)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity, alignment: .center)
-            // The hand-position hints when the hand guide is on, drawn (the hand, the thumb's key and the little
-            // finger's, an arrow and the distance for a move, "Next" ahead of a change) so they are taken in at a
-            // glance; one per hand, the left hand's on the left. Otherwise during a run the reminder that tapping goes
-            // back. During a run one of the two is always there, so nothing moves while playing.
+            // The hand lines when the hand guide is on, one per hand, the left hand's first. Without them, and in a bar
+            // hidden by heart, the reminder during a run that tapping goes back. With nothing left to play the line is
+            // empty and its room stays, so nothing moves.
             if !model.handCues.isEmpty {
                 HandCueRow(lines: model.handCues, disc: secondaryLineHeight, style: handHints,
                            wraps: sentenceWraps, compact: compact && !sentencesSideBySide,
                            sideBySide: sentencesSideBySide).equatable()
                     .frame(minHeight: secondaryLineHeight)
                     .frame(height: handHints == .sentences ? sentenceBandHeight : nil)
+            } else if model.cueLines > 0, !model.fromMemory {
+                Color.clear.frame(height: handHints == .sentences ? sentenceBandHeight : secondaryLineHeight)
             } else if model.phase == .playing || model.phase == .countIn {
                 Text(tapLine)
                     .font(.subheadline).foregroundStyle(Color.readableSecondary)
                     .lineLimit(1).minimumScaleFactor(0.7)
                     .frame(minHeight: secondaryLineHeight)
                     // By heart it takes the hints' place in a hidden bar: as tall as they are, so the message stays put.
-                    .frame(height: model.byHeart != nil && cueLines > 0 && handHints == .sentences ? sentenceBandHeight : nil)
+                    .frame(height: model.cueLines > 0 && handHints == .sentences ? sentenceBandHeight : nil)
             }
         }
         // Room for the pedal cue on the left, kept for the whole screen when the piece has pedal marks, so the message
@@ -2575,7 +2574,7 @@ struct ChordChips: View {
     }
 }
 
-/// The next chord and the notes the hand keeps for it, or "same as bars 1–4" for a line that repeats.
+/// The next chord and the notes it shares with this one, or "same as bars 1–4" for a line that repeats.
 struct NextChordView: View {
     let picture: HintPicture
     /// Words to show when there is no picture to draw.
@@ -2594,9 +2593,9 @@ struct NextChordView: View {
                         .padding(.horizontal, 6).padding(.vertical, 1)
                         .overlay(Capsule().strokeBorder(Color.brand.opacity(0.7), style: StrokeStyle(lineWidth: 1.2, dash: [3, 2])))
                     if picture.keep.isEmpty {
-                        Label("all move", systemImage: "arrow.left.and.right").foregroundStyle(Color.readableSecondary)
+                        Text("shares no notes").foregroundStyle(Color.readableSecondary)
                     } else {
-                        Label("keep \(picture.keep.joined(separator: " "))", systemImage: "pin.fill")
+                        Label("shares \(picture.keep.joined(separator: " "))", systemImage: "link")
                     }
                 }
             } else if let fallback {
@@ -2667,8 +2666,8 @@ struct FingerDisc: View {
     }
 }
 
-/// The hand-position hints, one per hand, left hand on the left (as the hands sit at the piano). Equatable: during a
-/// run it is redrawn only when a hint changes, at a hand's change of place, not for every note.
+/// The hand lines, one per hand, left hand on the left (as the hands sit at the piano). Equatable: during a run it is
+/// redrawn only when what it says changes, not for every note.
 struct HandCueRow: View, Equatable {
     let lines: [HandCueLine]
     var disc: CGFloat = 22
@@ -2681,21 +2680,12 @@ struct HandCueRow: View, Equatable {
     /// Full sentences only: the two hands' sentences side by side, the left hand's on the left (UX plan 8.1b).
     var sideBySide = false
 
-    /// Redrawn only when what it shows changes: the sentences, or the short line's text, with each line's kind and
-    /// hand ("Next" is drawn dashed). A new place worded the same (the hand told to stay on the same key) is not
-    /// laid out again.
+    /// The words are made of the same answer as the symbols (`HandSay`), so the same words are the same picture. A new
+    /// place worded the same (the hand told to stay on the same key) is not laid out again.
     static func == (a: HandCueRow, b: HandCueRow) -> Bool {
-        guard a.disc == b.disc, a.style == b.style, a.wraps == b.wraps, a.compact == b.compact,
-              a.sideBySide == b.sideBySide, a.lines.count == b.lines.count else { return false }
-        for (x, y) in zip(a.lines, b.lines) {
-            if x.kind != y.kind || x.place.hand != y.place.hand { return false }
-            if a.style == .sentences {
-                if x.sentence != y.sentence { return false }
-            } else if x != y {
-                return false
-            }
-        }
-        return true
+        a.disc == b.disc && a.style == b.style && a.wraps == b.wraps && a.compact == b.compact && a.sideBySide == b.sideBySide
+            && a.lines.count == b.lines.count
+            && zip(a.lines, b.lines).allSatisfy { $0.hand == $1.hand && $0.rest == $1.rest && $0.thenRest == $1.thenRest }
     }
 
     var body: some View {
@@ -2703,9 +2693,9 @@ struct HandCueRow: View, Equatable {
             if style == .sentences && sideBySide {
                 // Sideways: one line, the left hand's sentence on the left half and the right hand's on the right.
                 HStack(alignment: .firstTextBaseline, spacing: 24) {
-                    ForEach(lines, id: \.place.hand) { line in
+                    ForEach(lines, id: \.hand) { line in
                         HandCueSentence(line: line, wraps: false, compact: compact)
-                            .frame(maxWidth: .infinity, alignment: line.place.hand == .left ? .leading : .trailing)
+                            .frame(maxWidth: .infinity, alignment: line.hand == .left ? .leading : .trailing)
                     }
                 }
                 .dynamicTypeSize(...DynamicTypeSize.accessibility1)
@@ -2713,7 +2703,7 @@ struct HandCueRow: View, Equatable {
                 // One sentence per hand, left hand first, as a block in the middle with the sentences lined up on
                 // the left; larger type than the short line, to be read from the bench.
                 VStack(alignment: .leading, spacing: 2) {
-                    ForEach(lines, id: \.place.hand) { line in
+                    ForEach(lines, id: \.hand) { line in
                         HandCueSentence(line: line, wraps: wraps, compact: compact)
                     }
                 }
@@ -2729,13 +2719,13 @@ struct HandCueRow: View, Equatable {
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(lines.map { style == .sentences ? $0.sentence : $0.text + "." }.joined(separator: " ")
+        .accessibilityLabel(lines.filter { !$0.isEmpty }.map(\.sentence).joined(separator: " ")
                             + " Advice from the music's finger numbers; the app can't see your hands.")
     }
 
     private func row(_ detail: HandCueGlyph.Detail) -> some View {
         HStack(spacing: 28) {
-            ForEach(lines, id: \.place.attackId) { line in
+            ForEach(lines.filter { !$0.isEmpty }, id: \.hand) { line in
                 HandCueGlyph(line: line, disc: disc, detail: detail)
             }
         }
@@ -2743,41 +2733,51 @@ struct HandCueRow: View, Equatable {
     }
 }
 
-/// One hand's hint as a sentence (`HandCueLine.sentenceParts`): the lead in the hand's colour, "Right hand:", or for
-/// a change coming up "Next:" in a dashed outline, as the dashed marks over the keys; then the rest. Never cut: a
-/// sentence too long for the line takes a second line where there is room for one (`wraps`), or is drawn a little
-/// smaller.
+/// One hand's line as a sentence: "Right hand:" in the hand's colour, what it does for the notes due now, and behind
+/// "Then", in a dashed outline as it is not yet time, its change on the very next ones. Never cut: a sentence too long
+/// for the line takes a second line where there is room for one (`wraps`), or is drawn a little smaller. A hand with
+/// nothing left to play has an empty line.
 struct HandCueSentence: View {
     let line: HandCueLine
     var wraps = false
     var compact = false
 
     var body: some View {
-        let parts = line.sentenceParts
         let ink = HandsLayer.textColour(line.hand)
         let type: Font = compact ? .headline : .title3.weight(.semibold)
         HStack(alignment: .firstTextBaseline, spacing: 6) {
-            if line.kind == .next {
-                Text(parts.lead)
-                    .font(type.weight(.heavy)).foregroundStyle(ink)
-                    .padding(.horizontal, 6)
-                    .overlay(Capsule().strokeBorder(ink, style: StrokeStyle(lineWidth: 1.5, dash: [4, 2])).padding(.vertical, -1))
-                    .fixedSize()
-                Text(parts.rest).font(type)
-                    .lineLimit(wraps ? 2 : 1).minimumScaleFactor(0.7)
-            } else {
-                Text(parts.lead).font(type.weight(.heavy)).foregroundStyle(ink).fixedSize()
-                Text(parts.rest).font(type)
+            Text(line.isEmpty ? " " : line.lead).font(type.weight(.heavy)).foregroundStyle(ink).fixedSize()
+            Text(line.rest).font(type)
+                .lineLimit(wraps ? 2 : 1).minimumScaleFactor(0.7)
+            if let then = line.thenRest {
+                ThenMark(font: type.weight(.heavy), ink: ink)
+                Text(then).font(type)
                     .lineLimit(wraps ? 2 : 1).minimumScaleFactor(0.7)
             }
         }
     }
 }
 
-/// One hand's hint drawn: the hand (L or R in its colour), "Next" ahead of a change, then
-/// - where the hand is: [1] C  [5] G (finger discs, the key's name);
-/// - a move: "Move", an arrow the way it goes and the distance ("2 keys", "octave"), then [1] E  [5] B;
-/// - the thumb passing under: [3] → [1] under to F; a finger crossing: [1] → [3] over to E.
+/// "Then" in a dashed outline: what follows it is for the next notes, not for now.
+struct ThenMark: View {
+    let font: Font
+    let ink: Color
+
+    var body: some View {
+        Text("Then")
+            .font(font).foregroundStyle(ink)
+            .padding(.horizontal, 6)
+            .overlay(Capsule().strokeBorder(ink, style: StrokeStyle(lineWidth: 1.5, dash: [4, 2])).padding(.vertical, -1))
+            .fixedSize()
+    }
+}
+
+/// One hand's line drawn as symbols, from the same answer as the sentence (`HandSay`): the hand (L or R in its colour),
+/// then
+/// - where the hand is: [1] C  [5] G (finger discs, the key's name), with "Stay" ahead of it while it stays;
+/// - a move: "Move", an arrow the way it goes and the distance ("2 keys", "octave"), then the finger and its key;
+/// - the thumb passing under: [3] → [1] under to F; a finger crossing: [1] → [3] over to E;
+/// - "Then", dashed, and the change on the very next notes.
 struct HandCueGlyph: View {
     enum Detail { case full, noOther, short }
     let line: HandCueLine
@@ -2786,79 +2786,87 @@ struct HandCueGlyph: View {
     var showsHand = true
 
     var body: some View {
-        let place = line.place
-        let ink = HandsLayer.textColour(place.hand)
+        let ink = HandsLayer.textColour(line.hand)
         HStack(spacing: 5) {
             if showsHand {
-                Text(place.hand == .right ? "R" : "L")
+                Text(line.hand == .right ? "R" : "L")
                     .font(.system(size: disc * 0.62, weight: .heavy, design: .rounded))
                     .foregroundStyle(.white)
                     .frame(minWidth: disc * 0.95, minHeight: disc * 0.95)
                     .background(RoundedRectangle(cornerRadius: disc * 0.25).fill(ink))
             }
-            if line.kind == .next {
-                // Not yet: an outline, as the dashed bracket over the keyboard.
-                Text("Next")
-                    .font(.subheadline.weight(.bold))
-                    .foregroundStyle(ink)
-                    .padding(.horizontal, 6).padding(.vertical, 1)
-                    .overlay(Capsule().strokeBorder(ink, style: StrokeStyle(lineWidth: 1.5, dash: [4, 2])))
-            }
-            switch (line.kind, place.change) {
-            case _ where place.pattern != nil && (line.kind == .position || place.change == .jumps):
-                // A stride: "Jump" and the chord's thumb key, true while the hand goes back and forth.
-                Text("Jump").font(.subheadline.weight(.semibold))
-                Image(systemName: "arrow.left.and.right")
-                    .font(.system(size: disc * 0.7, weight: .bold)).foregroundStyle(ink)
-                FingerDisc(finger: 1, ink: ink, size: disc)
-                noteName(place.pattern?.chordName ?? place.thumbName)
-            case (.position, _), (_, .start):
-                fingers(place, ink: ink)
-            case let (_, .move(whiteKeys, direction)):
-                Text("Move").font(.subheadline.weight(.semibold))
-                Image(systemName: direction < 0 ? "arrow.left" : direction > 0 ? "arrow.right" : "arrow.left.and.right")
-                    .font(.system(size: disc * 0.7, weight: .bold)).foregroundStyle(ink)
-                if detail != .short, let words = HandCueGlyph.distance(whiteKeys) {
-                    Text(words).font(.subheadline.weight(.semibold))
-                }
-                fingers(place, ink: ink)
-            case let (_, .thumbUnder(after)):
-                FingerDisc(finger: after, ink: ink, size: disc)
-                Image(systemName: "arrow.right").font(.system(size: disc * 0.55, weight: .bold)).foregroundStyle(Color.readableSecondary)
-                FingerDisc(finger: 1, ink: ink, size: disc)
-                Text("under to").font(.subheadline)
-                noteName(place.firstName)
-            case let (_, .crossOver(finger)):
-                FingerDisc(finger: 1, ink: ink, size: disc)
-                Image(systemName: "arrow.right").font(.system(size: disc * 0.55, weight: .bold)).foregroundStyle(Color.readableSecondary)
-                FingerDisc(finger: finger, ink: ink, size: disc)
-                Text("over to").font(.subheadline)
-                noteName(place.firstName)
-            case (_, .jumps):
-                fingers(place, ink: ink)
+            if let now = line.now { symbols(now, ink: ink) }
+            if let then = line.then {
+                ThenMark(font: .subheadline.weight(.bold), ink: ink)
+                symbols(then, named: false, ink: ink)
             }
         }
         .lineLimit(1)
         .fixedSize()
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(line.text)
+        .accessibilityLabel(line.sentence)
     }
 
-    /// "2 keys", "1 key", "octave", "2 octaves"; nil when the count is not clear (a black key under the thumb).
+    /// `named`: false behind "Then", which says how the hand will go; the keys are named when it is time.
+    @ViewBuilder private func symbols(_ say: HandSay, named: Bool = true, ink: Color) -> some View {
+        switch say.verb {
+        case .position:
+            fingers(say, ink: ink)
+        case .stay:
+            word("Stay")
+            fingers(say, ink: ink)
+        case let .move(whiteKeys, direction):
+            word("Move")
+            arrow(direction < 0 ? "arrow.left" : "arrow.right", ink: ink)
+            if detail != .short, let words = HandCueGlyph.distance(whiteKeys) { word(words) }
+            if named { fingers(say, ink: ink) }
+        case let .thumbUnder(after):
+            crossing(from: after, to: 1, words: "under", say: named ? say : nil, ink: ink)
+        case let .crossOver(finger):
+            crossing(from: 1, to: finger, words: "over", say: named ? say : nil, ink: ink)
+        case .jumps:
+            // A stride: "Jump" and the steady side's key, true while the hand goes back and forth.
+            word("Jump")
+            arrow("arrow.left.and.right", ink: ink)
+            fingers(say, ink: ink)
+        case .keys:
+            word("Play")
+            ForEach(Array(say.named.enumerated()), id: \.offset) { _, key in noteName(key.name) }
+        case .quickMoves:
+            word("Quick moves: finger numbers")
+        }
+    }
+
+    /// "2 keys", "1 key", "octave", "2 octaves"; nil when only the way is clear.
     static func distance(_ whiteKeys: Int?) -> String? {
         guard let n = whiteKeys, n > 0 else { return nil }
         if n % 7 == 0 { return n == 7 ? "octave" : "\(n / 7) octaves" }
         return "\(n) key\(n == 1 ? "" : "s")"
     }
 
-    /// [1] C  [5] G: the thumb's key, and the second finger's when there is room.
-    @ViewBuilder private func fingers(_ place: HandPlace, ink: Color) -> some View {
-        FingerDisc(finger: 1, ink: ink, size: disc)
-        noteName(place.thumbName)
-        if detail == .full, let f = place.otherFinger, let name = place.otherName {
-            FingerDisc(finger: f, ink: ink, size: disc).padding(.leading, 6)
-            noteName(name)
+    /// [1] C  [5] G: the fingers the line names and their keys, the second one when there is room.
+    @ViewBuilder private func fingers(_ say: HandSay, ink: Color) -> some View {
+        ForEach(Array(say.named.prefix(detail == .full ? 2 : 1).enumerated()), id: \.offset) { i, key in
+            HStack(spacing: 5) {
+                if let finger = key.finger { FingerDisc(finger: finger, ink: ink, size: disc) }
+                noteName(key.name)
+            }
+            .padding(.leading, i > 0 ? 6 : 0)
         }
+    }
+
+    @ViewBuilder private func crossing(from: Int, to finger: Int, words: String, say: HandSay?, ink: Color) -> some View {
+        FingerDisc(finger: from, ink: ink, size: disc)
+        Image(systemName: "arrow.right").font(.system(size: disc * 0.55, weight: .bold)).foregroundStyle(Color.readableSecondary)
+        FingerDisc(finger: finger, ink: ink, size: disc)
+        Text(say == nil ? words : words + " to").font(.subheadline)
+        if let key = say?.named.first { noteName(key.name) }
+    }
+
+    private func word(_ text: String) -> some View { Text(text).font(.subheadline.weight(.semibold)) }
+
+    private func arrow(_ name: String, ink: Color) -> some View {
+        Image(systemName: name).font(.system(size: disc * 0.7, weight: .bold)).foregroundStyle(ink)
     }
 
     private func noteName(_ name: String) -> some View {

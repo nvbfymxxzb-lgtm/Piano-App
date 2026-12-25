@@ -125,14 +125,14 @@ struct KeyboardView: View {
             parts.append("Highlighted: \(named.joined(separator: ", ")).")
         }
         if !wrong.isEmpty { parts.append("Wrong keys held: \(wrong.joined(separator: ", ")).") }
-        for cue in handCues { parts.append(cue.text + ".") }
+        for cue in handCues where !cue.isEmpty { parts.append(cue.sentence) }
         return parts.joined(separator: " ")
     }
 }
 
 /// The hand-position hints on the keys: over each hand's keys a bar in the hand's colour, and on the thumb's key a
-/// "1" disc, so "thumb (1) on C" can be found on the keyboard at a glance. A hand's next place, ahead of a change, is
-/// dashed. Few views, Equatable: redrawn only when a hint changes, not for a key press (speed budget).
+/// "1" disc, so "thumb (1) on C" can be found on the keyboard at a glance. They show where the hand is now, never the next
+/// place, and nothing for a hand with nothing left to play. Few views, Equatable: redrawn only when a hint changes, not for a key press (speed budget).
 struct HandPlaceMarks: View, Equatable {
     let cues: [HandCueLine]
     let whites: [Int]
@@ -148,18 +148,10 @@ struct HandPlaceMarks: View, Equatable {
 
     private static func isBlack(_ midi: Int) -> Bool { [1, 3, 6, 8, 10].contains(((midi % 12) + 12) % 12) }
 
-    /// What the marks draw of each cue: its hand, whether it is the next place (dashed), the keys covered and the
-    /// thumb's key. A cue whose words change but whose marks do not (a hand that stays, then is told to stay) draws
-    /// nothing new, so the marks are not redrawn for it.
+    /// What the marks draw of each cue: its hand, the keys covered and the thumb's key. A cue whose words change but
+    /// whose marks do not (a hand that stays, then is told to stay) draws nothing new, so the marks are not redrawn.
     private static func drawn(_ cues: [HandCueLine]) -> [[Int]] {
-        var out: [[Int]] = []
-        for cue in cues {
-            let place = cue.place
-            let hand: Int = place.hand == .right ? 0 : 1
-            let next: Int = cue.kind == .next ? 1 : 0
-            out.append([hand, next, place.lowMidi, place.highMidi, place.thumbMidi])
-        }
-        return out
+        cues.filter { !$0.isEmpty }.map { [$0.hand == .right ? 0 : 1, $0.place.lowMidi, $0.place.highMidi, $0.place.thumbMidi] }
     }
 
     static func == (a: HandPlaceMarks, b: HandPlaceMarks) -> Bool {
@@ -169,21 +161,13 @@ struct HandPlaceMarks: View, Equatable {
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            ForEach(cues, id: \.place.attackId) { cue in
+            ForEach(cues.filter { !$0.isEmpty }, id: \.hand) { cue in
                 let place = cue.place
                 let ink = HandsLayer.colour(place.hand)
-                let dashed = cue.kind == .next
                 let low = whites.first.map { max(place.lowMidi, $0) } ?? place.lowMidi
                 let high = whites.last.map { min(place.highMidi, $0) } ?? place.highMidi
                 if let left = x(low, black: false), let right = x(high, black: false), right >= left {
-                    let bar = RoundedRectangle(cornerRadius: 3)
-                    Group {
-                        if dashed {
-                            bar.strokeBorder(ink, style: StrokeStyle(lineWidth: 2, dash: [5, 3]))
-                        } else {
-                            bar.fill(ink.opacity(0.85))
-                        }
-                    }
+                    RoundedRectangle(cornerRadius: 3).fill(ink.opacity(0.85))
                     .frame(width: right + whiteWidth - left - 4, height: 7)
                     .offset(x: left + 2, y: 1)
                 }
@@ -194,10 +178,9 @@ struct HandPlaceMarks: View, Equatable {
                     let y = black ? keyHeight * 0.62 - size - 4 : keyHeight * 0.62 + 4
                     Text("1")
                         .font(.system(size: size * 0.68, weight: .heavy, design: .rounded))
-                        .foregroundStyle(dashed ? ink : .white)
+                        .foregroundStyle(.white)
                         .frame(width: size, height: size)
-                        .background(Circle().fill(dashed ? Color.white : ink))
-                        .overlay(Circle().strokeBorder(ink, style: StrokeStyle(lineWidth: 1.5, dash: dashed ? [3, 2] : [])))
+                        .background(Circle().fill(ink))
                         .offset(x: centre - size / 2, y: y)
                 }
             }
