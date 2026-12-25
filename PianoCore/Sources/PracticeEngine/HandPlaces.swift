@@ -333,7 +333,7 @@ public struct HandPlaces: Sendable {
                 hand: hand, change: change, attackId: first.id, noteId: first.noteId, timeUs: first.timeUs,
                 thumbMidi: thumbMidi, thumbName: thumbName,
                 lowMidi: whiteAtOrBelow(lowPlayed), highMidi: whiteAtOrAbove(highPlayed),
-                keysMoved: keysMoved, announced: announced))
+                keysMoved: keysMoved, isRepeat: isRepeat, announced: announced))
             others.append(other?.midi)
             previousRun = run
         }

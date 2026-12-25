@@ -115,8 +115,8 @@ public struct HandCaptions: Sendable {
 
     /// The lines while the notes at `time` are the ones to play, one for each hand that plays in the passage, left hand
     /// first. `nextAtUs`: when the notes after them start; nil when there are none, or they must not be given away (a
-    /// bar hidden in Learn it by heart): then no line says "Then", or tells of those notes. `wentBackTo`: where the learner last went back to, if they did: until a hand has played from there, its
-    /// position is said in full.
+    /// bar hidden in Learn it by heart): then no line says "Then", or tells of those notes. `wentBackTo`: where the
+    /// learner last went back to, if they did: until a hand has played from there, its position is said in full.
     public func lines(atUs time: Int64, nextAtUs: Int64?, wentBackTo: Int64? = nil) -> [HandCueLine] {
         hands.map { $0.line(atUs: time, showsNext: nextAtUs != nil, wentBackTo: wentBackTo) }
     }
@@ -821,8 +821,9 @@ private struct HandLines: Sendable {
     func line(atUs time: Int64, showsNext: Bool, wentBackTo: Int64?) -> HandCueLine {
         let i = max(0, HandPlaces.firstIndex(times, after: time) - 1)
         if let back = wentBackTo {
-            let s = lastStep(at: i)
-            if steps[s].index >= i || steps[s].timeUs < back { return arriving(at: i, showsNext: showsNext) }
+            // What the hand played last, before the notes due now.
+            let s = lastStep(at: i), last = steps[s].index >= i ? s - 1 : s
+            if last < 0 || steps[last].timeUs < back { return arriving(at: i, showsNext: showsNext) }
         }
         let line = pool[at[i]]
         guard !showsNext, line.then != nil || line.handGoesAhead else { return line }
