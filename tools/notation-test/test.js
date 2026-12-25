@@ -31,7 +31,11 @@ const WINDOWS = [{ name: '11-inch sideways', width: 1180, height: 333 }, { name:
 // on every run; any other piece too tall still fails, and so does a listed piece that fits.
 // The Easy Winners since 24 December 2026: bars 51 and 67 have a number on all three notes under a high flag, not only on
 // the top one, 1 point too tall (18 with chord names). It filled the window exactly before.
-const TOO_TALL_AT_FIT = { 'mini sideways': ['clair-de-lune', 'the-entertainer-chords', 'the-easy-winners', 'the-easy-winners-chords'] };
+// Rhapsody in Blue, highlights (fuller), since 25 December 2026: the last line, from the final high chord with its four
+// finger numbers down to the low C.
+// Each with its tallest line, which may not grow: a listed piece taller than this fails too.
+const TOO_TALL_AT_FIT = { 'mini sideways': { 'clair-de-lune': 275, 'the-entertainer-chords': 260, 'the-easy-winners': 257,
+                                             'the-easy-winners-chords': 274, 'gershwin-rhapsody-highlights-fuller': 267 } };
 // The hints the app ships: each song's tallest line, drawn at each of these zooms in the 11-inch iPad's width held
 // sideways (a line's height depends on the width and the zoom, not on the window's height). The practice screen's music
 // area there is about 333 points high with the drawn hands and full sentences, more without: both are checked.
@@ -463,11 +467,14 @@ function readAhead([keys, byMeasure]) {
       const view = await p.evaluate(follow, [keys, byMeasure]);
       const ahead = await p.evaluate(readAhead, [keys, byMeasure]);
       const fill = filled(info, win);
-      if ((TOO_TALL_AT_FIT[win.name] || []).includes(id)) {
-        // Still drawn at the floor and still too tall; one that fits now fails, so the list cannot go stale.
-        const known = info.type === 'loaded' && info.zoom === FIT && info.tallestLine > win.height;
+      const limit = (TOO_TALL_AT_FIT[win.name] || {})[id];
+      if (limit) {
+        // Still drawn at the floor and still too tall, by no more than written; one that fits now fails, so the list
+        // cannot go stale.
+        const fits = info.tallestLine <= win.height;
+        const known = info.type === 'loaded' && info.zoom === FIT && !fits && info.tallestLine <= limit;
         if (!known) failed++;
-        console.log(`${known ? 'ok  ' : 'FAIL'} ${id}: known: too tall at the smallest size, tallest line ${info.tallestLine} in ${win.height} (${win.name}, zoom ${info.zoom}, ${info.drawings} drawings)${known ? '' : '; it fits now: take it off TOO_TALL_AT_FIT'}`);
+        console.log(`${known ? 'ok  ' : 'FAIL'} ${id}: known: too tall at the smallest size, tallest line ${info.tallestLine} in ${win.height} (${win.name}, zoom ${info.zoom}, ${info.drawings} drawings)${known ? '' : fits ? '; it fits now: take it off TOO_TALL_AT_FIT' : `; more than the ${limit} written in TOO_TALL_AT_FIT`}`);
         continue;
       }
       const ok = info.type === 'loaded' && info.tallestLine <= win.height && fill && first && view.bad.length === 0 && ahead.length === 0;
