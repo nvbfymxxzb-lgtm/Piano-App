@@ -168,9 +168,9 @@ final class ContentTests: XCTestCase {
 
     func testPackLoadsWithoutProblems() {
         XCTAssertTrue(pack.problems.isEmpty, pack.problems.map { $0.description }.joined(separator: "\n"))
-        // 26 library pieces (11 starter arrangements and 15 converted scores), 22 originals (15 rock, 7 ragtime, jazz and
-        // funk), 4 beginner classics, Hatikvah (from the 1910 Zion Songs) and the nine pieces of tools/new_classics.py.
-        XCTAssertEqual(pack.songs.count, 26 + 22 + 4 + 1 + 9)
+        // 26 library pieces (11 starter arrangements and 15 converted scores), 24 originals (15 rock, 7 ragtime, jazz and
+        // funk, 2 of tools/original_modern.py), 4 beginner classics, Hatikvah (from the 1910 Zion Songs) and the nine pieces of tools/new_classics.py.
+        XCTAssertEqual(pack.songs.count, 26 + 24 + 4 + 1 + 9)
         XCTAssertGreaterThanOrEqual(pack.lessons.count, 18)
         XCTAssertFalse(pack.units(in: .pianoTechnique).isEmpty)
         XCTAssertFalse(pack.units(in: .musicTheory).isEmpty)

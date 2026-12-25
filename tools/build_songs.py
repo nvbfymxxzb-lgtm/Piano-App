@@ -4,7 +4,7 @@
 Notation: see PianoCore/Sources/MusicModel/TinyNotation.swift.
 The songs defined below are public-domain compositions or traditional tunes, arranged for this app.
 Original pieces are registered from their own modules just before the files are written
-(tools/original_rock.py), so another batch of songs can be added alongside them.
+(tools/original_rock.py, original_jazz.py, original_modern.py), so another batch of songs can be added alongside them.
 None of them has been checked by a teacher: review state is "draft".
 """
 import json, os
@@ -797,6 +797,12 @@ assert not original_jazz.validate(), original_jazz.validate()
 original_jazz.add(song)
 INTENT.update(original_jazz.INTENT)
 PROVENANCE.update(original_jazz.PROVENANCE)
+import original_modern
+assert not original_modern.validate(), original_modern.validate()
+original_modern.add(song)
+INTENT.update(original_modern.INTENT)
+PROVENANCE.update(original_modern.PROVENANCE)
+FINGER_OVERRIDES.update(original_modern.FINGER_OVERRIDES)
 
 for s in SONGS:
     for key in ("rh", "rh2", "lh", "lh2"):
@@ -822,7 +828,7 @@ STYLE = {
              "late-bus-swing", "velvet-hour", "count-of-five", "october-steps", "rooftop-strut"],
     "rock": ["cold-iron-signal", "cypress-porch-shuffle", "dust-and-diesel", "ember-hymn", "first-spark", "foundation-fire",
              "gravel-road", "iron-hooves", "neon-pinwheel-boogie", "night-drive", "piston-row", "rusted-weathervane-blues",
-             "steel-horizon", "tidewater-lantern", "uneven-ground"],
+             "steel-horizon", "tidewater-lantern", "uneven-ground", *sorted(original_modern.READY)],
 }
 STYLE_OF = {song_id: style for style, ids in STYLE.items() for song_id in ids}
 assert len(STYLE_OF) == sum(len(ids) for ids in STYLE.values()), "a song is listed under two styles"

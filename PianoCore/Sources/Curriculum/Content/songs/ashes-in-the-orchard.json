@@ -1,0 +1,101 @@
+{
+  "id": "ashes-in-the-orchard",
+  "level": 4,
+  "about": "An original piece in the style of a dark, heavy ballad. It begins with quiet broken chords. The same tune comes back at bar 19 over heavy power chords. Learn the tune alone first: you need it twice. Then the broken chords, with the wrist loose, and last the power chords. It does not copy an existing song.",
+  "skillIds": [
+    "m.minorKeys",
+    "p.brokenChords",
+    "p.handIndependence",
+    "p.dynamics",
+    "m.rhythm"
+  ],
+  "reviewState": "draft",
+  "rights": "Original composition written for this app. In the style of a genre only: no existing song, riff or title is copied.",
+  "phrases": [
+    [
+      0,
+      1
+    ],
+    [
+      2,
+      5
+    ],
+    [
+      6,
+      9
+    ],
+    [
+      10,
+      13
+    ],
+    [
+      14,
+      17
+    ],
+    [
+      18,
+      21
+    ],
+    [
+      22,
+      25
+    ],
+    [
+      26,
+      29
+    ],
+    [
+      30,
+      33
+    ],
+    [
+      34,
+      37
+    ],
+    [
+      38,
+      41
+    ]
+  ],
+  "style": "rock",
+  "intent": {
+    "melody": "right",
+    "touch": "mixed",
+    "dynamics": "shaped"
+  },
+  "provenance": {
+    "melodySource": "Original composition written for this app, in the style of a dark, heavy ballad. It does not quote or paraphrase any existing song, riff or title.",
+    "referenceEdition": null,
+    "measureMap": null,
+    "arrangementChanges": [
+      "42 bars in E minor: a two-bar way in, quiet verse, chorus, the same verse tune over power chords, a four-bar bridge, a heavy last chorus and a quiet ending.",
+      "The left hand has broken chords in eighths, some wider than an octave from first note to last, then power chords with repeated low notes.",
+      "In the chorus the tune comes in an eighth before the bar line, tied over.",
+      "The bridge has an F major chord, which is outside the key.",
+      "Suggested finger numbers are an unchecked draft. Chords have none."
+    ],
+    "checks": {
+      "pitches": "pending",
+      "rhythm": "pending",
+      "bass": "pending",
+      "accidentals": "pending",
+      "repeats": "pending",
+      "ties": "pending",
+      "phrases": "pending",
+      "physicalSpans": "pending"
+    },
+    "signedOffBy": null,
+    "signedOffOn": null
+  },
+  "source": {
+    "title": "Ashes in the Orchard",
+    "composer": "Original",
+    "keyFifths": 1,
+    "minor": true,
+    "time": "4/4",
+    "tempo": 76,
+    "pickup": false,
+    "rh": "r:w | r:w | B4:q./5 A4:e/4 F#4:q/2 G4/3 | E4:h./1 r:q | C5:q./5 B4:e/4 G4:q/2 A4/3 | F#4:h./1 r:q | B4:q./5 A4:e/4 F#4:q/2 G4/3 | D5:h./4 r:q | E5:q./5 D5:e/4 B4:q/2 C5/3 | B4:q./2 A4:e/1 F#4:q/2 r | G5:h/5 F#5:q/4 E5:e/3 D5~/2 | D5:h. r:q | F#5:h/5 E5:q/4 D5:e/3 B4~/1 | B4:h. r:q | G5:h/5 F#5:q/4 E5:e/3 D5~/2 | D5:h B4:q/1 r | C5:q/2 E5/3 A5:h/5 | F#5:h/5 D#5:q/3 F#5/5 | B4:q./5 A4:e/4 F#4:q/2 G4/3 | E4:h./1 r:q | C5:q./5 B4:e/4 G4:q/2 A4/3 | F#4:h./1 r:q | B4:q./5 A4:e/4 F#4:q/2 G4/3 | D5:h./4 r:q | E5:q./5 D5:e/4 B4:q/2 C5/3 | B4:q./2 A4:e/1 F#4:q/2 r | [A4 C5]:q. [A4 C5] [G4 B4]:q | [G4 B4]:h. r:q | [A4 C5]:q. [A4 C5] [A4 D5]:q | [B4 D#5]:h. r:q | [E5 G5]:h F#5:q/4 E5:e/3 D5~/2 | D5:h. r:q | [D5 F#5]:h E5:q/4 D5:e/3 B4~/1 | B4:h. r:q | [E5 G5]:h F#5:q/4 E5:e/3 D5~/2 | D5:h B4:q/1 r | C5:q/2 E5/3 [E5 A5]:h | [B4 F#5]:h [B4 D#5] | B4:q./5 A4:e/4 F#4:q/2 G4/3 | E4:h./1 r:q | C5:q./5 B4:e/4 G4:q/2 A4/3 | E4:w/1",
+    "lh": "E2:e/5 B2/2 E3/1 F#3/2 B3/1 F#3/2 E3/1 F#3/2 | C3:e/5 G3/2 B3/1 G3/2 E3/4 G3/2 B3/1 G3/2 | E2:e/5 B2/2 E3/1 F#3/2 B3/1 F#3/2 E3/1 F#3/2 | C3:e/5 G3/2 B3/1 G3/2 E3/4 G3/2 B3/1 G3/2 | A2:e/5 E3/2 A3/1 B3/3 C4/2 B3/3 A3/1 E3/2 | B2:e/5 F#3/2 A3/1 F#3/2 D#3/4 F#3/2 A3/1 F#3/2 | E2:e/5 B2/2 E3/1 F#3/2 B3/1 F#3/2 E3/1 F#3/2 | G2:e/5 D3/2 G3/1 A3/2 B3/1 A3/2 G3/1 D3/2 | C3:e/5 G3/2 B3/1 G3/2 E3/4 G3/2 C4/1 G3/2 | B2:e/5 F#3/2 A3/1 F#3/2 D#3/4 F#3/2 A3/1 F#3/2 | C3:e/5 G3/2 C4/1 G3/2 C3/5 G3/2 C4/1 G3/2 | G2:e/5 D3/2 G3/1 D3/2 G2/5 D3/2 G3/1 D3/2 | D3:e/5 A3/2 D4/1 A3/2 D3/5 A3/2 D4/1 A3/2 | E2:e/5 B2/2 E3/1 B2/2 E2/5 B2/2 E3/1 G3/2 | C3:e/5 G3/2 C4/1 G3/2 C3/5 G3/2 C4/1 G3/2 | G2:e/5 D3/2 G3/1 D3/2 G2/5 D3/2 G3/1 D3/2 | A2:e/5 E3/2 A3/1 E3/2 A2/5 E3/2 A3/1 E3/2 | B2:e/5 E3/2 F#3/1 E3/2 B2/5 D#3/3 F#3/1 D#3/3 | [E2 B2 E3]:q E2:e/5 E2/5 [E2 B2 E3]:q E2:e/5 E2/5 | [C3 G3]:q C3:e/5 C3/5 [C3 G3]:q C3:e/5 C3/5 | [A2 E3 A3]:q A2:e/5 A2/5 [A2 E3 A3]:q A2:e/5 E3/2 | [B2 F#3 B3]:q B2:e/5 B2/5 [B2 F#3 B3]:q B2:e/5 B2/5 | [E2 B2 E3]:q E2:e/5 E2/5 [E2 B2 E3]:q E2:e/5 E2/5 | [G2 D3 G3]:q G2:e/5 G2/5 [G2 D3 G3]:q G2:e/5 G2/5 | [C3 G3]:q C3:e/5 C3/5 [C3 G3]:q C3:e/5 G3/2 | [B2 F#3 B3]:q B2:e/5 B2/5 [B2 F#3 B3]:q B2:e/5 F#3/2 | [A2 E3]:e A2/5 A2/5 [A2 E3] A2/5 A2/5 [A2 E3] A2/5 | [E2 B2]:e E2/5 E2/5 [E2 B2] E2/5 E2/5 [E2 B2] B2/2 | [F2 C3]:e F2/5 F2/5 [F2 C3] F2/5 F2/5 [F2 C3] F2/5 | [B2 F#3]:e B2/5 B2/5 [B2 F#3] B2/5 B2/5 [B2 F#3] F#3/2 | [C3 G3]:q C3:e/5 C3/5 [C3 G3]:q C3:e/5 C3/5 | [G2 D3 G3]:q G2:e/5 G2/5 [G2 D3 G3]:q G2:e/5 G2/5 | [D3 A3 D4]:q D3:e/5 D3/5 [D3 A3 D4]:q D3:e/5 D3/5 | [E2 B2 E3]:q E2:e/5 E2/5 [E2 B2 E3]:q E2:e/5 E2/5 | [C3 G3]:q C3:e/5 C3/5 [C3 G3]:q C3:e/5 C3/5 | [G2 D3 G3]:q G2:e/5 G2/5 [G2 D3 G3]:q G2:e/5 D3/2 | [A2 E3 A3]:q A2:e/5 A2/5 [A2 E3 A3]:q A2:e/5 E3/2 | [B2 E3]:q B2:e/5 B2/5 [B2 F#3]:q B2:e/5 B2/5 | E2:e/5 B2/2 E3/1 F#3/2 B3/1 F#3/2 E3/1 F#3/2 | C3:e/5 G3/2 B3/1 G3/2 E3/4 G3/2 B3/1 G3/2 | A2:e/5 E3/2 A3/1 B3/3 C4/2 B3/3 A3/1 E3/2 | [E2 B2 E3]:w"
+  }
+}
