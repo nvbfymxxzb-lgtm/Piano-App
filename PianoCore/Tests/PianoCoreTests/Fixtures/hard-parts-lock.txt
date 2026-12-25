@@ -3,6 +3,17 @@ amazing-grace
     wait piece 7-8 both wait 100; slow piece 7-8 both rhythm 60; fast piece 7-8 both rhythm 100
   join|5-8 — Put it back together. Play the hard spot inside its phrase, so it joins the music around it.
     p1 piece 5-8 both rhythm 100
+ashes-in-the-orchard
+  chord|L|shape 0-7-12|47.54.59 — Octave B with F♯, left hand. One black key and the hand stretches a whole octave; it comes 4 times in the piece.
+    hold drill 0-1 left wait 100; change drill 2-3 left wait 100; music piece 20-21 left rhythm 100
+  jump|L|55>40|m1 — Left hand jump, bars 2–3. The left hand leaps down more than an octave, from G to E, in an eighth note, and does it 6 times in the piece.
+    land drill 0-3 left wait 100; slow piece 1-2 left rhythm 60; fast piece 1-2 left rhythm 100
+  passage|m25-26 — Bars 26–27. The thumb passes under twice and a finger crosses over once, and wide stretches.
+    rh piece 25-26 right wait 100; lh piece 25-26 left wait 100; wait piece 25-26 both wait 100; slow piece 25-26 both rhythm 60; fast piece 25-26 both rhythm 100
+  passage|m40-41 — Bars 41–42. The thumb passes under once and a finger crosses over once, and wide stretches.
+    rh piece 40-41 right wait 100; lh piece 40-41 left wait 100; wait piece 40-41 both wait 100; slow piece 40-41 both rhythm 60; fast piece 40-41 both rhythm 100
+  join|0-1,22-25,38-41 — Put it back together. Play each hard spot inside its phrase, so it joins the music around it.
+    p0 piece 0-1 left rhythm 100; p6 piece 22-25 both rhythm 100; p10 piece 38-41 both rhythm 100
 auld-lang-syne
   passage|m15-16 — Bars 15–16. Chords of three notes in one hand, and the hands play different rhythms.
     rh piece 15-16 right wait 100; lh piece 15-16 left wait 100; wait piece 15-16 both wait 100; slow piece 15-16 both rhythm 60; fast piece 15-16 both rhythm 100
@@ -274,6 +285,13 @@ late-bus-swing
     rh piece 8-9 right wait 100; lh piece 8-9 left wait 100; wait piece 8-9 both wait 100; slow piece 8-9 both rhythm 60; fast piece 8-9 both rhythm 100
   join|0-3,8-11 — Put it back together. Play each hard spot inside its phrase, so it joins the music around it.
     p0 piece 0-3 both rhythm 100; p2 piece 8-11 both rhythm 100
+letters-on-the-stairs
+  passage|m28-29 — Bars 29–30. The hands play different rhythms, and wide jumps between notes in the left hand.
+    rh piece 28-29 right wait 100; lh piece 28-29 left wait 100; wait piece 28-29 both wait 100; slow piece 28-29 both rhythm 60; fast piece 28-29 both rhythm 100
+  passage|m35-36 — Bars 36–37. Wide jumps between notes in the left hand, and two notes at once in one hand.
+    rh piece 35-36 right wait 100; lh piece 35-36 left wait 100; wait piece 35-36 both wait 100; slow piece 35-36 both rhythm 60; fast piece 35-36 both rhythm 100
+  join|26-29,34-37 — Put it back together. Play each hard spot inside its phrase, so it joins the music around it.
+    p7 piece 26-29 both rhythm 100; p9 piece 34-37 both rhythm 100
 maple-leaf-rag
   chord|R|A♭|68.72.75.80 — A♭ major chord, right hand. Four notes at once, three black keys, and the hand stretches a whole octave; it comes 9 times in the piece.
     hold drill 0-1 right wait 100; change drill 2-3 right wait 100; music piece 81-81 right rhythm 100

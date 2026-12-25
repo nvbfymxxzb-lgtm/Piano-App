@@ -87,7 +87,7 @@ final class StageATests: XCTestCase {
         XCTAssertTrue(pack.problems.isEmpty, "\(pack.problems)")
         let withChanges = Set(pack.songs.filter { !$0.chordChanges.isEmpty }.map { $0.id })
         XCTAssertEqual(withChanges, ["gymnopedie-1", "brahms-lullaby", "prelude-in-c", "pachelbel-canon-in-d", "gershwin-rhapsody-highlights-easier",
-                                      "gershwin-rhapsody-highlights-fuller"])
+                                      "gershwin-rhapsody-highlights-fuller", "letters-on-the-stairs"])
         for song in pack.songs where !song.chordChanges.isEmpty {
             // Every change must land on a note the learner plays, or it could never be checked.
             let t = song.score.timeline(passage: song.score.wholePassage)
