@@ -19,7 +19,7 @@ struct SongDetailView: View {
     /// "How this piece is built", worked out once off the main thread when the page opens.
     @State private var outline: PieceOutline?
     /// Where the header's buttons lead, and the hard parts' parts and lessons.
-    enum HeaderTarget: Hashable { case step(LearningStep), justPlay, warmUp, hardPart(String), lesson(Lesson) }
+    enum HeaderTarget: Hashable { case step(LearningStep), justPlay, byHeart, warmUp, hardPart(String), lesson(Lesson) }
     /// "Learn the hard parts first" (it took the place of "New in this piece", the owner, 15 December 2026): worked out
     /// once off the main thread when the page opens. The card waits for it.
     @State private var hardParts: HardPartsPlan?
@@ -27,6 +27,8 @@ struct SongDetailView: View {
     @State private var offerShown = false
     @State private var afterOffer: HeaderTarget?
     @State private var headerTarget: HeaderTarget?
+    /// "By heart: 3 of 8 phrases", once it has been begun.
+    @State private var byHeartLine: String?
     /// Phrases opened on the steps list. The phrase with the next step is always open.
     @State private var openGroups: Set<Int> = []
     /// "Part by part" under "How this piece is built" opened (closed normally; open for the `@parts` screenshot).
@@ -84,6 +86,7 @@ struct SongDetailView: View {
             switch target {
             case .step(let step): PracticeView(app: app, song: song, step: step)
             case .justPlay: PracticeView(app: app, song: song, justPlay: true)
+            case .byHeart: PracticeView(app: app, song: song, byHeart: true)
             // Practised like a lesson's scale: the closure makes it an exercise, so nothing is saved to the song.
             case .warmUp: PracticeView(app: app, song: WarmUp.entry(for: song), onExerciseFinished: { _, _, _ in })
             case .hardPart(let id): hardPartDestination(id)
@@ -304,6 +307,16 @@ struct SongDetailView: View {
         }
         .buttonStyle(.bordered)
         .accessibilityHint(warmUpText)
+        // A choice, never a step: nothing else in the app opens it (docs/BY-HEART.md).
+        Button { headerTarget = .byHeart } label: {
+            Label(byHeartLine ?? "Learn it by heart", systemImage: "brain.head.profile").font(.headline).lineLimit(1).frame(minHeight: 44)
+        }
+        .buttonStyle(.bordered)
+        .accessibilityHint("The music fades a few bars at a time as you play them right, until you play from memory.")
+        .onChange(of: app.progress.byHeart[song.id], initial: true) { _, saved in
+            // Worked out only for a song that has been begun, and only when that changes.
+            byHeartLine = saved.map { $0.line(in: ByHeartPlan(song)) }
+        }
         if song.origin == .chords {
             Button { changingChords = true } label: {
                 Label("Change the chords", systemImage: "square.and.pencil").font(.headline).frame(minHeight: 44)

@@ -127,6 +127,8 @@ final class ChordSongTests: XCTestCase {
         var here = AppProgress(), backup = AppProgress()
         let mine = try XCTUnwrap(here.finishChordSong("x", sheet: sheet([verse], name: "Mine"), way: .held, now: now))
         here.songs[mine] = SongProgress(songId: mine); here.songs[mine]?.completedSteps = ["listen"]
+        here.byHeart[mine] = ByHeartProgress(); here.byHeart[mine]?.known = ["0-3": "2026-12-24"]
+        here.byHeart["ode-to-joy"] = ByHeartProgress()
         here.songs["ode-to-joy"] = SongProgress(songId: "ode-to-joy")
         backup.finishChordSong("y", sheet: sheet([chorus], name: "Theirs"), way: .held, now: now)
         var both = ChordSong(sheet: sheet([verse], name: "Both"), now: now)
@@ -136,6 +138,7 @@ final class ChordSongTests: XCTestCase {
         let out = backup.restored(over: here)
         XCTAssertEqual(Set(out.chordSongs.values.map(\.title)), ["Mine", "Theirs", "Both, changed since"])
         XCTAssertEqual(out.songs[mine]?.completedSteps, ["listen"])
+        XCTAssertEqual(out.byHeart, [mine: here.byHeart[mine]!], "What is known by heart of a song typed by hand stays with it")
         XCTAssertNil(out.songs["ode-to-joy"], "other progress goes back as it always has")
         XCTAssertEqual(backup.restored(over: AppProgress()), backup)
     }
@@ -148,12 +151,14 @@ final class ChordSongTests: XCTestCase {
         let second = try XCTUnwrap(p.finishChordSong(id, sheet: .example, way: .broken, now: now))
         p.songs[second] = SongProgress(songId: second)
         p.hardPartsDone[second] = ["x"]
+        p.byHeart[second] = ByHeartProgress()
         let other = try XCTUnwrap(p.finishChordSong("b", sheet: .example, way: .held, now: now))
         p.songs[other] = SongProgress(songId: other)
         p.deleteChordSong(id)
         XCTAssertEqual(Set(p.songs.keys), [other])
         XCTAssertEqual(p.chordSongs.count, 1)
         XCTAssertTrue(p.hardPartsDone.isEmpty)
+        XCTAssertTrue(p.byHeart.isEmpty)
     }
 
     // MARK: Changing a song

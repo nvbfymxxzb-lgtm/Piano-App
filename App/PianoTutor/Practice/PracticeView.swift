@@ -21,7 +21,8 @@ struct PracticeView: View {
     @ViewBuilder private var practiceKeyboard: some View {
         let range = model.keyboardRange
         let height: CGFloat = compact ? 100 : 128
-        if drawsHands && !model.drawnHands.parts.isEmpty {
+        // By heart, a hidden bar shows the keys without hands: the same keyboard, so that nothing moves from bar to bar.
+        if drawsHands && (!model.drawnHands.parts.isEmpty || model.byHeart != nil) {
             // Keep the same total space below the music. Use more of it for the palm.
             let rest = CGFloat(HandPicture.restHeight(compact: compact))
             let palm = rest + (compact ? 4 : 12)
@@ -37,7 +38,7 @@ struct PracticeView: View {
                     Label("Hand positions", systemImage: "hand.raised")
                         .font(.footnote.weight(.semibold))
                 }
-                .disabled(model.isBusy && model.phase != .paused && !(model.mode == .wait && model.phase == .playing))
+                .disabled(model.fromMemory || model.isBusy && model.phase != .paused && !(model.mode == .wait && model.phase == .playing))
                 Spacer()
                 DraftInfoTag(info: Self.drawnHandsDraft).disabled(model.isRunning)
             }
@@ -94,12 +95,14 @@ struct PracticeView: View {
     /// Sideways, with both hands in the passage: the two sentences side by side, the left hand's on the left, one line
     /// in all and in the larger type (UX plan 8.1b). Not in a narrow window or with large text, where a sentence may
     /// need two lines. Fixed for the passage, like the band's height.
-    private var sentencesSideBySide: Bool { compact && !sentenceWraps && model.handCues.count == 2 }
+    private var sentencesSideBySide: Bool { compact && !sentenceWraps && cueLines == 2 }
+    /// The hands' lines, counted in a hidden bar too, where they are left off but keep their room (by heart).
+    private var cueLines: Int { model.handCues.isEmpty ? model.byHeartRun.cueLines : model.handCues.count }
     /// The room the full sentences take: a line (or two) per hand that plays in the passage, or one line for both side
     /// by side. Fixed while the passage lasts, so the music never moves during a run.
     private var sentenceBandHeight: CGFloat {
         let line = min(compact && !sentencesSideBySide ? sentenceLineShort : sentenceLineTall, compact ? 34 : 40)
-        let hands: CGFloat = sentencesSideBySide ? 1 : CGFloat(max(1, model.handCues.count))
+        let hands: CGFloat = sentencesSideBySide ? 1 : CGFloat(max(1, cueLines))
         return hands * line * (sentenceWraps ? 2 : 1) + (hands - 1) * 2
     }
     /// The hint strip leaves out its finger symbols for a hand's place or move when the full sentences under the music
@@ -114,12 +117,13 @@ struct PracticeView: View {
     private let stepStripSwitches: Bool
 
     /// `justPlay`: opened to play, not to learn a step: any bars, no result card unless asked for (UX plan, "Just play").
-    init(app: AppModel, song: SongEntry, step: LearningStep? = nil, easier: EasierStep? = nil, justPlay: Bool = false, unassisted: Bool = false, hideHandGuide: Bool = false, guidedFocus: Bool = false,
+    /// `byHeart`: opened to learn the song by heart (docs/BY-HEART.md).
+    init(app: AppModel, song: SongEntry, step: LearningStep? = nil, easier: EasierStep? = nil, justPlay: Bool = false, byHeart: Bool = false, unassisted: Bool = false, hideHandGuide: Bool = false, guidedFocus: Bool = false,
          onAttemptCompleted: ((AttemptReport, AttemptSpec) -> Void)? = nil,
          onExerciseFinished: ((AttemptReport, TechniqueReport?, AttemptSpec) -> Void)? = nil) {
         // Built inside the autoclosure, so it runs once per screen. A parent re-evaluates `PracticeView(...)` on every
         // key press (it observes AppModel); building the model here each time made a web view and a sequencer for nothing.
-        _model = StateObject(wrappedValue: Self.makeModel(app: app, song: song, step: step, easier: easier, justPlay: justPlay, unassisted: unassisted,
+        _model = StateObject(wrappedValue: Self.makeModel(app: app, song: song, step: step, easier: easier, justPlay: justPlay, byHeart: byHeart, unassisted: unassisted,
                                                           hideHandGuide: hideHandGuide, guidedFocus: guidedFocus, onAttemptCompleted: onAttemptCompleted,
                                                           onExerciseFinished: onExerciseFinished))
         showsSteps = onExerciseFinished == nil
@@ -127,10 +131,10 @@ struct PracticeView: View {
         stepStripSwitches = onAttemptCompleted == nil && !unassisted && !hideHandGuide
     }
 
-    private static func makeModel(app: AppModel, song: SongEntry, step: LearningStep?, easier: EasierStep?, justPlay: Bool, unassisted: Bool, hideHandGuide: Bool, guidedFocus: Bool,
+    private static func makeModel(app: AppModel, song: SongEntry, step: LearningStep?, easier: EasierStep?, justPlay: Bool, byHeart: Bool, unassisted: Bool, hideHandGuide: Bool, guidedFocus: Bool,
                                   onAttemptCompleted: ((AttemptReport, AttemptSpec) -> Void)?,
                                   onExerciseFinished: ((AttemptReport, TechniqueReport?, AttemptSpec) -> Void)?) -> PracticeViewModel {
-        let viewModel = PracticeViewModel(app: app, song: song, step: step, easier: easier, justPlay: justPlay)
+        let viewModel = PracticeViewModel(app: app, song: song, step: step, easier: easier, justPlay: justPlay, byHeart: byHeart)
         viewModel.unassisted = unassisted
         viewModel.hideHandGuide = hideHandGuide
         viewModel.focusStep = guidedFocus ? step : nil
@@ -146,7 +150,7 @@ struct PracticeView: View {
                 NotationView(controller: model.notation)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("Sheet music for \(model.song.title), \(passageText)")
-                    .accessibilityHint(model.preset == .play ? "Follow the score. The keyboard is hidden." : "Play the highlighted keys on the keyboard.")
+                    .accessibilityHint(model.byHeart != nil ? "The notes you play from memory are left out." : model.preset == .play ? "Follow the score. The keyboard is hidden." : "Play the highlighted keys on the keyboard.")
                 // Upright, the music area ends partway through the line after the current one: a short fade to the
                 // page's white instead of a staff cut off in mid-air at the hint strip (UX plan 7.7). Sideways the
                 // music is fitted to whole lines, so there is none.
@@ -166,7 +170,8 @@ struct PracticeView: View {
                 }
             }
             // Not on a test or a "no hand guide" step: the strip names chords and fingers, which those steps leave out.
-            if model.helpSettings.showChordHints && !model.unassisted && !model.hideHandGuide {
+            // Nor by heart: it would name the chord of a hidden bar.
+            if model.helpSettings.showChordHints && !model.unassisted && !model.hideHandGuide && model.byHeart == nil {
                 // Under the music, not over it (laid over the corner it hid the last bar). Always this height while
                 // the setting is on, empty when the measure has no hint, so the music's web view never resizes.
                 // Sideways (short) it is one line, so the music has room for a whole line; in Split View or with large
@@ -187,17 +192,22 @@ struct PracticeView: View {
                         practiceKeyboard
                     }
                 }
-                ControlsBar(model: model, app: app, short: compact, showsTools: !toolsUp)
+                ControlsBar(model: model, app: app, short: compact, showsTools: !toolsUp && model.byHeart == nil)
                     .equatable()
             }
             // One surface under the white music (UX plan 8.1b): the hint strip, the message, the keyboard and the
             // controls all on the paper.
             .background(Color.paper)
-            .accessibilityHidden(model.showSummary)
+            .accessibilityHidden(model.showSummary || model.byHeartCard != nil)
             .overlay {
                 if model.showSummary, let report = model.report {
                     ResultPanel(model: model, report: report, showsSteps: showsSteps,
                                 close: { dismiss() }, showDetails: { showResultDetails = true })
+                } else if let session = model.byHeart, let outcome = model.byHeartCard {
+                    ByHeartCard(song: model.song, outcome: outcome, known: session.progress.knownPhrases(in: session.plan),
+                                phrases: session.plan.phrases.count, knowsWhole: session.progress.knowsWhole(session.plan),
+                                next: session.nextTitle, goOn: { model.byHeartGoOn() }, onceMore: { model.byHeartOnceMore() },
+                                close: { model.closeByHeartCard() })
                 }
             }
             // A step or the song was just finished (after a run, or Listen as the last step): a tick and one line,
@@ -212,7 +222,7 @@ struct PracticeView: View {
         // The top bar from its own Equatable view, so it is built again only when the passage changes, not on every
         // update of this screen during a run (speed budget).
         .background(PracticeTopBar(title: model.song.title, passage: passageAndKey,
-                                   tools: toolsUp ? PracticeTools(model: model, app: app, inTopBar: true) : nil).equatable())
+                                   tools: toolsUp && model.byHeart == nil ? PracticeTools(model: model, app: app, inTopBar: true) : nil).equatable())
         .onAppear { model.appear() }
         .onDisappear { model.disappear() }
         // Leaving the app during an in-time run stops it without saving (a paused run must not be graded).
@@ -285,9 +295,7 @@ struct PracticeView: View {
     /// strip's measured height, so the music does not move at Start.
     private var runningHeader: some View {
         HStack(spacing: 12) {
-            Label(StepStripLabel.line(of: model.step, in: model.song.steps)
-                    ?? (model.justPlaying ? "\(model.freePracticeTitle) · \(model.barsTitle)" : model.freePracticeTitle),
-                  systemImage: model.step == nil ? "pianokeys" : "figure.walk")
+            Label(runningTitle, systemImage: model.byHeart != nil ? "brain.head.profile" : (model.step == nil ? "pianokeys" : "figure.walk"))
                 .font(.subheadline.weight(.semibold))
                 .lineLimit(1)
             if let mix = model.mix, model.step?.kind == .mix {
@@ -301,9 +309,26 @@ struct PracticeView: View {
         .frame(height: headerSize.height > 0 ? headerSize.height : nil)
     }
 
+    /// Under the message while playing, where there is no hint for the hands: what a tap on the music does.
+    private var tapLine: String {
+        if model.byHeart != nil { return model.fromMemory ? ByHeartSession.stuckLine : "Tap a bar you have played to go back to it." }
+        return model.justPlaying ? "Tap any bar to play from there." : "Tap an earlier bar to go back to its start."
+    }
+
+    private var runningTitle: String {
+        if let session = model.byHeart { return "By heart · \(session.title)" }
+        if let line = StepStripLabel.line(of: model.step, in: model.song.steps) { return line }
+        return model.justPlaying ? "\(model.freePracticeTitle) · \(model.barsTitle)" : model.freePracticeTitle
+    }
+
     private var idleHeader: some View {
         HStack(spacing: 12) {
-            if showsBarStrip {
+            if let session = model.byHeart {
+                ByHeartStrip(session: session, busy: model.isBusy, choose: { $0 < 0 ? model.byHeartGoToWhole() : model.byHeartGo(toPhrase: $0) },
+                             hideAll: { model.hideAllMusic() }, showMusic: { model.showAllMusic($0) })
+                    .equatable()
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+            } else if showsBarStrip {
                 BarStrip(title: model.barsTitle, bars: model.bars, busy: model.isBusy, wayBack: model.wayBackTitle,
                          canAsk: model.canShowLastRound, change: { model.chooseBars($0) }, goBack: { model.goBack() },
                          howItWent: { model.showLastRound() })
@@ -376,7 +401,7 @@ struct PracticeView: View {
         // longer or shorter message never changes the height of the music. What there is sits in its middle, so a
         // one-line message before a run is not left above an empty band (UX plan 6.1).
         let height = feedbackLineHeight * (compact ? 1 : 2) + 4
-            + (handHints == .sentences && !model.handCues.isEmpty ? sentenceBandHeight : secondaryLineHeight)
+            + (handHints == .sentences && cueLines > 0 ? sentenceBandHeight : secondaryLineHeight)
         return VStack(spacing: 4) {
             Text(model.feedback.isEmpty ? " " : model.feedback)
                 .font(.title2.weight(.semibold))
@@ -394,10 +419,12 @@ struct PracticeView: View {
                     .frame(minHeight: secondaryLineHeight)
                     .frame(height: handHints == .sentences ? sentenceBandHeight : nil)
             } else if model.phase == .playing || model.phase == .countIn {
-                Text(model.justPlaying ? "Tap any bar to play from there." : "Tap an earlier bar to go back to its start.")
+                Text(tapLine)
                     .font(.subheadline).foregroundStyle(Color.readableSecondary)
                     .lineLimit(1).minimumScaleFactor(0.7)
                     .frame(minHeight: secondaryLineHeight)
+                    // By heart it takes the hints' place in a hidden bar: as tall as they are, so the message stays put.
+                    .frame(height: model.byHeart != nil && cueLines > 0 && handHints == .sentences ? sentenceBandHeight : nil)
             }
         }
         // Room for the pedal cue on the left, kept for the whole screen when the piece has pedal marks, so the message
@@ -1807,6 +1834,8 @@ struct ControlsBar: View, Equatable {
     let short: Bool
     /// Hints, Hands and Loop at the end of the controls; false where they sit in the top bar instead (UX plan 8.1a).
     let showsTools: Bool
+    /// Learn it by heart: what its two buttons beside Stop show. Nil on every other screen.
+    let byHeart: ByHeartHelp.Shown?
     @State private var showConnection = false
     @State private var showChoices = false
 
@@ -1832,6 +1861,7 @@ struct ControlsBar: View, Equatable {
         handGuide = model.handGuideLevel
         handGuideHidden = model.hideHandGuide || model.unassisted
         chordNames = model.helpSettings.showChordNames
+        byHeart = model.byHeart.map { .init(barIsHidden: model.hiddenBarNow != nil, musicShown: $0.musicShown) }
     }
 
     static func == (a: ControlsBar, b: ControlsBar) -> Bool {
@@ -1839,7 +1869,7 @@ struct ControlsBar: View, Equatable {
             && a.firstMeasure == b.firstMeasure && a.lastMeasure == b.lastMeasure && a.isFreePractice == b.isFreePractice
             && a.preset == b.preset && a.helpLevel == b.helpLevel && a.canStart == b.canStart && a.drawing == b.drawing
             && a.handGuide == b.handGuide && a.handGuideHidden == b.handGuideHidden && a.chordNames == b.chordNames
-            && a.short == b.short && a.handsFreeGoal == b.handsFreeGoal && a.showsTools == b.showsTools
+            && a.short == b.short && a.handsFreeGoal == b.handsFreeGoal && a.showsTools == b.showsTools && a.byHeart == b.byHeart
     }
 
     private var isBusy: Bool { phase.isBusy }
@@ -1906,12 +1936,14 @@ struct ControlsBar: View, Equatable {
             if idleSize.width >= 900 && idleSize.height < 110 {
                 // The idle controls were one row: so is this.
                 HStack(spacing: 14) {
-                    playButtons; Divider().frame(height: 36); playingSummary; Spacer(minLength: 0)
+                    playButtons; Divider().frame(height: 36)
+                    if let byHeart { ByHeartHelp(state: byHeart, model: model); Spacer(minLength: 0); playingSummary.lineLimit(1).minimumScaleFactor(0.8) }
+                    else { playingSummary; Spacer(minLength: 0) }
                 }
             } else {
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(spacing: 14) { playButtons }
-                    playingSummary
+                    if let byHeart { ByHeartHelp(state: byHeart, model: model) } else { playingSummary }
                 }
             }
         }

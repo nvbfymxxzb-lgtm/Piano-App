@@ -16,6 +16,9 @@
   var lineOfMeasure = []; // measure index -> index into lines
   var loadSeq = 0;      // a newer load makes an older one stop before drawing again
   var drawings = 0;     // drawings made by the latest load, reported with it
+  var ink = null;       // measure index -> the drawn shapes that are its music; found only when a bar is first hidden
+  var covered = {};     // measure index -> true: bars learned by heart, their notes off the page
+  var hereBox = null;   // the soft edge around the bar being played, by heart only
   var drawGen = null;   // the app's number for the drawing being made, sent back with every word about it
 
   function post(message) {
@@ -272,8 +275,134 @@
     el._ptMark = null;
   }
 
+  // --- Learn it by heart: bars whose notes are off the page (docs/BY-HEART.md) ---
+
+  // The shapes themselves disappear; nothing is laid over them. So a hidden bar keeps its staff and bar lines, clef, key
+  // and time signatures exactly, and the bars beside it keep every shape of their own, whatever reaches over the bar line.
+  // Everything drawn that is not known to be one of those counts as music and is hidden with its bar: a mark this code
+  // has never met disappears rather than gives a bar away. Once per drawing, and only when a bar is hidden for the first
+  // time, so an ordinary run never does this work.
+  function findInk() {
+    ink = [];
+    for (var m = 0; m < measureBoxes.length; m++) { ink.push([]); }
+    var score = document.getElementById("score"), svg = score.querySelector("svg");
+    if (!svg) { return; }
+    var origin = score.getBoundingClientRect();
+    var owned = labelBars(), staves = [], unit = 10 * (osmd.zoom || 1), list = osmd.GraphicSheet.MeasureList;
+    // Where OSMD put the top left corner of each bar on each staff. (measureBoxes hold a bar's notes, not its staff lines:
+    // a bar whose notes all hang low has a box that starts below the staff's first line.)
+    for (var a = 0; a < list.length; a++) {
+      for (var s = 0; s < list[a].length; s++) {
+        var ps = list[a][s] && list[a][s].PositionAndShape;
+        if (ps && ps.AbsolutePosition) { staves.push({ m: a, x: ps.AbsolutePosition.x * unit, y: ps.AbsolutePosition.y * unit }); }
+      }
+    }
+    // Null for the few points of staff that show a new key at the end of a line: a group of its own, but no bar.
+    function barAtCorner(x, y) {
+      for (var i = 0; i < staves.length; i++) { if (Math.abs(staves[i].x - x) < 4 && Math.abs(staves[i].y - y) < 4) { return staves[i].m; } }
+      return null;
+    }
+    function place(el) {
+      var r = el.getBoundingClientRect();
+      return { x0: r.left - origin.left - 8, x1: r.right - origin.left - 8, y: (r.top + r.bottom) / 2 - origin.top - TOP };
+    }
+    // The bars of one line of music that a shape reaches into: a tie or a slur belongs to each of them.
+    function barsUnder(p) {
+      var line = -1, near = Infinity, out = [], i, b;
+      for (i = 0; i < lines.length; i++) {
+        var y = p.y + TOP;
+        var d = y < lines[i].staffTop ? lines[i].staffTop - y : (y > lines[i].staffBottom ? y - lines[i].staffBottom : 0);
+        if (d < near) { near = d; line = i; }
+      }
+      var nearest = -1, away = Infinity, mid = (p.x0 + p.x1) / 2;
+      for (i = 0; i < measureBoxes.length; i++) {
+        if (lineOfMeasure[i] !== line || !measureBoxes[i].length) { continue; }
+        b = measureBoxes[i][0];
+        if (Math.min(p.x1, b.x + b.w) - Math.max(p.x0, b.x) > 2) { out.push(i); }
+        var off = mid < b.x ? b.x - mid : (mid > b.x + b.w ? mid - b.x - b.w : 0);
+        if (off < away) { away = off; nearest = i; }
+      }
+      return out.length ? out : (nearest < 0 ? [] : [nearest]);
+    }
+    function add(el, bars) {
+      el._ptBars = bars;
+      for (var i = 0; i < bars.length; i++) { ink[bars[i]].push(el); }
+    }
+    function named(el, names) { return names.test(el.getAttribute("class") || ""); }
+    var STAYS = /vf-(clef|keysignature|timesignature|connector|brace)|pt-bar-number/;
+
+    var groups = svg.querySelectorAll(".vf-measure");
+    for (var g = 0; g < groups.length; g++) {
+      var staff = 0, own = null, parts = groups[g].children;
+      for (var c = 0; c < parts.length; c++) {
+        var el = parts[c], tag = el.tagName.toLowerCase();
+        if (tag === "path" && el.getAttribute("fill") === "none" && staff < 5) {   // the staff lines come first
+          if (staff === 0) { var at = place(el); own = barAtCorner(at.x0, at.y); }
+          staff++;
+          continue;
+        }
+        if (tag === "rect" || named(el, STAYS) || tempoMark(el)) { continue; }     // rect: the bar lines
+        var over = named(el, /vf-(stavetie|curve)/) ? barsUnder(place(el)) : [];
+        if (own !== null && over.indexOf(own) < 0) { over.push(own); }
+        add(el, over);
+      }
+    }
+    // Finger numbers, chord names and anything else drawn beside the bars.
+    function beside(parent) {
+      for (var i = 0; i < parent.children.length; i++) {
+        var child = parent.children[i], kind = child.tagName.toLowerCase();
+        if (named(child, /vf-measure/) || named(child, STAYS) || child.querySelector(".pt-bar-number")) { continue; }
+        if (kind === "defs" || kind === "style" || kind === "title") { continue; }
+        if (kind === "g" && child.querySelector(".vf-measure, .staffline")) { beside(child); continue; }
+        if (kind === "g" && !child.children.length) { continue; }
+        add(child, owned.has(child) ? [owned.get(child)] : barsUnder(place(child)));
+      }
+    }
+    beside(svg);
+  }
+
+  // Learn it by heart: a tap anywhere on a bar's part of the line, not only near its notes, which may be hidden.
+  function wholeBarAt(x, y) {
+    for (var m = 0; m < measureBoxes.length; m++) {
+      var line = lines[lineOfMeasure[m]], box = measureBoxes[m][0];
+      if (line && box && x >= box.x && x < box.x + box.w && y + TOP >= line.staffTop - 28 && y + TOP <= line.staffBottom + 28) { return m; }
+    }
+    return null;
+  }
+
+  // "♩ = 100": a note and the text after it, straight in the bar's group. It says nothing about the notes.
+  function tempoMark(el) {
+    var text = el.tagName.toLowerCase() === "text" ? el : el.nextElementSibling;
+    while (text && text !== el && /^(path|rect)$/i.test(text.tagName) && text.getAttribute("fill") !== "none") { text = text.nextElementSibling; }
+    return !el.getAttribute("class") && !!text && text.tagName.toLowerCase() === "text" && /=\s*\d/.test(text.textContent);
+  }
+
+  // The bar each finger number and chord name was made for: a wide name can stand partly over the next bar.
+  function labelBars() {
+    var out = new Map(), list = osmd.GraphicSheet.MeasureList;
+    function keep(label, m) { var node = label && label.SVGNode; if (node) { out.set(node, m); } }
+    for (var m = 0; m < list.length; m++) {
+      for (var s = 0; s < list[m].length; s++) {
+        var entries = (list[m][s] && list[m][s].staffEntries) || [];
+        for (var e = 0; e < entries.length; e++) {
+          (entries[e].FingeringEntries || []).forEach(function (f) { keep(f, m); });
+          (entries[e].graphicalChordContainers || []).forEach(function (f) { keep(f.GraphicalLabel || f.graphicalLabel, m); });
+        }
+      }
+    }
+    return out;
+  }
+
+  function isCovered(el) {
+    var bars = el._ptBars;
+    for (var i = 0; bars && i < bars.length; i++) { if (covered[bars[i]]) { return true; } }
+    return false;
+  }
+
   function placeBadge(el, state) {
     clearBadge(el);
+    // A tick over an empty bar would show where its notes are.
+    if (el._ptKeys && covered[parseInt(el._ptKeys[0], 10)]) { return; }
     var mark = glyph(state);
     if (!mark || !el.getBoundingClientRect) { return; }
     var rect = el.getBoundingClientRect();
@@ -471,9 +600,12 @@
   function keepLineInView(m, el, smooth) {
     var e = lineExtent(m);
     if (!e) { return; }
+    var target = lineTarget(e);
     // A line that fits the window but not above the fade (a rag on an iPad mini held upright) keeps the whole window,
     // as before the fade: it is not scrolled through like a line taller than the screen.
     var view = e.bottom - e.top <= clearHeight() ? clearHeight() : window.innerHeight;
+    // By heart, some air for the edge around the bar being played, where there is room for it (`here`).
+    if (hereBox) { e = { top: Math.max(0, e.top - Math.max(0, Math.min(10, view - (e.bottom - e.top)))), bottom: e.bottom }; target = Math.min(target, e.top); }
     var visible = e.top >= window.scrollY && e.bottom <= window.scrollY + view;
     // Reading ahead (audit C8): in the last bar of a line, when the next line is not in view but fits on the screen
     // together with this one, turn now, putting this line at the top with the next under it. When only one line fits
@@ -484,7 +616,6 @@
       return;
     }
     if (visible) { return; }
-    var target = lineTarget(e);
     if (e.bottom - e.top > view && el) {
       var r = el.getBoundingClientRect();
       var noteBottom = r.bottom + window.scrollY + 30;
@@ -524,6 +655,7 @@
       document.body.classList.toggle("pt-centered", !!exampleFloor);
       marked = {}; current = []; dimmed = []; outlined = []; dropped = {};
       lines = []; lineOfMeasure = []; measureBoxes = []; noteMap = {};
+      ink = null; covered = {}; hereBox = null;
       // The practice screen can ask again before a long piece has finished drawing (it opens, then measures its
       // size). The older load then stops: it draws nothing more and reports nothing, so only the newest drawing counts.
       var seq = ++loadSeq;
@@ -678,6 +810,45 @@
       // Bring its whole line into view only when it is not fully on screen, without animation.
       keepLineInView(m, null, false);
     },
+    // Learn it by heart: takes the notes of these bars off the page, and puts back those of every other bar. The bars in
+    // `fading` fade out; the rest go at once. The marks of a bar that comes back come with it.
+    cover: function (bars, fading) {
+      var next = {}, soft = {}, changed = [], i, m;
+      for (i = 0; i < (bars || []).length; i++) { next[bars[i]] = true; }
+      for (i = 0; i < (fading || []).length; i++) { soft[fading[i]] = true; }
+      for (m = 0; m < measureBoxes.length; m++) { if (!next[m] !== !covered[m]) { changed.push(m); } }
+      if (!changed.length) { return; }
+      if (!ink) { findInk(); }
+      covered = next;
+      var isChanged = {};
+      for (i = 0; i < changed.length; i++) {
+        m = changed[i];
+        isChanged[m] = true;
+        for (var k = 0; k < ink[m].length; k++) {
+          var away = isCovered(ink[m][k]);
+          ink[m][k].classList.toggle("pt-fading", away && !!soft[m]);
+          ink[m][k].classList.toggle("pt-away", away);
+        }
+      }
+      // Badges leave a hidden bar and come back with it.
+      var keys = Object.keys(marked).concat(current);
+      for (i = 0; i < keys.length; i++) { if (isChanged[parseInt(keys[i], 10)]) { repaint(keys[i]); } }
+    },
+    // Learn it by heart: a soft edge around the bar being played, so the learner sees where they are when its notes are
+    // hidden, and its line in view. As tall as everything on that line, so its shape says nothing. -1: none.
+    here: function (m, scroll) {
+      var boxes = (m === null || m === undefined || m < 0) ? null : measureBoxes[m], line = boxes && lines[lineOfMeasure[m]];
+      if (!boxes || !boxes.length || !line) { if (hereBox) { hereBox.remove(); hereBox = null; } return; }
+      if (!hereBox) {
+        hereBox = document.createElement("div");
+        hereBox.className = "pt-here";
+        document.getElementById("score").appendChild(hereBox);
+      }
+      var unit = 10 * (osmd.zoom || 1), top = Math.max(2, line.top - 2, line.staffTop - 6 * unit), bottom = Math.min(line.bottom + 2, line.staffBottom + 8 * unit);
+      hereBox.style.left = (boxes[0].x + 8 + 2) + "px"; hereBox.style.width = (boxes[0].w - 4) + "px";
+      hereBox.style.top = top + "px"; hereBox.style.height = (bottom - top) + "px";
+      if (scroll !== false) { keepLineInView(m, null, true); }
+    },
     scrollToMeasure: function (m) {
       var e = lineExtent(m);
       if (e) { window.scrollTo({ top: lineTarget(e), behavior: "auto" }); }
@@ -688,6 +859,8 @@
     // For the browser test: every line as measured, and which line each measure is on.
     lines: function () { return { lines: lines, lineOfMeasure: lineOfMeasure }; },
     keys: function () { return Object.keys(noteMap); },
+    // For the browser test: the bars hidden now, and what is hidden with each bar.
+    covers: function () { return { bars: Object.keys(covered).map(Number), ink: ink }; },
     // The drawn elements of one note, for the browser test.
     keyElements: function (key) { return noteMap[key] || []; },
     // Which measure a point lands on. `slop` (default 28px, about a fingertip) still counts just outside the bar,
@@ -741,7 +914,8 @@
     var g = gesture;
     gesture = null;
     if (g.moved || Date.now() - g.t > 600) { return; }
-    var m = measureAt(event.pageX - 8, event.pageY - TOP, measureBoxes, 28);
+    var m = hereBox || ink ? wholeBarAt(event.pageX - 8, event.pageY - TOP) : null;
+    if (m === null) { m = measureAt(event.pageX - 8, event.pageY - TOP, measureBoxes, 28); }
     if (m === null || m === undefined) { return; }
     var now = Date.now();
     if (m === lastPosted.measure && now - lastPosted.at < 400) { return; }

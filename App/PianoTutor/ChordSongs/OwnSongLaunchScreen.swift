@@ -7,7 +7,7 @@ import PianoCore
 /// `making` the example, `making@how` and `making@ways` lower down it; `empty`; `half` a page being filled, with an unknown
 /// chord and a page's capo; `long` a pasted song as long as a real one (made up); `change` a box being changed; `typing` with
 /// the keyboard up; `song` the saved song's page;
-/// `play` its Play along; `run` saves the example and opens its first step with both hands, for `-uiAutoPlay`; `check`
+/// `play` its Play along; `heart` the same song learned by heart; `run` saves the example and opens its first step with both hands, for `-uiAutoPlay`; `check`
 /// after `run`, in a fresh launch: writes what came back to `own-song-check.json` and shows the song's page.
 struct OwnSongLaunchScreen: View {
     @EnvironmentObject private var app: AppModel
@@ -25,6 +25,8 @@ struct OwnSongLaunchScreen: View {
                     NavigationStack {
                         if name == "play" {
                             PracticeView(app: app, song: song, justPlay: true)
+                        } else if name == "heart" {
+                            PracticeView(app: app, song: song, byHeart: true)
                         } else if name == "run" {
                             PracticeView(app: app, song: song, step: song.steps.first { $0.kind == .phrase && $0.mode == .wait && $0.hand == .both })
                         } else {
@@ -37,7 +39,7 @@ struct OwnSongLaunchScreen: View {
             }
         }
         .onAppear {
-            if ["song", "play", "run"].contains(name), let id = app.finishChordSong("example", sheet: .example, way: .broken) {
+            if ["song", "play", "heart", "run"].contains(name), let id = app.finishChordSong("example", sheet: .example, way: .broken) {
                 song = app.song(id)
             } else if name == "check" {
                 song = app.songs.first { $0.origin == .chords }

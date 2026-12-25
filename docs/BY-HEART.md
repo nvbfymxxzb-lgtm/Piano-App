@@ -2,7 +2,7 @@
 
 The owner's words (24 December 2026): of nine ideas they "like 5 best", finish a piece by heart, and "i would want that to be a setting or option, not forced to always play out by heart".
 
-**Not built yet.** Part 1 is what the owner was told they will get. Part 2 is what to build.
+**Built 24 December 2026** and checked by automated tests and a simulated piano only: never tried on a real iPad or piano. Part 1 is what the owner was told they will get. Part 2 is what was asked for; "As built" at its end says where the app differs, and why.
 
 ## Part 1: what you will be able to do
 
@@ -77,6 +77,21 @@ Fading only the finger numbers or one hand; keeping the chord names while the no
 - **Scripted runs in the cloud build:** a phrase played right until it is known (how many bars were hidden each time, and that it is still known after the app is opened again); a slip in a hidden bar; a bar shown on the way.
 - **Pictures:** half hidden, stuck with the bar shown, and known, at the owner's 1180 × 820 sideways, upright and in a narrow window; the song's page before and after; one song from chords.
 - **Speed check:** within its limits, like every build.
+
+### As built
+
+The rules are in `Curriculum/ByHeart.swift`, every line the learner reads while a bar is hidden in `ByHeartScreen.swift` (both tested in `ByHeartTests`); the app's part is `Practice/PracticeByHeart.swift` and `ByHeartViews.swift`; the music page's is `cover`, `here` and `findInk` in `notation.js`, tested in every song by `tools/notation-test/by-heart.js`. The first drawings are in `docs/design/by-heart/`.
+
+Different from the plan above:
+
+- **The notes themselves disappear; no box is laid over them.** Clefs, key and time signatures and the staff stay exactly as drawn, and a slur or a low note that reaches past a bar line needs no special case. Everything drawn that is not known to be one of those is hidden, so a mark the code has never met disappears rather than gives a bar away.
+- **The same music elsewhere on the page is hidden too**, in the other parts of the song: a copy two lines down would be read. A bar in the part itself that is meant to show stays, even when it equals a hidden one. For the same reason a finished bar stays hidden while the same tune is still to come.
+- **The hidden bars are remembered for each part**, not only the last one, so going to another phrase and back loses nothing.
+- **Fewer parts where one would repeat another:** two phrases have no "Phrases 1 and 2" beside "The whole piece"; a join whose notes are the same as an earlier one's is taught once; a phrase with nothing to play goes with its neighbour; bars before the first phrase belong to it.
+- **Knowing it all:** the whole piece known makes every part known, and a check of every phrase without a mistake makes the whole piece known. A song of one phrase uses the strict rule (no mistakes), not the ordinary pass.
+- **No Hints, Hands or Loop menus, no chord box and no "How it went"** on this screen. With the hand guide on, the hands and their lines guide the bars that show; in a hidden bar they go and the space they take stays, so nothing moves.
+- The other hand's part, when only one hand is played, is heard but its keys are not shown.
+- "Show the music" while playing counts that time as practice: nothing more is hidden and nothing comes back.
 
 ### For the owner to try at the piano (goes into `docs/PIANO-SESSION.md`)
 

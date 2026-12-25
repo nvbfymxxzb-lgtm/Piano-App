@@ -108,6 +108,8 @@ jobs:
         run: node tools/notation-test/comparison.js notation-xml/comparisons
       - name: Draw songs made from their chords in the browser
         run: node tools/notation-test/own-songs.js notation-xml/own-songs
+      - name: Hide bars learned by heart in the browser
+        run: node tools/notation-test/by-heart.js notation-xml notation-xml/own-songs
 
   ipad-app:
     name: iPad app build and screenshots
@@ -339,6 +341,33 @@ jobs:
           WAIT=18 shoot 66g-just-play-rounds-sideways-11in "practice:ode-to-joy@play" -uiAutoPlay just-play-rounds -uiPreviewSize 1180x820
           WAIT=14 shoot 66h-just-play-running-sideways-11in "practice:minuet-in-g@play" -uiHoldPlaying -uiPreviewSize 1180x820
           WAIT=18 shoot 66i-just-play-rounds-narrow "practice:ode-to-joy@play" -uiAutoPlay just-play-rounds -uiLandscape -uiNarrow
+          # Learn it by heart (docs/BY-HEART.md), opened as the song page's button opens it: a phrase played right until it is
+          # known, and still known after the app starts again; a wrong key in a hidden bar; three, so that the bar comes
+          # back by itself; and from memory on the beat. In each, whatever could give a hidden bar away is looked at
+          # before every chord ("leaks").
+          shoot 71-by-heart-opens-sideways-11in "practice:ode-to-joy@heart" -uiPreviewSize 1180x820
+          play 70-by-heart-learned heart by-heart-learn 40
+          play 70b-by-heart-after-relaunch heart by-heart-again 10
+          play 70c-by-heart-slip heart by-heart-slip 14
+          play 70d-by-heart-shown-by-itself heart by-heart-shown 15
+          play_screen 70e-by-heart-in-time "practice:ode-to-joy@heart" by-heart-in-time 24 -uiHandGuide full
+          # Pictures: the last bar that shows and the first hidden one, with the drawn hands (the music and the
+          # keyboard must not move between the two); a hidden bar shown on the way; and a phrase known. Sideways on the
+          # owner's 11-inch iPad, upright and at one-third width.
+          WAIT=22 shoot 71b-by-heart-before-sideways-11in "practice:ode-to-joy@heart" -uiAutoPlay by-heart-before -uiHandGuide full -uiPreviewSize 1180x820
+          WAIT=24 shoot 71c-by-heart-half-sideways-11in "practice:ode-to-joy@heart" -uiAutoPlay by-heart-half -uiHandGuide full -uiPreviewSize 1180x820
+          WAIT=24 shoot 71d-by-heart-half "practice:ode-to-joy@heart" -uiAutoPlay by-heart-half
+          WAIT=24 shoot 71e-by-heart-half-narrow "practice:ode-to-joy@heart" -uiAutoPlay by-heart-half -uiLandscape -uiNarrow
+          WAIT=14 shoot 71f-by-heart-stuck-sideways-11in "practice:ode-to-joy@heart" -uiAutoPlay by-heart-stuck -uiPreviewSize 1180x820
+          WAIT=14 shoot 71g-by-heart-stuck "practice:ode-to-joy@heart" -uiAutoPlay by-heart-stuck
+          WAIT=14 shoot 71h-by-heart-stuck-narrow "practice:ode-to-joy@heart" -uiAutoPlay by-heart-stuck -uiLandscape -uiNarrow
+          WAIT=16 shoot 71i-by-heart-known-sideways-11in "practice:ode-to-joy@heart" -uiAutoPlay by-heart-known -uiPreviewSize 1180x820
+          WAIT=16 shoot 71j-by-heart-known "practice:ode-to-joy@heart" -uiAutoPlay by-heart-known
+          WAIT=16 shoot 71k-by-heart-known-narrow "practice:ode-to-joy@heart" -uiAutoPlay by-heart-known -uiLandscape -uiNarrow
+          # The button on the song's page, once begun (after the run above) and not yet begun (the next run starts afresh).
+          shoot 72-by-heart-button-begun-narrow song:ode-to-joy -uiNarrow
+          WAIT=26 shoot 71l-by-heart-chord-song own:heart -uiAutoPlay by-heart-half
+          shoot 72b-by-heart-button-sideways-11in song:ode-to-joy -uiPreviewSize 1180x820
           # "Help me fix this": the drill sheet after a one-slip run, with one wrong key pressed in it, upright and at one-third
           # width (large text below). A sheet is not inside the -uiPreviewSize frame, so sideways shows the result card that
           # offers it after a failed run (the big button) on the owner's 11-inch iPad. Then the whole path: the drill, the
@@ -653,6 +682,15 @@ jobs:
             # returns to the step. Nothing was played through, so nothing is saved.
             "just-play-bars":        {"tapped": "Bars 5–8", "ended": "Bars 5–6", "jumped": "Bars 9–10", "playing": True, "leftStep": True,
                                       "backTitle": "Back to the step", "backOnStep": True, "attempts": 0, "recordings": 0, "cardShown": False},
+            # Learn it by heart: one more bar hidden each time, the phrase known after five, nothing given away; every time through
+            # is an ordinary run, and no step is ticked. The app started again still knows it and goes on to phrase 2.
+            "by-heart-learn":        {"card": "Phrase 1 by heart", "next": "Next: phrase 2", "times": 5, "hiddenEachTime": [[], [3], [2, 3], [1, 2, 3], [0, 1, 2, 3]],
+                                      "line": "By heart: 1 of 4 phrases", "leaks": [], "lookedWhileHidden": True, "attempts": 5, "steps": 0, "resultCard": False},
+            "by-heart-again":        {"title": "Phrase 2", "goal": "learn", "line": "By heart: 1 of 4 phrases", "hidden": [], "attempts": 5, "resultCard": False},
+            # A slip in a hidden bar: that bar and no other is back. Three wrong keys: it came back at once, and shows next time.
+            "by-heart-slip":         {"back": [1], "said": "Bar 2 is back. Once more.", "cameBack": False, "leaks": [], "lookedWhileHidden": True, "resultCard": False},
+            "by-heart-shown":        {"back": [1], "said": "Bar 2 is back. Once more.", "cameBack": True, "leaks": [], "lookedWhileHidden": True, "resultCard": False},
+            "by-heart-in-time":      {"card": "Phrase 1 by heart", "leaks": [], "lookedWhileHidden": True, "attempts": 1, "resultCard": False},
             # Audit finding 4: sideways, Start waits for the music, which is drawn once.
             "sideways-draw":         {"startRefused": True, "drawings": 1},
             # A drawing never leaves Start grey for good: a lost answer is asked for again and drawn; every request lost
