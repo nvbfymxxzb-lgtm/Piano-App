@@ -133,24 +133,29 @@ public enum HardParts {
     /// in the part's hand, with the finger numbers the drawn hand follows. Nil for parts without a drill.
     public static func drillEntry(for part: HardPart, in song: SongEntry) -> SongEntry? {
         guard !part.drill.isEmpty else { return nil }
-        let from = song.score.measures.indices.contains(part.first) ? song.score.measures[part.first] : song.score.measures.first
+        return littlePiece(id: "hardparts-\(song.id)-\(drillSlug(part.id))", title: "\(song.title): \(part.title)", strikes: part.drill,
+                           hand: part.hand == .left ? .left : .right, from: part.first, of: song)
+    }
+
+    /// Strikes as half notes, two to a bar, for one hand, in the key this bar of the song has.
+    static func littlePiece(id: String, title: String, strikes: [[DrillKey]], hand: Hand, from first: Int, of song: SongEntry) -> SongEntry {
+        let from = song.score.measures.indices.contains(first) ? song.score.measures[first] : song.score.measures.first
         let fifths = from?.keyFifths ?? 0, minor = from?.minor ?? false
-        let hand: Hand = part.hand == .left ? .left : .right
-        let bars = (part.drill.count + 1) / 2
+        let bars = (strikes.count + 1) / 2
         var measures: [Measure] = []
         var notes: [ScoreNote] = []
         for b in 0..<bars {
             measures.append(Measure(index: b, number: "\(b + 1)", length: Rational(1, 1), time: TimeSignature(beats: 4, beatType: 4),
                                     keyFifths: fifths, minor: minor, tempoBPM: b == 0 ? 60 : nil))
         }
-        for (i, strike) in part.drill.enumerated() {
+        for (i, strike) in strikes.enumerated() {
             for (k, key) in strike.enumerated() {
                 notes.append(ScoreNote(id: "hp\(i).\(k)", measureIndex: i / 2, staff: hand == .left ? 2 : 1, voice: 1, pitch: key.pitch,
                                        onset: i % 2 == 0 ? .zero : Rational(1, 2), duration: Rational(1, 2), hand: hand, finger: key.finger))
             }
         }
-        let score = Score(title: "\(song.title): \(part.title)", measures: measures, notes: notes)
-        var entry = SongEntry(id: "hardparts-\(song.id)-\(drillSlug(part.id))", origin: .bundled, level: 1, score: score,
+        let score = Score(title: title, measures: measures, notes: notes)
+        var entry = SongEntry(id: id, origin: .bundled, level: 1, score: score,
                               intent: MusicalIntent(melody: MusicalIntent.Melody.none, touch: .legato, dynamics: .even))
         // No chord names over a drill: the part's title names the chord, and two names a bar crowd each other.
         entry.chordNames = []

@@ -1,0 +1,343 @@
+import XCTest
+@testable import MusicModel
+@testable import PracticeEngine
+@testable import Curriculum
+
+/// "Teach me this song" (docs/TEACH-ME.md): every sentence is true of the notes, read by `TeachCheck`, which shares
+/// nothing with the code that writes them. Automated, on drafts: no teacher has read the lessons.
+final class TeachMeTests: XCTestCase {
+    static let pack = ContentPack.loadBundled()
+    static let plans: [(song: SongEntry, plan: TeachPlan)] = pack.songs.compactMap { s in TeachPlan.make(s).map { (s, $0) } }
+
+    func song(_ id: String) throws -> SongEntry { try XCTUnwrap(Self.pack.songs.first { $0.id == id }, id) }
+
+    /// A made-up song, whose lessons must be true too.
+    func made(_ rh: String, _ lh: String, time: String = "4/4", pickup: Bool = false, line: UInt = #line) throws -> (SongEntry, TeachPlan) {
+        let song = SongEntry(id: "made-up", origin: .imported, score: try tiny(rh, lh, time: time, pickup: pickup))
+        let plan = try XCTUnwrap(TeachPlan.make(song), line: line)
+        XCTAssertEqual(TeachCheck.faults(plan, song), [], "\(rh) / \(lh)", line: line)
+        return (song, plan)
+    }
+    /// What the first card for this hand says.
+    func card(_ rh: String, _ lh: String, _ hand: Hand, line: UInt = #line) throws -> [String] {
+        let plan = try made(rh, lh, line: line).1
+        return try XCTUnwrap(plan.lessons.flatMap(\.steps).first { $0.card?.hand == hand }?.card, line: line).allLines.map(\.text)
+    }
+    static let tune = "E4:h G4 | D4:q F4 A4:h | C5:q G4 E4 D4 | C4:w"
+    func left(_ lh: String, line: UInt = #line) throws -> [String] { try card(Self.tune, lh, .left, line: line) }
+    func right(_ rh: String, line: UInt = #line) throws -> [String] { try card(rh, "C3:w | F3 | G3 | C3", .right, line: line) }
+
+    // MARK: Every song
+
+    func testEverySentenceOfEverySongIsTrue() {
+        XCTAssertEqual(Self.plans.count, Self.pack.songs.count, "Every song has lessons")
+        for (song, plan) in Self.plans { XCTAssertEqual(TeachCheck.faults(plan, song), [], song.id) }
+    }
+
+    func testSmallAndLargeHandsAreToldTheirOwnFingers() throws {
+        for id in ["ode-to-joy", "gymnopedie-1", "auld-lang-syne", "burgmuller-arabesque"] {
+            let s = try song(id)
+            for size in HandSize.allCases { XCTAssertEqual(TeachCheck.faults(try XCTUnwrap(TeachPlan.make(s, handSize: size)), s, handSize: size), [], "\(id), \(size)") }
+        }
+    }
+
+    func testEveryLessonIsShortAndEnds() {
+        for (song, plan) in Self.plans {
+            let ids = plan.lessons.flatMap(\.steps).map(\.id)
+            XCTAssertEqual(Set(ids).count, ids.count, "\(song.id): no step twice")
+            XCTAssertEqual(plan.lessons.map(\.number), Array(1...plan.lessons.count), song.id)
+            XCTAssertLessThanOrEqual(plan.map.count, 5, song.id)
+            for l in plan.lessons {
+                XCTAssertTrue((1...10).contains(l.steps.count) || l.number == plan.lessons.count, "\(song.id) lesson \(l.number): \(l.steps.count) steps")
+                XCTAssertFalse(l.summary.isEmpty, song.id)
+                for c in l.steps.compactMap(\.card) { XCTAssertLessThanOrEqual(c.lines.count, 2 + (c.isHonest ? 1 : 0), "\(song.id): “\(c.title.text)”") }
+            }
+            let last = plan.lessons.last?.steps.last?.songStep
+            XCTAssertEqual(last, song.steps.last { $0.kind == .wholeSlow }?.id ?? last, song.id)
+        }
+    }
+
+    /// A part has a lesson, or a line says which earlier bars it is.
+    func testNoBarIsForgotten() {
+        for (song, plan) in Self.plans {
+            let taught = Set(plan.lessons.flatMap { $0.steps.filter { $0.songStep != nil }.flatMap { Array($0.bars) } })
+            XCTAssertEqual(taught, Set(song.score.measures.indices), song.id)
+        }
+    }
+
+    /// The words come from the notes: no "measure", no Roman numerals, nothing unfinished.
+    func testTheWordsArePlain() {
+        for (song, plan) in Self.plans {
+            for text in plan.lines.map(\.text) + plan.lessons.map(\.summary) + plan.lessons.flatMap(\.steps).map(\.title) {
+                XCTAssertNil(text.range(of: "measure|optional|nil|  |\\b(II|III|IV|VI|VII)\\b", options: [.regularExpression, .caseInsensitive]), "\(song.id): \(text)")
+                XCTAssertLessThan(text.count, 190, "\(song.id): \(text)")
+            }
+        }
+    }
+
+    // MARK: The plan's own examples
+
+    func testOdeToJoySaysWhatAGoodTeacherWould() throws {
+        let plan = try XCTUnwrap(TeachPlan.make(song("ode-to-joy")))
+        XCTAssertEqual(plan.map.first?.text, "Only two chords, C and G, back and forth.")
+        let card = try XCTUnwrap(plan.lessons[0].steps[0].card)
+        XCTAssertEqual(card.allLines.map(\.text), ["Two chords, back and forth", "One in each bar, but both in bar 4.",
+                                                   "Your thumb stays on G. The other two fingers step one key to the left, and then back."])
+        XCTAssertEqual(card.strip.map(\.label), ["C", "G", "C", "C", "G"])
+    }
+
+    func testNightDriveNamesItsFourPlaces() throws {
+        let plan = try XCTUnwrap(TeachPlan.make(song("night-drive")))
+        XCTAssertEqual(plan.map.first?.text, "Two keys, back and forth, in four places: A, F, C, G, three times round; then A, F, G and back to A.")
+    }
+
+    func testAPieceWithNoPatternSaysSo() throws {
+        let plan = try XCTUnwrap(TeachPlan.make(song("clair-de-lune")))
+        let honest = plan.lessons.flatMap(\.steps).compactMap(\.card).filter(\.isHonest)
+        XCTAssertGreaterThan(honest.count, 10)
+        XCTAssertTrue(honest.allSatisfy { $0.title.text == "No simple pattern here" && $0.lines.first?.text == "Take these bars two at a time." })
+    }
+
+    // MARK: Each pattern, and what only looks like it
+
+    func testChordsBackAndForth() throws {
+        XCTAssertEqual(try left("[C3 E3 G3]:w | [B2 D3 G3] | [C3 E3 G3] | [B2 D3 G3]").prefix(2), ["Two chords, back and forth", "C, then G, one in each bar."])
+        XCTAssertEqual(try left("[C3 E3 G3]:w | [B2 D3 G3] | [C3 E3 G3] | [C3 F3 A3]").prefix(2), ["Three chords, one in each bar", "In order: C, G, C, F."], "Not back and forth")
+        XCTAssertEqual(try left("[C3 E3 G3]:w | [C3 F3 A3] | [B2 D3 G3] | [C3 E3 G3]").prefix(2), ["Three chords, one in each bar", "In order: C, F, G and back to C."])
+        XCTAssertEqual(try left("[C3 E3 G3]:w | [C3 E3 G3] | [C3 E3 G3] | [C3 E3 G3]"), ["One chord all the way", "It is C in every bar."])
+        XCTAssertFalse(try left("[C3 E3 G3]:w | [C3 E3 G3] | [C3 E3 G3] | [C3 E3 A3]").contains("One chord all the way"))
+    }
+
+    func testMovements() throws {
+        XCTAssertEqual(try left("C3:q G3 C3 G3 | F3 C4 F3 C4 | G3 D4 G3 D4 | C3 G3 C3 G3").prefix(2), ["Two keys, back and forth", "Low key, high key, twice in every bar."])
+        XCTAssertEqual(try left("C3:q G3 C3 G3 | F3 C4 F3 C4 | G3 D4 D4 G3 | C3 G3 C3 G3")[1], "Low key, high key, twice in bars 1, 2 and 4.", "Bar 3 goes another way")
+        XCTAssertEqual(try left("C3:q E3 G3 E3 | F3 A3 C4 A3 | G3 B3 D4 B3 | C3 E3 G3 E3").first, "Low, middle, high, middle")
+        XCTAssertEqual(try left("C3:q [E3 G3] [E3 G3] [E3 G3] | F3 [A3 C4] [A3 C4] [A3 C4] | G3 [B3 D4] [B3 D4] [B3 D4] | C3 [E3 G3] [E3 G3] [E3 G3]").first, "A low note, then the chord three times")
+        XCTAssertEqual(try left("[C3 C2]:h [D3 D2] | [E3 E2] [F3 F2] | [G3 G2] [A3 A2] | [B3 B2]:h [C3 C2]"), ["Octaves all the way"], "No finger numbers, so no fingers named")
+        XCTAssertNotEqual(try left("[C3 C2]:h [D3 D2] | [E3 E2] [F3 F2] | [G3 G2] [A3 B2] | [C3 C2]:w").first, "Octaves all the way")
+    }
+
+    /// Drawn by lot, these named one place for two: C and G, then C and E.
+    func testTwoGripsOnTheSameLowestKeyAreNotOnePlace() throws {
+        let said = try made(twoHandPiece.rh, twoHandPiece.lh).1.map.map(\.text)
+        XCTAssertFalse(said.contains { $0.contains("places") }, "\(said)")
+    }
+
+    func testTunes() throws {
+        XCTAssertEqual(try right("E4:q F4 G4 F4 | E4 D4 C4 D4 | E4 G4 F4 D4 | C4:w").prefix(2), ["Five keys side by side", "They go from C to G."])
+        XCTAssertEqual(try right("E4:q C5 G4 E4 | F4 D4 B4 D4 | E4:q C5 G4 E4 | C4 G4 C4:h").prefix(2), ["Two bars, then again with a new end", "Bars 3 and 4 are bars 1 and 2 again, but bar 4 is new."])
+        XCTAssertEqual(try right("C4:q E4 D4 G4 | D4 F4 E4 A4 | E4 G4 F4 B4 | C5:w").first, "One bar, then the same, one step higher")
+        XCTAssertNotEqual(try right("C4:q E4 D4 G4 | D4 F4 E4 G4 | E4 A4 F4 B4 | C5:w").first, "One bar, then the same, one step higher")
+        XCTAssertEqual(try right("C4:e D4 E4 F4 G4 A4 B4 C5 | G4:h E4 | A4:q C4 F4 E4 | C4:w").prefix(2), ["A walk up eight keys", "It starts in bar 1, from C up to C."])
+        XCTAssertFalse(try right("C4:e D4 E4 G4 F4 A4 B4 C5 | G4:h E4 | A4:q C4 F4 E4 | C4:w")[0].hasPrefix("A walk up eight"))
+    }
+
+    func testNothingToSayIsSaid() throws {
+        XCTAssertEqual(try left("C3:q A3:e F2 G3:h | B2:e D3 F3:q A2:h | E3:q. G2:e C4:h | F3:e D2:q A3:e B3:h").prefix(2), ["No simple pattern here", "Take these bars two at a time."])
+    }
+
+    // MARK: Other songs
+
+    func testOddSongsStillHaveTrueLessonsThatEnd() throws {
+        let rest = "r:w | r:w | r:w | r:w"
+        for (rh, lh) in [(Self.tune, rest), (Self.tune, "C3:w | r:w | r:w | G3:w"), (rest, "C3:q G3 C3 G3 | F3 C4 F3 C4 | G3 D4 G3 D4 | C3 G3 C3 G3"),
+                         ("C4:w", "C3:w"), ("C4:w", "r:w"), (twoHandPiece.rh, twoHandPiece.lh)] {
+            let (song, plan) = try made(rh, lh)
+            XCTAssertNotNil(plan.lessons.last?.steps.last, "\(rh) / \(lh)")
+            XCTAssertEqual(plan.lessons.flatMap(\.steps).compactMap(\.songStep).filter { id in !song.steps.contains { $0.id == id } }, [])
+        }
+        XCTAssertNil(TeachPlan.make(SongEntry(id: "silent", origin: .imported, score: try tiny(rest, rest))), "Nothing to teach: the button is not shown")
+    }
+
+    /// Imported files number their bars as they like. Every sentence names its bars, so each needs a number of its own.
+    func testBarsWithoutTheirOwnNumbersAreNotTaught() throws {
+        func numbered(_ n: [String]) throws -> SongEntry {
+            var score = try tiny(Self.tune, "C3:q G3 C3 G3 | F3 C4 F3 C4 | G3 D4 G3 D4 | C3 G3 C3 G3")
+            for i in n.indices { score.measures[i].number = n[i] }
+            return SongEntry(id: "numbered", origin: .imported, score: score)
+        }
+        for n in [["1", "2", "2", "3"], ["", "1", "2", "3"], ["1", "2", "bar three", "4"]] { XCTAssertNil(TeachPlan.make(try numbered(n)), "\(n)") }
+        for n in [["5", "6", "7", "8"], ["1", "2", "X1", "3"], ["1", "2", "2a", "3"]] {
+            let song = try numbered(n)
+            XCTAssertEqual(TeachCheck.faults(try XCTUnwrap(TeachPlan.make(song), "\(n)"), song), [], "\(n)")
+        }
+    }
+
+    /// Made-up songs with notes drawn by lot, few enough to make patterns and near misses: whatever is said of them is true.
+    func testSongsDrawnByLot() throws {
+        var x: UInt64 = 20_261_225   // a fixed sequence, the same on every machine
+        func draw(_ n: Int) -> Int { x ^= x << 13; x ^= x >> 7; x ^= x << 17; return Int(x % UInt64(n)) }
+        /// Each bar as strikes: how many keys at once, and how long.
+        let kinds: [[(keys: Int, length: String)]] = [
+            [(1, "q"), (1, "q"), (1, "q"), (1, "q")], [(1, "h"), (1, "h")], [(1, "e"), (1, "e"), (1, "e"), (1, "e"), (1, "h")],
+            [(2, "h"), (2, "h")], [(1, "q"), (2, "q"), (1, "q"), (2, "q")], [(1, "q"), (3, "h.")], [(3, "w")], [(1, "h."), (1, "q")]]
+        func hand(_ octave: Int) -> String {
+            let names = ["C", "D", "E", "F", "G", "A", "B", "F#", "Bb"]
+            var few: [String] = []
+            while few.count < 3 + draw(3) { let n = names[draw(9)] + "\(octave)"; if !few.contains(n) { few.append(n) } }
+            let used = [kinds[draw(kinds.count)], kinds[draw(kinds.count)]]
+            var bars: [String] = []
+            for b in 0..<8 {
+                if b >= 2, draw(3) == 0 { bars.append(bars[b - 2]); continue }
+                bars.append(used[draw(5) / 4].map { strike -> String in
+                    var keys: [String] = []
+                    while keys.count < strike.keys { let k = few[draw(few.count)]; if !keys.contains(k) { keys.append(k) } }
+                    return (keys.count > 1 ? "[" + keys.joined(separator: " ") + "]" : keys[0]) + ":" + strike.length
+                }.joined(separator: " "))
+            }
+            return bars.joined(separator: " | ")
+        }
+        for _ in 0..<150 {
+            let rh = hand(4), lh = hand(3), song = SongEntry(id: "drawn", origin: .imported, score: try tiny(rh, lh))
+            let plan = try XCTUnwrap(TeachPlan.make(song))
+            XCTAssertEqual(TeachCheck.faults(plan, song), [], "\(rh) / \(lh)")
+        }
+    }
+
+    func testSongsFromChordsUseTheLearnersNames() throws {
+        let text = "[Verse]\nEm C G D\nEm C G D\n\n[Chorus]\nC5 G D/F# Em\nC G D D\n"
+        var sheet = ChordSheet(name: "Made up", beats: .four, speed: 80)
+        sheet.add(ChordText.read(text, beats: .four), to: nil)
+        for way in ChordWay.allCases {
+            let song = try XCTUnwrap(sheet.preview(way), "\(way)")
+            let plan = try XCTUnwrap(TeachPlan.make(song))
+            XCTAssertEqual(TeachCheck.faults(plan, song), [], "\(way)")
+            XCTAssertTrue(plan.map[0].text.hasSuffix("chords in all: Em, C, G, D, C5, D/F♯."), plan.map[0].text)
+            XCTAssertTrue(plan.lessons[0].title.hasPrefix("Verse"), plan.lessons[0].title)
+        }
+    }
+
+    // MARK: Progress
+
+    func testALessonIsLearnedByTheSongsOwnSteps() throws {
+        let s = try song("ode-to-joy"), plan = try XCTUnwrap(TeachPlan.make(s))
+        var place = TeachPlace(plan: plan, progress: TeachProgress(), songSteps: [])
+        XCTAssertEqual(place.next?.number, 1)
+        XCTAssertFalse(place.hasBegun)
+        place.open(plan.lessons[0], today: "2026-12-25")
+        place.finish(plan.lessons[0].steps[0]); place.finish(plan.lessons[0].steps[1])
+        XCTAssertEqual(place.progress.done, ["look.0-3.lh", "find.0-3.lh"])
+        XCTAssertEqual(place.opensAt(plan.lessons[0]), 2)
+        place.finish(plan.lessons[0].steps[2])
+        XCTAssertEqual(place.progress.done.count, 2, "The song's own step is ticked by the song's rules, not here")
+        XCTAssertEqual(place.opensAt(plan.lessons[0]), 2)
+        place.songSteps = Set(plan.lessons[0].steps.compactMap(\.songStep))
+        XCTAssertTrue(place.isDone(plan.lessons[0]), "Its own steps are all passed; the cards need no tick")
+        XCTAssertEqual(place.next?.number, 2)
+        place.songSteps = Set(s.steps.map(\.id))
+        XCTAssertNil(place.next)
+        XCTAssertEqual(place.lessonsDone, plan.lessons.count)
+    }
+
+    func testANewDayOffersTheLastLessonsPatternOnce() throws {
+        let plan = try XCTUnwrap(TeachPlan.make(song("ode-to-joy"))), lesson = plan.lessons[0]
+        var place = TeachPlace(plan: plan, progress: TeachProgress(), songSteps: [])
+        XCTAssertNil(place.lookBack(today: "2026-12-26"), "Nothing learned yet")
+        place.open(lesson, today: "2026-12-25")
+        XCTAssertNil(place.lookBack(today: "2026-12-26"), "Your turn was not reached")
+        place.finish(try XCTUnwrap(lesson.steps.first { $0.kind == .turn }))
+        XCTAssertNil(place.lookBack(today: "2026-12-25"), "The same day")
+        XCTAssertEqual(place.lookBack(today: "2026-12-26")?.step.id, "turn.0-3.lh")
+        place.open(plan.lessons[1], today: "2026-12-26")
+        XCTAssertNil(place.lookBack(today: "2026-12-26"))
+        XCTAssertNil(place.lookBack(today: "2026-12-27"), "Lesson 2 has nothing to remember")
+    }
+
+    func testProgressIsReadLeniently() throws {
+        var p = TeachProgress(); p.done = ["look.0-3.lh", "find.0-3.lh"]; p.lesson = "x"; p.day = "2026-12-25"
+        XCTAssertEqual(try JSONDecoder().decode(TeachProgress.self, from: JSONEncoder().encode(p)), p)
+        XCTAssertEqual(try JSONDecoder().decode(TeachProgress.self, from: Data("{}".utf8)), TeachProgress())
+        XCTAssertEqual(try JSONDecoder().decode(TeachProgress.self, from: Data(#"{"done":["a"],"later":{"x":1}}"#.utf8)).done, ["a"])
+    }
+
+    /// "Find" and "Your turn" as tiny pieces: every chord plays, in order, and points at its box of the strip.
+    func testTheTinyPiecesPlayWhatTheStripShows() throws {
+        var drills = 0
+        for (song, plan) in Self.plans {
+            for step in plan.lessons.flatMap(\.steps) where !step.drill.isEmpty {
+                drills += 1
+                let entry = try XCTUnwrap(step.drillEntry(in: song))
+                let strikes = Dictionary(grouping: entry.score.notes) { TeachStep.strike(measure: $0.measureIndex, onset: $0.onset) }
+                XCTAssertEqual(strikes.keys.sorted(), Array(step.drill.indices), "\(song.id) \(step.id)")
+                for (i, notes) in strikes {
+                    XCTAssertEqual(Set(notes.map(\.midi)), Set(step.drill[i].map(\.midi)), "\(song.id) \(step.id)")
+                    XCTAssertTrue(notes.allSatisfy { ($0.hand == .left) == (step.hand == .left) })
+                }
+                XCTAssertTrue(step.drillBox.allSatisfy(step.drillCells.indices.contains))
+                XCTAssertFalse(song.steps.contains { $0.id == step.id }, "Its own id, never one of the song's")
+            }
+        }
+        XCTAssertGreaterThan(drills, 150)
+    }
+
+    // MARK: The checker
+
+    /// Each word of a sentence that says a fact, changed to a wrong one.
+    func wrong(_ s: String) -> [String] {
+        var out: [String] = []
+        let swaps = ["up": "down", "down": "up", "left": "right", "right": "left", "low": "high", "high": "low", "twice": "four times", "higher": "lower", "lower": "higher", "first": "last", "one": "two", "two": "three", "three": "four", "four": "five", "five": "six"]
+        let words = s.components(separatedBy: " ")
+        for (i, w) in words.enumerated() {
+            let core = w.trimmingCharacters(in: CharacterSet(charactersIn: ".,;:")), tail = w.dropFirst(core.count)
+            var new: String?
+            if let n = Int(core) { new = "\(n + 1)" }
+            else if core.contains("–"), let last = core.split(separator: "–").last.flatMap({ Int($0) }) { new = core.split(separator: "–")[0] + "–\(last + 1)" }
+            else if let x = swaps[core] { new = x }
+            else if core.count <= 2, let f = core.first, "ABCDEFG".contains(f), core != "A" || i > 0 { new = (f == "G" ? "A" : String(UnicodeScalar(f.unicodeScalars.first!.value + 1)!)) + core.dropFirst() }
+            if let new { var v = words; v[i] = new + tail; out.append(v.joined(separator: " ")) }
+        }
+        return out
+    }
+
+    /// The checker is worth something only if it notices: every number, note, hand and direction changed in turn, in ten songs.
+    func testAFalseSentenceIsCaught() throws {
+        // Changed, and still true: bars 1 to 3 are alike there.
+        let stillTrue = ["Bars 19 and 20 are bars 1 and 3 again.", "Bars 21 and 22 are bars 5 and 6 again, and bar 24 is bar 2."]
+        var tried = 0
+        for id in ["ode-to-joy", "night-drive", "auld-lang-syne", "gymnopedie-1", "minuet-in-g", "hatikvah", "fur-elise", "burgmuller-arabesque", "greensleeves", "prelude-in-c"] {
+            let (song, plan) = try XCTUnwrap(Self.plans.first { $0.song.id == id })
+            let check = TeachCheck(score: song.numberedScore(handSize: .average), printed: song.printedNames), whole = 0...(song.score.measures.count - 1)
+            func expectCaught(_ l: TeachLine, _ caught: (String) -> Bool) {
+                for w in wrong(l.text) where !stillTrue.contains(w) { tried += 1; XCTAssertTrue(caught(w), "\(id): “\(l.text)” became “\(w)”") }
+            }
+            for l in plan.map { expectCaught(l) { check.judge($0, TeachCheck.map + TeachCheck.lines, .init(hand: l.hand, bars: l.hand == nil ? whole : l.bars)) != nil } }
+            for s in plan.lessons.flatMap(\.steps) {
+                if let l = s.line { expectCaught(l) { check.judge($0, TeachCheck.lines, .init(hand: l.hand, bars: l.bars)) != nil } }
+                guard let c = s.card else { continue }
+                for l in c.allLines {
+                    let about = TeachCheck.About(hand: l.hand, bars: l.bars, strip: c.strip, others: [c.title.text] + c.allLines.map(\.text).filter { $0 != l.text && $0 != c.title.text })
+                    expectCaught(l) { l.kind == .trick ? !check.trick($0, about) : check.judge($0, l.kind == .title ? TeachCheck.titles : TeachCheck.lines, about) != nil }
+                }
+            }
+        }
+        XCTAssertGreaterThan(tried, 500)
+    }
+
+    func testAPlanPutWrongOnPurposeIsCaught() throws {
+        let s = try song("ode-to-joy"), good = try XCTUnwrap(TeachPlan.make(s))
+        var plan = good
+        plan.lessons[0].steps[0].card!.lines[0].text = "The coordinator likes this bar."
+        XCTAssertEqual(TeachCheck.faults(plan, s).map(\.why), ["cannot be read"])
+        plan = good; plan.lessons[0].steps[0].card!.strip.removeLast()
+        XCTAssertFalse(TeachCheck.faults(plan, s).isEmpty, "The strip stops early")
+        plan = good; plan.lessons[0].steps[0].card!.strip[1].label = "F"
+        XCTAssertFalse(TeachCheck.faults(plan, s).isEmpty, "A box with the wrong name")
+        plan = good; plan.lessons[0].steps[2].songStep = "p1.lh"
+        XCTAssertFalse(TeachCheck.faults(plan, s).isEmpty, "Another step of the song")
+        plan = good; plan.lessons[0].steps[1].drill[0][0].finger = 3
+        XCTAssertFalse(TeachCheck.faults(plan, s).isEmpty, "Another finger")
+        plan = good; plan.lessons[0].summary = "Right hand first: two chords, back and forth."
+        XCTAssertFalse(TeachCheck.faults(plan, s).isEmpty, "The other hand first")
+    }
+
+    // MARK: Speed
+
+    /// Worked out off the main thread and kept, but a page still waits for it.
+    func testTheLongestPieceIsWorkedOutQuickly() throws {
+        for id in ["the-entertainer", "clair-de-lune", "maple-leaf-rag"] {
+            let s = try song(id), t = yardsticks { _ = TeachPlan.make(s) }
+            print("teach me: \(id) \(t.count) yardsticks, \(t.seconds) s")
+            XCTAssertLessThan(t.count, 60, "\(id): \(t.seconds) s")
+        }
+    }
+}

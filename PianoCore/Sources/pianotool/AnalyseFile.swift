@@ -43,6 +43,12 @@ enum AnalyseFile {
         }
         part("warm-up")
         practise(WarmUp.entry(for: song), part: { part("warm-up: \($0)") })
+        part("lessons (teach me)")
+        if let lessons = TeachPlan.make(song) {
+            let faults = TeachCheck.faults(lessons, song)
+            for f in faults { print("           a sentence that is not true of the notes: \(f)") }
+            if !faults.isEmpty { return false }
+        }
         part("done")
         return true
     }
