@@ -1,8 +1,8 @@
 """Public-domain pieces the owner asked for (December 2026), each copied from a named edition.
 
-Each piece is copied bar by bar from the printed sheet named beside it, which the owner downloaded and which is
-kept in tools/sources/vivace/ (see SOURCES.md there). Nothing here is written from memory: do not change these notes
-without that sheet in front of you. Grace notes are left out, because the app cannot grade them, and repeated
+Each piece is copied or arranged bar by bar from the edition named beside it, kept in tools/sources/ (see SOURCES.md
+there; the Canon in D's edition is credited but not kept). Nothing here is written from memory: do not change these
+notes without that edition in front of you. Grace notes are left out, because the app cannot grade them, and repeated
 sections are played once. Registered from tools/build_songs.py, like tools/beginner_classics.py.
 Every finger number is a draft made by tools/draft_fingerings.py.
 """
@@ -778,7 +778,7 @@ _RHAPSODY = [
     # The ending
     ("[E5 G5 C6]:h Bb5:et Ab5 Bb5 Ab5 Bb5 Ab5", "-", "[C2 C3]:h G2:q [F3 B3]"),                  # 46: E1
     ("G5:e F5 E5 Eb5~ Eb5 F5 F#5 G5~", "-", "C3:e D3 E3 F3~ F3 [F3 A3 C4] [Eb3 Ab3 C4] [E3 G3 C4]~"),  # 47: E2
-    ("G5:e E5 C6 Bb5~ Bb5 Ab5 [B4 D5 G5]:q", "-", "[E3 G3 C4]:e [C3 E3 G3] G2:q [F3 B3] [G2 D3 G3]"),  # 48: E3
+    ("G5:e E5 C5 Bb4~ Bb4 Ab4 [B3 D4 G4]:q", "-", "[E3 G3 C4]:e [C3 E3 G3] G2:q [F3 B3] [G2 D3 G3]"),  # 48: E3
     ("r:s G5 A5 G5 Bb5:e Bb5 r:s G5 A5 G5 Bb5 C6 Bb5 A5", "-", "[C3 G3 C4]:w"),                  # 49: E4
     ("[C6 E6 G6]:q [G3 C4 E4] [G4 C5 E5] [C6 E6 G6]", "-", "[C4 E4 G4]:q [C2 G2 C3] [C3 G3 C4] [C4 E4 G4]"),  # 50: E5
     ("[E6 G6 C7]:e r r:q r:h", "-", "[C2 G2 C3]:e r r:q r:h"),                                   # 51: E6
@@ -852,7 +852,7 @@ FINGER_OVERRIDES[RHAPSODY] = {
     "rh": _bar_fingers(" | ".join(bar[0] for bar in _RHAPSODY), {
         **_HELD_5, 1: "2 3 2 3 2 3 2", 2: "3 4 1 2 3 1 2 3 4 1 2 3 1 2 3 4", 5: "4 2 1 3 2 1 5",
         7: "3 4 3 4 3 4 3", 22: "4", 24: "4", 26: "2 3 4 5", 27: "4 1 2 4", 28: "2 3 4 5", 29: "4 2 3 4 5", 38: "4", 40: "4",
-        45: "2 3", 46: "4 3 4 3 4 3", 47: "2 1 3 2 3 4 5", 48: "1 5 4 3", 49: "1 2 1 3 3 1 2 1 3 4 3 2",
+        45: "2 3", 46: "4 3 4 3 4 3", 47: "2 1 3 2 3 4 5", 48: "3 1 3 2", 49: "1 2 1 3 3 1 2 1 3 4 3 2",
     }),
     "rh2": _bar_fingers(" | ".join(bar[1] for bar in _RHAPSODY), {
         7: "1", 22: "2 3 2", 23: "1", 24: "1 3 2", 25: "1", 26: "1", 28: "1",
@@ -892,8 +892,9 @@ PROVENANCE[CANON] = provenance(
 PROVENANCE[RHAPSODY] = provenance(
     "George Gershwin, Rhapsody in Blue (1924), in Gershwin's piano solo version. Public domain in the US (published 1924 "
     "and 1927). Not the 1942 orchestration, and no later arrangement.",
-    "New World Music Corp., New York (Harms), 1927, plate S-109, piano solo: IMSLP #04305, downloaded by the owner on "
-    f"16 December 2026. Kept in this repository: {IMSLP}IMSLP04305-rhapsody-in-blue-piano-solo-1927.pdf (PDF pages 1, "
+    "New World Music Corp. (the page prints \"Copyright MCMXXVII by Harms Inc., N.Y.\"), 1927, plate S-109, piano solo: "
+    "IMSLP #04305, downloaded by the owner on 16 December 2026. Kept in this repository: "
+    f"{IMSLP}IMSLP04305-rhapsody-in-blue-piano-solo-1927.pdf (PDF pages 1, "
     "18–20 and 29).",
     "App bars 1–7: the opening, edition bars 1–6 (PDF page 1; edition bar 1 is two app bars). App bars 8–29: the slow "
     "theme, Andantino moderato, its bars 1–22 (PDF pages 18–19). App bars 30–37: its bars 23–30, and app bars 38–45: "
@@ -912,9 +913,10 @@ PROVENANCE[RHAPSODY] = provenance(
         "Loud part: the edition's bass octaves are single notes, its doubled tune is played once, and the off-beat chords "
         "of app bars 42–45 are on the beat. The chord that leads on at the very end of app bar 45 is left out. The G in "
         "the left-hand chords of app bars 36 and 37 and the C of app bar 40 are the edition's notes at another octave.",
-        "Ending: the tune is an octave lower than printed, the same octave as the opening. The fast run in app bar 46, the "
-        "grace notes, the shake and the doublings are left out, and one wide left-hand chord in app bar 50 is replaced "
-        "by the chord from the start of that bar.",
+        "Ending: in app bars 46–48 the tune is an octave lower than printed, the same octave as the opening. The fast run in "
+        "app bar 46, the grace notes, the shake and the doublings are left out, and one wide left-hand chord in app bar 50 "
+        "is replaced by the chord from the start of that bar. The D in the right hand's last chord of app bar 48 is the "
+        "edition's note at another octave.",
         "The edition's dynamics and its rolled chords are not shown. The pedal marks and the draft fingering were added "
         "for the app.",
     ],
