@@ -122,8 +122,9 @@ struct PracticeView: View {
     /// `justPlay`: opened to play, not to learn a step: any bars, no result card unless asked for (UX plan, "Just play").
     /// `byHeart`: opened to learn the song by heart (docs/BY-HEART.md). `spot`: opened on something noted there.
     init(app: AppModel, song: SongEntry, step: LearningStep? = nil, easier: EasierStep? = nil, justPlay: Bool = false, byHeart: Bool = false, unassisted: Bool = false, hideHandGuide: Bool = false, guidedFocus: Bool = false,
+         spot: NotedSpot? = nil,   // before the closures: callers pass the last one after the brackets
          onAttemptCompleted: ((AttemptReport, AttemptSpec) -> Void)? = nil,
-         onExerciseFinished: ((AttemptReport, TechniqueReport?, AttemptSpec) -> Void)? = nil, spot: NotedSpot? = nil) {
+         onExerciseFinished: ((AttemptReport, TechniqueReport?, AttemptSpec) -> Void)? = nil) {
         // Built inside the autoclosure, so it runs once per screen. A parent re-evaluates `PracticeView(...)` on every
         // key press (it observes AppModel); building the model here each time made a web view and a sequencer for nothing.
         _model = StateObject(wrappedValue: Self.makeModel(app: app, song: song, step: step, easier: easier, justPlay: justPlay, byHeart: byHeart, unassisted: unassisted,

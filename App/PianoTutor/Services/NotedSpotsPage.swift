@@ -180,9 +180,9 @@ struct NotedSpotScreen: View {
                 // By heart it opens as Just play, so that the bars are there to look at.
                 let step = place.byHeart || place.exercise ? nil : found.song.steps.first { $0.id == place.stepId && $0.kind != .mix }
                 PracticeView(app: app, song: found.song, step: step, easier: found.easier,
-                             justPlay: step == nil && found.easier == nil && !place.exercise,
+                             justPlay: step == nil && found.easier == nil && !place.exercise, spot: spot,
                              // An exercise's runs were not saved to the song, and are not here.
-                             onExerciseFinished: place.exercise ? { _, _, _ in } : nil, spot: spot)
+                             onExerciseFinished: place.exercise ? { _, _, _ in } : nil)
             } else if gone {
                 Text("This spot can\u{2019}t be opened: its song has changed or is no longer here.")
                     .multilineTextAlignment(.center).padding(Space.xl)
