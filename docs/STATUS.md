@@ -7,7 +7,7 @@ Finished work, word for word: `docs/archive/STATUS-2026-12-24.md` (to 24 Decembe
 
 - `main` is the one complete version, checked by the automated tests, the cloud simulator and a browser only. **Nothing built since early December has been tried on the owner's iPad and piano.**
 - **Songs:** 65, public domain or original (`docs/SONGS.md`). **Lessons:** 39.
-- **Songs from chords** (new, 24 December): Songs → Add → From its chords. Tap, type or paste a song's chords; the app makes a two-hand part (the backing, not the tune) in one of seven ways of playing, with steps, finger numbers and a page for playing along with the recording. Notes and fingers are made by rule: drafts, checked by tests, a browser and the simulator only (`docs/PLAY-FROM-CHORDS.md`).
+- **Songs from chords** (new, 24 December): Songs → Add → From its chords. Tap, type or paste a song's chords; the app makes a two-hand part (the backing, not the tune) in one of seven ways of playing, with steps, finger numbers and a page for playing along with the recording. Notes and fingers are made by rule: drafts, checked by tests, a browser and the simulator only (`docs/PLAY-FROM-CHORDS.md`). **Tap the changes** (new, 25 December): play the recording, tap eight times with the beat and then once at each chord change; the app works out how long each chord lasts and the speed, and marks what it is unsure of. It goes by the taps and does not hear the recording. In simulation 99.7% of the lengths are right with taps scattered by 80 ms. Automated checks and the simulator only.
 - **Learn it by heart** (new, 24 December): from its button on a song's page the music fades, a few bars at a time, until the song is played from memory (`docs/BY-HEART.md`). A draft; never tried on a real iPad or piano.
 - **Captions above the keys** (rewritten, 25 December): each hand's line is about the notes to play now and names the fingers that play them; what comes next stands behind "Then". A checker reads every line of every song (`docs/CAPTION-AUDIT.md`). Automated only; not tried at the piano.
 - **Practice:** steps, Just play, hands-free, Learn the hard parts first, Help me fix this, Hear my run, Hear the difference, phrase transitions, short passage reviews, the mastery map. **Theory:** lessons, rhythm practice, play by ear, chord changes. What each grades and saves: `docs/GRADING.md`.
@@ -87,7 +87,7 @@ Finished work, word for word: `docs/archive/STATUS-2026-12-24.md` (to 24 Decembe
 
 **J. Newer features, with their steps written out elsewhere. Pick one or two:**
 - [Learn it by heart](PIANO-SESSION.md#learn-it-by-heart-never-tried-on-a-real-ipad-or-piano)
-- [A song from its chords](PIANO-SESSION.md#a-song-from-its-chords-never-tried-on-a-real-ipad-or-piano)
+- [A song from its chords](PIANO-SESSION.md#a-song-from-its-chords-never-tried-on-a-real-ipad-or-piano), and there "Tap the changes" with a recording of a song you know well
 - [Just play](PIANO-SESSION.md#just-play-never-tried-on-a-real-ipad-or-piano)
 - [Hear the difference](PIANO-SESSION.md#hear-the-difference-never-tried-on-a-real-ipad-or-piano)
 - [A phrase transition](PIANO-SESSION.md#practise-a-phrase-transition)
@@ -120,7 +120,7 @@ Finished work, word for word: `docs/archive/STATUS-2026-12-24.md` (to 24 Decembe
 - In greyed bars some lower finger numbers stay black, by heart and in Hear the difference.
 - In a narrow window with large text, "Connect your piano to be graded. You can still listen to…" is cut off (picture 74k), and so are the names of the Hints, Hands and Loop buttons.
 - "Drawing the music…" once stayed on for good on main's build of e260dda (cause unknown). Since PR #99 the app asks again and then offers Try again. Since PR #138 the words stay until the page has shown the music, so a cold start should no longer show an empty page (2 of 45 cloud builds had one; that this gap caused them is likely, not proven).
-- Songs from chords, possible later: tap once at each chord change while the recording plays; an easier key that still sounds like the recording, with the piano's Transpose (needs session A's one-minute test). The app cannot tell whether the chords you found are right.
+- Songs from chords, possible later: an easier key that still sounds like the recording, with the piano's Transpose (needs session A's one-minute test). The app cannot tell whether the chords you found are right.
 - Greensleeves still shows some loose 6/8 flags; songs from chords do not.
 - The brochure's pictures (`docs/brochure/`) are from 13 December: old hand colours, no "Your week at the piano". Rebuild with `node docs/brochure/make.js`.
 
@@ -144,9 +144,10 @@ If an item's build still has no Mac runner after its automatic restarts, or its 
 
 - **At work now. Each chat asks the coordinator before touching another's files; only the coordinator merges and edits this file.**
   - **"Something's off" button** (branch `claude/something-off`; the owner's choice, 25 December): one tap on the practice screen notes a wrong spot, with a list in Settings to send. Plan: `docs/SOMETHING-OFF.md`. Owns the new `NotedSpots.swift` and its page, `PracticeTopBar` in `PracticeView.swift`, the settings page in `ProgressAndSettings.swift`, and the lines it adds to `PracticeViewModel.swift` and `Models.swift`.
-  - **Tap the changes** (branch `claude/tap-the-changes`; the owner's choice, 25 December): for a song from its chords, tap once at each chord change while the recording plays, and the app works out how long each chord lasts. Plan: `docs/TAP-THE-CHANGES.md`. Owns `PianoCore/Sources/Curriculum/ChordSongs/`, `App/PianoTutor/ChordSongs/` and their tests. Both chats add lines to `.github/workflows/build.yml` and `docs/PIANO-SESSION.md`: whoever is merged second takes `main` in first.
 - **Waiting, switched off:** four finished pieces (Every Window Singing, Ten Thousand Torches, Snow on the Observatory, Corner Shop Sunshine, all level 3) in `tools/original_modern.py`, with a "Pop & film" shelf as a patch: `docs/SONGS.md`, "Written, not in the app yet". They go in when the owner asks. Their recordings are on `claude/modern-songs-listen`, which never goes into `main` and stays while they wait.
 - **Merged on 25 December:**
+  - **Tap the changes** (PR #147): `TapChanges.swift` and `ChordLengths.swift` in the core, `TapChangesView` and `ChangeTapper` in the app. The saved format did not change. How it works, the figures and the limits: `docs/PLAY-FROM-CHORDS.md`. Not covered by the build: real touches, the space bar, leaving the app, VoiceOver.
+  - **Yellow app icon** with dark notes (the owner's choice); drawn by `tools/icon/draw_icon.py`.
   - **Captions above the keys** (PR #143; the owner's request with a clip): each hand line is about the notes due now and names fingers that play them; before Start also where the whole hand goes. In Wait for me about a third of the lines were wrong or misleading before (11,470 of 34,318, whole songs); the checker finds none now. It reads every line of every song (`pianotool captions -every`), and `CaptionTests` fails on a faulty one, new songs included. Automated only, not tried at the piano. Rules: `docs/CAPTION-AUDIT.md`.
   - **Two songs in modern styles** (PR #144): Letters on the Stairs (level 2) and Ashes in the Orchard (level 4), both on the Rock shelf, picked by the coordinator chat on the owner's word ("add 2 and save the rest ready to push another time"). Original pieces; drafts, automated checks only, not tried on a piano, no teacher.
   - **Rhapsody in Blue, highlights** (PR #145): an easier (level 4) and a fuller version (level 5), 34 bars, about 72 seconds, in place of the 8-bar love theme. A song can now change its speed on the way (`tempos`). The owner turned down a first long version, heard both of these and likes them; the notes were compared with the 1927 edition by the coordinator chat (automated), not by the owner. Progress saved for the love theme stays under its old id and is not moved.
@@ -166,6 +167,6 @@ Which files each finished feature covers is in `docs/archive/STATUS-2026-12-24.m
 
 The owner deletes branches on GitHub's Branches page (agents get HTTP 403). Checked against `main` on 25 December:
 
-- **Keep:** `main`, `ci-screenshots`, `claude/something-off` and `claude/tap-the-changes` (at work), `claude/modern-songs-listen` (recordings of the four songs that wait).
+- **Keep:** `main`, `ci-screenshots`, `claude/something-off` (at work), `claude/modern-songs-listen` (recordings of the four songs that wait).
 - **Can be deleted, all of it is in `main`:** every other `claude/`, `codex/` and `cursor/` branch except the ones named here.
 - **Can be deleted too, but hold a few commits that never went into `main`:** recordings of the Canon and the Rhapsody (`claude/canon-rhapsody-listen`), pictures and speed or Mac trials (`claude/blissful-knuth-ec0ai3`, `claude/key-press-experiment`, `claude/hand-closeups`, `claude/look-8-2-test-practice`, `claude/look-8-2-test-rest`, `codex/rhythm-intel-validation`, `codex/transition-intel-validation`), early drafts of the look that was then built in other branches (`claude/look-8-8-theory-progress`, `claude/look-8-chain-test`), and the declined hand drawing (`claude/hand-look-draft`).
