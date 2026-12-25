@@ -224,6 +224,30 @@ final class CaptionTests: XCTestCase {
         XCTAssertFalse(alone.says(back.text, onNote: back.moveNoteId!))
     }
 
+    /// True, but it would puzzle a beginner (found by reading 40 lines picked at random): "thumb (1) on C" while the dot is
+    /// on the C below, for the little finger, and in time "finger 3 on F♯" while finger 4 plays that key.
+    func testAnIdleFingerIsNotNamedByTheLetterOfTheDot() throws {
+        let entertainer = try song("the-entertainer")
+        let low = try shown(entertainer, "32", "33", .left)
+        XCTAssertEqual([low[0].words, low[0].line], ["C3/5", "Left hand: little finger (5) on C."])
+        XCTAssertEqual(low[1].line, "Left hand: thumb (1) on C, little finger (5) on E.")
+        XCTAssertEqual(try shown(entertainer, "32", "33", .left, tempo: 60)[0].line, "Left hand: finger 3 on G.")
+        let clair = try shown(song("clair-de-lune"), "39", "39", .left, tempo: 100)
+        XCTAssertEqual(clair[0].words, "E4/5 F♯4/4")
+        XCTAssertFalse(clair[0].line.contains("F♯"), clair[0].line)
+    }
+
+    /// On the last bass note before another chord a stride does not name the old chord's key.
+    func testAStrideDoesNotNameAChordThatIsOver() throws {
+        let lines = try shown(song("the-entertainer"), "38", "39", .left)
+        XCTAssertEqual(lines[2...5].map { "\($0.words): \($0.line)" }, [
+            "G2/5: Left hand: jump between bass and chord (chord: thumb (1) on E).",
+            "G3/5 C4/2 E4/1: Left hand: jump between bass and chord (chord: thumb (1) on E).",
+            "F2/5: Left hand: jump between bass and chord.",
+            "A3/5 C4/3 F4/1: Left hand: move 9 white keys to the right, finger 5 on A.",
+        ])
+    }
+
     // MARK: The message line
 
     /// A wrong key in Wait for me: the message is about the keys with a dot, as they are named on the keys.
@@ -277,6 +301,52 @@ final class CaptionTests: XCTestCase {
         XCTAssertTrue(faults(2, "Right hand: stay, thumb (1) on G.").contains(.stayButMoves))
         XCTAssertTrue(faults(2, "Right hand: pass the thumb (1) under to G.").contains(.pass))
         XCTAssertTrue(faults(3, "Right hand: hold tight.").contains(.words))
+        XCTAssertTrue(faults(3, "Right hand: finger 2 on E.").contains(.notItsKey))
         XCTAssertFalse(faults(right.count - 1, "Right hand: stay, thumb (1) on C.").isEmpty)
+    }
+
+    /// Real songs with every line spoiled in turn, in six ways: a wrong finger, a wrong key, the wrong way, a wrong
+    /// distance, "stay" when the hand moves, and the line of the notes after these. The checker has to object each time.
+    func testTheCheckerFindsEverySpoiledLine() throws {
+        func replaced(_ line: String, _ pattern: String, _ change: (String) -> String) -> String? {
+            guard let r = line.range(of: pattern, options: .regularExpression) else { return nil }
+            return line.replacingCharacters(in: r, with: change(String(line[r])))
+        }
+        let letters = Array("CDEFGAB")
+        let ways: [(name: String, spoil: ([CaptionCheck.Moment], Int) -> String?)] = [
+            ("finger", { m, i in replaced(m[i].line, "(thumb \\(1\\)|little finger \\(5\\)|finger [2-5]) on") { $0.hasPrefix("finger 3") ? "finger 4 on" : "finger 3 on" } }),
+            ("key", { m, i in replaced(m[i].line, "on (the )?[A-G]") { $0.dropLast() + String(letters[(letters.firstIndex(of: $0.last!)! + 1) % 7]) } }),
+            ("way", { m, i in replaced(m[i].line, "to the (left|right)") { $0 == "to the left" ? "to the right" : "to the left" } }),
+            ("distance", { m, i in replaced(m[i].line, "[0-9]+ white keys?") { "\(Int($0.prefix { $0.isNumber })! + 1) white keys" } }),
+            ("stay", { m, i in replaced(m[i].line, "hand: move [^,]*,") { _ in "hand: stay," } }),
+            ("next notes", { m, i in
+                guard i + 1 < m.count, !m[i].notes.isEmpty, !m[i + 1].notes.isEmpty, m[i].notes.map(\.midi) != m[i + 1].notes.map(\.midi),
+                      m[i + 1].line.contains("hand: move ") else { return nil }
+                return m[i + 1].line
+            }),
+        ]
+        var spoiled = [String: Int](), missed = [String: [String]]()
+        for id in ["ode-to-joy", "minuet-in-g-complete", "fur-elise-complete", "morning-prayer", "the-entertainer", "clair-de-lune"] {
+            let piece = try song(id)
+            for shown in CaptionAudit(piece: piece).shown(.init(measures: 0...(piece.score.measures.count - 1), hand: .both)).hands {
+                // Every fourth line at a time, or each check would go through the whole song for one line.
+                for (name, spoil) in ways { for turn in 0..<4 {
+                    var wrong = shown.moments, at: [Int] = []
+                    for i in stride(from: turn, to: wrong.count, by: 4) {
+                        guard let line = spoil(shown.moments, i), line != shown.moments[i].line else { continue }
+                        wrong[i].line = line
+                        at.append(i)
+                    }
+                    let found = Set(CaptionCheck.check(wrong, hand: shown.hand).faults.map(\.index))
+                    spoiled[name, default: 0] += at.count
+                    missed[name, default: []] += at.filter { !found.contains($0) }.map { "\(id) bar \(wrong[$0].bar) \(wrong[$0].words): \(wrong[$0].line)" }
+                } }
+            }
+        }
+        print("spoiled lines:", spoiled.sorted { $0.key < $1.key }.map { "\($0.key) \($0.value)" }.joined(separator: ", "))
+        for (name, _) in ways {
+            XCTAssertGreaterThan(spoiled[name] ?? 0, 100, name)
+            XCTAssertEqual(missed[name]?.count ?? 0, 0, "\(name): \n\((missed[name] ?? []).prefix(12).joined(separator: "\n"))")
+        }
     }
 }

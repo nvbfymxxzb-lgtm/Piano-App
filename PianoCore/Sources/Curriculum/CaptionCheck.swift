@@ -48,6 +48,7 @@ public struct CaptionCheck {
         case nothing = "nothing about the notes due now"
         case wrongKey = "names a finger that plays now on another key"
         case takenKey = "names a finger on a key another finger plays now"
+        case sameLetter = "names an idle finger's key by a letter that another key to play now has too"
         case notShown = "names an idle finger where the picture does not show it"
         case notItsKey = "names an idle finger on a key that is not its own here"
         case noNumber = "names fingers for notes without numbers, or the wrong keys"
@@ -58,7 +59,7 @@ public struct CaptionCheck {
         case way = "a way the fingers do not go"
         case pass = "a thumb passing under or a finger crossing over that does not happen"
         case then = "what comes behind Then is not true of the very next notes"
-        case stride = "a jump between bass and chord that is not there"
+        case stride = "a jump between bass and chord that is not there, or not with that key"
         case idle = "a hand that does not play now, told to do something"
         case left = "still says something with nothing left to play"
         case quick = "quick moves, where there are none"
@@ -93,7 +94,13 @@ public struct CaptionCheck {
         case position, stay, move(whiteKeys: Int?, direction: Int), under(String), over(Int, String), stride, keys([String]), quick
     }
     struct Named: Equatable { var finger: Int; var key: String; var octave: Int = 0 }
-    struct Line: Equatable { var now: Clause; var names: [Named]; var then: Clause? }
+    struct Line: Equatable {
+        var now: Clause
+        var names: [Named]
+        var then: Clause?
+        /// A stride that names a finger: whether that is on its higher side.
+        var namesHighSide = false
+    }
 
     private static func dropping(_ prefix: String, _ s: Substring) -> Substring? { s.hasPrefix(prefix) ? s.dropFirst(prefix.count) : nil }
 
@@ -153,9 +160,9 @@ public struct CaptionCheck {
         if let j = dropping("jump between \(sides)", s) {
             guard !j.isEmpty else { return Line(now: .stride, names: [], then: nil) }
             guard j.hasPrefix(" ("), j.hasSuffix(")"), let colon = j.range(of: ": "),
-                  sides.components(separatedBy: " and ").contains(String(j[..<colon.lowerBound].dropFirst(2))),
+                  let side = sides.components(separatedBy: " and ").firstIndex(of: String(j[..<colon.lowerBound].dropFirst(2))),
                   let n = named(j[colon.upperBound...].dropLast()) else { return nil }
-            return Line(now: .stride, names: [n], then: nil)
+            return Line(now: .stride, names: [n], then: nil, namesHighSide: side == 1)
         }
         if let k = dropping("play ", s) {
             let keys = k.replacingOccurrences(of: " and ", with: ", ").components(separatedBy: ", ")
@@ -337,9 +344,25 @@ public struct CaptionCheck {
         return g == 1 && f == finger && (2...4).contains(f) && out < 0 && held.isEmpty
     }
 
+    /// The middle of what the hand plays at step `s`, in white keys.
+    private func middle(_ s: Int) -> Double { let p = steps[s].notes.map { CaptionCheck.at($0.midi) }; return (p.min()! + p.max()!) / 2 }
+
+    /// The finger a stride names has that key on that side: the next time it plays there, these notes included, or if it
+    /// does not again, the last time. `inTime`: some time near by, since the line holds for all of the stride.
+    private func isInStride(_ n: Named, high: Bool, at s: Int, inTime: Bool) -> Bool {
+        let near = max(0, s - 2)...min(steps.count - 1, s + 2)
+        let there = near.filter { k in
+            guard steps[k].notes.contains(where: { $0.finger == n.finger }) else { return false }
+            let jumps = [k - 1, k + 1].filter(steps.indices.contains).map { middle(k) - middle($0) }.filter { abs($0) >= 3 }
+            return !jumps.isEmpty && jumps.allSatisfy { ($0 > 0) == high }
+        }
+        func isTrue(_ k: Int) -> Bool { steps[k].notes.contains { $0.finger == n.finger && $0.name == n.key } }
+        if inTime { return there.contains(where: isTrue) }
+        return (there.first { $0 >= s } ?? there.last).map(isTrue) ?? false
+    }
+
     /// The hand is in the middle of jumping back and forth, five white keys or more each time.
     private func strides(_ s: Int) -> Bool {
-        func middle(_ k: Int) -> Double { let p = steps[k].notes.map { CaptionCheck.at($0.midi) }; return (p.min()! + p.max()!) / 2 }
         func jumps(_ k: Int) -> Bool {
             guard k > 0, k < steps.count else { return false }
             return abs(middle(k) - middle(k - 1)) >= 3
@@ -360,6 +383,9 @@ public struct CaptionCheck {
                 if mine.name != n.key { out.append(.wrongKey) }
                 continue
             }
+            // "thumb (1) on C" while the dot is on another C, for another finger the line does not name: it would send the
+            // thumb there. (With both named, "the C below" tells them apart.)
+            if let other = playing.first(where: { $0.name == n.key }), !line.names.contains(where: { $0.finger == other.finger }) { out.append(.sameLetter) }
             if inTime, playsInPlace(n, at: s) { continue }
             let own = [back[n.finger], on[n.finger]].compactMap { $0 }.first { $0.name == n.key }
             var place = own.map { CaptionCheck.at($0.midi) }
@@ -460,10 +486,10 @@ public struct CaptionCheck {
             if waitsFor != nil || c.isRest(s) && plays || again == s && plays {
                 switch line.now {
                 case .position:
-                    // In time only what is still so a second later can be said.
+                    // In time only what is still so a second later can be said, and still clear by its letter.
                     let now = c.steps[waitsFor ?? s]
-                    let soon = inTime ? c.steps[max(0, s)...].prefix { $0.timeUs <= now.timeUs + 1_000_000 }.flatMap(\.notes) : []
-                    let fingers = now.notes.filter { n in n.finger != nil && !soon.contains { $0.finger == n.finger && $0.midi != n.midi } }
+                    let soon = inTime ? c.steps[max(0, s)...].prefix { $0.timeUs <= now.timeUs + 1_000_000 }.filter { $0.timeUs > now.timeUs }.flatMap(\.notes) : []
+                    let fingers = now.notes.filter { n in n.finger != nil && !soon.contains { $0.finger == n.finger ? $0.midi != n.midi : $0.name == n.name } }
                     if fingers.count > 1, line.names.count < 2, !rests { add(.notFull) }
                 case .stay: add(.stayAtStart)
                 case .stride where waitsFor ?? s == 0: break
@@ -483,8 +509,7 @@ public struct CaptionCheck {
                 case .under, .over:
                     if !plays { add(.idle) } else if !c.isTrue(line.now, at: s) { add(.pass) }
                 case .stride:
-                    let near = c.steps[max(0, s - 2)...min(c.steps.count - 1, s + 2)].flatMap(\.notes)
-                    if !c.strides(s) || !line.names.allSatisfy({ n in near.contains { $0.finger == n.finger && $0.name == n.key } }) { add(.stride) }
+                    if !c.strides(s) || !line.names.allSatisfy({ c.isInStride($0, high: line.namesHighSide, at: s, inTime: inTime) }) { add(.stride) }
                 case .keys, .quick: add(.noNumber)
                 }
             }
