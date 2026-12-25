@@ -514,15 +514,15 @@ jobs:
           # Full hand guide: a dashed outline of the five keys. Ode to Joy is one hand of melody; the minuet uses both.
           shoot 37-hand-guide-full practice:ode-to-joy -uiLandscape -uiHandGuide full
           shoot 38-hand-guide-both practice:minuet-in-g -uiLandscape -uiHandGuide full
-          # Hand-position hints (owner's request, 13 December): each hand's start ("thumb (1) on D, 5 on G"; the
-          # brackets and "1" on the keyboard), then a run waiting on the note before both hands change place ("Next").
+          # The hand lines (owner's request, 13 December): each hand's start ("thumb (1) on D, little finger (5) on G"; the
+          # brackets and "1" on the keyboard), then a run waiting on the notes before a change of place ("stay. Then …").
           # The 54 series is Settings' "Hand hints: Short"; the 55 series the same in full sentences (the default).
           shoot 54-hand-cues-start practice:minuet-in-g -uiLandscape -uiHandHints short
           WAIT=14 shoot 54b-hand-cues-next practice:minuet-in-g -uiLandscape -uiHandHints short -uiAutoPlay wait-hand-move
           WAIT=14 shoot 54c-hand-cues-next-drawn-hands practice:minuet-in-g -uiLandscape -uiHandHints short -uiHandGuide full -uiAutoPlay wait-hand-move
           WAIT=14 shoot 54d-hand-cues-next-sideways-11in practice:minuet-in-g -uiPreviewSize 1180x820 -uiHandHints short -uiAutoPlay wait-hand-move
           WAIT=14 shoot 54e-hand-cues-fur-elise-narrow practice:fur-elise -uiLandscape -uiNarrow -uiHandHints short -uiAutoPlay wait-hand-move
-          # Full sentences (owner, 14 December): the start, "Next: move right hand …" upright, sideways on the 11-inch
+          # Full sentences (owner, 14 December): the start, "Right hand: stay. Then move …" upright, sideways on the 11-inch
           # iPad, with drawn hands, at one-third width, and with large text; then the Settings row.
           shoot 55-hand-sentences-start practice:minuet-in-g -uiLandscape -uiHandHints sentences
           WAIT=14 shoot 55b-hand-sentences-next practice:minuet-in-g -uiLandscape -uiHandHints sentences -uiAutoPlay wait-hand-move
@@ -535,6 +535,26 @@ jobs:
           WAIT=14 shoot 55h-large-text-hand-sentences-next practice:minuet-in-g -uiLandscape -uiHandHints sentences -uiAutoPlay wait-hand-move
           xcrun simctl ui "$DEVICE" content_size large || true
           shoot 55i-settings-hand-hints settings:hands
+          # The owner's clip (docs/CAPTION-AUDIT.md): Für Elise, complete, bars 60 and 61, right hand, Wait for me. At each of
+          # its four moments the line, the dots and the drawn hand say the same. Upright; the second one also sideways on the
+          # 11-inch iPad, as short symbols and with large text. Then a stride in time, too quick to say each change.
+          CLIP="hardpart:fur-elise-complete@1#music"
+          WAIT=16 shoot 74-line-clip-1 "$CLIP" -uiHandGuide full -uiHandHints sentences -uiAutoPlay wait-hold-0
+          WAIT=16 shoot 74b-line-clip-2 "$CLIP" -uiHandGuide full -uiHandHints sentences -uiAutoPlay wait-hold-1
+          WAIT=16 shoot 74c-line-clip-3 "$CLIP" -uiHandGuide full -uiHandHints sentences -uiAutoPlay wait-hold-2
+          WAIT=16 shoot 74d-line-clip-4 "$CLIP" -uiHandGuide full -uiHandHints sentences -uiAutoPlay wait-hold-3
+          WAIT=16 shoot 74e-line-clip-2-sideways-11in "$CLIP" -uiHandGuide full -uiHandHints sentences -uiAutoPlay wait-hold-1 -uiPreviewSize 1180x820
+          WAIT=16 shoot 74f-line-clip-2-short "$CLIP" -uiHandGuide full -uiHandHints short -uiAutoPlay wait-hold-1
+          xcrun simctl ui "$DEVICE" content_size accessibility-large || true
+          WAIT=16 shoot 74g-large-text-line-clip-2 "$CLIP" -uiHandGuide full -uiHandHints sentences -uiAutoPlay wait-hold-1
+          shoot 74k-large-text-line-start-narrow practice:ode-to-joy -uiHandGuide full -uiHandHints sentences -uiNarrow
+          xcrun simctl ui "$DEVICE" content_size large || true
+          WAIT=16 shoot 74h-line-in-time-quick "practice:maple-leaf-rag@p0.both.80" -uiHandGuide full -uiHandHints sentences -uiAutoPlay rhythm-hold-after-note
+          # Before Start: where the whole hand goes, and the finger that begins. Upright, sideways on the 11-inch iPad, as
+          # symbols; and above, in a narrow window with large text.
+          shoot 74i-line-start practice:ode-to-joy -uiHandGuide full -uiHandHints sentences
+          shoot 74j-line-start-sideways-11in practice:ode-to-joy -uiHandGuide full -uiHandHints sentences -uiPreviewSize 1180x820
+          shoot 74l-line-start-short practice:ode-to-joy -uiHandGuide full -uiHandHints short
           # UX plan 8.1a: where the screen is wide (the owner's 11-inch held sideways), Hints, Hands and Loop sit in the top
           # bar and the controls under the keyboard are one row. A run held there (the tools hidden, Stop and the summary),
           # and the Loop editor opened from the top bar.

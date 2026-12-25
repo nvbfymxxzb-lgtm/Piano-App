@@ -25,20 +25,20 @@ final class DueNowTests: XCTestCase {
     }
 
     /// The checks every display must pass for one moment: all of them describe `due`, and nothing describes a note
-    /// before it. `next` is the group after `due`, the only place a look-ahead cue may point.
+    /// before it. `next` is the group after `due`, the only place "Then" may point. `lines`: the hand lines at that moment.
     private func checkView(_ view: DueNow.View, due: [ExpectedAttack], next: [ExpectedAttack], guide: HandGuide.Prepared,
-                           _ label: String) {
+                           lines: [HandCueLine], _ label: String) {
         XCTAssertEqual(Set(view.attacks.map(\.id)), Set(due.map(\.id)), "\(label): notes")
         XCTAssertEqual(view.pitches, Set(due.map(\.midi)), "\(label): keyboard dots")
         XCTAssertEqual(Set(view.matchKeys), Set(due.map(\.matchKey)), "\(label): cursor")
         XCTAssertEqual(view.measureIndex, due.first?.measureIndex, "\(label): bar hint")
         XCTAssertEqual(view.handsAtUs, due.map(\.timeUs).min(), "\(label): drawn hands' moment")
-        if let move = view.move {
-            if view.moveIsNext {
-                XCTAssertTrue(next.contains { $0.id == move.id }, "\(label): a look-ahead move must be for the next notes")
-            } else {
-                XCTAssertTrue(due.contains { $0.id == move.id }, "\(label): a move shown as now must be for a note due now")
-            }
+        for line in lines {
+            let mine = due.filter { $0.hand == line.hand }
+            if line.then != nil { XCTAssertTrue(next.contains { $0.hand == line.hand }, "\(label): Then must be for the next notes") }
+            // A change of place said as now is for a note this hand plays now.
+            if case .jumps = line.now?.verb { continue }   // said on both sides of a stride
+            if line.now?.isChange == true { XCTAssertFalse(mine.isEmpty, "\(label): a move shown as now must be for a note due now") }
         }
         // The drawn hands: each fingered single note due now has its finger on its key.
         let shapes = guide.shapes(atUs: view.handsAtUs ?? 0)
@@ -59,6 +59,7 @@ final class DueNowTests: XCTestCase {
             for hand in [HandSelection.right, .left, .both] {
                 var session = WaitModeSession(timeline: t, hand: hand)
                 let guide = HandGuide.Prepared(attacks: t.attacks(for: hand))
+                let captions = captions(t.attacks(for: hand), guide, t)
                 // The same notes in the same order as In time shows them.
                 XCTAssertEqual(session.groups.map { Set($0.attacks.map(\.id)) },
                                DueNow.groups(t.attacks(for: hand).filter { !$0.unscored }).map { Set($0.attacks.map(\.id)) }, "\(id) \(hand)")
@@ -66,7 +67,8 @@ final class DueNowTests: XCTestCase {
                 while let group = session.currentGroup {
                     let k = group.index
                     let next = k + 1 < session.groups.count ? session.groups[k + 1].attacks : []
-                    checkView(DueNow.view(of: k, in: session.groups, guide: guide), due: group.attacks, next: next, guide: guide, "\(id) \(hand) wait \(k)")
+                    checkView(DueNow.view(of: group.attacks), due: group.attacks, next: next, guide: guide,
+                              lines: captions.lines(atUs: group.timeUs, nextAtUs: next.first?.timeUs), "\(id) \(hand) wait \(k)")
                     // A wrong key first: nothing moves on.
                     if k % 7 == 3, let low = group.pitches.min(), !group.pitches.contains(low - 1) {
                         seq += 1
@@ -94,7 +96,7 @@ final class DueNowTests: XCTestCase {
             for hand in [HandSelection.right, .left, .both] {
                 let attacks = t.attacks(for: hand)
                 var cursor = DueNow.Cursor(attacks: attacks, leadUs: lead)
-                let guide = HandGuide.Prepared(attacks: attacks)
+                let guide = HandGuide.Prepared(attacks: attacks), captions = captions(attacks, guide, t, inTime: true)
                 let groups = cursor.groups
                 // The count-in shows the first notes.
                 XCTAssertEqual(cursor.index, 0)
@@ -102,7 +104,8 @@ final class DueNowTests: XCTestCase {
                     cursor.reached(g.timeUs)
                     XCTAssertEqual(cursor.index, g.index, "\(id) \(hand): at the beat of \(g.index)")
                     let next = g.index + 1 < groups.count ? groups[g.index + 1].attacks : []
-                    checkView(cursor.view(guide: guide), due: g.attacks, next: next, guide: guide, "\(id) \(hand) in time \(g.index)")
+                    checkView(cursor.view, due: g.attacks, next: next, guide: guide,
+                              lines: captions.lines(atUs: g.timeUs, nextAtUs: next.first?.timeUs), "\(id) \(hand) in time \(g.index)")
                     for (i, a) in g.attacks.enumerated() {
                         let moved = cursor.played(a.id)
                         // A chord moves on only with its last note.
@@ -177,30 +180,34 @@ final class DueNowTests: XCTestCase {
         }
     }
 
-    /// The hand-move cue: on the notes before a move it is marked "next" and names the next notes; when those notes are
-    /// due the same move shows as "now". Never a move for notes already played.
-    func testMoveCueReadsAsNextThenNow() throws {
+    /// The hand lines: on the notes before a move, "stay. Then move …"; when those notes are due, the same move as now.
+    /// Never a move for notes already played.
+    func testMoveCueReadsAsThenThenNow() throws {
         var seen = 0
         for id in songs {
             let t = try timeline(id)
             for hand in [HandSelection.right, .left, .both] {
                 let attacks = t.attacks(for: hand)
-                let guide = HandGuide.Prepared(attacks: attacks)
-                let groups = DueNow.groups(attacks)
-                for (k, g) in groups.enumerated() {
-                    let view = DueNow.view(of: k, in: groups, guide: guide)
-                    guard let move = view.move, view.moveIsNext else { continue }
-                    seen += 1
-                    let after = DueNow.view(of: k + 1, in: groups, guide: guide)
-                    XCTAssertEqual(after.move?.id, move.id, "\(id) \(hand) \(k)")
-                    XCTAssertEqual(after.moveIsNext, false, "\(id) \(hand) \(k)")
+                let captions = captions(attacks, HandGuide.Prepared(attacks: attacks), t)
+                let times = DueNow.groups(attacks).map(\.timeUs)
+                for k in times.indices.dropLast() {
+                    let after = captions.lines(atUs: times[k + 1], nextAtUs: k + 2 < times.count ? times[k + 2] : nil)
+                    for (line, then) in zip(captions.lines(atUs: times[k], nextAtUs: times[k + 1]), after) where line.then != nil {
+                        seen += 1
+                        XCTAssertEqual(line.now?.verb, .stay, "\(id) \(hand) \(k)")
+                        XCTAssertEqual(then.now, line.then, "\(id) \(hand) \(k)")
+                    }
                 }
             }
         }
         XCTAssertGreaterThan(seen, 10, "the songs have hand moves")
     }
 
+    private func captions(_ attacks: [ExpectedAttack], _ guide: HandGuide.Prepared, _ t: PassageTimeline, inTime: Bool = false) -> HandCaptions {
+        HandCaptions(attacks: attacks, places: HandPlaces(attacks: attacks, guide: guide), guide: guide, barStartsUs: t.measureStartsUs, inTime: inTime)
+    }
+
     func testNothingDueShowsNothing() {
-        XCTAssertEqual(DueNow.view(of: [], nextAtUs: nil, guide: nil), .nothing)
+        XCTAssertEqual(DueNow.view(of: []), .nothing)
     }
 }

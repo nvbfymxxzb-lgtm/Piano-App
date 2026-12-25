@@ -74,7 +74,7 @@ public struct HintPicture: Equatable, Sendable {
     public var line: [String]
     /// Which of `line` sound in this measure.
     public var now: [Int]
-    /// The next different chord ("G7"), and the notes the hand keeps for it ("G").
+    /// The next different chord ("G7"), and the notes this chord shares with it ("G").
     public var next: String?
     public var keep: [String]
     /// The earlier bars ("Bars 1–4") this line's chords repeat.
@@ -231,13 +231,12 @@ public enum HarmonyHints {
         commonToneTip(to: b, kept: keptNotes(from: a, to: b))
     }
 
+    /// Only what the chords themselves tell. It said "Keep A and C; only the other note moves.", but what the hand plays
+    /// of a chord, and where, is not known here.
     static func commonToneTip(to b: ChordSpec, kept: [String]) -> String {
-        let names = kept.count == 2 ? "\(kept[0]) and \(kept[1])" : kept.joined(separator: ", ")
-        switch kept.count {
-        case 0: return "Next: \(b.title). No notes are shared, so the whole hand moves."
-        case 1: return "Next: \(b.title). Keep \(names); the other notes move."
-        default: return "Next: \(b.title). Keep \(names); only the other note moves."
-        }
+        guard let last = kept.last else { return "Next chord: \(b.title). It shares no notes with this one." }
+        let names = kept.count == 1 ? last : kept.dropLast().joined(separator: ", ") + " and " + last
+        return "Next chord: \(b.title). It shares \(names) with this one."
     }
 
     static func keyHint(fifths: Int, minor: Bool) -> HarmonyHint {

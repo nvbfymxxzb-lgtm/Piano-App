@@ -19,10 +19,10 @@ final class HarmonyHintsTests: XCTestCase {
         XCTAssertEqual(h[0]?.pattern, "Am → F → C → G")
         XCTAssertEqual(h[0]?.patternBars, "Bars 1–4", "the label names the bars, not \"this line\"")
         XCTAssertEqual(h[4]?.patternBars, "Bars 5–8")
-        XCTAssertEqual(h[0]?.tip, "Next: F major. Keep A and C; only the other note moves.")
+        XCTAssertEqual(h[0]?.tip, "Next chord: F major. It shares A and C with this one.")
         XCTAssertEqual(h[1]?.roman, "VI")
         XCTAssertEqual(h[3]?.title, "G major")
-        XCTAssertEqual(h[3]?.tip, "Next: A minor. No notes are shared, so the whole hand moves.")
+        XCTAssertEqual(h[3]?.tip, "Next chord: A minor. It shares no notes with this one.")
         // The second line has the same chords as the first.
         XCTAssertEqual(h[4]?.tip, "Same chords as bars 1–4: play this line the same way.")
     }

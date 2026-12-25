@@ -38,21 +38,24 @@ public enum FingeringTips {
     /// Every tip for each measure, best first. The practice screen takes the first one that suits the passage and hand.
     /// `level`: the piece's level, for which hand changes are said as moves (`HandPlaces.Rules`).
     public static func all(score: Score, handSize: HandSize = .average, level: Int? = nil) -> [Int: [FingeringTip]] {
-        let attacks = score.timeline(passage: score.wholePassage).attacks
+        let timeline = score.timeline(passage: score.wholePassage), attacks = timeline.attacks
         guard !attacks.isEmpty else { return [:] }
         let chordNumbers = ChordFingers.suggested(for: score, size: handSize)
         var names: [String: String] = [:]
         for n in score.notes { names[n.id] = n.pitch.name }
         func name(_ a: ExpectedAttack) -> String { names[a.noteId] ?? MIDINote.name(a.midi) }
-        // Every place change of each hand, worded as the practice screen's hand cue says it.
+        // Every change of place said as one, the same line as the practice screen's hand cue.
         var found: [Int: [(Int, Int, FingeringTip)]] = [:]
         let measureOf = Dictionary(attacks.map { ($0.id, $0.measureIndex) }, uniquingKeysWith: { a, _ in a })
-        for place in HandPlaces(attacks: attacks, handSize: handSize, names: names, level: level, preferFlats: score.prefersFlats,
-                                chordNumbers: chordNumbers).all {
-            guard place.change != .start, place.announced, let measure = measureOf[place.attackId] else { continue }
-            let line = HandCueLine(place: place, kind: .now)
-            found[measure, default: []].append((place.isCrossing ? 1 : 0, place.hand == .right ? 0 : 1, FingeringTip(
-                text: line.text + ".", hand: place.hand, moveNoteId: place.noteId, picture: .hand(line))))
+        let guide = HandGuide.Prepared(attacks: attacks, handSize: handSize, chordNumbers: chordNumbers)
+        let places = HandPlaces(attacks: attacks, handSize: handSize, names: names, guide: guide, level: level, preferFlats: score.prefersFlats)
+        let captions = HandCaptions(attacks: attacks, places: places, guide: guide, names: names, level: level,
+                                    preferFlats: score.prefersFlats, barStartsUs: timeline.measureStartsUs)
+        let changes = captions.changes.sorted { ($0.place.timeUs, $0.hand == .left ? 0 : 1) < ($1.place.timeUs, $1.hand == .left ? 0 : 1) }
+        for line in changes {
+            guard let measure = measureOf[line.place.attackId] else { continue }
+            found[measure, default: []].append((line.now?.isCrossing == true ? 1 : 0, line.hand == .right ? 0 : 1, FingeringTip(
+                text: line.sentence, hand: line.hand, moveNoteId: line.place.noteId, picture: .hand(line))))
         }
         for (order, hand) in [Hand.right, .left].enumerated() {
             let who = hand == .right ? "Right hand" : "Left hand"

@@ -19,6 +19,11 @@ public struct PracticeHands: Equatable, Sendable {
             guard let asset else { return nil }
             return PracticeHands.resource(asset)
         }
+
+        /// Where the picture has its fingertips, thumb first, on the scale of `HandShape.centre`; nil without a picture.
+        public var tips: [Double]? {
+            PracticeHands.tips(hand: hand, thumb: thumb, targets: targets).map { tips in (1...5).map { tips[$0] } }
+        }
     }
 
     private static let indexURL = Bundle.module.url(forResource: "index", withExtension: "json", subdirectory: "HandPoses")
@@ -31,6 +36,9 @@ public struct PracticeHands: Equatable, Sendable {
     public let cues: [HandCueLine]
     public static let empty = PracticeHands(parts: [], cues: [])
 
+    /// The same picture with nothing said about it: after the last notes.
+    public var withoutCues: PracticeHands { PracticeHands(parts: parts, cues: []) }
+
     private init(parts: [Part], cues: [HandCueLine]) {
         self.parts = parts
         self.cues = cues
@@ -41,52 +49,84 @@ public struct PracticeHands: Equatable, Sendable {
         var parts: [Part] = []
         for hand in [Hand.left, .right] {
             let shape = shapes.first { $0.hand == hand }
-            let place = cues.first { $0.hand == hand && $0.kind != .next }?.place
-            var targets: [Target] = []
-            for note in due where note.hand == hand && !targets.contains(where: { $0.midi == note.midi }) {
-                // The number the music shows: the written one, or the chord's (`ChordFingers`). A note of a chord with
-                // neither has no number anywhere. A note by itself with neither (an imported file's, drawn as it came)
-                // takes the finger the guide put on its key.
-                let chord = due.contains { $0.hand == hand && $0.midi != note.midi }
-                let finger = note.finger ?? chordNumbers()[note.noteId]
-                    ?? (chord ? nil : shape?.keys.firstIndex(of: note.midi).map { $0 + 1 })
-                targets.append(Target(hand: hand, midi: note.midi, finger: finger))
-            }
+            let place = cues.first { $0.hand == hand && !$0.handGoesAhead }?.place
+            let targets = due.isEmpty ? [] : Self.targets(hand: hand, due: due[...], shape: shape, chordNumbers: chordNumbers())
             guard shape != nil || !targets.isEmpty else { continue }
             let thumb = place?.thumbMidi ?? shape.map(HandPlaces.thumbKey) ?? targets[0].midi
-            let art = Self.asset(hand: hand, thumb: thumb, targets: targets)
-            parts.append(Part(hand: hand, thumb: thumb, targets: targets, asset: art))
+            let art = Self.art(hand: hand, thumb: thumb, targets: targets)
+            parts.append(Part(hand: hand, thumb: thumb, targets: targets, asset: art?.name))
         }
         self.parts = parts
-        self.cues = cues.map { cue in
-            // A position can also name an idle finger. Only promise that extra key when this pose places it there.
-            guard cue.kind != .next, let f = cue.place.otherFinger, let midi = cue.place.otherMidi,
-                  let part = parts.first(where: { $0.hand == cue.hand }) else { return cue }
-            if part.targets.contains(where: { $0.midi == midi && $0.finger == f }) { return cue }
-            if let asset = part.asset, let pose = Self.poses[asset], (1...5).contains(f) {
-                let dx = (HandShape.centre(of: midi) - HandShape.centre(of: part.thumb)) * (part.hand == .left ? -1 : 1)
-                if abs(pose.tips[f - 1][0] - dx) < 0.15 { return cue }
+        self.cues = cues
+    }
+
+    /// One hand's keys among `due`, each once, with the number shown on it.
+    static func targets(hand: Hand, due: ArraySlice<ExpectedAttack>, shape: @autoclosure () -> HandShape?, chordNumbers: [String: Int]) -> [Target] {
+        var targets: [Target] = []
+        for i in due.indices where due[i].hand == hand && !targets.contains(where: { $0.midi == due[i].midi }) {
+            // The number the music shows: the written one, or the chord's (`ChordFingers`). A note of a chord with
+            // neither has no number anywhere. A note by itself with neither (an imported file's, drawn as it came)
+            // takes the finger the guide put on its key.
+            var finger = due[i].finger ?? chordNumbers[due[i].noteId]
+            if finger == nil, !due.contains(where: { $0.hand == hand && $0.midi != due[i].midi }) {
+                finger = shape()?.keys.firstIndex(of: due[i].midi).map { $0 + 1 }
             }
-            var revised = cue
-            revised.place.otherFinger = nil
-            revised.place.otherMidi = nil
-            revised.place.otherName = nil
-            return revised
+            targets.append(Target(hand: hand, midi: due[i].midi, finger: finger))
         }
+        return targets
     }
 
     /// Poses are portable between songs and octaves. Offsets are measured in half white keys from the thumb.
     /// A missing or unplayable pose always uses the exact key map. Never stretch an image to make it fit.
-    private static func asset(hand: Hand, thumb: Int, targets: [Target]) -> String? {
-        var offsets = Array(repeating: "x", count: 5)
+    static func art(hand: Hand, thumb: Int, targets: [Target]) -> (name: String, pose: Pose)? {
+        artKey(hand: hand, thumb: thumb, targets: targets).flatMap { poseArt[$0] }
+    }
+
+    private static func artKey(hand: Hand, thumb: Int, targets: [Target]) -> Int? {
+        var key = artKey(black: HandPlaces.isBlack(thumb), left: hand == .left)
         let origin = HandShape.centre(of: thumb)
         for target in targets {
-            guard let f = target.finger, (1...5).contains(f), offsets[f-1] == "x" else { return nil }
+            guard let f = target.finger, (1...5).contains(f) else { return nil }
             let dx = (HandShape.centre(of: target.midi) - origin) * (hand == .left ? -2 : 2)
-            offsets[f-1] = String(Int(dx.rounded()))
+            guard put(Int(dx.rounded()), on: f, in: &key) else { return nil }
         }
-        let name = (HandPlaces.isBlack(thumb) ? "B_" : "W_") + offsets.joined(separator: "_") + (hand == .left ? "L" : "R")
-        return poses[name] == nil ? nil : name
+        return key
+    }
+
+    /// A pose's name as one number, to look it up without spelling the name out: seven bits for each finger (0: idle),
+    /// then the thumb's kind of key and the hand.
+    private static func artKey(black: Bool, left: Bool) -> Int { (black ? 1 << 35 : 0) | (left ? 1 << 36 : 0) }
+    /// False when the finger has a key already, or one no pose reaches.
+    private static func put(_ offset: Int, on finger: Int, in key: inout Int) -> Bool {
+        let shift = 7 * (finger - 1)
+        guard abs(offset) < 60, (key >> shift) & 127 == 0 else { return false }
+        key |= (offset + 64) << shift
+        return true
+    }
+    private static let poseArt: [Int: (name: String, pose: Pose)] = {
+        var out: [Int: (name: String, pose: Pose)] = [:]
+        for (name, pose) in poses {
+            let parts = name.dropLast().split(separator: "_")
+            var key = artKey(black: parts.first == "B", left: name.hasSuffix("L"))
+            guard parts.count == 6,
+                  (1...5).allSatisfy({ f in parts[f] == "x" || Int(parts[f]).map { put($0, on: f, in: &key) } == true }) else { continue }
+            out[key] = (name, pose)
+        }
+        return out
+    }()
+
+    /// Where a picture has its fingertips, by finger (1 to 5), on the scale of `HandShape.centre`.
+    typealias Tips = SIMD8<Double>
+
+    /// The fingertips of the picture of a hand on these keys; nil when there is none.
+    static func tips(hand: Hand, thumb: Int, targets: [Target]) -> Tips? {
+        guard let key = artKey(hand: hand, thumb: thumb, targets: targets), let across = poseTips[key] else { return nil }
+        return HandShape.centre(of: thumb) + (hand == .left ? -1 : 1) * across
+    }
+    private static let poseTips: [Int: Tips] = poseArt.mapValues { art in
+        var tips = Tips()
+        for f in 1...5 { tips[f] = art.pose.tips[f - 1][0] }
+        return tips
     }
 
     /// Whether there is a picture of a hand on these keys (key → finger), with the thumb on its own key or, when it
@@ -95,7 +135,7 @@ public struct PracticeHands: Equatable, Sendable {
         guard let nearest = fingers.min(by: { $0.value < $1.value }) else { return true }
         let targets = fingers.map { Target(hand: hand, midi: $0.key, finger: $0.value) }
         let thumbs = nearest.value == 1 ? [nearest.key] : (0...16).map { nearest.key + (hand == .right ? -$0 : $0) }
-        return thumbs.contains { asset(hand: hand, thumb: $0, targets: targets) != nil }
+        return thumbs.contains { art(hand: hand, thumb: $0, targets: targets) != nil }
     }
 
     struct Pose: Decodable, Sendable {

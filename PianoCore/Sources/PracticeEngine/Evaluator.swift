@@ -403,6 +403,20 @@ public struct WaitModeSession: Sendable {
         return .wrong(midi: midi, octaveError: octave)
     }
 
+    /// What Wait for me says of a wrong key, in the words of what the learner sees: the keys with a dot (`keysToPlay`),
+    /// named as they are on the keys (`name`: "F♯", without an octave). After a few wrong keys (`needsHint`) it names
+    /// them all.
+    public func wrongKeyLine(_ midi: Int, octave: Bool, name: (Int) -> String) -> String {
+        let keys = keysToPlay.sorted()
+        if octave { return "Right note, wrong octave. Look for the key with a dot." }
+        guard needsHint else { return "Not \(name(midi)). Find the key\(keys.count == 1 ? "" : "s") with a dot." }
+        var names: [String] = []
+        for key in keys where !names.contains(name(key)) { names.append(name(key)) }
+        guard let last = names.last else { return "Not \(name(midi))." }
+        if names.count == 1 { return "Not \(name(midi)). The note is \(last)." }
+        return "Not \(name(midi)). The notes are \(names.dropLast().joined(separator: ", ")) and \(last)."
+    }
+
     /// The chord key a wrong key is pinned on: the nearest one, and of two equally near, the lower (audit 17). Before,
     /// a key exactly between two chord keys went to whichever a `Set` listed first, which changed from launch to launch,
     /// so the × on the music, the slip line and Help me fix this could name either note, and a replay could differ.
