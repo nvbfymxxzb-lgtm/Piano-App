@@ -1,7 +1,7 @@
 """Draws the app icon (original, flat; UX plan 8.6): python3 tools/icon/draw_icon.py App/PianoTutor/Assets.xcassets/AppIcon.appiconset/AppIcon.png
 
-The idea the song covers use: a tune's notes rising over the keys. Dark notes on yellow
-(the owner's choice, 25 December 2026: easy to tell from other apps on the Home Screen). The keys run off the bottom edge, as on the welcome screen. No text, no transparency (the iPad rounds the corners itself).
+The idea the song covers use: a tune's notes rising over the keys. Dark notes on bright green
+(the owner's choice, 26 December 2026: easy to tell from the yellow icon before it, so the Home Screen shows which version is on it). The keys run off the bottom edge, as on the welcome screen. No text, no transparency (the iPad rounds the corners itself).
 """
 import sys
 from PIL import Image, ImageDraw
@@ -11,8 +11,8 @@ u = S / 1024
 img = Image.new("RGB", (S, S))
 d = ImageDraw.Draw(img)
 
-# A clear yellow, a little deeper towards the bottom so that the white keys stand out from it.
-top, bot = (255, 217, 38), (247, 178, 0)
+# A bright green, a little deeper towards the bottom so that the white keys stand out from it.
+top, bot = (86, 240, 72), (18, 200, 48)
 for y in range(S):
     t = y / S
     d.line([(0, y), (S, y)], fill=tuple(round(a + (b - a) * t) for a, b in zip(top, bot)))
@@ -32,7 +32,7 @@ for i in (1, 2, 4):
 
 # The tune: four dark notes rising left to right, stems up, their heads joined by a thin line (as on the covers).
 NOTE = (24, 34, 52)  # as the black keys
-LINE = (146, 124, 40)  # the same, half over the yellow
+LINE = (48, 134, 58)  # the same, half over the green
 notes = [(236, 486), (408, 416), (580, 346), (752, 276)]
 d.line([(x * u, y * u) for x, y in notes], fill=LINE, width=round(12 * u), joint="curve")
 for x, y in notes:
