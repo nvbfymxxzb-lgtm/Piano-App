@@ -1,6 +1,6 @@
 # Status
 
-Replace each section when it changes; keep this file short (about 100 lines). Last updated 25 December 2026.
+Replace each section when it changes; keep this file short (about 100 lines). Last updated 26 December 2026.
 Finished work, word for word: `docs/archive/STATUS-2026-12-24.md` (to 24 December) and `STATUS-2026-12-10.md` beside it, with each change's files, checks and speed numbers. Read-only audits for Claude: `docs/audits/README.md`.
 
 ## Where things stand
@@ -8,6 +8,7 @@ Finished work, word for word: `docs/archive/STATUS-2026-12-24.md` (to 24 Decembe
 - `main` is the one complete version, checked by the automated tests, the cloud simulator and a browser only. **Nothing built since early December has been tried on the owner's iPad and piano.**
 - **Songs:** 65, public domain or original (`docs/SONGS.md`). **Lessons:** 39.
 - **Songs from chords** (new, 24 December): Songs → Add → From its chords. Tap, type or paste a song's chords; the app makes a two-hand part (the backing, not the tune) in one of seven ways of playing, with steps, finger numbers and a page for playing along with the recording. Notes and fingers are made by rule: drafts, checked by tests, a browser and the simulator only (`docs/PLAY-FROM-CHORDS.md`). **Tap the changes** (new, 25 December): play the recording, tap eight times with the beat and then once at each chord change; the app works out how long each chord lasts and the speed, and marks what it is unsure of. It goes by the taps and does not hear the recording. In simulation 99.7% of the lengths are right with taps scattered by 80 ms. Automated checks and the simulator only.
+- **Teach me this song** (new, 25 December): a card on each song's page opens short lessons that name the song's patterns in plain words and lead through them step by step (`docs/TEACH-ME.md`). A draft made by rules; no teacher has read it, and it was never tried on a real iPad or piano.
 - **Learn it by heart** (new, 24 December): from its button on a song's page the music fades, a few bars at a time, until the song is played from memory (`docs/BY-HEART.md`). A draft; never tried on a real iPad or piano.
 - **Captions above the keys** (rewritten, 25 December): each hand's line is about the notes to play now and names the fingers that play them; what comes next stands behind "Then". A checker reads every line of every song (`docs/CAPTION-AUDIT.md`). Automated only; not tried at the piano.
 - **Practice:** steps, Just play, hands-free, Learn the hard parts first, Help me fix this, Hear my run, Hear the difference, phrase transitions, short passage reviews, the mastery map. **Theory:** lessons, rhythm practice, play by ear, chord changes. What each grades and saves: `docs/GRADING.md`.
@@ -87,6 +88,7 @@ Finished work, word for word: `docs/archive/STATUS-2026-12-24.md` (to 24 Decembe
 
 **J. Newer features, with their steps written out elsewhere. Pick one or two:**
 - [Something's off](PIANO-SESSION.md#somethings-off-never-tried-on-a-real-ipad-or-piano): a good first one, since it helps you report everything else
+- [Teach me this song](PIANO-SESSION.md#teach-me-this-song-never-tried-on-a-real-ipad-or-piano): with a song you do not know yet; the one to try next
 - [Learn it by heart](PIANO-SESSION.md#learn-it-by-heart-never-tried-on-a-real-ipad-or-piano)
 - [A song from its chords](PIANO-SESSION.md#a-song-from-its-chords-never-tried-on-a-real-ipad-or-piano), and there "Tap the changes" with a recording of a song you know well
 - [Just play](PIANO-SESSION.md#just-play-never-tried-on-a-real-ipad-or-piano)
@@ -144,9 +146,10 @@ If an item's build still has no Mac runner after its automatic restarts, or its 
 - **Coordinator** (owner's request, 11 December): the "Main piano chat" session (find it with list_sessions). Before starting work, check this section and send it one line; it sets the merge order when two chats touch the same files. Check with it before editing `App/PianoTutor`.
 
 - **At work now. Each chat asks the coordinator before touching another's files; only the coordinator merges and edits this file.**
-  - **Teach me this song** (branch `claude/teach-me`; the owner's request, 25 December): short lessons that name a song's patterns in plain words and lead the learner through them. Plan: `docs/TEACH-ME.md`; pictures: `docs/design/teach-me/`. Owns the new `Curriculum/TeachMe/` and `App/PianoTutor/TeachMe/`, the song page (`SongsView.swift`) and the strip in the chord hint's place in `PracticeView.swift`; adds lines to `Models.swift`, `ChordSong.swift` and `PracticeViewModel.swift`. Pictures: series 77.
+  - Nothing.
 - **Waiting, switched off:** four finished pieces (Every Window Singing, Ten Thousand Torches, Snow on the Observatory, Corner Shop Sunshine, all level 3) in `tools/original_modern.py`, with a "Pop & film" shelf as a patch: `docs/SONGS.md`, "Written, not in the app yet". They go in when the owner asks. Their recordings are on `claude/modern-songs-listen`, which never goes into `main` and stays while they wait.
 - **Merged on 25 December:**
+  - **Teach me this song** (PR #148, 26 December UTC; the owner's request): on each song's page, short lessons that say what the song is made of (chords that alternate, bars that come back, a hand that stays), one hand and then the other, a strip of boxes under the music, "Your turn" from memory, and a one-minute look back on a new day. Its playing steps are the song's own steps; the rest is in `AppProgress.teachMe`. The sentences are made by rules and read back against the notes by a separate checker (`pianotool teach`: 2,075 sentences in 65 songs, 0 faults); no teacher has read them. Automated tests and the simulator only, not tried on the real iPad and piano. How it was built and where it differs from the plan: `docs/TEACH-ME.md`. Left for the next change to the app: in a narrow window "bars 5–8" can break after the dash. The Mac job now takes about 140 minutes; its limit is 200, which `main` would reach only with two stalled test runners and a second look in one build (220 would cover it).
   - **"Something's off" button** (PR #146; the owner's choice): a flag in the practice screen's top bar notes a wrong spot with one tap, without touching the run. Settings → Things you noted lists the spots: open, add words, delete, copy or send. `swift run pianotool noted <file>` reads the text the owner sends and compares each spot with today's app. Checked by automated tests and in the simulator (four scripted runs with a tap save the same as without); not tried on the real iPad and piano. A note from a lesson exercise cannot be opened again from the list. Plan: `docs/SOMETHING-OFF.md`.
   - **Tap the changes** (PR #147): `TapChanges.swift` and `ChordLengths.swift` in the core, `TapChangesView` and `ChangeTapper` in the app. The saved format did not change. How it works, the figures and the limits: `docs/PLAY-FROM-CHORDS.md`. Not covered by the build: real touches, the space bar, leaving the app, VoiceOver.
   - **Yellow app icon** with dark notes (the owner's choice); drawn by `tools/icon/draw_icon.py`.
@@ -167,8 +170,8 @@ Which files each finished feature covers is in `docs/archive/STATUS-2026-12-24.m
 
 ## Branches
 
-The owner deletes branches on GitHub's Branches page (agents get HTTP 403). Checked against `main` on 25 December:
+The owner deletes branches on GitHub's Branches page (agents get HTTP 403). Checked against `main` on 26 December:
 
-- **Keep:** `main`, `ci-screenshots`, `claude/teach-me` (at work), `claude/modern-songs-listen` (recordings of the four songs that wait).
+- **Keep:** `main`, `ci-screenshots`, `claude/modern-songs-listen` (recordings of the four songs that wait).
 - **Can be deleted, all of it is in `main`:** every other `claude/`, `codex/` and `cursor/` branch except the ones named here.
 - **Can be deleted too, but hold a few commits that never went into `main`:** recordings of the Canon and the Rhapsody (`claude/canon-rhapsody-listen`), pictures and speed or Mac trials (`claude/blissful-knuth-ec0ai3`, `claude/key-press-experiment`, `claude/hand-closeups`, `claude/look-8-2-test-practice`, `claude/look-8-2-test-rest`, `codex/rhythm-intel-validation`, `codex/transition-intel-validation`), early drafts of the look that was then built in other branches (`claude/look-8-8-theory-progress`, `claude/look-8-chain-test`), and the declined hand drawing (`claude/hand-look-draft`).
