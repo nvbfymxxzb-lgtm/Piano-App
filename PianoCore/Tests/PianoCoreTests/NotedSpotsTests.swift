@@ -313,6 +313,9 @@ final class NotedSpotsTests: XCTestCase {
     }
 
     /// What a hundred full notes add to a save of the whole progress: every save writes them, on the main thread.
+    /// Packing makes them small, which is counted in bytes, the same on every machine. How long the save takes has a limit
+    /// of its own in yardsticks: how much faster packed notes are written than unpacked ones is a matter of the system's
+    /// JSON writer (43 times on Linux, 1.6 on the cloud Mac, 25 December 2026).
     func testWhatAHundredNotesCost() throws {
         var desk = Desk(try song("the-entertainer"))
         for i in 0..<12 { desk.show(i + 40) }
@@ -321,12 +324,16 @@ final class NotedSpotsTests: XCTestCase {
         var p = AppProgress()
         p.keep((0..<100).map { var s = one; s.id = "\($0)"; return KeptSpot(s) })
         var size = 0
-        let kept = processorSeconds { for _ in 0..<5 { size = (try? ProgressStore.encodeBackup(p).count) ?? 0 } } / 5
+        let kept = yardsticks(times: 5) { size = (try? ProgressStore.encodeBackup(p).count) ?? 0 }
         let whole = processorSeconds { _ = try? ProgressStore.encoder.encode(p.notedSpots.map { _ in one }) }
+        let packed = try ProgressStore.encoder.encode(p.notedSpots).count, plain = try ProgressStore.encoder.encode(p.notedSpots.map { _ in one }).count
         let making = processorSeconds { _ = KeptSpot(one) }, hash = processorSeconds { _ = Replay.hash(desk.song.score) }
         func ms(_ s: Double) -> String { String(format: "%.1f ms", s * 1000) }
-        print("100 notes: \(size / 1000) kB, \(ms(kept)) a save (\(ms(whole)) unpacked); one note \(ms(making)), the song's hash \(ms(hash))")
+        print("100 notes: \(size / 1000) kB, \(ms(kept.seconds)) a save (\(ms(whole)) unpacked), \(String(format: "%.2f", kept.count)) yardsticks (limit 1); \(packed) bytes for \(plain) unpacked; one note \(ms(making)), the song's hash \(ms(hash))")
         XCTAssertLessThan(size, 2_000_000)
-        XCTAssertLessThan(kept, whole / 3)
+        func small(_ bytes: Int) -> Bool { bytes * 5 < plain * 3 }
+        XCTAssertTrue(small(packed), "Packed they take under 60% of the bytes: \(packed) of \(plain)")
+        XCTAssertFalse(small(plain), "Kept unpacked, this limit would say so")
+        XCTAssertLessThan(kept.count, 1, "\(ms(kept.seconds)) a save")
     }
 }

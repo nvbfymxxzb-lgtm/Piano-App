@@ -211,6 +211,8 @@ struct DirectScreen: View {
                 }
             // own:<page>, the pages of a song made from its chords (`OwnSongLaunchScreen`).
             case "own": OwnSongLaunchScreen(page: id)
+            // teach:<song>, "Teach me this song" and its lessons (`TeachMeLaunchScreen`).
+            case "teach": TeachMeLaunchScreen(page: id)
             case "mastery":
                 if let song = app.song(id) { NavigationStack { SongMasteryMapView(song: song) } }
             case "practice":

@@ -169,6 +169,19 @@ Checked by automated tests and in the simulator only. Use it whenever something 
 5. Press **Open this spot** on one. ☐ The practice screen has the same bars, hand, mode, speed and hints.
 6. Press **Copy all** and paste the text into the chat with Claude. The lines of letters and numbers at its end are for Claude: leave them in. Nothing is sent unless you paste or send it.
 
+## Teach me this song (never tried on a real iPad or piano)
+
+Try it with a song you do **not** know yet.
+
+1. Open the song and press **Teach me this song**. Read the few lines at the top. Do they make the song look smaller and easier than its music does?
+2. Open lesson 1. Is the pattern on the first card one you would have seen by yourself? Press **Hear it**: do you hear it too?
+3. Go on to the piano. Does the strip of boxes help you know what comes next? Do you look at it, or only at the music?
+4. After a run with no mistakes it goes on by itself. Is two seconds too fast, too slow or right?
+5. At **Your turn**, fill the empty boxes from memory. Is it too easy, too hard or right?
+6. Is any sentence wrong, obvious, or one too many? Write down the song, the lesson and the words.
+7. Open the same song the next day. It offers one minute from memory. Is it worth the minute?
+8. Did it feel like being taught?
+
 ## Hear the difference (never tried on a real iPad or piano)
 
 1. Play Ode to Joy, bars 1–4, In time at 80%. Press one wrong key and play one note clearly late. On the result, press **Hear the difference**.

@@ -189,6 +189,7 @@ extension AppProgress {
         hardPartsDone = hardPartsDone.filter { !$0.key.hasPrefix(own) }
         hardPartsOffered = hardPartsOffered.filter { !$0.hasPrefix(own) }
         byHeart = byHeart.filter { !$0.key.hasPrefix(own) }
+        teachMe = teachMe.filter { !$0.key.hasPrefix(own) }
     }
 
     /// This backup as it goes back on an iPad that has `here`: songs made from chords come back with it, and none that is
@@ -205,6 +206,7 @@ extension AppProgress {
             for (key, p) in here.easierStepsDone where key.hasPrefix(own) && out.easierStepsDone[key] == nil { out.easierStepsDone[key] = p }
             for (key, p) in here.hardPartsDone where key.hasPrefix(own) && out.hardPartsDone[key] == nil { out.hardPartsDone[key] = p }
             for (key, p) in here.byHeart where key.hasPrefix(own) && out.byHeart[key] == nil { out.byHeart[key] = p }
+            for (key, p) in here.teachMe where key.hasPrefix(own) && out.teachMe[key] == nil { out.teachMe[key] = p }
             out.hardPartsOffered.formUnion(here.hardPartsOffered.filter { $0.hasPrefix(own) })
         }
         return out

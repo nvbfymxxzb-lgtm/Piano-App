@@ -21,6 +21,8 @@ import TheoryKit
 //   pianotool windows <song-id> [1|2]   the hardest stretches of bars, as "Hardest spot" scores them, and why
 //   pianotool positions <song-id>  per bar: each hand's five-key position, hand moves and chord fingers (for lessons)
 //   pianotool finger-numbers [song-id] [-v]    compare the finger numbers the music, keys and hints show, and list the gaps
+//   pianotool teach [song-id or chords.txt …] [-v]   "Teach me this song": its lessons, and every sentence checked against
+//                                  the notes; without a song it checks every song and counts the faults (-notes: the notes)
 //   pianotool noted <file>         read the notes "Something's off" made: each place and moment, and what the app says there today
 //   pianotool grade <song-id> <trace.jsonl>   grade a recorded performance
 //   pianotool chords                           list the chord names worked out for each song
@@ -108,6 +110,14 @@ case "export-comparisons":
         }
     }
     print("wrote \(written) comparison pages to \(folder.path)")
+case "teach":
+    if args.contains("-notes") { for s in pack.songs where args.contains(s.id) { Teach.printNotes(s) } }
+    else {
+        // Songs named are printed; all of them are only checked, unless -v asks for both.
+        let files = args.dropFirst().filter { $0.hasSuffix(".txt") }, all = files.isEmpty && !pack.songs.contains { args.contains($0.id) }
+        let songs = try pack.songs.filter { all || args.contains($0.id) } + files.flatMap(Teach.fromChords)
+        if !Teach.check(songs, printing: !all || args.contains("-v")) { exit(1) }
+    }
 case "hand-svg":
     guard args.count > 1 else { print("usage: pianotool hand-svg <file.svg> [white key width] [key height]"); exit(2) }
     let svg = HandPreview.svg(whiteWidth: args.count > 2 ? Double(args[2]) ?? 32 : 32, keyHeight: args.count > 3 ? Double(args[3]) ?? 112 : 112)
