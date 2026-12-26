@@ -139,6 +139,8 @@ Reading the cards aloud; asking the app free questions; theory lessons inside a 
 - Lessons are saved by the song's id. A chord song whose chords change gets a new version, so the lessons start again; ticks of parts that did not change come along, as with By heart.
 - Changing a sentence: change `TeachWords`, teach `TeachCheck` to read it, and run both the tests and `pianotool teach`. A sentence the checker cannot read is a fault.
 - The lines at the top of the lessons' page and on the song's page show `TeachLine.full`, which puts "Left hand:" before the sentence, and the checker reads that same text. Said without its hand, "Only two chords, C and G" would be about the whole song: the first pictures showed it so, and it is now a fault.
+- A sentence that names some bars for a movement names all the bars its words fit (`TeachFinder.movesLike`). A test makes 200 songs by lot and checks every sentence, because imported songs hold what the app's own 65 do not.
+- The checker runs only in tests and in `pianotool`, never in the app.
 - Songs whose bars cannot be told apart by their numbers have no card, because every sentence names bars.
 - The strip is full while a hand is learned, empty in "Your turn", and gone in the slow run in time at the end. A stretch longer than the lesson, or than 12 bars, has none.
 

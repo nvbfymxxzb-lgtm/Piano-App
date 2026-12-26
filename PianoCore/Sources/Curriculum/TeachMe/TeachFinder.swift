@@ -232,6 +232,12 @@ struct TeachFinder: Sendable {
         return TeachFinding(hand: hand, bars: best, what: .movement(m, in: best.count, of: bars.count))
     }
 
+    /// Every bar whose movement is said in the same words.
+    func movesLike(_ m: TeachMove, _ hand: Hand, _ r: ClosedRange<Int>) -> [Int] {
+        let h = part(hand)
+        return playing(hand, r).filter { TeachMove(h.movements[$0]).map(TeachWords.move) == TeachWords.move(m) }
+    }
+
     // MARK: From one shape to the next
 
     /// The trick of the change that comes most often here, true each time it comes.

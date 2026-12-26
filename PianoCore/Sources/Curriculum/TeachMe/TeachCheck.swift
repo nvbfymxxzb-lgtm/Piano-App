@@ -242,6 +242,14 @@ public struct TeachCheck {
         return over(first) == name && Set(s.flatMap(\.midis)).count >= 2
     }
 
+    /// How far a bar has been cut into stretches, and the name (or names) it took.
+    struct Cut<Last: Hashable>: Hashable { var to: Int; var last: Last }
+    /// From each moment of a bar and for each name, where a stretch with that name may end. Looked up once: a bar with 64
+    /// moments can be cut in four in 40,000 ways, and trying each took a minute.
+    func stretches(_ s: [Strike], _ labels: [String], _ noun: String?) -> [[[Int]]] {
+        s.indices.map { from in labels.map { l in ((from + 1)...s.count).filter { fits(Array(s[from..<$0]), l, noun) } } }
+    }
+
     /// The bars can be cut into stretches, in order, that are these names and nothing else. `whole`: a name for each bar.
     func inOrder(_ h: Hand, _ b: [Int], _ labels: [String], noun: String? = nil, whole: Bool = false) -> Bool {
         if whole { return b.count == labels.count && zip(b, labels).allSatisfy { fits(struck[h]![$0], $1, noun) } }
@@ -249,14 +257,16 @@ public struct TeachCheck {
         for bar in b {
             let s = struck[h]![bar]
             var next: Set<Int> = []
-            func cut(_ from: Int, _ label: Int, _ parts: Int) {
-                if from == s.count { next.insert(label); return }
-                guard parts < 4 else { return }
-                for l in (parts == 0 ? [label, label + 1] : [label + 1]) where l >= 0 && l < labels.count {
-                    for to in (from + 1)...s.count where fits(Array(s[from..<to]), labels[l], noun) { cut(to, l, parts + 1) }
-                }
+            // Up to four stretches in a bar: after each, where the bar has got to and the name in force there.
+            let ends = stretches(s, labels, noun)
+            var here = Set(at.map { Cut(to: 0, last: $0) })
+            for part in 0...4 {
+                next.formUnion(here.filter { $0.to == s.count }.map(\.last))
+                guard part < 4 else { break }
+                here = Set(here.filter { $0.to < s.count }.flatMap { c in
+                    (part == 0 ? [c.last, c.last + 1] : [c.last + 1]).filter(labels.indices.contains).flatMap { l in ends[c.to][l].map { Cut(to: $0, last: l) } }
+                })
             }
-            for l in at { cut(0, l, 0) }
             at = next
         }
         return at.contains(labels.count - 1)
@@ -268,12 +278,15 @@ public struct TeachCheck {
         for bar in b {
             let s = struck[h]![bar]
             var ways: Set<Set<String>> = []
-            func cut(_ from: Int, _ parts: Int, _ seen: Set<String>) {
-                if from == s.count { ways.insert(seen); return }
-                guard parts < 4 else { return }
-                for to in (from + 1)...s.count { for l in labels where fits(Array(s[from..<to]), l, noun) { cut(to, parts + 1, seen.union([l])) } }
+            let ends = stretches(s, labels, noun)
+            var here: Set<Cut<Set<String>>> = [Cut(to: 0, last: [])]
+            for part in 0...4 {
+                ways.formUnion(here.filter { $0.to == s.count }.map(\.last))
+                guard part < 4 else { break }
+                here = Set(here.filter { $0.to < s.count }.flatMap { c in
+                    labels.indices.flatMap { l in ends[c.to][l].map { Cut(to: $0, last: c.last.union([labels[l]])) } }
+                })
             }
-            cut(0, 0, [])
             used = Set(used.flatMap { u in ways.map(u.union) })
         }
         return used.contains(Set(labels))

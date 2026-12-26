@@ -2,6 +2,7 @@ import XCTest
 @testable import MusicModel
 @testable import PracticeEngine
 @testable import Curriculum
+import ScoreImport
 
 /// "Teach me this song" (docs/TEACH-ME.md): every sentence is true of the notes, read by `TeachCheck`, which shares
 /// nothing with the code that writes them. Automated, on drafts: no teacher has read the lessons.
@@ -137,6 +138,40 @@ final class TeachMeTests: XCTestCase {
         XCTAssertEqual(try left("C3:q [E3 G3] [E3 G3] [E3 G3] | F3 [A3 C4] [A3 C4] [A3 C4] | G3 [B3 D4] [B3 D4] [B3 D4] | C3 [E3 G3] [E3 G3] [E3 G3]").first, "A low note, then the chord three times")
         XCTAssertEqual(try left("[C3 C2]:h [D3 D2] | [E3 E2] [F3 F2] | [G3 G2] [A3 A2] | [B3 B2]:h [C3 C2]"), ["Octaves all the way"], "No finger numbers, so no fingers named")
         XCTAssertNotEqual(try left("[C3 C2]:h [D3 D2] | [E3 E2] [F3 F2] | [G3 G2] [A3 B2] | [C3 C2]:w").first, "Octaves all the way")
+    }
+
+    /// "Bars 1 and 3: two keys, back and forth." was said while bars 2 and 4 went back and forth too, from the higher key;
+    /// and "in 6 of its 8 bars" when it was seven.
+    func testTheSameWordsAreSaidOfAllTheBarsTheyFit() throws {
+        XCTAssertEqual(try left("C3:e G3 C3 G3 C3 G3 C3 G3 | F3 C3 F3 C3 F3 C3 F3 C3 | C3 G3 C3 G3 C3 G3 C3 G3 | F3 C3 F3 C3 F3 C3 F3 C3"),
+                       ["Two bars, played twice", "Bars 3 and 4 are bars 1 and 2 again.", "Bar 1: C and G, back and forth."])
+        let e = "E2:e B2 E2 B2 E2 B2 E2 B2", f = "F2:e C3 F2 C3 F2 C3 F2 C3", down = "B2:q E2 B2 E2", other = "E2:e G2 B2 G2 E2 G2 B2 G2"
+        let tune = Array(repeating: "E4:q F4 G4 A4", count: 8).joined(separator: " | ")
+        let plan = try made(tune, [e, f, f, f, down, f, f, other].joined(separator: " | ")).1
+        XCTAssertTrue(plan.map.contains { $0.full == "Left hand: Two keys, back and forth in 7 of its 8 bars." }, "\(plan.map.map(\.full))")
+    }
+
+    /// Two hundred songs of eight bars drawn by lot (the same ones each time) from the usual ways of filling a bar, with a
+    /// bar out of place here and there. A longer run of this found the wrong count of bars above, 715 times in 8,343 songs.
+    func testSongsDrawnByLotAreTaughtTruly() throws {
+        var x: UInt64 = 0x9E37_79B9_7F4A_7C15
+        func lot(_ n: Int) -> Int { x ^= x << 13; x ^= x >> 7; x ^= x << 17; return Int(x % UInt64(n)) }
+        // Each bar in steps above its lowest key: "0 4" two notes, "024" a chord.
+        let ways = [("q", "0 4 0 4"), ("q", "4 0 4 0"), ("e", "0 4 0 4 0 4 0 4"), ("q", "0 2 4 2"), ("e", "0 2 4 2 0 2 4 2"), ("q", "0 24 24 24"),
+                    ("w", "024"), ("h", "024 024"), ("q", "0 1 2 3"), ("q", "4 3 2 1"), ("h", "0 4"), ("w", "0")]
+        func bar(_ root: Int, _ way: Int, _ octave: Int) -> String {
+            ways[way].1.split(separator: " ").enumerated().map { i, struck in
+                let keys = struck.map { c in let k = root + Int(String(c))!; return "\(["C", "D", "E", "F", "G", "A", "B"][k % 7])\(octave + k / 7)" }
+                return (keys.count > 1 ? "[\(keys.joined(separator: " "))]" : keys[0]) + (i == 0 ? ":\(ways[way].0)" : "")
+            }.joined(separator: " ")
+        }
+        for _ in 0..<200 {
+            let roots = (0..<3).map { _ in lot(6) }, two = [lot(ways.count), lot(ways.count)]
+            func hand(_ octave: Int) -> String {
+                (0..<8).map { i in bar(roots[lot(5) == 0 ? lot(3) : i % 2], lot(6) == 0 ? lot(ways.count) : two[lot(3) == 0 ? 1 : 0], octave) }.joined(separator: " | ")
+            }
+            _ = try made(hand(4), hand(2))
+        }
     }
 
     /// Drawn by lot, these named one place for two: C and G, then C and E.
@@ -423,6 +458,20 @@ final class TeachMeTests: XCTestCase {
             print("teach me: \(id) \(t.count) yardsticks, \(t.seconds) s")
             XCTAssertLessThan(t.count, 60, "\(id): \(t.seconds) s")
         }
+    }
+
+    /// An odd file has 64 moments in a bar. The lessons and their check stay quick there too: the check once took a minute,
+    /// trying every way to cut the bar in four, and the crash probe's 60 seconds only just let it through.
+    func testABarWithVeryManyNotesIsCheckedQuickly() throws {
+        let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("tools/crash-probes/odd-overfull-bars.musicxml")
+        let read = try ScoreImporter.importFile(data: Data(contentsOf: file), filename: "odd.musicxml")
+        let s = SongEntry(id: "odd", origin: .imported, score: read.score, displayXML: read.displayXML)
+        let plan = try XCTUnwrap(TeachPlan.make(s))
+        let making = yardsticks { _ = TeachPlan.make(s) }, checking = yardsticks { _ = TeachCheck.faults(plan, s) }
+        print("teach me: 64 notes in a bar, \(making.count) yardsticks to make, \(checking.count) to check")
+        XCTAssertLessThan(making.count, 3, "\(making.seconds) s")
+        XCTAssertLessThan(checking.count, 20, "\(checking.seconds) s")
     }
 
     /// The strip over the keys: every note of every step falls in one box, and the boxes shown always hold it.

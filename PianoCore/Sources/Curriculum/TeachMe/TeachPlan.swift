@@ -359,6 +359,9 @@ struct TeachMaker {
             }
             // Said by the lines about earlier bars.
             switch f.what { case .moved, .chain, .again, .everyBarSame: continue; default: break }
+            // "Bars 1 and 3: two keys, back and forth." is not so when bar 2 goes back and forth too, from the higher key or
+            // on other beats: all the bars the words fit, or none.
+            if case .movement(let m, _, _) = f.what, finder.movesLike(m, hand, r) != f.bars { continue }
             if let l = words.second(f), !s.lines.contains(where: { $0.text == l }), s.title.text + "." != l { s.lines.append(line(.line, l, hand, r)) }
         }
     }
@@ -621,7 +624,8 @@ struct TeachMaker {
         for h in [Hand.left, .right] {
             let bars = finder.playing(h, whole)
             if !chords.isEmpty {
-                guard let m = finder.movement(h, whole), case .movement(let move, let n, let of) = m.what else { continue }
+                guard let m = finder.movement(h, whole), case .movement(let move, _, let of) = m.what else { continue }
+                let n = finder.movesLike(move, h, whole).count
                 if case .sameKey = move { continue }
                 out.append(line(.line, "\(TeachWords.capital(TeachWords.move(move))) \(n == of ? "in every bar" : "in \(n) of its \(of) bars").", h, whole))
                 continue
@@ -670,7 +674,8 @@ struct TeachMaker {
             if n == 1 { return "Only one \(TeachWords.noun(o.noun, 1)), \(o.distinct[0]), all the way." }
             return "Only \(TeachWords.number(n)) \(TeachWords.noun(o.noun, n)), \(TeachWords.list(o.distinct))\(n == 2 ? ", back and forth" : "")."
         }
-        if let m = finder.movement(h, whole), case .movement(let move, let n, let of) = m.what {
+        if let m = finder.movement(h, whole), case .movement(let move, _, let of) = m.what {
+            let n = finder.movesLike(move, h, whole).count
             return "\(TeachWords.capital(TeachWords.move(move))) \(n == of ? "in every bar" : "in \(n) of its \(of) bars")."
         }
         if let f = finder.neighbours(h, whole, exceptions: 3), case .neighbours(let low, let high, let count, let fingers, let except) = f.what {
