@@ -34,11 +34,11 @@ final class NotedSpotsTests: XCTestCase {
                                     barStartsUs: t.measureStartsUs, inTime: inTime != nil)
         }
 
-        mutating func show(_ i: Int?, wentBackTo: Int64? = nil, nextHidden: Bool = false) {
+        mutating func show(_ i: Int?, wentBackTo: Int64? = nil, nextHidden: Bool = false, bare: Set<Hand> = [], gone: Set<Hand> = []) {
             now += 400_000
             let g = groups[i ?? 0], next = (i ?? 0) + 1 < groups.count && !nextHidden ? groups[(i ?? 0) + 1].timeUs : nil
             let lines = i == nil ? captions.startLines : captions.lines(atUs: g.timeUs, nextAtUs: next, wentBackTo: wentBackTo)
-            let hands = PracticeHands(shapes: guide.shapes(atUs: g.timeUs), due: g.attacks, cues: lines, chordNumbers: numbers)
+            let hands = PracticeHands(shapes: guide.shapes(atUs: g.timeUs), due: g.attacks, cues: lines, chordNumbers: numbers).showing(bare: bare, gone: gone)
             recent.add(.init(kind: i == nil ? .beforeStart : .playing, due: g.attacks, lines: hands.cues, hands: hands, passage: passage,
                              wentBackToUs: wentBackTo, nextHidden: nextHidden, cameUpUs: now))
         }
@@ -247,6 +247,23 @@ final class NotedSpotsTests: XCTestCase {
             }
         }
         XCTAssertGreaterThan(compared, 200)
+    }
+
+    /// A lesson shows less where the learner knows the notes ("The app leads"): that is no difference to today's app.
+    func testALessonThatShowsLessIsNoDifference() throws {
+        let song = try XCTUnwrap(Self.bundled.songs.first { $0.id == "minuet-in-g" })
+        var desk = Desk(song, bars: 0...3)
+        desk.show(0, bare: [.left]); desk.show(1, gone: [.right]); desk.show(2, bare: [.left], gone: [.right]); desk.show(3)
+        var spot = desk.note(at: day)
+        func differ(_ s: NotedSpot) throws -> [Bool] {
+            let read = try XCTUnwrap(NotedText.read(NotedText.make([s])).spots.first).spot
+            let check = try XCTUnwrap(NotedCheck(read, songs: Self.bundled.songs))
+            return try read.moments.map { m in let now = try XCTUnwrap(check.now(m)); return now.lines != m.lines || now.drawn != m.drawn || now.notes != m.notes }
+        }
+        XCTAssertEqual(try differ(spot), [true, true, true, false])
+        spot.place?.lesson = 1
+        XCTAssertEqual(try differ(spot), [false, false, false, false])
+        XCTAssertEqual(spot.place?.openedText, "lesson 1")
     }
 
     func testAWrongLineAndAChangedSongAreSaid() throws {

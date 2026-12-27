@@ -1804,6 +1804,7 @@ final class PracticeViewModel: ObservableObject {
         place.byHeart = byHeart != nil
         place.easierId = easier?.id
         place.exercise = onExerciseFinished != nil
+        place.lesson = lead?.lesson.number
         let window = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.windows.first }.first?.bounds.size ?? .zero
         let textSize = UIApplication.shared.preferredContentSizeCategory.rawValue.replacingOccurrences(of: "UICTContentSizeCategory", with: "")
         let screen = NotedSpot.Screen(width: Int(window.width), height: Int(window.height), textSize: textSize, hints: preset.rawValue,
