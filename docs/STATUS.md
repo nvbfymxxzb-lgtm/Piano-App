@@ -1,6 +1,6 @@
 # Status
 
-Replace each section when it changes; keep this file short (about 100 lines). Last updated 26 December 2026.
+Replace each section when it changes; keep this file short (about 100 lines). Last updated 27 December 2026.
 Finished work, word for word: `docs/archive/STATUS-2026-12-24.md` (to 24 December) and `STATUS-2026-12-10.md` beside it, with each change's files, checks and speed numbers. Read-only audits for Claude: `docs/audits/README.md`.
 
 ## Where things stand
@@ -42,7 +42,7 @@ Finished work, word for word: `docs/archive/STATUS-2026-12-24.md` (to 24 Decembe
 2. The same again, then "Help me fix this". Is the slow demonstration clear, do two clean goes bring the passage back by itself, and does "You got … this time" appear when the note is right? Then turn the piano off half way and press Back to result: nothing should be saved. (17)
 3. Press "Hear my run". Does it sound like what you played, pedal included? Does Stop bring the result back? (10)
 4. Play a step with no mistakes. Does the moment after it (the tick's bounce, the gold marks, the ring) feel like a small "well done"? Do the buttons say what they do ("Once more", "Next: …")? (33)
-5. Prelude in C: does the "Pedal" box say Press, then Lift, press at each new chord? (16)
+5. Prelude in C: does the "Pedal" box say Press, then Lift, press at each new chord? Then keep the pedal down and tap bar 1 to go back: does it say Lift, press there too? (16)
 
 **D. In time, and hands-free**
 1. The Entertainer: does the music show from the start, and does In time feel as smooth as before? (5, 7)
@@ -117,14 +117,11 @@ Finished work, word for word: `docs/archive/STATUS-2026-12-24.md` (to 24 Decembe
 - Drawn hands (new since PR #130, 24 December): in about 2 of 100 positions, mostly where the hands cross or share keys, the app shows coloured key labels and no hand (2,920 of 128,352 checked layouts). A finger that is not playing can rest between two keys. In the Hand positions close-up the right hand may need a scroll. The figures in `docs/FINGERING.md`, "The two hands side by side", were measured with the earlier drawing.
 - The mini and 13-inch iPads draw a song two or three times the first time it is opened sideways, then once. On a mini held sideways, Clair de Lune and The Entertainer with chord names scroll, and the last line of Rhapsody in Blue, highlights (fuller) is 11 points too tall. On a mini held upright, five rags have a line with little room above the fade.
 - In Full sentences the hint box's own fingering line still uses the short symbols.
-- The pedal box can say "Press" while the pedal is already down, after going back to an earlier bar.
 - Speed: on Clair de Lune, PR #138's key press to screen first looked 1.2 times main's (20 pairs from cloud builds). Two longer trials on 24 December, with the rule for deciding written down first, found no slowdown: 44 rounds, 0.99 times main's (95% range 0.91 to 1.08; a cloud Mac, not your iPad). One round swings by about 28%, so after a red speed check on this piece measure again before looking for a cause.
-- Speed: key press to screen came out above `main` in some builds of 24 and 25 December and below it in others (The Entertainer: 38.8 against 34.7 ms, 29.0 against 30.5, 38.0 against 34.5, 44.1 against 40.3; Clair de Lune: 43.0 against 36.6, 34.8 against 35.3, 37.4 against 34.8, 40.8 against 58.9). All passed. Single runs range from 23 to 48 ms, so this looks like chance. To look for a slow drift, compare with 63e9e840, the `main` before PR #141.
-- In greyed bars some lower finger numbers stay black, by heart and in Hear the difference.
-- In a narrow window with large text, "Connect your piano to be graded. You can still listen to…" is cut off (picture 74k), and so are the names of the Hints, Hands and Loop buttons.
+- Speed: key press to screen came out above `main` in some builds of 24 to 27 December and below it in others (The Entertainer: 38.8 against 34.7 ms, 29.0 against 30.5, 38.0 against 34.5, 44.1 against 40.3, 33.0 against 34.6; Clair de Lune: 43.0 against 36.6, 34.8 against 35.3, 37.4 against 34.8, 40.8 against 58.9, 45.6 against 41.9). All passed. Single runs range from 23 to 48 ms, so this looks like chance. To look for a slow drift, compare with 63e9e840, the `main` before PR #141.
+- In a narrow window with large text, the small line under the song's title is still cut off ("Bars 1–4 · C maj…", picture 74k), and on the Teach me page the row of step circles runs off the right edge (picture 77x).
 - "Drawing the music…" once stayed on for good on main's build of e260dda (cause unknown). Since PR #99 the app asks again and then offers Try again. Since PR #138 the words stay until the page has shown the music, so a cold start should no longer show an empty page (2 of 45 cloud builds had one; that this gap caused them is likely, not proven).
 - Songs from chords, possible later: an easier key that still sounds like the recording, with the piano's Transpose (needs session A's one-minute test). The app cannot tell whether the chords you found are right.
-- Greensleeves still shows some loose 6/8 flags; songs from chords do not.
 - The brochure's pictures (`docs/brochure/`) are from 13 December: old hand colours, no "Your week at the piano". Rebuild with `node docs/brochure/make.js`.
 
 ## Decided by the owner
@@ -145,9 +142,11 @@ If an item's build still has no Mac runner after its automatic restarts, or its 
 
 - **Coordinator** (owner's request, 11 December): the "Main piano chat" session (find it with list_sessions). Before starting work, check this section and send it one line; it sets the merge order when two chats touch the same files. Check with it before editing `App/PianoTutor`.
 
-- **At work now. Each chat asks the coordinator before touching another's files; only the coordinator merges and edits this file.**
-  - **Small repairs** (branch `claude/small-repairs`, started 27 December UTC; the owner's choice, goes in once its build passes): words cut off in a narrow window with large text, the pedal box saying "Press" with the pedal down, black finger numbers in greyed bars, loose flags in Greensleeves. Its files: `PracticeView.swift`, `PracticeViewModel.swift`, `Resources/notation/notation.js`, `MusicXMLWriter.swift`, `PedalCue.swift`, their tests, `build.yml`.
+- **At work now:** no chat. (When one is: it asks the coordinator before touching another's files, and only the coordinator merges and edits this file.)
+- **Waits for the owner's yes:** "the app leads, you play" (shown to the owner as a drawing on 26 December): one button that opens the next lesson of a song, a lesson that stops for a bar that caught the learner twice and skips repeats it does not need, cards that go on when the first chord is played, and an unmarked play of everything known so far at the end. It would build on Teach me this song and change its rule that nothing else opens it (`docs/TEACH-ME.md`). Nothing is started.
 - **Waiting, switched off:** four finished pieces (Every Window Singing, Ten Thousand Torches, Snow on the Observatory, Corner Shop Sunshine, all level 3) in `tools/original_modern.py`, with a "Pop & film" shelf as a patch: `docs/SONGS.md`, "Written, not in the app yet". They go in when the owner asks. Their recordings are on `claude/modern-songs-listen`, which never goes into `main` and stays while they wait.
+- **Merged on 27 December:**
+  - **Small repairs** (PR #149; the owner's choice): in a narrow window with large text the message, the button names and the step's place can be read in full; the pedal box says "Lift, press" instead of "Press" when the pedal is already down as the chord comes up (decided once for each chord, not followed live); everything in a greyed bar is the same grey, a bar line or slur shared with a bar in the passage stays black (`tools/notation-test/faded-bars.js` checks every song in a browser); Greensleeves' short notes of one beat share a beam. Automated tests and the simulator only, not tried on the real iPad and piano. Left for the next change to `build.yml`: pictures 44 and 45 were taken before the music was drawn (a slow cloud Mac), so give them `WAIT=20`, as 47 has.
 - **Merged on 25 December:**
   - **Teach me this song** (PR #148, 26 December UTC; the owner's request): on each song's page, short lessons that say what the song is made of (chords that alternate, bars that come back, a hand that stays), one hand and then the other, a strip of boxes under the music, "Your turn" from memory, and a one-minute look back on a new day. Its playing steps are the song's own steps; the rest is in `AppProgress.teachMe`. The sentences are made by rules and read back against the notes by a separate checker (`pianotool teach`: 2,075 sentences in 65 songs, 0 faults); no teacher has read them. Automated tests and the simulator only, not tried on the real iPad and piano. How it was built and where it differs from the plan: `docs/TEACH-ME.md`. Left for the next change to the app: in a narrow window "bars 5–8" can break after the dash. The Mac job now takes about 140 minutes; its limit is 200, which `main` would reach only with two stalled test runners and a second look in one build (220 would cover it).
   - **"Something's off" button** (PR #146; the owner's choice): a flag in the practice screen's top bar notes a wrong spot with one tap, without touching the run. Settings → Things you noted lists the spots: open, add words, delete, copy or send. `swift run pianotool noted <file>` reads the text the owner sends and compares each spot with today's app. Checked by automated tests and in the simulator (four scripted runs with a tap save the same as without); not tried on the real iPad and piano. A note from a lesson exercise cannot be opened again from the list. Plan: `docs/SOMETHING-OFF.md`.
@@ -170,7 +169,7 @@ Which files each finished feature covers is in `docs/archive/STATUS-2026-12-24.m
 
 ## Branches
 
-The owner deletes branches on GitHub's Branches page (agents get HTTP 403). Checked against `main` on 26 December:
+The owner deletes branches on GitHub's Branches page (agents get HTTP 403). Checked against `main` on 27 December:
 
 - **Keep:** `main`, `ci-screenshots`, `claude/modern-songs-listen` (recordings of the four songs that wait).
 - **Can be deleted, all of it is in `main`:** every other `claude/`, `codex/` and `cursor/` branch except the ones named here.
