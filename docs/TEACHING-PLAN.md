@@ -99,6 +99,8 @@ What is good and stays: exact grading, sentences about every song that a program
 
 ## Part 2: touch lessons
 
+*At work since 27 December 2026, everything except the screens: `docs/TOUCH-LESSONS.md`.*
+
 **What you notice.** Seven lessons of three to four minutes. Each goes the same way: hear two versions and say which is joined; one sentence on how; five notes, with **a picture of your sound beside the one to aim for**; one goal, twice in a row; then the same touch in two bars of your song.
 
 | Lesson | The goal | Measured today? |
