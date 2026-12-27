@@ -40,17 +40,22 @@ public struct LeadEnd: Hashable, Sendable {
         case lesson
         /// Fifteen minutes of playing: a good place to stop, and the lesson goes on where it is.
         case long
+        /// Every lesson is done, and what waited from last time was played once more.
+        case back
     }
     public var reason: Reason
     public var lesson: LeadLesson
     /// Its own steps are ticked or not needed.
     public var isDone: Bool
+    /// So is every lesson of the song.
+    public var isAll = false
     /// How the last turn went.
     public var why = ""
     /// True sentences about this lesson, the best first.
     public var lines: [String]
-    /// The lesson "Go on" opens.
+    /// The lesson "Go on" opens, and what comes in it.
     public var next: LeadLesson?
+    public var nextLine = ""
 }
 
 /// What is on the screen.
@@ -95,12 +100,14 @@ public struct LeadSession: Sendable {
     private var follows = ""
     /// The verdict, then what else it showed, then what comes.
     private func afterAllFirst(_ why: String) -> String {
-        guard ["Right", "No slips", "Every", "The rest"].contains(where: why.hasPrefix) else { return afterAllWords + " " + why }
+        guard ["First try", "No slips", "Every note was there", "Straight", "The rest"].contains(where: why.hasPrefix) else { return afterAllWords + " " + why }
         guard let stop = why.range(of: ". ") else { return why + " " + afterAllWords }
         return why[..<stop.lowerBound] + ". " + afterAllWords + " " + why[stop.upperBound...]
     }
-    /// "Bar 4 is right after all.", said after how the turn went.
+    /// "Bar 4 came without a slip after all.", said after how the turn went.
     private var afterAllWords = ""
+    /// Every lesson is done: only what waits is played again.
+    private(set) var isBackOnly = false
 
     // Starting points; the made-up learners showed where they feel wrong (docs/THE-APP-LEADS.md, "As built").
     static let mostGoes = 10
@@ -109,14 +116,26 @@ public struct LeadSession: Sendable {
     static let slowerBy = 15, slowest = 40
     /// A turn of more bars has at most its two worst places looked at.
     static let longTurn = 8
+    /// A new day looks back for about three minutes: no turn of it begins after this.
+    static let mostLookedBack = 2
+    static let lookBackSeconds = 150.0
+    /// A bar, or a line's beat, opens a day this often; after that it is met only in the turns it belongs to.
+    static let mostOpened = 2
 
     /// `lesson`: the one asked for; nil for the one the big button opens. Nil when there is nothing left to open.
     public init?(plan: LeadPlan, lesson id: String? = nil, progress: LeadProgress, done: Set<String>, teachDone: Set<String> = [], today: String) {
         let settled = plan.needs.settled(done)
-        guard let lesson = id.map({ plan.lesson(id: $0) }) ?? progress.next(in: plan, settled: settled) else { return nil }
+        // Given up today counts for the lesson that opens by itself; one asked for by hand, or the only one left, begins afresh.
+        let own = id.map { plan.lesson(id: $0) } ?? progress.next(in: plan, settled: settled, today: today)
+        let isBack = id == nil && own == nil && (!progress.waiting(today).isEmpty || progress.isLookingBack && progress.day == today && !progress.ahead.isEmpty)
+            && progress.next(in: plan, settled: settled) == nil
+        guard let lesson = own ?? (isBack ? progress.left.first.flatMap { plan.lesson(id: $0.lesson) } ?? plan.lessons.last : progress.next(in: plan, settled: settled)) else { return nil }
+        var progress = progress
+        if own == nil || id != nil, !isBack { progress.held = [] }
         self.plan = plan; self.lesson = lesson; self.done = done; self.teachDone = teachDone; self.today = today; self.settled = settled
         state = progress; words = LeadWords(plan: plan)
         now = .end(LeadEnd(reason: .lesson, lesson: lesson, isDone: false, lines: [], next: nil))
+        isBackOnly = isBack
         begin(isNewDay: state.day != nil && state.day != today)
     }
 
@@ -129,15 +148,16 @@ public struct LeadSession: Sendable {
     private mutating func begin(isNewDay: Bool) {
         state.seconds = 0
         let isAtWork = state.lesson == lesson.id && (state.item.map { id in items.contains { $0.id == id } } ?? (state.isLookingBack && !state.ahead.isEmpty))
-        if !isAtWork { startLesson() }
+        if !isAtWork, !isBackOnly { startLesson() }
         state.skipped.remove(lesson.id)
         if isNewDay {
             state.ahead = []; clearTurn()
-            state.places = [:]
+            state.places = [:]; state.held = []; state.failing = nil
+            state.left.removeAll(where: \.isOver)
         }
         state.day = today
         why = ""
-        if isNewDay { state.ahead = lookBack(); state.isLookingBack = !state.ahead.isEmpty } else if !isAtWork { state.isLookingBack = false }
+        if isNewDay { state.ahead = lookBack(); state.isLookingBack = !state.ahead.isEmpty } else if !isAtWork, !isBackOnly { state.isLookingBack = false }
         if let ask = state.ahead.first { show(ask) }
         else if isAtWork, let item = items.first(where: { $0.id == state.item }), !isSkipped(item) { enter(item) }
         else { advance(from: isAtWork ? state.item : nil) }
@@ -147,19 +167,25 @@ public struct LeadSession: Sendable {
         state.lesson = lesson.id; state.item = nil; state.ahead = []
         state.right = []; state.clean = []; state.places = [:]; state.hadSlip = false
         clearTurn()
+        state.failing = nil; state.begun = nil
         state.isRepeat = state.isDone(lesson, in: plan, settled: settled)
-        state.isFast = !state.isRepeat && state.smooth >= 2 && lesson.canStartTogether && !items.contains { $0.kind == .play && $0.hand != .both && settled.contains($0.songStep ?? "") }
+        state.isFast = state.beginsTogether(lesson, in: plan, settled: settled)
     }
     private mutating func clearTurn() {
         state.rights = 0; state.tries = 0; state.didLess = false; state.didBeat = false; isLastTry = false
     }
 
-    /// A new day: at most two bars left from before, then the last line, to see what stayed.
+    /// A new day: at most two things left from before, then the last line, to see what stayed. A beat comes back as its
+    /// line, slower and then at its own speed.
     private func lookBack() -> [LeadAsk] {
-        var out = state.left.filter { $0.day != today }.sorted { $0.day < $1.day }.prefix(2).map { l -> LeadAsk in
-            var a = l.ask; a.kind = .left; a.place = [a.first, a.last]; return a
+        var out = state.waiting(today).prefix(LeadSession.mostLookedBack).flatMap { l -> [LeadAsk] in
+            var a = l.ask; a.kind = l.isBeat ? .beat : .left; a.place = l.isBeat ? nil : [a.first, a.last]
+            guard l.isBeat else { return [a] }
+            var slow = a; slow.percent = max(LeadSession.slowest, a.percent - LeadSession.slowerBy)
+            return slow.percent < a.percent ? [slow, a] : [a]
         }
-        if !lesson.isWhole, var last = state.last { last.kind = .stayed; last.place = nil; out.append(last) }
+        // Not the bars whose beat was just gone through.
+        if !isBackOnly, !lesson.isWhole, var last = state.last, !out.contains(where: { $0.kind == .beat && $0.bars.contains(last.first) && $0.bars.contains(last.last) }) { last.kind = .stayed; last.place = nil; out.append(last) }
         return out
     }
 
@@ -185,8 +211,24 @@ public struct LeadSession: Sendable {
             guard let at = items.firstIndex(of: i) else { return false }
             return items[at...].first { $0.kind == .play }.map(isSkipped) ?? false
         case .memory: return teachDone.contains(i.id)
-        case .free: return state.right.isEmpty
+        case .free: return state.right.isEmpty && !state.unchecked.contains(lesson.id)
         }
+    }
+
+    /// It asks more of bars that were given up today: not after a turn that did not go. The line before a join goes with it.
+    private func isHeld(_ i: LeadItem) -> Bool {
+        guard i.isPlayed, !state.held.isEmpty else { return false }
+        if i.kind == .line, let at = items.firstIndex(of: i), let join = items[at...].first(where: { $0.kind == .join }), isHeld(join) { return true }
+        return state.held.contains(where: i.ask.isPast)
+    }
+    /// The app cannot check this lesson's notes: they are heard once, and played for oneself.
+    private func isPastChecking(_ i: LeadItem) -> Bool { !lesson.isWhole && state.unchecked.contains(lesson.id) && i.kind != .free }
+
+    /// "Play it for yourself": as much of it as went today.
+    private func free(_ i: LeadItem) -> LeadAsk {
+        guard !state.unchecked.contains(lesson.id), !items.contains(where: { $0.isPlayed && $0.hand == .both && !isHeld($0) && (state.right.contains($0.id) || $0.songStep.map(settled.contains) ?? false) }),
+              let best = items.last(where: { state.right.contains($0.id) }) else { return LeadAsk(.free, i.bars, .both, .wait, 100) }
+        return LeadAsk(.free, best.bars, best.hand, .wait, 100)
     }
 
     /// On to the next thing on the route.
@@ -194,10 +236,10 @@ public struct LeadSession: Sendable {
         state.ahead = []; clearTurn()
         let at = id.flatMap { id in items.firstIndex { $0.id == id } }.map { $0 + 1 } ?? 0
         let last = id.flatMap { id in items.first { $0.id == id } }
-        guard let next = items.dropFirst(at).first(where: { !isSkipped($0) }) else { return endLesson() }
+        guard let next = items.dropFirst(at).first(where: { !isSkipped($0) && !isHeld($0) && !isPastChecking($0) }) else { return endLesson() }
         state.item = next.id
         if state.seconds > LeadSession.longSeconds, next.kind != .free, last != nil { return end(.long) }
-        if last == nil, state.isFast { why += (why.isEmpty ? "" : " ") + "Two lines right the first time, so this one begins with both hands." }
+        if last == nil, state.isFast { why += (why.isEmpty ? "" : " ") + "Two lines at the first try, so this one begins with both hands." }
         else if last != nil || !why.isEmpty {
             let said = last == nil && !lesson.isWhole ? "Now \(words.bars(lesson.bars))." : words.next(next, in: lesson, after: last)
             if !said.isEmpty, !why.isEmpty || last?.isPlayed == true || last?.kind == .memory { why += (why.isEmpty ? "" : " ") + said }
@@ -213,7 +255,7 @@ public struct LeadSession: Sendable {
             now = .card(item, why: why); why = ""
         case .find: now = .find(item, why: why); why = ""
         case .memory: now = .memory(item, why: why); why = ""
-        case .free: put([LeadAsk(.free, item.bars, .both, .wait, 100)])
+        case .free: put([free(item)])
         default:
             if let line = item.teach?.line, item.kind == .play || item.kind == .stretch { why += (why.isEmpty ? "" : " ") + line.text }
             put([LeadAsk(.route, item.bars, item.hand, item.mode, item.percent)])
@@ -230,12 +272,19 @@ public struct LeadSession: Sendable {
         if !afterAllWords.isEmpty { why = why.isEmpty ? afterAllWords : afterAllFirst(why); afterAllWords = "" }
         // Ten goes at a place are enough for one lesson, and the same thing three times running.
         while let next = state.ahead.first, let p = next.spot, goes(p) >= LeadSession.mostGoes {
-            if next.kind == .around { state.ahead.removeFirst(); continue }
+            if next.kind == .around || next.kind == .once { state.ahead.removeFirst(); continue }
             leave(p, next, isBeat: false)
-            why += (why.isEmpty ? "" : " ") + "\(words.capital(words.bars(p))) can wait for tomorrow: ten goes are enough."
+            why += (why.isEmpty ? "" : " ") + (opensAgain(p) ? "\(words.capital(words.bars(p))) can wait for tomorrow: ten goes are enough." : "That is enough of \(words.bars(p)) for today.")
             sayWhatFollows(p)
         }
         while let next = state.ahead.first, state.running >= LeadSession.mostRunning, state.before.map({ $0.isSame(as: next) }) == true { state.ahead.removeFirst(); follows = "" }
+        // A turn that did not pass and does not come again today holds back all that asks more of its bars.
+        if let f = state.failing, !state.ahead.contains(where: { $0.isSame(as: f) }) { state.failing = nil; state.held.append(f) }
+        if !state.held.isEmpty {
+            let n = state.ahead.count
+            state.ahead.removeAll { a in [.again, .stayed, .beat].contains(a.kind) && state.held.contains(where: a.isPast) }
+            if state.ahead.count != n { follows = "" }
+        }
         if let next = state.ahead.first {
             if state.seconds > LeadSession.tooLongSeconds {
                 // What would have come next does not; what waits for tomorrow is on the end card by itself.
@@ -249,19 +298,40 @@ public struct LeadSession: Sendable {
         // What came before the lesson itself on a new day is over: the lesson goes on where it was.
         if state.isLookingBack {
             state.isLookingBack = false; clearTurn()
-            if let item, !isSkipped(item) {
+            if isBackOnly { return end(.back) }
+            if let item, !isSkipped(item), !isHeld(item) {
                 let said = item.isPlayed ? words.next(item, in: lesson, after: nil) : "Now \(words.bars(lesson.bars))."
                 why += (why.isEmpty || said.isEmpty ? "" : " ") + said
                 return enter(item)
+            }
+            // What was given up just now holds back all of this lesson: another one, or something to play for oneself.
+            if !state.held.isEmpty, !items.contains(where: { $0.isPlayed && !isSkipped($0) && !isHeld($0) }) {
+                if let next = state.next(in: plan, settled: settled, today: today), next.id != lesson.id { lesson = next; startLesson() }
+                else if let f = state.held.last { why += (why.isEmpty ? "" : " ") + "Now play it for yourself."; state.isLookingBack = true; return put([LeadAsk(.free, f.bars, f.hand, .wait, 100)]) }
             }
         }
         advance(from: state.item)
     }
 
+    private mutating func lookedBackEnough() {
+        state.ahead = []; follows = ""; state.rights = 0; isLastTry = false
+        // How the last turn went, and nothing of what would have come.
+        if let stop = why.range(of: ". ") { why = String(why[..<stop.lowerBound]) + "." }
+        if !["No slips", "Another slip", "Every note was there", "Not without", "On the beat", "That's it", "Twice in a row"].contains(where: why.hasPrefix) { why = "" }
+        why += (why.isEmpty ? "" : " ") + "That is enough of last time."
+    }
+
     // MARK: A turn
 
+    /// About three minutes of looking back are enough: what is left goes on waiting, and the lesson begins.
     private mutating func show(_ ask: LeadAsk) {
-        if ask.kind == .left, state.rights == 0, why.isEmpty || !why.contains("beat"), state.left.contains(where: { $0.isBeat && $0.bars == ask.bars }) { why += (why.isEmpty ? "" : " ") + "Its keys were right last time. Now its beat." }
+        if state.isLookingBack, ask.kind != .free, state.seconds > LeadSession.lookBackSeconds { lookedBackEnough(); return goOn() }
+        // Opened today: what waits is counted, and is not opened again before tomorrow.
+        if ask.kind == .left || ask.kind == .beat, let i = state.left.firstIndex(where: { $0.day != today && $0.isBeat == (ask.kind == .beat) && $0.bars == ask.bars && $0.ask.hand == ask.hand }) {
+            state.left[i].day = today
+            for k in LeadSession.keys(ask.bars, isBeat: ask.kind == .beat) { state.opened[k, default: 0] += 1 }
+            if ask.kind == .beat { why += (why.isEmpty ? "" : " ") + "The keys went well last time. Now the beat." }
+        }
         var turn = LeadTurn(ask: ask, demos: demos(ask), help: help(ask), step: step(ask), line: words.line(ask, item, rights: state.rights), why: why)
         if ask.kind == .chord, ask.hand != .both, let c = plan.chords(ask.hand == .left ? .left : .right, ask.bars) { turn.chords = c.keys; turn.chordCells = c.cells }
         now = .turn(turn)
@@ -298,6 +368,8 @@ public struct LeadSession: Sendable {
             // The first time a line comes it sounds as it is.
             guard !lesson.isWhole, item.kind != .join, items.first(where: { $0.isPlayed && !isSkipped($0) })?.id == item.id, state.right.isEmpty else { return own }
             return [LeadDemo(bars: lesson.bars, hand: .both, percent: 100)] + own
+        case .once: return one(ask.mode == .wait ? 50 : slower)
+        case .beat: return state.ahead.dropFirst().first.map { $0.kind == .beat && $0.bars == ask.bars } ?? false ? one(ask.percent) : []
         case .spot, .left:
             guard state.rights == 0 else { return [] }
             if isLastTry { return one(ask.mode == .wait ? 35 : max(30, ask.percent - 2 * LeadSession.slowerBy)) }
@@ -306,7 +378,8 @@ public struct LeadSession: Sendable {
         case .noBeat: return one(50)
         case .slower, .join, .steady, .tap: return one(ask.percent)
         case .lessHand, .half: return one(ask.mode == .wait ? 70 : ask.percent)
-        case .again, .around, .stayed, .free, .chord: return []
+        case .free: return state.unchecked.contains(lesson.id) ? one(70) : []
+        case .again, .around, .stayed, .chord: return []
         }
     }
 
@@ -321,15 +394,21 @@ public struct LeadSession: Sendable {
         case .memory(let i, _): teachDone.insert(i.id); why = "";  advance(from: i.id)
         case .turn(let t):
             guard !t.ask.isGraded else { return }
-            if t.ask.kind == .free { why = ""; return advance(from: state.item) }
+            if t.ask.kind == .free { return afterFree() }
             state.ahead.removeFirst(); state.before = nil
             why = ""
-            follows = t.ask.kind == .tap ? (state.ahead.first?.kind == .steady ? "Now with a slower beat." : "Now all of it again.") : t.ask.kind == .chord ? "Now the same keys as they are written." : ""
+            follows = t.ask.kind == .tap ? (state.ahead.first?.kind == .steady ? "Now the keys too, slower." : "Now all of it again.") : t.ask.kind == .chord ? "Now the same keys as they are written." : ""
             goOn()
         case .end(let e):
             if e.reason == .long { state.seconds = 0; why = ""; if let a = state.ahead.first { show(a) } else if let item { enter(item) } else { advance(from: nil) } }
             else if let next = e.next { open(next) }
         }
+    }
+
+    private mutating func afterFree() {
+        why = ""
+        if state.isLookingBack { state.isLookingBack = false; return endLesson() }
+        advance(from: state.item)
     }
 
     /// Another lesson in the same sitting.
@@ -347,9 +426,12 @@ public struct LeadSession: Sendable {
         case .card(let i, _), .find(let i, _), .memory(let i, _): why = ""; advance(from: i.id)
         case .turn(let t):
             why = ""
-            if let p = t.ask.place { state.ahead.removeAll { $0.place == p } } else if !state.ahead.isEmpty { state.ahead.removeFirst() }
+            // What the learner passes over is not held against them.
+            state.failing = nil
+            if t.ask.kind == .beat { state.ahead.removeAll { $0.kind == .beat && $0.bars == t.ask.bars } }
+            else if let p = t.ask.place { state.ahead.removeAll { $0.place == p } } else if !state.ahead.isEmpty { state.ahead.removeFirst() }
             state.rights = 0; isLastTry = false
-            if t.ask.kind == .free { return advance(from: state.item) }
+            if t.ask.kind == .free { return afterFree() }
             goOn()
         case .end: break
         }
@@ -359,8 +441,9 @@ public struct LeadSession: Sendable {
     public mutating func skipLesson() {
         note(.skipped)
         if !state.isDone(lesson, in: plan, settled: settled) { state.skipped.insert(lesson.id) }
-        state.item = nil; state.ahead = []; clearTurn(); state.smooth = 0
-        if let next = state.next(in: plan, settled: settled) { open(next) } else { endLesson() }
+        state.item = nil; state.ahead = []; clearTurn(); state.smooth = 0; state.failing = nil
+        if isBackOnly { return end(.back) }
+        if let next = state.next(in: plan, settled: settled, today: today) { open(next) } else { endLesson() }
     }
 
     /// The same turn with a slower beat first; where the music waits, the app's turn once more, slower.
@@ -397,7 +480,7 @@ public struct LeadSession: Sendable {
     /// A run came to its end. `ticked`: the song's steps after it, by the usual rules.
     public mutating func played(_ report: AttemptReport, timeline: PassageTimeline, seconds: Double, ticked: Set<String>) {
         guard case .turn(let turn) = now else { return }
-        played(LeadResult(report, turn.ask, timeline: timeline), seconds: seconds, ticked: ticked)
+        played(LeadResult(report, turn.ask, timeline: timeline, score: plan.score), seconds: seconds, ticked: ticked)
     }
 
     mutating func played(_ r: LeadResult, seconds: Double, ticked: Set<String>) {
@@ -409,11 +492,17 @@ public struct LeadSession: Sendable {
         // Stopped, cut off or gone back: the same turn waits. It counts for nothing.
         guard r.counts else { why = "That time does not count. The same again, when you are ready."; return show(ask) }
         guard r.isGraded else {
-            why = "The app cannot check these notes, so on we go."
             state.ahead.removeFirst()
+            guard !lesson.isWhole, !state.isLookingBack else { why = "The app cannot check these notes, so on we go."; return goOn() }
+            // Said once: the rest of the line is heard, and played without the app's ear.
+            why = "The app cannot check these notes."
+            state.unchecked.insert(lesson.id); state.ahead = []
             return goOn()
         }
         remember(turn, r)
+        let isWhole = [.route, .again, .stayed].contains(ask.kind) || ask.kind == .beat && !state.ahead.dropFirst().contains { $0.kind == .beat && $0.bars == ask.bars }
+        if r.passed { state.held.removeAll(where: ask.covers); if state.failing.map(ask.covers) == true { state.failing = nil } }
+        else if isWhole { state.failing = ask }
         if !r.isRight, !state.isLookingBack { state.hadSlip = true }
         state.running = state.before.map { $0.isSame(as: ask) } == true ? state.running + 1 : 1
         state.before = ask
@@ -421,6 +510,8 @@ public struct LeadSession: Sendable {
         switch ask.kind {
         case .spot, .left: afterSpot(ask, r)
         case .around: afterAround(ask, r)
+        case .once: afterOnce(ask, r)
+        case .beat: afterLineBeat(ask, r)
         case .hand, .oneBar, .slower, .noBeat: afterEasier(ask, r)
         default: afterWhole(ask, r)
         }
@@ -443,7 +534,7 @@ public struct LeadSession: Sendable {
 
     /// Bars that wait for tomorrow anyway, for the hand that plays now.
     private func waits(_ bar: Int, _ hand: HandSelection) -> Bool {
-        state.left.contains { $0.day == today && $0.bars.contains(bar) && ($0.ask.hand == hand || $0.ask.hand == .both || hand == .both) }
+        state.left.contains { $0.day == today && !$0.isBeat && $0.bars.contains(bar) && ($0.ask.hand == hand || $0.ask.hand == .both || hand == .both) }
     }
 
     /// A bar that was to wait, right in a longer turn after all: it need not wait.
@@ -451,16 +542,17 @@ public struct LeadSession: Sendable {
         afterAllWords = ""
         guard ask.place == nil, ask.isGraded, r.passed || !r.isOffBeat else { return }
         let come = state.left.filter { l in
-            l.day == today && ask.bars.lowerBound <= l.bars.lowerBound && ask.bars.upperBound >= l.bars.upperBound && ask.bars != l.bars
+            l.day == today && ask.bars.lowerBound <= l.bars.lowerBound && ask.bars.upperBound >= l.bars.upperBound && (l.isBeat || ask.bars != l.bars)
                 && (ask.hand == l.ask.hand || ask.hand == .both) && (ask.mode == .rhythm && ask.percent >= l.ask.percent || l.ask.mode == .wait) && (!l.isBeat || r.isRight)
                 && l.bars.allSatisfy { r.slips[$0] == nil }
         }
         guard !come.isEmpty else { return }
         state.left.removeAll(where: come.contains)
-        // Not of a bar that still waits for the other hand.
-        let b = Set(come.flatMap { Array($0.bars) }).filter { bar in !state.left.contains { $0.day == today && $0.bars.contains(bar) } }.sorted()
+        for l in come { for k in LeadSession.keys(l.bars, isBeat: l.isBeat) { state.opened[k] = nil } }
+        // Not of a bar that still waits for the other hand. A line's beat says enough by itself.
+        let b = Set(come.filter { !$0.isBeat }.flatMap { Array($0.bars) }).filter { bar in !state.left.contains { $0.day == today && $0.bars.contains(bar) } }.sorted()
         guard !b.isEmpty else { return }
-        afterAllWords = "\(words.capital(words.bars(b))) \(words.isOne(b) ? "is" : "are") right after all."
+        afterAllWords = "\(words.capital(words.bars(b))) came without a slip after all."
     }
 
     // MARK: Places
@@ -506,22 +598,25 @@ public struct LeadSession: Sendable {
     /// A whole turn, or a part of it that is not one place.
     private mutating func afterWhole(_ ask: LeadAsk, _ r: LeadResult) {
         let isRoute = ask.kind == .route || ask.kind == .again
-        let isFirst = ask.kind == .route && state.tries == 0
+        // The first try of all, not of today.
+        let isOpened = state.isRepeat || state.passed.contains(lesson.id)
+        let isFirst = ask.kind == .route && state.begun != state.item
+        if isRoute { state.begun = state.item }
         if isRoute { state.tries += 1 }
         if r.isRight {
             state.ahead.removeFirst()
             switch ask.kind {
             case .route, .again:
-                if isFirst, let item { state.clean.append(item.id) }
-                why = words.praise(ask, firstTime: isFirst, state.right.count)
+                if isFirst, !isOpened, let item { state.clean.append(item.id) }
+                why = words.praise(ask, firstTime: isFirst, again: isOpened, state.right.count)
                 // Just played, so nothing more to see there.
                 if state.isLookingBack { state.ahead.removeAll { $0.kind == .stayed && $0.bars == ask.bars } }
                 isThrough()
             case .stayed: why = "\(words.capital(words.bars(ask.bars))) stayed."
-            case .lessHand: why = "Right."; follows = state.ahead.first.map { "Now \(LeadWords.hand($0.hand))\($0.kind == .lessHand ? "" : " again")." } ?? ""
-            case .half: why = "Right."; follows = state.ahead.first.map { "Now \($0.kind == .half ? words.bars($0.bars) : "all of it again")." } ?? ""
-            case .steady, .join: why = "Right, and on the beat."; follows = state.ahead.first.map { "Now at \($0.percent == 100 ? "full" : "\($0.percent)%") speed again." } ?? ""
-            default: why = "Right."
+            case .lessHand: why = "No slips."; follows = state.ahead.first.map { "Now \(LeadWords.hand($0.hand))\($0.kind == .lessHand ? "" : " again")." } ?? ""
+            case .half: why = "No slips."; follows = state.ahead.first.map { "Now \($0.kind == .half ? words.bars($0.bars) : "all of it again")." } ?? ""
+            case .steady, .join: why = "No slips, and on the beat."; follows = state.ahead.first.map { "Now at \($0.percent == 100 ? "full" : "\($0.percent)%") speed again." } ?? ""
+            default: why = "No slips."
             }
             return goOn()
         }
@@ -532,8 +627,9 @@ public struct LeadSession: Sendable {
         state.ahead.removeFirst()
         guard !found.isEmpty else {
             // Only in bars that wait for tomorrow anyway, or in no bar at all.
-            if r.unplaced > 0, r.slips.isEmpty, wholeAgain, state.tries < 3 { why = "Not every note was right. Once more."; state.ahead.insert(again(ask), at: 0); return goOn() }
-            why = r.passed ? "The rest was right, so on we go." : "On we go: \(words.bars(r.slips.keys.sorted())) can wait for tomorrow."
+            if r.unplaced > 0, r.slips.isEmpty, wholeAgain, state.tries < 3 { why = "There was a slip. Once more."; state.ahead.insert(again(ask), at: 0); return goOn() }
+            let there = r.slips.keys.sorted()
+            why = r.passed ? "The rest went well, so on we go." : opensAgain(there) ? "On we go: \(words.bars(there)) can wait for tomorrow." : "That is enough of \(words.bars(there)) for today."
             if isRoute, r.passed { isThrough() } else if isRoute { clearTurn() }
             return goOn()
         }
@@ -544,7 +640,7 @@ public struct LeadSession: Sendable {
             let worst = found.max { ($0.count, -$0.bars.lowerBound) < ($1.count, -$1.bars.lowerBound) }!.bars
             for p in found { slipped(p.bars, r) }
             leave(worst, LeadAsk(.left, worst, ask.hand, ask.mode, ask.percent), isBeat: false)
-            why = "That is enough of \(words.place(ask.bars)) for today. \(words.capital(words.bars(worst))) can wait for tomorrow."
+            why = "That is enough of \(words.place(ask.bars)) for today." + (opensAgain(worst) ? " \(words.capital(words.bars(worst))) can wait for tomorrow." : "")
             clearTurn()
             return goOn()
         }
@@ -556,12 +652,13 @@ public struct LeadSession: Sendable {
             for p in worn where wholeAgain { leave(p.bars, LeadAsk(.left, p.bars, ask.hand, ask.mode, ask.percent), isBeat: false) }
             if found.isEmpty {
                 let b = worn.flatMap { Array($0.bars) }
-                why = wholeAgain ? "\(words.capital(words.bars(b))) can wait for tomorrow." : "That is enough of \(words.bars(b)) for now."
+                why = !wholeAgain ? "That is enough of \(words.bars(b)) for now." : opensAgain(b) ? "\(words.capital(words.bars(b))) can wait for tomorrow." : "That is enough of \(words.bars(b)) for today."
                 clearTurn()
                 return goOn()
             }
-            // Said, or "The rest was right" would hide it later.
-            if wholeAgain { waiting = "\(words.capital(words.bars(worn.flatMap { Array($0.bars) }))) can wait for tomorrow. " }
+            // Said, or "The rest went well" would hide it later.
+            let b = worn.flatMap { Array($0.bars) }
+            if wholeAgain { waiting = opensAgain(b) ? "\(words.capital(words.bars(b))) can wait for tomorrow. " : "That is enough of \(words.bars(b)) for today. " }
         }
         let all = found.count
         if all > 2, wholeAgain, !state.didLess, ask.bars.count <= LeadSession.longTurn {
@@ -580,11 +677,12 @@ public struct LeadSession: Sendable {
         for p in found {
             slipped(p.bars, r)
             state.rights = 0
-            asks += spot(p.bars, of: ask, alone: !wholeAgain)
+            asks += spot(p.bars, of: ask, alone: !wholeAgain, passed: r.passed)
         }
         if wholeAgain, asks.last.map({ $0.kind == .spot && $0.bars == ask.bars }) != true { asks.append(self.again(ask)) }
         why = words.slips(found.map(\.bars), count: count, of: all, again: again, isAll: isAll)
-        if let first = asks.first, first.kind != .spot { why = easier(first, found[0].bars) }
+        if count == 1, isAll, let key = found[0].bars.compactMap({ r.wrongKeys[$0] }).first { why = "You played \(key.played) where \(key.due) was due, so just \(words.bars(found[0].bars))." }
+        if let first = asks.first, first.kind != .spot, first.kind != .once { why = easier(first, found[0].bars) }
         why = waiting + why
         state.ahead = asks + state.ahead
         goOn()
@@ -602,7 +700,9 @@ public struct LeadSession: Sendable {
     private func again(_ ask: LeadAsk) -> LeadAsk { var a = ask; a.kind = .again; a.dots = false; return a }
 
     /// The bar, right twice in a row; once with the bar on each side. Something easier first when it slips for the third time.
-    private mutating func spot(_ p: ClosedRange<Int>, of ask: LeadAsk, alone: Bool) -> [LeadAsk] {
+    private mutating func spot(_ p: ClosedRange<Int>, of ask: LeadAsk, alone: Bool, passed: Bool) -> [LeadAsk] {
+        // The first slip there, in a turn that passed: a look at the bar, once, and on.
+        if alone, passed, slips(p) == 1, goes(p) == 0 { return [LeadAsk(.once, p, ask.hand, ask.mode, ask.percent, place: p)] }
         let spot = LeadAsk(.spot, p, ask.hand, ask.mode, ask.percent, place: p)
         var out: [LeadAsk] = []
         if slips(p) >= 3, let e = nextEasier(spot) { out.append(e) }
@@ -630,6 +730,39 @@ public struct LeadSession: Sendable {
         put(halves.map { LeadAsk(.half, $0, ask.hand, ask.mode, ask.percent) } + [again(ask)] + state.ahead)
     }
 
+    /// The first slip at a place: without one it is over; with one it is a spot like any other.
+    private mutating func afterOnce(_ ask: LeadAsk, _ r: LeadResult) {
+        let p = ask.spot ?? ask.bars
+        change(p) { $0.goes += 1 }
+        state.ahead.removeFirst()
+        guard !r.isRight else { why = "No slips."; sayWhatFollows(p); return goOn() }
+        slipped(p, r); state.rights = 0
+        why = r.isOffBeat ? "Every note was there, but not yet on the beat." : anotherSlip(p, r)
+        var spot = ask; spot.kind = .spot
+        state.ahead.insert(spot, at: 0)
+        goOn()
+    }
+    private func anotherSlip(_ p: ClosedRange<Int>, _ r: LeadResult) -> String {
+        let b = p.filter { r.slips[$0] != nil }
+        return "Another slip in \(words.bars(b.isEmpty ? Array(p) : b)). Once more, slowly."
+    }
+
+    /// A line whose beat was left: once slower, once at its own speed, then on, whatever came of it.
+    private mutating func afterLineBeat(_ ask: LeadAsk, _ r: LeadResult) {
+        state.ahead.removeFirst()
+        why = r.isRight ? "No slips, and on the beat." : r.passed ? "On the beat this time." : r.isOffBeat ? "Every note was there, but not yet on the beat." : "Not without slips yet."
+        if let next = state.ahead.first, next.kind == .beat, next.bars == ask.bars {
+            follows = "Now at \(next.percent == 100 ? "full" : "\(next.percent)%") speed."
+            return goOn()
+        }
+        if r.passed { cameBack(ask.bars, ask.hand, isBeat: true) }
+        else {
+            leave(ask.bars, ask, isBeat: true)
+            why += opensAgain(ask.bars, isBeat: true) ? " The beat can wait for tomorrow." : " That is enough of the beat for today."
+        }
+        goOn()
+    }
+
     private mutating func afterSpot(_ ask: LeadAsk, _ r: LeadResult) {
         let p = ask.spot ?? ask.bars
         change(p) { $0.goes += 1 }
@@ -641,18 +774,17 @@ public struct LeadSession: Sendable {
                 state.rights = 0
                 state.ahead.removeFirst()
                 if goes(p) >= LeadSession.mostGoes { state.ahead.removeAll { $0.spot == p } }
-                if ask.kind == .left { cameBack(p, ask.hand) }
-                why = twice ? "Right twice in a row." : "Right."
+                if ask.kind == .left { cameBack(p, ask.hand, isBeat: false) }
+                why = twice ? "Twice in a row without a slip." : "No slips."
                 sayWhatFollows(p)
                 return goOn()
             }
-            why = "Right. One more makes two in a row."
+            why = "That's it. One more makes two in a row."
             return show(ask)
         }
         state.rights = 0
         slipped(p, r)
-        if r.isOffBeat { why = "Every key was right, but not yet on the beat." }
-        else { why = "Another slip in \(words.bars(p.filter { r.slips[$0] != nil }.isEmpty ? Array(p) : p.filter { r.slips[$0] != nil })). Once more, slowly." }
+        why = r.isOffBeat ? "Every note was there, but not yet on the beat." : anotherSlip(p, r)
         stuck(ask, p, isBeat: r.isOffBeat)
     }
 
@@ -667,12 +799,15 @@ public struct LeadSession: Sendable {
         }
         if !isOut, !isLastTry, state.running < LeadSession.mostRunning {
             isLastTry = true
-            why = "Once more after a much slower turn, and then it can wait."
+            why = "Hear it much slower, then one more try."
             return show(ask)
         }
         isLastTry = false
         leave(p, ask, isBeat: isBeat)
-        why = "\(words.capital(words.bars(p))) can wait for tomorrow. Next time begins with \(words.isOne(Array(p)) ? "it" : "them")."
+        let it = words.isOne(Array(p))
+        why = opensAgain(p) ? "\(words.capital(words.bars(p))) can wait for tomorrow. Next time begins with \(it ? "it" : "them")."
+            : ask.kind == .left ? "That is enough of \(words.bars(p)) by \(it ? "itself. From now on it comes" : "themselves. From now on they come") with the bars around \(it ? "it" : "them")."
+            : "That is enough of \(words.bars(p)) for today."
         goOn()
     }
 
@@ -682,7 +817,7 @@ public struct LeadSession: Sendable {
         let isHere = !r.isRight && !r.isOffBeat && places(r, in: ask).contains { $0.bars.overlaps(p) }
         state.ahead.removeFirst()
         if r.isRight || !isHere || goes(p) >= LeadSession.mostGoes {
-            why = r.isRight ? "Right." : isHere ? "That is enough of \(words.bars(p)) for now." : r.isOffBeat ? "Every key was right." : "\(words.capital(words.bars(p))) \(words.isOne(Array(p)) ? "was" : "were") right."
+            why = r.isRight ? "No slips." : isHere ? "That is enough of \(words.bars(p)) for now." : r.isOffBeat ? "Every note was there." : "\(words.capital(words.bars(p))) had no slips."
             sayWhatFollows(p)
             return goOn()
         }
@@ -699,14 +834,14 @@ public struct LeadSession: Sendable {
         let p = ask.spot ?? ask.bars
         change(p) { $0.goes += 1 }
         state.ahead.removeFirst(); state.rights = 0
-        guard let back = state.ahead.first, back.kind == .spot || back.kind == .left else { why = "Right."; return goOn() }
+        guard let back = state.ahead.first, back.kind == .spot || back.kind == .left else { why = r.isRight ? "No slips." : ""; return goOn() }
         if !r.isRight {
             if !r.isOffBeat { slipped(p, r) }
             if goes(p) >= LeadSession.mostGoes { return stuck(back, p, isBeat: r.isOffBeat) }
             if let e = nextEasier(back) { why = "Not there yet, so " + easierWords(e, p); state.ahead.insert(e, at: 0); return show(e) }
         }
         let how = ask.kind == .hand ? "with both hands" : ask.kind == .oneBar ? "together" : back.mode == .rhythm ? "at \(back.percent == 100 ? "full" : "\(back.percent)%") speed" : "as it is"
-        why = r.isRight ? "Right." : ""
+        why = r.isRight ? "No slips." : ""
         follows = "Now \(words.bars(p)) \(how) again."
         goOn()
     }
@@ -763,7 +898,7 @@ public struct LeadSession: Sendable {
     private mutating func afterBeat(_ ask: LeadAsk, _ r: LeadResult, isRoute: Bool) {
         state.ahead.removeFirst()
         guard isRoute else {
-            why = "Every key was right."
+            why = "Every note was there."
             // Slower did not bring the beat: faster will not either.
             if ask.kind == .steady, state.didBeat, state.ahead.first?.kind == .again, let bar = r.beat?.measureIndex { state.ahead.removeFirst(); leaveBeat(bar, ask, percent: item?.percent ?? ask.percent) }
             else { sayWhatFollows(ask.bars) }
@@ -772,7 +907,7 @@ public struct LeadSession: Sendable {
         let bar = r.beat?.measureIndex ?? ask.first
         // Its beat waits for tomorrow anyway.
         if state.left.contains(where: { $0.isBeat && $0.day == today && $0.bars.overlaps(ask.bars) }) {
-            why = "Every key was right, so on we go."; clearTurn()
+            why = "Every note was there, so on we go."; clearTurn()
             return goOn()
         }
         guard !state.didBeat, state.tries < 3 else {
@@ -782,42 +917,58 @@ public struct LeadSession: Sendable {
         state.didBeat = true
         let slower = max(LeadSession.slowest, ask.percent - LeadSession.slowerBy)
         if let b = r.beat, b.kind == .lateAfterMove, b.tapFirst != b.tapLast, b.tapFirst...b.tapLast != ask.bars {
-            why = "Every key was right, but the first note of \(words.bars(bar...bar)) came late. So just the way into it."
+            why = "Every note was there, but the first note of \(words.bars(bar...bar)) came late. So just the way into it."
             return put([LeadAsk(.join, b.tapFirst...b.tapLast, ask.hand, .rhythm, slower), again(ask)] + state.ahead)
         }
-        why = "Every key was right, but not yet on the beat. First the rhythm alone."
+        why = "Every note was there, but not yet on the beat. First the rhythm alone."
         let tap = r.beat.map { max($0.tapFirst, ask.first)...max(max($0.tapFirst, ask.first), min($0.tapLast, ask.last)) } ?? ask.bars
         put([LeadAsk(.tap, tap, ask.hand, .rhythm, slower)] + (ask.bars.count <= LeadSession.longTurn + 1 ? [LeadAsk(.steady, ask.bars, ask.hand, .rhythm, slower)] : []) + [again(ask)] + state.ahead)
     }
 
     // MARK: Tomorrow
 
+    /// The line waits for its beat: the turn's own bars, or in a long stretch the line that bar is in.
     private mutating func leaveBeat(_ bar: Int, _ ask: LeadAsk, percent: Int) {
-        leave(bar...bar, LeadAsk(.left, bar...bar, ask.hand, .rhythm, percent), isBeat: true)
-        why = "Every key was right. The beat can wait for tomorrow."
+        let line = ask.bars.count <= LeadSession.longTurn + 1 ? ask.bars : (plan.lines.first { $0.contains(bar) } ?? bar...bar).clamped(to: ask.bars)
+        leave(line, LeadAsk(.beat, line, ask.hand, .rhythm, percent), isBeat: true)
+        why = "Every note was there. " + (opensAgain(line, isBeat: true) ? "The beat can wait for tomorrow." : "That is enough of the beat for today.")
         clearTurn()
+    }
+
+    /// "4" for a bar; "4b" for the beat of the line that begins there.
+    static func keys(_ p: ClosedRange<Int>, isBeat: Bool) -> [String] { isBeat ? ["\(p.lowerBound)b"] : p.map { "\($0)" } }
+    /// Whether tomorrow would begin with it: a promise is kept, or not made.
+    private func opensAgain(_ p: ClosedRange<Int>, isBeat: Bool = false) -> Bool { LeadSession.keys(p, isBeat: isBeat).allSatisfy { (state.opened[$0] ?? 0) < LeadSession.mostOpened } }
+    /// Bars that wait: those that will open a day.
+    private func opensAgain(_ b: [Int]) -> Bool {
+        let there = state.left.filter { l in !l.isBeat && l.day == today && b.contains(where: l.bars.contains) }
+        return !there.isEmpty && !there.contains(where: \.isOver)
     }
 
     /// The bar waits for another day, and what belonged to it goes.
     private mutating func leave(_ p: ClosedRange<Int>, _ ask: LeadAsk, isBeat: Bool) {
-        var a = LeadAsk(.left, p, ask.hand, ask.mode, ask.percent, place: p)
+        // Left for one hand and then for the other: tomorrow it is one thing, with both.
+        let other = !isBeat && state.left.contains { !$0.isBeat && $0.day == today && $0.bars == p && $0.ask.hand != ask.hand }
+        var a = LeadAsk(isBeat ? .beat : .left, p, other ? .both : ask.hand, ask.mode, ask.percent, place: isBeat ? nil : p)
         // What it was left from keeps its lesson.
-        let old = state.left.first { $0.bars.overlaps(p) && $0.ask.hand == ask.hand }
+        let old = state.left.first { $0.isBeat == isBeat && $0.bars.overlaps(p) && $0.ask.hand == ask.hand }
         a.dots = false
-        state.left.removeAll { $0.bars.overlaps(p) && $0.ask.hand == ask.hand }
-        state.left.append(LeadProgress.Left(ask: a, lesson: old?.lesson ?? lesson.id, day: today, isBeat: isBeat))
-        state.ahead.removeAll { $0.spot.map { $0.overlaps(p) } ?? false }
+        state.left.removeAll { $0.isBeat == isBeat && ($0.bars.overlaps(p) && $0.ask.hand == ask.hand || other && $0.bars == p) }
+        state.left.append(LeadProgress.Left(ask: a, lesson: old?.lesson ?? lesson.id, day: today, isBeat: isBeat, isOver: !opensAgain(p, isBeat: isBeat)))
         state.rights = 0
+        if isBeat { return }
+        state.ahead.removeAll { $0.spot.map { $0.overlaps(p) } ?? false }
         // The other hand starts afresh there.
         change(p) { $0.slips = 0; $0.tried = []; $0.rightHand = 0; $0.leftHand = 0 }
     }
 
     /// A bar left before is right today: the steps it kept open come back.
-    private mutating func cameBack(_ p: ClosedRange<Int>, _ hand: HandSelection) {
-        guard let i = state.left.firstIndex(where: { $0.bars == p && $0.ask.hand == hand }) else { return }
+    private mutating func cameBack(_ p: ClosedRange<Int>, _ hand: HandSelection, isBeat: Bool) {
+        for k in LeadSession.keys(p, isBeat: isBeat) { state.opened[k] = nil }
+        guard let i = state.left.firstIndex(where: { $0.isBeat == isBeat && $0.bars == p && $0.ask.hand == hand }) else { return }
         let from = plan.lesson(id: state.left[i].lesson)
         state.left.remove(at: i)
-        guard let from, !from.isWhole else { return }
+        guard let from, !from.isWhole, !isBackOnly else { return }
         // In the lesson at work only what lies behind: the rest comes by itself.
         let upTo = from.id == lesson.id ? from.items.firstIndex { $0.id == state.item } ?? 0 : from.items.count
         let open = from.items[..<upTo].filter { $0.kind == .play && $0.bars.overlaps(p) && $0.songStep.map { !settled.contains($0) } ?? false }
@@ -837,31 +988,45 @@ public struct LeadSession: Sendable {
 
     private mutating func end(_ reason: LeadEnd.Reason) {
         let isDone = state.isDone(lesson, in: plan, settled: settled)
-        let next = reason == .lesson ? state.next(in: plan, settled: settled) : lesson
+        let next = reason == .back ? nil : reason == .lesson ? state.next(in: plan, settled: settled, today: today) : lesson
         let lines = endLines(reason, isDone: isDone)
         // The card says it already.
-        if why.hasPrefix("Right the first time"), lines.contains(where: { $0.contains("right the first time") }) { why = "" }
-        now = .end(LeadEnd(reason: reason, lesson: lesson, isDone: isDone, why: why.replacingOccurrences(of: ", so on we go.", with: "."), lines: lines, next: next?.id == lesson.id && reason == .lesson ? nil : next))
+        if why.hasPrefix("First try"), lines.contains(where: { $0.contains("first try") }) { why = "" }
+        if lines.contains(where: LeadWords.isWaiting) {
+            why = why.components(separatedBy: ". ").filter { !LeadWords.isWaiting($0) }.joined(separator: ". ")
+            if !why.isEmpty, !why.hasSuffix(".") { why += "." }
+        }
+        why = why.replacingOccurrences(of: ", so on we go.", with: ".")
+        if lines.contains(where: { $0.contains("not checked") }) { why = "" }
+        let isOther = next?.id != lesson.id || reason != .lesson
+        now = .end(LeadEnd(reason: reason, lesson: lesson, isDone: isDone, isAll: plan.lessons.allSatisfy { state.isDone($0, in: plan, settled: settled) }, why: why, lines: Array(lines.prefix(why.isEmpty ? 3 : 2)), next: isOther ? next : nil,
+                           nextLine: isOther ? next.map { state.about($0, in: plan, settled: settled) } ?? "" : ""))
         why = ""
     }
 
+    /// True sentences, the most telling first: at most three are shown.
     private func endLines(_ reason: LeadEnd.Reason, isDone: Bool) -> [String] {
         var out: [String] = []
-        // The hardest thing that went right.
-        let had = items.filter { state.right.contains($0.id) && $0.isPlayed }
+        // The hardest thing that went well.
+        let had = reason == .back ? [] : items.filter { state.right.contains($0.id) && $0.isPlayed }
         if let best = had.last(where: { $0.hand == .both && $0.mode == .rhythm }) ?? had.last(where: { $0.hand == .both }) ?? had.last {
             let clean = state.clean.contains(best.id) && !state.left.contains { $0.day == today && $0.bars.overlaps(best.bars) }
             let what = best.mode == .rhythm ? "in time at \(best.percent == 100 ? "full" : "\(best.percent)%") speed" : "at your own speed"
-            out.append("\(words.capital(words.place(best.bars))): \(plan.hasOneHand ? "" : best.hand == .both ? "both hands, " : TeachWords.handName(best.hand == .left ? .left : .right) + ", ")\(what)\(clean ? ", right the first time" : "").")
+            out.append("\(words.capital(words.place(best.bars))): \(plan.hasOneHand ? "" : best.hand == .both ? "both hands, " : TeachWords.handName(best.hand == .left ? .left : .right) + ", ")\(what)\(clean ? ", at the first try" : "").")
         }
-        else if reason == .lesson, why.hasPrefix("The app cannot check") { out.append("\(words.capital(words.place(lesson.bars))) played through.") }
-        let hard = state.places.filter { $0.value.isRight }.compactMap { k, v in Int(k).map { ($0, v) } }.max { ($0.1.goes, -$0.0) < ($1.1.goes, -$1.0) }
-        if let hard, hard.1.goes > 2 { out.append("\(words.capital(words.bars([hard.0]))) took \(TeachWords.number(hard.1.goes)) tries, and was right twice in a row.") }
-        let left = state.left.filter { $0.day == today }
-        let which = Set(left.flatMap { Array($0.bars) }).sorted(), bars = which.filter { !plan.score.measures[$0].isPickup }.count
-        if bars > 3 { out.append("\(words.capital(TeachWords.number(bars))) bars wait for another day.") }
-        else if !left.isEmpty { out.append("\(words.capital(words.bars(which))) \(words.isOne(which) ? "waits" : "wait") for tomorrow.") }
+        else if reason == .lesson, state.unchecked.contains(lesson.id) { out.append("\(words.capital(words.place(lesson.bars))): played, not checked.") }
+        // One line about waiting: only what tomorrow does begin with.
+        let left = state.left.filter { !$0.isOver }.sorted { $0.day < $1.day }.prefix(LeadSession.mostLookedBack)
+        let keys = Set(left.filter { !$0.isBeat }.flatMap { Array($0.bars) }).sorted(), beats = Set(left.filter(\.isBeat).flatMap { Array($0.bars) }).sorted()
+        let bars = keys.filter { !plan.score.measures[$0].isPickup }.count
+        var waits = ""
+        if !keys.isEmpty { waits = bars > 3 ? "\(words.capital(TeachWords.number(bars))) bars" : words.capital(words.bars(keys)) }
+        if !beats.isEmpty { waits += keys.isEmpty ? "The beat of \(words.bars(beats))" : ", and the beat of \(words.bars(beats)),"  }
+        if !waits.isEmpty { out.append("\(waits) \((keys.isEmpty ? true : words.isOne(keys) && bars <= 3) && (keys.isEmpty || beats.isEmpty) ? "waits" : "wait") for tomorrow.") }
         if reason == .long { out.append("About fifteen minutes of playing: a good place to stop. The lesson keeps its place.") }
+        let hard = state.places.filter { $0.value.isRight }.compactMap { k, v in Int(k).map { ($0, v) } }.max { ($0.1.goes, -$0.0) < ($1.1.goes, -$1.0) }
+        if let hard, hard.1.goes > 2 { out.append("\(words.capital(words.bars([hard.0]))) took \(TeachWords.number(hard.1.goes)) tries, and then came twice in a row without a slip.") }
+        if out.isEmpty { if reason == .back { out.append("Nothing waits any more.") } else if !isDone { out.append("This lesson goes on next time.") } }
         return out
     }
 

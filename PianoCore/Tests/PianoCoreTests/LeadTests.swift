@@ -94,14 +94,26 @@ final class LeadTests: XCTestCase {
         XCTAssertEqual(d.ticks, ["p0.lh", "p0.rh", "p0.both.wait", "p0.both.60"], "The song's own steps are ticked, and nothing else")
     }
 
-    func testASlipMakesTheAppGoToThatBarUntilItIsRightTwiceInARow() throws {
+    func testTheFirstSlipAtABarOfATurnThatPassedAsksItOnce() throws {
         var d = try Desk(plan("ode-to-joy"))
         d.go(slips: [3], passed: true)
+        XCTAssertEqual(d.turn?.ask.kind, .once); XCTAssertEqual(d.turn?.ask.bars, 3...3); XCTAssertEqual(d.turn?.demos.count, 1)
+        XCTAssertEqual(d.turn?.line, "Only the left hand of bar 4, once without a slip.")
+        d.go(); d.read()
+        XCTAssertEqual(d.turn?.ask.kind, .route, "Once is enough, and no bars beside it"); XCTAssertEqual(d.turn?.ask.hand, .right)
+        // A second slip there in the same lesson is worth the whole care.
+        d.go(); d.go(slips: [3], passed: true)
+        XCTAssertEqual(d.turn?.ask.kind, .spot); XCTAssertTrue(d.turn!.line.contains("twice in a row"), d.turn!.line)
+    }
+
+    func testASlipMakesTheAppGoToThatBarUntilItComesTwiceInARow() throws {
+        var d = try Desk(plan("ode-to-joy"))
+        d.go(slips: [3])
         XCTAssertEqual(d.turn?.ask.kind, .spot); XCTAssertEqual(d.turn?.ask.bars, 3...3); XCTAssertEqual(d.turn?.ask.hand, .left)
         XCTAssertEqual(d.turn?.demos.count, 1, "The app plays it first, slower")
         XCTAssertTrue(d.why.contains("bar 4"), d.why)
         d.go()
-        XCTAssertEqual(d.turn?.ask.kind, .spot, "Once more: right once can be luck"); XCTAssertEqual(d.turn?.demos, [])
+        XCTAssertEqual(d.turn?.ask.kind, .spot, "Once more: once can be luck"); XCTAssertEqual(d.turn?.demos, [])
         d.go(slips: [3])
         XCTAssertEqual(d.turn?.ask.kind, .spot, "A slip starts the two again")
         d.go(); d.go()
@@ -124,6 +136,87 @@ final class LeadTests: XCTestCase {
         XCTAssertTrue(try XCTUnwrap(d.end).lines.joined().contains("Bar 4"), "\(d.end!.lines)")
         let next = try Desk(plan("ode-to-joy"), progress: d.s.state, ticks: d.ticks, today: "day 2")
         XCTAssertEqual(next.turn?.ask.kind, .left); XCTAssertEqual(next.turn?.ask.bars, 3...3)
+    }
+
+    /// A turn that did not go today holds back all that asks more of the same bars.
+    func testNothingHarderAfterATurnThatDidNotGo() throws {
+        var d = try Desk(plan("ode-to-joy"))
+        for _ in 0..<3 { d.go() }
+        d.read(); XCTAssertEqual(d.turn?.ask.percent, 60)
+        var gone = false
+        for _ in 0..<60 where d.end == nil {
+            d.read()
+            guard let t = d.turn else { break }
+            if gone { XCTFail("asked after it did not go: \(t.line)"); break }
+            let r = LeadResult(passed: t.ask.kind != .route && t.ask.kind != .again && t.ask.percent < 60)
+            d.s.played(r, seconds: 10, ticked: d.ticks)
+            gone = !d.s.state.held.isEmpty
+        }
+        XCTAssertTrue(gone); XCTAssertEqual(d.end?.isDone, false)
+        XCTAssertEqual(d.end?.lines.last, "The beat of bars 1–4 waits for tomorrow.")
+        // It comes back as its line, slower and then at its own speed, whatever comes of it.
+        var next = try Desk(plan("ode-to-joy"), progress: d.s.state, ticks: d.ticks, today: "day 2")
+        XCTAssertEqual(next.turn?.ask.kind, .beat); XCTAssertEqual(next.turn?.ask.bars, 0...3); XCTAssertEqual(next.turn?.ask.percent, 45)
+        XCTAssertEqual(LeadOffer(plan: try plan("ode-to-joy"), progress: d.s.state, done: d.ticks, today: "day 2")?.line.hasPrefix("First the beat of bars 1–4, left from last time"), true)
+        next.go(); XCTAssertEqual(next.turn?.ask.kind, .beat); XCTAssertEqual(next.turn?.ask.percent, 60)
+        next.go(); next.read(); XCTAssertNotEqual(next.turn?.ask.kind, .beat)
+        XCTAssertTrue(next.s.state.left.isEmpty)
+    }
+
+    /// About three minutes of looking back, and the lesson begins; what is left goes on waiting.
+    func testLookingBackIsShort() throws {
+        var d = try Desk(plan("ode-to-joy"))
+        for _ in 0..<40 where d.end == nil { d.go(slips: [3], passed: true) }
+        XCTAssertFalse(d.s.state.left.isEmpty)
+        var next = try Desk(plan("ode-to-joy"), progress: d.s.state, ticks: d.ticks, today: "day 2")
+        XCTAssertEqual(next.turn?.ask.kind, .left)
+        next.go(slips: [3], passed: true, seconds: 170)
+        next.read()
+        XCTAssertFalse(next.s.state.isLookingBack); XCTAssertNotEqual(next.turn?.ask.kind, .left)
+        XCTAssertFalse(next.s.state.left.isEmpty, "It waits still")
+    }
+
+    /// A bar opens a day twice at most: then it is met only with the bars around it, and nothing more is promised.
+    func testABarOpensADayTwiceAtMost() throws {
+        let plan = try plan("ode-to-joy")
+        var state = LeadProgress(), ticks: Set<String> = [], opened = 0
+        for day in 1...6 {
+            guard LeadSession(plan: plan, progress: state, done: ticks, today: "day \(day)") != nil else { break }
+            var d = try Desk(plan, progress: state, ticks: ticks, today: "day \(day)")
+            if d.turn?.ask.kind == .left { opened += 1 }
+            var last = ""
+            for _ in 0..<60 { if d.end != nil { last = d.end!.lines.joined(separator: " "); break }; d.go(slips: d.turn?.ask.kind == .stayed || d.turn?.ask.bars.contains(3) != true ? [] : [3], passed: true) }
+            if opened == 2 { XCTAssertFalse(last.contains("wait"), "Promised, and it will not come: \(last)") }
+            state = d.s.state; ticks = d.ticks
+        }
+        XCTAssertLessThanOrEqual(opened, 2)
+    }
+
+    /// Every lesson done and a bar still waiting: the button brings that bar, and nothing else.
+    func testWhatWaitsAfterTheLastLessonStillComes() throws {
+        let song = try song("ode-to-joy"), plan = try plan("ode-to-joy"), all = Set(song.steps.map(\.id))
+        var d = try Desk(plan)
+        for _ in 0..<40 where d.end == nil { d.go(slips: [3], passed: true) }
+        XCTAssertEqual(LeadOffer(plan: plan, progress: d.s.state, done: all, today: "day 2")?.title, "Once more: bar 4")
+        var next = try Desk(plan, progress: d.s.state, ticks: all, today: "day 2")
+        XCTAssertEqual(next.turn?.ask.bars, 3...3)
+        for _ in 0..<10 where next.end == nil { next.go() }
+        XCTAssertEqual(next.end?.reason, .back); XCTAssertNil(next.end?.next)
+        XCTAssertEqual(next.end?.lines, ["Nothing waits any more."])
+        XCTAssertNil(LeadOffer(plan: plan, progress: next.s.state, done: all, today: "day 3"))
+    }
+
+    /// With one wrong key in the bar the app says which, as the music spells it, and never guesses.
+    func testOneWrongKeyIsNamed() throws {
+        let plan = try plan("ode-to-joy")
+        var d = try Desk(plan); d.read()
+        var r = LeadResult(passed: true); r.slips[3] = 1; r.wrongKeys[3] = .init(played: "A", due: "G")
+        d.s.played(r, seconds: 10, ticked: [])
+        XCTAssertEqual(d.why, "You played A where G was due, so just bar 4.")
+        // Another slip elsewhere: nothing is named.
+        d = try Desk(plan); d.read(); r.slips[1] = 1
+        d.s.played(r, seconds: 10, ticked: [])
+        XCTAssertFalse(d.why.contains("You played"), d.why)
     }
 
     func testANewDayBeginsWithTheLastLineWithoutHelp() throws {
@@ -440,9 +533,10 @@ final class LeadTrialTests: XCTestCase {
     /// A sentence made false on purpose is caught: every one the checker reads, with another bar, number, speed or verdict in it.
     func testTheCheckerCatchesAFalseSentence() throws {
         let song = try XCTUnwrap(Self.pack.songs.first { $0.id == "ode-to-joy" }), plan = try XCTUnwrap(LeadPlan.make(song)), check = LeadCheck(plan)
-        let swaps = [("bar 4", "bar 7"), ("Bar 4", "Bar 7"), ("bars 1–4", "bars 1–3"), ("Bars 1–4", "Bars 5–8"), ("60%", "80%"), ("left hand", "right hand"), ("Right the first time", "Every key was right, but not yet on the beat"),
-                     ("The rest was right", "Right twice in a row"), ("three tries", "four tries"), ("twice in a row", "three times in a row"), ("One more makes two in a row", "Right twice in a row"), ("bar 8", "bar 6"),
-                     ("Another slip", "The third time"), ("No slips", "Only bar 2 had a slip"), ("waits for tomorrow", "was right twice in a row")]
+        let swaps = [("bar 4", "bar 7"), ("Bar 4", "Bar 7"), ("bars 1–4", "bars 1–3"), ("Bars 1–4", "Bars 5–8"), ("60%", "80%"), ("left hand", "right hand"), ("First try", "Every note was there, but not yet on the beat"),
+                     ("The rest went well", "Twice in a row without a slip"), ("three tries", "four tries"), ("twice in a row", "three times in a row"), ("One more makes two in a row", "Twice in a row without a slip"), ("bar 8", "bar 6"),
+                     ("Another slip", "The third time"), ("No slips", "Only bar 2 had a slip"), ("waits for tomorrow", "had no slips"), ("until it comes twice in a row without a slip", "once without a slip"), ("once without a slip", "until it comes twice in a row without a slip"),
+                     ("The keys went well last time", "Bar 2 stayed"), ("where", "for"), ("No slips.", "That is right.")]
         var tried: [String: Int] = [:]
         for kind in LeadLearner.Kind.allCases {
             let days = LeadTrial(song, plan: plan, kind).days.map(\.entries)

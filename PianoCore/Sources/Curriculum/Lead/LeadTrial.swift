@@ -87,6 +87,8 @@ public struct LeadTrial {
         public var entries: [LeadEntry] = []
         public var ticks: [Int: String] = [:]
         public var seconds = 0.0
+        /// How long the day looked back before the lesson.
+        public var lookBack = 0.0
         public var before: LeadProgress
     }
     public private(set) var days: [Day] = []
@@ -97,6 +99,8 @@ public struct LeadTrial {
     public private(set) var goes = 0
     public let listed: Int
     public let plan: LeadPlan
+    /// Turns that asked more after one that did not go that day, and those of them that passed: none, by the rule.
+    public private(set) var harder = 0, harderPassed = 0
     /// Lessons gone through at least once.
     public private(set) var ended = 0
 
@@ -113,7 +117,7 @@ public struct LeadTrial {
             guard var s = LeadSession(plan: plan, progress: progress, done: done, teachDone: teachDone, today: today) else { break }
             // All done; or every lesson has been gone through, and a round of those left (three days at least) brought nothing new.
             let settled = plan.needs.settled(done)
-            if plan.lessons.allSatisfy({ progress.isDone($0, in: plan, settled: settled) }) { break }
+            // With every lesson done it goes on for what still waits, as the button does.
             let isThrough = plan.lessons.allSatisfy { progress.isDone($0, in: plan, settled: settled) || progress.passed.contains($0.id) }
             idle = isThrough && last == done ? idle + 1 : 0
             if idle >= LeadTrial.mostIdle + plan.lessons.filter({ !progress.isDone($0, in: plan, settled: settled) }).count / 2 { break }
@@ -142,6 +146,10 @@ public struct LeadTrial {
                             if report.result == .pass { if done.insert(id).inserted { day.ticks[s.log.count] = id } }
                         } else { faults.append("\(today): \(id) is not what was asked") }
                     }
+                    if s.state.isLookingBack {
+                        if s.state.seconds > 180 { faults.append("\(today): still looking back after three minutes (\(t.line))") }
+                        day.lookBack = s.state.seconds + took
+                    }
                     s.played(report, timeline: line, seconds: took, ticked: done)
                 case .end(let e):
                     lessons += e.reason == .lesson ? 1 : 0
@@ -153,7 +161,7 @@ public struct LeadTrial {
                 if steps % 7 == 3, case .turn(let t) = s.now {
                     let kept = (try? JSONDecoder().decode(LeadProgress.self, from: JSONEncoder().encode(s.state))) ?? LeadProgress()
                     if kept != s.state { faults.append("\(today): what is saved is not what is read") }
-                    if let again = LeadSession(plan: plan, lesson: s.lesson.id, progress: kept, done: done, teachDone: s.teachDone, today: today) {
+                    if let again = LeadSession(plan: plan, lesson: s.isBackOnly ? nil : s.lesson.id, progress: kept, done: done, teachDone: s.teachDone, today: today) {
                         if case .turn(let u) = again.now, u.ask.isSame(as: t.ask), u.ask.kind == t.ask.kind {} else { faults.append("\(today): opened again it is not at the same turn (\(t.line))") }
                     }
                 }
@@ -164,6 +172,12 @@ public struct LeadTrial {
             day.entries = s.log; day.seconds = s.log.isEmpty ? 0 : s.state.seconds
             progress = s.state; teachDone = s.teachDone
             days.append(day)
+        }
+        // The day after the last one: what was promised comes.
+        let waits = progress.left.filter { !$0.isOver }
+        if !waits.isEmpty {
+            let next = LeadSession(plan: plan, progress: progress, done: done, teachDone: teachDone, today: "the day after")
+            if case .turn(let t)? = next?.now, waits.contains(where: { $0.bars == t.ask.bars }) {} else { faults.append("the day after the last does not begin with what waits") }
         }
         check(song)
         faults += LeadCheck(plan).faults(days.map(\.entries))
@@ -203,13 +217,42 @@ public struct LeadTrial {
 
     /// The rules of the plan, read off what happened.
     private mutating func check(_ song: SongEntry) {
+        var openings: [String: Int] = [:]
+        let isStrict = true
         var shown: [LeadSpot: (help: LeadHelp, both: Bool, beat: Bool)] = [:]
         for (n, day) in days.enumerated() {
             func fault(_ s: String) { faults.append("\(day.name): \(s)") }
-            // A bar left opens the next day.
-            if n > 0, let l = day.before.left.filter({ $0.day != day.name }).min(by: { $0.day < $1.day }) {
-                let first = day.entries.lazy.compactMap { e -> LeadAsk? in if case .turn(let t) = e.now { return t.ask }; return nil }.first
-                if first?.kind != .left || !(day.before.left.contains { $0.bars == first!.bars }) { fault("\(plan.bars(l.bars)) waited, but the day begins elsewhere") }
+            let asked = day.entries.compactMap { e -> LeadAsk? in if case .turn(let t) = e.now { return t.ask }; return nil }
+            // What an end card or a line promised for tomorrow opens this day; the rest of it goes on waiting.
+            if n > 0 {
+                // The last card of the day is the one that counts: a second lesson may have brought a bar back.
+                if case .end(let end)? = days[n - 1].entries.last(where: { if case .end = $0.now { return true }; return false })?.now, end.lines.contains(where: { $0.hasSuffix("for tomorrow.") }),
+                   asked.first.map({ [.left, .beat].contains($0.kind) }) != true { fault("something was promised, but the day begins elsewhere") }
+                for l in day.before.left where !l.isOver && l.day != day.name && !asked.contains(where: { $0.bars == l.bars && [.left, .beat].contains($0.kind) }) {
+                    // Two things at most, and three minutes.
+                    if day.before.waiting(day.name).count <= 1 { fault("\(plan.bars(l.bars)) waited, and did not come") }
+                }
+            }
+            // A bar opens a day twice at most, until it goes well; a beat comes back as its line, slower first.
+            for (i, a) in asked.enumerated() {
+                if a.kind == .beat, a.bars.count == 1, plan.lines.contains(where: { $0.contains(a.first) && $0.count > 1 }) { fault("the beat of \(plan.bars(a.bars)) comes back as one bar") }
+                if a.kind == .beat || a.kind == .left, !asked[..<i].contains(where: { $0.kind == a.kind && $0.bars == a.bars }) {
+                    for k in LeadSession.keys(a.bars, isBeat: a.kind == .beat) { openings[k, default: 0] += 1; if openings[k]! > LeadSession.mostOpened { fault("\(plan.bars(a.bars)) opens a day for the \(openings[k]!). time") } }
+                }
+            }
+            for e in day.entries {
+                guard case .turn(let t) = e.now, let r = e.result, r.isGraded else { continue }
+                for k in openings.keys { if k.hasSuffix("b") ? r.passed && t.ask.mode == .rhythm && t.ask.first <= Int(k.dropLast())! && t.ask.last >= Int(k.dropLast())! : t.ask.bars.contains(Int(k)!) && r.slips[Int(k)!] == nil { openings[k] = 0 } }
+            }
+            // Never harder after a turn that did not go.
+            var gone: [LeadAsk] = []
+            for e in day.entries {
+                guard e.did == .played, case .turn(let t) = e.now, let r = e.result, r.isGraded else { continue }
+                // Those bars by themselves went, in any turn.
+                guard [.route, .again, .stayed, .beat].contains(t.ask.kind) else { if r.passed { gone.removeAll(where: t.ask.covers) }; continue }
+                if let f = gone.first(where: { t.ask.asksMore(than: $0) || t.ask.kind == .route && t.ask.isSame(as: $0) }) { harder += 1; if r.passed { harderPassed += 1 }; if isStrict { fault("\(t.line) comes after \(plan.bars(f.bars)) (\(f.hand.rawValue), \(f.percent)%) did not go") } }
+                if r.passed { gone.removeAll(where: t.ask.covers) }
+                else if !(t.ask.kind == .beat && t.why.contains("Now the beat")) { gone.append(t.ask) }
             }
             var running = 0, last: LeadAsk?, slipped: Set<Int> = [], goes: [Int: Int] = [:], lesson = 0
             if let l = day.before.left.first { _ = l; slipped.formUnion(day.before.left.flatMap { Array($0.bars) }) }
@@ -219,7 +262,7 @@ public struct LeadTrial {
                 running = last.map { $0.isSame(as: t.ask) } == true ? running + 1 : 1
                 last = t.ask
                 if running >= 4 { fault("the same request \(running) times running: \(t.line)") }
-                if t.ask.kind == .spot, !t.ask.bars.contains(where: slipped.contains) { fault("\(plan.bars(t.ask.bars)) is asked alone, without a slip") }
+                if [.spot, .once].contains(t.ask.kind), !t.ask.bars.contains(where: slipped.contains) { fault("\(plan.bars(t.ask.bars)) is asked alone, without a slip") }
                 if let p = t.ask.place { for b in p[0]...p[1] { goes[b, default: 0] += 1; if goes[b]! > LeadSession.mostGoes { fault("more than ten goes at \(plan.bars(b...b))") } } }
                 slipped.formUnion(r.slips.keys)
                 // Slips in opening notes or an empty bar count for the bar beside them.

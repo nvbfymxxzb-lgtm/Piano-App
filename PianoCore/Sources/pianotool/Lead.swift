@@ -56,7 +56,7 @@ enum Lead {
                     }
                 case .end(let end):
                     print("\n  THE END    " + ((end.why.isEmpty ? [] : [end.why]) + end.lines).joined(separator: "\n             "))
-                    print("             \(end.reason == .long ? "Go on" : end.next.map { "Go on: lesson \($0.number)" } ?? "That was the last lesson")  |  Done for today")
+                    print("             \(end.reason == .long ? "Go on" : end.next.map { "Go on: lesson \($0.number)" } ?? (end.isAll ? "Every lesson is done" : ""))  |  Done for today")
                 }
             }
         }

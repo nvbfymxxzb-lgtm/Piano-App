@@ -2,7 +2,7 @@ import MusicModel
 import PracticeEngine
 
 /// What the lesson says: one line on what to do and a smaller one on why (docs/THE-APP-LEADS.md, "Rules that do not bend").
-/// Plain words, short sentences, only what the runs showed. `LeadCheck` reads every sentence made here back against
+/// "Right" is only ever the hand: with the hands on the keys nobody reads twice. Plain words, short sentences, only what the runs showed. `LeadCheck` reads every sentence made here back against
 /// the runs, so a new way of saying something needs a rule there.
 struct LeadWords: Sendable {
     let plan: LeadPlan
@@ -16,6 +16,8 @@ struct LeadWords: Sendable {
     func place(_ r: ClosedRange<Int>) -> String { isAll(r) && r.count > 8 ? "the whole song" : bars(r) }
     /// "that bar", "those bars".
     func that(_ r: ClosedRange<Int>) -> String { isOne(Array(r)) ? "that bar" : "those bars" }
+    /// It says that something waits for another day.
+    static func isWaiting(_ s: String) -> Bool { s.contains("for tomorrow") || s.contains("for today") || s.hasPrefix("Next time begins with") }
     /// Called one bar: "bar 1" with the opening notes before it too, which are plural by themselves.
     func isOne(_ b: [Int]) -> Bool { bars(b).hasPrefix("bar ") }
 
@@ -27,14 +29,15 @@ struct LeadWords: Sendable {
         /// "the left hand of bar 4", or just "bar 4".
         let hand = ask.hand == .both ? "" : LeadWords.hand(ask.hand) + " of "
         switch ask.kind {
-        case .route, .again:
-            if item?.kind == .stretch, item?.songStep == "perform" { return "The whole song, for the music." }
+        case .route, .again, .beat:
+            if ask.kind != .beat, item?.kind == .stretch, item?.songStep == "perform" { return "The whole song, for the music." }
             if ask.mode == .rhythm { return capital("\(hand)\(place(r)) with the beat, at \(ask.percent == 100 ? "full" : "\(ask.percent)%") speed.") }
             if one { return capital("\(place(r)), as slowly as you like.") }
             return capital("\(place(r)) with \(LeadWords.hand(ask.hand)), as slowly as you like.")
         case .spot:
             if rights > 0 { return "\(capital(hand + bars(r))) once more." }
-            return "Only \(hand)\(bars(r)), until \(isOne(Array(r)) ? "it is" : "they are") right twice in a row."
+            return "Only \(hand)\(bars(r)), until \(isOne(Array(r)) ? "it comes" : "they come") twice in a row without a slip."
+        case .once: return "Only \(hand)\(bars(r)), once without a slip."
         case .left:
             if rights > 0 { return "\(capital(hand + bars(r))) once more." }
             return "\(capital(hand + bars(r))), waiting since last time."
@@ -54,17 +57,19 @@ struct LeadWords: Sendable {
         case .join: return "Only \(hand)\(bars(r)), with a slower beat, at \(ask.percent)% speed."
         case .steady: return "\(capital(hand + place(r))) with a slower beat, at \(ask.percent)% speed."
         case .stayed: return "\(capital(bars(r))) from last time, without help\(ask.mode == .rhythm ? ", at \(ask.percent)% speed" : "")."
-        case .free: return "\(capital(place(r))), for yourself. Nothing is marked."
+        case .free: return "\(capital(hand + place(r))), for yourself. Nothing is marked."
         }
     }
 
     // MARK: How it went
 
     /// Not the same words each time; which ones depends on nothing but how many turns went right before.
-    func praise(_ ask: LeadAsk, firstTime: Bool, _ n: Int) -> String {
-        if !firstTime { return "Right this time." }
-        if ask.mode == .rhythm { return ["Right the first time, and on the beat.", "No slips, and on the beat."][n % 2] }
-        return ["Right the first time.", "No slips.", "Every note right."][n % 3]
+    /// `opened`: the lesson came again, so this is not the first try of all.
+    func praise(_ ask: LeadAsk, firstTime: Bool, again opened: Bool, _ n: Int) -> String {
+        if firstTime, opened { return ask.mode == .rhythm ? "No slips, and on the beat." : "No slips." }
+        if !firstTime { return "No slips this time." }
+        if ask.mode == .rhythm { return ["First try, and on the beat.", "No slips, and on the beat."][n % 2] }
+        return ["First try, no slips.", "No slips.", "Straight through, no slips."][n % 3]
     }
 
     /// "Only bar 4 had a slip, so just that bar."

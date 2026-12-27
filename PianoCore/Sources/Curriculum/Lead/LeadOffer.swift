@@ -20,15 +20,24 @@ public struct LeadOffer: Hashable, Sendable {
         self.lesson = lesson
         let isAtWork = progress.lesson == lesson.id && (progress.item != nil || !progress.right.isEmpty)
         let isFirst = progress.lesson == nil && plan.needs.settled(done).isEmpty
+        // Every lesson is done: only what waited comes once more.
+        let left = Set(session.state.isLookingBack ? session.state.ahead.filter { $0.kind == .left }.flatMap { Array($0.bars) } : []).sorted()
+        let beat = session.state.isLookingBack ? session.state.ahead.filter { $0.kind == .beat }.map(\.bars) : []
+        if session.isBackOnly {
+            let what = left.isEmpty ? "the beat of \(words.bars(beat[0]))" : words.bars(left)
+            title = "Once more: \(what)"; short = "Once more: \(what)"; line = "Left from last time."
+            return
+        }
         title = (isFirst ? "Start lesson " : "Go on: lesson ") + "\(lesson.number)"
         short = "Lesson \(lesson.number): \(lesson.isWhole ? "the whole song" : words.bars(lesson.bars))"
-        let about = "\(words.capital(words.place(lesson.bars))): \(TeachWords.small(lesson.summary)) About \(lesson.minutes) min."
+        let about = "\(words.capital(words.place(lesson.bars))): \(TeachWords.small(session.state.about(lesson, in: plan, settled: plan.needs.settled(done)))) About \(lesson.minutes) min."
         // A new day: what waited, then the last line again.
         let back = session.state.isLookingBack ? session.state.ahead : []
-        let left = Set(back.filter { $0.kind == .left }.flatMap { Array($0.bars) }).sorted()
         let stayed = back.first { $0.kind == .stayed }.map { "\(words.bars($0.bars)) again, to see what stayed" }
         if !left.isEmpty {
             line = "First \(words.bars(left)), left from last time\(stayed.map { ". Then " + $0 } ?? "")."
+        } else if let b = beat.first {
+            line = "First the beat of \(words.bars(b)), left from last time\(stayed.map { ". Then " + $0 } ?? "")."
         } else if let stayed {
             line = "First \(stayed)."
         } else {

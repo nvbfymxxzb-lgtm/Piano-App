@@ -18,6 +18,9 @@ public struct LeadResult: Hashable, Sendable {
     public var dotsBack: Set<Int> = []
     /// In time: the right keys, off the beat.
     public var beat: TimingAdvice.Advice?
+    /// The one wrong key of a bar that had no other slip: what was played, and what was due.
+    public struct WrongKey: Hashable, Sendable { public var played: String; public var due: String }
+    public var wrongKeys: [Int: WrongKey] = [:]
     /// Slips the grader could put in no bar.
     public var unplaced = 0
 
@@ -25,7 +28,8 @@ public struct LeadResult: Hashable, Sendable {
     /// Every key right, but not on the beat by the usual rule.
     public var isOffBeat: Bool { isGraded && !passed && slips.isEmpty && unplaced == 0 }
 
-    public init(_ report: AttemptReport, _ ask: LeadAsk, timeline: PassageTimeline) {
+    /// `score`: to name a wrong key as the music spells it.
+    public init(_ report: AttemptReport, _ ask: LeadAsk, timeline: PassageTimeline, score: Score? = nil) {
         counts = report.result != .interrupted && !report.rewound
         isGraded = report.result.isGraded
         passed = report.result == .pass
@@ -58,6 +62,15 @@ public struct LeadResult: Hashable, Sendable {
                 let n = onSame[bar].flatMap { $0.key == key ? $0.count : 0 } ?? 0
                 onSame[bar] = (n + 1, key)
                 if n + 1 >= 3 { dotsBack.insert(bar) }
+            }
+        }
+        if let score, !report.evaluations.isEmpty {
+            for s in SlipMarks.make(report) where slips[s.measureIndex] == 1 {
+                // The note due is known only where one was; the same letter in another octave says nothing useful.
+                guard let due = s.expectedMidi, let note = score.notes.first(where: { $0.midi == due && $0.measureIndex == s.measureIndex }) else { continue }
+                let played = score.notes.first { $0.midi % 12 == s.playedMidi % 12 && $0.measureIndex == s.measureIndex }?.pitch
+                    ?? score.notes.first { $0.midi % 12 == s.playedMidi % 12 }?.pitch ?? SpelledPitch.from(midi: s.playedMidi, preferFlats: score.prefersFlats)
+                if played.name != note.pitch.name { wrongKeys[s.measureIndex] = WrongKey(played: played.name, due: note.pitch.name) }
             }
         }
         if isOffBeat { beat = TimingAdvice.advise(report: report, firstMeasure: ask.first, lastMeasure: ask.last, tempoPercent: ask.percent) }

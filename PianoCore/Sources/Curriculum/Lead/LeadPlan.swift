@@ -34,6 +34,7 @@ public struct LeadItem: Hashable, Sendable, Identifiable {
 
     /// It is played and graded.
     public var isPlayed: Bool { switch kind { case .card, .find, .memory, .free: return false; default: return true } }
+    var ask: LeadAsk { LeadAsk(.route, bars, hand, mode, percent) }
 }
 
 public struct LeadLesson: Hashable, Sendable, Identifiable {

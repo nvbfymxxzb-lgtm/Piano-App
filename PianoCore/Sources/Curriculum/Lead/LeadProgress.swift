@@ -7,8 +7,9 @@ public struct LeadAsk: Codable, Hashable, Sendable {
     public enum Kind: String, Codable, Hashable, Sendable {
         /// The route's own turn, and the same once more after its slips were seen to.
         case route, again
-        /// Only the bar that slipped; then with a bar on each side.
-        case spot, around
+        /// A bar's first slip, in a turn that passed: that bar once. From the second slip on: only that bar until it comes
+        /// twice in a row, then with a bar on each side.
+        case once, spot, around
         /// Something easier for a place that slips again and again: one hand, one bar of two, slower, without the beat, the
         /// shape as a chord.
         case hand, oneBar, slower, noBeat, chord
@@ -16,8 +17,8 @@ public struct LeadAsk: Codable, Hashable, Sendable {
         case lessHand, half
         /// The beat: its rhythm tapped, the join alone, the whole of it slower.
         case tap, join, steady
-        /// The last line from last time, and a bar left then.
-        case stayed, left
+        /// The last line from last time; a bar left then; a line whose beat was left then.
+        case stayed, left, beat
         case free
     }
     public var kind: Kind
@@ -45,6 +46,20 @@ public struct LeadAsk: Codable, Hashable, Sendable {
     /// Graded as a run. A tapped rhythm, a chord and playing for oneself are not.
     public var isGraded: Bool { switch kind { case .tap, .chord, .free: return false; default: return true } }
 
+    /// Asks for more than that one in bars they share: longer, both hands, the beat, or faster. The same is not more.
+    func asksMore(than o: LeadAsk) -> Bool {
+        guard bars.overlaps(o.bars), hand == .both || hand == o.hand, mode == .rhythm || o.mode == .wait else { return false }
+        if mode == .rhythm, o.mode == .rhythm, percent < o.percent { return false }
+        let isLonger = first < o.first || last > o.last
+        return isLonger || hand != o.hand || mode != o.mode || mode == .rhythm && percent > o.percent
+    }
+    /// The same once more, or more: what does not come after a turn that was given up.
+    func isPast(_ o: LeadAsk) -> Bool { isSame(as: o) || asksMore(than: o) }
+    /// Passing this one means that one would pass too.
+    func covers(_ o: LeadAsk) -> Bool {
+        first <= o.first && last >= o.last && (hand == .both || hand == o.hand) && (mode == .rhythm || o.mode == .wait) && (o.mode == .wait || percent >= o.percent)
+    }
+
     enum CodingKeys: String, CodingKey { case kind, first, last, hand, mode, percent, place }
 }
 
@@ -66,8 +81,17 @@ public struct LeadProgress: Codable, Hashable, Sendable {
     var places: [String: Place] = [:]
     /// The turns of this lesson that went right, and those right the first time.
     var right: [String] = [], clean: [String] = []
+    /// The turn of the route that was tried last: the next time is not its first.
+    var begun: String?
     /// Bars left for another day.
     public var left: [Left] = []
+    /// How many days each bar has opened, and each line for its beat ("4", "4b"): twice at most, until it goes well.
+    var opened: [String: Int] = [:]
+    /// The turn at work that has not passed yet; those given up today. Nothing that asks more of their bars comes today.
+    var failing: LeadAsk?
+    var held: [LeadAsk] = []
+    /// Lessons whose notes the app cannot check, once they were played.
+    var unchecked: Set<String> = []
     /// How much the keys show, by bar and hand (`LeadMark`).
     var help: [String: Int] = [:]
     /// The learner chose the hints for this song: the lesson leaves them alone.
@@ -108,15 +132,17 @@ public struct LeadProgress: Codable, Hashable, Sendable {
         public var ask: LeadAsk
         public var lesson: String
         public var day: String
-        /// Its keys were right, its beat was not.
-        var isBeat = false
+        /// Its keys were right, its beat was not: it comes back as its line.
+        public var isBeat = false
+        /// It has opened two days already: enough for today, and it waits for nothing.
+        var isOver = false
         public var bars: ClosedRange<Int> { ask.bars }
     }
 
     public init() {}
 
     enum CodingKeys: String, CodingKey {
-        case lesson, item, ahead, rights, tries, running, didLess, didBeat, places, right, clean, left, help, ownHints, skipped, passed, stretches, smooth, isFast, isRepeat, hadSlip, isLookingBack, before, last, day, seconds
+        case lesson, item, ahead, rights, tries, running, didLess, didBeat, places, right, clean, left, help, ownHints, skipped, passed, stretches, smooth, isFast, isRepeat, hadSlip, isLookingBack, before, last, day, seconds, opened, failing, held, unchecked, begun
     }
     /// A damaged part loses only itself.
     public init(from decoder: Decoder) throws {
@@ -133,6 +159,8 @@ public struct LeadProgress: Codable, Hashable, Sendable {
         skipped = read(.skipped, []); passed = read(.passed, []); stretches = read(.stretches, [])
         smooth = read(.smooth, 0); isFast = read(.isFast, false); isRepeat = read(.isRepeat, false)
         hadSlip = read(.hadSlip, false); isLookingBack = read(.isLookingBack, false)
+        begun = read(.begun, nil); opened = read(.opened, [:]); failing = read(.failing, nil); unchecked = read(.unchecked, [])
+        held = (read(.held, []) as [Lossy<LeadAsk>]).compactMap(\.value)
         before = read(.before, nil); last = read(.last, nil); day = read(.day, nil); seconds = read(.seconds, 0)
     }
     public func encode(to encoder: Encoder) throws {
@@ -147,7 +175,11 @@ public struct LeadProgress: Codable, Hashable, Sendable {
         if !clean.isEmpty { try c.encode(clean, forKey: .clean) }
         if !left.isEmpty { try c.encode(left, forKey: .left) }
         if !help.isEmpty { try c.encode(help, forKey: .help) }
-        for (set, key) in [(skipped, CodingKeys.skipped), (passed, .passed), (stretches, .stretches)] where !set.isEmpty { try c.encode(set.sorted(), forKey: key) }
+        if !opened.isEmpty { try c.encode(opened, forKey: .opened) }
+        if !held.isEmpty { try c.encode(held, forKey: .held) }
+        try c.encodeIfPresent(failing, forKey: .failing)
+        try c.encodeIfPresent(begun, forKey: .begun)
+        for (set, key) in [(skipped, CodingKeys.skipped), (passed, .passed), (stretches, .stretches), (unchecked, .unchecked)] where !set.isEmpty { try c.encode(set.sorted(), forKey: key) }
         try c.encodeIfPresent(before, forKey: .before)
         try c.encodeIfPresent(last, forKey: .last)
         try c.encodeIfPresent(day, forKey: .day)
@@ -157,9 +189,16 @@ public struct LeadProgress: Codable, Hashable, Sendable {
     // MARK: The lesson to open
 
     /// The lesson the big button opens: the first not done, not skipped and not yet gone through; then, for those with
-    /// something left open, once more in turn. Nil when all are done or skipped.
-    public func next(in plan: LeadPlan, settled: Set<String>) -> LeadLesson? {
-        let open = plan.lessons.filter { !isDone($0, in: plan, settled: settled) && !skipped.contains($0.id) }
+    /// something left open, once more in turn. Nil when all are done or skipped. `today`: leaves out a lesson that only
+    /// asks more of what was given up today.
+    public func next(in plan: LeadPlan, settled: Set<String>, today: String? = nil) -> LeadLesson? {
+        let given = today != nil && today == day ? held : []
+        let open = plan.lessons.filter { l in
+            !isDone(l, in: plan, settled: settled) && !skipped.contains(l.id) && !unchecked.contains(l.id)
+                && (given.isEmpty || l.items.contains { i in
+                    [.play, .join, .stretch].contains(i.kind) && !(i.songStep.map(settled.contains) ?? stretches.contains(i.id)) && !given.contains(where: i.ask.isPast)
+                })
+        }
         // The one at work goes on, unless it has come to its end.
         if let own = open.first(where: { $0.id == lesson }), item != nil { return own }
         // One hand at a time is passed over when the lines before went right the first time.
@@ -167,6 +206,18 @@ public struct LeadProgress: Codable, Hashable, Sendable {
             // A second round: the next one after the last played, so that one hard lesson does not keep the others waiting.
             ?? open.first { $0.number > (plan.lessons.first { $0.id == lesson }?.number ?? 0) } ?? open.first
     }
+
+    /// A lesson begins with both hands when the last two went without a slip at the first try.
+    func beginsTogether(_ lesson: LeadLesson, in plan: LeadPlan, settled: Set<String>) -> Bool {
+        !isDone(lesson, in: plan, settled: settled) && smooth >= 2 && lesson.canStartTogether && !lesson.items.contains { $0.kind == .play && $0.hand != .both && settled.contains($0.songStep ?? "") }
+    }
+    /// What a lesson is about: Teach me's line, unless it begins with both hands.
+    public func about(_ lesson: LeadLesson, in plan: LeadPlan, settled: Set<String>) -> String {
+        beginsTogether(lesson, in: plan, settled: settled) ? "Both hands at once." : lesson.summary
+    }
+
+    /// What waits from another day, the oldest first.
+    func waiting(_ today: String) -> [Left] { left.filter { $0.day != today && !$0.isOver }.sorted { $0.day < $1.day } }
 
     /// Its own steps are ticked or not needed, and its stretches played.
     public func isDone(_ lesson: LeadLesson, in plan: LeadPlan, settled: Set<String>) -> Bool { plan.isDone(lesson, settled: settled, stretches: stretches) }
