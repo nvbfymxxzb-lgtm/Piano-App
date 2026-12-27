@@ -1,0 +1,72 @@
+{
+  "id": "the-umbrella-did-it",
+  "level": 4,
+  "about": "An original piece in the style of a cool minor-key groove. A sneaky groove in D minor. The left hand plays whole chords and taps the lowest note in between; learn that first, until it runs by itself. Then add the right hand's three-note riff in the gaps. In bar 11 the left hand lifts to E flat, and in bar 12 everything stops. It does not copy an existing song.",
+  "skillIds": [
+    "m.rhythm",
+    "p.handIndependence",
+    "p.blockChords",
+    "m.minorKeys"
+  ],
+  "reviewState": "draft",
+  "rights": "Original composition written for this app. In the style of a genre only: no existing song, tune or title is copied.",
+  "phrases": [
+    [
+      0,
+      3
+    ],
+    [
+      4,
+      7
+    ],
+    [
+      8,
+      11
+    ],
+    [
+      12,
+      15
+    ]
+  ],
+  "style": "jazz",
+  "intent": {
+    "melody": "right",
+    "touch": "mixed",
+    "dynamics": "even"
+  },
+  "provenance": {
+    "melodySource": "Original composition written for this app, in the style of a cool minor-key groove. It does not quote or paraphrase any existing song, tune or title.",
+    "referenceEdition": null,
+    "measureMap": null,
+    "arrangementChanges": [
+      "Sixteen bars in D minor, played straight (not swung).",
+      "Chords are D minor, G minor and A, with one E flat chord in bar 11.",
+      "The left hand plays each chord, taps its lowest note, and plays the chord again.",
+      "A draft made by a computer: not played on a real piano, and no teacher has checked it.",
+      "Suggested finger numbers, chords included, are an unchecked draft."
+    ],
+    "checks": {
+      "pitches": "pending",
+      "rhythm": "pending",
+      "bass": "pending",
+      "accidentals": "pending",
+      "repeats": "pending",
+      "ties": "pending",
+      "phrases": "pending",
+      "physicalSpans": "pending"
+    },
+    "signedOffBy": null,
+    "signedOffOn": null
+  },
+  "source": {
+    "title": "The Umbrella Did It",
+    "composer": "Original",
+    "keyFifths": -1,
+    "minor": true,
+    "time": "4/4",
+    "tempo": 112,
+    "pickup": false,
+    "rh": "r:w | r:w | r:q D5:e/3 G#4:e/1 r:e A4:q./2 | r:h. r:e D5:e/3 | r:q D5:e/3 A4:e/1 r:e Bb4:q./2 | r:q E5:e/4 D5:e/3 r:e C#5:q./2 | r:q D5:e/3 G#4:e/1 r:e A4:q./2 | r:q D5:e/3 E5:e/4 r:e F5:q./5 | r:q [Bb4/1 D5/3]:e r:e r:e [Bb4/1 D5/3]:e r:q | r:q [A4/1 D5/3]:e r:e r:e [A4/1 D5/3]:e r:q | r:q Eb5:e/4 A4:e/1 r:e Bb4:q./2 | r:q r:e D5:e/3 E5:e/4 D5:e/3 C#5:q/2 | r:q D5:e/3 G#4:e/1 r:e A4:q./2 | r:q D5:e/3 E5:e/4 r:e F5:q./5 | r:q E5:e/4 D5:e/3 r:e C#5:q./2 | r:q r:e C#5:e/2 [D5/3 F5/5]:h",
+    "lh": "[D3/5 F3/3 A3/1]:q. D3:e/5 [D3/5 F3/3 A3/1]:h | [D3/5 F3/3 A3/1]:q. D3:e/5 [D3/5 F3/3 A3/1]:q. D3:e/5 | [D3/5 F3/3 A3/1]:q. D3:e/5 [D3/5 F3/3 A3/1]:h | [D3/5 F3/3 A3/1]:q. D3:e/5 [D3/5 F3/3 A3/1]:q. D3:e/5 | [G2/5 Bb2/3 D3/1]:q. G2:e/5 [G2/5 Bb2/3 D3/1]:h | [A2/5 C#3/3 E3/1]:q. A2:e/5 [A2/5 C#3/3 E3/1]:q. A2:e/5 | [D3/5 F3/3 A3/1]:q. D3:e/5 [D3/5 F3/3 A3/1]:h | [D3/5 F3/3 A3/1]:q. D3:e/5 [D3/5 F3/3 A3/1]:q. D3:e/5 | [D3/5 G3/2 Bb3/1]:q. D3:e/5 [D3/5 G3/2 Bb3/1]:h | [D3/5 F3/3 A3/1]:q. D3:e/5 [D3/5 F3/3 A3/1]:q. D3:e/5 | [Eb3/4 G3/2 Bb3/1]:q. Eb3:e/4 [Eb3/4 G3/2 Bb3/1]:h | [C#3/5 E3/3 A3/1]:h. r:q | [D3/4 F3/2 A3/1]:q. D3:e/4 [D3/4 F3/2 A3/1]:h | [D3/4 F3/2 A3/1]:q. D3:e/4 [D3/4 F3/2 A3/1]:q. D3:e/4 | [C#3/5 E3/3 A3/1]:q. C#3:e/5 [C#3/5 E3/3 A3/1]:h | [D3/4 F3/2 A3/1]:q. C#3:e/5 [D3/4 F3/2 A3/1]:h"
+  }
+}
