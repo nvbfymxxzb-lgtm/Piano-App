@@ -110,6 +110,8 @@ jobs:
         run: node tools/notation-test/own-songs.js notation-xml/own-songs
       - name: Hide bars learned by heart in the browser
         run: node tools/notation-test/by-heart.js notation-xml notation-xml/own-songs
+      - name: Fade the bars outside the passage in the browser
+        run: node tools/notation-test/faded-bars.js notation-xml notation-xml/own-songs
 
   ipad-app:
     name: iPad app build and screenshots
@@ -273,6 +275,7 @@ jobs:
                 --predicate 'process == "PianoTutor" AND eventMessage CONTAINS "notation:"' 2>/dev/null | tail -20 || true
             fi
           }
+          play_screen 78b-pedal-back "practice:prelude-in-c@p0.both.wait" wait-pedal-back 13
           play_screen 67-changes theory changes-clean 24 -uiPreviewSize 1180x820
           play_screen 67b-changes-narrow theory changes-repair 24 -uiNarrow
           play 14-play-wait-one-slip p0.both.wait wait-one-slip 12
@@ -638,7 +641,11 @@ jobs:
           xcrun simctl ui "$DEVICE" content_size accessibility-large || true
           WAIT=16 shoot 74g-large-text-line-clip-2 "$CLIP" -uiHandGuide full -uiHandHints sentences -uiAutoPlay wait-hold-1
           shoot 74k-large-text-line-start-narrow practice:ode-to-joy -uiHandGuide full -uiHandHints sentences -uiNarrow
+          # The same window while a run waits: the whole message, and nothing moved from 74k.
+          shoot 78-large-text-narrow-playing practice:ode-to-joy -uiHandGuide full -uiHandHints sentences -uiNarrow -uiHoldPlaying
           xcrun simctl ui "$DEVICE" content_size large || true
+          # Greensleeves: the short notes of a beat joined by one beam.
+          shoot 78c-greensleeves practice:greensleeves
           WAIT=16 shoot 74h-line-in-time-quick "practice:maple-leaf-rag@p0.both.80" -uiHandGuide full -uiHandHints sentences -uiAutoPlay rhythm-hold-after-note
           # Before Start: where the whole hand goes, and the finger that begins. Upright, sideways on the 11-inch iPad, as
           # symbols; and above, in a narrow window with large text.
@@ -752,6 +759,8 @@ jobs:
             "wait-disconnect":       {"state": "paused", "attempts": 0},
             # Reconnected and finished: graded normally, nothing marked wrong for the gap.
             "wait-reconnect":        {"result": "pass", "errorFree": True, "mistakes": 0, "interruptedRuns": 0},
+            # The pedal box: Start with the foot down, Start with it up, the second chord, and back at the first, foot still down.
+            "wait-pedal-back":       {"said": ["Lift, press", "Press", "Lift, press", "Lift, press"], "phase": "playing", "attempts": 0},
             # Three wrong notes in 30 is more than a slip or two: "Not yet".
             "rhythm-mistake":        {"result": "fail", "gradedRuns": 1, "passedRuns": 0, "errorFreeRuns": 0, "mistakes": 3},
             # eval-2: one wrong note in time is a slip: passed, named, never "No mistakes".

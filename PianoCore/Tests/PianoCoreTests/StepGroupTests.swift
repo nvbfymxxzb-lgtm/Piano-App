@@ -1,4 +1,5 @@
 import XCTest
+@testable import MusicModel
 @testable import PracticeEngine
 @testable import Curriculum
 
@@ -25,5 +26,17 @@ final class StepGroupTests: XCTestCase {
         XCTAssertFalse(line.contains(":"), line)
         XCTAssertTrue(line.hasPrefix("Step "), line)
         XCTAssertNil(StepStripLabel.line(of: nil, in: song.steps))
+    }
+
+    /// Large text in a narrow window: fewer words, still the hand, the mode and the speed, and never longer than fits.
+    func testShortChoiceWordsSayAllThree() {
+        XCTAssertEqual(PracticeChoiceWords.full(hand: .both, mode: .wait, tempoPercent: 100), "Both hands · Wait for me · Speed 100%")
+        XCTAssertEqual(PracticeChoiceWords.short(hand: .both, mode: .wait, tempoPercent: 100), "Both · Wait · 100%")
+        XCTAssertEqual(PracticeChoiceWords.short(hand: .right, mode: .rhythm, tempoPercent: 85), "Right · In time · 85%")
+        for hand in HandSelection.allCases {
+            for mode in PracticeMode.allCases {
+                XCTAssertLessThanOrEqual(PracticeChoiceWords.short(hand: hand, mode: mode, tempoPercent: 120).count, 22)
+            }
+        }
     }
 }
