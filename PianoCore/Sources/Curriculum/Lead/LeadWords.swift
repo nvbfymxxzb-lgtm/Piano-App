@@ -15,7 +15,9 @@ struct LeadWords: Sendable {
     /// "bars 1–4", "the whole song".
     func place(_ r: ClosedRange<Int>) -> String { isAll(r) && r.count > 8 ? "the whole song" : bars(r) }
     /// "that bar", "those bars".
-    func that(_ r: ClosedRange<Int>) -> String { r.count == 1 ? "that bar" : "those bars" }
+    func that(_ r: ClosedRange<Int>) -> String { isOne(Array(r)) ? "that bar" : "those bars" }
+    /// Called one bar: "bar 1" with the opening notes before it too, which are plural by themselves.
+    func isOne(_ b: [Int]) -> Bool { bars(b).hasPrefix("bar ") }
 
     // MARK: What to do
 
@@ -32,7 +34,7 @@ struct LeadWords: Sendable {
             return capital("\(place(r)) with \(LeadWords.hand(ask.hand)), as slowly as you like.")
         case .spot:
             if rights > 0 { return "\(capital(hand + bars(r))) once more." }
-            return "Only \(hand)\(bars(r)), until \(r.count == 1 ? "it is" : "they are") right twice in a row."
+            return "Only \(hand)\(bars(r)), until \(isOne(Array(r)) ? "it is" : "they are") right twice in a row."
         case .left:
             if rights > 0 { return "\(capital(hand + bars(r))) once more." }
             return "\(capital(hand + bars(r))), waiting since last time."
@@ -72,7 +74,7 @@ struct LeadWords: Sendable {
             // Bars that wait for tomorrow had slips too.
             if !isAll, all == 1 { return "\(count == 1 ? "A slip" : "Slips") in \(bars(p)), so just \(that(p))." }
             if again { return "\(capital(bars(p))) again, so just \(that(p))." }
-            return count == 1 ? "Only \(bars(p)) had a slip, so just \(that(p))." : p.count == 1 ? "The slips were all in \(bars(p)), so just \(that(p))." : "The slips were in \(bars(p)), so just \(that(p))."
+            return count == 1 ? "Only \(bars(p)) had a slip, so just \(that(p))." : isOne(Array(p)) ? "The slips were all in \(bars(p)), so just \(that(p))." : "The slips were in \(bars(p)), so just \(that(p))."
         }
         if all == 2 { return "Slips in \(bars(Array(places[0]) + Array(places[1]))). First \(bars(p))." }
         return "Slips in several bars. First \(bars(p))."

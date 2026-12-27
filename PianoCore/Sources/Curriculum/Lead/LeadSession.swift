@@ -456,7 +456,7 @@ public struct LeadSession: Sendable {
         // Not of a bar that still waits for the other hand.
         let b = Set(come.flatMap { Array($0.bars) }).filter { bar in !state.left.contains { $0.day == today && $0.bars.contains(bar) } }.sorted()
         guard !b.isEmpty else { return }
-        afterAllWords = "\(words.capital(words.bars(b))) \(b.count == 1 ? "is" : "are") right after all."
+        afterAllWords = "\(words.capital(words.bars(b))) \(words.isOne(b) ? "is" : "are") right after all."
     }
 
     // MARK: Places
@@ -668,7 +668,7 @@ public struct LeadSession: Sendable {
         }
         isLastTry = false
         leave(p, ask, isBeat: isBeat)
-        why = "\(words.capital(words.bars(p))) can wait for tomorrow. Next time begins with \(p.count == 1 ? "it" : "them")."
+        why = "\(words.capital(words.bars(p))) can wait for tomorrow. Next time begins with \(words.isOne(Array(p)) ? "it" : "them")."
         goOn()
     }
 
@@ -678,7 +678,7 @@ public struct LeadSession: Sendable {
         let isHere = !r.isRight && !r.isOffBeat && places(r, in: ask).contains { $0.bars.overlaps(p) }
         state.ahead.removeFirst()
         if r.isRight || !isHere || goes(p) >= LeadSession.mostGoes {
-            why = r.isRight ? "Right." : isHere ? "That is enough of \(words.bars(p)) for now." : r.isOffBeat ? "Every key was right." : "\(words.capital(words.bars(p))) \(p.count == 1 ? "was" : "were") right."
+            why = r.isRight ? "Right." : isHere ? "That is enough of \(words.bars(p)) for now." : r.isOffBeat ? "Every key was right." : "\(words.capital(words.bars(p))) \(words.isOne(Array(p)) ? "was" : "were") right."
             sayWhatFollows(p)
             return goOn()
         }
@@ -715,7 +715,7 @@ public struct LeadSession: Sendable {
         let weak: Hand? = spot.hand == .left ? .left : spot.hand == .right ? .right : playing.count == 1 ? playing[0] : right == left ? nil : right > left ? .right : .left
         var out: LeadAsk?
         if spot.hand == .both, playing.count == 2, !had.contains(.hand) { out = LeadAsk(.hand, p, TeachMaker.select(weak ?? .left), spot.mode, spot.percent, place: p) }
-        else if p.count == 2, !had.contains(.oneBar), p.allSatisfy({ plan.plays(spot.hand, $0) }) {
+        else if p.count == 2, !plan.score.measures[p.lowerBound].isPickup, !had.contains(.oneBar), p.allSatisfy({ plan.plays(spot.hand, $0) }) {
             let b = slips(p.upperBound...p.upperBound) > slips(p.lowerBound...p.lowerBound) ? p.upperBound : p.lowerBound
             out = LeadAsk(.oneBar, b...b, spot.hand, spot.mode, spot.percent, place: p)
         }
@@ -853,9 +853,9 @@ public struct LeadSession: Sendable {
         let hard = state.places.filter { $0.value.isRight }.compactMap { k, v in Int(k).map { ($0, v) } }.max { ($0.1.goes, -$0.0) < ($1.1.goes, -$1.0) }
         if let hard, hard.1.goes > 2 { out.append("\(words.capital(words.bars([hard.0]))) took \(TeachWords.number(hard.1.goes)) tries, and was right twice in a row.") }
         let left = state.left.filter { $0.day == today }
-        let bars = Set(left.flatMap { Array($0.bars) }).count
+        let which = Set(left.flatMap { Array($0.bars) }).sorted(), bars = which.filter { !plan.score.measures[$0].isPickup }.count
         if bars > 3 { out.append("\(words.capital(TeachWords.number(bars))) bars wait for another day.") }
-        else if !left.isEmpty { out.append("\(words.capital(words.bars(Array(Set(left.flatMap { Array($0.bars) })).sorted()))) \(bars == 1 ? "waits" : "wait") for tomorrow.") }
+        else if !left.isEmpty { out.append("\(words.capital(words.bars(which))) \(words.isOne(which) ? "waits" : "wait") for tomorrow.") }
         if reason == .long { out.append("About fifteen minutes of playing: a good place to stop. The lesson keeps its place.") }
         return out
     }

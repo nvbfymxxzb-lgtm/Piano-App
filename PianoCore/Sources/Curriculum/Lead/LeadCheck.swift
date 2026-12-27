@@ -125,7 +125,7 @@ public struct LeadCheck {
             if let m = Context.match(line, "(.+) with the beat, at (.+) speed\\.") { return isBeat && m[1] == speed && fits(m[0]) }
             if let m = Context.match(line, "Only (.+), with a slower beat, at (.+) speed\\.") { return isBeat && m[1] == speed && fits(m[0]) && slower(a) }
             if let m = Context.match(line, "(.+) with a slower beat, at (.+) speed\\.") { return isBeat && m[1] == speed && fits(m[0]) && slower(a) }
-            if let m = Context.match(line, "Only (.+), until (it is|they are) right twice in a row\\.") { return a.kind == .spot && (m[1] == "it is") == (a.bars.count == 1) && fits(m[0]) }
+            if let m = Context.match(line, "Only (.+), until (it is|they are) right twice in a row\\.") { return a.kind == .spot && (m[1] == "it is") == isOne(m[0]) && fits(m[0]) }
             if let m = Context.match(line, "(.+) once more\\.") { return fits(m[0]) && last.map { $0.ask.isSame(as: a) && $0.r.isRight } ?? false }
             if let m = Context.match(line, "(.+), waiting since last time\\.") { return a.kind == .left && fits(m[0]) }
             if let m = Context.match(line, "(.+) again, with the bar (on each side|before|after)\\.") {
@@ -144,6 +144,9 @@ public struct LeadCheck {
             if let m = Context.match(line, "(.+), for yourself\\. Nothing is marked\\.") { return a.kind == .free && fits(m[0]) }
             return false
         }
+
+        /// Named as one: "bar 4", "Bar 4", "the left hand of bar 4"; not "bars 3 and 4", not "the opening notes".
+        func isOne(_ s: String) -> Bool { (" " + s.lowercased()).contains(" bar ") }
 
         /// Slower than something else asked of these bars today.
         func slower(_ a: LeadAsk) -> Bool { today.contains { if case .turn(let t) = $0.now { return t.ask.mode == .rhythm && t.ask.percent > a.percent && t.ask.bars.overlaps(a.bars) }; return false } }
@@ -228,7 +231,7 @@ public struct LeadCheck {
             }
             if let m = Context.match(s, "Only (.+) had a slip, so just (that bar|those bars)\\.") {
                 guard let b = set(m[0]), let last, let a else { return false }
-                return last.r.slips.values.reduce(0, +) - last.r.slips.filter { waits.contains($0.key) && !b.contains($0.key) }.values.reduce(0, +) == 1 && slipped(b, last.r, last.ask, all: true) && check.same(b, a.bars) && (m[1] == "that bar") == (a.bars.count == 1)
+                return last.r.slips.values.reduce(0, +) - last.r.slips.filter { waits.contains($0.key) && !b.contains($0.key) }.values.reduce(0, +) == 1 && slipped(b, last.r, last.ask, all: true) && check.same(b, a.bars) && (m[1] == "that bar") == isOne(m[0])
             }
             if let m = Context.match(s, "The slips were (?:all )?in (.+), so just (that bar|those bars)\\.") {
                 guard let b = set(m[0]), let last, let a else { return false }
@@ -277,9 +280,9 @@ public struct LeadCheck {
             if let m = Context.match(s, "On we go: (.+) can wait for tomorrow\\.") { return set(m[0]).map { b in last.map { !$0.r.passed && $0.r.slips.keys.allSatisfy(b.contains) } ?? false } ?? false }
             if let m = Context.match(s, "(.+) can wait for tomorrow: ten goes are enough\\.") { return set(m[0]).map { b in here.filter { x in x.ask.place.map { !b.isDisjoint(with: $0[0]...$0[1]) } ?? false }.count >= 10 } ?? false }
             if let m = Context.match(s, "(.+) can wait for tomorrow\\.") { return set(m[0]).map { b in last.map { !$0.r.isRight && $0.ask.bars.contains(where: b.contains) } ?? false } ?? false }
-            if let m = Context.match(s, "(.+) (is|are) right after all\\.") { return last.map { l in set(m[0]).map { b in l.ask.bars.contains(b.min()!) && l.ask.bars.contains(b.max()!) && b.allSatisfy { l.r.slips[$0] == nil } && (m[1] == "is") == (b.count == 1) } ?? false } ?? false }
+            if let m = Context.match(s, "(.+) (is|are) right after all\\.") { return last.map { l in set(m[0]).map { b in l.ask.bars.contains(b.min()!) && l.ask.bars.contains(b.max()!) && b.allSatisfy { l.r.slips[$0] == nil } && (m[1] == "is") == isOne(m[0]) } ?? false } ?? false }
             if let m = Context.match(s, "(.+) stayed\\.") { return last.map { l in l.ask.kind == .stayed && l.r.isRight && (set(m[0]).map { check.same($0, l.ask.bars) } ?? false) } ?? false }
-            if let m = Context.match(s, "(.+) (was|were) right\\.") { return last.map { l in set(m[0]).map { b in l.r.slips.keys.allSatisfy { !b.contains($0) } } ?? false } ?? false }
+            if let m = Context.match(s, "(.+) (was|were) right\\.") { return (m[1] == "was") == isOne(m[0]) && last.map { l in set(m[0]).map { b in l.r.slips.keys.allSatisfy { !b.contains($0) } } ?? false } ?? false }
             if let m = Context.match(s, "Now the (left|right) hand( again)?\\.") {
                 let h: HandSelection = m[0] == "left" ? .left : .right
                 switch now.now { case .card(let i, _), .find(let i, _): return i.teach?.card?.hand.map { ($0 == .left) == (h == .left) } ?? (i.hand == h); default: return a?.hand == h }
@@ -313,7 +316,7 @@ public struct LeadCheck {
                 return at.count == n && zip(at, at.dropFirst()).contains { $0.ask.isSame(as: $1.ask) && $0.r.isRight && $1.r.isRight }
             }
             if let m = Context.match(s, "(.+) bars wait for another day\\.") { return number(m[0].lowercased()).map { $0 <= waits.union(beats).union(open).count } ?? false }
-            if let m = Context.match(s, "(.+) (waits|wait) for tomorrow\\.") { return check.bars(m[0]).map { $0.isSubset(of: waits.union(beats).union(open)) && (m[1] == "waits") == ($0.count == 1) } ?? false }
+            if let m = Context.match(s, "(.+) (waits|wait) for tomorrow\\.") { return check.bars(m[0]).map { $0.isSubset(of: waits.union(beats).union(open)) && (m[1] == "waits") == isOne(m[0]) } ?? false }
             return false
         }
         /// Bars that went wrong the last time they were played today, by themselves or in a longer turn.
