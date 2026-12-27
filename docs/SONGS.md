@@ -1,8 +1,8 @@
 # Songs
 
-65 songs, levels 1–6. Levels follow the app's difficulty score and are kept within one step of it. The arrangements, fingerings and levels are teacher-unchecked drafts.
+69 songs, levels 1–6. Levels follow the app's difficulty score and are kept within one step of it. The arrangements, fingerings and levels are teacher-unchecked drafts.
 
-Where they are made: starter arrangements in `tools/build_songs.py`, beginner classics and Hatikvah in `tools/beginner_classics.py`, the easy-piano pieces of December 2026 in `tools/new_classics.py`, originals in `tools/original_rock.py`, `tools/original_jazz.py` and `tools/original_modern.py`, converted pieces by `tools/midi_to_musicxml.py` from the files in `tools/sources/mutopia/` (sources in its `SOURCES.md`). Each song's JSON carries its full provenance and rights note.
+Where they are made: starter arrangements in `tools/build_songs.py`, beginner classics and Hatikvah in `tools/beginner_classics.py`, the easy-piano pieces of December 2026 in `tools/new_classics.py`, originals in `tools/original_rock.py`, `tools/original_jazz.py`, `tools/original_jazz_chords.py` and `tools/original_modern.py`, converted pieces by `tools/midi_to_musicxml.py` from the files in `tools/sources/mutopia/` (sources in its `SOURCES.md`). Each song's JSON carries its full provenance and rights note.
 
 The song list's style filter reads each song's `style` (classical, folk & hymns, ragtime & jazz, rock & blues), set in the `STYLE` table of `tools/build_songs.py`. A new song needs an entry there, or the build stops.
 
@@ -42,6 +42,7 @@ The song list's style filter reads each song's `style` (classical, folk & hymns,
 | 3 | Rusted Weathervane Blues | Original (slow minor blues) | Original |
 | 3 | Swan Lake (main theme) | Tchaikovsky; easy piano edition (CC0) | Copied from an easy edition |
 | 3 | The Swan (Le Cygne) | Saint-Saëns; Durand & Schoenewerk edition, 1887 | Easy arrangement from a printed edition |
+| 3 | Three Keys to the Beach | Original (bossa nova) | Original |
 | 3 | Toccata in D minor (opening) | Bach, BWV 565; Bach-Gesellschaft edition, 1867 (Mutopia) | Easy arrangement from a printed edition |
 | 3 | Velvet Hour | Original (jazz ballad, seventh chords) | Original |
 | 4 | Ashes in the Orchard | Original (dark, heavy ballad) | Original |
@@ -50,6 +51,7 @@ The song list's style filter reads each song's `style` (classical, folk & hymns,
 | 4 | Habanera (Carmen) | Bizet; Vivace Music easy arrangement | Copied from an easy edition |
 | 4 | Gymnopédie No. 1 (opening) | Satie | Starter arrangement |
 | 4 | Moonlight Sonata (opening) | Beethoven; CC0 transcription (pianomi.app), in A minor | Easy arrangement from a printed edition |
+| 4 | Last Stool at the Counter | Original (late-night blues, 12/8) | Original |
 | 4 | March of the Wooden Soldiers | Tchaikovsky | Converted |
 | 4 | Minuet in G (complete) | Petzold (BWV Anh. 114) | Converted |
 | 4 | Old French Song | Tchaikovsky | Converted |
@@ -57,6 +59,8 @@ The song list's style filter reads each song's `style` (classical, folk & hymns,
 | 4 | Rhapsody in Blue, highlights (easier) | Gershwin; 1927 piano solo edition, in C | Easy arrangement from a printed edition |
 | 4 | Rooftop Strut | Original (funk) | Original |
 | 4 | Steel Horizon | Original (hard rock) | Original |
+| 4 | Sunday Shoes on the Step | Original (soul blues, 6/8) | Original |
+| 4 | The Umbrella Did It | Original (cool minor-key groove) | Original |
 | 5 | Arabesque | Burgmüller | Converted |
 | 5 | Für Elise (complete) | Beethoven | Converted |
 | 5 | Für Elise (theme) | Beethoven | Starter arrangement |
@@ -142,6 +146,15 @@ The owner asked for Swan Lake, Gnossienne No. 1, the Habanera from *Carmen*, The
 Written for this app in the style of a genre, not of a named band. None quotes an existing song, riff or title.
 
 Ragtime, jazz and funk originals (`tools/original_jazz.py`, December 9, 2026). The owner's favourite jazz (Take Five, Autumn Leaves) and Uptown Funk are still in copyright, so these are new pieces in those styles: *Count of Five* is in five-four time, *October Steps* uses the circle-of-fifths chord sequence many standards share, and *Rooftop Strut* is a funk groove. None uses those songs' tunes, riffs, bass lines or titles. Swing is written out in twelve-eight so the grader expects what a swing player plays. All of them show chord names.
+
+Jazzy pieces with whole chords (`tools/original_jazz_chords.py`, December 27, 2026). The owner asked for "something cool like a level 3-4 that's jazzy or bluesy that doesn't require so much hand movement". All are 12 or 16 bars, under 50 seconds. The left hand holds whole chords and the hands stay near home. `JazzyPiecesTests` checks both.
+
+- *Last Stool at the Counter* (level 4, C major): a slow twelve-bar blues with a swing. In bar 6 one finger moves down one key and the chord turns minor.
+- *The Umbrella Did It* (level 4, D minor): a sneaky groove; the hand lifts one key in bar 11, then everything stops.
+- *Sunday Shoes on the Step* (level 4, G major): a churchy six-eight that rocks from G to C and back.
+- *Three Keys to the Beach* (level 3, C major): a bossa nova in seventh chords.
+
+Chosen by the owner after hearing computer recordings of two of the four (27 December 2026). Drafts: made and checked by a computer, not played on a real piano, and no teacher has seen them. Each title was searched on the web and not found as a song's. The riffs were compared with known songs from memory only, which cannot prove that nothing is alike.
 
 Pop and rock-ballad originals (`tools/original_modern.py`, December 24, 2026). The owner asked for modern music at their level; the real songs are still in copyright, so these are new pieces that feel like that music. Both have 42 bars: a way in, a verse, a chorus, something different, a fuller last chorus and an ending, and a part that comes back has the same tune.
 

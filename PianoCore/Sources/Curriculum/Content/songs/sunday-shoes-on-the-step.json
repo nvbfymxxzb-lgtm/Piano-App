@@ -1,0 +1,72 @@
+{
+  "id": "sunday-shoes-on-the-step",
+  "level": 4,
+  "about": "An original piece in the style of a soul blues. Warm and churchy, with two slow beats in a bar. In the main riff the left hand rocks from G to C and back over one low G. The right hand plays two notes together most of the time and never leaves its place. Let the top note of each pair sing. It does not copy an existing song.",
+  "skillIds": [
+    "m.compoundMeter",
+    "p.blockChords",
+    "p.inversions",
+    "p.handIndependence"
+  ],
+  "reviewState": "draft",
+  "rights": "Original composition written for this app. In the style of a genre only: no existing song, tune or title is copied.",
+  "phrases": [
+    [
+      0,
+      3
+    ],
+    [
+      4,
+      7
+    ],
+    [
+      8,
+      11
+    ],
+    [
+      12,
+      15
+    ]
+  ],
+  "style": "jazz",
+  "intent": {
+    "melody": "right",
+    "touch": "legato",
+    "dynamics": "shaped"
+  },
+  "provenance": {
+    "melodySource": "Original composition written for this app, in the style of a soul blues. It does not quote or paraphrase any existing song, tune or title.",
+    "referenceEdition": null,
+    "measureMap": null,
+    "arrangementChanges": [
+      "Sixteen bars in G major, in six-eight time.",
+      "Chords are G, C and D7. The change from G to C over the same low G is common in gospel music.",
+      "In bar 12 the C chord becomes C minor: one finger moves down one key.",
+      "A draft made by a computer: not played on a real piano, and no teacher has checked it.",
+      "Suggested finger numbers, chords included, are an unchecked draft."
+    ],
+    "checks": {
+      "pitches": "pending",
+      "rhythm": "pending",
+      "bass": "pending",
+      "accidentals": "pending",
+      "repeats": "pending",
+      "ties": "pending",
+      "phrases": "pending",
+      "physicalSpans": "pending"
+    },
+    "signedOffBy": null,
+    "signedOffOn": null
+  },
+  "source": {
+    "title": "Sunday Shoes on the Step",
+    "composer": "Original",
+    "keyFifths": 1,
+    "minor": false,
+    "time": "6/8",
+    "tempo": 81,
+    "pickup": false,
+    "rh": "[B4/2 D5/4]:q [B4/2 D5/4]:e [C5/3 E5/5]:q. | [B4/2 D5/4]:q G4:e/1 r:q Eb5:e/4 | [C5/3 E5/5]:q [C5/3 E5/5]:e [G4/1 E5/5]:q. | [C5/3 E5/5]:q G4:e/1 r:q Bb4:e/2 | [B4/2 D5/4]:q [B4/2 D5/4]:e [C5/3 E5/5]:q. | [B4/2 D5/4]:q G4:e/1 r:q. | r:e [C5/3 E5/5]:q E5:q/5 D5:e/4 | [A4/1 C5/3]:q B4:e/2 A4:q/1 Bb4:e/2 | [B4/2 D5/4]:q [B4/2 D5/4]:e [C5/3 E5/5]:q. | [B4/2 D5/4]:q G4:e/1 r:q. | r:e [C5/3 E5/5]:q [C5/3 E5/5]:q. | [C5/3 Eb5/4]:q G4:e/1 r:q. | D5:q/4 Bb4:e/2 B4:q./3 | r:e [A4/1 C5/3]:q [A4/1 D5/4]:q Bb4:e/2 | [B4/2 D5/4]:q [B4/2 D5/4]:e [C5/3 E5/5]:q. | [G4/1 B4/2 D5/4]:h.",
+    "lh": "[G2/5 B2/3 D3/1]:q D3:e/1 [G2/5 C3/2 E3/1]:q. | [G2/5 B2/3 D3/1]:q. [G2/5 B2/3 D3/1]:q. | [C3/5 E3/3 G3/1]:q G3:e/1 [C3/5 E3/3 G3/1]:q. | [C3/5 E3/3 G3/1]:q. [C3/5 E3/3 G3/1]:q. | [G2/5 B2/3 D3/1]:q D3:e/1 [G2/5 C3/2 E3/1]:q. | [G2/5 B2/3 D3/1]:q. [G2/5 B2/3 D3/2 F3/1]:q. | [C3/5 E3/3 G3/1]:q G3:e/1 [C3/5 E3/3 G3/1]:q. | [D3/5 F#3/3 A3/2 C4/1]:h. | [G2/5 B2/3 D3/1]:q D3:e/1 [G2/5 C3/2 E3/1]:q. | [G2/5 B2/3 D3/1]:q. [G2/5 B2/3 D3/1]:q. | [G2/5 C3/2 E3/1]:q E3:e/1 [G2/5 C3/2 E3/1]:q. | [G2/5 C3/2 Eb3/1]:q. [G2/5 C3/2 Eb3/1]:q. | [G2/5 B2/3 D3/1]:q D3:e/1 [G2/5 B2/3 D3/1]:q. | [F#2/5 A2/3 C3/2 D3/1]:q D3:e/1 [F#2/5 A2/3 C3/2 D3/1]:q. | [G2/5 B2/3 D3/1]:q D3:e/1 [G2/5 C3/2 E3/1]:q. | [G2/5 B2/3 D3/1]:h."
+  }
+}

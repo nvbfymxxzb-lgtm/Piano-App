@@ -4,7 +4,7 @@
 Notation: see PianoCore/Sources/MusicModel/TinyNotation.swift.
 The songs defined below are public-domain compositions or traditional tunes, arranged for this app.
 Original pieces are registered from their own modules just before the files are written
-(tools/original_rock.py, original_jazz.py, original_modern.py), so another batch of songs can be added alongside them.
+(tools/original_rock.py, original_jazz.py, original_jazz_chords.py, original_modern.py), so another batch of songs can be added alongside them.
 None of them has been checked by a teacher: review state is "draft".
 """
 import json, os
@@ -798,6 +798,12 @@ assert not original_jazz.validate(), original_jazz.validate()
 original_jazz.add(song)
 INTENT.update(original_jazz.INTENT)
 PROVENANCE.update(original_jazz.PROVENANCE)
+import original_jazz_chords
+assert not original_jazz_chords.validate(), original_jazz_chords.validate()
+original_jazz_chords.add(song)
+INTENT.update(original_jazz_chords.INTENT)
+PROVENANCE.update(original_jazz_chords.PROVENANCE)
+FINGER_OVERRIDES.update(original_jazz_chords.FINGER_OVERRIDES)
 import original_modern
 assert not original_modern.validate(), original_modern.validate()
 original_modern.add(song)
@@ -826,7 +832,8 @@ STYLE = {
                   *new_classics.SONG_IDS],
     "folk": ["amazing-grace", "auld-lang-syne", "greensleeves", "hatikvah", "when-the-saints"],
     "jazz": ["maple-leaf-rag", "solace", "the-easy-winners", "the-entertainer", "penny-rag", "lamplight-waltz",
-             "late-bus-swing", "velvet-hour", "count-of-five", "october-steps", "rooftop-strut"],
+             "late-bus-swing", "velvet-hour", "count-of-five", "october-steps", "rooftop-strut",
+             *(spec["id"] for spec in original_jazz_chords.PIECES)],
     "rock": ["cold-iron-signal", "cypress-porch-shuffle", "dust-and-diesel", "ember-hymn", "first-spark", "foundation-fire",
              "gravel-road", "iron-hooves", "neon-pinwheel-boogie", "night-drive", "piston-row", "rusted-weathervane-blues",
              "steel-horizon", "tidewater-lantern", "uneven-ground", *sorted(original_modern.READY)],
