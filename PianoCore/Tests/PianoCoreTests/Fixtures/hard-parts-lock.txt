@@ -274,6 +274,17 @@ lamplight-waltz
     rh piece 13-14 right wait 100; lh piece 13-14 left wait 100; wait piece 13-14 both wait 100; slow piece 13-14 both rhythm 60; fast piece 13-14 both rhythm 100
   join|0-3,4-7,12-15 — Put it back together. Play each hard spot inside its phrase, so it joins the music around it.
     p0 piece 0-3 both rhythm 100; p1 piece 4-7 both rhythm 100; p3 piece 12-15 both rhythm 100
+last-stool-at-the-counter
+  chord|L|C7|48.52.55.58 — C dominant seventh chord, left hand. Four notes at once, one black key, and a wide stretch; it comes 10 times in the piece.
+    hold drill 0-1 left wait 100; change drill 2-3 left wait 100; music piece 3-4 left rhythm 100
+  chord|L|Fm7|41.44.48.51 — F minor seventh chord, left hand. Four notes at once, two black keys, and a wide stretch.
+    hold drill 0-1 left wait 100; change drill 2-3 left wait 100; music piece 5-6 left rhythm 100
+  passage|m6-7 — Bars 7–8. The hands play different rhythms, and chords of four notes in one hand.
+    rh piece 6-7 right wait 100; lh piece 6-7 left wait 100; wait piece 6-7 both wait 100; slow piece 6-7 both rhythm 60; fast piece 6-7 both rhythm 100
+  passage|m9-10 — Bars 10–11. The hands play different rhythms, and chords of four notes in one hand.
+    wait piece 9-10 both wait 100; slow piece 9-10 both rhythm 60; fast piece 9-10 both rhythm 100
+  join|0-3,4-7,8-11 — Put it back together. Play each hard spot inside its phrase, so it joins the music around it.
+    p0 piece 0-3 both rhythm 100; p1 piece 4-7 both rhythm 100; p2 piece 8-11 both rhythm 100
 late-bus-swing
   chord|R|F7/A|69.72.75.77 — F dominant seventh chord, right hand. Four notes at once, one black key, and the root is not at the bottom (first inversion).
     hold drill 0-1 right wait 100; change drill 2-3 right wait 100; music piece 10-11 right rhythm 100
@@ -495,6 +506,17 @@ steel-horizon
     rh piece 14-15 right wait 100; lh piece 14-15 left wait 100; wait piece 14-15 both wait 100; slow piece 14-15 both rhythm 60; fast piece 14-15 both rhythm 100
   join|0-3,12-15 — Put it back together. Play each hard spot inside its phrase, so it joins the music around it.
     p0 piece 0-3 both rhythm 100; p3 piece 12-15 both rhythm 100
+sunday-shoes-on-the-step
+  chord|L|D7|50.54.57.60 — D dominant seventh chord, left hand. Four notes at once, one black key, and a wide stretch.
+    hold drill 0-1 left wait 100; change drill 2-3 left wait 100; music piece 6-7 left rhythm 100
+  chord|L|D7/F♯|42.45.48.50 — D dominant seventh chord, left hand. Four notes at once, one black key, and the root is not at the bottom (first inversion).
+    hold drill 0-1 left wait 100; change drill 2-3 left wait 100; music piece 12-13 left rhythm 100
+  passage|m5-6 — Bars 6–7. The hands play different rhythms, and chords of four notes in one hand.
+    rh piece 5-6 right wait 100; lh piece 5-6 left wait 100; wait piece 5-6 both wait 100; slow piece 5-6 both rhythm 60; fast piece 5-6 both rhythm 100
+  passage|m9-10 — Bars 10–11. The hands play different rhythms, and chords of three notes in one hand.
+    rh piece 9-10 right wait 100; lh piece 9-10 left wait 100; wait piece 9-10 both wait 100; slow piece 9-10 both rhythm 60; fast piece 9-10 both rhythm 100
+  join|4-7,8-11,12-15 — Put it back together. Play each hard spot inside its phrase, so it joins the music around it.
+    p1 piece 4-7 both rhythm 100; p2 piece 8-11 both rhythm 100; p3 piece 12-15 both rhythm 100
 tchaikovsky-swan-lake-theme
   passage|m8-9 — Bars 9–10. The thumb passes under twice and a finger crosses over once, and the hands play different rhythms.
     rh piece 8-9 right wait 100; lh piece 8-9 left wait 100; wait piece 8-9 both wait 100; slow piece 8-9 both rhythm 60; fast piece 8-9 both rhythm 100
@@ -528,6 +550,24 @@ the-entertainer
     rh piece 131-132 right wait 100; lh piece 131-132 left wait 100; wait piece 131-132 both wait 100; slow piece 131-132 both rhythm 60; fast piece 131-132 both rhythm 100
   join|0-3,4-7,128-131 — Put it back together. Play each hard spot inside its phrase, so it joins the music around it.
     p0 piece 0-3 both rhythm 100; p1 piece 4-7 both rhythm 100; p32 piece 128-131 both rhythm 100
+the-umbrella-did-it
+  passage|m1-2 — Bars 2–3. The hands play different rhythms, and chords of three notes in one hand.
+    rh piece 1-2 right wait 100; lh piece 1-2 left wait 100; wait piece 1-2 both wait 100; slow piece 1-2 both rhythm 60; fast piece 1-2 both rhythm 100
+  passage|m7-8 — Bars 8–9. The hands play different rhythms, and chords of three notes in one hand.
+    rh piece 7-8 right wait 100; lh piece 7-8 left wait 100; wait piece 7-8 both wait 100; slow piece 7-8 both rhythm 60; fast piece 7-8 both rhythm 100
+  join|0-3,4-7 — Put it back together. Play each hard spot inside its phrase, so it joins the music around it.
+    p0 piece 0-3 both rhythm 100; p1 piece 4-7 both rhythm 100
+three-keys-to-the-beach
+  chord|L|A7/C♯|49.52.55.57 — A dominant seventh chord, left hand. Four notes at once, one black key, and the root is not at the bottom (first inversion); it comes 6 times in the piece.
+    hold drill 0-1 left wait 100; change drill 2-3 left wait 100; music piece 7-8 left rhythm 100
+  rhythm|R|m0 — The rhythm of bar 1. Notes start between the beats and carry over them (syncopation), and notes come in just after the beat, after a rest; the whole piece is full of it.
+    tap piece 0-0 right tap 70; play piece 0-0 right rhythm 100
+  passage|m1-2 — Bars 2–3. The hands play different rhythms, and chords of four notes in one hand.
+    rh piece 1-2 right wait 100; lh piece 1-2 left wait 100; wait piece 1-2 both wait 100; slow piece 1-2 both rhythm 60; fast piece 1-2 both rhythm 100
+  passage|m4-5 — Bars 5–6. The hands play different rhythms, and chords of four notes in one hand.
+    rh piece 4-5 right wait 100; lh piece 4-5 left wait 100; wait piece 4-5 both wait 100; slow piece 4-5 both rhythm 60; fast piece 4-5 both rhythm 100
+  join|0-3,4-7 — Put it back together. Play each hard spot inside its phrase, so it joins the music around it.
+    p0 piece 0-3 both rhythm 100; p1 piece 4-7 both rhythm 100
 tidewater-lantern
   chord|L|shape 0-7-12|40.47.52 — Octave E with B, left hand. The hand stretches a whole octave.
     hold drill 0-1 left wait 100; change drill 2-3 left wait 100; music piece 14-15 left rhythm 100
