@@ -122,21 +122,26 @@ def _rock_to(first, second):
     return f"{first}:q {top}:e {second}:q."
 
 
+def _rest_on(first, second):
+    """Two held chords, for the answering bars, where the tune has the short note."""
+    return f"{first}:q. {second}:q."
+
+
 _AMEN = ("G C/G", "[B4 D5]:q [B4 D5]:e [C5 E5]:q.", _rock_to(_G, _C_G))
-_HOME = ("G", "[B4 D5]:q G4:e r:q.", _rock_to(_G, _G))
+_HOME = ("G", "[B4 D5]:q G4:e r:q.", _rest_on(_G, _G))
 _SHOES = [
     _AMEN,
-    ("G", "[B4 D5]:q G4:e r:q Eb5:e", _rock_to(_G, _G)),
+    ("G", "[B4 D5]:q G4:e r:q Eb5:e", _rest_on(_G, _G)),
     ("C", "[C5 E5]:q [C5 E5]:e [G4 E5]:q.", _rock_to(_C, _C)),
-    ("C", "[C5 E5]:q G4:e r:q Bb4:e", _rock_to(_C, _C)),
+    ("C", "[C5 E5]:q G4:e r:q Bb4:e", _rest_on(_C, _C)),
     _AMEN,
-    ("G7", "[B4 D5]:q G4:e r:q.", _rock_to(_G, _G7S)),
+    ("G7", "[B4 D5]:q G4:e r:q.", _rest_on(_G, _G7S)),
     ("C", "r:e [C5 E5]:q E5:q D5:e", _rock_to(_C, _C)),
     ("D7", "[A4 C5]:q B4:e A4:q Bb4:e", f"{_D7}:h."),
     _AMEN,
     _HOME,
     ("C/G", "r:e [C5 E5]:q [C5 E5]:q.", _rock_to(_C_G, _C_G)),
-    ("Cm/G", "[C5 Eb5]:q G4:e r:q.", _rock_to(_CM_G, _CM_G)),
+    ("Cm/G", "[C5 Eb5]:q G4:e r:q.", _rest_on(_CM_G, _CM_G)),
     ("G", "D5:q Bb4:e B4:q.", _rock_to(_G, _G)),
     ("D7/F#", "r:e [A4 C5]:q [A4 D5]:q Bb4:e", _rock_to(_D7_F, _D7_F)),
     _AMEN,
