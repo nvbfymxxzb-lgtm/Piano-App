@@ -3,10 +3,16 @@
 DRAFTS, NOT IN THE APP. build_songs.py does not read this file. Nobody has played these on a real piano.
 Owner's wish: "something cool like a level 3-4 that's jazzy or bluesy that doesn't require so much hand movement".
 
+SECOND VERSION. The owner on the first: "The songs don't sound well harmonized when i listen to them". Its left hands
+left the root out or played single notes, and long tune notes sat outside the chord. Now:
+- the left hand holds a whole chord (root, third, fifth, and often the seventh), so a piano alone tells the harmony;
+- the chord changes are familiar ones that go home;
+- long tune notes belong to the chord; a colour note is an eighth and steps at once to a chord note;
+- the hands stay near home by using the nearest shape of each chord, but a chord's first full arrival has its root lowest.
+
 Same notation as original_jazz.py. Swing is written out in twelve-eight (sample 1) and six-eight (sample 3);
 samples 2 and 4 are played straight. `tempo` is quarter notes a minute, as in the app.
-Each sample's other riffs, written and not used, stand above it with the reason. The choice was made on paper, by
-interval, rhythm and how the riff fits the chords. It was not made by ear.
+Each bar is (chord, right hand, left hand). The riffs were chosen on paper, not by ear.
 
 Run: python3 -B tools/original_jazz_samples.py   (bar lengths, ranges, spans and jumps)
 """
@@ -18,23 +24,14 @@ import original_rock as _rock
 RIGHTS = _jazz.RIGHTS
 
 
-def _bars(chunks):
-    return " | ".join(chunks)
-
-
 # ---------------------------------------------------------------------------------
-# 1. Last Stool at the Counter. Late-night blues in C, twelve bars, slow swing.
-# The left hand holds only the third and seventh of each chord. Each change slides both fingers one key: C7 is E and
-# B flat, F7 is E flat and A, G7 is F and B. Bar 8 walks up one key more than expected, to A flat 7 (G flat and C):
-# the surprising chord, in bar 9, and the slide back down through G7 to C7 is the way home.
-# The riff: silence, then "da-DAH da-DAH": G, G flat, F and a drop to a long C. Then a two-note tag.
+# 1. Last Stool at the Counter. A twelve-bar blues in C, slow swing: C7, F7, G7. The left hand has one shape in two
+# spots. The surprising chord is F minor 7 in bar 6: one finger drops one key (A to A flat) and then on down to G.
+# The riff: silence, then "da-DAH da-DAH": a blue note slides up into G, and the tune drops through D to a long C.
 #
-# Not used: "r:q G4:e C5:q Eb5:e F5:h."  It only climbs the blues scale and stops at the top: any blues exercise has it.
-# Not used: "C5:q C5:e Eb5:q C5:e r:h."  A good rhythm, but close to stock shuffle riffs and to Late Bus Swing's.
-# Kept: the sliding half steps and then a drop past the expected E flat give it a shape of its own, and it leaves
-# most of the next bar empty for the answer.
+# Not used: "r:q Eb5:e E5:q G5:e C5:h."  Every note fits, but it is stock boogie, heard in a hundred pieces.
 # ---------------------------------------------------------------------------------
-_C7, _F7, _G7, _AB7 = "[E3 Bb3]", "[Eb3 A3]", "[F3 B3]", "[Gb3 C4]"
+_C7, _F7, _FM7, _G7 = "[C3 E3 G3 Bb3]", "[F2 A2 C3 Eb3]", "[F2 Ab2 C3 Eb3]", "[G2 B2 D3 F3]"
 
 
 def _held(chord):
@@ -43,171 +40,199 @@ def _held(chord):
 
 def _twice(chord):
     """On beat one, and again just before beat three, held."""
-    return f"{chord}:q.~ {chord}:e r:e {chord}:e~ {chord}:h."
+    return f"{chord}:h r:e {chord}:e~ {chord}:h."
 
 
-_STOOL_LH = _bars([
-    _held(_C7), _twice(_F7), _held(_C7), _held(_C7),
-    _held(_F7), _held(_F7), _twice(_C7), f"{_C7}:h. r:q. {_G7}:q.",
-    _held(_AB7), _held(_G7), _held(_C7), f"{_F7}:h. [C3 Bb3]:h.",
-])
-_CALL = "r:q G5:e Gb5:q F5:e C5:h."
-_STOOL_RH = _bars([
-    _CALL, "r:h. Eb5:q C5:e r:q.", _CALL, "r:h. E5:q C5:e r:q.",
-    "r:q G5:e Gb5:q F5:e Eb5:h.", "r:q. r:q C5:e Eb5:q F5:e C5:q.", "r:w.", "r:q. r:q C5:e Eb5:q C5:e r:q.",
-    "r:q G5:e Gb5:q Eb5:e C5:h.", "r:q F5:e Eb5:q D5:e B4:h.", _CALL, "Eb5:q C5:e r:q. [E5 A5]:h.",
-])
-
-# ---------------------------------------------------------------------------------
-# 2. The Umbrella Did It. Cool groove in D minor, sixteen bars, straight eighths.
-# The left hand's pattern is D, D again just before beat three, F, and a last note that takes turns: G sharp asks,
-# A answers. One key apart. The right hand's riff is three notes, D B C, played in the pattern's gaps, answered upside
-# down, D E F. Bars 11 and 12 are the surprise: the pattern lifts one key to E flat 7, then everything stops on A.
-#
-# Not used, left hand: "D3:q. A3:e r:e G#3:e G3:e F3:e", the slide down from A. In D minor it comes too near the riff
-# of Sunshine of Your Love. Also not used: the pattern with G after F, too near Smoke on the Water.
-# Not used, right hand: "r:q A4:e C5:e D5:q F5:q", which only climbs the chord and covers the bass's last note.
-# Kept: a turn round one note (down past it, then back up to it) with a gap in the middle.
-# Kept away from on purpose: the chromatic climbing line and the minor chord with a raised seventh of the spy films.
-# ---------------------------------------------------------------------------------
-_ASK, _TELL = "D3:q. D3:e F3:q G#3:q", "D3:q. D3:e F3:q A3:q"
-_ON_G = "G3:q. G3:e F3:q D3:q"
-_RIFF_DOWN, _RIFF_UP = "r:q D5:e B4:e r:e C5:q.", "r:q D5:e E5:e r:e F5:q."
-_UMBRELLA_LH = _bars([
-    _ASK, _TELL, _ASK, _TELL,
-    _ASK, _TELL, _ASK, _TELL,
-    _ON_G, _ON_G, "Eb3:q. Eb3:e G3:q Bb3:q", "A3:q r:h.",
-    _ASK, _TELL, _ASK, "D3:q. Eb3:e [D3 A3]:h",
-])
-_UMBRELLA_RH = _bars([
-    "r:w", "r:w", _RIFF_DOWN, "r:h. r:e A4:e",
-    _RIFF_DOWN, _RIFF_UP, _RIFF_DOWN, "r:q A4:e C5:e r:e D5:q.",
-    "r:q [B4 F5]:e r:e r:e [B4 F5]:e r:q", "r:q D5:e B4:e r:e F5:q.", "r:q Db5:e A4:e r:e F5:q.", "r:q r:e E5:e F5:e E5:e C#5:q",
-    _RIFF_DOWN, _RIFF_UP, _RIFF_DOWN, "r:q D5:e Db5:e [B4 F5]:h",
-])
-
-# ---------------------------------------------------------------------------------
-# 3. Sunday Shoes on the Step. Soul blues in G, sixteen bars of six-eight, slow.
-# The left hand rocks low, middle, high, middle in long and short notes. Its little finger has only G and F sharp.
-# The riff: one blue note, B flat, slides up a key into B with D above it, then the pair opens to C and E and comes
-# home. Over C (bar 3) the same slide is one black key higher, E flat into E. The surprising chord is B7 in bar 6, on that
-# same black key, now D sharp. In bar 12 it is E flat again, and the chord darkens.
-#
-# Not used: "[B4 D5]:q [B4 D5]:e [C5 E5]:q [B4 D5]:e", a rock on every beat: every bar equally full, like the left hand.
-# Not used: "D5:q E5:e G5:q E5:e D5:q", the plain major pentatonic, near several old hymns.
-# Kept: the blue note sliding into a chord is the sound the style is known for, and its second bar is half empty.
-# ---------------------------------------------------------------------------------
-_ROCK_G, _ROCK_C = "G2:q D3:e E3:q D3:e", "G2:q C3:e E3:q C3:e"
-_ROCK_CM, _ROCK_D7 = "G2:q C3:e Eb3:q C3:e", "F#2:q C3:e D3:q C3:e"
-_ROCK_B7 = "F#2:q B2:e D#3:q B2:e"
-_AMEN = "Bb4:e [B4 D5]:q [C5 E5]:q."
-_HOME = "[B4 D5]:q G4:e r:q."
-_SHOES_LH = _bars([
-    _ROCK_G, _ROCK_G, _ROCK_C, _ROCK_C,
-    _ROCK_G, _ROCK_B7, _ROCK_C, "[F#2 C3 D3]:h.",
-    _ROCK_G, _ROCK_G, _ROCK_C, _ROCK_CM,
-    _ROCK_G, _ROCK_D7, _ROCK_G, "[G2 D3]:h.",
-])
-_SHOES_RH = _bars([
-    _AMEN, _HOME, "Eb5:e [C5 E5]:q D5:q.", "[C5 E5]:q G4:e r:q.",
-    _AMEN, "[B4 D#5]:q A4:e r:q.", "r:e [C5 E5]:q D5:q C5:e", "[A4 C5]:q B4:e A4:q.",
-    _AMEN, _HOME, "r:e [C5 E5]:q [C5 E5]:q.", "[C5 Eb5]:q G4:e r:q.",
-    "D5:q Bb4:e G4:q.", "r:e [A4 C5]:q [F#4 C5]:q.", _AMEN, "[G4 B4 D5]:h.",
-])
-
-# ---------------------------------------------------------------------------------
-# 4. Three Keys to the Beach. Bossa in C, sixteen bars, straight eighths.
-# The left hand's little finger walks three keys that lie side by side: D, D flat, C, C sharp and back to D. Above it
-# two notes are held, and from chord to chord one of them moves one key, or none: Dm7, D flat 7, C major 7, C sharp
-# diminished. The surprising chord is D flat 7, where G7 is expected.
-# The riff: E, D and A, each between the beats, then a long G on the new chord. Next time it lands on B, then B flat.
-#
-# Not used: "G4:q. G4:e r:e G4:q.", one note over changing chords: One Note Samba is known for that.
-# Not used: "r:e A4:e C5:e E5:e r:e D5:q.", straight up the chord, and busy where the left hand is busy.
-# Kept: three notes and a long one, so every second bar is calm; the long notes A, G, B, B flat make a line of their own.
-# ---------------------------------------------------------------------------------
-
-
-def _bossa(low, pair):
-    """The low note on beat one; the pair just before beat three, and on beat four."""
-    return f"{low}:q. {pair}:e r:q {pair}:q"
-
-
-_B_D, _B_DB = _bossa("D3", "[F3 C4]"), _bossa("Db3", "[F3 B3]")
-_B_C, _B_CS = _bossa("C3", "[E3 B3]"), _bossa("C#3", "[E3 Bb3]")
-_ROUND = [_B_D, _B_DB, _B_C, _B_CS]
-_BEACH_LH = _bars(_ROUND + _ROUND + [
-    _bossa("C3", "[F3 A3]"), _bossa("C3", "[F3 Ab3]"), _B_C, _B_CS,
-    _B_D, _B_DB, _B_C, "C3:q. [E3 B3]:e~ [E3 B3]:h",
-])
-_WAVE_A, _WAVE_B = "r:e E5:e r:e D5:e r:e A4:q.", "r:e E5:e r:e D5:e r:e B4:q."
-_BEACH_RH = _bars([
-    _WAVE_A, "G4:h. r:q", _WAVE_B, "Bb4:h. r:q",
-    _WAVE_A, "r:e G4:e r:e B4:e r:e Eb5:q.", "E5:h. r:q", "r:w",
-    "F5:q. E5:e C5:h", "F5:q. D5:e C5:h", "E5:q. D5:e B4:h", "Bb4:h r:h",
-    _WAVE_A, "G4:h. r:q", _WAVE_B, "r:q. [G4 D5]:e~ [G4 D5]:h",
-])
-
-
-PIECES = [
-    dict(id="sample-1-last-stool", file="1-last-stool-at-the-counter", level=4, title="Last Stool at the Counter",
-         key=0, time="12/8", tempo=99, feel="late-night blues", rh=_STOOL_RH, lh=_STOOL_LH),
-    dict(id="sample-2-umbrella", file="2-the-umbrella-did-it", level=3, title="The Umbrella Did It",
-         key=-1, minor=True, time="4/4", tempo=112, feel="cool groove", rh=_UMBRELLA_RH, lh=_UMBRELLA_LH),
-    dict(id="sample-3-sunday-shoes", file="3-sunday-shoes-on-the-step", level=4, title="Sunday Shoes on the Step",
-         key=1, time="6/8", tempo=81, feel="soul blues", rh=_SHOES_RH, lh=_SHOES_LH),
-    dict(id="sample-4-three-keys", file="4-three-keys-to-the-beach", level=3, title="Three Keys to the Beach",
-         key=0, time="4/4", tempo=116, feel="bossa", rh=_BEACH_RH, lh=_BEACH_LH),
+_CALL = "r:q Gb5:e G5:q D5:e C5:h."
+_STOOL = [
+    ("C7", _CALL, _held(_C7)),
+    ("C7", "r:q. r:q Eb5:e E5:q C5:e r:q.", _twice(_C7)),
+    ("C7", _CALL, _held(_C7)),
+    ("C7", "r:q. r:q Eb5:e E5:q G5:e r:q.", _twice(_C7)),
+    ("F7", "r:q E5:e F5:q D5:e C5:h.", _held(_F7)),
+    ("Fm7", "r:h. Eb5:q C5:e r:q.", _twice(_FM7)),
+    ("C7", "r:w.", _twice(_C7)),
+    ("C7", "r:q. r:q Gb5:e G5:q E5:e C5:q.", _held(_C7)),
+    ("G7", "r:q F#5:e G5:q E5:e D5:h.", _held(_G7)),
+    ("F7", "r:q E5:e F5:q D5:e C5:h.", _held(_F7)),
+    ("C7", _CALL, _held(_C7)),
+    ("F/C C", "F5:q D5:e C5:q. [E5 G5]:h.", "[C3 F3 A3]:h. [C3 E3 G3]:h."),
 ]
 
 
 # ---------------------------------------------------------------------------------
-# Draft finger numbers, so that hand moves can be counted fairly: one finger for each key of the home position, and the
-# bars that differ. The automatic draft moves the hand where it need not. No teacher has checked these.
-# {sample id: {hand: (home, {bar number: changes})}}
+# 2. The Umbrella Did It. Cool groove in D minor, sixteen bars, straight eighths: D minor, G minor, A.
+# The left hand is a groove of whole chords with the chord's lowest note tapped in between. The right hand's riff is
+# three notes: D, a quick G sharp below, and A, one key up, which is the chord's own note. It is answered upside down,
+# D E F. The surprising chord is E flat in bar 11: the whole hand lifts one key, then falls to A and stops.
+# The A chords are plain: with the seventh too, the app counts the piece as level 5.
+#
+# Not used: "r:q A4:e D5:e r:e F5:q."  It only climbs the chord.
+# Kept away from on purpose: the chromatic climbing line and the minor chord with a raised seventh of the spy films.
 # ---------------------------------------------------------------------------------
-FINGERS = {
-    "sample-1-last-stool": {
-        "rh": ({"C5": 1, "Eb5": 2, "E5": 2, "F5": 3, "Gb5": 4, "G5": 5, "A5": 5}, {10: {"B4": 1, "D5": 3, "Eb5": 4, "F5": 5}}),
-        "lh": ({"Eb3": 4, "E3": 4, "F3": 4, "Gb3": 4, "A3": 1, "Bb3": 1, "B3": 1, "C4": 1, "C3": 5}, {}),
-    },
-    "sample-2-umbrella": {
-        "rh": ({"A4": 1, "B4": 2, "C5": 3, "D5": 4, "E5": 4, "F5": 5},
-               {6: {"D5": 3}, 11: {"Db5": 3}, 12: {"C#5": 2}, 16: {"Db5": 3}}),
-        "lh": ({"D3": 5, "F3": 3, "G3": 2, "G#3": 2, "A3": 1}, {9: {"G3": 1, "F3": 2, "D3": 4}, 10: {"G3": 1, "F3": 2, "D3": 4},
-               11: {"Eb3": 5, "G3": 3, "Bb3": 1}, 16: {"Eb3": 4}}),
-    },
-    "sample-3-sunday-shoes": {
-        "rh": ({"F#4": 1, "G4": 1, "A4": 1, "Bb4": 2, "B4": 2, "C5": 3, "D5": 4, "D#5": 4, "Eb5": 4, "E5": 5},
-               {}),
-        "lh": ({"F#2": 5, "G2": 5, "B2": 3, "C3": 2, "D3": 2, "D#3": 1, "Eb3": 1, "E3": 1},
-               {8: {"D3": 1}, 14: {"D3": 1}, 16: {"D3": 1}}),
-    },
-    "sample-4-three-keys": {
-        "rh": ({"G4": 1, "A4": 2, "Bb4": 3, "B4": 3, "D5": 4, "Eb5": 5, "E5": 5},
-               {9: {"F5": 5, "E5": 4, "C5": 2}, 10: {"F5": 5, "D5": 3, "C5": 2}}),
-        "lh": ({"C3": 5, "C#3": 5, "Db3": 5, "D3": 5, "E3": 3, "F3": 3, "Ab3": 1, "A3": 1, "Bb3": 1, "B3": 1, "C4": 1}, {}),
-    },
+_DM, _GM, _A, _GM_D, _EB, _A_C = ("[D3 F3 A3]", "[G2 Bb2 D3]", "[A2 C#3 E3]", "[D3 G3 Bb3]", "[Eb3 G3 Bb3]",
+                                  "[C#3 E3 A3]")
+
+
+def _long(chord):
+    low = chord[1:].split()[0]
+    return f"{chord}:q. {low}:e {chord}:h"
+
+
+def _push(chord):
+    low = chord[1:].split()[0]
+    return f"{chord}:q. {low}:e {chord}:q. {low}:e"
+
+
+_DOWN, _UP = "r:q D5:e G#4:e r:e A4:q.", "r:q D5:e E5:e r:e F5:q."
+_UMBRELLA = [
+    ("Dm", "r:w", _long(_DM)),
+    ("Dm", "r:w", _push(_DM)),
+    ("Dm", _DOWN, _long(_DM)),
+    ("Dm", "r:h. r:e D5:e", _push(_DM)),
+    ("Gm", "r:q D5:e A4:e r:e Bb4:q.", _long(_GM)),
+    ("A", "r:q E5:e D5:e r:e C#5:q.", _push(_A)),
+    ("Dm", _DOWN, _long(_DM)),
+    ("Dm", _UP, _push(_DM)),
+    ("Gm/D", "r:q [Bb4 D5]:e r:e r:e [Bb4 D5]:e r:q", _long(_GM_D)),
+    ("Dm", "r:q [A4 D5]:e r:e r:e [A4 D5]:e r:q", _push(_DM)),
+    ("Eb", "r:q Eb5:e A4:e r:e Bb4:q.", _long(_EB)),
+    ("A/C#", "r:q r:e D5:e E5:e D5:e C#5:q", f"{_A_C}:h. r:q"),
+    ("Dm", _DOWN, _long(_DM)),
+    ("Dm", _UP, _push(_DM)),
+    ("A/C#", "r:q E5:e D5:e r:e C#5:q.", _long(_A_C)),
+    ("Dm", "r:q r:e C#5:e [D5 F5]:h", f"{_DM}:q. C#3:e {_DM}:h"),
+]
+
+
+# ---------------------------------------------------------------------------------
+# 3. Sunday Shoes on the Step. Soul blues in G, sixteen bars of six-eight, slow: G, C and D7, with the gospel rock from
+# G to C and back over one low G ("amen"). The riff: two notes, B and D, twice, open to C and E and come home. Later a
+# soft blue note just before it, B flat, slides up a key into it. The surprising chord is C minor in bar 12: one key lower inside the C chord.
+#
+# Not used: "[B4 D5]:q [B4 D5]:e [C5 E5]:q [B4 D5]:e", a rock on every beat: every bar equally full.
+# ---------------------------------------------------------------------------------
+_G, _C_G, _CM_G, _G7S = "[G2 B2 D3]", "[G2 C3 E3]", "[G2 C3 Eb3]", "[G2 B2 D3 F3]"
+_C, _D7, _D7_F = "[C3 E3 G3]", "[D3 F#3 A3 C4]", "[F#2 A2 C3 D3]"
+
+
+def _rock_to(first, second):
+    """A chord, its top note as a pickup, and the second chord."""
+    top = first[:-1].split()[-1]
+    return f"{first}:q {top}:e {second}:q."
+
+
+_AMEN = ("G C/G", "[B4 D5]:q [B4 D5]:e [C5 E5]:q.", _rock_to(_G, _C_G))
+_HOME = ("G", "[B4 D5]:q G4:e r:q.", _rock_to(_G, _G))
+_SHOES = [
+    _AMEN,
+    ("G", "[B4 D5]:q G4:e r:q Eb5:e", _rock_to(_G, _G)),
+    ("C", "[C5 E5]:q [C5 E5]:e [G4 E5]:q.", _rock_to(_C, _C)),
+    ("C", "[C5 E5]:q G4:e r:q Bb4:e", _rock_to(_C, _C)),
+    _AMEN,
+    ("G7", "[B4 D5]:q G4:e r:q.", _rock_to(_G, _G7S)),
+    ("C", "r:e [C5 E5]:q E5:q D5:e", _rock_to(_C, _C)),
+    ("D7", "[A4 C5]:q B4:e A4:q Bb4:e", f"{_D7}:h."),
+    _AMEN,
+    _HOME,
+    ("C/G", "r:e [C5 E5]:q [C5 E5]:q.", _rock_to(_C_G, _C_G)),
+    ("Cm/G", "[C5 Eb5]:q G4:e r:q.", _rock_to(_CM_G, _CM_G)),
+    ("G", "D5:q Bb4:e B4:q.", _rock_to(_G, _G)),
+    ("D7/F#", "r:e [A4 C5]:q [A4 D5]:q Bb4:e", _rock_to(_D7_F, _D7_F)),
+    _AMEN,
+    ("G", "[G4 B4 D5]:h.", f"{_G}:h."),
+]
+
+
+# ---------------------------------------------------------------------------------
+# 4. Three Keys to the Beach. Bossa in C, sixteen bars, straight eighths: D minor 7, G7, C major 7, A minor 7.
+# The first time round each chord has its root lowest. After that the left hand's little finger has three keys side by
+# side, D, C and C sharp, and the other fingers take the nearest notes. The surprising chord is A7 over C sharp, in
+# bars 8 and 12, a half step from the chords before and after it.
+# The riff: E, D and A, each between the beats, then a long G on the new chord.
+#
+# Not used: "G4:q. G4:e r:e G4:q.", one note over changing chords: One Note Samba is known for that.
+# ---------------------------------------------------------------------------------
+def _bossa(chord):
+    """The whole chord on beat one, just before beat three, and on beat four."""
+    return f"{chord}:q. {chord}:e~ {chord}:q {chord}:q"
+
+
+_DM7, _G7_D, _CMAJ7, _AM7, _A7_C = ("[D3 F3 A3 C4]", "[D3 F3 G3 B3]", "[C3 E3 G3 B3]", "[A2 C3 E3 G3]",
+                                          "[C#3 E3 G3 A3]")
+_WAVE, _WAVE_BACK = "r:e E5:e r:e D5:e r:e A4:q.", "r:e E5:e r:e D5:e r:e E5:q."
+_BEACH = [
+    ("Dm7", _WAVE, _bossa(_DM7)),
+    ("G7", "G4:h. r:q", _bossa(_G7)),
+    ("Cmaj7", _WAVE_BACK, _bossa(_CMAJ7)),
+    ("Am7", "C5:h. r:q", _bossa(_AM7)),
+    ("Dm7", _WAVE, _bossa(_DM7)),
+    ("G7/D", "r:e G4:e r:e B4:e r:e D5:q.", _bossa(_G7_D)),
+    ("Cmaj7", "E5:h. r:q", _bossa(_CMAJ7)),
+    ("A7/C#", "r:h C#5:h", _bossa(_A7_C)),
+    ("Dm7", "F5:q. E5:e D5:h", _bossa(_DM7)),
+    ("G7/D", "D5:q. C5:e B4:h", _bossa(_G7_D)),
+    ("Cmaj7", "E5:q. D5:e E5:h", _bossa(_CMAJ7)),
+    ("A7/C#", "C#5:h r:h", _bossa(_A7_C)),
+    ("Dm7", _WAVE, _bossa(_DM7)),
+    ("G7/D", "G4:h. r:q", _bossa(_G7_D)),
+    ("Cmaj7", _WAVE_BACK, _bossa(_CMAJ7)),
+    ("Cmaj7", "r:q. [G4 E5]:e~ [G4 E5]:h", f"{_CMAJ7}:q. {_CMAJ7}:e~ {_CMAJ7}:h"),
+]
+
+
+def _piece(bars, **spec):
+    return dict(spec, chords=[b[0] for b in bars], rh=" | ".join(b[1] for b in bars), lh=" | ".join(b[2] for b in bars))
+
+
+PIECES = [
+    _piece(_STOOL, id="sample-1-last-stool", file="1-last-stool-at-the-counter", level=4, title="Last Stool at the Counter",
+           key=0, time="12/8", tempo=99, feel="late-night blues"),
+    _piece(_UMBRELLA, id="sample-2-umbrella", file="2-the-umbrella-did-it", level=4, title="The Umbrella Did It",
+           key=-1, minor=True, time="4/4", tempo=112, feel="cool groove"),
+    _piece(_SHOES, id="sample-3-sunday-shoes", file="3-sunday-shoes-on-the-step", level=4, title="Sunday Shoes on the Step",
+           key=1, time="6/8", tempo=81, feel="soul blues"),
+    _piece(_BEACH, id="sample-4-three-keys", file="4-three-keys-to-the-beach", level=3, title="Three Keys to the Beach",
+           key=0, time="4/4", tempo=116, feel="bossa"),
+]
+
+# ---------------------------------------------------------------------------------
+# Draft finger numbers, so that hand moves can be counted fairly. Right hand: one finger for each key of the home
+# position, and the bars that differ. Left hand: by chord shape; a single note takes its finger in the chord before it.
+# No teacher has checked these.
+# ---------------------------------------------------------------------------------
+RIGHT = {
+    "sample-1-last-stool": ({"C5": 1, "D5": 2, "Eb5": 2, "E5": 3, "F5": 4, "F#5": 4, "Gb5": 4, "G5": 5}, {6: {"Eb5": 3}}),
+    "sample-2-umbrella": ({"G#4": 1, "A4": 1, "Bb4": 2, "C#5": 2, "D5": 3, "Eb5": 4, "E5": 4, "F5": 5},
+                          {3: {"A4": 2}, 7: {"A4": 2}, 13: {"A4": 2}, 9: {"Bb4": 1}}),
+    "sample-3-sunday-shoes": ({"G4": 1, "A4": 1, "Bb4": 2, "B4": 2, "C5": 3, "D5": 4, "Eb5": 4, "E5": 5}, {}),
+    "sample-4-three-keys": ({"G4": 1, "A4": 2, "B4": 3, "C5": 3, "C#5": 3, "D5": 4, "E5": 5},
+                            {9: {"F5": 5, "E5": 4, "D5": 3}, 10: {"D5": 5, "C5": 4, "B4": 3}}),
 }
+LEFT = {_C7: "5321", _F7: "5321", _FM7: "5321", _G7: "5321", "[C3 F3 A3]": "521", "[C3 E3 G3]": "531",
+        _DM: "531", _GM: "531", _A: "531", _A_C: "531", _GM_D: "521", _EB: "531", _A7_C: "5321",
+        _G: "531", _C_G: "521", _CM_G: "521", _D7: "5321", _D7_F: "5321",
+        _DM7: "5321", _G7_D: "5321", _CMAJ7: "5321", _AM7: "5321"}
+_NOTE = r"[A-G][#b]?\d"
 
 
 def fingered(piece, hand):
     """The hand's music with the finger numbers written in, chords included."""
-    home, changes = FINGERS[piece["id"]][hand]
-    out = []
+    home, changes = RIGHT[piece["id"]]
+    out, last = [], {}
     for number, bar in enumerate(piece[hand].split(" | "), 1):
-        use = {**home, **changes.get(number, {})}
-
-        def note(match):
-            return f"{match[0]}/{use[match[0]]}"
         words = []
         for word in _rock._tokens(bar):
+            names = re.findall(_NOTE, word)
+            if hand == "rh":
+                last = {**home, **changes.get(number, {})}
+            elif word.startswith("["):
+                last = dict(zip(names, map(int, LEFT[word.split(":")[0]])))
+                last.setdefault("C#3", 5)
             if word.startswith("["):
-                words.append(re.sub(r"[A-G][#b]?\d", note, word))
-            elif word.startswith("r"):
-                words.append(word)
+                words.append(re.sub(_NOTE, lambda m: f"{m[0]}/{last[m[0]]}", word))
             else:
-                words.append(f"{word}/{use[re.match(r'[A-G][#b]?[0-9]', word)[0]]}")
+                words.append(f"{word}/{last[names[0]]}" if names else word)
         out.append(" ".join(words))
     return " | ".join(out)
 
