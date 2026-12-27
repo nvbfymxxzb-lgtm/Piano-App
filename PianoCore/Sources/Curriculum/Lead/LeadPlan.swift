@@ -194,6 +194,21 @@ public struct LeadPlan: Sendable {
     // MARK: Reading it
 
     public func lesson(id: String?) -> LeadLesson? { id.flatMap { id in lessons.first { $0.id == id } } }
+    /// What a part of a lesson is called where they are all listed: "Left hand alone", "Bars 1–8 joined, at 60% speed".
+    public func name(of i: LeadItem) -> String {
+        let bars = TeachWords.capital(LeadWords(plan: self).place(i.bars)), speed = i.mode == .wait ? "" : ", in time at \(i.percent)%"
+        if i.songStep == "perform" { return "Perform the whole song" }
+        switch i.kind {
+        case .card: return i.hand == .both || hasOneHand ? "What to see" : "What to see: \(i.hand == .left ? "left" : "right") hand"
+        case .find, .memory: return i.teach?.title ?? bars
+        case .play: return (hasOneHand ? "Play it" : i.hand == .both ? "Both hands" : "\(i.hand == .left ? "Left" : "Right") hand alone") + (i.mode == .wait ? "" : speed)
+        case .piece: return i.teach?.title ?? bars
+        case .line: return bars + speed
+        case .join, .stretch: return (i.bars.count == score.measures.count ? "The whole song" : "\(bars) joined") + speed
+        case .free: return "\(bars) for yourself"
+        }
+    }
+
     /// Teach me's lesson with this step in it, for its strip of boxes.
     public func teachLesson(of item: LeadItem) -> TeachLesson? { item.teach.flatMap { s in teach.lessons.first { $0.steps.contains { $0.id == s.id } } } }
     /// The id Teach me keeps for this lesson: the song's last ones are one lesson there.

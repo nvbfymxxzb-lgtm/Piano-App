@@ -702,12 +702,6 @@ final class PracticeViewModel: ObservableObject {
             autoPlayByHeart(script)
         case _ where script.hasPrefix("lead"):
             autoPlayLead(script)
-        case "teach-lesson":
-            // A step of a lesson, played right as the step sets it (`TeachLessonView` goes on to the next).
-            start()
-            if mode == .rhythm { autoPlayRound() } else {
-                for (i, pitches) in groups.enumerated() { for p in pitches { press(p, at: 0.3 + Double(i) * 0.22) } }
-            }
         case "free-practice-pass":
             // Review R1: opened on "Whole piece, full speed", switched to the right hand and Wait, played perfectly.
             // The screen reacts to the picker changes on its next update (and, correctly, cancels anything running),
@@ -896,11 +890,11 @@ final class PracticeViewModel: ObservableObject {
     }
 
     /// The In time round just counted in, played on the beat.
-    func autoPlayRound() {
+    func autoPlayRound(wrongIn bar: Int? = nil) {
         guard let t = timeline else { return }
         let lead = Double(startUs - Clock.nowUs) / 1_000_000
         for a in t.attacks(for: hand) {
-            press(a.midi, at: lead + Double(a.timeUs) / 1_000_000, hold: max(0.08, Double(a.durationUs) / 1_000_000 * 0.85))
+            press(a.midi + (a.measureIndex == bar ? 1 : 0), at: lead + Double(a.timeUs) / 1_000_000, hold: max(0.08, Double(a.durationUs) / 1_000_000 * 0.85))
         }
     }
 
@@ -1696,6 +1690,8 @@ final class PracticeViewModel: ObservableObject {
         expectedHands = Self.hands(of: due)
         refreshKeyboard()
     }
+    /// The keys asked for now.
+    var keysNow: Set<Int> { expectedNow }
     /// The keys that begin the turn.
     var openingKeys: Set<Int> { Set(openingNotes().map(\.midi)) }
 

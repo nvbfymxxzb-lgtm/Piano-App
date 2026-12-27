@@ -224,7 +224,7 @@ extension PracticeViewModel {
         guard let lead else { return }
         for item in lead.lesson.items where item.isPlayed && item.bars.contains(t.ask.first) && item.bars.contains(t.ask.last) && (item.hand == t.ask.hand || item.hand == .both) {
             guard let step = item.teach, let from = lead.plan.teachLesson(of: item), let strip = lead.plan.teach.strip(for: step, in: from) else { continue }
-            teach = TeachGuide(title: "", strip: strip, names: song.barNames)
+            teach = TeachGuide(strip: strip, names: song.barNames)
             return
         }
     }
@@ -444,7 +444,7 @@ extension PracticeViewModel {
     private func hold(_ shapes: LeadHold?) {
         guard let shapes, !shapes.isFinished else { return leadWent() }
         leadRun.hold = shapes
-        teach = TeachGuide(title: "", strip: TeachStrip(cells: shapes.cells, hand: shapes.hand), names: song.barNames)
+        teach = TeachGuide(strip: TeachStrip(cells: shapes.cells, hand: shapes.hand), names: song.barNames)
         leadShow(.yours)
         showShape()
     }

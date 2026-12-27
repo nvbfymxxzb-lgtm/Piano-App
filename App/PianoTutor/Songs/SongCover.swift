@@ -233,8 +233,11 @@ final class CoverMelodies: @unchecked Sendable {
 struct StepsRing: View {
     let far: StepsFar
     let size: CGFloat
+    /// Said by VoiceOver in place of the steps: "2 of 5 lessons done".
+    let words: String?
 
-    init(_ far: StepsFar, size: CGFloat) {
+    init(_ far: StepsFar, size: CGFloat, words: String? = nil) {
+        self.words = words
         self.far = far
         self.size = size
     }
@@ -258,7 +261,7 @@ struct StepsRing: View {
         }
         .frame(width: size, height: size)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(far.isAllDone ? "All \(far.total) steps done" : far.line)
+        .accessibilityLabel(words ?? (far.isAllDone ? "All \(far.total) steps done" : far.line))
     }
 }
 

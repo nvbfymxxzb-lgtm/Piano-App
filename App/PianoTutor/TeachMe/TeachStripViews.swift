@@ -129,3 +129,25 @@ enum TeachStripWords {
         return "\(self.bar(bar.bar, names)): \(boxes.joined(separator: ", then "))\(now.map(bar.cells.contains) ?? false ? ", playing now" : "")"
     }
 }
+
+/// Each shape on a few keys with its fingers, side by side where they fit.
+struct TeachShapes: View {
+    let shapes: [TeachShape]
+    let hand: Hand
+
+    var body: some View {
+        SideBySideOrUnder(spacing: 28, lineSpacing: 16) {
+            ForEach(shapes, id: \.label) { shape in
+                let keys = shape.keys.map { DrillKey(pitch: $0.pitch, finger: $0.finger) }
+                VStack(spacing: 6) {
+                    Text(shape.label).font(.title3.weight(.bold)).foregroundStyle(hand.teachColor)
+                    ViewThatFits(in: .horizontal) {
+                        KeysPicture(keys: keys, hand: hand, whiteWidth: shapes.count > 2 ? 26 : 34, height: shapes.count > 2 ? 84 : 110, fingerSize: 20)
+                        KeysPicture(keys: keys, hand: hand, whiteWidth: 20, height: 74, fingerSize: 16)
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}

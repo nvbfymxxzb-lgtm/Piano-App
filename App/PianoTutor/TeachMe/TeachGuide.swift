@@ -3,24 +3,16 @@ import PianoCore
 
 // "Teach me this song" (docs/TEACH-ME.md): what the practice screen needs to know of a lesson, the plans, and Hear it.
 
-/// One step of a lesson on the practice screen: its title, the strip of boxes and the one being played. It changes only
+/// A lesson on the practice screen: the strip of the pattern's boxes and the one being played. It changes only
 /// when the box does, and only the strip watches it, so a run redraws nothing else.
 final class TeachGuide: ObservableObject, Hashable {
-    let title: String
     let strip: TeachStrip?
     /// Each bar's number, as printed; "0" for the notes before the first full bar.
     let names: [Int: String]
     @Published private(set) var current: Int?
-    /// The step was passed: the lesson goes on when the screen closes.
-    var isPassed = false
-    /// "Go on" was pressed, passed or not.
-    var goesOn = false
-    /// Closes the practice screen and goes on with the lesson.
-    var goOn: () -> Void = {}
-    private var leaving: DispatchWorkItem?
 
-    init(title: String, strip: TeachStrip?, names: [Int: String]) {
-        self.title = title; self.strip = strip; self.names = names
+    init(strip: TeachStrip?, names: [Int: String]) {
+        self.strip = strip; self.names = names
     }
 
     /// The notes due now, from the same place as the cursor on the music.
@@ -31,17 +23,6 @@ final class TeachGuide: ObservableObject, Hashable {
 
     /// In a lesson: the shape asked for.
     func show(box: Int?) { if box != current { current = box } }
-
-    /// The result came up, or went (nil). After a run with no mistakes the lesson goes on by itself, unless something is
-    /// touched first. Not while VoiceOver is on: it would leave in the middle of reading the card.
-    func result(_ report: AttemptReport?) {
-        stay()
-        guard isPassed, let report, report.result == .pass, report.isErrorFree, !UIAccessibility.isVoiceOverRunning else { return }
-        let work = DispatchWorkItem { [weak self] in self?.goOn() }
-        leaving = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2, execute: work)
-    }
-    func stay() { leaving?.cancel(); leaving = nil }
 
     static func == (a: TeachGuide, b: TeachGuide) -> Bool { a === b }
     func hash(into hasher: inout Hasher) { hasher.combine(ObjectIdentifier(self)) }

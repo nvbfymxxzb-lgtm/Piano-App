@@ -331,6 +331,43 @@ final class LeadTests: XCTestCase {
         }
     }
 
+    /// What the cloud build's scripted lessons (`-uiAutoPlay lead-…`) are asked: build.yml checks the app against the same.
+    func testWhatTheScriptedLessonsAsk() throws {
+        func asked(_ slips: (LeadTurn, Int) -> Bool, bar: Int) throws -> (asked: [String], ticks: [String], left: [String]) {
+            var d = try Desk(plan("ode-to-joy")), out: [String] = [], n = 0
+            while d.end == nil {
+                if let t = d.turn {
+                    out.append("\(t.ask.kind.rawValue) \(t.ask.first + 1)-\(t.ask.last + 1) \(t.ask.hand.rawValue) \(t.ask.mode.rawValue) \(t.ask.percent)")
+                    if t.ask.isGraded {
+                        let slips = t.ask.hand != .right && t.ask.bars.contains(bar) && slips(t, n)
+                        if slips { n += 1 }
+                        d.go(slips: slips ? [bar] : [], passed: !slips || t.ask.bars.count > 1); continue
+                    }
+                }
+                d.s.went(seconds: 5)
+            }
+            return (out, d.ticks.sorted(), d.s.state.left.map { "\($0.bars.lowerBound + 1)-\($0.bars.upperBound + 1)" })
+        }
+        let right = try asked({ _, _ in false }, bar: 2), slip = try asked({ t, n in t.ask.mode == .wait && n < 2 }, bar: 2), left = try asked({ _, _ in true }, bar: 3)
+        let begins = ["route 1-4 left wait 100"], then = ["route 1-4 right wait 100", "route 1-4 both wait 100", "route 1-4 both rhythm 60", "free 1-4 both wait 100"]
+        func spot(_ b: Int) -> [String] { ["once \(b)-\(b) left wait 100", "spot \(b)-\(b) left wait 100", "spot \(b)-\(b) left wait 100"] }
+        XCTAssertEqual(right.asked, begins + then); XCTAssertEqual(slip.asked, begins + spot(3) + then); XCTAssertEqual(left.asked, begins + spot(4) + then)
+        for r in [right, slip, left] { XCTAssertEqual(r.ticks, ["p0.both.60", "p0.both.wait", "p0.lh", "p0.rh"]) }
+        XCTAssertEqual(right.left, []); XCTAssertEqual(slip.left, []); XCTAssertEqual(left.left, ["4-4"])
+    }
+
+    func testEveryPartOfALessonHasItsOwnName() throws {
+        for id in ["ode-to-joy", "minuet-in-g", "the-entertainer", "clair-de-lune"] {
+            guard let p = try? plan(id) else { continue }
+            for l in p.lessons {
+                let names = l.items.map { p.name(of: $0) }
+                XCTAssertEqual(Set(names).count, names.count, "\(id), lesson \(l.number): \(names)")
+            }
+        }
+        let p = try plan("ode-to-joy")
+        XCTAssertEqual(p.lessons[0].items.map { p.name(of: $0) }, ["What to see: left hand", "Find the chords", "Left hand alone", "What to see: right hand", "Right hand alone", "Both hands", "From memory", "Both hands, in time at 60%", "Bars 1–4 for yourself"])
+    }
+
     func testTheStripSaysWhichBarsHaveWhichHelp() throws {
         var d = try Desk(plan("ode-to-joy"))
         d.read()

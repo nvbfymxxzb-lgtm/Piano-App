@@ -100,11 +100,12 @@ struct TeachTurnView: View {
         if turn.at != before || slips { tapped = []; _ = turn.hear([]) }
     }
 
-    /// The cloud build's scripted runs (`TeachMeLaunchScreen`): every answer played right, or the first half of them.
+    /// The cloud build's scripted lessons (`LeadLaunchScreen`): every answer played right, or, where the picture is of this card,
+    /// the first half of them.
     @MainActor private func followScript() async {
-        guard let script = LaunchScreen.autoPlay, ["teach-lesson", "teach-half"].contains(script) else { return }
+        guard let script = LaunchScreen.autoPlay, script.hasPrefix("lead") else { return }
         let drill = turn.step.drill
-        for keys in script == "teach-half" ? Array(drill.prefix(drill.count / 2)) : drill {
+        for keys in script.contains("-memory") ? Array(drill.prefix(drill.count / 2)) : drill {
             for status: UInt8 in [0x90, 0x80] {
                 try? await Task.sleep(for: .milliseconds(350))
                 guard !Task.isCancelled else { return }

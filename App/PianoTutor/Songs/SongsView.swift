@@ -19,7 +19,7 @@ struct SongDetailView: View {
     /// "How this piece is built", worked out once off the main thread when the page opens.
     @State private var outline: PieceOutline?
     /// Where the header's buttons lead, and the hard parts' parts and lessons.
-    enum HeaderTarget: Hashable { case step(LearningStep), justPlay, byHeart, teachMe, warmUp, hardPart(String), lesson(Lesson) }
+    enum HeaderTarget: Hashable { case step(LearningStep), justPlay, byHeart, teachMe, warmUp, hardPart(String), lesson(Lesson), lead(LeadOpening) }
     /// "Learn the hard parts first" (it took the place of "New in this piece", the owner, 15 December 2026): worked out
     /// once off the main thread when the page opens. The card waits for it.
     @State private var hardParts: HardPartsPlan?
@@ -27,6 +27,12 @@ struct SongDetailView: View {
     @State private var offerShown = false
     @State private var afterOffer: HeaderTarget?
     @State private var headerTarget: HeaderTarget?
+    /// The song's lessons, which the big button opens (docs/THE-APP-LEADS.md), worked out off the main thread.
+    @State private var lead: LeadPlan?
+    /// Teach me has no plan for this song: the page keeps its steps, open.
+    @State private var hasNoLessons = false
+    /// "More ways to practise", folded to one row until it is opened, and open from then on, on every song's page.
+    @AppStorage("moreWaysOpen") private var moreWaysOpen = false
     /// "By heart: 3 of 8 phrases", once it has been begun.
     @State private var byHeartLine: String?
     /// Phrases opened on the steps list. The phrase with the next step is always open.
@@ -56,6 +62,10 @@ struct SongDetailView: View {
                     }
                 }
                 .onChange(of: app.progress.settings.easierWaysIn) { _, _ in loadEasier() }
+                .task(id: "\(song.id) \(song.score.notes.count) \(app.progress.settings.handSize.rawValue)") {
+                    lead = await LeadPlans.plan(for: song, handSize: app.progress.settings.handSize)
+                    hasNoLessons = lead == nil
+                }
                 // Again when the hand size changes: the drills show the same chord fingers as the music.
                 .task(id: "\(song.id) \(app.progress.settings.handSize.rawValue)") {
                     let song = self.song, handSize = app.progress.settings.handSize
@@ -78,6 +88,10 @@ struct SongDetailView: View {
         .navigationTitle(song.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .topBarTrailing) { ConnectionBadge() } }
+        .onChange(of: app.progress.byHeart[song.id], initial: true) { _, saved in
+            // Worked out only for a song that has been begun, and only when that changes.
+            byHeartLine = saved.map { $0.line(in: ByHeartPlan(song)) }
+        }
         .fullScreenCover(isPresented: $changingChords) {
             if let id = ChordSong.songId(of: song.id) { ChordMakerView(app: app, id: id, back: "Back") { _ in } }
         }
@@ -85,6 +99,7 @@ struct SongDetailView: View {
         .navigationDestination(item: $headerTarget) { target in
             switch target {
             case .step(let step): PracticeView(app: app, song: song, step: step)
+            case .lead(let opening): PracticeView(app: app, song: song, lead: opening)
             case .justPlay: PracticeView(app: app, song: song, justPlay: true)
             case .byHeart: PracticeView(app: app, song: song, byHeart: true)
             case .teachMe: TeachMePage(song: song)
@@ -102,17 +117,17 @@ struct SongDetailView: View {
                                     playedLevel: app.songs.filter { !(app.progress.songs[$0.id]?.completedSteps.isEmpty ?? true) }.map(\.level).max(),
                                     startLevel: app.progress.placement?.startLevel,
                                     learn: { answerOffer(plan.parts.first { !HardParts.isDone($0, done: app.progress.hardPartsDone[song.id] ?? []) }.map { HeaderTarget.hardPart($0.id) }) },
-                                    skip: { answerOffer(app.songProgress(song.id).nextStep(in: song).map { HeaderTarget.step($0) }) })
+                                    skip: { answerOffer(lead.map { HeaderTarget.lead(LeadOpening(plan: $0)) } ?? app.songProgress(song.id).nextStep(in: song).map { HeaderTarget.step($0) }) })
             }
         }
     }
 
     /// Start, or the once-per-song offer of the hard parts first when this song is a step up (docs/UX-PLAN.md).
-    private func start(_ next: LearningStep) {
+    private func start(_ next: HeaderTarget) {
         if let plan = hardParts, HardParts.offerBeforeStarting(song, plan: plan, progress: app.progress, songs: app.songs) {
             offerShown = true
         } else {
-            headerTarget = .step(next)
+            headerTarget = next
         }
     }
 
@@ -143,18 +158,22 @@ struct SongDetailView: View {
         let next = progress.nextStep(in: song)
         return List {
             headerSection(progress: progress, next: next)
-            // A choice, never a step: nothing else in the app opens it (docs/TEACH-ME.md).
-            TeachMeSection(song: song, color: cardColor) { headerTarget = .teachMe }
             if let made = app.chordSong(song) {
                 ChordWaysSection(song: song, made: made, openLesson: { headerTarget = .lesson($0) })
             }
-            if !song.phrases.isEmpty { Section { SongMasteryLink(song: song) } }
-            focusSection(progress: progress)
-            hardPartsCard
+            if !hasNoLessons { moreWaysHeading }
+            if waysShown {
+                // A choice: the big button opens the lesson itself (docs/TEACH-ME.md).
+                TeachMeSection(song: song, color: cardColor) { headerTarget = .teachMe }
+                if !hasNoLessons { otherButtons }
+                focusSection(progress: progress)
+                hardPartsCard
+                if let easier { easierSection(easier, proxy: proxy) }
+                if !song.phrases.isEmpty { Section { SongMasteryLink(song: song) } }
+                stepsSection(progress: progress, next: next)
+            }
             // A song made from chords is built of the parts the learner named: the steps say them already.
             if let outline, song.origin != .chords { outlineSection(outline) }
-            if let easier { easierSection(easier, proxy: proxy) }
-            stepsSection(progress: progress, next: next)
             ratingSection(progress: progress)
             chordsSection
             warningsSection
@@ -168,12 +187,70 @@ struct SongDetailView: View {
         .paperPage()
     }
 
+    /// Every other way in is below. A picture of one of them opens the row.
+    private var waysShown: Bool { hasNoLessons || moreWaysOpen || ["easy.melody", "new"].contains(scrollTarget ?? "") }
+
+    /// "More ways to practise": one row that names what is in it, until it is opened.
+    private var moreWaysHeading: some View {
+        Section {
+            Button { withAnimation { moreWaysOpen.toggle() } } label: {
+                HStack(alignment: .center, spacing: 12) {
+                    CardSymbol(systemName: "square.stack.3d.up", color: cardColor, size: 36)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("More ways to practise").font(.title3.weight(.bold)).foregroundStyle(Color.ink)
+                        if !waysShown {
+                            Text(waysNamed).font(.subheadline).foregroundStyle(Color.readableSecondary)
+                        }
+                    }
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                    Image(systemName: waysShown ? "chevron.up" : "chevron.down").font(.subheadline.weight(.semibold)).foregroundStyle(Color.readableSecondary).accessibilityHidden(true)
+                }
+                .padding(.vertical, 4)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityValue(waysShown ? "Open" : "Closed")
+        }
+    }
+
+    /// What is in it for this song: "All the lessons, listen, warm up, by heart, hard parts and every step".
+    private var waysNamed: String {
+        var names = ["All the lessons", "listen", "warm up", byHeartLine.map { $0.prefix(1).lowercased() + $0.dropFirst() } ?? "by heart"]
+        if app.songProgress(song.id).focusWindow(measureCount: song.score.measures.count) != nil { names.append("today\u{2019}s focus") }
+        if hardParts?.parts.isEmpty == false { names.append("hard parts") }
+        if easier != nil { names.append("melody first") }
+        if !song.phrases.isEmpty { names.append("the map of the song") }
+        return names.joined(separator: ", ") + " and every step"
+    }
+
+    /// Listen, Warm up and By heart, which stood in the header.
+    private var otherButtons: some View {
+        Section {
+            SideBySideOrUnder(spacing: 10, lineSpacing: 10) { headerButtons(listen: song.steps.first { $0.kind == .listen }, key: keyName) }
+                .padding(.vertical, 4)
+        }
+    }
+
+    private var keyName: String { Theory.keyName(fifths: song.score.measures.first?.keyFifths ?? 0, minor: song.score.measures.first?.minor ?? false) }
+
+    private var changeChordsButton: some View {
+        Button { changingChords = true } label: {
+            Label("Change the chords", systemImage: "square.and.pencil").font(.headline).frame(minHeight: 44)
+        }
+        .buttonStyle(.bordered)
+        .accessibilityHint("Opens the page where you put them in.")
+    }
+
     /// The page's header: cover, title, composer, level, key and time; the steps ring and one big button that names the
     /// next step; Listen and Warm up beside each other. Buttons, not rows, so each is its own tap target.
     private func headerSection(progress: SongProgress, next: LearningStep?) -> some View {
         let far = progress.far(in: song)
         let first = song.score.measures.first
-        let key = Theory.keyName(fifths: first?.keyFifths ?? 0, minor: first?.minor ?? false)
+        let key = keyName
         let time = first.map { "\($0.time.beats)/\($0.time.beatType)" }
         let facts = ["Level \(song.level)\(song.levelIsEstimated ? " (estimate)" : "")", key, time].compactMap { $0 }.joined(separator: " · ")
         let listen = song.steps.first { $0.kind == .listen }
@@ -194,24 +271,71 @@ struct SongDetailView: View {
                     }
                     Spacer(minLength: 0)
                 }
-                // Two ways in, side by side where they fit: learn it by its steps, or just play it.
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 14) {
-                        learnButton(progress: progress, next: next, far: far)
-                        justPlayButton(alone: next == nil)
+                if hasNoLessons {
+                    // Two ways in, side by side where they fit: learn it by its steps, or just play it.
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 14) {
+                            learnButton(progress: progress, next: next, far: far)
+                            justPlayButton(alone: next == nil)
+                        }
+                        VStack(alignment: .leading, spacing: 12) {
+                            learnButton(progress: progress, next: next, far: far)
+                            justPlayButton(alone: next == nil)
+                        }
                     }
-                    VStack(alignment: .leading, spacing: 12) {
-                        learnButton(progress: progress, next: next, far: far)
-                        justPlayButton(alone: next == nil)
+                    if song.origin == .chords { playAlongButton }
+                    // When Listen is already the next step, the big button says so: no second Listen button.
+                    let extraListen = listen?.id == next?.id ? nil : listen
+                    // Not ViewThatFits: in a narrow window it kept them on one line, and "By heart: 1 of 4 phrases" was cut short.
+                    SideBySideOrUnder(spacing: 10, lineSpacing: 10) { headerButtons(listen: extraListen, key: key) }
+                } else {
+                    // The app leads (docs/THE-APP-LEADS.md), or just play it. Every other way in is one row further down.
+                    let offer = lead.flatMap { app.leadOffer($0) }
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 14) {
+                            lessonButton(offer).frame(minWidth: 380)
+                            justPlayButton(alone: lead != nil && offer == nil)
+                        }
+                        VStack(alignment: .leading, spacing: 12) {
+                            lessonButton(offer)
+                            justPlayButton(alone: lead != nil && offer == nil)
+                        }
+                    }
+                    if song.origin == .chords {
+                        playAlongButton
+                        changeChordsButton
                     }
                 }
-                if song.origin == .chords { playAlongButton }
-                // When Listen is already the next step, the big button says so: no second Listen button.
-                let extraListen = listen?.id == next?.id ? nil : listen
-                // Not ViewThatFits: in a narrow window it kept them on one line, and "By heart: 1 of 4 phrases" was cut short.
-                SideBySideOrUnder(spacing: 10, lineSpacing: 10) { headerButtons(listen: extraListen, key: key) }
             }
             .padding(.vertical, 8)
+        }
+    }
+
+    /// The lessons' ring and the big button: which lesson comes, and what is in it. Its room is there while the lessons
+    /// are worked out, so that nothing moves.
+    @ViewBuilder private func lessonButton(_ offer: LeadOffer?) -> some View {
+        let total = lead?.lessons.count ?? 0, done = lead.map { app.lessonsDone($0) } ?? 0
+        HStack(spacing: 14) {
+            StepsRing(StepsFar(done: done, total: max(1, total)), size: 60, words: "\(done) of \(total) lesson\(total == 1 ? "" : "s") done")
+                .opacity(lead == nil ? 0 : 1)
+            if let lead, offer == nil {
+                Label((done >= total ? "Every lesson done." : "Nothing left to do here.") + " Play it through whenever you like.", systemImage: "checkmark.seal.fill")
+                    .font(.headline)
+                    .accessibilityHint("The \(lead.lessons.count) lessons are under More ways to practise.")
+            } else {
+                Button { if let lead { start(.lead(LeadOpening(plan: lead))) } } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(offer?.title.barsTogether ?? (app.progress.lead[song.id] == nil ? "Start lesson 1" : "Go on")).font(.title3.weight(.bold))
+                        Text(offer?.line.barsTogether ?? " ").font(.body)
+                    }
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .disabled(lead == nil)
+                .accessibilityHint("The app plays a few bars, then you do.")
+            }
         }
     }
 
@@ -220,7 +344,7 @@ struct SongDetailView: View {
         HStack(spacing: 14) {
             if far.total > 0 { StepsRing(far, size: 60) }
             if let next {
-                Button { start(next) } label: {
+                Button { start(.step(next)) } label: {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(progress.completedSteps.isEmpty ? "Start" : "Continue").font(.title3.weight(.bold))
                         Text(next.title).font(.body).multilineTextAlignment(.leading)
@@ -313,17 +437,7 @@ struct SongDetailView: View {
         }
         .buttonStyle(.bordered)
         .accessibilityHint("The music fades a few bars at a time as you play them right, until you play from memory.")
-        .onChange(of: app.progress.byHeart[song.id], initial: true) { _, saved in
-            // Worked out only for a song that has been begun, and only when that changes.
-            byHeartLine = saved.map { $0.line(in: ByHeartPlan(song)) }
-        }
-        if song.origin == .chords {
-            Button { changingChords = true } label: {
-                Label("Change the chords", systemImage: "square.and.pencil").font(.headline).frame(minHeight: 44)
-            }
-            .buttonStyle(.bordered)
-            .accessibilityHint("Opens the page where you put them in.")
-        }
+        if hasNoLessons, song.origin == .chords { changeChordsButton }
     }
 
     /// "Warm up in this key": the scale, then the chords the piece uses most. About a minute; nothing is saved.
