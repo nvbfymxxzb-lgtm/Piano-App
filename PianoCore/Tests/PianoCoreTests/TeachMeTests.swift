@@ -82,7 +82,7 @@ final class TeachMeTests: XCTestCase {
         let plan = try XCTUnwrap(TeachPlan.make(song("ode-to-joy")))
         XCTAssertEqual(plan.map.first?.text, "Only two chords, C and G, back and forth.")
         let card = try XCTUnwrap(plan.lessons[0].steps[0].card)
-        XCTAssertEqual(card.allLines.map(\.text), ["Two chords, back and forth", "One in each bar, but both in bar 4.",
+        XCTAssertEqual(card.allLines.map(\.text), ["Two chords, back and forth", "One in each bar, but both in bar 4.", "Where the music says G/B, it is this G, with B at the bottom.",
                                                    "Your thumb stays on G. The other two fingers step one key to the left, and then back."])
         XCTAssertEqual(card.strip.map(\.label), ["C", "G", "C", "C", "G"])
     }

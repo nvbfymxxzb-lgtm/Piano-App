@@ -138,7 +138,6 @@ Reading the cards aloud; asking the app free questions; theory lessons inside a 
 **Rules worth knowing before changing it**
 
 - The boxes say G where the music writes G/B. The first card with such a chord says so, once in a song.
-
 - A lesson counts as done when the song's own steps in it are ticked, wherever they were played.
 - Lessons are saved by the song's id. A chord song whose chords change gets a new version, so the lessons start again; ticks of parts that did not change come along, as with By heart.
 - Changing a sentence: change `TeachWords`, teach `TeachCheck` to read it, and run both the tests and `pianotool teach`. A sentence the checker cannot read is a fault.
