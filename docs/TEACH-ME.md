@@ -123,7 +123,7 @@ Reading the cards aloud; asking the app free questions; theory lessons inside a 
 
 **Printing the lessons:** `swift run pianotool teach ode-to-joy`; without a song, every song is checked and the faults counted (25 December: 65 songs, 2,075 sentences, 0 faults). It also takes a file of chords (`../tools/chord-songs/slow-ballad.txt`).
 
-**What it checks for "nothing here".** "No simple pattern here" is a claim too. The checker looks for the plain patterns by itself and calls it a fault when the card missed one. 83 cards say it, in the harder pieces.
+**What it checks for "nothing here".** Until 27 December 2026 such a card said "No simple pattern here", which helped nobody. Now it says what to do, "Two bars at a time", and is still checked as the claim it was. The checker looks for the plain patterns by itself and calls it a fault when the card missed one. 83 cards say it, in the harder pieces.
 
 **Different from the plan, and why**
 
@@ -136,6 +136,8 @@ Reading the cards aloud; asking the app free questions; theory lessons inside a 
 | Minutes for the song | Only for each lesson | A sum for a long piece says more than anybody knows |
 
 **Rules worth knowing before changing it**
+
+- The boxes say G where the music writes G/B. The first card with such a chord says so, once in a song.
 
 - A lesson counts as done when the song's own steps in it are ticked, wherever they were played.
 - Lessons are saved by the song's id. A chord song whose chords change gets a new version, so the lessons start again; ticks of parts that did not change come along, as with By heart.

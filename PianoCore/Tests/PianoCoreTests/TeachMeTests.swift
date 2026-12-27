@@ -96,7 +96,7 @@ final class TeachMeTests: XCTestCase {
         let plan = try XCTUnwrap(TeachPlan.make(song("clair-de-lune")))
         let honest = plan.lessons.flatMap(\.steps).compactMap(\.card).filter(\.isHonest)
         XCTAssertGreaterThan(honest.count, 3)
-        XCTAssertTrue(honest.allSatisfy { $0.title.text == "No simple pattern here" && $0.lines.first?.text.hasPrefix("Take these bars two at a time") ?? false })
+        XCTAssertTrue(honest.allSatisfy { $0.title.text == "Two bars at a time" && $0.lines.map(\.text) == ($0.hand == nil ? ["One hand, and then the other."] : []) })
         // Neither hand has one: a single card says so for both.
         XCTAssertTrue(honest.contains { $0.hand == nil })
     }
@@ -243,6 +243,7 @@ final class TeachMeTests: XCTestCase {
         for (id, bars, hand) in [("the-entertainer", 0...3, Hand.right), ("the-entertainer", 4...7, .right), ("night-drive", 0...3, .right), ("minuet-in-g", 12...15, .right), ("minuet-in-g", 12...15, .left), ("clair-de-lune", 0...3, .right), ("fur-elise", 5...8, .left)] {
             let s = try song(id), check = TeachCheck(score: s.numberedScore(handSize: .average), printed: s.printedNames)
             XCTAssertNotNil(check.judge("No simple pattern here", TeachCheck.titles, .init(hand: hand, bars: bars)), "\(id) \(bars)")
+            XCTAssertNotNil(check.judge("Two bars at a time", TeachCheck.titles, .init(hand: hand, bars: bars)), "\(id) \(bars)")
             XCTAssertNotNil(check.missed(hand, bars), "\(id) \(bars)")
         }
         let s = try song("the-entertainer"), check = TeachCheck(score: s.numberedScore(handSize: .average))
@@ -251,7 +252,7 @@ final class TeachMeTests: XCTestCase {
     }
 
     func testNothingToSayIsSaid() throws {
-        XCTAssertEqual(try left("C3:q A3:e F2 G3:h | B2:e D3 F3:q A2:h | E3:q. G2:e C4:h | F3:e D2:q A3:e B3:h").prefix(2), ["No simple pattern here", "Take these bars two at a time, one hand and then the other."])
+        XCTAssertEqual(try left("C3:q A3:e F2 G3:h | B2:e D3 F3:q A2:h | E3:q. G2:e C4:h | F3:e D2:q A3:e B3:h").prefix(2), ["Two bars at a time", "One hand, and then the other."])
     }
 
     // MARK: Other songs

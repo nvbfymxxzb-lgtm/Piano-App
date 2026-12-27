@@ -86,7 +86,7 @@ public struct LeadCheck {
             switch now.now {
             case .card(let i, let why), .find(let i, let why), .memory(let i, let why):
                 // Both hands at once: a card must not ask for small pieces that do not come.
-                let small = why.contains("begins with both hands") ? i.teach?.card?.allLines.map(\.text).filter { $0.contains("at a time, one hand") || $0.hasPrefix("Take these bars") || $0 == "No simple pattern here" } ?? [] : []
+                let small = why.contains("begins with both hands") ? i.teach?.card?.allLines.map(\.text).filter { $0.contains("at a time, one hand") || $0.hasPrefix("Take these bars") || $0 == "One hand, and then the other." || ["Two bars at a time", "One bar at a time", "No simple pattern here"].contains($0) } ?? [] : []
                 return said(why).filter { !isTrue($0) || isAmbiguous($0) } + small
             case .turn(let t): return (isAsked(t.line, t) && !isAmbiguous(t.line) ? [] : [t.line]) + said(t.why).filter { !isTrue($0) || isAmbiguous($0) }
             case .end(let e):

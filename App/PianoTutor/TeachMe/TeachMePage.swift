@@ -216,12 +216,15 @@ struct TeachMePage: View {
     /// Any part of a lesson, in any order.
     private func parts(_ lesson: LeadLesson, of lead: LeadPlan, done: Set<String>) -> some View {
         let cards = app.progress.teachMe[song.id]?.done ?? []
+        // A finished lesson does not look half done: a card nobody opened has no empty circle there.
+        let isFinished = (app.progress.lead[song.id] ?? LeadProgress()).isDone(lesson, in: lead, settled: done)
         return VStack(alignment: .leading, spacing: 0) {
             ForEach(lesson.items) { item in
                 let isDone = item.songStep.map(done.contains) ?? item.teach.map { cards.contains($0.id) } ?? false
                 Button { stopHearing(); opened = .lesson(LeadOpening(plan: lead, lesson: lesson.id, part: item.id)) } label: {
                     HStack(spacing: 10) {
                         Image(systemName: isDone ? "checkmark.circle.fill" : "circle").foregroundStyle(isDone ? Color.correct : Color.readableSecondary).accessibilityHidden(true)
+                            .opacity(!isDone && isFinished && item.songStep == nil ? 0 : 1)
                         Text(lead.name(of: item).barsTogether).font(.body).foregroundStyle(Color.ink).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 0)
                         Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Color.readableSecondary).accessibilityHidden(true)
