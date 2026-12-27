@@ -2,7 +2,7 @@
 
 The owner's words (27 December 2026): "do some research and think about how other apps that teach instruments generally work most effectively … some materials from music schools … how to teach technique and how to break down songs and how to teach them. Draw all of those lessons and then come up with a plan to improve the teaching features of the app."
 
-**Status: a proposal. Nothing is built, and nothing starts before the owner's yes.** Picture: `docs/design/teaching-plan/teaching-plan.jpg` (drawings, not app screens). It takes in the earlier idea "the app leads, you play".
+**Status: the owner said yes on 27 December 2026. Part 1 is at work (`docs/THE-APP-LEADS.md` says what to build); Parts 2 and 3 follow, one at a time. Nothing of it is in the app yet.** Picture: `docs/design/teaching-plan/teaching-plan.jpg` (drawings, not app screens). It takes in the earlier idea "the app leads, you play".
 
 ## In short
 
@@ -85,7 +85,7 @@ What is good and stays: exact grading, sentences about every song that a program
 
 **Rules**
 - Every turn can be skipped, repeated or left. "More ways to practise" holds all that is there today. Nothing is locked or removed.
-- **Changes one rule of Teach me**, "it opens only from its button": the song page's main button would open the lesson. That needs the owner's yes.
+- **Changes one rule of Teach me**, "it opens only from its button": the song page's main button opens the lesson. The owner said yes to that.
 - One progress, not two: a turn that is a step of the song earns that step's tick by the usual rules (`docs/GRADING.md`). A step you never needed says "not needed", and never "passed". It is worked out when shown; saved files do not change.
 - No new grading, player, keyboard or music view. No scolding, no "proven", no word about the hand itself: the app hears keys.
 - A switch, off at first, to say each short line aloud, so that the eyes stay on the music. (Spoken words with pictures help mostly when they are short; summary only, not music.)
