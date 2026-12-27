@@ -7,6 +7,7 @@ public struct LeadDemo: Hashable, Sendable {
     public var bars: ClosedRange<Int>
     public var hand: HandSelection
     public var percent: Int
+    public init(bars: ClosedRange<Int>, hand: HandSelection, percent: Int) { self.bars = bars; self.hand = hand; self.percent = percent }
 }
 
 /// "My turn" and "Your turn", ready to play.
@@ -27,6 +28,20 @@ public struct LeadTurn: Hashable, Sendable {
 
     /// Any of its bars shows key names: what the run has to be saved with (`AttemptSpec.noteNamesShown`).
     public var showsNames: Bool { help.values.contains(.all) }
+    /// What the keys show for this hand in this bar. `back`: the bars whose dots came back during the turn.
+    public func shows(_ hand: Hand, in bar: Int, back: Set<Int> = []) -> LeadHelp { back.contains(bar) ? .all : help[LeadSpot(bar, hand)] ?? .all }
+    /// Bars one after the other with the same help, for the strip: "Bars 1–3, music only", "Bar 4, dots on the keys".
+    /// Empty while all are the same. `hands` false: the hand guide is off, so nothing shows where the hands lie.
+    public func strip(back: Set<Int>, hands: Bool = true) -> [(bars: ClosedRange<Int>, help: LeadHelp)] {
+        var out: [(bars: ClosedRange<Int>, help: LeadHelp)] = []
+        for bar in Set(help.keys.map(\.bar)).sorted() {
+            var h = [Hand.left, .right].filter { help[LeadSpot(bar, $0)] != nil }.map { shows($0, in: bar, back: back) }.min() ?? .all
+            if !hands, h == .hands { h = .music }
+            // Bars in which this hand rests belong to the ones before them.
+            if let last = out.last, last.help == h { out[out.count - 1].bars = last.bars.lowerBound...bar } else { out.append((bar...bar, h)) }
+        }
+        return Set(out.map(\.help)).count > 1 ? out : []
+    }
     /// The bars whose help is not alike, each with its words, for the strip; empty while all are the same.
     public var strip: [(bar: Int, help: LeadHelp)] {
         guard Set(help.values).count > 1 else { return [] }
@@ -56,6 +71,15 @@ public struct LeadEnd: Hashable, Sendable {
     /// The lesson "Go on" opens, and what comes in it.
     public var next: LeadLesson?
     public var nextLine = ""
+
+    /// The end card's heading.
+    public var title: String {
+        switch reason {
+        case .lesson: return isAll ? "Every lesson done" : isDone ? "Lesson \(lesson.number) done" : "Lesson \(lesson.number), for today"
+        case .long: return "A good place to stop"
+        case .back: return "That was left from last time"
+        }
+    }
 }
 
 /// What is on the screen.
@@ -417,6 +441,15 @@ public struct LeadSession: Sendable {
         let seconds = state.seconds
         begin(isNewDay: false)
         state.seconds = seconds > LeadSession.longSeconds ? 0 : seconds
+    }
+
+    /// Any part of the lesson, in any order: what was at work is over, and the lesson goes on from there.
+    public mutating func go(to id: String) {
+        guard let item = items.first(where: { $0.id == id }) else { return }
+        state.ahead = []; clearTurn()
+        state.failing = nil; state.held = []; state.isLookingBack = false
+        state.item = id; why = ""; follows = ""; afterAllWords = ""
+        enter(item)
     }
 
     /// On past what is asked now. In a spot, past all of the spot.

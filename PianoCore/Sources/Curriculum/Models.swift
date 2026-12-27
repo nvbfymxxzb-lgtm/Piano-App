@@ -583,16 +583,19 @@ public struct AppSettings: Codable, Hashable, Sendable {
     public var handSize: HandSize = .average
     /// The hand-position hints in full sentences or short symbols (`HandHintStyle`).
     public var handHints: HandHintStyle = .sentences
+    /// In a lesson, the iPad says what to do before each turn (docs/THE-APP-LEADS.md). Never while music sounds.
+    public var saysSteps = false
     public init() {}
 
     enum CodingKeys: String, CodingKey {
         case strictChords, calibrationOffsetMs, demoThroughPiano, metronomeOn, showNoteNames, accompanyOtherHand, keyTouchNote, helpLevel, showChordNames, handGuide, musicSize
-        case easierWaysIn, showChordHints, handSize, handHints
+        case easierWaysIn, showChordHints, handSize, handHints, saysSteps
     }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let d = AppSettings()
+        saysSteps = (try? c.decodeIfPresent(Bool.self, forKey: .saysSteps)) ?? d.saysSteps
         strictChords = try c.decodeIfPresent(Bool.self, forKey: .strictChords) ?? d.strictChords
         calibrationOffsetMs = try c.decodeIfPresent(Int.self, forKey: .calibrationOffsetMs) ?? d.calibrationOffsetMs
         demoThroughPiano = try c.decodeIfPresent(Bool.self, forKey: .demoThroughPiano) ?? d.demoThroughPiano

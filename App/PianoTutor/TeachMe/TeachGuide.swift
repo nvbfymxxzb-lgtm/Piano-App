@@ -29,6 +29,9 @@ final class TeachGuide: ObservableObject, Hashable {
         current = i
     }
 
+    /// In a lesson: the shape asked for.
+    func show(box: Int?) { if box != current { current = box } }
+
     /// The result came up, or went (nil). After a run with no mistakes the lesson goes on by itself, unless something is
     /// touched first. Not while VoiceOver is on: it would leave in the middle of reading the card.
     func result(_ report: AttemptReport?) {

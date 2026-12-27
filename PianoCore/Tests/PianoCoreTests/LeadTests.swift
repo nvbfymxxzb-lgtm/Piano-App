@@ -291,6 +291,82 @@ final class LeadTests: XCTestCase {
         XCTAssertFalse(d.ticks.contains("p0.both.60")); d.go(); XCTAssertTrue(d.ticks.contains("p0.both.60"))
     }
 
+    func testAnyPartOfALessonCanBeOpened() throws {
+        let plan = try plan("ode-to-joy"), items = plan.lessons[0].items
+        for item in items {
+            var d = try Desk(plan, lesson: 1)
+            d.s.go(to: item.id)
+            switch d.s.now {
+            case .card(let i, _), .find(let i, _), .memory(let i, _): XCTAssertEqual(i.id, item.id)
+            case .turn(let t): XCTAssertEqual(t.ask.bars, item.bars); XCTAssertEqual(t.ask.hand, item.hand)
+            case .end: XCTFail(item.id)
+            }
+            for _ in 0..<40 where d.end == nil { d.go() }
+            XCTAssertNotNil(d.end, "It goes on from \(item.id) to the end")
+        }
+        // Done already, and asked for by hand: it comes.
+        var d = try Desk(plan, lesson: 2, ticks: Set(plan.lessons[1].songSteps))
+        let last = try XCTUnwrap(plan.lessons[1].items.last { $0.kind == .play })
+        d.s.go(to: last.id)
+        XCTAssertEqual(d.turn?.step, last.songStep)
+    }
+
+    func testAShapeIsFoundWhenItsKeysAreHeldTogether() throws {
+        let c = [48, 52, 55].map { TeachKey(pitch: SpelledPitch.from(midi: $0, preferFlats: false), finger: nil) }
+        let g = [47, 50, 55].map { TeachKey(pitch: SpelledPitch.from(midi: $0, preferFlats: false), finger: nil) }
+        var h = LeadHold(shapes: [c, g, g], cells: [], hand: .left)
+        XCTAssertFalse(h.hear([48, 52])); XCTAssertFalse(h.hear([])); XCTAssertFalse(h.hear([48, 55]))
+        XCTAssertTrue(h.hear([48, 50, 52, 55]), "A key too many does no harm"); XCTAssertEqual(h.at, 1)
+        XCTAssertFalse(h.hear([48, 52, 55])); XCTAssertFalse(h.hear([55]))
+        XCTAssertTrue(h.hear([47, 50, 55]), "One key may stay down")
+        XCTAssertFalse(h.hear([47, 50, 55]), "The same keys again are pressed again")
+        XCTAssertFalse(h.hear([47, 55])); XCTAssertTrue(h.hear([47, 50, 55]))
+        XCTAssertTrue(h.isFinished); XCTAssertFalse(h.hear([47, 50, 55])); XCTAssertNil(h.box)
+        for id in ["ode-to-joy", "minuet-in-g", "fur-elise"] {
+            for item in try plan(id).lessons.flatMap(\.items) where item.kind == .find {
+                var h = LeadHold(try XCTUnwrap(item.teach))
+                XCTAssertFalse(h.isFinished, item.id)
+                while !h.isFinished { XCTAssertNotNil(h.box); let keys = Set(h.wanted.map(\.midi)); _ = h.hear([]); XCTAssertTrue(h.hear(keys)) }
+            }
+        }
+    }
+
+    func testTheStripSaysWhichBarsHaveWhichHelp() throws {
+        var d = try Desk(plan("ode-to-joy"))
+        d.read()
+        XCTAssertTrue(try XCTUnwrap(d.turn).strip(back: []).isEmpty, "All alike: nothing to say")
+        var t = try XCTUnwrap(d.turn)
+        for bar in 0...3 { t.help[LeadSpot(bar, .left)] = bar == 3 ? .all : bar == 2 ? .hands : .music }
+        func said(_ s: [(bars: ClosedRange<Int>, help: LeadHelp)]) -> [String] { s.map { "\(d.s.plan.bars($0.bars)): \($0.help.words)" } }
+        XCTAssertEqual(said(t.strip(back: [])), ["bars 1 and 2: music only", "bar 3: hands on the keys", "bar 4: dots on the keys"])
+        XCTAssertEqual(said(t.strip(back: [], hands: false)), ["bars 1–3: music only", "bar 4: dots on the keys"], "The hand guide is off")
+        XCTAssertEqual(said(t.strip(back: [1])), ["bar 1: music only", "bar 2: dots on the keys", "bar 3: hands on the keys", "bar 4: dots on the keys"])
+        XCTAssertEqual(t.shows(.left, in: 0), .music); XCTAssertEqual(t.shows(.left, in: 0, back: [0]), .all)
+        for title in Set([LeadEnd.Reason.lesson, .long, .back].map { LeadEnd(reason: $0, lesson: d.s.lesson, isDone: false, lines: []).title }) { XCTAssertFalse(title.isEmpty) }
+    }
+
+    func testTheKeysShowLessWithoutMoving() throws {
+        let score = try song("ode-to-joy").score
+        let line = score.timeline(passage: score.passage(measures: 0, 3), tempoPercent: 100), attacks = line.attacks(for: .both)
+        let guide = HandGuide.Prepared(attacks: attacks, handSize: .average, chordNumbers: [:])
+        let at = try XCTUnwrap(attacks.first?.timeUs), due = attacks.filter { $0.timeUs == at }
+        let all = PracticeHands(shapes: guide.shapes(atUs: at), due: due, cues: [])
+        XCTAssertEqual(all.parts.count, 2); XCTAssertEqual(all.showing(bare: [], gone: []), all)
+        let bare = all.showing(bare: [.left], gone: [])
+        XCTAssertEqual(bare.parts.map(\.thumb), all.parts.map(\.thumb)); XCTAssertEqual(bare.parts.first { $0.hand == .left }?.targets, [])
+        XCTAssertNotNil(bare.parts.first { $0.hand == .left }?.asset, "The hand at rest is drawn")
+        XCTAssertEqual(bare.parts.first { $0.hand == .right }, all.parts.first { $0.hand == .right })
+        XCTAssertEqual(all.showing(bare: [], gone: [.left]).parts.map(\.hand), [.right])
+    }
+
+    func testARunWhoseDotsCameBackIsSavedWithNamesShown() {
+        var life = AttemptLifecycle()
+        life.namesShown(); XCTAssertNil(life.spec)
+        let token = life.begin(AttemptSpec(songId: "a", firstMeasure: 0, lastMeasure: 1, hand: .left, mode: .wait, tempoPercent: 100, helpLevel: "some"))
+        life.namesShown()
+        XCTAssertEqual(life.spec?.noteNamesShown, true); XCTAssertTrue(life.isCurrent(token), "It is the same run")
+    }
+
     func testMoreThanFifteenMinutesIsAGoodPlaceToStop() throws {
         var d = try Desk(plan("ode-to-joy"))
         d.go(seconds: 950)

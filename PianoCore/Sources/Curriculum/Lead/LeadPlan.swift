@@ -62,7 +62,7 @@ public struct LeadPlan: Sendable {
     public let songId: String
     public let lessons: [LeadLesson]
     public let needs: StepNeeds
-    let teach: TeachPlan
+    public let teach: TeachPlan
     let words: TeachWords
     let music: SongMusic
     let score: Score
@@ -194,6 +194,10 @@ public struct LeadPlan: Sendable {
     // MARK: Reading it
 
     public func lesson(id: String?) -> LeadLesson? { id.flatMap { id in lessons.first { $0.id == id } } }
+    /// Teach me's lesson with this step in it, for its strip of boxes.
+    public func teachLesson(of item: LeadItem) -> TeachLesson? { item.teach.flatMap { s in teach.lessons.first { $0.steps.contains { $0.id == s.id } } } }
+    /// The id Teach me keeps for this lesson: the song's last ones are one lesson there.
+    public func teachLesson(_ lesson: LeadLesson) -> String? { (teach.lessons.first { $0.id == lesson.id } ?? teach.lessons.last)?.id }
     /// Ticked, or not needed.
     func isDone(_ lesson: LeadLesson, settled: Set<String>, stretches: Set<String>) -> Bool {
         let own = lesson.songSteps, plain = lesson.items.filter { $0.kind == .stretch && $0.songStep == nil }

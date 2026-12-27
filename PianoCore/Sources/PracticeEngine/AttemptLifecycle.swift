@@ -119,6 +119,13 @@ public struct AttemptLifecycle: Sendable {
         return generation
     }
 
+    /// Key names came on in the middle of a run ("Show the dots" in a lesson): it is saved as one with names shown.
+    public mutating func namesShown() {
+        guard case .running(let token, var spec) = state else { return }
+        spec.noteNamesShown = true
+        state = .running(token: token, spec: spec)
+    }
+
     public mutating func cancel() {
         generation &+= 1
         state = .idle
