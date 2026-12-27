@@ -78,6 +78,7 @@ Read this file and `docs/STATUS.md` first. Together they are enough to start; op
 | `docs/PLAY-FROM-CHORDS.md` | Songs made from their chords: what the app does, how it works, the rules, the decisions. |
 | `docs/BY-HEART.md` | Learn it by heart: the rules, and what was built differently from the plan. |
 | `docs/TEACH-ME.md` | Teach me this song: the plan (patterns named in plain words, lessons part by part), the rules and the research behind it. |
+| `docs/TEACHING-PLAN.md` | A proposed plan for better teaching, with the research behind it and how sure each point is. Waits for the owner's yes: **build nothing from it before that.** |
 | `docs/UX-PLAN.md` | Proposed UI and experience plan, with the speed budget any UI change must keep. **Read before changing screens.** |
 | `docs/archive/` | Old plans, reviews and reports. History only: **skip unless asked.** |
 | `docs/research/` | The owner's research uploads (large PDFs). **Skip unless asked.** |
