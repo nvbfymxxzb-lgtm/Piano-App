@@ -1,0 +1,211 @@
+import Foundation
+import MusicModel
+import PracticeEngine
+
+// Made-up learners play the lessons through the real grader (docs/THE-APP-LEADS.md, "How it is checked"): used by the
+// tests and by `pianotool lead`, never by the app.
+
+public struct LeadLearner: Sendable {
+    public enum Kind: String, CaseIterable, Sendable {
+        case right, oneBar, weakLeft, uneven, late, lot, worse
+        public var words: String {
+            switch self {
+            case .right: return "always right"
+            case .oneBar: return "always wrong in one bar"
+            case .weakLeft: return "a weak left hand that gets better"
+            case .uneven: return "right keys, uneven beat"
+            case .late: return "late after a move"
+            case .lot: return "slips by lot"
+            case .worse: return "worse and worse as it goes"
+            }
+        }
+    }
+    public let kind: Kind
+    /// The bar that never goes right for `oneBar`.
+    let bar: Int
+    private var seed: UInt64
+    /// Times through each bar with each hand; in time.
+    private var had: [LeadSpot: Int] = [:], timed: [Int: Int] = [:]
+
+    init(_ kind: Kind, plan: LeadPlan, seed: UInt64 = 7) {
+        self.kind = kind; self.seed = seed
+        let playing = (0..<plan.score.measures.count).filter { plan.plays(.both, $0) }
+        bar = playing.count > 3 ? playing[3] : playing.last ?? 0
+    }
+
+    private mutating func chance() -> Double {
+        seed = seed &* 6364136223846793005 &+ 1442695040888963407
+        return Double(seed >> 33) / Double(1 << 31)
+    }
+
+    /// One time through, as the keys send it. `seconds`: played so far today.
+    mutating func play(_ ask: LeadAsk, _ timeline: PassageTimeline, seconds: Double) -> [PerformanceEvent] {
+        var out: [PerformanceEvent] = []
+        func press(_ midi: Int, _ at: Int64) { out.append(PerformanceEvent(seq: Int64(out.count + 1), type: .noteOn, pitch: midi, velocity: 70, timeUs: at)) }
+        let own = timeline.attacks(for: ask.hand).filter { !$0.unscored }
+        let all = Set(timeline.attacks.map(\.midi))
+        var groups: [[ExpectedAttack]] = []
+        for a in own { if groups.last?.first?.timeUs == a.timeUs { groups[groups.count - 1].append(a) } else { groups.append([a]) } }
+        var begun: Set<Int> = [], opened: Set<Int> = []
+        var side: Int64 = 1
+        for g in groups {
+            let bar = g[0].measureIndex
+            let isFirst = begun.insert(bar).inserted
+            var weak: ExpectedAttack?
+            switch kind {
+            case .right, .uneven, .late: break
+            case .oneBar: if bar == self.bar, isFirst { weak = g[0] }
+            case .weakLeft:
+                if let l = g.first(where: { $0.hand == .left }), chance() < 0.3 * pow(0.7, Double(had[LeadSpot(bar, .left)] ?? 0)) { weak = l }
+            case .lot: if chance() < 0.04 { weak = g[Int(chance() * Double(g.count)) % g.count] }
+            case .worse: if chance() < 0.004 + seconds / 900 * 0.12 { weak = g[0] }
+            }
+            var off: Int64 = 0
+            if ask.mode == .rhythm {
+                if kind == .uneven { off = Int64(max(0, (ask.percent < 55 ? 60 : 115) - 6 * (timed[bar] ?? 0))) * 1000 * side; side = -side }
+                if kind == .late, isFirst, opened.count % 2 == 1, (timed[bar] ?? 0) < 2 { off = 140_000 }
+            }
+            opened.insert(bar)
+            // A key nobody plays here, next to the right one.
+            let stray = weak.flatMap { w in [1, -1, 2, -2, 3, -3, 4, -4, 6, -6].map { w.midi + $0 }.first { !all.contains($0) } } ?? 21
+            if ask.mode == .wait {
+                if weak != nil { press(stray, g[0].timeUs) }
+                for a in g { press(a.midi, g[0].timeUs + 1000) }
+            } else {
+                for a in g { press(a.id == weak?.id ? stray : a.midi, max(0, a.timeUs + off)) }
+            }
+        }
+        for bar in begun { timed[bar, default: 0] += ask.mode == .rhythm ? 1 : 0; for h in [Hand.left, .right] where ask.hand == .both || TeachMaker.select(h) == ask.hand { had[LeadSpot(bar, h), default: 0] += 1 } }
+        return out
+    }
+}
+
+/// Lessons from the first day on, played by a made-up learner.
+public struct LeadTrial {
+    public struct Day {
+        public var name: String
+        public var entries: [LeadEntry] = []
+        public var ticks: [Int: String] = [:]
+        public var seconds = 0.0
+        public var before: LeadProgress
+    }
+    public private(set) var days: [Day] = []
+    public private(set) var done: Set<String> = []
+    public private(set) var progress = LeadProgress()
+    public private(set) var faults: [String] = []
+    /// Times through that were graded, and those the same learner needs for every step of the list once.
+    public private(set) var goes = 0
+    public let listed: Int
+    public let plan: LeadPlan
+    /// Lessons gone through at least once.
+    public private(set) var ended = 0
+
+    /// `mostDays`: enough for every lesson once, and a second round for what was left.
+    public init(_ song: SongEntry, plan: LeadPlan, _ kind: LeadLearner.Kind, mostDays: Int = 200, lessonsADay: Int = 2, seed: UInt64 = 7) {
+        self.plan = plan
+        listed = song.steps.reduce(0) { $0 + ($1.kind == .listen ? 0 : ($1.segments?.count).map { $0 * 2 } ?? 1) }
+        var learner = LeadLearner(kind, plan: plan, seed: seed), teachDone: Set<String> = []
+        var lines: [LeadAsk: PassageTimeline] = [:]
+        var last: Set<String> = []
+        let speed = Tolerances()
+        for n in 0..<mostDays {
+            let today = "day \(n + 1)"
+            guard var s = LeadSession(plan: plan, progress: progress, done: done, teachDone: teachDone, today: today) else { break }
+            // Every lesson has been gone through, and a day brought nothing new.
+            if n > 0, plan.lessons.allSatisfy({ progress.isDone($0, in: plan, settled: plan.needs.settled(done)) || progress.passed.contains($0.id) }), last == done { break }
+            last = done
+            var day = Day(name: today, before: progress), lessons = 0, steps = 0
+            var saved = s.state
+            playing: while true {
+                steps += 1
+                if steps > 400 { faults.append("\(today): does not come to an end"); break }
+                switch s.now {
+                case .card, .find, .memory: s.went(seconds: 25)
+                case .turn(let t):
+                    var key = t.ask; key.kind = .route; key.place = nil; key.dots = false
+                    let line = lines[key] ?? song.score.timeline(passage: song.score.passage(measures: t.ask.first, t.ask.last), tempoPercent: t.ask.percent)
+                    lines[key] = line
+                    let length = Double(line.totalUs) / 1_000_000
+                    let took = 3 + (t.ask.mode == .wait ? length * 1.6 : length + 3) + t.demos.reduce(0) { $0 + plan.seconds($1.bars) * 100 / Double($1.percent) }
+                    guard t.ask.isGraded else { s.went(seconds: took); continue }
+                    let events = learner.play(t.ask, line, seconds: s.state.seconds)
+                    let report: AttemptReport
+                    if t.ask.mode == .wait {
+                        var wait = WaitModeSession(timeline: line, hand: t.ask.hand, tolerances: speed)
+                        for e in events { _ = wait.handle(e) }
+                        report = wait.report()
+                    } else { report = RhythmEvaluator.evaluate(timeline: line, hand: t.ask.hand, events: events, tolerances: speed) }
+                    goes += 1
+                    // The tick the app gives: the step's own task, passed.
+                    let spec = AttemptSpec(songId: song.id, firstMeasure: t.ask.first, lastMeasure: t.ask.last, hand: t.ask.hand, mode: t.ask.mode, tempoPercent: t.ask.percent, helpLevel: "", noteNamesShown: t.showsNames)
+                    if let id = t.step {
+                        if let step = song.steps.first(where: { $0.id == id }), TaskAssignment(songId: song.id, step: step).isSatisfied(by: spec) {
+                            if report.result == .pass { if done.insert(id).inserted { day.ticks[s.log.count] = id } }
+                        } else { faults.append("\(today): \(id) is not what was asked") }
+                    }
+                    s.played(report, timeline: line, seconds: took, ticked: done)
+                case .end(let e):
+                    lessons += e.reason == .lesson ? 1 : 0
+                    if e.reason == .long || lessons >= lessonsADay || e.next == nil || s.state.seconds > 600 { break playing }
+                    ended += 1
+                    s.went()
+                }
+                // Left and opened again now and then: it goes on at the same turn.
+                if steps % 7 == 3, case .turn(let t) = s.now {
+                    let kept = (try? JSONDecoder().decode(LeadProgress.self, from: JSONEncoder().encode(s.state))) ?? LeadProgress()
+                    if kept != s.state { faults.append("\(today): what is saved is not what is read") }
+                    if let again = LeadSession(plan: plan, lesson: s.lesson.id, progress: kept, done: done, teachDone: s.teachDone, today: today) {
+                        if case .turn(let u) = again.now, u.ask.isSame(as: t.ask), u.ask.kind == t.ask.kind {} else { faults.append("\(today): opened again it is not at the same turn (\(t.line))") }
+                    }
+                }
+                saved = s.state
+            }
+            _ = saved
+            s.stop()
+            day.entries = s.log; day.seconds = s.log.isEmpty ? 0 : s.state.seconds
+            progress = s.state; teachDone = s.teachDone
+            days.append(day)
+        }
+        check(song)
+        faults += LeadCheck(plan).faults(days.map(\.entries))
+    }
+
+    /// The rules of the plan, read off what happened.
+    private mutating func check(_ song: SongEntry) {
+        var shown: [LeadSpot: (help: LeadHelp, both: Bool, beat: Bool)] = [:]
+        for (n, day) in days.enumerated() {
+            func fault(_ s: String) { faults.append("\(day.name): \(s)") }
+            // A bar left opens the next day.
+            if n > 0, let l = day.before.left.filter({ $0.day != day.name }).min(by: { $0.day < $1.day }) {
+                let first = day.entries.lazy.compactMap { e -> LeadAsk? in if case .turn(let t) = e.now { return t.ask }; return nil }.first
+                if first?.kind != .left || !(day.before.left.contains { $0.bars == first!.bars }) { fault("\(plan.bars(l.bars)) waited, but the day begins elsewhere") }
+            }
+            var running = 0, last: LeadAsk?, slipped: Set<Int> = [], goes: [Int: Int] = [:], lesson = 0
+            if let l = day.before.left.first { _ = l; slipped.formUnion(day.before.left.flatMap { Array($0.bars) }) }
+            for e in day.entries {
+                guard e.did == .played, case .turn(let t) = e.now, let r = e.result else { if e.did == .went { last = nil; running = 0 }; continue }
+                if e.lesson != lesson { lesson = e.lesson; goes = [:] }
+                running = last.map { $0.isSame(as: t.ask) } == true ? running + 1 : 1
+                last = t.ask
+                if running >= 4 { fault("the same request \(running) times running: \(t.line)") }
+                if t.ask.kind == .spot, !t.ask.bars.contains(where: slipped.contains) { fault("\(plan.bars(t.ask.bars)) is asked alone, without a slip") }
+                if let p = t.ask.place { for b in p[0]...p[1] { goes[b, default: 0] += 1; if goes[b]! > LeadSession.mostGoes { fault("more than ten goes at \(plan.bars(b...b))") } } }
+                slipped.formUnion(r.slips.keys)
+                // Slips in opening notes or an empty bar count for the bar beside them.
+                for b in r.slips.keys where !plan.plays(t.ask.hand, b) || plan.score.measures[b].isPickup { slipped.formUnion([b - 1, b + 1]) }
+                if r.isOffBeat { slipped.formUnion(t.ask.bars) }
+                for (s, bars) in Dictionary(grouping: t.help.keys, by: plan.taught) {
+                    let h = bars.compactMap { t.help[$0] }.min()!
+                    if let was = shown[s], h > was.help, t.ask.kind != .stayed, t.ask.hand == .both && !was.both || t.ask.mode == .rhythm && !was.beat { fault("less help in \(plan.bars(s.bar...s.bar)) in the turn that adds something new") }
+                    let was = shown[s]
+                    shown[s] = (h, was?.both ?? false || t.ask.hand == .both, was?.beat ?? false || t.ask.mode == .rhythm)
+                }
+            }
+        }
+    }
+}
+
+extension LeadPlan {
+    /// How long these bars last as written.
+    public func seconds(_ r: ClosedRange<Int>) -> Double { r.reduce(0) { $0 + score.barSeconds($1) } }
+}
