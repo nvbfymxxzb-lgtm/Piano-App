@@ -352,7 +352,7 @@ final class TeachMeTests: XCTestCase {
         var place = TeachPlace(plan: plan, progress: TeachProgress(), songSteps: [])
         XCTAssertNil(place.lookBack(today: "2026-12-26"), "Nothing learned yet")
         place.open(lesson, today: "2026-12-25")
-        XCTAssertNil(place.lookBack(today: "2026-12-26"), "Your turn was not reached")
+        XCTAssertNil(place.lookBack(today: "2026-12-26"), "From memory was not reached")
         place.finish(try XCTUnwrap(lesson.steps.first { $0.kind == .turn }))
         XCTAssertNil(place.lookBack(today: "2026-12-25"), "The same day")
         XCTAssertEqual(place.lookBack(today: "2026-12-26")?.step.id, "turn.0-3.lh")
@@ -368,7 +368,7 @@ final class TeachMeTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode(TeachProgress.self, from: Data(#"{"done":["a"],"later":{"x":1}}"#.utf8)).done, ["a"])
     }
 
-    /// "Find" and "Your turn" as tiny pieces: every chord plays, in order, and points at its box of the strip.
+    /// "Find" and "From memory" as tiny pieces: every chord plays, in order, and points at its box of the strip.
     func testTheTinyPiecesPlayWhatTheStripShows() throws {
         var drills = 0
         for (song, plan) in Self.plans {

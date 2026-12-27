@@ -163,9 +163,10 @@ public enum SongShelves {
         !(progress.songs[song.id]?.completedSteps.isEmpty ?? true)
     }
 
+    /// Every step ticked or not needed.
     public static func isFinished(_ song: SongEntry, _ progress: AppProgress) -> Bool {
         guard let p = progress.songs[song.id], !song.steps.isEmpty else { return false }
-        return song.steps.allSatisfy { p.completedSteps.contains($0.id) }
+        return p.far(in: song).isFinished
     }
 
     private static func recentFirst(_ songs: [SongEntry], _ progress: AppProgress) -> [SongEntry] {

@@ -308,11 +308,14 @@ public enum ProgressCharts {
         public var title: String
         public var done: Int
         public var total: Int
-        public var fraction: Double { total == 0 ? 0 : Double(done) / Double(total) }
-        public var isFinished: Bool { total > 0 && done >= total }
+        /// Steps without a tick that a harder one made pointless (`StepNeeds`): never called done.
+        public var notNeeded = 0
+        public var fraction: Double { total == 0 ? 0 : Double(done + notNeeded) / Double(total) }
+        public var isFinished: Bool { total > 0 && done + notNeeded >= total }
 
-        /// "4 of 9 steps", or "All 9 steps done".
+        /// "4 of 9 steps", "4 of 9 steps, 5 not needed", or "All 9 steps done".
         public var text: String {
+            if notNeeded > 0 { return "\(done) of \(total) steps, \(notNeeded) not needed" }
             if isFinished { return total == 1 ? "The only step is done" : "All \(total) steps done" }
             return "\(done) of \(total) step\(total == 1 ? "" : "s")"
         }
@@ -324,7 +327,7 @@ public enum ProgressCharts {
         songs.compactMap { song in
             guard let p = progress.songs[song.id], !p.completedSteps.isEmpty || p.attempts > 0 else { return nil }
             let done = song.steps.reduce(0) { $0 + (p.completedSteps.contains($1.id) ? 1 : 0) }
-            return SongSteps(id: song.id, title: song.title, done: done, total: song.steps.count)
+            return SongSteps(id: song.id, title: song.title, done: done, total: song.steps.count, notNeeded: p.notNeeded(in: song).count)
         }
     }
 

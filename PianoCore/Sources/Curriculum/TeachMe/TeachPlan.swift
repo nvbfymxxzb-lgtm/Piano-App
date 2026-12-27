@@ -520,7 +520,7 @@ struct TeachMaker {
                 steps.append(play(both, playing.count == 2 ? "Both hands" : "As written", line: together))
             }
             if let t = turn, let d = t.drill, d.cells.count >= 3 {
-                steps.append(TeachStep(id: id(.turn, r, turnHand), kind: .turn, title: "Your turn", bars: r, hand: TeachMaker.select(turnHand), mode: .wait, tempoPercent: 100, drill: d.keys, drillCells: d.cells, drillBox: d.box))
+                steps.append(TeachStep(id: id(.turn, r, turnHand), kind: .turn, title: "From memory", bars: r, hand: TeachMaker.select(turnHand), mode: .wait, tempoPercent: 100, drill: d.keys, drillCells: d.cells, drillBox: d.box))
             }
             if let slow = songStep(r, .both, .rhythm, 60) { steps.append(play(slow, "In time, slowly")) }
             let next = outline.parts.first { $0.measures.lowerBound > r.upperBound && { if case .same = $0.kind { return false }; return true }($0) }

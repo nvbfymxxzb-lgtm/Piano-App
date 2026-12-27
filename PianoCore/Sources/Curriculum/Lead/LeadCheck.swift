@@ -84,7 +84,10 @@ public struct LeadCheck {
         /// Every sentence that is not true, or that cannot be read.
         func unread() -> [String] {
             switch now.now {
-            case .card(_, let why), .find(_, let why), .memory(_, let why): return said(why).filter { !isTrue($0) }
+            case .card(let i, let why), .find(let i, let why), .memory(let i, let why):
+                // Both hands at once: a card must not ask for small pieces that do not come.
+                let small = why.contains("begins with both hands") ? i.teach?.card?.allLines.map(\.text).filter { $0.contains("at a time, one hand") || $0.hasPrefix("Take these bars") || $0 == "No simple pattern here" } ?? [] : []
+                return said(why).filter { !isTrue($0) } + small
             case .turn(let t): return (isAsked(t.line, t) ? [] : [t.line]) + said(t.why).filter { !isTrue($0) }
             case .end(let e): return said(e.why).filter { !isTrue($0) } + e.lines.filter { !isEnd($0, e) }
             }
@@ -191,7 +194,8 @@ public struct LeadCheck {
             case "Right, and on the beat.": return r?.isRight == true && last?.ask.mode == .rhythm
             case "Right twice in a row.": return played.count >= 2 && played.suffix(2).allSatisfy { $0.r.isRight && $0.ask.isSame(as: last!.ask) }
             case "One more makes two in a row.": return r?.isRight == true && a.map { last!.ask.isSame(as: $0) } == true
-            case "Every key was right.", "Every key was right, but not yet on the beat.", "Every key was right, so on we go.": return r.map { $0.isOffBeat || $0.isRight } ?? false
+            case "Every key was right, but not yet on the beat.": return r?.isOffBeat ?? false
+            case "Every key was right.", "Every key was right, so on we go.": return r.map { $0.isOffBeat || $0.isRight } ?? false
             case "The beat can wait for tomorrow.": return played.last { $0.ask.mode == .rhythm }?.r.isOffBeat == true
             case "Its keys were right last time.": return a?.kind == .left
             case "Now its beat.": return a?.mode == .rhythm
@@ -314,6 +318,9 @@ public struct LeadCheck {
                 guard let b = check.bars(m[0]), let bar = b.first, let n = number(m[1]) else { return false }
                 let at = here.filter { $0.ask.place.map { ($0[0]...$0[1]).contains(bar) } ?? false }
                 return at.count == n && zip(at, at.dropFirst()).contains { $0.ask.isSame(as: $1.ask) && $0.r.isRight && $1.r.isRight }
+            }
+            if let m = Context.match(s, "(.+) played through\\.") {
+                return check.bars(m[0]).map { b in !here.contains { $0.r.isGraded } && b.isSubset(of: here.reduce(into: Set<Int>()) { $0.formUnion($1.ask.bars) }) } ?? false
             }
             if let m = Context.match(s, "(.+) bars wait for another day\\.") { return number(m[0].lowercased()).map { $0 <= waits.union(beats).union(open).count } ?? false }
             if let m = Context.match(s, "(.+) (waits|wait) for tomorrow\\.") { return check.bars(m[0]).map { $0.isSubset(of: waits.union(beats).union(open)) && (m[1] == "waits") == isOne(m[0]) } ?? false }

@@ -156,6 +156,9 @@ final class PracticeViewModel: ObservableObject {
     /// The song's finished steps, for the step strip. Refreshed when the screen opens and when a step can have been
     /// finished (after a run, after Listen), so the screen does not look them up on every key press.
     @Published private(set) var doneSteps: Set<String> = []
+    /// Those without a tick that a finished one made pointless (`StepNeeds`). Set just before `doneSteps`.
+    private(set) var notNeededSteps: Set<String> = []
+    var stepsFar: StepsFar { StepsFar(done: song.steps.reduce(0) { $0 + (doneSteps.contains($1.id) ? 1 : 0) }, notNeeded: notNeededSteps.count, total: song.steps.count) }
     /// The short "well done" for the result panel, set only when a run has ended and completed a step or the song.
     @Published private(set) var wellDone: String?
     /// The mix step's whole round of phrases succeeded in the run just finished.
@@ -1675,7 +1678,9 @@ final class PracticeViewModel: ObservableObject {
 
     private func refreshDoneSteps() {
         let done = app.songProgress(song.id).completedSteps
-        if done != doneSteps { doneSteps = done }
+        guard done != doneSteps else { return }
+        notNeededSteps = StepNeeds.of(song).notNeeded(done)
+        doneSteps = done
     }
 
     /// Closes the result panel. Only publishes when it was open, so Start does not cause an extra update.
@@ -1925,10 +1930,10 @@ final class PracticeViewModel: ObservableObject {
             suggestion = Suggestion(action: .nextStep, message: feedback)
             // Listen is not a run, so it gets no "Step done", but when it is the last step left the song is finished.
             let line = StepCelebration.message(stepId: step.id, steps: song.steps, completedNow: true,
-                                               doneBefore: doneBefore, doneAfter: doneSteps)
-            if line == StepCelebration.songFinished {
+                                               doneBefore: doneBefore, doneAfter: doneSteps, settled: StepNeeds.of(song).settled)
+            if let line, line != StepCelebration.stepDone {
                 wellDone = line
-                let spoken = "\(StepCelebration.songFinished). \(feedback)"
+                let spoken = "\(line). \(feedback)"
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
                     UIAccessibility.post(notification: .announcement, argument: spoken)
                 }
@@ -2432,7 +2437,8 @@ final class PracticeViewModel: ObservableObject {
                                            technique: measured, seconds: Date().timeIntervalSince(attemptBegan), trace: trace)
             celebration = StepCelebration.message(stepId: step?.id, steps: song.steps,
                                                   completedNow: (curriculumStep != nil && result.result == .pass) || mixJustCompleted,
-                                                  doneBefore: doneBefore, doneAfter: app.songProgress(song.id).completedSteps)
+                                                  doneBefore: doneBefore, doneAfter: app.songProgress(song.id).completedSteps,
+                                                  settled: StepNeeds.of(song).settled)
             if let script = LaunchScreen.autoPlay, !script.hasPrefix("rhythm-hands-free"), !script.hasPrefix("rhythm-transition"),
                !script.contains("-compare"), !script.hasPrefix("just-play"), !script.hasPrefix("by-heart") {
                 let saved = app.songProgress(song.id)
@@ -2677,7 +2683,8 @@ final class PracticeViewModel: ObservableObject {
         // A plan or Continue practice owns the next assignment. Done returns to its presenter.
         guard onAttemptCompleted == nil else { return nil }
         guard let step, let index = song.steps.firstIndex(where: { $0.id == step.id }), index + 1 < song.steps.count else { return nil }
-        return song.steps[index + 1]
+        // The next one still needed; the last steps of a song can all be past that.
+        return song.steps[(index + 1)...].first { !notNeededSteps.contains($0.id) } ?? song.steps[index + 1]
     }
 
     func applySuggestion() {

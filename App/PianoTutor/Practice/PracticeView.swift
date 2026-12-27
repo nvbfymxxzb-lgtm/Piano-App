@@ -358,7 +358,7 @@ struct PracticeView: View {
                 // Equatable on plain values: during a run only a phase change (Start, the end) redraws it,
                 // never a key press.
                 StepStrip(steps: model.song.steps, songId: model.song.id, currentId: model.step?.id,
-                          done: model.doneSteps,
+                          done: model.doneSteps, notNeeded: model.notNeededSteps,
                           canSwitch: stepStripSwitches && !model.isBusy, switchable: stepStripSwitches,
                           choose: chooseStep, justPlay: model.allowsJustPlay ? { model.justPlay() } : nil)
                     .equatable()
@@ -551,7 +551,7 @@ private struct PracticeTopBar: View, Equatable {
                     VStack(spacing: 0) {
                         // Smaller rather than cut off, where the flag leaves it less room in a narrow window.
                         Text(title).font(.headline).lineLimit(1).minimumScaleFactor(0.7)
-                        Text(passage).font(.caption).foregroundStyle(Color.readableSecondary).lineLimit(1)
+                        Text(passage).font(.caption).foregroundStyle(Color.readableSecondary).lineLimit(1).minimumScaleFactor(0.6)
                     }
                     .accessibilityElement(children: .combine)
                     .accessibilityAddTraits(.isHeader)
@@ -864,7 +864,7 @@ struct ResultPanel: View {
     private var celebrates: Bool {
         (report.result == .pass && report.isErrorFree) || model.handsFreeResult?.goalReached == true || model.wellDone != nil
     }
-    private var songFinished: Bool { model.wellDone == StepCelebration.songFinished }
+    private var songFinished: Bool { model.wellDone == StepCelebration.songFinished || model.wellDone == StepCelebration.songFinishedSome }
     /// The song's steps ring beside the headline, on a step of the song.
     private var showsRing: Bool { showsSteps && model.step != nil && !model.song.steps.isEmpty }
 
@@ -1017,7 +1017,7 @@ struct ResultPanel: View {
             Spacer(minLength: 8)
             if showsRing {
                 // The song's steps, with a gold ring round it when this run finished one.
-                StepsRing(done: model.doneSteps.count, total: model.song.steps.count, size: 46)
+                StepsRing(model.stepsFar, size: 46)
                     .overlay(Circle().stroke(Color.gold, lineWidth: 3).padding(-5).opacity(model.wellDone != nil ? 1 : 0))
                     .padding(.horizontal, 4)
             }
@@ -1326,6 +1326,8 @@ struct StepStrip: View, Equatable {
     let songId: String
     let currentId: String?
     let done: Set<String>
+    /// Without a tick, but a finished one asks for as much (`StepNeeds`).
+    let notNeeded: Set<String>
     /// No run is going and the screen allows switching.
     let canSwitch: Bool
     /// The screen allows switching at all (not a plan or check screen).
@@ -1338,12 +1340,13 @@ struct StepStrip: View, Equatable {
     /// while it is open; a Menu built every step with the row (PR #45).
     @State private var showsAll = false
 
-    init(steps: [LearningStep], songId: String, currentId: String?, done: Set<String>, canSwitch: Bool, switchable: Bool,
+    init(steps: [LearningStep], songId: String, currentId: String?, done: Set<String>, notNeeded: Set<String> = [], canSwitch: Bool, switchable: Bool,
          choose: @escaping (LearningStep) -> Void, justPlay: (() -> Void)? = nil) {
         self.steps = steps
         self.songId = songId
         self.currentId = currentId
         self.done = done
+        self.notNeeded = notNeeded
         self.canSwitch = canSwitch
         self.switchable = switchable
         self.choose = choose
@@ -1352,7 +1355,7 @@ struct StepStrip: View, Equatable {
 
     /// The steps belong to the song, so the song id stands for them. The closure is the same action every time.
     static func == (a: StepStrip, b: StepStrip) -> Bool {
-        a.songId == b.songId && a.currentId == b.currentId && a.done == b.done
+        a.songId == b.songId && a.currentId == b.currentId && a.done == b.done && a.notNeeded == b.notNeeded
             && a.canSwitch == b.canSwitch && a.switchable == b.switchable && (a.justPlay == nil) == (b.justPlay == nil)
     }
 
@@ -1416,7 +1419,7 @@ struct StepStrip: View, Equatable {
                 .disabled(!canSwitch)
                 .accessibilityHint(canSwitch ? "Opens the list of every step of this song." : "Steps can be changed when you stop.")
                 .sheet(isPresented: $showsAll) {
-                    StepListSheet(steps: steps, currentId: currentId, done: done) { step in
+                    StepListSheet(steps: steps, currentId: currentId, done: done, notNeeded: notNeeded) { step in
                         showsAll = false
                         choose(step)
                     }
@@ -1522,7 +1525,7 @@ struct StepStrip: View, Equatable {
     @ViewBuilder private func groupChip(_ group: StepGroup) -> some View {
         let allDone = group.steps.allSatisfy { done.contains($0.id) }
         let face = HStack(spacing: 6) {
-            Text(group.summary(done: done)).font(.callout).lineLimit(1)
+            Text(group.summary(done: done, notNeeded: notNeeded)).font(.callout).lineLimit(1)
             if allDone { Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.correct).accessibilityHidden(true) }
         }
         .padding(.horizontal, 12)
@@ -1530,11 +1533,11 @@ struct StepStrip: View, Equatable {
         // A folded phrase: a quiet pill on the paper (UX plan 8.1c).
         .background(Color.paperDeep, in: Capsule())
         .foregroundStyle(Color.ink)
-        if switchable, let entry = group.entry(done: done) {
+        if switchable, let entry = group.entry(done: done.union(notNeeded)) {
             Button { choose(entry) } label: { face }
                 .buttonStyle(.plain)
                 .disabled(!canSwitch)
-                .accessibilityLabel(group.summary(done: done))
+                .accessibilityLabel(group.summary(done: done, notNeeded: notNeeded))
                 .accessibilityHint(canSwitch ? "Opens this phrase's first step not yet done." : "Steps can be changed when you stop.")
         } else {
             face.accessibilityElement(children: .combine)
@@ -1544,7 +1547,7 @@ struct StepStrip: View, Equatable {
     @ViewBuilder private func chip(_ step: LearningStep, index: Int, named: Bool) -> some View {
         let isCurrent = step.id == currentId
         let isDone = done.contains(step.id)
-        let spoken = "Step \(index + 1) of \(steps.count), \(step.title)" + (isDone ? ", done" : "") + (isCurrent ? ", the step you are on" : "")
+        let spoken = "Step \(index + 1) of \(steps.count), \(step.title)" + (isDone ? ", done" : notNeeded.contains(step.id) ? ", not needed any more" : "") + (isCurrent ? ", the step you are on" : "")
         if switchable {
             Button { choose(step) } label: { chipFace(step, isCurrent: isCurrent, isDone: isDone, named: named) }
                 .buttonStyle(.plain)
@@ -3021,8 +3024,10 @@ struct StepListSheet: View {
     let steps: [LearningStep]
     let currentId: String?
     let done: Set<String>
+    let notNeeded: Set<String>
     let choose: (LearningStep) -> Void
     @Environment(\.dismiss) private var dismiss
+    private func isLetOff(_ step: LearningStep) -> Bool { notNeeded.contains(step.id) }
 
     var body: some View {
         NavigationStack {
@@ -3037,7 +3042,7 @@ struct StepListSheet: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("\(index + 1). \(step.title)")
                                     .font(step.id == currentId ? .body.weight(.bold) : .body)
-                                Text(step.detail).font(.footnote).foregroundStyle(Color.readableSecondary)
+                                Text((isLetOff(step) ? "Not needed any more. " : "") + step.detail).font(.footnote).foregroundStyle(Color.readableSecondary)
                                     .lineLimit(2)
                             }
                         }
@@ -3046,7 +3051,7 @@ struct StepListSheet: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Step \(index + 1) of \(steps.count), \(step.title)"
-                                        + (done.contains(step.id) ? ", done" : "") + (step.id == currentId ? ", the step you are on" : ""))
+                                        + (done.contains(step.id) ? ", done" : isLetOff(step) ? ", not needed any more" : "") + (step.id == currentId ? ", the step you are on" : ""))
                 }
             }
             .paperPage()

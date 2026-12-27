@@ -519,7 +519,7 @@ jobs:
           cp "$DATA/Documents/own-tap-check.json" "results/own-tap-check.json" 2>/dev/null || echo '{"missing": true}' > "results/own-tap-check.json"
           echo "own-tap-check: $(cat results/own-tap-check.json)"
           # "Teach me this song" (docs/TEACH-ME.md): its card on the song's page, the lessons, a card to look at, one to find on
-          # the keys, the strip under the music, "Your turn" half filled in, a part nearly the same as one before, a hand
+          # the keys, the strip under the music, "From memory" half filled in, a part nearly the same as one before, a hand
           # with no simple pattern, a song from its chords, a pass with a slip, the next day. The run at the end shows a lesson's end.
           shoot 77-teach-song-page song:ode-to-joy
           shoot 77b-teach-lessons teach:ode-to-joy
@@ -672,8 +672,8 @@ jobs:
           # Sideways iPad layout (scaled to fit the portrait simulator): the drawn hands, and the music following a
           # later line with both staves in view.
           shoot 43-hands-landscape practice:minuet-in-g -uiLandscapePreview -uiHandGuide full
-          shoot 44-follow-landscape "practice:the-entertainer@p2.both.wait" -uiLandscapePreview -uiHandGuide full -uiHoldPlaying
-          shoot 45-hands-clair-landscape "practice:clair-de-lune@p1.both.wait" -uiLandscapePreview -uiHandGuide full -uiHoldPlaying
+          WAIT=20 shoot 44-follow-landscape "practice:the-entertainer@p2.both.wait" -uiLandscapePreview -uiHandGuide full -uiHoldPlaying
+          WAIT=20 shoot 45-hands-clair-landscape "practice:clair-de-lune@p1.both.wait" -uiLandscapePreview -uiHandGuide full -uiHoldPlaying
           shoot 46-hands-gymno-landscape "practice:gymnopedie-1@p1.both.wait" -uiLandscapePreview -uiHandGuide full -uiHoldPlaying
           # 11-inch iPad and iPad mini held sideways (their sizes, scaled to fit): a whole line of music, both staves,
           # must fit above the hint strip (audit B4). The music is drawn smaller when a line would not fit.

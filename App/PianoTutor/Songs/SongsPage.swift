@@ -641,8 +641,8 @@ struct SongsView: View {
     /// A song under way: the card opens its page, the round button its next step.
     private func standCard(_ song: SongEntry, columns: Int) -> some View {
         let progress = app.songProgress(song.id)
-        let done = progress.stepsDone(in: song.steps), total = song.steps.count
-        let next = progress.nextStep(in: song.steps)
+        let far = progress.far(in: song)
+        let next = progress.nextStep(in: song)
         let shape = RoundedRectangle(cornerRadius: Corner.card, style: .continuous)
         return HStack(spacing: Space.m) {
             NavigationLink(value: song.id) {
@@ -655,14 +655,14 @@ struct SongsView: View {
                             Text("Next: \(SongShelves.spoken(next))").font(.footnote).foregroundStyle(Color.readableSecondary)
                                 .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
                         }
-                        ThinProgressBar(fraction: total > 0 ? Double(done) / Double(total) : 0, color: Color.brand)
+                        ThinProgressBar(fraction: far.fraction, color: Color.brand)
                             .padding(.top, 3)
                     }
                     .multilineTextAlignment(.leading)
                 }
                 .contentShape(Rectangle())
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(SongState(done: done, total: total).spoken(song)) \(next.map { "Next: \(SongShelves.spoken($0))." } ?? "")")
+                .accessibilityLabel("\(SongState(far: far).spoken(song)) \(next.map { "Next: \(SongShelves.spoken($0))." } ?? "")")
             }
             .buttonStyle(.plain)
             .ownSongMenu(song) { pendingDelete = $0 }
@@ -949,20 +949,17 @@ struct SongListView: View {
 
 /// How far a song has got. Nothing is shown for a song not yet started; VoiceOver says it in words.
 struct SongState: Equatable {
-    let done: Int
-    let total: Int
+    let far: StepsFar
 
-    init(done: Int, total: Int) { self.done = done; self.total = total }
+    init(far: StepsFar) { self.far = far }
 
-    init(_ song: SongEntry, _ app: AppModel) {
-        self.init(done: app.songProgress(song.id).stepsDone(in: song.steps), total: song.steps.count)
-    }
+    init(_ song: SongEntry, _ app: AppModel) { self.init(far: app.songProgress(song.id).far(in: song)) }
 
-    var finished: Bool { total > 0 && done == total }
+    var finished: Bool { far.isFinished }
 
     /// One sentence for VoiceOver: the title, composer, level, kind and steps.
     func spoken(_ song: SongEntry) -> String {
-        let steps = finished ? "Finished" : (done == 0 ? "Not started" : "\(done) of \(total) steps done")
+        let steps = finished ? "Finished" : (far.done == 0 ? "Not started" : far.line)
         let by = song.composer.isEmpty ? "" : ", \(song.composer)"
         return "\(song.title)\(by). Level \(song.level), \(SongStyleLook(song).name). \(steps)."
     }
@@ -978,10 +975,10 @@ private struct SongStateMark: View {
                 .labelStyle(.titleAndIcon)
                 .font(.footnote.weight(.semibold)).foregroundStyle(Color.correct)
                 .lineLimit(1).fixedSize()
-        } else if state.done > 0 {
+        } else if state.far.done > 0 {
             HStack(spacing: 7) {
-                ThinProgressBar(fraction: Double(state.done) / Double(max(1, state.total)), color: Color.brand).frame(width: 40)
-                Text("\(state.done) of \(state.total)").font(.footnote.weight(.semibold)).monospacedDigit().foregroundStyle(Color.brand)
+                ThinProgressBar(fraction: state.far.fraction, color: Color.brand).frame(width: 40)
+                Text("\(state.far.settled) of \(state.far.total)").font(.footnote.weight(.semibold)).monospacedDigit().foregroundStyle(Color.brand)
             }
             .lineLimit(1).fixedSize()
         }
@@ -1073,7 +1070,7 @@ private struct SongTile: View, Equatable {
                 VStack(alignment: .leading, spacing: Space.xs) {
                     Text(song.title).font(.songTitle(.subheadline)).foregroundStyle(Color.ink)
                         // A song not started has no mark, so a long title may use the mark's line.
-                        .lineLimit(state.done == 0 ? 4 : 3).multilineTextAlignment(.leading)
+                        .lineLimit(state.far.done == 0 ? 4 : 3).multilineTextAlignment(.leading)
                     SongStateMark(state: state)
                 }
             }

@@ -102,7 +102,7 @@ struct SongDetailView: View {
                                     playedLevel: app.songs.filter { !(app.progress.songs[$0.id]?.completedSteps.isEmpty ?? true) }.map(\.level).max(),
                                     startLevel: app.progress.placement?.startLevel,
                                     learn: { answerOffer(plan.parts.first { !HardParts.isDone($0, done: app.progress.hardPartsDone[song.id] ?? []) }.map { HeaderTarget.hardPart($0.id) }) },
-                                    skip: { answerOffer(app.songProgress(song.id).nextStep(in: song.steps).map { HeaderTarget.step($0) }) })
+                                    skip: { answerOffer(app.songProgress(song.id).nextStep(in: song).map { HeaderTarget.step($0) }) })
             }
         }
     }
@@ -140,7 +140,7 @@ struct SongDetailView: View {
     /// The page in sections, each its own small view builder (keeps type-checking quick).
     private func page(proxy: ScrollViewProxy) -> some View {
         let progress = app.songProgress(song.id)
-        let next = progress.nextStep(in: song.steps)
+        let next = progress.nextStep(in: song)
         return List {
             headerSection(progress: progress, next: next)
             // A choice, never a step: nothing else in the app opens it (docs/TEACH-ME.md).
@@ -171,8 +171,7 @@ struct SongDetailView: View {
     /// The page's header: cover, title, composer, level, key and time; the steps ring and one big button that names the
     /// next step; Listen and Warm up beside each other. Buttons, not rows, so each is its own tap target.
     private func headerSection(progress: SongProgress, next: LearningStep?) -> some View {
-        let total = song.steps.count
-        let done = progress.stepsDone(in: song.steps)
+        let far = progress.far(in: song)
         let first = song.score.measures.first
         let key = Theory.keyName(fifths: first?.keyFifths ?? 0, minor: first?.minor ?? false)
         let time = first.map { "\($0.time.beats)/\($0.time.beatType)" }
@@ -198,11 +197,11 @@ struct SongDetailView: View {
                 // Two ways in, side by side where they fit: learn it by its steps, or just play it.
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 14) {
-                        learnButton(progress: progress, next: next, done: done, total: total)
+                        learnButton(progress: progress, next: next, far: far)
                         justPlayButton(alone: next == nil)
                     }
                     VStack(alignment: .leading, spacing: 12) {
-                        learnButton(progress: progress, next: next, done: done, total: total)
+                        learnButton(progress: progress, next: next, far: far)
                         justPlayButton(alone: next == nil)
                     }
                 }
@@ -217,9 +216,9 @@ struct SongDetailView: View {
     }
 
     /// The steps ring and the big button that names the next step.
-    private func learnButton(progress: SongProgress, next: LearningStep?, done: Int, total: Int) -> some View {
+    private func learnButton(progress: SongProgress, next: LearningStep?, far: StepsFar) -> some View {
         HStack(spacing: 14) {
-            if total > 0 { StepsRing(done: done, total: total, size: 60) }
+            if far.total > 0 { StepsRing(far, size: 60) }
             if let next {
                 Button { start(next) } label: {
                     VStack(alignment: .leading, spacing: 2) {
@@ -231,8 +230,8 @@ struct SongDetailView: View {
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
                 .accessibilityHint(next.detail)
-            } else if total > 0 {
-                Label("Every step done. Play it through whenever you like.", systemImage: "checkmark.seal.fill")
+            } else if far.total > 0 {
+                Label((far.isAllDone ? "Every step done." : "Nothing left to do here.") + " Play it through whenever you like.", systemImage: "checkmark.seal.fill")
                     .font(.headline)
             }
         }
@@ -360,14 +359,15 @@ struct SongDetailView: View {
     /// phrase one row ("Phrase 2 · 0 of 5 done") that opens on a tap. The Entertainer's 216 steps were one long list.
     private func stepsSection(progress: SongProgress, next: LearningStep?) -> some View {
         let groups = StepGroup.make(song.steps)
-        let done = progress.completedSteps
+        let done = progress.completedSteps, notNeeded = progress.notNeeded(in: song)
         let current = groups.firstIndex { group in group.steps.contains { $0.id == next?.id } } ?? 0
         let firstId = song.steps.first?.id, lastId = song.steps.last?.id
         return Section {
             SongCardHeading(title: "Learn it step by step", systemImage: "list.number", color: cardColor,
-                            line: "\(progress.stepsDone(in: song.steps)) of \(song.steps.count) steps done",
+                            line: progress.far(in: song).line,
                             info: SettingInfo(title: "Learn it step by step", lines: [
                                 "A step is ticked when you pass it (a slip or two is allowed), or, for Listen, when you hear it through.",
+                                "\u{201C}Not needed\u{201D}: you passed something that asks for at least as much, such as the same bars with both hands. You can still open it.",
                                 "Tap a phrase to see its steps; you can open any step in any order."]))
             ForEach(Array(groups.enumerated()), id: \.offset) { index, group in
                 if group.steps.count == 1 || index == current || openGroups.contains(index) {
@@ -375,7 +375,7 @@ struct SongDetailView: View {
                         NavigationLink {
                             PracticeView(app: app, song: song, step: step)
                         } label: {
-                            StepPathRow(step: step, done: done.contains(step.id), isNext: next?.id == step.id,
+                            StepPathRow(step: step, done: done.contains(step.id), notNeeded: notNeeded.contains(step.id), isNext: next?.id == step.id,
                                         isFirst: step.id == firstId, isLast: step.id == lastId)
                         }
                         .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
@@ -383,7 +383,7 @@ struct SongDetailView: View {
                     }
                 } else {
                     Button { openGroups.insert(index) } label: {
-                        FoldedPhraseRow(summary: group.summary(done: done),
+                        FoldedPhraseRow(summary: group.summary(done: done, notNeeded: notNeeded),
                                         allDone: group.steps.allSatisfy { done.contains($0.id) },
                                         isLast: group.steps.last?.id == lastId)
                     }
@@ -396,7 +396,7 @@ struct SongDetailView: View {
     }
 
     @ViewBuilder private func ratingSection(progress: SongProgress) -> some View {
-        if progress.fraction(of: song.steps) > 0.5 {
+        if progress.far(in: song).fraction > 0.5 {
             Section {
                 SongCardHeading(title: "How did this piece feel?", systemImage: "hand.thumbsup", color: cardColor)
                 Picker("Difficulty for you", selection: Binding(get: { progress.userRating ?? 0 }, set: { app.rate(song: song, rating: $0) })) {
@@ -710,6 +710,7 @@ struct EasierStepRow: View {
 struct StepPathRow: View {
     let step: LearningStep
     let done: Bool
+    let notNeeded: Bool
     let isNext: Bool
     let isFirst: Bool
     let isLast: Bool
@@ -724,6 +725,7 @@ struct StepPathRow: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 if isNext { Text("Next").font(.caption.weight(.semibold)).foregroundStyle(Color.brand) }
+                else if notNeeded { Text("Not needed any more").font(.caption.weight(.semibold)).foregroundStyle(Color.readableSecondary) }
                 Text(step.title).font(.body.weight(isNext ? .bold : .regular))
                 Text(step.detail).font(.subheadline).foregroundStyle(Color.readableSecondary)
             }
@@ -742,7 +744,7 @@ struct StepPathRow: View {
             .accessibilityHidden(true)
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(done ? "Done" : "Not done")\(isNext ? ", next step" : ""). \(step.title). \(step.detail)")
+        .accessibilityLabel("\(done ? "Done" : notNeeded ? "Not needed any more" : "Not done")\(isNext ? ", next step" : ""). \(step.title). \(step.detail)")
     }
 }
 

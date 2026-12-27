@@ -62,7 +62,7 @@ extension TeachPlan {
     }
 }
 
-/// "Your turn": the pattern from memory. The app asks what comes next and the learner answers by playing it. Nothing is
+/// "From memory": the pattern without its boxes. The app asks what comes next and the learner answers by playing it. Nothing is
 /// marked or graded: after two wrong tries, or when asked, the answer is shown and played like the others.
 public struct TeachTurn: Sendable {
     public enum Heard: Hashable, Sendable {

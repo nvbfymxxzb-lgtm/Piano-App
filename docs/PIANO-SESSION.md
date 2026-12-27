@@ -177,7 +177,7 @@ Try it with a song you do **not** know yet.
 2. Open lesson 1. Is the pattern on the first card one you would have seen by yourself? Press **Hear it**: do you hear it too?
 3. Go on to the piano. Does the strip of boxes help you know what comes next? Do you look at it, or only at the music?
 4. After a run with no mistakes it goes on by itself. Is two seconds too fast, too slow or right?
-5. At **Your turn**, fill the empty boxes from memory. Is it too easy, too hard or right?
+5. At **From memory**, fill the empty boxes from memory. Is it too easy, too hard or right?
 6. Is any sentence wrong, obvious, or one too many? Write down the song, the lesson and the words.
 7. Open the same song the next day. It offers one minute from memory. Is it worth the minute?
 8. Did it feel like being taught?

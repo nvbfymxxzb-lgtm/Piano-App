@@ -180,7 +180,8 @@ public struct LeadSession: Sendable {
             guard let at = items.firstIndex(of: i) else { return false }
             return items[at...].first { $0.kind == .join }.map(isSkipped) ?? true
         case .card, .find, .piece:
-            if state.isFast { return i.kind != .card || items.first(where: { $0.kind == .card })?.id != i.id }
+            // A card that found no pattern only says to take the bars in small pieces, which this lesson does not.
+            if state.isFast { return i.kind != .card || i.teach?.card?.isHonest == true || items.first(where: { $0.kind == .card })?.id != i.id }
             guard let at = items.firstIndex(of: i) else { return false }
             return items[at...].first { $0.kind == .play }.map(isSkipped) ?? false
         case .memory: return teachDone.contains(i.id)
@@ -206,7 +207,10 @@ public struct LeadSession: Sendable {
 
     private mutating func enter(_ item: LeadItem) {
         switch item.kind {
-        case .card: now = .card(item, why: why); why = ""
+        case .card:
+            var item = item
+            if state.isFast { item.teach?.card?.lines.removeAll { $0.text.hasPrefix("Take these bars") } }
+            now = .card(item, why: why); why = ""
         case .find: now = .find(item, why: why); why = ""
         case .memory: now = .memory(item, why: why); why = ""
         case .free: put([LeadAsk(.free, item.bars, .both, .wait, 100)])
@@ -850,6 +854,7 @@ public struct LeadSession: Sendable {
             let what = best.mode == .rhythm ? "in time at \(best.percent == 100 ? "full" : "\(best.percent)%") speed" : "at your own speed"
             out.append("\(words.capital(words.place(best.bars))): \(plan.hasOneHand ? "" : best.hand == .both ? "both hands, " : TeachWords.handName(best.hand == .left ? .left : .right) + ", ")\(what)\(clean ? ", right the first time" : "").")
         }
+        else if reason == .lesson, why.hasPrefix("The app cannot check") { out.append("\(words.capital(words.place(lesson.bars))) played through.") }
         let hard = state.places.filter { $0.value.isRight }.compactMap { k, v in Int(k).map { ($0, v) } }.max { ($0.1.goes, -$0.0) < ($1.1.goes, -$1.0) }
         if let hard, hard.1.goes > 2 { out.append("\(words.capital(words.bars([hard.0]))) took \(TeachWords.number(hard.1.goes)) tries, and was right twice in a row.") }
         let left = state.left.filter { $0.day == today }

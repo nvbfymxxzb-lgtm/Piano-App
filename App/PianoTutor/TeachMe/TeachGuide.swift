@@ -61,7 +61,7 @@ final class TeachGuide: ObservableObject, Hashable {
 
 extension AppModel {
     func teachPlace(_ plan: TeachPlan, _ song: SongEntry) -> TeachPlace {
-        TeachPlace(plan: plan, progress: progress.teachMe[song.id] ?? TeachProgress(), songSteps: songProgress(song.id).completedSteps)
+        TeachPlace(plan: plan, progress: progress.teachMe[song.id] ?? TeachProgress(), songSteps: songProgress(song.id).settled(in: song))
     }
     func saveTeach(_ place: TeachPlace, _ song: SongEntry) {
         if progress.teachMe[song.id] != place.progress { progress.teachMe[song.id] = place.progress }

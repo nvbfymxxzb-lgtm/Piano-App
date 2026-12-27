@@ -32,7 +32,7 @@ public struct TeachProgress: Codable, Hashable, Sendable {
 public struct TeachPlace: Sendable {
     public let plan: TeachPlan
     public var progress: TeachProgress
-    /// The song's finished steps (`SongProgress.completedSteps`).
+    /// The song's steps ticked or not needed (`SongProgress.settled`).
     public var songSteps: Set<String>
 
     public init(plan: TeachPlan, progress: TeachProgress, songSteps: Set<String>) { self.plan = plan; self.progress = progress; self.songSteps = songSteps }
@@ -71,7 +71,7 @@ public struct TeachPlace: Sendable {
 }
 
 extension TeachStep {
-    /// The tiny piece "Find" and "Your turn" play: each shape as one chord, half a bar long, in the pattern's order.
+    /// The tiny piece "Find" and "From memory" play: each shape as one chord, half a bar long, in the pattern's order.
     /// Its place `n` is the box `drillBox[n]` of `drillCells`.
     public func drillEntry(in song: SongEntry) -> SongEntry? {
         guard !drill.isEmpty else { return nil }
@@ -101,7 +101,7 @@ extension TeachStep {
     public var nextTitle: String {
         switch kind {
         case .look: return "Next: look at the \(hand == .left ? "left hand" : hand == .right ? "right hand" : "bars")"
-        case .turn: return "Next: your turn"
+        case .turn: return "Next: from memory"
         default: return "Next: " + title.prefix(1).lowercased() + title.dropFirst()
         }
     }

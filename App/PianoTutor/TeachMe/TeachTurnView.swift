@@ -1,7 +1,7 @@
 import SwiftUI
 import PianoCore
 
-/// "Your turn": the pattern's boxes are empty, and the learner fills them in by playing what comes next. The rules are
+/// "From memory": the pattern's boxes are empty, and the learner fills them in by playing what comes next. The rules are
 /// `TeachTurn`'s. It listens to the keys held down (`HeldKeys`), as the theory exercises do, and to taps on its own
 /// keyboard. Nothing is graded.
 struct TeachTurnView: View {

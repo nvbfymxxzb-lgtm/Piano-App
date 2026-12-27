@@ -6,7 +6,7 @@ import PianoCore
 ///
 /// `teach:<song>` is the page with the lessons; `@again` the same page a day after lesson 1, with its minute from memory.
 /// `@2` opens lesson 2, `@1#3` its third step, `@1#3play` that step at the piano, `@1#end` its end.
-/// `-uiAutoPlay teach-lesson` goes through the whole lesson; `teach-half` answers half of "Your turn".
+/// `-uiAutoPlay teach-lesson` goes through the whole lesson; `teach-half` answers half of "From memory".
 struct TeachMeLaunchScreen: View {
     @EnvironmentObject private var app: AppModel
     let page: String

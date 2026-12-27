@@ -29,7 +29,7 @@ struct TeachStripOnCard: View, Equatable {
     let strip: TeachStrip
     let names: [Int: String]
     var now: Int?
-    /// In "Your turn": which boxes are filled in, and the one asked for.
+    /// In "From memory": which boxes are filled in, and the one asked for.
     var filled: [Bool]?
     var asked: Int?
 
