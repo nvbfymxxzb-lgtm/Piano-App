@@ -168,7 +168,8 @@ final class PracticeViewModel: ObservableObject {
     /// only at a chord change of a piece with pedal marks, so the small view showing it is rebuilt only then.
     @Published private(set) var pedalCue: PedalCue?
     /// The cue for each group of the current Wait for me run, by its index; empty when the piece has no chord changes.
-    private var pedalCues: [Int: PedalCue] = [:]
+    /// The first chord says "Lift, press" instead of "Press" when the foot is already down as it comes up (`PedalCueBox`).
+    private var pedalCues = PedalCueBox()
     /// The piece has chord changes to pedal at, and this screen gives hints: the practice screen keeps room for the cue.
     var showsPedalCue: Bool { !song.chordChanges.isEmpty && !unassisted && preset != .play }
     /// A note about the next-day review, after a full-speed run of the whole piece.
@@ -611,6 +612,36 @@ final class PracticeViewModel: ObservableObject {
                 self.start()
                 for (i, group) in (self.wait?.groups ?? []).prefix(count).enumerated() {
                     for p in group.pitches { self.press(p, at: 0.3 + Double(i) * 0.25) }
+                }
+            }
+        case "wait-pedal-back":
+            // The pedal box ("Press", or "Lift, press" with the foot already down): Start with the pedal held; Start with it
+            // up, the first bar played with the pedal down, then back to that bar. It stays there for the screenshot.
+            mode = .wait
+            var said: [String] = []
+            pedal(127, at: 0)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+                guard let self else { return }
+                self.start()
+                said.append(self.pedalCue?.words ?? "")
+                self.stop()
+                self.pedal(0, at: 0)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+                    guard let self else { return }
+                    self.start()
+                    said.append(self.pedalCue?.words ?? "")
+                    let first = self.wait?.groups.first?.attacks.first?.measureIndex ?? 0
+                    let bar = (self.wait?.groups ?? []).prefix { $0.attacks.first?.measureIndex == first }
+                    for (i, group) in bar.enumerated() { for p in group.pitches { self.press(p, at: 0.3 + Double(i) * 0.2) } }
+                    self.pedal(127, at: 0.4)
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3 + Double(bar.count) * 0.2 + 0.5) { [weak self] in
+                        guard let self else { return }
+                        said.append(self.pedalCue?.words ?? "")
+                        self.measureTapped(first)
+                        said.append(self.pedalCue?.words ?? "")
+                        self.app.writeAutoPlayResult(["script": script, "said": said, "phase": "\(self.phase)", "feedback": self.feedback,
+                                                      "attempts": self.app.songProgress(self.song.id).attempts])
+                    }
                 }
             }
         case "rhythm-hold-after-note":
@@ -1232,6 +1263,7 @@ final class PracticeViewModel: ObservableObject {
         correctHeld = []
         expectedNow = []
         setPedalCue(nil)
+        pedalCues.startOver()
         byHeartWentBack()
         for note in soundingDemo { app.noteOff(note) }
         soundingDemo = []
@@ -1960,7 +1992,7 @@ final class PracticeViewModel: ObservableObject {
         wait = WaitModeSession(timeline: t, hand: hand, tolerances: gradingTolerances)
         dueCursor = nil
         // Worked out once per run, before the first note: the run itself only looks the cue up.
-        pedalCues = showsPedalCue ? PedalCue.cues(groups: wait?.groups ?? [], changes: song.chordChanges, tasks: song.pedalTasks) : [:]
+        pedalCues = PedalCueBox(showsPedalCue ? PedalCue.cues(groups: wait?.groups ?? [], changes: song.chordChanges, tasks: song.pedalTasks) : [:])
         startUs = Clock.nowUs
         phase = .playing
         feedback = "Play the keys with a dot."
@@ -1972,7 +2004,7 @@ final class PracticeViewModel: ObservableObject {
         if let group = wait.currentGroup {
             showDue(group.attacks, nextAtUs: wait.groups.indices.contains(wait.index + 1) ? wait.groups[wait.index + 1].timeUs : nil)
             expectedNow = wait.keysToPlay
-            setPedalCue(fromMemory ? nil : pedalCues[wait.index])
+            setPedalCue(fromMemory ? nil : pedalCues.cue(at: wait.index, pedalDown: app.pedalIsDown))
             expectedHands = Self.hands(of: group.attacks)
             progressFraction = wait.groups.isEmpty ? 0 : Double(wait.index) / Double(wait.groups.count)
         } else {
@@ -2230,6 +2262,7 @@ final class PracticeViewModel: ObservableObject {
             phase = .paused
             expectedNow = []
             setPedalCue(nil)
+            pedalCues.startOver()
             app.writeAutoPlayResult(["script": LaunchScreen.autoPlay ?? "", "state": "paused", "attempts": app.songProgress(song.id).attempts])
             feedback = "Piano disconnected. Paused; nothing is marked wrong. Reconnect to carry on."
             refreshKeyboard()

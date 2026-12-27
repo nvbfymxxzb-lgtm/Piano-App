@@ -1,4 +1,5 @@
 import Foundation
+import MusicModel
 
 /// The practice screen's step strip: a short label for each step of a song.
 /// A step title such as "Phrase 1: right hand" or "Whole piece, full speed" becomes a small heading
@@ -41,6 +42,25 @@ public struct StepStripLabel: Equatable, Sendable {
     public static func line(of step: LearningStep?, in steps: [LearningStep]) -> String? {
         guard let step, let position = position(of: step.id, in: steps) else { return nil }
         return "\(position) · \(step.title.replacingOccurrences(of: ": ", with: ", "))"
+    }
+}
+
+/// The hand, the mode and the speed in one line, on the button that opens their controls in a narrow window.
+public enum PracticeChoiceWords {
+    public static func hand(_ hand: HandSelection) -> String {
+        switch hand { case .both: return "Both hands"; case .right: return "Right hand"; case .left: return "Left hand" }
+    }
+    public static func mode(_ mode: PracticeMode) -> String { mode == .wait ? "Wait for me" : "In time" }
+
+    public static func full(hand h: HandSelection, mode m: PracticeMode, tempoPercent: Int) -> String {
+        "\(hand(h)) · \(mode(m)) · Speed \(tempoPercent)%"
+    }
+
+    /// The same three in fewer words, "Both · Wait · 100%", for large text where the full line would be cut off.
+    public static func short(hand h: HandSelection, mode m: PracticeMode, tempoPercent: Int) -> String {
+        let hand: String
+        switch h { case .both: hand = "Both"; case .right: hand = "Right"; case .left: hand = "Left" }
+        return "\(hand) · \(m == .wait ? "Wait" : "In time") · \(tempoPercent)%"
     }
 }
 

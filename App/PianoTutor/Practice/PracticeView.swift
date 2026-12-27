@@ -66,6 +66,9 @@ struct PracticeView: View {
     /// One line of the hint strip, at the current text size.
     @ScaledMetric(relativeTo: .subheadline) private var hintLine: CGFloat = 20
     private var narrow: Bool { screenSize.width > 0 && screenSize.width < 700 }
+    /// A narrow window with the text size turned up: the message may take more, smaller lines in the same height, and the
+    /// step's line leaves out its name. At the ordinary text size nothing here changes.
+    private var tight: Bool { narrow && dynamicTypeSize.isTurnedUp }
     /// Hints, Hands and Loop go up beside the connection pill where the window is wide enough for them next to the
     /// title (an iPad held sideways), so the controls under the keyboard fit one row and the music gets that row
     /// (UX plan 8.1a). Upright and in Split View they stay at the end of the controls. Measured only while idle.
@@ -314,7 +317,7 @@ struct PracticeView: View {
         HStack(spacing: 12) {
             Label(runningTitle, systemImage: model.byHeart != nil ? "brain.head.profile" : (model.step == nil ? "pianokeys" : "figure.walk"))
                 .font(.subheadline.weight(.semibold))
-                .lineLimit(1)
+                .lineLimit(1).minimumScaleFactor(tight ? 0.6 : 1)
             if let mix = model.mix, model.step?.kind == .mix {
                 Text(mix.isFinished ? "Mix complete" : "Run \(mix.position + 1) of \(mix.order.count)")
                     .font(.subheadline).foregroundStyle(Color.readableSecondary)
@@ -334,7 +337,7 @@ struct PracticeView: View {
 
     private var runningTitle: String {
         if let session = model.byHeart { return "By heart · \(session.title)" }
-        if let line = StepStripLabel.line(of: model.step, in: model.song.steps) { return line }
+        if let line = (tight ? StepStripLabel.position(of: model.step?.id, in: model.song.steps) : StepStripLabel.line(of: model.step, in: model.song.steps)) { return line }
         return model.justPlaying ? "\(model.freePracticeTitle) · \(model.barsTitle)" : model.freePracticeTitle
     }
 
@@ -424,7 +427,7 @@ struct PracticeView: View {
         return VStack(spacing: 4) {
             Text(model.feedback.isEmpty ? " " : model.feedback)
                 .font(.title2.weight(.semibold))
-                .lineLimit(compact ? 1 : 2).minimumScaleFactor(0.7)
+                .lineLimit((compact ? 1 : 2) * (tight ? 2 : 1)).minimumScaleFactor(tight ? 0.5 : 0.7)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity, alignment: .center)
             // The hand lines when the hand guide is on, one per hand, the left hand's first. Without them, and in a bar
@@ -1330,6 +1333,7 @@ struct StepStrip: View, Equatable {
     let choose: (LearningStep) -> Void
     /// Leaves the steps and just plays; nil where the screen does not allow it.
     let justPlay: (() -> Void)?
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// The full step list, opened from the button at the row's end (UX plan 7.1). A sheet, so its rows are built only
     /// while it is open; a Menu built every step with the row (PR #45).
     @State private var showsAll = false
@@ -1564,8 +1568,21 @@ struct StepStrip: View, Equatable {
         StepStripLabel.line(of: current, in: steps) ?? "No step"
     }
 
-    private var compactText: some View {
-        Text(compactTitle).font(.subheadline.weight(.bold)).lineLimit(2).multilineTextAlignment(.leading)
+    /// With large text the step's name does not fit beside "Just play": then its number alone, "Step 4 of 29", in at most
+    /// the same two lines. Its name is in the list the menu opens, and is read out.
+    @ViewBuilder private var compactText: some View {
+        if dynamicTypeSize.isTurnedUp {
+            ViewThatFits(in: .horizontal) {
+                Text(compactTitle).lineLimit(1)
+                Text(StepStripLabel.position(of: currentId, in: steps) ?? "No step")
+                    .lineLimit(2).minimumScaleFactor(0.6).multilineTextAlignment(.leading)
+            }
+            .font(.subheadline.weight(.bold))
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(compactTitle)
+        } else {
+            Text(compactTitle).font(.subheadline.weight(.bold)).lineLimit(2).multilineTextAlignment(.leading)
+        }
     }
 
     @ViewBuilder private var compact: some View {
@@ -1889,6 +1906,7 @@ struct ControlsBar: View, Equatable {
     let showsTools: Bool
     /// Learn it by heart: what its two buttons beside Stop show. Nil on every other screen.
     let byHeart: ByHeartHelp.Shown?
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var showConnection = false
     @State private var showChoices = false
 
@@ -1969,7 +1987,7 @@ struct ControlsBar: View, Equatable {
                         VStack(alignment: .leading, spacing: 10) { playButtons }
                     }
                     choicesButton
-                    tools
+                    if showsTools { PracticeTools(model: model, app: app, inTopBar: false, alone: true).equatable() }
                 }
             }
             // Its own line, so the long sentence never pushes the controls into a narrower layout.
@@ -2040,8 +2058,8 @@ struct ControlsBar: View, Equatable {
         }
     }
 
-    private var handText: String { hand == .both ? "Both hands" : (hand == .right ? "Right hand" : "Left hand") }
-    private var modeText: String { mode == .wait ? "Wait for me" : "In time" }
+    private var handText: String { PracticeChoiceWords.hand(hand) }
+    private var modeText: String { PracticeChoiceWords.mode(mode) }
 
     @ViewBuilder private var playingSummary: some View {
         if let goal = handsFreeGoal {
@@ -2090,10 +2108,7 @@ struct ControlsBar: View, Equatable {
         Button { showChoices = true } label: {
             HStack(spacing: 8) {
                 Image(systemName: "slider.horizontal.3").accessibilityHidden(true)
-                Text("\(handText) · \(modeText) · Speed \(tempoPercent)%")
-                    .font(.headline)
-                    .lineLimit(2)
-                    .multilineTextAlignment(.leading)
+                choicesText.font(.headline)
                 Image(systemName: "chevron.down").font(.caption.weight(.bold)).accessibilityHidden(true)
             }
             .frame(minHeight: 50)
@@ -2106,6 +2121,21 @@ struct ControlsBar: View, Equatable {
         .onAppear {
             // Cloud screenshots only: open the panel once the screen has settled.
             if LaunchScreen.openChoices { DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { showChoices = true } }
+        }
+    }
+
+    /// With large text in a narrow window the row has the height of one line: then the same three choices in fewer words,
+    /// "Both · Wait · 100%". The button is read out in full.
+    @ViewBuilder private var choicesText: some View {
+        let full = PracticeChoiceWords.full(hand: hand, mode: mode, tempoPercent: tempoPercent)
+        if dynamicTypeSize.isTurnedUp {
+            ViewThatFits(in: .horizontal) {
+                Text(full).lineLimit(1)
+                Text(PracticeChoiceWords.short(hand: hand, mode: mode, tempoPercent: tempoPercent))
+                    .lineLimit(1).minimumScaleFactor(0.5)
+            }
+        } else {
+            Text(full).lineLimit(2).multilineTextAlignment(.leading)
         }
     }
 
@@ -2153,6 +2183,8 @@ struct PracticeTools: View, Equatable {
     let app: AppModel
     /// In the top bar: short labels in the toolbar's own style, and nothing at all during a run.
     let inTopBar: Bool
+    /// On a row of its own (narrow windows, large text): with large text the names get shorter when they do not fit.
+    let alone: Bool
     let isRunning: Bool
     let isBusy: Bool
     let preset: PracticePreset
@@ -2162,14 +2194,16 @@ struct PracticeTools: View, Equatable {
     let chordNames: Bool
     let firstMeasure: Int
     let lastMeasure: Int
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var showLoop = false
     /// The loop editor's measured contents, so its popover is as tall as they are (only while it is open).
     @State private var loopEditorSize: CGSize = .zero
 
-    init(model: PracticeViewModel, app: AppModel, inTopBar: Bool) {
+    init(model: PracticeViewModel, app: AppModel, inTopBar: Bool, alone: Bool = false) {
         self.model = model
         self.app = app
         self.inTopBar = inTopBar
+        self.alone = alone
         isRunning = model.isRunning
         isBusy = model.phase.isBusy
         preset = model.preset
@@ -2182,7 +2216,7 @@ struct PracticeTools: View, Equatable {
     }
 
     static func == (a: PracticeTools, b: PracticeTools) -> Bool {
-        a.model === b.model && a.inTopBar == b.inTopBar && a.isRunning == b.isRunning && a.isBusy == b.isBusy
+        a.model === b.model && a.inTopBar == b.inTopBar && a.alone == b.alone && a.isRunning == b.isRunning && a.isBusy == b.isBusy
             && a.preset == b.preset && a.helpLevel == b.helpLevel && a.handGuide == b.handGuide && a.handGuideHidden == b.handGuideHidden
             && a.chordNames == b.chordNames && a.firstMeasure == b.firstMeasure && a.lastMeasure == b.lastMeasure
     }
@@ -2191,18 +2225,41 @@ struct PracticeTools: View, Equatable {
         if inTopBar && isRunning {
             // Nothing beside the music while playing; the toolbar's height does not change, so the music does not move.
             EmptyView()
-        } else {
-            HStack(spacing: inTopBar ? 2 : 10) {
-                if !handGuideHidden {
-                    hintsMenu
-                    if preset == .custom { handsMenu }
-                }
-                loopButton
+        } else if alone && dynamicTypeSize.isTurnedUp {
+            // One row, never two, so the music keeps its room: the names with their settings, or the names alone.
+            ViewThatFits(in: .horizontal) {
+                row(.full)
+                row(.names)
+                row(.namesOnly)
             }
+        } else {
+            row(inTopBar ? .names : .full)
         }
     }
 
-    private var hintsMenu: some View {
+    /// What the buttons say: "Hints: Some" beside its picture, "Hints" beside it, or "Hints" by itself, a little smaller if
+    /// it must be.
+    private enum Words { case full, names, namesOnly }
+
+    private func row(_ words: Words) -> some View {
+        HStack(spacing: inTopBar ? 2 : 10) {
+            if !handGuideHidden {
+                hintsMenu(words)
+                if preset == .custom { handsMenu(words) }
+            }
+            loopButton(words)
+        }
+    }
+
+    @ViewBuilder private func face(_ title: String, _ image: String, _ words: Words) -> some View {
+        if words == .namesOnly {
+            Text(title).lineLimit(1).minimumScaleFactor(0.5).frame(minHeight: 44)
+        } else {
+            Label(title, systemImage: image).labelStyle(.titleAndIcon).frame(minHeight: 44)
+        }
+    }
+
+    private func hintsMenu(_ words: Words) -> some View {
         Menu {
             Picker("Practice help", selection: Binding(get: { preset }, set: { model.selectPreset($0) })) {
                 ForEach(PracticePreset.allCases, id: \.self) { value in
@@ -2237,8 +2294,7 @@ struct PracticeTools: View, Equatable {
             }
         } label: {
             // "Hints: Some", not "Some help": as a button title, "Some help" read like a request for help.
-            Label(preset == .custom ? (inTopBar ? "Hints" : "Hints: \(helpLevel.shortTitle)") : preset.rawValue, systemImage: "lightbulb")
-                .labelStyle(.titleAndIcon).frame(minHeight: 44)
+            face(preset == .custom ? (words == .full ? "Hints: \(helpLevel.shortTitle)" : "Hints") : preset.rawValue, "lightbulb", words)
         }
         .modifier(ToolButtonLook(inTopBar: inTopBar))
         .disabled(isBusy)
@@ -2247,7 +2303,7 @@ struct PracticeTools: View, Equatable {
     }
 
     // The hand guide used to be only in Settings, nine rows down. Same setting, one tap away.
-    private var handsMenu: some View {
+    private func handsMenu(_ words: Words) -> some View {
         Menu {
             Picker("Hand guide", selection: Binding(get: { handGuide },
                                                     set: { model.hintsChosen(); app.progress.settings.handGuide = $0 })) {
@@ -2255,18 +2311,17 @@ struct PracticeTools: View, Equatable {
             }
             Text(handGuide.explanation)
         } label: {
-            Label(inTopBar ? "Hands" : "Hands: \(handGuide.practiceTitle)", systemImage: "hand.raised")
-                .labelStyle(.titleAndIcon).frame(minHeight: 44)
+            face(words == .full ? "Hands: \(handGuide.practiceTitle)" : "Hands", "hand.raised", words)
         }
         .modifier(ToolButtonLook(inTopBar: inTopBar))
         .disabled(isBusy)
         .accessibilityLabel("Hand guide: \(handGuide.practiceTitle)")
     }
 
-    private var loopButton: some View {
+    private func loopButton(_ words: Words) -> some View {
         Button { showLoop = true } label: {
             // Words as well as the picture, also in the top bar (a toolbar would otherwise show the picture alone).
-            Label("Loop", systemImage: "repeat").labelStyle(.titleAndIcon).frame(minHeight: 44)
+            face("Loop", "repeat", words)
         }
         .modifier(ToolButtonLook(inTopBar: inTopBar))
         .disabled(isBusy)
@@ -2317,6 +2372,11 @@ struct PracticeTools: View, Equatable {
                 .font(.footnote).foregroundStyle(Color.readableSecondary)
         }
     }
+}
+
+extension DynamicTypeSize {
+    /// Larger than the size an iPad comes with.
+    var isTurnedUp: Bool { self > .large }
 }
 
 /// The tools' look: bordered under the keyboard, the toolbar's own plain style in the top bar.

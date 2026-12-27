@@ -32,7 +32,8 @@ public enum PedalCue: String, Equatable, Hashable, Sendable {
 
     /// The cue for each group of notes to play, by its index in `groups` (Wait for me plays them in this order).
     /// A change counts at the first group at or after it in the same pass through the music; going back to an
-    /// earlier place (a repeat) starts a new pass. The pedal is taken as up when the passage starts.
+    /// earlier place (a repeat) starts a new pass. The pedal is taken as up when the passage starts; `PedalCueBox`
+    /// puts that right when the learner's foot is already down.
     public static func cues(groups: [OnsetGroup], changes: [ScorePosition], tasks: [PedalTask]) -> [Int: PedalCue] {
         guard !changes.isEmpty else { return [:] }
         func before(_ a: ScorePosition, _ b: ScorePosition) -> Bool {
@@ -70,4 +71,29 @@ public enum PedalCue: String, Equatable, Hashable, Sendable {
         }
         return out
     }
+}
+
+/// What the pedal box says at the chord to play next: the cue worked out before the run (`PedalCue.cues`), except that a
+/// chord that says "Press" says "Lift, press" when the pedal is really down as that chord comes up: after going back to an
+/// earlier bar, in the next round of a loop, or with Start pressed while the foot is down. Decided once for each time a
+/// chord comes up and kept while it is waited for, so pressing the pedal never makes the box change its words.
+public struct PedalCueBox: Equatable, Sendable {
+    private var planned: [Int: PedalCue]
+    private var shown: PedalCue?
+    private var shownAt: Int?
+
+    public init(_ planned: [Int: PedalCue] = [:]) { self.planned = planned }
+
+    /// The cue for the group of notes waited for now, by its index.
+    public mutating func cue(at index: Int, pedalDown: Bool) -> PedalCue? {
+        if index != shownAt {
+            shownAt = index
+            shown = planned[index]
+            if shown == .press && pedalDown { shown = .liftAndPress }
+        }
+        return shown
+    }
+
+    /// The run goes back, or stops for a moment: the next chord comes up afresh, even when it is the same one.
+    public mutating func startOver() { shownAt = nil; shown = nil }
 }

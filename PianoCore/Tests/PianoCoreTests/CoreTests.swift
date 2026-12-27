@@ -3,6 +3,7 @@ import Foundation
 @testable import MusicModel
 @testable import ScoreImport
 @testable import PracticeEngine
+@testable import Curriculum
 
 final class MusicModelTests: XCTestCase {
     func testRational() {
@@ -91,6 +92,40 @@ final class MusicModelTests: XCTestCase {
         // Still reads back to the same notes.
         let back = try ScoreImporter.importXML(Data(xml.utf8)).score
         XCTAssertEqual(back.notes.map { $0.onset }.sorted(), s.notes.map { $0.onset }.sorted())
+    }
+
+    /// Greensleeves in 6/8: a dotted eighth, a sixteenth and an eighth fill a beat and share a beam, with the short second
+    /// beam on the sixteenth, pointing back. An eighth alone after a quarter keeps its flag.
+    func testDottedEighthsShareABeamInSixEight() throws {
+        let song = try XCTUnwrap(ContentPack.loadBundled().songs.first { $0.id == "greensleeves" })
+        let xml = song.notation(chordNames: false, fingering: true)
+        let notes = xml.components(separatedBy: "<note>").dropFirst().map { $0.components(separatedBy: "</note>")[0] }
+        func beams(_ note: String) -> [String] {
+            note.components(separatedBy: "<beam number=").dropFirst().map { $0.components(separatedBy: "</beam>")[0] }
+        }
+        var dotted = 0
+        for (i, note) in notes.enumerated() where note.contains("<type>eighth</type><dot/>") {
+            dotted += 1
+            XCTAssertEqual(beams(note), ["\"1\">begin"])
+            XCTAssertTrue(notes[i + 1].contains("<type>16th</type>"))
+            XCTAssertEqual(beams(notes[i + 1]), ["\"1\">continue", "\"2\">backward hook"])
+            XCTAssertTrue(notes[i + 2].contains("<type>eighth</type>"))
+            XCTAssertEqual(beams(notes[i + 2]), ["\"1\">end"])
+        }
+        XCTAssertEqual(dotted, song.score.notes.filter { $0.duration == Rational(3, 16) }.count)
+        XCTAssertGreaterThan(dotted, 10)
+        XCTAssertEqual(notes.filter { !beams($0).isEmpty }.count, dotted * 3, "a lone eighth after a quarter keeps its flag")
+    }
+
+    /// Only a beat the three notes fill: not one broken by a rest, one crossing into the next beat, or any beat of 3/4.
+    func testDottedEighthsOutsideAWholeCompoundBeatAreLeftAlone() throws {
+        func beams(_ music: String, _ time: String) throws -> Int {
+            MusicXMLWriter.write(try tiny(music, "r:h.", time: time)).components(separatedBy: "<beam ").count - 1
+        }
+        XCTAssertEqual(try beams("E4:e. F4:s G4:e E4:q G4:e", "6/8"), 4)
+        XCTAssertEqual(try beams("E4:e. F4:s r:e E4:q G4:e", "6/8"), 0)
+        XCTAssertEqual(try beams("E4:e E4:e. F4:s G4:e E4:q", "6/8"), 0)
+        XCTAssertEqual(try beams("E4:e. F4:s G4:e E4:e G4:q", "3/4"), 0)
     }
 
     func testWriterImporterRoundTrip() throws {

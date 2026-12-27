@@ -112,6 +112,9 @@ final class AppModel: ObservableObject {
     /// The route events are tagged with: Bluetooth or USB when the driver says so, otherwise not identified.
     var inputSource: InputSource { LaunchScreen.simulatedPiano ? .virtual : midi.route }
 
+    /// The sustain pedal is down now, as far as the messages from the piano say. Up again when the piano disconnects.
+    var pedalIsDown: Bool { active.pedalDown }
+
     /// Every message from the piano arrives here, whether from Core MIDI or the simulated piano used by the cloud build.
     func receive(_ message: MIDIDecoder.Message, timeUs: Int64) {
         active.apply(PerformanceEvent(seq: 0, type: message.type, pitch: message.pitch, velocity: message.velocity, pedalValue: message.pedalValue, timeUs: timeUs))

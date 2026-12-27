@@ -4,18 +4,20 @@
   // The app's named colours (App/PianoTutor/Services/Theme.swift, UX plan 8.2): Now for the note to play, Correct,
   // Wrong, Timing for early and late (4.8 : 1 on white; the old orange was 3.1 : 1). Set once; nothing changes per note.
   var COLORS = { current: "#1f64b5", correct: "#2e7d32", wrong: "#c62828", missed: "#c62828", late: "#b35a00", early: "#b35a00", slip: "#c62828", plain: "#000000", dropped: "#a8a8a8" };
+  var BAR_NUMBER = "#767676";
   var osmd = null;
   var noteMap = {};      // key -> [svg elements]
   var measureBoxes = []; // per measure: [{x, y, w, h}] one per staff line it appears on
   var marked = {};       // key -> state
   var current = [];
-  var dimmed = [];
+  var dimmed = [];     // the shapes faded now, outside the passage
   var outlined = []; // the outline around the measure to work on, after a run
   var dropped = {};  // key -> true: notes an easier version leaves out. Set once after a load, never during a run.
   var lines = [];       // per line of music (system): {top, bottom} of everything drawn on it, in page coordinates
   var lineOfMeasure = []; // measure index -> index into lines
   var loadSeq = 0;      // a newer load makes an older one stop before drawing again
   var drawings = 0;     // drawings made by the latest load, reported with it
+  var shapes = null;    // every drawn shape and the bars it belongs to (`findShapes`); found when first needed
   var ink = null;       // measure index -> the drawn shapes that are its music; found only when a bar is first hidden
   var covered = {};     // measure index -> true: bars learned by heart, their notes off the page
   var hereBox = null;   // the soft edge around the bar being played, by heart only
@@ -58,6 +60,27 @@
       });
     });
   }
+
+  // The shapes of a faded bar (`setRange`): each colour the page draws with, at 38% on the white page. Written as rules
+  // for the class, so a note coloured while its bar is faded turns pale too, with nothing more to do per note.
+  function paleRules() {
+    function pale(hex) {
+      return "#" + [1, 3, 5].map(function (i) { return Math.round(parseInt(hex.substr(i, 2), 16) * 0.38 + 255 * 0.62).toString(16); }).join("");
+    }
+    function rule(which, value, colour) { return ["fill", "stroke"].map(function (a) {
+      var match = "[" + a + "]" + which.replace("ATTR", a).replace("VALUE", value);
+      return ".pt-dim" + match + ", .pt-dim " + match + " { " + a + ": " + colour + "; }";
+    }).join("\n"); }
+    var rules = [rule(':not([ATTR="VALUE"])', "none", pale(COLORS.plain))], seen = {};
+    Object.keys(COLORS).map(function (k) { return COLORS[k]; }).concat(BAR_NUMBER).forEach(function (c) {
+      if (!seen[c] && c !== COLORS.plain) { rules.push(rule('[ATTR="VALUE"]', c, pale(c))); }
+      seen[c] = true;
+    });
+    var style = document.createElement("style");
+    style.textContent = rules.join("\n");
+    document.head.appendChild(style);
+  }
+  paleRules();
 
   function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { var t = b; b = a % b; a = t; } return a || 1; }
 
@@ -283,7 +306,7 @@
           if (!node) { continue; }
           var texts = node.tagName && node.tagName.toLowerCase() === "text" ? [node] : node.querySelectorAll("text");
           for (var t = 0; t < texts.length; t++) {
-            texts[t].setAttribute("fill", "#767676");
+            texts[t].setAttribute("fill", BAR_NUMBER);
             texts[t].setAttribute("font-style", "italic");
             texts[t].classList.add("pt-bar-number");
           }
@@ -330,6 +353,20 @@
   function findInk() {
     ink = [];
     for (var m = 0; m < measureBoxes.length; m++) { ink.push([]); }
+    if (!shapes) { findShapes(); }
+    for (var i = 0; i < shapes.length; i++) {
+      if (!shapes[i].music) { continue; }
+      shapes[i].el._ptBars = shapes[i].bars;
+      for (var b = 0; b < shapes[i].bars.length; b++) { ink[shapes[i].bars[b]].push(shapes[i].el); }
+    }
+  }
+
+  // Every shape of the drawing, the bars it belongs to, and whether it is their music (notes, numbers, chord names,
+  // slurs) or what a bar hidden by heart keeps (staff, bar lines, clef, signatures, brace, speed). A bar line belongs to
+  // the bars on both sides of it, a slur to every bar it reaches. Once per drawing, only when bars are first faded or
+  // hidden; it reads the drawing and changes nothing.
+  function findShapes() {
+    shapes = [];
     var score = document.getElementById("score"), svg = score.querySelector("svg");
     if (!svg) { return; }
     var origin = score.getBoundingClientRect();
@@ -369,10 +406,17 @@
       }
       return out.length ? out : (nearest < 0 ? [] : [nearest]);
     }
-    function add(el, bars) {
-      el._ptBars = bars;
-      for (var i = 0; i < bars.length; i++) { ink[bars[i]].push(el); }
+    // The bars that end or begin at a bar line, or at the piece of one between the staves.
+    function barsBeside(p) {
+      var near = barsUnder(p), line = near.length ? lineOfMeasure[near[0]] : -1, mid = (p.x0 + p.x1) / 2, out = [];
+      for (var i = 0; i < measureBoxes.length; i++) {
+        var b = lineOfMeasure[i] === line && measureBoxes[i][0];
+        if (b && (Math.abs(mid - b.x) < unit || Math.abs(mid - b.x - b.w) < unit)) { out.push(i); }
+      }
+      return out.length ? out : near;
     }
+    function add(el, bars, music) { shapes.push({ el: el, bars: bars, music: music }); }
+    function withOwn(own, bars) { if (own !== null && bars.indexOf(own) < 0) { bars.push(own); } return bars; }
     function named(el, names) { return names.test(el.getAttribute("class") || ""); }
     var STAYS = /vf-(clef|keysignature|timesignature|connector|brace)|pt-bar-number/;
 
@@ -384,23 +428,29 @@
         if (tag === "path" && el.getAttribute("fill") === "none" && staff < 5) {   // the staff lines come first
           if (staff === 0) { var at = place(el); own = barAtCorner(at.x0, at.y); }
           staff++;
+          add(el, own === null ? barsUnder(place(el)) : [own], false);
           continue;
         }
-        if (tag === "rect" || named(el, STAYS) || tempoMark(el)) { continue; }     // rect: the bar lines
-        var over = named(el, /vf-(stavetie|curve)/) ? barsUnder(place(el)) : [];
-        if (own !== null && over.indexOf(own) < 0) { over.push(own); }
-        add(el, over);
+        if (tag === "rect") {     // a bar line, as tall as the staff, or the stem of a tempo mark's note
+          var tall = el.getBoundingClientRect().height > 3 * unit;
+          add(el, tall ? withOwn(own, barsBeside(place(el))) : own === null ? barsUnder(place(el)) : [own], false);
+          continue;
+        }
+        if (named(el, STAYS) || tempoMark(el)) { add(el, own === null ? barsUnder(place(el)) : [own], false); continue; }
+        add(el, withOwn(own, named(el, /vf-(stavetie|curve)/) ? barsUnder(place(el)) : []), true);
       }
     }
     // Finger numbers, chord names and anything else drawn beside the bars.
     function beside(parent) {
       for (var i = 0; i < parent.children.length; i++) {
         var child = parent.children[i], kind = child.tagName.toLowerCase();
-        if (named(child, /vf-measure/) || named(child, STAYS) || child.querySelector(".pt-bar-number")) { continue; }
-        if (kind === "defs" || kind === "style" || kind === "title") { continue; }
+        if (named(child, /vf-measure/) || kind === "defs" || kind === "style" || kind === "title") { continue; }
         if (kind === "g" && child.querySelector(".vf-measure, .staffline")) { beside(child); continue; }
         if (kind === "g" && !child.children.length) { continue; }
-        add(child, owned.has(child) ? [owned.get(child)] : barsUnder(place(child)));
+        if (named(child, /vf-connector/)) { add(child, barsBeside(place(child)), false); continue; }
+        // The brace and the bar number stand before the first bar of their line, and are its.
+        if (named(child, STAYS) || child.querySelector(".pt-bar-number")) { add(child, barsUnder(place(child)).slice(0, 1), false); continue; }
+        add(child, owned.has(child) ? [owned.get(child)] : barsUnder(place(child)), true);
       }
     }
     beside(svg);
@@ -718,7 +768,7 @@
       document.body.classList.toggle("pt-centered", !!exampleFloor);
       marked = {}; current = []; dimmed = []; outlined = []; dropped = {};
       lines = []; lineOfMeasure = []; measureBoxes = []; noteMap = {};
-      ink = null; covered = {}; hereBox = null;
+      shapes = null; ink = null; covered = {}; hereBox = null;
       // The practice screen can ask again before a long piece has finished drawing (it opens, then measures its
       // size). The older load then stops: it draws nothing more and reports nothing, so only the newest drawing counts.
       var seq = ++loadSeq;
@@ -835,26 +885,23 @@
       marked = {};
       for (var i = 0; i < keys.length; i++) { repaint(keys[i]); }
     },
-    // Fades every measure outside first...last so the practice passage stands out.
+    // Fades every bar outside first...last so the practice passage stands out: everything drawn for those bars, the
+    // finger numbers, chord names and pieces of bar line included, in a pale shade of its own colour (`paleRules`). A
+    // shape that also belongs to a bar inside the passage (the bar line between them, a slur across it) is not faded.
+    // A class on each shape: no redraw, and nothing is laid over the music.
     setRange: function (first, last) {
-      var container = document.getElementById("score");
-      for (var i = 0; i < dimmed.length; i++) { dimmed[i].remove(); }
+      for (var i = 0; i < dimmed.length; i++) { dimmed[i].classList.remove("pt-dim"); }
       dimmed = [];
-      if (first === null || first === undefined) { return; }
-      for (var m = 0; m < measureBoxes.length; m++) {
-        if (m >= first && m <= last) { continue; }
-        for (var b = 0; b < measureBoxes[m].length; b++) {
-          var box = measureBoxes[m][b];
-          var d = document.createElement("div");
-          d.className = "dim";
-          d.style.left = (box.x + 8) + "px"; d.style.top = (box.y + TOP - 14) + "px";
-          d.style.width = box.w + "px"; d.style.height = (box.h + 28) + "px";
-          container.appendChild(d); dimmed.push(d);
-        }
+      if (first === null || first === undefined || (first <= 0 && last >= measureBoxes.length - 1)) { return; }
+      if (!shapes) { findShapes(); }
+      for (var s = 0; s < shapes.length; s++) {
+        var bars = shapes[s].bars, inside = !bars.length;
+        for (var b = 0; b < bars.length && !inside; b++) { inside = bars[b] >= first && bars[b] <= last; }
+        if (!inside) { shapes[s].el.classList.add("pt-dim"); dimmed.push(shapes[s].el); }
       }
     },
     // After a run: one outline around the measure to work on (every staff of it on its line), or none for -1/null.
-    // Drawn from the boxes measured at load, like setRange's dim boxes: no redraw, and it takes no taps.
+    // Drawn from the boxes measured at load, like the edge by heart (`here`): no redraw, and it takes no taps.
     outline: function (m) {
       for (var i = 0; i < outlined.length; i++) { outlined[i].remove(); }
       outlined = [];

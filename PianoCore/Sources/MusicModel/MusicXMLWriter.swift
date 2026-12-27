@@ -163,26 +163,30 @@ public enum MusicXMLWriter {
                         if inside.contains(where: { (($0.onset - first) / d).d != 1 }) { return nil }
                         return Int(at.n)
                     }
-                    // Three plain eighths that fill one of 6/8's two beats share a beam, as printed music has them. The
-                    // drawing's own beaming goes by twos and left them as six loose flags.
-                    func threePlace(_ onset: Rational) -> Int? {
+                    // The short notes that fill one of 6/8's two beats share a beam, as printed music has them: three plain
+                    // eighths, or a dotted eighth, a sixteenth and an eighth (Greensleeves). The drawing's own beaming
+                    // goes by twos and left them as loose flags. The other ways to fill a beat are left to the drawing.
+                    // Returns the note's `<beam>`s; the sixteenth's short second beam points back to its dotted eighth.
+                    func compoundBeams(_ onset: Rational) -> String? {
                         guard m.time.beatType == 8, m.time.beats % 3 == 0, !m.isPickup else { return nil }
-                        let eighth = Rational(1, 8), q = onset / eighth
-                        guard q.d == 1 else { return nil }
-                        let first = Rational(q.n / 3 * 3, 8)
-                        for k in 0..<3 {
-                            let here = voiceNotes.filter { $0.onset == first + Rational(k, 8) }
-                            if here.isEmpty || here.contains(where: { $0.duration != eighth }) { return nil }
+                        let beat = Rational(3, 8), q = onset / beat
+                        let first = Rational(q.n / q.d, 1) * beat          // onsets are never negative
+                        let within = voiceNotes.filter { $0.onset >= first && $0.onset < first + beat }
+                        let eighth = Rational(1, 8), dotted = Rational(3, 16), sixteenth = Rational(1, 16)
+                        for lengths in [[eighth, eighth, eighth], [dotted, sixteenth, eighth]] {
+                            let starts = [first, first + lengths[0], first + lengths[0] + lengths[1]]
+                            guard let at = starts.firstIndex(of: onset), Set(within.map { $0.onset }) == Set(starts),
+                                  within.allSatisfy({ n in starts.firstIndex(of: n.onset).map { lengths[$0] } == n.duration }) else { continue }
+                            return "<beam number=\"1\">\(["begin", "continue", "end"][at])</beam>"
+                                + (lengths[at] == sixteenth ? "<beam number=\"2\">backward hook</beam>" : "")
                         }
-                        let within = voiceNotes.filter { $0.onset >= first && $0.onset < first + Rational(3, 8) }
-                        guard within.allSatisfy({ (($0.onset - first) / eighth).d == 1 }) else { return nil }
-                        return Int(q.n % 3)
+                        return nil
                     }
                     for onset in onsets {
                         if onset > cursor { rest(onset - cursor) }
                         let chord = voiceNotes.filter { $0.onset == onset }.sorted { $0.midi < $1.midi }
                         let place = chord.first.flatMap { tripletPlace(onset, $0.duration) }
-                        let three = place == nil ? threePlace(onset) : nil
+                        let compound = place == nil ? compoundBeams(onset) : nil
                         for (i, n) in chord.enumerated() {
                             x += "<note>"
                             if i > 0 { x += "<chord/>" }
@@ -192,8 +196,10 @@ public enum MusicXMLWriter {
                             if n.tie == .stop || n.tie == .continue { x += "<tie type=\"stop\"/>" }
                             if n.tie == .start || n.tie == .continue { x += "<tie type=\"start\"/>" }
                             x += "<voice>\(xmlVoice)</voice>\(typeXML(n.duration))<staff>\(singleStaff ? 1 : n.staff)</staff>"
-                            if i == 0, let at = n.duration <= Rational(1, 12) ? place : three {
+                            if i == 0, let at = n.duration <= Rational(1, 12) ? place : nil {
                                 x += "<beam number=\"1\">\(at == 0 ? "begin" : at == 2 ? "end" : "continue")</beam>"
+                            } else if i == 0, let compound {
+                                x += compound
                             }
                             var notations = ""
                             if i == 0, let place, place != 1 { notations += "<tuplet type=\"\(place == 0 ? "start" : "stop")\" bracket=\"no\"/>" }

@@ -31,7 +31,7 @@ async function check([xml, want, zoom, fit]) {
   if (marked.map(([k]) => colours(k)).join() !== before) bad.push('a mark is lost after the marker');
   n.setRange(want.first, want.last);
   n.scrollToMeasure(want.first);
-  const dims = [...document.querySelectorAll('.dim')].map(d => d.getBoundingClientRect());
+  const dims = document.querySelectorAll('.pt-dim');
   if (want.measures > want.last - want.first + 1 && !dims.length) bad.push('the bars around are not dimmed');
   const extent = n.lineExtent(want.first);
   const tall = extent.bottom - extent.top > window.innerHeight;
@@ -41,10 +41,7 @@ async function check([xml, want, zoom, fit]) {
     for (const el of n.keyElements(k)) {
       const r = el.getBoundingClientRect();
       if (!r.height) continue;
-      const x = r.left + r.width / 2, y = r.top + r.height / 2;
-      // A note well above or below its staff is outside the dimmed box: only one heard must be clear of them all.
-      const slack = inSpan ? 0 : 60;
-      const dimmed = dims.some(d => x > d.left && x < d.right && y > d.top - slack && y < d.bottom + slack);
+      const dimmed = !!el.closest('.pt-dim');
       if (dimmed === inSpan) { bad.push((inSpan ? 'dimmed but heard: ' : 'not dimmed: ') + k); break; }
       if (parseInt(k, 10) === want.first && !tall && (r.top < -1 || r.bottom > window.innerHeight + 1)) { bad.push('off screen: ' + k); break; }
     }

@@ -44,6 +44,44 @@ final class PedalCueTests: XCTestCase {
         XCTAssertTrue(PedalCue.cues(groups: [group(0, measure: 0)], changes: [], tasks: []).isEmpty)
     }
 
+    /// Going back to the first bar with the foot still down: that chord's "Press" becomes "Lift, press".
+    func testPressBecomesLiftPressWhenThePedalIsDownAfterGoingBack() {
+        var box = PedalCueBox([0: .press, 2: .liftAndPress])
+        XCTAssertEqual(box.cue(at: 0, pedalDown: false), .press)
+        XCTAssertNil(box.cue(at: 1, pedalDown: true))
+        XCTAssertEqual(box.cue(at: 2, pedalDown: true), .liftAndPress)
+        box.startOver()
+        XCTAssertEqual(box.cue(at: 0, pedalDown: true), .liftAndPress)
+        box.startOver()
+        XCTAssertEqual(box.cue(at: 0, pedalDown: false), .press, "back again with the foot up")
+    }
+
+    /// A new round or Start with the pedal held is a new box; the first chord comes up with the pedal down.
+    func testStartWithThePedalHeldSaysLiftPress() {
+        var box = PedalCueBox([0: .press])
+        XCTAssertEqual(box.cue(at: 0, pedalDown: true), .liftAndPress)
+    }
+
+    /// The words are chosen as the chord comes up and stay: the pedal is not followed while a chord is waited for, not
+    /// even when part of the chord is played and the box is asked again.
+    func testTheBoxDoesNotFollowThePedalWhileAChordIsWaitedFor() {
+        var box = PedalCueBox([0: .press, 1: .press])
+        XCTAssertEqual(box.cue(at: 0, pedalDown: false), .press)
+        XCTAssertEqual(box.cue(at: 0, pedalDown: true), .press)
+        XCTAssertEqual(box.cue(at: 1, pedalDown: true), .liftAndPress)
+        XCTAssertEqual(box.cue(at: 1, pedalDown: false), .liftAndPress)
+    }
+
+    /// Only "Press" depends on the pedal: every other cue stays as worked out, and a chord without one says nothing.
+    func testOtherCuesDoNotDependOnThePedal() {
+        for down in [true, false] {
+            var box = PedalCueBox([0: .lift, 1: .liftAndPress])
+            XCTAssertEqual(box.cue(at: 0, pedalDown: down), .lift)
+            XCTAssertEqual(box.cue(at: 1, pedalDown: down), .liftAndPress)
+            XCTAssertNil(box.cue(at: 2, pedalDown: down))
+        }
+    }
+
     /// The bundled pieces with chord changes get cues in Wait for me, both hands, from their first chord.
     func testBundledPiecesWithChordChangesGetCues() throws {
         let pack = ContentPack.loadBundled()
