@@ -80,6 +80,7 @@ Read this file and `docs/STATUS.md` first. Together they are enough to start; op
 | `docs/TEACH-ME.md` | Teach me this song: the plan (patterns named in plain words, lessons part by part), the rules and the research behind it. |
 | `docs/TEACHING-PLAN.md` | The plan for better teaching in three parts, with the research behind it and how sure each point is. The owner said yes on 27 December; the parts are built one at a time (`docs/STATUS.md` says which). |
 | `docs/THE-APP-LEADS.md` | Part 1 of it, the app leads: what to build, the rules, and how it is checked. |
+| `docs/TOUCH-LESSONS.md` | Seven short lessons in touch (even, joined, short …): what to build now, and what waits for the screens. |
 | `docs/UX-PLAN.md` | Proposed UI and experience plan, with the speed budget any UI change must keep. **Read before changing screens.** |
 | `docs/archive/` | Old plans, reviews and reports. History only: **skip unless asked.** |
 | `docs/research/` | The owner's research uploads (large PDFs). **Skip unless asked.** |
