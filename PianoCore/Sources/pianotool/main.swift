@@ -44,6 +44,7 @@ if args.first == "analyse" {
 if args.first == "from-chords" { exit(try FromChords.run(Array(args.dropFirst())) ? 0 : 1) }
 
 let pack = ContentPack.loadBundled()
+if args.first == "touch" { exit(try Touch.run(Array(args.dropFirst()), pack: pack) ? 0 : 1) }   // the touch lessons (Touch.swift)
 
 func describe(_ song: SongEntry) -> String {
     let level = song.levelIsEstimated ? "L\(song.level) (estimated)" : "L\(song.level)"

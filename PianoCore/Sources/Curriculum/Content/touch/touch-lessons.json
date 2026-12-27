@@ -1,0 +1,557 @@
+{
+ "lessons": [
+  {
+   "kind": "even",
+   "title": "Even notes",
+   "line": "Five notes, equally loud and equally far apart.",
+   "minutes": 3,
+   "turns": [
+    {
+     "goal": "even",
+     "task": {
+      "steps": [
+       {
+        "right": [
+         60
+        ],
+        "beats": 1
+       },
+       {
+        "right": [
+         62
+        ],
+        "beats": 1
+       },
+       {
+        "right": [
+         64
+        ],
+        "beats": 1
+       },
+       {
+        "right": [
+         65
+        ],
+        "beats": 1
+       },
+       {
+        "right": [
+         67
+        ],
+        "beats": 1
+       }
+      ],
+      "bpm": 72
+     },
+     "listen": {
+      "ask": "Listen to both. Which one is even?",
+      "goodFirst": false,
+      "found": "Yes. In the other one, notes come too soon or too late, and some are louder.",
+      "other": "It was the other one. Here, notes come too soon or too late, and some are louder."
+     },
+     "how": "Count slowly and evenly in your head, and give every note the same weight.",
+     "move": "Let the thumb and the little finger press no harder than the others.",
+     "play": "Play C D E F G with your right hand, evenly. Any speed you like.",
+     "ask": "Were they even?",
+     "met": "Even: all five about as loud, and about as far apart.",
+     "notYet": {
+      "late": "There was a longer wait before the {nth} note, {note}.",
+      "early": "The {nth} note, {note}, came sooner than the others.",
+      "louder": "The {nth} note, {note}, was louder than the others.",
+      "softer": "The {nth} note, {note}, was softer than the others."
+     }
+    }
+   ],
+   "bars": "Now the same in your song: every note as loud as the next, and in step."
+  },
+  {
+   "kind": "joined",
+   "title": "Joined notes",
+   "line": "No gap between one key and the next.",
+   "minutes": 3,
+   "turns": [
+    {
+     "goal": "joined",
+     "task": {
+      "steps": [
+       {
+        "right": [
+         60
+        ],
+        "beats": 1
+       },
+       {
+        "right": [
+         62
+        ],
+        "beats": 1
+       },
+       {
+        "right": [
+         64
+        ],
+        "beats": 1
+       },
+       {
+        "right": [
+         65
+        ],
+        "beats": 1
+       },
+       {
+        "right": [
+         67
+        ],
+        "beats": 1
+       }
+      ],
+      "bpm": 72
+     },
+     "listen": {
+      "ask": "Listen to both. In which one are the notes joined?",
+      "goodFirst": true,
+      "found": "Yes. In the other one there is a little silence after each note.",
+      "other": "It was the other one. Here there is a little silence after each note."
+     },
+     "how": "Hold each key until the next one is down, then let it go.",
+     "move": "Think of walking: one finger steps down as the last one steps off.",
+     "play": "Play C D E F G with your right hand, joined. Any speed you like.",
+     "ask": "Were they joined?",
+     "met": "No gaps: each note lasted until the next one began.",
+     "notYet": {
+      "gap": "There was a gap after the {nth} note, {note}.",
+      "gaps": "There were gaps. The longest came after the {nth} note, {note}.",
+      "blur": "The {nth} note, {note}, was still down well after the next one began."
+     }
+    }
+   ],
+   "bars": "Now the same in your song: hold each note until the next one is down."
+  },
+  {
+   "kind": "short",
+   "title": "Short and light",
+   "line": "Each key up again at once, and no louder.",
+   "minutes": 4,
+   "turns": [
+    {
+     "goal": "short",
+     "task": {
+      "steps": [
+       {
+        "right": [
+         60
+        ],
+        "beats": 1
+       },
+       {
+        "right": [
+         62
+        ],
+        "beats": 1
+       },
+       {
+        "right": [
+         64
+        ],
+        "beats": 1
+       },
+       {
+        "right": [
+         65
+        ],
+        "beats": 1
+       },
+       {
+        "right": [
+         67
+        ],
+        "beats": 1
+       },
+       {
+        "right": [
+         60
+        ],
+        "beats": 1
+       },
+       {
+        "right": [
+         62
+        ],
+        "beats": 1
+       },
+       {
+        "right": [
+         64
+        ],
+        "beats": 1
+       },
+       {
+        "right": [
+         65
+        ],
+        "beats": 1
+       },
+       {
+        "right": [
+         67
+        ],
+        "beats": 1
+       }
+      ],
+      "bpm": 72
+     },
+     "listen": {
+      "ask": "Listen to both. Each plays five notes twice. In which one are the second five short?",
+      "goodFirst": false,
+      "found": "Yes. In the other one the second five are as long as the first.",
+      "other": "It was the other one. Here the second five are as long as the first."
+     },
+     "how": "Let each key come straight back up, but keep the same distance from note to note. Short does not mean louder or faster.",
+     "move": "Tap the key and let it lift your finger, as if it were warm.",
+     "play": "Play C D E F G joined, then the same five again, short. Right hand, any speed you like.",
+     "ask": "Were the second five short, and no louder?",
+     "met": "Short and light: each key came up at once, and no louder than before.",
+     "notYet": {
+      "long": "The {nth} short note, {note}, was held too long to be short.",
+      "longs": "Several of the second five were too long to be short, most of all the {nth} short note, {note}.",
+      "shortLouder": "The short notes were louder than the five before them."
+     }
+    }
+   ],
+   "bars": "Now the same in your song: the notes with a dot are short, and no louder."
+  },
+  {
+   "kind": "louder",
+   "title": "Louder and softer",
+   "line": "Five notes that grow, then one heavy and one light.",
+   "minutes": 4,
+   "turns": [
+    {
+     "goal": "grow",
+     "task": {
+      "steps": [
+       {
+        "right": [
+         60
+        ],
+        "beats": 1
+       },
+       {
+        "right": [
+         62
+        ],
+        "beats": 1
+       },
+       {
+        "right": [
+         64
+        ],
+        "beats": 1
+       },
+       {
+        "right": [
+         65
+        ],
+        "beats": 1
+       },
+       {
+        "right": [
+         67
+        ],
+        "beats": 1
+       }
+      ],
+      "bpm": 72
+     },
+     "listen": {
+      "ask": "Listen to both. Which one grows louder?",
+      "goodFirst": true,
+      "found": "Yes. The other one stays the same all the way.",
+      "other": "It was the other one. This one stays the same all the way."
+     },
+     "how": "Begin more softly than you think you need, so that there is room to grow.",
+     "move": "Press each key a little faster than the one before; the keys themselves need no more time.",
+     "play": "Play C D E F G with your right hand. Start softly, and make each note a little louder.",
+     "ask": "Did they grow?",
+     "met": "They grew: softest at the start, louder step by step.",
+     "notYet": {
+      "flat": "The last note was not much louder than the first.",
+      "dip": "The {nth} note, {note}, was softer than the one before it."
+     }
+    },
+    {
+     "goal": "lean",
+     "task": {
+      "steps": [
+       {
+        "right": [
+         64
+        ],
+        "beats": 2
+       },
+       {
+        "right": [
+         62
+        ],
+        "beats": 2
+       }
+      ],
+      "bpm": 72
+     },
+     "listen": {
+      "ask": "Now two notes. In which one is the second note lighter?",
+      "goodFirst": false,
+      "found": "Yes. In the other one both are the same.",
+      "other": "It was the other one. Here both are the same."
+     },
+     "how": "Lean on the first note, and let the second one just happen.",
+     "move": "Let the hand sink on the first key and float up on the second.",
+     "play": "Play E, then D, joined: the first heavy, the second light. Right hand.",
+     "ask": "Was the second one softer?",
+     "met": "Heavy, then light, and joined.",
+     "notYet": {
+      "notSofter": "The second note, {note}, was not much softer than the first.",
+      "gap": "There was a gap after the {nth} note, {note}.",
+      "gaps": "There were gaps. The longest came after the {nth} note, {note}.",
+      "blur": "The {nth} note, {note}, was still down well after the next one began."
+     }
+    }
+   ],
+   "bars": "Now in your song: the tune climbs here. Let it grow a little on the way up."
+  },
+  {
+   "kind": "tune",
+   "title": "The tune on top",
+   "line": "One hand sings, the other stays under it.",
+   "minutes": 4,
+   "turns": [
+    {
+     "goal": "tune",
+     "task": {
+      "steps": [
+       {
+        "right": [
+         64
+        ],
+        "left": [
+         48,
+         55
+        ]
+       },
+       {
+        "right": [
+         65
+        ]
+       },
+       {
+        "right": [
+         67
+        ],
+        "left": [
+         48,
+         55
+        ]
+       },
+       {
+        "right": [
+         65
+        ]
+       },
+       {
+        "right": [
+         64
+        ],
+        "left": [
+         48,
+         55
+        ]
+       }
+      ],
+      "bpm": 72
+     },
+     "listen": {
+      "ask": "Listen to both. In which one can you follow the tune above the rest?",
+      "goodFirst": false,
+      "found": "Yes. In the other one the left hand covers the tune.",
+      "other": "It was the other one. Here the left hand covers the tune."
+     },
+     "how": "Play the left hand so softly that you nearly lose it, and let the right hand sing over it.",
+     "move": "Rest a little more of your arm on the right hand, and let the left hand stay close to its keys.",
+     "play": "The right hand plays E F G F E, the tune. The left hand plays C and G together with the first, third and last note. Make the tune louder.",
+     "ask": "Was the tune on top?",
+     "met": "The tune was on top: the right hand was clearly louder than the left.",
+     "notYet": {
+      "under": "The left hand was louder than the tune.",
+      "little": "The tune was only a little louder than the left hand."
+     }
+    }
+   ],
+   "bars": "Now the same in your song: the {tune} hand has the tune. Let it sing over the other."
+  },
+  {
+   "kind": "together",
+   "title": "Hands together",
+   "line": "Both hands land as one sound.",
+   "minutes": 3,
+   "turns": [
+    {
+     "goal": "together",
+     "task": {
+      "steps": [
+       {
+        "right": [
+         60
+        ],
+        "left": [
+         55
+        ]
+       },
+       {
+        "right": [
+         62
+        ],
+        "left": [
+         53
+        ]
+       },
+       {
+        "right": [
+         64
+        ],
+        "left": [
+         52
+        ]
+       },
+       {
+        "right": [
+         65
+        ],
+        "left": [
+         50
+        ]
+       },
+       {
+        "right": [
+         67
+        ],
+        "left": [
+         48
+        ]
+       }
+      ],
+      "bpm": 72
+     },
+     "listen": {
+      "ask": "Listen to both. In which one do the hands land together?",
+      "goodFirst": true,
+      "found": "Yes. In the other one the left hand comes first each time.",
+      "other": "It was the other one. Here the left hand comes first each time."
+     },
+     "how": "Slow down until every pair sounds like one key, not two.",
+     "move": "Feel both fingers touch their keys before you press.",
+     "play": "Both hands: the right starts on C and climbs, the left starts on G and goes down, thumb to little finger. Land each pair as one sound.",
+     "ask": "Did they land together?",
+     "met": "Together: every pair landed as one sound.",
+     "notYet": {
+      "apart": "In the {nth} pair the {first} hand came first.",
+      "aparts": "Several pairs were apart. The furthest was the {nth} pair: there the {first} hand came first."
+     }
+    }
+   ],
+   "bars": "Now the same in your song: wherever both hands play at once, one sound."
+  },
+  {
+   "kind": "pedal",
+   "title": "The pedal",
+   "line": "Up as the new chord sounds, and down again.",
+   "minutes": 4,
+   "turns": [
+    {
+     "goal": "pedal",
+     "task": {
+      "steps": [
+       {
+        "right": [
+         60,
+         64,
+         67
+        ],
+        "beats": 2
+       },
+       {
+        "right": [
+         65,
+         69,
+         72
+        ],
+        "beats": 2
+       },
+       {
+        "right": [
+         67,
+         71,
+         74
+        ],
+        "beats": 2
+       },
+       {
+        "right": [
+         60,
+         64,
+         67
+        ],
+        "beats": 2
+       }
+      ],
+      "bpm": 60
+     },
+     "listen": {
+      "ask": "Listen to both. In which one is each chord clear of the one before?",
+      "goodFirst": true,
+      "found": "Yes. In the other one the chords run into each other.",
+      "other": "It was the other one. Here the chords run into each other."
+     },
+     "how": "Play the chord first. Then the pedal goes up and straight down again, while your fingers still hold the chord.",
+     "move": "Keep your heel on the floor, and let the ball of the foot do the work.",
+     "play": "Four chords with your right hand: C, F, G, C. Press the pedal after the first. At each new chord: up as it sounds, then down again.",
+     "ask": "Did each chord sound clear?",
+     "met": "Clear changes: the pedal came up with each new chord and went down again.",
+     "notYet": {
+      "pedalStayed": "The pedal stayed down as the {nth} chord, {note}, began, so two chords sounded at once.",
+      "pedalEarly": "The pedal went down just before the {nth} chord, {note}, not after it.",
+      "pedalLate": "The pedal went down again late after the {nth} chord, {note}.",
+      "pedalNotAgain": "The pedal came up at the {nth} chord, {note}, and did not go down again.",
+      "pedalNotDown": "The pedal was already up when the {nth} chord, {note}, began.",
+      "silence": "There was a silence before the {nth} chord, {note}."
+     }
+    }
+   ],
+   "bars": "Now the same in your song: change the pedal where the harmony changes."
+  }
+ ],
+ "shared": {
+  "first": "The first one",
+  "second": "The second one",
+  "yes": "Yes",
+  "no": "No",
+  "heardIt": "You heard it.",
+  "heardOther": "The picture shows something else than you heard. Listen once more as you play.",
+  "onceMore": "Once more, just like that.",
+  "again": "Try it once more.",
+  "listenAgain": "Listen to the two again, then try once more.",
+  "goalMet": "Twice in a row.",
+  "noBars": "This song has no bars that fit this touch. That is all for today.",
+  "barsNotMarked": "Nothing is marked here. Listen for yourself.",
+  "done": "That is the lesson. Listen for the same touch when you play your song.",
+  "stopped": "You can come back to this lesson at any time.",
+  "moveLabel": "A way to try it (a draft, not checked by a teacher)",
+  "cannotTell": {
+   "wrongNotes": "Those were not the notes of this exercise, so I can't tell. Start again from the first one.",
+   "tooFew": "Some notes are missing, so I can't tell. Play all of them.",
+   "noLoudness": "Every key arrived with the same loudness, so I can't tell. Look at the piano's Key Touch setting, and play on the piano's own keys.",
+   "noPedal": "No pedal arrived, so I can't tell. Is it plugged in, and did it go all the way down?",
+   "pedalDown": "The pedal was down, so I can't tell what the keys did. Try it without the pedal.",
+   "disconnected": "The piano was disconnected, so I can't tell. Connect it and try again."
+  }
+ }
+}
