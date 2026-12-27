@@ -1,5 +1,6 @@
 import XCTest
 @testable import Curriculum
+@testable import ScoreImport
 @testable import MusicModel
 @testable import PracticeEngine
 
@@ -375,6 +376,42 @@ final class TouchLessonTests: XCTestCase {
                 XCTAssertEqual(s.line, !playing ? Self.pack.shared.stopped : TouchBars.find(l.kind, in: song) == nil ? Self.pack.shared.noBars : Self.pack.shared.done)
             }
         }
+    }
+
+    // MARK: The owner's ten minutes
+
+    func testTheTouchTestIsReadBackFromARecording() throws {
+        let xml = try TouchTest.musicXML(Self.pack), score = try ScoreImporter.importXML(Data(xml.utf8), fallbackTitle: "x").score
+        XCTAssertEqual(score.title, TouchTest.title); XCTAssertEqual(score.measures.count, 30)
+        for w in TouchTest.ways { XCTAssertTrue(xml.contains(">\(w.words)<"), w.words) }
+        // Bar after bar as its words ask; the pedal stays down between two tries now and then.
+        var events: [PerformanceEvent] = [], at: Int64 = 0
+        for bar in 0..<30 {
+            let w = TouchTest.ways[bar / 3]
+            var v = TouchVersion(w.goal, task: TouchTest.task(w, Self.pack), good: w.asked)
+            if w.goal == .short { for i in v.keys.indices { v.keys[i].offUs = v.keys[i].onUs + 130_000 } }
+            events += v.events.map { var e = $0; e.timeUs += at; return e }
+            at = events.last!.timeUs + 900_000
+        }
+        // One wrong key on the way in the second bar.
+        let slip = events.firstIndex { $0.timeUs > 5_500_000 }!
+        events.insert(.noteOn(73, at: events[slip].timeUs), at: slip)
+        for i in events.indices { events[i].seq = Int64(i + 1) }
+        let trace = PerformanceTrace(header: TraceHeader(songId: "import-x", passage: score.wholePassage, hand: .both, mode: .wait, tempoPercent: 100, score: score), events: events)
+        let tries = TouchTest.read(try PerformanceTrace(jsonLines: trace.jsonLines()), pack: Self.pack)
+        XCTAssertEqual(tries.count, 30)
+        var unread = 0
+        for t in tries {
+            let p = TouchPlaying(task: t.task, events: t.events)
+            guard p.problem == nil else { unread += 1; continue }
+            // The short notes stand alone here, without the five before them.
+            if t.way.goal != .short {
+                let outcome = TouchJudge.judge(t.way.goal, task: t.task, events: t.events)
+                XCTAssertEqual(outcome == .met, t.way.asked, "\(t.way.words): \(outcome)")
+            } else { XCTAssertLessThan(TouchFigures(p).held.max()!, 200) }
+        }
+        XCTAssertEqual(unread, 1, "Only the try with the wrong key")
+        XCTAssertTrue(TouchTest.report(tries).contains("Pedal values that arrived: 0 127"))
     }
 
     // MARK: Bars of a song

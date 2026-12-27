@@ -7,6 +7,7 @@ import Curriculum
 ///   touch lessons            every lesson as the learner reads it, with every outcome's sentence
 ///   touch limits             the drafts, with where each comes from
 ///   touch bars [-v]          the songs with two bars for each touch
+///   touch test-piece <file>  the owner's ten minutes, as MusicXML; touch read <diagnostics.json> prints what was played
 ///   touch pictures <folder>  yours and the one to aim for, as SVG, for good, bad and uneven playing
 enum Touch {
     static func run(_ args: [String], pack: ContentPack) throws -> Bool {
@@ -38,7 +39,23 @@ enum Touch {
                     }
                 }
             }
-        default: print("usage: pianotool touch lessons | limits | bars [-v] | pictures <folder>"); return false
+        case "test-piece":
+            guard args.count > 1 else { print("usage: pianotool touch test-piece <file.musicxml>"); return false }
+            try TouchTest.musicXML(touch).write(toFile: args[1], atomically: true, encoding: .utf8)
+        case "read":
+            guard args.count > 1 else { print("usage: pianotool touch read <diagnostics.json>"); return false }
+            let bundle = try DiagnosticsBundle.decode(Data(contentsOf: URL(fileURLWithPath: args[1])))
+            var found = false
+            for r in bundle.recordings {
+                guard let trace = try? bundle.trace(r), trace.header.scoreSnapshot?.title == TouchTest.title else { continue }
+                let tries = TouchTest.read(trace, pack: touch)
+                guard !tries.isEmpty else { continue }
+                found = true
+                print("\nA recording of the touch test, \(tries.count) tries\(TouchTest.report(tries))")
+            }
+            if !found { print("No finished touch test in this file.") }
+            return found
+        default: print("usage: pianotool touch lessons | limits | bars [-v] | pictures <folder> | test-piece <file> | read <diagnostics.json>"); return false
         }
         return true
     }
