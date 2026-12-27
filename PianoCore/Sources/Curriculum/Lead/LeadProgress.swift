@@ -157,13 +157,15 @@ public struct LeadProgress: Codable, Hashable, Sendable {
     // MARK: The lesson to open
 
     /// The lesson the big button opens: the first not done, not skipped and not yet gone through; then, for those with
-    /// something left open, once more from the first. Nil when all are done or skipped.
+    /// something left open, once more in turn. Nil when all are done or skipped.
     public func next(in plan: LeadPlan, settled: Set<String>) -> LeadLesson? {
         let open = plan.lessons.filter { !isDone($0, in: plan, settled: settled) && !skipped.contains($0.id) }
         // The one at work goes on, unless it has come to its end.
         if let own = open.first(where: { $0.id == lesson }), item != nil { return own }
         // One hand at a time is passed over when the lines before went right the first time.
-        return open.first { !passed.contains($0.id) && !(smooth >= 2 && $0.isOneHandAtATime) } ?? open.first { !passed.contains($0.id) } ?? open.first
+        return open.first { !passed.contains($0.id) && !(smooth >= 2 && $0.isOneHandAtATime) } ?? open.first { !passed.contains($0.id) }
+            // A second round: the next one after the last played, so that one hard lesson does not keep the others waiting.
+            ?? open.first { $0.number > (plan.lessons.first { $0.id == lesson }?.number ?? 0) } ?? open.first
     }
 
     /// Its own steps are ticked or not needed, and its stretches played.

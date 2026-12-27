@@ -106,13 +106,17 @@ public struct LeadTrial {
         listed = song.steps.reduce(0) { $0 + ($1.kind == .listen ? 0 : ($1.segments?.count).map { $0 * 2 } ?? 1) }
         var learner = LeadLearner(kind, plan: plan, seed: seed), teachDone: Set<String> = []
         var lines: [LeadAsk: PassageTimeline] = [:]
-        var last: Set<String> = []
-        let speed = Tolerances()
+        // Days running that brought nothing new.
+        var last: Set<String> = [], idle = 0
         for n in 0..<mostDays {
             let today = "day \(n + 1)"
             guard var s = LeadSession(plan: plan, progress: progress, done: done, teachDone: teachDone, today: today) else { break }
-            // Every lesson has been gone through, and a day brought nothing new.
-            if n > 0, plan.lessons.allSatisfy({ progress.isDone($0, in: plan, settled: plan.needs.settled(done)) || progress.passed.contains($0.id) }), last == done { break }
+            // All done; or every lesson has been gone through, and a round of those left (three days at least) brought nothing new.
+            let settled = plan.needs.settled(done)
+            if plan.lessons.allSatisfy({ progress.isDone($0, in: plan, settled: settled) }) { break }
+            let isThrough = plan.lessons.allSatisfy { progress.isDone($0, in: plan, settled: settled) || progress.passed.contains($0.id) }
+            idle = isThrough && last == done ? idle + 1 : 0
+            if idle >= LeadTrial.mostIdle + plan.lessons.filter({ !progress.isDone($0, in: plan, settled: settled) }).count / 2 { break }
             last = done
             var day = Day(name: today, before: progress), lessons = 0, steps = 0
             var saved = s.state
@@ -129,12 +133,7 @@ public struct LeadTrial {
                     let took = 3 + (t.ask.mode == .wait ? length * 1.6 : length + 3) + t.demos.reduce(0) { $0 + plan.seconds($1.bars) * 100 / Double($1.percent) }
                     guard t.ask.isGraded else { s.went(seconds: took); continue }
                     let events = learner.play(t.ask, line, seconds: s.state.seconds)
-                    let report: AttemptReport
-                    if t.ask.mode == .wait {
-                        var wait = WaitModeSession(timeline: line, hand: t.ask.hand, tolerances: speed)
-                        for e in events { _ = wait.handle(e) }
-                        report = wait.report()
-                    } else { report = RhythmEvaluator.evaluate(timeline: line, hand: t.ask.hand, events: events, tolerances: speed) }
+                    let report = LeadTrial.grade(t.ask, line, events)
                     goes += 1
                     // The tick the app gives: the step's own task, passed.
                     let spec = AttemptSpec(songId: song.id, firstMeasure: t.ask.first, lastMeasure: t.ask.last, hand: t.ask.hand, mode: t.ask.mode, tempoPercent: t.ask.percent, helpLevel: "", noteNamesShown: t.showsNames)
@@ -168,6 +167,38 @@ public struct LeadTrial {
         }
         check(song)
         faults += LeadCheck(plan).faults(days.map(\.entries))
+    }
+
+    static let mostIdle = 3
+
+    private static func grade(_ ask: LeadAsk, _ line: PassageTimeline, _ events: [PerformanceEvent]) -> AttemptReport {
+        guard ask.mode == .wait else { return RhythmEvaluator.evaluate(timeline: line, hand: ask.hand, events: events, tolerances: Tolerances()) }
+        var wait = WaitModeSession(timeline: line, hand: ask.hand, tolerances: Tolerances())
+        for e in events { _ = wait.handle(e) }
+        return wait.report()
+    }
+
+    /// The same learner with the list of steps instead: each one again until it passes, ten times at most, a new day
+    /// after fifteen minutes. The times through, and the steps that never passed.
+    public static func list(_ song: SongEntry, plan: LeadPlan, _ kind: LeadLearner.Kind, seed: UInt64 = 7) -> (goes: Int, open: Int, minutes: Double) {
+        var learner = LeadLearner(kind, plan: plan, seed: seed), goes = 0, open = 0, seconds = 0.0, all = 0.0
+        for step in song.steps where step.kind != .listen {
+            for part in (step.segments.map { $0 + $0 } ?? [step.firstMeasure...step.lastMeasure]) {
+                let ask = LeadAsk(.route, part, step.hand, step.mode, step.tempoPercent)
+                let line = song.score.timeline(passage: song.score.passage(measures: part.lowerBound, part.upperBound), tempoPercent: step.tempoPercent)
+                var passed = false
+                for _ in 0..<10 where !passed {
+                    if seconds > 900 { seconds = 0 }
+                    let r = grade(ask, line, learner.play(ask, line, seconds: seconds))
+                    let took = 3 + Double(line.totalUs) / 1_000_000 * (step.mode == .wait ? 1.6 : 1) + (step.mode == .wait ? 0 : 3)
+                    goes += 1; seconds += took; all += took
+                    // What the app cannot check is played once and left.
+                    passed = r.result == .pass || !r.result.isGraded
+                }
+                open += passed ? 0 : 1
+            }
+        }
+        return (goes, open, all / 60)
     }
 
     /// The rules of the plan, read off what happened.

@@ -8,7 +8,7 @@ enum Lead {
     static func run(_ songs: [SongEntry], learners: [LeadLearner.Kind], days: Int?, printing: Bool) -> Bool {
         var faults = 0
         if !printing { print("song                         lessons  steps" + learners.map { String($0.rawValue.prefix(9)).padding(toLength: 16, withPad: " ", startingAt: 0) }.reduce("  ") { $0 + $1 }) }
-        var goes: [LeadLearner.Kind: Int] = [:], listed = 0
+        var goes: [LeadLearner.Kind: Int] = [:], listed = 0, again: [LeadLearner.Kind: (goes: Int, open: Int, minutes: Double, led: Double)] = [:]
         for song in songs {
             guard let plan = LeadPlan.make(song) else { continue }
             var row = "\(song.id.prefix(28).padding(toLength: 28, withPad: " ", startingAt: 0)) \(String(plan.lessons.count).padding(toLength: 7, withPad: " ", startingAt: 0))"
@@ -16,6 +16,7 @@ enum Lead {
                 let t = LeadTrial(song, plan: plan, k, mostDays: days ?? 200)
                 if i == 0 { row += "  \(String(t.listed).padding(toLength: 6, withPad: " ", startingAt: 0))"; listed += t.listed }
                 goes[k, default: 0] += t.goes
+                if !printing { let l = LeadTrial.list(song, plan: plan, k); again[k, default: (0, 0, 0, 0)].goes += l.goes; again[k]!.open += l.open; again[k]!.minutes += l.minutes; again[k]!.led += t.days.reduce(0) { $0 + $1.seconds } / 60 }
                 let open = plan.lessons.filter { !t.progress.isDone($0, in: plan, settled: plan.needs.settled(t.done)) }.count
                 row += "\(t.goes) in \(t.days.count)d\(open > 0 ? " (\(open))" : "")".padding(toLength: 16, withPad: " ", startingAt: 0)
                 if printing { show(t, k, song) }
@@ -23,7 +24,8 @@ enum Lead {
             }
             if !printing { print(row) }
         }
-        if !printing { print("\nAll songs: \(listed) turns in today's step lists. " + learners.map { "\($0.words): \(goes[$0] ?? 0)" }.joined(separator: "; ")) }
+        if !printing { print("\nAll songs: \(listed) turns in today's step lists. " + learners.map { "\($0.words): \(goes[$0] ?? 0)" }.joined(separator: "; "))
+            print("The same learner with the list, each step again until it passes (ten times at most): " + learners.map { "\($0.rawValue) \(again[$0]?.goes ?? 0), \(Int(again[$0]?.minutes ?? 0)) min, never passed \(again[$0]?.open ?? 0); led \(Int(again[$0]?.led ?? 0)) min with every My turn and card" }.joined(separator: "; ")) }
         print("\n\(songs.count) songs, \(faults) broken rules")
         return faults == 0
     }

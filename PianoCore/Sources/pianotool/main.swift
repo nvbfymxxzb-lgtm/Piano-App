@@ -126,7 +126,9 @@ case "lead":
     let files = args.dropFirst().filter { $0.hasSuffix(".txt") }, all = files.isEmpty && !pack.songs.contains { args.contains($0.id) }
     let named = LeadLearner.Kind.allCases.filter { args.contains($0.rawValue) }
     let days = args.first { $0.hasPrefix("-days=") }.flatMap { Int($0.dropFirst(6)) }
-    if !Lead.run(try pack.songs.filter { all || args.contains($0.id) } + files.flatMap(Teach.fromChords),
+    // `-part=2/4`: every fourth song from the second on, so that a long count can run in parts at the same time.
+    let part = args.first { $0.hasPrefix("-part=") }.map { $0.dropFirst(6).split(separator: "/").compactMap { Int($0) } } ?? [1, 1]
+    if !Lead.run(try pack.songs.enumerated().filter { $0.offset % max(1, part.last ?? 1) == (part.first ?? 1) - 1 }.map(\.element).filter { all || args.contains($0.id) } + files.flatMap(Teach.fromChords),
                  learners: named.isEmpty ? (all ? LeadLearner.Kind.allCases : [.right]) : named, days: days, printing: !all) { exit(1) }
 case "hand-svg":
     guard args.count > 1 else { print("usage: pianotool hand-svg <file.svg> [white key width] [key height]"); exit(2) }
