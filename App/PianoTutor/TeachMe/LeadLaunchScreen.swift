@@ -129,7 +129,7 @@ private final class LeadRobot {
             turns = done
             if let t = m.leadTurn { asked.append("\(t.ask.kind.rawValue) \(t.ask.first + 1)-\(t.ask.last + 1) \(t.ask.hand.rawValue) \(t.ask.mode.rawValue) \(t.ask.percent)") }
         }
-        look(at: m)
+        watch(m)
         let moments = m.leadMoments(pressed: pressed)
         if moments.contains(stop) || stop == "any" && !moments.isEmpty {
             if metIn != token { metIn = token; met += 1 }
@@ -174,7 +174,7 @@ private final class LeadRobot {
     }
 
     /// Where the lesson shows less, nothing else on the screen may give the keys away.
-    private func look(at m: PracticeViewModel) {
+    private func watch(_ m: PracticeViewModel) {
         guard m.phase == .playing || m.leadStage == .wait, let less = m.leadLess(in: m.dueBar) else { return }
         for hand in less.bare.union(less.gone) {
             hidden = true
