@@ -28,6 +28,7 @@ Read this file and `docs/STATUS.md` first. Together they are enough to start; op
 | `PianoCore/` | Swift package with all logic, testable on Linux. Modules: `MusicModel` (notes, timing, MusicXML writer), `ScoreImport` (MusicXML/MXL import with safety limits), `PracticeEngine` (grading, hand guide, seek, lesson steps), `Difficulty`, `TheoryKit`, `Curriculum` (songs, lessons, progress), `pianotool` (CLI). |
 | `PianoCore/Sources/Curriculum/TeachMe/`, `App/PianoTutor/TeachMe/` | "Teach me this song": finds a song's patterns, words them, makes the lessons; `TeachCheck.swift` checks every sentence and shares no code with the finder. |
 | `PianoCore/Sources/Curriculum/Content/` | Generated JSON songs and lessons, and `scores/*.musicxml` (converted pieces). **Generated: edit the Python in `tools/`, not these files.** |
+| `PianoCore/Sources/Curriculum/Lead/`, `App/PianoTutor/Practice/PracticeLead.swift`, `LeadViews.swift` | "The app leads": a lesson on the practice screen. `LeadPlan` is the route, `LeadSession` decides what comes after each run, `StepNeeds` which steps are not needed any more; `LeadCheck` reads its sentences back; `LeadTrial` plays every song as made-up learners. |
 | `App/PianoTutor/` | SwiftUI iPad app. `Practice/PracticeViewModel.swift` runs a practice screen; `Services/` has MIDI, shared state, settings; `Resources/notation/` draws music (OpenSheetMusicDisplay in a web view). |
 | `tools/build_songs.py`, `beginner_classics.py`, `new_classics.py`, `original_rock.py`, `original_jazz.py`, `original_modern.py` | Song sources (`new_classics.py`: pieces copied from easy editions kept in `tools/sources/`). Run `python3 -B tools/build_songs.py` after editing. |
 | `tools/build_lessons.py` | Lesson sources. |
@@ -58,6 +59,7 @@ Read this file and `docs/STATUS.md` first. Together they are enough to start; op
 - `swift run pianotool noted <file>` reads the text the owner sends from Settings → "Things you noted" (`docs/SOMETHING-OFF.md`): for each note the place, what the screen showed at its last 12 moments, and whether today's app shows the same there or something else, with the caption checker's verdict. It reads a saved backup too.
 - Before writing a lesson from a song's bars: `swift run pianotool positions <song-id>` prints each bar's hand positions, hand moves and chord fingers, as the app works them out.
 - Teach me this song: `swift run pianotool teach <song-id>` prints a song's lessons and checks every sentence against the notes; without a song it checks every song and counts the faults (it also takes a file of chords). A sentence in new words needs `TeachCheck` taught to read it (`docs/TEACH-ME.md`, "As built").
+- The app leads: `swift run pianotool lead <song-id> [learner] [-days=n]` prints a song's lessons turn by turn as a made-up learner plays them, through the real grader; without a song it plays every song with every learner and counts the goes and the broken rules (`docs/THE-APP-LEADS.md`). A sentence in new words needs `LeadCheck` taught to read it.
 - See the drawn hands without an iPad: `swift run pianotool hand-svg out.svg [white key width] [key height]` (an SVG of the same shapes the app draws); `hand-svg-song out.svg <song-id> <first bar> [last bar]` draws the hands a song's bars show, as the app places them).
 - Fingering: `python3 -B -m unittest tools/test_draft_fingerings.py` checks the search against trying every fingering. `FingeringLockTests` fails when a song's finger numbers change; after a deliberate change run `UPDATE_FINGERING_LOCK=1 swift test --filter FingeringLockTests` and say why in `docs/FINGERING.md`.
 - Installer: `python3 -B -m unittest tools/install/test_install.py` (stand-ins for Apple's tools in `fake_tools.py`), and `shellcheck` on both scripts.
@@ -79,7 +81,7 @@ Read this file and `docs/STATUS.md` first. Together they are enough to start; op
 | `docs/BY-HEART.md` | Learn it by heart: the rules, and what was built differently from the plan. |
 | `docs/TEACH-ME.md` | Teach me this song: the plan (patterns named in plain words, lessons part by part), the rules and the research behind it. |
 | `docs/TEACHING-PLAN.md` | The plan for better teaching in three parts, with the research behind it and how sure each point is. The owner said yes on 27 December; the parts are built one at a time (`docs/STATUS.md` says which). |
-| `docs/THE-APP-LEADS.md` | Part 1 of it, the app leads: what to build, the rules, and how it is checked. |
+| `docs/THE-APP-LEADS.md` | Part 1 of it, the app leads: what to build, the rules, how it is checked, and what was built differently. |
 | `docs/UX-PLAN.md` | Proposed UI and experience plan, with the speed budget any UI change must keep. **Read before changing screens.** |
 | `docs/archive/` | Old plans, reviews and reports. History only: **skip unless asked.** |
 | `docs/research/` | The owner's research uploads (large PDFs). **Skip unless asked.** |

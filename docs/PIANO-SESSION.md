@@ -169,18 +169,22 @@ Checked by automated tests and in the simulator only. Use it whenever something 
 5. Press **Open this spot** on one. ☐ The practice screen has the same bars, hand, mode, speed and hints.
 6. Press **Copy all** and paste the text into the chat with Claude. The lines of letters and numbers at its end are for Claude: leave them in. Nothing is sent unless you paste or send it.
 
-## Teach me this song (never tried on a real iPad or piano)
+## A lesson: the app leads (never tried on a real iPad or piano)
 
-Try it with a song you do **not** know yet.
+Try it with a song you do **not** know yet. Put the iPad sideways on the piano.
 
-1. Open the song and press **Teach me this song**. Read the few lines at the top. Do they make the song look smaller and easier than its music does?
-2. Open lesson 1. Is the pattern on the first card one you would have seen by yourself? Press **Hear it**: do you hear it too?
-3. Go on to the piano. Does the strip of boxes help you know what comes next? Do you look at it, or only at the music?
-4. After a run with no mistakes it goes on by itself. Is two seconds too fast, too slow or right?
-5. At **From memory**, fill the empty boxes from memory. Is it too easy, too hard or right?
-6. Is any sentence wrong, obvious, or one too many? Write down the song, the lesson and the words.
-7. Open the same song the next day. It offers one minute from memory. Is it worth the minute?
-8. Did it feel like being taught?
+1. Open the song and press the big button, **Start lesson 1**. Read the first card, then press any key on the piano.
+2. At **Find the chords**, hold the keys that light up. Does it go on when you have them all down?
+3. At **My turn**, only listen and watch the keys. Is it too fast, too slow or right?
+4. At **Your turn**, just play. Does your first key start it? Is any note lost at the beginning?
+5. Make a mistake on purpose, twice in the same bar. Does it stay with that bar, and do its words fit what you did?
+6. Play a line right a few times. Do the dots leave the keys at a good moment, or too early?
+7. Try **Slower**, **Show the dots**, **Skip** and **Stop** once each. Did they do what you expected?
+8. Is there enough time to read between two turns? Is any sentence wrong, obvious, or one too many? Write down the song, the lesson and the words, or press the flag.
+9. Close the app in the middle and open the song again. Is it where you were?
+10. Do the same song the next day. It begins with yesterday's bars. Is that worth the time?
+11. Settings → **Say each step aloud**, one lesson long. Does it help, or is it in the way?
+12. Did it feel like being taught?
 
 ## Hear the difference (never tried on a real iPad or piano)
 

@@ -2,7 +2,7 @@
 
 The owner's words (25 December 2026): "I need help learning how to learn the songs … teach it to me or something that just kind of breaks it down … if you're switching back and forth between two chords, mention that … one chord and then another chord, and then a third chord, and then you go back to the first one, there's some kind of pattern … call that out for the user … it's not really like playing this song, I'm just like playing a chord at a time or a key at a time … more comprehensive and more educational."
 
-**Built 25 December 2026** ("As built", at the end, says where it differs from the plan). Nobody has tried it on a real piano, and no teacher has read its words. Part 1 is what the owner was told they will get. Part 2 is the plan it was built from. Pictures: `docs/design/teach-me/` (`0-side-by-side.jpg`); drawings, not app screens.
+**Built 25 December 2026** ("As built", at the end, says where it differs from the plan). Nobody has tried it on a real piano, and no teacher has read its words. **Since "The app leads" (`docs/THE-APP-LEADS.md`, December 2026) its lessons run as one,** on the practice screen: the page with the map and all the lessons is still here, the lesson screen described below is not. Part 1 is what the owner was told they will get. Part 2 is the plan it was built from. Pictures: `docs/design/teach-me/` (`0-side-by-side.jpg`); drawings, not app screens.
 
 ## Part 1: what you will be able to do
 
@@ -47,7 +47,7 @@ Real examples, checked by hand, which the finder must reach or beat (**the bar i
 ### Rules that do not bend
 
 - **Every sentence is true of the notes.** Each is made from a finding that names its bars, hand and keys, and a second piece of code, written separately, checks it against the score. A test does this for every sentence of every song and keeps the faults at 0, as `CaptionTests` does. "Only", "always", "every" and numbers are exact, or are not said. (The coordinator's own first drawing said the chords in bars 9–12 "change twice as often". They do not quite.)
-- **Never forced.** It opens only from its button. No plan, card, offer or message starts it.
+- **Never forced.** Until 27 December 2026: "It opens only from its button." The owner then agreed that the big button on a song's page opens the lesson. Just play stays beside it, and everything else is one row further down.
 - **Nothing is locked.** Every step can be skipped, repeated or left. A miss is never a scolding.
 - **One progress, not two.** A step that plays the song's own bars *is* the song's own step (`p0.lh`, `p0.both.60`, …) and earns its tick by the usual rules (`docs/GRADING.md`), so nobody plays the same thing twice for two lists, and a step already ticked shows as done here. No step's id, bars or credit changes. Only what the song has no step for (look, find the shapes, your turn) is saved apart.
 - **Fingers and hand moves** in its words come from where the music, the keys and the captions get them. Never a second opinion.
@@ -116,6 +116,8 @@ Reading the cards aloud; asking the app free questions; theory lessons inside a 
 4. Then the owner, with a song they do not know yet: does it feel like being taught? Is any sentence wrong, obvious, or one too many?
 
 ## As built
+
+**What "The app leads" changed.** `LeadPlan` takes this plan's lessons, cards and patterns and adds what comes next, the help on the keys and the song joined up; `LeadSession` runs them. `TeachLessonView`, with its numbered steps, is gone: any lesson, and any part of one ("Parts"), opens from the lessons' page. "Find the chords" and "From memory" are part of the lesson. Pictures: series 79 instead of 77. What stands below about the lesson screen is how it was before.
 
 **Where it is.** Core: `PianoCore/Sources/Curriculum/TeachMe/`. The finder reads the notes (`TeachNotes`, `TeachFinder`), `TeachPlan` picks and makes the lessons, `TeachWords` words them, `TeachStrip` follows the boxes and asks "From memory", `TeachProgress` is what is saved. `TeachCheck` reads each finished sentence back and checks it against the score; it shares no code with the finder. Screens: `App/PianoTutor/TeachMe/`. Tests: `TeachMeTests`.
 
