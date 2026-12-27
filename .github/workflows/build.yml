@@ -864,8 +864,9 @@ jobs:
             # steps are ticked by its own runs; where less is shown, nothing gives the keys away; no other song is touched.
             "lead-right":            {"stage": "end", "lesson": 1, "asked": ["route 1-4 left wait 100", "route 1-4 right wait 100", "route 1-4 both wait 100", "route 1-4 both rhythm 60", "free 1-4 both wait 100"],
                                       "completedSteps": ["p0.both.60", "p0.both.wait", "p0.lh", "p0.rh"], "attempts": 4, "songsSaved": 1, "left": [], "leaks": [], "resultCard": False},
-            "lead-slip":             {"stage": "end", "lesson": 1, "asked": ["route 1-4 left wait 100", "once 3-3 left wait 100", "spot 3-3 left wait 100", "spot 3-3 left wait 100", "route 1-4 right wait 100", "route 1-4 both wait 100", "route 1-4 both rhythm 60", "free 1-4 both wait 100"],
-                                      "completedSteps": ["p0.both.60", "p0.both.wait", "p0.lh", "p0.rh"], "attempts": 7, "songsSaved": 1, "left": [], "leaks": [], "resultCard": False},
+            "lead-slip":             {"stage": "end", "lesson": 1, "asked": ["route 1-4 left wait 100", "once 3-3 left wait 100", "route 1-4 right wait 100", "route 1-4 both wait 100",
+                                                                                 "spot 3-3 both wait 100", "spot 3-3 both wait 100", "around 2-4 both wait 100", "route 1-4 both rhythm 60", "free 1-4 both wait 100"],
+                                      "completedSteps": ["p0.both.60", "p0.both.wait", "p0.lh", "p0.rh"], "attempts": 8, "songsSaved": 1, "left": [], "leaks": [], "resultCard": False},
             "lead-left":             {"stage": "end", "lesson": 1, "songsSaved": 1, "left": ["4-4"], "leaks": [], "resultCard": False},
             "lead-again":            {"lesson": 1, "songsSaved": 1, "attempts": 2, "completedSteps": ["p0.lh", "p0.rh"], "resultCard": False},
             # R3 and R9 on the rhythm-only screen.
@@ -1049,7 +1050,12 @@ jobs:
           git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
           echo "Screenshots from build ${{ github.sha }} of ${{ github.ref_name }}. Replaced on every build." > README.md
           git add -A && git commit -qm "Screenshots for ${{ github.sha }}"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-screenshots
+          # The Mac sometimes loses its connection for a moment; the pictures of two hours went with it (27 December 2026).
+          for wait in 20 60 180 0; do
+            git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-screenshots && exit 0
+            sleep "$wait"
+          done
+          exit 1
       - name: Fail if the app crashed
         if: always() && steps.crashes.outputs.crashed == '1'
         run: |

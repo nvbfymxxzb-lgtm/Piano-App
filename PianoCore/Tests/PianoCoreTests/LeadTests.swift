@@ -348,10 +348,12 @@ final class LeadTests: XCTestCase {
             }
             return (out, d.ticks.sorted(), d.s.state.left.map { "\($0.bars.lowerBound + 1)-\($0.bars.upperBound + 1)" })
         }
-        let right = try asked({ _, _ in false }, bar: 2), slip = try asked({ t, n in t.ask.mode == .wait && n < 2 }, bar: 2), left = try asked({ _, _ in true }, bar: 3)
+        let right = try asked({ _, _ in false }, bar: 2), 
+            // Bar 3 by itself is one note in the left hand: the right key that starts it ends it too.
+            slip = try asked({ t, n in t.ask.mode == .wait && t.ask.bars.count > 1 && n < 2 }, bar: 2), left = try asked({ _, _ in true }, bar: 3)
         let begins = ["route 1-4 left wait 100"], then = ["route 1-4 right wait 100", "route 1-4 both wait 100", "route 1-4 both rhythm 60", "free 1-4 both wait 100"]
         func spot(_ b: Int) -> [String] { ["once \(b)-\(b) left wait 100", "spot \(b)-\(b) left wait 100", "spot \(b)-\(b) left wait 100"] }
-        XCTAssertEqual(right.asked, begins + then); XCTAssertEqual(slip.asked, begins + spot(3) + then); XCTAssertEqual(left.asked, begins + spot(4) + then)
+        XCTAssertEqual(right.asked, begins + then); XCTAssertEqual(slip.asked, begins + ["once 3-3 left wait 100"] + then[..<2] + ["spot 3-3 both wait 100", "spot 3-3 both wait 100", "around 2-4 both wait 100"] + then[2...]); XCTAssertEqual(left.asked, begins + spot(4) + then)
         for r in [right, slip, left] { XCTAssertEqual(r.ticks, ["p0.both.60", "p0.both.wait", "p0.lh", "p0.rh"]) }
         XCTAssertEqual(right.left, []); XCTAssertEqual(slip.left, []); XCTAssertEqual(left.left, ["4-4"])
     }
