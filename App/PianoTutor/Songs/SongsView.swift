@@ -326,7 +326,7 @@ struct SongDetailView: View {
                 Button { if let lead { start(.lead(LeadOpening(plan: lead))) } } label: {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(offer?.title.barsTogether ?? (app.progress.lead[song.id] == nil ? "Start lesson 1" : "Go on")).font(.title3.weight(.bold))
-                        Text(offer?.line.barsTogether ?? " ").font(.body)
+                        Text(offer?.line.barsTogether ?? " ").font(.body).fixedSize(horizontal: false, vertical: true)
                     }
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading)

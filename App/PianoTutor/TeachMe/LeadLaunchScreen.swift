@@ -54,6 +54,10 @@ struct LeadLaunchScreen: View {
                 saved.completedSteps = trial.done
                 saved.lastPracticed = Date().addingTimeInterval(-86_400)
                 p.songs[found.id] = saved
+                // Its cards were seen too.
+                var teach = TeachProgress()
+                for lesson in made.lessons where Set(lesson.items.compactMap(\.songStep)).isSubset(of: trial.done) { teach.done.formUnion(lesson.items.filter { !$0.isPlayed }.map(\.id)) }
+                p.teachMe[found.id] = teach
             }
             app.progress = p
         }
@@ -133,8 +137,16 @@ private final class LeadRobot {
         let moments = m.leadMoments(pressed: pressed)
         if moments.contains(stop) || stop == "any" && !moments.isEmpty {
             if metIn != token { metIn = token; met += 1 }
-            // A moment later, so that a picture has it whole.
-            if met >= nth, ticks >= (stop == "mine" || stop == "time" ? 8 : 3) { return write(m, look) }
+            // A moment later, so that a picture has it whole; before a turn, when the last one's marks have gone.
+            let waits = look.stage == .wait || look.stage == .free
+            if met >= nth {
+                if ticks >= (waits ? 14 : stop == "mine" || stop == "time" ? 8 : 3) { return write(m, look) }
+                if waits {
+                    ticks += 1
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.22) { self.tick() }
+                    return
+                }
+            }
         }
         ticks += 1
         act(m, look)

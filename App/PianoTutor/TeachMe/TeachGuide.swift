@@ -9,10 +9,12 @@ final class TeachGuide: ObservableObject, Hashable {
     let strip: TeachStrip?
     /// Each bar's number, as printed; "0" for the notes before the first full bar.
     let names: [Int: String]
+    /// False where the boxes are shapes to find: "4 G" would read as bar 4.
+    let isNumbered: Bool
     @Published private(set) var current: Int?
 
-    init(strip: TeachStrip?, names: [Int: String]) {
-        self.strip = strip; self.names = names
+    init(strip: TeachStrip?, names: [Int: String], isNumbered: Bool = true) {
+        self.strip = strip; self.names = names; self.isNumbered = isNumbered
     }
 
     /// The notes due now, from the same place as the cursor on the music.

@@ -78,13 +78,13 @@ struct TeachStripBar: View {
                     ForEach(page) { bar in
                         if oneLine {
                             HStack(spacing: 6) {
-                                Text(guide.names[bar.bar] ?? "").font(.footnote).foregroundStyle(Color.readableSecondary)
+                                if guide.isNumbered { Text(guide.names[bar.bar] ?? "").font(.footnote).foregroundStyle(Color.readableSecondary) }
                                 boxes(bar, strip, height: 28)
                             }
                         } else {
                             VStack(spacing: 2) {
                                 boxes(bar, strip, height: max(26, room.size.height - under))
-                                Text(TeachStripWords.bar(bar.bar, guide.names)).font(.caption).foregroundStyle(Color.readableSecondary).lineLimit(1)
+                                Text(guide.isNumbered ? TeachStripWords.bar(bar.bar, guide.names) : " ").font(.caption).foregroundStyle(Color.readableSecondary).lineLimit(1)
                             }
                         }
                     }
@@ -111,6 +111,7 @@ struct TeachStripBar: View {
     /// "Left hand. Bar 2 of 4: G."
     private func spoken(_ strip: TeachStrip) -> String {
         let hand = strip.hand == .left ? "Left hand" : "Right hand"
+        if !guide.isNumbered { return "\(hand). " + (guide.current.map { "Find \(strip.cells[$0].label)." } ?? strip.cells.map(\.label).joined(separator: ", ")) }
         guard let now = guide.current, let n = strip.bars.firstIndex(where: { $0.cells.contains(now) }) else {
             return "\(hand). " + strip.bars.map { TeachStripWords.spoken($0, strip, guide.names) }.joined(separator: ". ")
         }

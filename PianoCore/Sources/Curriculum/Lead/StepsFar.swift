@@ -48,6 +48,8 @@ extension SongProgress {
     /// The first step that is neither ticked nor not needed.
     public func nextStep(in song: SongEntry) -> LearningStep? {
         let settled = settled(in: song)
-        return song.steps.first { !settled.contains($0.id) }
+        // A lesson starts a song without its Listen step: then that is not what comes next, as in the practice plan.
+        let isStarted = song.steps.contains { $0.kind != .listen && completedSteps.contains($0.id) }
+        return song.steps.first { !settled.contains($0.id) && !(isStarted && $0.kind == .listen) } ?? song.steps.first { !settled.contains($0.id) }
     }
 }

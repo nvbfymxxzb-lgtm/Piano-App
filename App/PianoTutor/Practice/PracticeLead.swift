@@ -253,7 +253,9 @@ extension PracticeViewModel {
             let ask = t.ask
             look.under = "\(capital(plan.bars(ask.bars))) · \(words(ask.hand))"
             look.line = t.line; look.why = t.why
-            look.mine = stage == .mine ? "Listen, and watch the keys" : leadRun.isHeard ? "Done. Tap to hear it again" : "Tap to hear it"
+            // The first time a line comes it sounds with both hands, then the hand by itself.
+            let sounds = leadRun.demos.indices.contains(leadRun.demo) ? leadRun.demos[leadRun.demo].hand : ask.hand
+            look.mine = stage == .mine ? (sounds == ask.hand ? "Listen, and watch the keys" : "First with both hands, as it sounds") : leadRun.isHeard ? "Done. Tap to hear it again" : "Tap to hear it"
             look.cells = leadCells()
             look.showsBoxes = t.help.values.contains { $0 != .music } || ask.kind == .chord
             look.needsPiano = !canStart && ask.kind != .free
@@ -323,6 +325,7 @@ extension PracticeViewModel {
     private func playLeadDemo() {
         guard leadRun.demos.indices.contains(leadRun.demo) else { return leadYourTurn() }
         let demo = leadRun.demos[leadRun.demo]
+        leadShow(.mine)
         firstMeasure = demo.bars.lowerBound; lastMeasure = demo.bars.upperBound
         hand = demo.hand; tempoPercent = demo.percent
         playDemo()
@@ -374,6 +377,7 @@ extension PracticeViewModel {
         case .free:
             leadShow(.free)
             refreshHandPosition(atUs: nil)
+            if isFirst { leadClearsMarks() }
         case .chord: hold(LeadHold(shapes: t.chords, cells: t.chordCells, hand: t.ask.hand == .left ? .left : .right))
         case .tap:
             leadShow(.wait)
@@ -381,6 +385,17 @@ extension PracticeViewModel {
         default:
             leadShow(.wait)
             showOpening()
+            if isFirst { leadClearsMarks() }
+        }
+    }
+
+    /// The last turn's marks stay while the learner reads, then go: green notes in a turn not yet played look done.
+    private func leadClearsMarks() {
+        let token = leadRun.token
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { [weak self] in
+            guard let self, self.leadRun.token == token, self.phase == .idle, self.leadStage == .wait || self.leadStage == .free else { return }
+            self.notation.clearMarks()
+            if self.leadStage == .wait { self.showOpening() }
         }
     }
 
@@ -444,7 +459,7 @@ extension PracticeViewModel {
     private func hold(_ shapes: LeadHold?) {
         guard let shapes, !shapes.isFinished else { return leadWent() }
         leadRun.hold = shapes
-        teach = TeachGuide(strip: TeachStrip(cells: shapes.cells, hand: shapes.hand), names: song.barNames)
+        teach = TeachGuide(strip: TeachStrip(cells: shapes.cells, hand: shapes.hand), names: song.barNames, isNumbered: false)
         leadShow(.yours)
         showShape()
     }

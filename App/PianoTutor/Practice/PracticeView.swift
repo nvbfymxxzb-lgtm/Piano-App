@@ -324,6 +324,8 @@ struct PracticeView: View {
         Group {
             if let look = model.leadLook {
                 LeadHeader(look: look, short: compact, narrow: narrow, hear: { model.leadHear() }, yours: { model.leadYourTurnTapped() }).equatable()
+                    // Nobody's turn at the end. The room stays, so that the music does not move.
+                    .opacity(look.stage == .end ? 0 : 1).accessibilityHidden(look.stage == .end)
                     .padding(.horizontal, 12).padding(.vertical, compact ? 4 : 8)
             } else if (showsStepStrip || showsBarStrip) && model.isRunning {
                 runningHeader

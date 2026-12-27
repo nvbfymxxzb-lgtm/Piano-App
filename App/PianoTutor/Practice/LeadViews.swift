@@ -130,13 +130,8 @@ struct LeadControls: View, Equatable {
         Group {
             if narrow {
                 VStack(spacing: 8) {
-                    HStack(spacing: 10) {
-                        main
-                        if look.canSlow, look.stage != .stopped { slower }
-                        Spacer(minLength: 0)
-                        // In a wide window they are in the top bar.
-                        PracticeTools(model: model, app: model.app, inTopBar: false, alone: true, loops: false).equatable()
-                    }
+                    // Large text leaves no room for the word "Slower" beside the rest.
+                    ViewThatFits(in: .horizontal) { firstRow(slower: "Slower"); firstRow(slower: nil) }
                     HStack(spacing: 10) { skip; if !(look.skipsThis && look.skipsLesson != nil) { hints }; Spacer(minLength: 0) }
                 }
                 .frame(height: 104)
@@ -155,6 +150,21 @@ struct LeadControls: View, Equatable {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.paper)
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+    }
+
+    private func firstRow(slower word: String?) -> some View {
+        HStack(spacing: 10) {
+            main
+            if look.canSlow, look.stage != .stopped {
+                if let word { small(word, nil) { model.leadSlower() } } else {
+                    Button { model.leadSlower() } label: { Image(systemName: "tortoise").font(.headline).frame(maxHeight: .infinity) }
+                        .secondaryButton().accessibilityLabel("Slower")
+                }
+            }
+            Spacer(minLength: 0)
+            // In a wide window they are in the top bar.
+            PracticeTools(model: model, app: model.app, inTopBar: false, alone: true, loops: false).equatable().fixedSize(horizontal: true, vertical: false)
+        }
     }
 
     @ViewBuilder private var main: some View {
@@ -327,25 +337,26 @@ struct LeadEndCard: View {
     }
 
     private var card: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 12) {
-                Image(systemName: end.isDone ? "checkmark.circle.fill" : "flag.checkered.circle.fill")
-                    .font(.system(size: 34)).foregroundStyle(end.isDone ? Color.correct : Color.brand).accessibilityHidden(true)
-                Text(end.title).font(.serifTitle(.title)).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .center, spacing: 24) {
+                VStack(alignment: .leading, spacing: 10) { heading; lines }.frame(minWidth: 380, idealWidth: 380, maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .trailing, spacing: 10) { actions }.fixedSize()
             }
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .bottom, spacing: 24) {
-                    lines.frame(minWidth: 380, idealWidth: 380, maxWidth: .infinity, alignment: .leading)
-                    VStack(alignment: .trailing, spacing: 10) { actions }.fixedSize()
-                }
-                VStack(alignment: .leading, spacing: 14) { lines; HStack(spacing: 10) { actions } }
-                VStack(alignment: .leading, spacing: 14) { lines; VStack(alignment: .leading, spacing: 10) { actions } }
-            }
+            VStack(alignment: .leading, spacing: 14) { heading; lines; HStack(spacing: 10) { actions } }
+            VStack(alignment: .leading, spacing: 14) { heading; lines; VStack(alignment: .leading, spacing: 10) { actions } }
         }
         .padding(.horizontal, 20).padding(.vertical, 14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color(.systemBackground), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Color.primary.opacity(0.1), lineWidth: 1))
+    }
+
+    private var heading: some View {
+        HStack(spacing: 12) {
+            Image(systemName: end.isDone ? "checkmark.circle.fill" : "flag.checkered.circle.fill")
+                .font(.system(size: 34)).foregroundStyle(end.isDone ? Color.correct : Color.brand).accessibilityHidden(true)
+            Text(end.title).font(.serifTitle(.title)).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+        }
     }
 
     private var lines: some View {

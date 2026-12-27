@@ -439,7 +439,7 @@ struct SongsView: View {
                             .multilineTextAlignment(.leading)
                     }
                     .buttonStyle(OutlineOnBrandButtonStyle())
-                    .accessibilityHint("Opens the practice screen, without the lesson.")
+                    .accessibilityHint("Goes straight on with the song, without the 10 minutes.")
                 }
             } else if let choice {
                 Button { open(choice) } label: {

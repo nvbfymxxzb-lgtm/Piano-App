@@ -145,7 +145,7 @@ public enum SongShelves {
         if let piece = choice.piece, piece.started, piece.songId == lesson.id, let step = piece.step {
             return CarryOn(label: "Just carry on: \(spoken(step))", songId: piece.songId, step: step, continuation: nil)
         }
-        // A started song's next step is never its first, "Listen".
+        // A started song's next step is never its first, "Listen" (`SongProgress.nextStep`).
         if choice.kind == .nextStep, choice.songId == lesson.id, let step = choice.step, step.kind != .listen {
             return CarryOn(label: "Just carry on: \(spoken(step))", songId: lesson.id, step: step, continuation: nil)
         }

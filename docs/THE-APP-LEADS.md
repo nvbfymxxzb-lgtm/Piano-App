@@ -184,6 +184,8 @@ Touch lessons and Today's lesson (Parts 2 and 3 of the plan), By heart inside a 
 - Nothing about a lesson is published on a key press. `leadLook` changes between turns, and when a bar's dots come back.
 - What the keys show less is taken from `PracticeHands`, not from the grader: the grades of a run are the same with and without dots.
 - Bars the app cannot check (Clair de Lune 17–20) are "played, not checked": the lesson goes on and says so.
+- A turn that is one note (or one chord) for that hand cannot be played with a slip: the right key that starts it ends it too, and a key pressed before it is no mistake.
+- A lesson never ticks "Listen". Once a song is started, Listen is not what comes next (`SongProgress.nextStep`), as in the practice plan.
 - The scripted lessons in `build.yml` and `LeadTests.testWhatTheScriptedLessonsAsk` hold the same lists.
 
 **Not checked:** any of it on a real iPad or piano; the words by a teacher; whether three seconds are enough to read, whether the help goes at the right moment, whether the minutes are right.
