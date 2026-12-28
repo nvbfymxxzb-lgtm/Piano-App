@@ -56,6 +56,7 @@ public struct WholeTrial {
         public var number: Int
         public var length: SessionPlan.Length
         public var goal: String?
+        var hasMinute = false
         public var entries: [WholeEntry] = []
         public var end: WholeMoment?
         /// What was shown while no piano was connected.
@@ -132,7 +133,7 @@ public struct WholeTrial {
             var day = Day(number: number, length: learner.length(n), before: saved)
             for s in all { if let p = progress.songs[s.id] { day.settled[s.id] = p.settled(in: s) } }
             var s = open(n == 0 ? first : nil), steps = 0, hasLeft = false, skipped = 0, before: [WholeEntry] = [], leadBefore: [LeadEntry] = []
-            day.goal = s.goal?.id
+            day.goal = s.goal?.id; day.hasMinute = s.saved.hasMinute
             func fault(_ text: String) { faults.append("\(learner.rawValue) day \(n + 1): \(text)") }
 
             /// Grades one passage of a song and saves it as the app does.
@@ -174,7 +175,7 @@ public struct WholeTrial {
                     let bars = 0...(w.piece.score.measures.count - 1)
                     let (r, line, took) = go(w.piece, LeadAsk(.route, bars, .both, w.fromMemory ? .rhythm : .wait, 100), step: nil, saves: false)
                     s.played(r, timeline: line, seconds: took, progress: progress)
-                case .review(let v):
+                case .review(let v), .spot(let v):
                     let (r, line, took) = go(v.song, LeadAsk(.route, v.step.firstMeasure...v.step.lastMeasure, v.step.hand, v.step.mode, v.step.tempoPercent), step: v.song.steps.first { $0.id == v.step.id })
                     s.played(r, timeline: line, seconds: took, progress: progress)
                 case .passage(let i):
@@ -281,7 +282,10 @@ public struct WholeTrial {
             // The parts in their order, and those of its length only.
             let order = d.entries.compactMap(\.moment.part).map { WholePart.allCases.firstIndex(of: $0)! }
             if order != order.sorted() { fault("the parts come out of order") }
-            if let p = d.entries.compactMap(\.moment.part).first(where: { d.length.minutes($0) == 0 }) { fault("\(p.rawValue) has no place in \(d.length.rawValue) minutes") }
+            if let p = d.entries.compactMap(\.moment.part).first(where: { d.length.minutes($0, withMinute: d.hasMinute) == 0 }) { fault("\(p.rawValue) has no place in \(d.length.rawValue) minutes") }
+            // The weakest bars of a look back: two of them, for two minutes at most, and before the song.
+            let spots = d.entries.filter { if case .spot = $0.moment.now { return true }; return false }
+            if spots.reduce(0, { $0 + $1.took }) > WholeLessonSession.spotTime { fault("the weakest bars take over two minutes") }
             // What is due is looked back at before any practice.
             let song = d.entries.first { $0.moment.part == .song }
             if case .lead(.turn(let t))? = song?.moment.now, [.left, .beat, .stayed].contains(t.ask.kind), learner != .skips { fault("looks back after the look back is over") }
@@ -290,7 +294,7 @@ public struct WholeTrial {
                 if e.at + e.moment.seconds > total + WholeLessonSession.grace, !begins { fault("“\(e.moment.line)” begins too late") }
                 switch e.moment.now {
                 case .warmUp(let w):
-                    if (rungDays[w.rung.id] ?? 0) >= w.rung.days { fault("warm-up \(w.rung.number) comes again though it is done") }
+                    if (rungDays[w.rung.id] ?? 0) >= w.rung.days || d.before.isDone(w.rung) { fault("warm-up \(w.rung.number) comes again though it is done") }
                     if begins {
                         rungs[w.rung.id, default: 0] += 1
                         runningRung = lastRung == w.rung.id ? runningRung + 1 : 1; lastRung = w.rung.id

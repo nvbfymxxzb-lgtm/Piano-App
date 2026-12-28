@@ -125,6 +125,47 @@ final class WholeLessonTests: XCTestCase {
         XCTAssertEqual(came, [1, 1, 1, 1, 1, 3, 3, 3, 3, 3, 4, 4])
     }
 
+    /// Every note right from memory and never in time: after a few honest tries the notes are enough, and that is what is said.
+    func testSureNotesFinishAWarmUpWithoutTheBeat() {
+        let t = WholeTrial(.uneven, songs: songs, days: 10, plans: Self.plans)
+        XCTAssertEqual(t.faults, [])
+        let sure = WarmUpRung.all.filter { t.saved.isSure($0) }
+        XCTAssertGreaterThan(sure.count, 1)
+        for r in sure { XCTAssertFalse(t.saved.isInTime(r)); XCTAssertGreaterThanOrEqual(t.saved.rungs[r.id]!.beatTries, 4); XCTAssertGreaterThanOrEqual(Set(t.saved.rungs[r.id]!.sure + t.saved.rungs[r.id]!.days).count, r.days) }
+        let said = t.days.flatMap { d -> [String] in if case .end(let e)? = d.end?.now { return e.lines }; return [] }
+        XCTAssertTrue(said.contains { $0.hasSuffix("the notes are sure. The beat can come later.") })
+        // Tries alone are not days.
+        var one = WholeLessonProgress(); one.rungs["fiveKeys"] = .init(); one.rungs["fiveKeys"]!.sure = ["a"]; one.rungs["fiveKeys"]!.beatTries = 9
+        XCTAssertFalse(one.isDone(WarmUpRung.all[0]))
+    }
+
+    /// Every third 10-minute lesson has the minute in place of the known piece.
+    func testEveryThirdTenMinuteLessonHasTheMinute() {
+        let t = WholeTrial(.ten, songs: songs, days: 9, plans: Self.plans)
+        XCTAssertEqual(t.faults, [])
+        for (n, d) in t.days.enumerated() {
+            let parts = Set(d.entries.compactMap(\.moment.part))
+            XCTAssertEqual(parts.contains(.minute), n % 3 == 2, "lesson \(n + 1)")
+            if n % 3 == 2 { XCTAssertFalse(parts.contains(.known)) }
+        }
+    }
+
+    /// A look back at a whole song with slips: its weakest bar or two once, before the new song.
+    func testTheWeakestBarsComeBackBeforeTheSong() throws {
+        let t = WholeTrial(.ordinary, songs: songs, days: 28, plans: Self.plans)
+        var seen = 0
+        for d in t.days {
+            for (i, e) in d.entries.enumerated() {
+                guard case .review(let v) = e.moment.now, case .played(_, let slips, true) = e.did else { continue }
+                let next = d.entries[i + 1]
+                if slips == 0 { XCTAssertNotEqual(next.moment.part, .stayed); continue }
+                guard case .spot(let s) = next.moment.now else { XCTFail("day \(d.number)"); continue }
+                XCTAssertEqual(s.song.id, v.song.id); XCTAssertLessThanOrEqual(s.step.lastMeasure - s.step.firstMeasure, 1); seen += 1
+            }
+        }
+        XCTAssertGreaterThan(seen, 2)
+    }
+
     func testAnyWarmUpCanBeSkippedAndNoneIsLocked() {
         var s = open()
         s.skipRung()
@@ -197,7 +238,7 @@ final class WholeLessonTests: XCTestCase {
     /// Nothing to look back on: the part does not come, and nobody is told so.
     func testNothingToLookBackOnLeavesThePartOut() {
         var s = open(.five)
-        XCTAssertEqual(s.now.part, .song); XCTAssertFalse(s.now.over.contains("stayed"))
+        XCTAssertEqual(s.now.part, .song); XCTAssertFalse(s.now.intro.contains("stayed"))
         s.stop()
         XCTAssertTrue(s.saved.ended.contains(.stayed))
     }
@@ -308,7 +349,7 @@ final class WholeLessonTests: XCTestCase {
             var days = t.days, found = false
             for d in days.indices where !found {
                 for e in days[d].entries.indices where !found {
-                    for part in [\WholeMoment.over, \.line, \.why] where !found && days[d].entries[e].moment[keyPath: part].contains(from) {
+                    for part in [\WholeMoment.over, \.intro, \.line, \.why] where !found && days[d].entries[e].moment[keyPath: part].contains(from) {
                         days[d].entries[e].moment[keyPath: part] = days[d].entries[e].moment[keyPath: part].replacingOccurrences(of: from, with: to); found = true
                     }
                 }

@@ -17,6 +17,10 @@ public struct WholeLessonProgress: Codable, Hashable, Sendable {
     public struct Rung: Codable, Hashable, Sendable {
         /// The days it went from memory (`PracticeLog.dayKey`), and the key it was in on each.
         public var days: [String] = [], keys: [String] = []
+        /// Days every note was right from memory, but not on the beat.
+        public var sure: [String] = []
+        /// Honest tries at the beat: every note right, from memory, and not in time.
+        public var beatTries = 0
         /// It went with the music on the stand.
         public var hasLooked = false
         /// The lessons it came in.
@@ -25,11 +29,13 @@ public struct WholeLessonProgress: Codable, Hashable, Sendable {
         public var isSkipped = false
         public init() {}
 
-        enum CodingKeys: String, CodingKey { case days, keys, hasLooked, came, isSkipped }
+        enum CodingKeys: String, CodingKey { case days, keys, sure, beatTries, hasLooked, came, isSkipped }
         public init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
             days = Array(((try? c.decodeIfPresent([String].self, forKey: .days)) ?? []).prefix(3))
             keys = Array(((try? c.decodeIfPresent([String].self, forKey: .keys)) ?? []).prefix(3))
+            sure = Array(((try? c.decodeIfPresent([String].self, forKey: .sure)) ?? []).prefix(3))
+            beatTries = min(max((try? c.decodeIfPresent(Int.self, forKey: .beatTries)) ?? 0, 0), 10_000)
             hasLooked = (try? c.decodeIfPresent(Bool.self, forKey: .hasLooked)) ?? false
             came = min(max((try? c.decodeIfPresent(Int.self, forKey: .came)) ?? 0, 0), 10_000)
             isSkipped = (try? c.decodeIfPresent(Bool.self, forKey: .isSkipped)) ?? false
@@ -42,6 +48,13 @@ public struct WholeLessonProgress: Codable, Hashable, Sendable {
     public var day: String?
     public var minutes: Int?
     public var song: String?
+    /// This 10-minute lesson has the minute of rhythm, ear or reading in place of the known piece; and how many
+    /// 10-minute lessons there were.
+    var hasMinute = false
+    var tens = 0
+    /// The weakest bars of a look back that slipped, still to come once.
+    var spot: Spot?
+    struct Spot: Codable, Hashable, Sendable { var song = "", first = 0, last = 0 }
     /// The lesson of that song at work (`LeadLesson.id`): the song's own entry keeps the place in it.
     var lesson: String?
     /// The parts that are over today.
@@ -68,12 +81,13 @@ public struct WholeLessonProgress: Codable, Hashable, Sendable {
 
     public init() {}
 
-    enum CodingKeys: String, CodingKey { case day, minutes, song, lesson, ended, seconds, partSeconds, goes, rung, rungs, firstRung, lastMinute, minute, known, still, resting }
+    enum CodingKeys: String, CodingKey { case day, minutes, song, lesson, hasMinute, tens, spot, ended, seconds, partSeconds, goes, rung, rungs, firstRung, lastMinute, minute, known, still, resting }
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         func read<T: Decodable>(_ key: CodingKeys, _ otherwise: T) -> T { (try? c.decodeIfPresent(T.self, forKey: key)) ?? otherwise }
         func seconds(_ key: CodingKeys) -> Double { let s: Double = read(key, 0); return s.isFinite ? min(max(s, 0), 86_400) : 0 }
         day = read(.day, nil); minutes = read(.minutes, nil); song = read(.song, nil); lesson = read(.lesson, nil)
+        hasMinute = read(.hasMinute, false); tens = min(max(read(.tens, 0), 0), 1_000_000); spot = read(.spot, nil)
         ended = Set((read(.ended, []) as [Lossy<WholePart>]).compactMap(\.value))
         self.seconds = seconds(.seconds); partSeconds = seconds(.partSeconds)
         goes = min(max(read(.goes, 0), 0), 100); rung = read(.rung, nil)
@@ -88,6 +102,9 @@ public struct WholeLessonProgress: Codable, Hashable, Sendable {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encodeIfPresent(day, forKey: .day); try c.encodeIfPresent(minutes, forKey: .minutes); try c.encodeIfPresent(song, forKey: .song)
         try c.encodeIfPresent(lesson, forKey: .lesson)
+        if hasMinute { try c.encode(true, forKey: .hasMinute) }
+        if tens > 0 { try c.encode(tens, forKey: .tens) }
+        try c.encodeIfPresent(spot, forKey: .spot)
         if !ended.isEmpty { try c.encode(ended.sorted { $0.rawValue < $1.rawValue }, forKey: .ended) }
         if seconds > 0 { try c.encode(seconds, forKey: .seconds) }
         if partSeconds > 0 { try c.encode(partSeconds, forKey: .partSeconds) }
@@ -103,7 +120,17 @@ public struct WholeLessonProgress: Codable, Hashable, Sendable {
 
     // MARK: The warm-ups
 
-    public func isDone(_ r: WarmUpRung) -> Bool { (rungs[r.id]?.days.count ?? 0) >= r.days }
+    /// Honest tries at the beat after which sure notes are enough.
+    static let mostBeatTries = 4
+
+    /// From memory and in time on its days; or the notes sure on its days, after a few honest tries at the beat.
+    public func isDone(_ r: WarmUpRung) -> Bool { isInTime(r) || isSure(r) }
+    public func isInTime(_ r: WarmUpRung) -> Bool { (rungs[r.id]?.days.count ?? 0) >= r.days }
+    /// Done by its notes alone: the beat can come later. Never called in time.
+    public func isSure(_ r: WarmUpRung) -> Bool {
+        guard let p = rungs[r.id], !isInTime(r), p.beatTries >= WholeLessonProgress.mostBeatTries else { return false }
+        return Set(p.days + p.sure).count >= r.days
+    }
 
     /// Lessons a warm-up comes in before the next one has its turn.
     static let mostCame = 5

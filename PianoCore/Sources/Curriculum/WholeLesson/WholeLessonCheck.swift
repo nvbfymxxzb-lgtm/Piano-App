@@ -50,7 +50,7 @@ public struct WholeLessonCheck {
         /// The passage and hands asked at a moment outside the lead.
         var asked: (song: SongEntry, step: LearningStep)? {
             switch moment.now {
-            case .review(let r): return (r.song, r.step)
+            case .review(let r), .spot(let r): return (r.song, r.step)
             case .passage(let i): if let g = goal, let s = i.step { return (g, s) }; return nil
             default: return nil
             }
@@ -133,6 +133,23 @@ public struct WholeLessonCheck {
 
     // MARK: Every sentence the lesson can say
 
+    /// Every note right from memory, and not in time.
+    private static func isSure(_ e: WholeEntry, _ rung: String) -> Bool {
+        if case .warmUp(let w) = e.moment.now, w.rung.id == rung, w.fromMemory, case .played(false, 0, true) = e.did { return true }
+        return false
+    }
+    /// That, four times at least, and right from memory on the days the warm-up asks for.
+    private static func isSure(_ f: Facts, _ r: WarmUpRung) -> Bool {
+        let all = f.before.map { ArraySlice($0.entries) } + [f.past]
+        func right(_ e: WholeEntry) -> Bool { if isSure(e, r.id) { return true }; if case .warmUp(let w) = e.moment.now, w.rung == r, w.fromMemory, case .played(true, _, true) = e.did { return true }; return false }
+        return all.reduce(0) { $0 + $1.filter { isSure($0, r.id) }.count } >= 4 && all.filter { $0.contains(where: right) }.count >= r.days
+    }
+    /// The bars asked for now, and their share of the last run's slips.
+    private static func share(_ f: Facts) -> (here: Int, all: Int)? {
+        guard case .spot(let v) = f.moment.now, let slips = f.last?.slips else { return nil }
+        return (slips.filter { (v.step.firstMeasure...v.step.lastMeasure).contains($0.key) }.values.reduce(0, +), slips.values.reduce(0, +))
+    }
+
     /// <T> a title, <N> a number, <K> a key, <B> bars, <H> hands and speed (two groups).
     private static let sentences: [(String, (Facts, [String]) -> Bool)] = [
         // Warm up
@@ -190,6 +207,9 @@ public struct WholeLessonCheck {
         (#"Now without the music\."#, { f, _ in f.isWarmUp?.fromMemory == true && f.lastWarmUp?.fromMemory == false && f.passed == true }),
         (#"Once more from memory\."#, { f, _ in f.isWarmUp?.fromMemory == true && f.lastWarmUp?.fromMemory == true && f.passed == false }),
         (#"Once more with the music\."#, { f, _ in f.isWarmUp?.fromMemory == false && f.lastWarmUp?.rung == f.isWarmUp?.rung && f.passed == false }),
+        (#"The notes came right from memory last time\. Now with the beat\."#, { f, _ in f.isWarmUp.map { w in w.fromMemory && f.before.contains { $0.entries.contains { isSure($0, w.rung.id) } } } ?? false }),
+        (#"The notes are sure\. The beat can come later\."#, { f, _ in f.lastWarmUp.map { isSure(f, $0.rung) } ?? false }),
+        (#"Warm-up ([0-9]+): the notes are sure\. The beat can come later\."#, { f, g in Int(g[0]).map { $0 > 0 && $0 < 13 && isSure(f, WarmUpRung.all[$0 - 1]) } ?? false }),
         (#"That warm-up is done\."#, { f, _ in f.lastWarmUp.map { f.days($0.rung.id) == $0.rung.days } ?? false }),
         (#"Once more from memory on another day, and it is done\."#, { f, _ in f.lastWarmUp.map { f.days($0.rung.id) == $0.rung.days - 1 } ?? false }),
         (#"From memory on <N> more days, and it is done\."#, { f, g in f.lastWarmUp.map { f.days($0.rung.id) + (number(g[0]) ?? 99) == $0.rung.days } ?? false }),
@@ -206,7 +226,7 @@ public struct WholeLessonCheck {
             guard f.passed == false, f.slips == 0, let last = f.last else { return false }
             switch last.moment.now {
             case .warmUp(let w): return w.fromMemory
-            case .review(let r): return r.step.mode == .rhythm
+            case .review(let r), .spot(let r): return r.step.mode == .rhythm
             case .passage(let i): return i.step?.mode == .rhythm
             default: return false
             }
@@ -233,6 +253,18 @@ public struct WholeLessonCheck {
             guard case .review(let r)? = f.last?.moment.now, f.slips == 0, f.passed == true else { return false }
             return names(g[0], r.step.firstMeasure...r.step.lastMeasure, r.song)
         }),
+
+        // Its weakest place
+        (#"One thing first, from <T>\."#, { f, g in if case .spot(let v) = f.moment.now { return v.song.title == g[0] }; return false }),
+        (#"Only <B>, once without a slip\."#, { f, g in
+            guard case .spot(let v) = f.moment.now, v.step.lastMeasure - v.step.firstMeasure < 2 else { return false }
+            return names(g[0], v.step.firstMeasure...v.step.lastMeasure, v.song)
+        }),
+        (#"It was here\."#, { f, _ in share(f).map { $0.here == 1 && $0.all == 1 } ?? false }),
+        (#"They were all here\."#, { f, _ in share(f).map { $0.here == $0.all && $0.all > 1 } ?? false }),
+        (#"Most of them were here\."#, { f, _ in share(f).map { $0.here * 2 > $0.all } ?? false }),
+        (#"Some of them were here\."#, { f, _ in share(f).map { $0.here > 0 && $0.here < $0.all } ?? false }),
+        (#"Once more, slowly\."#, { f, _ in if case .spot = f.moment.now, case .spot? = f.last?.moment.now { return true }; return false }),
 
         // The song
         (#"Now <T>, lesson ([0-9]+): <B>\."#, { f, g in
@@ -294,7 +326,7 @@ public struct WholeLessonCheck {
             func has(_ d: Day) -> Bool { d.entries.contains { e in
                 switch e.moment.now {
                 case .known(let q): return q.songId == p.songId && e.did == .went
-                case .review(let r): if case .played = e.did { return r.song.id == p.songId }; return false
+                case .review(let r), .spot(let r): if case .played = e.did { return r.song.id == p.songId }; return false
                 case .lead(.turn(let t)) where !t.ask.isGraded: return e.did == .went && e.song == p.songId
                 case .lead(.turn), .passage: if case .played = e.did { return e.song == p.songId }; return false
                 default: return false
@@ -387,7 +419,7 @@ public struct WholeLessonCheck {
                 if let b = WholeLessonCheck.banned.first(where: { plain.lowercased().contains($0) }) { out.append("day \(d.number): “\(b)” in “\(s)”") }
                 for one in plain.components(separatedBy: ". ") where one.split(separator: " ").count > 22 { out.append("day \(d.number): a long sentence, “\(one)”") }
             }
-            for (i, e) in d.entries.enumerated() { for s in [e.moment.over, e.moment.line, e.moment.why] { read(s, i, e.moment) } }
+            for (i, e) in d.entries.enumerated() { for s in [e.moment.over, e.moment.intro, e.moment.line, e.moment.why] { read(s, i, e.moment) } }
             for m in d.waits { for s in [m.line, m.why] { read(s, 1, m) } }
             guard let end = d.end, case .end(let e) = end.now else { continue }
             for s in [end.over, end.line, e.time] + e.lines { read(s, d.entries.count, end) }

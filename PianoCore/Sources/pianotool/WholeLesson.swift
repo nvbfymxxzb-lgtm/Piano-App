@@ -72,8 +72,8 @@ enum WholeLesson {
             for (i, e) in d.entries.enumerated() {
                 let m = e.moment
                 func clock(_ s: Double) -> String { String(format: "%2d:%02d", Int(s) / 60, Int(s) % 60) }
-                if m.part != part { part = m.part; if !m.over.isEmpty { print("       “\(m.over)”") }; print("\n  ── \(part.map(name) ?? "")") }
-                else if !m.over.isEmpty { print("       “\(m.over)”") }
+                if m.part != part { part = m.part; if !m.over.isEmpty { print("       “\(m.over)”") }; print("\n  ── \(part.map(name) ?? "")"); if !m.intro.isEmpty { print("       “\(m.intro)”") } }
+                else { for s in [m.over, m.intro] where !s.isEmpty { print("       “\(s)”") } }
                 var said = [m.line, m.why].filter { !$0.isEmpty }, how = ""
                 if case .lead(let n) = m.now {
                     switch n {
