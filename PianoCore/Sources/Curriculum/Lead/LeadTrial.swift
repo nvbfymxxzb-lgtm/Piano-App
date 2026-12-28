@@ -45,7 +45,11 @@ public struct LeadLearner: Sendable {
         let own = timeline.attacks(for: ask.hand).filter { !$0.unscored }
         let all = Set(timeline.attacks.map(\.midi))
         var groups: [[ExpectedAttack]] = []
-        for a in own { if groups.last?.first?.timeUs == a.timeUs { groups[groups.count - 1].append(a) } else { groups.append([a]) } }
+        // A key written in both hands is one key: it goes down once.
+        for a in own {
+            guard groups.last?.first?.timeUs == a.timeUs else { groups.append([a]); continue }
+            if !groups[groups.count - 1].contains(where: { $0.midi == a.midi }) { groups[groups.count - 1].append(a) }
+        }
         var begun: Set<Int> = [], opened: Set<Int> = []
         var side: Int64 = 1
         for g in groups {
