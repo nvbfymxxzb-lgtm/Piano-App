@@ -264,20 +264,45 @@ final class TouchLessonTests: XCTestCase {
         return v.events
     }
 
+    /// One plain slip in an otherwise good try: a note 45% of a beat late, a gap of 120 ms, a pair 110 ms apart …
+    private func oneSlip(_ g: TouchGoal) -> TouchVersion {
+        var v = good(g)
+        for i in v.keys.indices {
+            let s = v.keys[i].step
+            switch g {
+            case .even: if s >= 3 { v.keys[i].onUs += 315_000; v.keys[i].offUs += 315_000 }
+            case .joined: if s == 2 { v.keys[i].offUs = 3 * 700_000 - 120_000 }
+            case .short: if s == 7 { v.keys[i].offUs = v.keys[i].onUs + 500_000 }
+            case .grow: if s == 3 { v.keys[i].velocity -= 36 }
+            case .lean: v.keys[i].velocity = 70
+            case .tune: v.keys[i].velocity = 70
+            case .together: if s == 3 && v.keys[i].hand == .left { v.keys[i].onUs -= 130_000 }
+            case .pedal: break
+            }
+        }
+        if g == .pedal { v.pedal.removeSubrange(3...4) }      // stays down through the third chord
+        return v
+    }
+
     /// Made-up unevenness, not measured from anyone: each key 15 ms early or late, 4 steps louder or softer, the pedal 30 ms.
+    /// A good try wrongly refused is worse than a slightly loose one let through: under 1 in 50, in every lesson.
     func testHumanUnevennessCanPass() {
         var d = Dice(x: 20_261_227), report: [String] = []
+        let tries = 1000
         for t in turns {
-            var met = 0, missed = 0
-            for _ in 0..<300 {
-                if judge(t.goal, human(good(t.goal), 1, &d)) == .met { met += 1 }
-                if case .notYet = judge(t.goal, human(TouchVersion(t.goal, task: t.task, good: false, beatUs: 700_000), 1, &d)) { missed += 1 }
+            var met = 0, missed = 0, slips = 0
+            for _ in 0..<tries {
+                if TouchJudge.judge(t.goal, task: t.task, events: human(good(t.goal), 1, &d)) == .met { met += 1 }
+                if case .notYet = TouchJudge.judge(t.goal, task: t.task, events: human(TouchVersion(t.goal, task: t.task, good: false, beatUs: 700_000), 1, &d)) { missed += 1 }
+                if case .notYet = TouchJudge.judge(t.goal, task: t.task, events: human(oneSlip(t.goal), 1, &d)) { slips += 1 }
             }
-            report.append("\(t.goal) \(met * 100 / 300)% \(missed * 100 / 300)%")
-            XCTAssertGreaterThanOrEqual(met, 255, "\(t.goal): \(met) of 300 good tries pass")
-            XCTAssertGreaterThanOrEqual(missed, 290, "\(t.goal): \(missed) of 300 other tries are not there yet")
+            func share(_ n: Int) -> String { String(format: "%.1f%%", Double(n) * 100 / Double(tries)) }
+            report.append("\(t.goal) \(share(met)) \(share(missed)) \(share(slips))")
+            XCTAssertGreaterThan(met, tries * 98 / 100, "\(t.goal): \(met) of \(tries) good tries pass")
+            XCTAssertGreaterThan(missed, tries * 95 / 100, "\(t.goal): \(missed) of \(tries) other tries are not there yet")
+            XCTAssertGreaterThan(slips, tries * 90 / 100, "\(t.goal): \(slips) of \(tries) tries with one plain slip are not there yet")
         }
-        print("TOUCH met by good, missed by other:", report.joined(separator: ", "))
+        print("TOUCH met by good, missed by the other version, missed with one slip:", report.joined(separator: ", "))
     }
 
     func testEverySentenceIsTrueForWildPlaying() {
@@ -376,6 +401,145 @@ final class TouchLessonTests: XCTestCase {
                 XCTAssertEqual(s.line, !playing ? Self.pack.shared.stopped : TouchBars.find(l.kind, in: song) == nil ? Self.pack.shared.noBars : Self.pack.shared.done)
             }
         }
+    }
+
+    // MARK: With a piano on it
+
+    private func run(_ kind: TouchLesson.Kind, song: SongEntry? = nil) -> TouchRun { TouchRun(session(kind, song: song)) }
+    private func play(_ r: inout TouchRun, _ e: [PerformanceEvent], from us: inout Int64) {
+        for x in e { var y = x; y.timeUs += us; r.receive(y) }
+        us += (e.last?.timeUs ?? 0) + 1_000_000
+    }
+
+    func testAWholeLessonWithTheHandsOnThePiano() {
+        for l in Self.pack.lessons {
+            var r = run(l.kind), us: Int64 = 0
+            for i in l.turns.indices {
+                XCTAssertEqual(r.session.turnIndex, i)
+                r.answer(first: true); r.goOn()
+                XCTAssertEqual(r.session.now, .how)
+                let e = TouchVersion(r.session.turn.goal, task: r.session.turn.task, good: true).events
+                play(&r, e, from: &us)      // straight from the sentence on how
+                XCTAssertEqual(r.session.now, .ask, "\(l.kind)"); XCTAssertEqual(r.session.inARow, 1)
+                play(&r, e, from: &us); XCTAssertEqual(r.session.now, .ask, "Keys do not answer a question")
+                r.judged(yes: true)
+                play(&r, e, from: &us)      // straight from the picture
+                XCTAssertEqual(r.session.inARow, 2, "\(l.kind)"); XCTAssertFalse(r.session.nextIsATry)
+                play(&r, e, from: &us); XCTAssertEqual(r.session.now, .result, "The goal is met: keys start nothing")
+                XCTAssertFalse(r.session.isFinished)
+                r.goOn()
+            }
+            XCTAssertEqual(r.session.now, .done); XCTAssertTrue(r.session.isFinished, "\(l.kind)")
+        }
+    }
+
+    func testATryThatStopsIsHandedInAfterAPause() {
+        var r = run(.joined), us: Int64 = 0
+        r.skip(); r.goOn()
+        let e = good(.joined).events
+        r.tick(at: 99_000_000); XCTAssertEqual(r.session.now, .play, "Nothing was tried")
+        play(&r, Array(e.prefix(4)), from: &us)
+        let last = us - 1_000_000
+        r.tick(at: last + 2_000_000); XCTAssertEqual(r.session.now, .play)
+        r.tick(at: last + 7_000_000); XCTAssertEqual(r.session.result?.outcome, .cannotTell(.tooFew))
+        // Every note played, the last key kept down.
+        us += 9_000_000
+        play(&r, Array(e.dropLast()), from: &us); XCTAssertEqual(r.session.now, .play)
+        r.tick(at: us - 1_000_000 + 3_000_000); XCTAssertEqual(r.session.result?.outcome, .met)
+    }
+
+    func testPlayingOnAfterOtherNotesIsNoNewTry() {
+        var r = run(.joined), us: Int64 = 0
+        r.skip(); r.goOn()
+        // F sharp for E, then on to the end and at once back to C.
+        for (i, p) in [60, 62, 66, 65, 67, 60].enumerated() { r.receive(.noteOn(p, at: Int64(i) * 400_000)); r.receive(.noteOff(p, at: Int64(i) * 400_000 + 380_000)) }
+        XCTAssertEqual(r.session.now, .result); XCTAssertEqual(r.session.result?.outcome, .cannotTell(.wrongNotes)); XCTAssertFalse(r.hasBegun)
+        us = 4_000_000
+        play(&r, good(.joined).events, from: &us)
+        XCTAssertEqual(r.session.result?.outcome, .met, "After a moment's quiet the first note starts again")
+    }
+
+    func testThePedalAndTheCable() {
+        func down(_ on: Bool, _ us: Int64) -> PerformanceEvent { PerformanceEvent(seq: 0, type: .pedal, pedalValue: on ? 100 : 0, timeUs: us) }
+        // Pressed before the first note, and never again.
+        var r = run(.joined), us: Int64 = 1_000_000
+        r.skip(); r.goOn(); r.receive(down(true, 0)); XCTAssertTrue(r.pedalDown); XCTAssertFalse(r.hasBegun)
+        play(&r, good(.joined).events, from: &us); r.tick(at: us + 5_000_000)
+        XCTAssertEqual(r.session.result?.outcome, .cannotTell(.pedalDown))
+        // Pressed and let go before the first note: up.
+        r = run(.joined); us = 1_000_000
+        r.skip(); r.goOn(); r.receive(down(true, 0)); r.receive(down(false, 10)); play(&r, good(.joined).events, from: &us)
+        XCTAssertEqual(r.session.now, .ask); XCTAssertEqual(r.session.inARow, 1)
+        // The pedal lesson without a pedal: cannot tell, and never "not yet".
+        r = run(.pedal); us = 0
+        r.skip(); r.goOn(); play(&r, good(.pedal).events.filter { $0.type != .pedal }, from: &us)
+        XCTAssertEqual(r.session.now, .result); XCTAssertEqual(r.session.result?.outcome, .cannotTell(.noPedal)); XCTAssertFalse(r.pedalHeard)
+        // Unplugged before a note: nothing. In the middle: cannot tell.
+        r = run(.joined); r.skip(); r.goOn(); r.receive(PerformanceEvent(seq: 0, type: .disconnect, timeUs: 0)); XCTAssertEqual(r.session.now, .play)
+        r.receive(.noteOn(60, at: 10)); r.receive(PerformanceEvent(seq: 0, type: .disconnect, timeUs: 20))
+        XCTAssertEqual(r.session.result?.outcome, .cannotTell(.disconnected))
+    }
+
+    func testTheDotsFollowTheKeys() {
+        var r = run(.together); r.skip(); XCTAssertNil(r.step); r.goOn()
+        XCTAssertEqual(r.step, 0); r.receive(.noteOn(60, at: 0)); XCTAssertEqual(r.step, 0, "The left hand's key is still to come")
+        r.receive(.noteOn(55, at: 9)); XCTAssertEqual(r.step, 1)
+    }
+
+    // MARK: What is saved, and the way in after a run
+
+    func testWhatIsSaved() throws {
+        var p = AppProgress()
+        let l = Self.pack.lesson(.joined)!, before = p
+        p.finishTouchLesson(l, day: "2026-12-28"); p.finishTouchLesson(l, day: "2026-12-29")
+        XCTAssertEqual(p.touch, ["touch.joined": TouchProgress(times: 2, day: "2026-12-29")])
+        var rest = p; rest.touch = [:]; XCTAssertEqual(rest, before, "Nothing else changes")
+        XCTAssertEqual(try ProgressStore.readBackup(ProgressStore.encodeBackup(p)).progress.touch, p.touch)
+        // An older file has none; a damaged entry loses only itself; a field of a later version is passed over.
+        XCTAssertTrue(try JSONDecoder().decode(AppProgress.self, from: Data("{}".utf8)).touch.isEmpty)
+        let odd = try JSONDecoder().decode(AppProgress.self, from: Data(#"{"touch":{"touch.joined":{"times":3,"later":[1]},"touch.even":7,"touch.short":{"times":"x"}}}"#.utf8))
+        XCTAssertEqual(odd.touch, ["touch.joined": TouchProgress(times: 3), "touch.short": TouchProgress()])
+        p.resetKeepingSettings(); XCTAssertTrue(p.touch.isEmpty)
+        // Something skipped: not finished.
+        var s = session(.joined); while s.now != .done { s.skip() }
+        XCTAssertFalse(s.isFinished)
+    }
+
+    func testTheHintOffersALessonOnlyWhenItIsAboutThatTouch() throws {
+        func offer(_ intent: MusicalIntent = MusicalIntent(melody: .right), _ set: (inout TechniqueReport) -> Void) -> TouchLesson.Kind? {
+            var t = TechniqueReport(outliers: []); set(&t)
+            return TouchLesson.offered(after: TechniqueMetrics.cue(for: t, intent: intent, bothHands: true), technique: t)
+        }
+        XCTAssertNil(offer { _ in }, "No hint, no lesson")
+        XCTAssertEqual(offer { $0.timingSpreadMs = 60 }, .even)
+        XCTAssertEqual(offer { $0.handSyncMs = 60 }, .together)
+        XCTAssertEqual(offer { $0.handBalance = -9 }, .tune)
+        XCTAssertEqual(offer { $0.legatoShare = 0.2 }, .joined)
+        XCTAssertNil(offer { $0.heldFullShare = 0.2; $0.legatoShare = 0.2 }, "That hint is about long notes")
+        XCTAssertNil(TouchLesson.offered(after: nil as PedalReport?))
+        XCTAssertNil(TouchLesson.offered(after: PedalReport(cleanChanges: 4)))
+        XCTAssertEqual(TouchLesson.offered(after: PedalReport(cleanChanges: 4, blurredChanges: 1)), .pedal)
+        XCTAssertEqual(Self.pack.lesson(.joined)!.offer, "Joined notes, 3 min")
+    }
+
+    func testTheSongAndItsTwoBars() throws {
+        let songs = ContentPack.loadBundled().songs, joined = Self.pack.lesson(.joined)!
+        var p = AppProgress()
+        XCTAssertNil(joined.song(from: songs, progress: p), "Nothing practised yet")
+        let fits = songs.filter { TouchBars.find(.joined, in: $0) != nil }, other = try XCTUnwrap(songs.first { TouchBars.find(.joined, in: $0) == nil })
+        for (i, s) in [fits[0], fits[1], other].enumerated() { var x = SongProgress(songId: s.id); x.lastPracticed = Date(timeIntervalSince1970: Double(i)); p.songs[s.id] = x }
+        XCTAssertEqual(joined.song(from: songs, progress: p)?.id, fits[1].id, "The last one practised that has bars")
+        XCTAssertNil(Self.pack.lesson(.short)!.song(from: songs, progress: p))
+        // The two bars alone can be written out and read again, in every song.
+        for s in songs { for kind in TouchLesson.Kind.allCases {
+            guard let b = TouchBars.find(kind, in: s) else { continue }
+            let two = b.excerpt(of: s.score)
+            XCTAssertEqual(two.measures.map(\.index), [0, 1]); XCTAssertFalse(two.notes.isEmpty)
+            XCTAssertEqual(two.timeline(passage: two.wholePassage).measureIndexes, [0, 1], "\(s.id) \(kind)")
+            let again = try ScoreImporter.importXML(Data(MusicXMLWriter.write(two, singleStaff: b.hand != .both, showTempo: false).utf8), fallbackTitle: "x").score
+            XCTAssertEqual(again.notes.filter(\.isAttack).map(\.midi).sorted(), two.notes.filter(\.isAttack).map(\.midi).sorted(), "\(s.id) \(kind)")
+            XCTAssertTrue(b.names(in: s.score).hasPrefix("bars "))
+        } }
     }
 
     // MARK: The owner's ten minutes

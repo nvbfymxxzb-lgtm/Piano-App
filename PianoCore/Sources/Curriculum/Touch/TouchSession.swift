@@ -57,6 +57,14 @@ public struct TouchSession: Sendable {
 
     public var turn: TouchLesson.Turn { lesson.turns[turnIndex] }
 
+    /// The next thing after this picture is another try, not the two versions again or the next part.
+    public var nextIsATry: Bool { now == .result && inARow < TouchLimits.inARow && misses < TouchLimits.missesBeforeListening }
+    /// Every goal of the lesson was met: what is saved.
+    public var isFinished: Bool {
+        if case .bars = now { return !skipped }
+        return now == .done && !skipped
+    }
+
     /// The two versions, ready to play.
     public var versions: [ComparisonPlayback.Cue] { TouchVersion.pair(turn.goal, task: turn.task, goodFirst: turn.listen.goodFirst) }
 
