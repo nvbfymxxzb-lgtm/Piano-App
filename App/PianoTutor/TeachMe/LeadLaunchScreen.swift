@@ -168,7 +168,7 @@ final class LeadRobot {
         guard !m.drawingMusic else { return }
         switch look.stage {
         // "From memory" is answered by the card itself (`TeachTurnView`) and goes on by itself.
-        case .card: if case .card? = look.over, ticks == 6 { m.leadGoOn() }
+        case .card: if case .card? = look.over, ticks >= 6, ticks % 6 == 0 { m.leadGoOn() }
         // The app's turns are cut short, except where a picture of one is wanted.
         case .mine: if stop != "mine", m.phase == .demo, ticks > 3 { m.leadYourTurnTapped() }
         case .wait:
@@ -191,7 +191,7 @@ final class LeadRobot {
                 pressed = 1
                 m.autoPlayRound(wrongIn: who == "left" && m.hand != .right ? badBar : nil)
             }
-        case .free: if ticks == 6 { m.leadGoOn() }
+        case .free: if ticks >= 6, ticks % 6 == 0 { m.leadGoOn() }
         case .stopped, .end: break
         }
     }

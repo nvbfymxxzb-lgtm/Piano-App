@@ -322,6 +322,11 @@ final class LeadTests: XCTestCase {
         XCTAssertFalse(h.hear([47, 50, 55]), "The same keys again are pressed again")
         XCTAssertFalse(h.hear([47, 55])); XCTAssertTrue(h.hear([47, 50, 55]))
         XCTAssertTrue(h.isFinished); XCTAssertFalse(h.hear([47, 50, 55])); XCTAssertNil(h.box)
+        // First Spark: G by itself, then C with the G. The thumb may stay where it is.
+        let low = Array(c.dropFirst(2)), wide = [c[0], c[2]]
+        var stays = LeadHold(shapes: [low, wide, low], cells: [], hand: .left)
+        XCTAssertTrue(stays.hear([55])); XCTAssertTrue(stays.hear([48, 55]), "Adding the C is enough")
+        XCTAssertFalse(stays.hear([48, 55]), "Nothing changed yet"); XCTAssertTrue(stays.hear([55]))
         for id in ["ode-to-joy", "minuet-in-g", "fur-elise"] {
             for item in try plan(id).lessons.flatMap(\.items) where item.kind == .find {
                 var h = LeadHold(try XCTUnwrap(item.teach))

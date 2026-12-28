@@ -30,11 +30,12 @@ struct WholeLaunchScreen: View {
 /// Plays a whole lesson through the same path as a real piano, by the buttons a learner has: `whole-<who>-<stop>`, with
 /// `-2` for the second time there. Who: `right`, every note right; `slip`, a wrong key in bar 3 twice.
 /// Stop: open, warmup, memory, between, stayed, song, minute, end. Then a tap in the list of the parts: `-at.<part>` begins
-/// there, `-to.<part>` goes there after the first run of the song (`whole-right-end-1-to.minute`).
+/// there, `-to.<part>` goes there after the first run of the song (`whole-right-end-1-at.song-to.minute`).
+/// After 130 seconds it writes where it stands ("late"), so that the log says why.
 /// Used only by the cloud build, which checks what was asked and saved.
 final class WholeRobot {
     private weak var model: WholeLessonModel?
-    private let script: String, who: String, stop: String, nth: Int, jump: WholePart?, begins: Bool
+    private let script: String, who: String, stop: String, nth: Int, begins: WholePart?, jump: WholePart?, from = Date()
     private var player: LeadRobot?, screen = -1, ticks = 0, met = 0, metOn = "", hasJumped = false, rhythms = 0
     private var seen: [String] = [], leaks: Set<String> = []
 
@@ -44,8 +45,8 @@ final class WholeRobot {
         who = bits.count > 1 ? bits[1] : "right"
         stop = bits.count > 2 ? bits[2] : "end"
         nth = bits.count > 3 ? Int(bits[3]) ?? 1 : 1
-        jump = bits.count > 4 ? WholePart(rawValue: String(bits[4].dropFirst(3))) : nil
-        begins = bits.count > 4 && bits[4].hasPrefix("at.")
+        func part(_ word: String) -> WholePart? { bits.dropFirst(4).first { $0.hasPrefix(word) }.flatMap { WholePart(rawValue: String($0.dropFirst(word.count))) } }
+        begins = part("at."); jump = part("to.")
     }
 
     func tick() {
@@ -63,6 +64,7 @@ final class WholeRobot {
                 return again()
             }
         }
+        if Date().timeIntervalSince(from) > 130 { return write(m, late: true) }
         act(m)
         again()
     }
@@ -95,18 +97,18 @@ final class WholeRobot {
 
     private func act(_ m: WholeLessonModel) {
         switch m.stage {
-        case .opening: if ticks > 5, m.session != nil { if begins, let jump { m.go(to: jump) } else { m.start() } }
+        case .opening: if ticks > 5, m.session != nil { if let begins { m.go(to: begins) } else { m.start() } }
         case .between: if ticks == 6 { m.goOn() }
         case .practice(let turn):
             guard let v = m.practice, v.wholeTurn != nil else { return }
-            if let jump, !begins, !hasJumped, m.session?.here == .song, m.session?.log.contains(where: { if $0.moment.part == .song, case .played = $0.did { return true }; return false }) == true { hasJumped = true; return m.go(to: jump) }
+            if let jump, !hasJumped, m.session?.here == .song, m.session?.log.contains(where: { if $0.moment.part == .song, case .played = $0.did { return true }; return false }) == true { hasJumped = true; return m.go(to: jump) }
             if player == nil { player = LeadRobot(v, "lead-\(who)") }
             player?.play()
             leaks.formUnion(player?.foundLeaks ?? [])
             // From memory nothing on the screen may name a key or point at one.
             if turn.isFromMemory, v.phase != .demo, v.keyMarks.values.contains(.expected) || !v.drawnHands.parts.isEmpty || !v.handCues.isEmpty { leaks.insert("memory") }
         // A rhythm and a melody are played by their own screens; a touch lesson is passed over, and so is a second rhythm.
-        case .touch: if ticks == 6 { m.skipPart() }
+        case .touch: if ticks >= 6, ticks % 6 == 0 { m.skipPart() }
         case .rhythm:
             // One go at it is enough for a scripted lesson.
             if ticks == 1 { rhythms += 1 }
@@ -115,12 +117,29 @@ final class WholeRobot {
         }
     }
 
-    private func write(_ m: WholeLessonModel) {
-        let p = m.app.progress, s = m.session
-        m.app.writeAutoPlayResult([
-            "script": script, "seen": seen, "leaks": leaks.sorted(), "line": s?.placeLine ?? "", "parts": s?.rows.map { "\($0.part.rawValue): \($0.what)" } ?? [],
-            "over": s?.saved.ended.map(\.rawValue).sorted() ?? [], "madeInMs": m.madeInMs, "sameSaved": p.wholeLesson == s?.saved,
-            "ticks": s?.goal.map { p.songs[$0.id]?.completedSteps.sorted() ?? [] } ?? [], "songsSaved": p.songs.count, "rungDays": p.wholeLesson.rungs.mapValues { $0.days.count },
-        ])
+    private func write(_ m: WholeLessonModel, late: Bool = false) {
+        let p = m.app.progress, s = m.session, v = m.practice
+        var stands: [String: Any] = [:]
+        if late {
+            stands["ticks"] = ticks
+            stands["moving"] = m.isMoving
+            if let v {
+                stands["drawing"] = v.drawingMusic
+                stands["askedAgain"] = v.notation.drawResent
+                stands["phase"] = "\(v.phase)"
+                stands["shape"] = v.leadRun.hold?.at ?? -1
+                if let look = v.leadLook { stands["stage"] = "\(look.stage)" }
+            }
+        }
+        var out: [String: Any] = ["script": script, "late": late, "stands": stands, "seen": seen, "leaks": leaks.sorted()]
+        out["line"] = s?.placeLine ?? ""
+        out["parts"] = s?.rows.map { "\($0.part.rawValue): \($0.what)" } ?? []
+        out["over"] = s?.saved.ended.map(\.rawValue).sorted() ?? []
+        out["madeInMs"] = m.madeInMs
+        out["sameSaved"] = p.wholeLesson == s?.saved
+        out["ticks"] = s?.goal.map { p.songs[$0.id]?.completedSteps.sorted() ?? [] } ?? []
+        out["songsSaved"] = p.songs.count
+        out["rungDays"] = p.wholeLesson.rungs.mapValues { $0.days.count }
+        m.app.writeAutoPlayResult(out)
     }
 }
