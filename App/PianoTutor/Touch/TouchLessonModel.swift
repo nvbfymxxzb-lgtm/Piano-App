@@ -85,7 +85,7 @@ final class TouchLessonModel: ObservableObject {
 
     // MARK: Taps
 
-    func answer(first: Bool) { stopSound(); change { $0.answer(first: first) } }
+    func answer(first: Bool) { guard heardBoth else { return }; stopSound(); change { $0.answer(first: first) } }
     func judged(yes: Bool) { change { $0.judged(yes: yes) } }
     /// The big button. After three tries it leads back to the two versions, and plays them.
     func goOn() {

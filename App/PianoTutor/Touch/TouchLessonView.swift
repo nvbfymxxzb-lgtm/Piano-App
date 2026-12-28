@@ -126,7 +126,8 @@ struct TouchLessonView: View {
             .contentShape(shape)
         }
         .buttonStyle(.plain)
-        .disabled(answered || !model.heardBoth)
+        // Not `disabled`, which pales the one that is sounding; the model takes no answer before both were heard.
+        .allowsHitTesting(!answered && model.heardBoth)
         .accessibilityHint(model.heardBoth ? "" : "Hear both first.")
     }
 
