@@ -611,6 +611,11 @@ final class PracticeViewModel: ObservableObject {
                     self.pedal(0, at: 0)
                 }
             }
+        case "touch-hint":
+            // On the beat with every key let go early: clean, and the hint is about joining the notes.
+            mode = .rhythm
+            start()
+            autoPlayRound()
         case "rhythm-mistake", "rhythm-one-slip":
             mode = .rhythm
             start()
@@ -2524,7 +2529,7 @@ final class PracticeViewModel: ObservableObject {
                                                   doneBefore: doneBefore, doneAfter: app.songProgress(song.id).completedSteps,
                                                   settled: StepNeeds.of(song).settled)
             if let script = LaunchScreen.autoPlay, !script.hasPrefix("rhythm-hands-free"), !script.hasPrefix("rhythm-transition"),
-               !script.contains("-compare"), !script.hasPrefix("just-play"), !script.hasPrefix("by-heart"), !script.hasPrefix("lead") {
+               !script.contains("-compare"), !script.hasPrefix("just-play"), !script.hasPrefix("by-heart"), !script.hasPrefix("lead"), !script.hasPrefix("touch") {
                 let saved = app.songProgress(song.id)
                 var fields: [String: Any] = [
                     "script": script, "result": result.result.rawValue, "errorFree": result.isErrorFree, "mistakes": result.mistakeCount,
