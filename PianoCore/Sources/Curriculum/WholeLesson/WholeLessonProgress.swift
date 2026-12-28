@@ -1,0 +1,124 @@
+import Foundation
+
+/// A part of today's lesson, in the order they come.
+public enum WholePart: String, Codable, CaseIterable, Hashable, Sendable {
+    case warmUp, stayed, song, minute, known
+}
+
+/// The minute that is something else each time.
+public enum WholeMinute: String, Codable, CaseIterable, Hashable, Sendable {
+    case rhythm, ear, reading
+}
+
+/// What today's lesson keeps (docs/WHOLE-LESSON.md, "What is saved"). Nothing here is a grade: steps, reviews, rhythm,
+/// ear and reading are saved where they always were. Read leniently: a damaged part loses only itself.
+public struct WholeLessonProgress: Codable, Hashable, Sendable {
+    /// Where a learner is with one warm-up.
+    public struct Rung: Codable, Hashable, Sendable {
+        /// The days it went from memory (`PracticeLog.dayKey`), and the key it was in on each.
+        public var days: [String] = [], keys: [String] = []
+        /// It went with the music on the stand.
+        public var hasLooked = false
+        /// The lessons it came in.
+        public var came = 0
+        /// Passed over by the learner. It can be opened again.
+        public var isSkipped = false
+        public init() {}
+
+        enum CodingKeys: String, CodingKey { case days, keys, hasLooked, came, isSkipped }
+        public init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            days = Array(((try? c.decodeIfPresent([String].self, forKey: .days)) ?? []).prefix(3))
+            keys = Array(((try? c.decodeIfPresent([String].self, forKey: .keys)) ?? []).prefix(3))
+            hasLooked = (try? c.decodeIfPresent(Bool.self, forKey: .hasLooked)) ?? false
+            came = min(max((try? c.decodeIfPresent(Int.self, forKey: .came)) ?? 0, 0), 10_000)
+            isSkipped = (try? c.decodeIfPresent(Bool.self, forKey: .isSkipped)) ?? false
+        }
+    }
+    /// Lessons running on one song that brought nothing new, and the day last counted.
+    struct Still: Codable, Hashable, Sendable { var days = 0; var day = "" }
+
+    /// The day of the lesson at work, its length in minutes, its song.
+    public var day: String?
+    public var minutes: Int?
+    public var song: String?
+    /// The parts that are over today.
+    public var ended: Set<WholePart> = []
+    /// Seconds of the lesson so far, and of the part at work.
+    public var seconds: Double = 0
+    var partSeconds: Double = 0
+    /// Goes at the thing at work: the warm-up, the rhythm, the melody.
+    var goes = 0
+    /// The warm-up at work today.
+    var rung: String?
+    /// By `WarmUpRung.id`.
+    public var rungs: [String: Rung] = [:]
+    /// The warm-up it began with: the earlier ones are too easy for the songs played, and come only when opened.
+    var firstRung: Int?
+    /// What the last minute was, and the one at work today.
+    var lastMinute: WholeMinute?
+    var minute: WholeMinute?
+    /// When each song was last played as something known.
+    var known: [String: String] = [:]
+    var still: [String: Still] = [:]
+    /// Songs that rest, and since when.
+    var resting: [String: String] = [:]
+
+    public init() {}
+
+    enum CodingKeys: String, CodingKey { case day, minutes, song, ended, seconds, partSeconds, goes, rung, rungs, firstRung, lastMinute, minute, known, still, resting }
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        func read<T: Decodable>(_ key: CodingKeys, _ otherwise: T) -> T { (try? c.decodeIfPresent(T.self, forKey: key)) ?? otherwise }
+        func seconds(_ key: CodingKeys) -> Double { let s: Double = read(key, 0); return s.isFinite ? min(max(s, 0), 86_400) : 0 }
+        day = read(.day, nil); minutes = read(.minutes, nil); song = read(.song, nil)
+        ended = Set((read(.ended, []) as [Lossy<WholePart>]).compactMap(\.value))
+        self.seconds = seconds(.seconds); partSeconds = seconds(.partSeconds)
+        goes = min(max(read(.goes, 0), 0), 100); rung = read(.rung, nil)
+        rungs = (read(.rungs, [:]) as [String: Lossy<Rung>]).compactMapValues(\.value)
+        firstRung = read(.firstRung, nil)
+        lastMinute = read(.lastMinute, nil); minute = read(.minute, nil)
+        known = read(.known, [:])
+        still = (read(.still, [:]) as [String: Lossy<Still>]).compactMapValues(\.value)
+        resting = read(.resting, [:])
+    }
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encodeIfPresent(day, forKey: .day); try c.encodeIfPresent(minutes, forKey: .minutes); try c.encodeIfPresent(song, forKey: .song)
+        if !ended.isEmpty { try c.encode(ended.sorted { $0.rawValue < $1.rawValue }, forKey: .ended) }
+        if seconds > 0 { try c.encode(seconds, forKey: .seconds) }
+        if partSeconds > 0 { try c.encode(partSeconds, forKey: .partSeconds) }
+        if goes > 0 { try c.encode(goes, forKey: .goes) }
+        try c.encodeIfPresent(rung, forKey: .rung)
+        if !rungs.isEmpty { try c.encode(rungs, forKey: .rungs) }
+        try c.encodeIfPresent(firstRung, forKey: .firstRung)
+        try c.encodeIfPresent(lastMinute, forKey: .lastMinute); try c.encodeIfPresent(minute, forKey: .minute)
+        if !known.isEmpty { try c.encode(known, forKey: .known) }
+        if !still.isEmpty { try c.encode(still, forKey: .still) }
+        if !resting.isEmpty { try c.encode(resting, forKey: .resting) }
+    }
+
+    // MARK: The warm-ups
+
+    public func isDone(_ r: WarmUpRung) -> Bool { (rungs[r.id]?.days.count ?? 0) >= r.days }
+
+    /// Lessons a warm-up comes in before the next one has its turn.
+    static let mostCame = 5
+
+    /// The warm-up for today. One that will not go makes way after five lessons and comes back when the others have had
+    /// their turn. Nil when all are done or skipped. `touch`: the two touch lessons can be opened.
+    public func nextRung(touch: Bool = false) -> WarmUpRung? {
+        WarmUpRung.all.filter { r in
+            !isDone(r) && rungs[r.id]?.isSkipped != true && r.number >= (firstRung ?? 1) && (touch || r.touchLesson == nil)
+        }.min { a, b in
+            let x = (rungs[a.id]?.came ?? 0) / WholeLessonProgress.mostCame, y = (rungs[b.id]?.came ?? 0) / WholeLessonProgress.mostCame
+            return (x, a.number) < (y, b.number)
+        }
+    }
+
+    /// The learner opens a warm-up by hand, skipped or done or not yet come: it is today's, and nothing is locked.
+    public mutating func open(_ r: WarmUpRung) {
+        rungs[r.id, default: Rung()].isSkipped = false
+        rung = r.id; goes = 0; ended.remove(.warmUp); partSeconds = 0
+    }
+}
