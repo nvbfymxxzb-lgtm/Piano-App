@@ -70,7 +70,7 @@ public struct TodayChoice: Hashable, Sendable {
         let underway = songs.filter { song in
             guard !due.contains(song.id) else { return false }
             let p = songProgress(song.id)
-            return !p.completedSteps.isEmpty && p.fraction(of: song.steps) < 1
+            return !p.completedSteps.isEmpty && !p.far(in: song).isFinished
         }
 
         let resume = SessionPlan.continuation(songs: songs, progress: progress)
@@ -94,11 +94,11 @@ public struct TodayChoice: Hashable, Sendable {
                                  continuation: nil, alsoDue: [], startHere: nil, piece: nil, planGoalSongId: suggested?.id)
         } else if let song = suggested {
             let p = songProgress(song.id)
-            let next = p.nextStep(in: song.steps)
+            let next = p.nextStep(in: song)
             let isStarted = !p.completedSteps.isEmpty
             let reason: String
             if isStarted {
-                reason = "You are part way through this piece: \(p.stepsDone(in: song.steps)) of \(song.steps.count) steps done."
+                reason = "You are part way through this piece: \(p.far(in: song).line)."
             } else if let placement = progress.placement {
                 if song.level == placement.startLevel {
                     reason = "The easiest piece you have not started at your starting level (level \(song.level))."
@@ -122,7 +122,7 @@ public struct TodayChoice: Hashable, Sendable {
         }
         if choice.kind != .nextStep, let song = suggested, song.id != choice.songId {
             let p = songProgress(song.id)
-            let next = p.nextStep(in: song.steps)
+            let next = p.nextStep(in: song)
             let isStarted = !p.completedSteps.isEmpty
             choice.piece = Piece(songId: song.id, title: song.title, step: next, started: isStarted,
                                  label: isStarted ? "Continue \(song.title)\(next.map { ": \($0.title)" } ?? "")"

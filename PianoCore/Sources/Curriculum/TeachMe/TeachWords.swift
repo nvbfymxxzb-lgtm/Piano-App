@@ -205,7 +205,11 @@ struct TeachWords: Sendable {
             if skips.isEmpty { return "Every move is to the same key or the one beside it." }
             func one(_ s: TeachFinding.Skip) -> String { "from \(s.from.name) \(s.to.midi > s.from.midi ? "up" : "down") to \(s.to.name) in \(bars([s.bar]))" }
             return "It skips keys only \(TeachWords.times(skips.count)): \(TeachWords.list(skips.map(one)))."
-        case .byStep(let keys, let chord): return "\(chord ? "After the first chord, each note is beside the last" : "Each one is beside the last"): \(keys.map(\.name).joined(separator: ", "))."
+        case .byStep(let keys, let chord):
+            let names = keys.map(\.name)
+            // The note after the chord is beside no note before it, and may have no box of its own.
+            return chord && names.count > 1 ? "After the first chord comes \(names[0]). Then each note is beside the last: \(names.dropFirst().joined(separator: ", "))."
+                : "Each one is beside the last: \(names.joined(separator: ", "))."
         case .chain(let by, let whole):
             let b = TeachWords.capital(bars(f.bars))
             if by == 0 { return "\(b) start alike." }

@@ -236,6 +236,11 @@ final class SongShelvesTests: XCTestCase {
         (choice, lesson) = choose(progress)
         XCTAssertEqual(SongShelves.carryOn(choice: choice, lesson: lesson)?.label, "Just carry on: \(SongShelves.spoken(songs[0].steps[2]))")
         XCTAssertNil(SongShelves.carryOn(choice: choice, lesson: nil))
+        // Started by a lesson, which never ticks Listen: the button is there, and Listen is not what comes next.
+        progress.songs[songs[0].id]?.completedSteps.remove(songs[0].steps[0].id)
+        (choice, lesson) = choose(progress)
+        XCTAssertEqual(songs[0].steps[0].kind, .listen)
+        XCTAssertEqual(SongShelves.carryOn(choice: choice, lesson: lesson)?.step, songs[0].steps[2])
     }
 
     func testCarryOnResumesTheSavedPassage() throws {

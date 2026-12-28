@@ -68,17 +68,20 @@ public enum PracticeChoiceWords {
 public enum StepCelebration {
     public static let stepDone = "Step done"
     public static let songFinished = "Song finished: every step done"
+    /// Some of its steps were not needed, so not every step is done.
+    public static let songFinishedSome = "Song finished"
 
     /// - Parameters:
     ///   - stepId: the step the run was on.
     ///   - completedNow: this run completed that step: a credited pass, or for a mix the whole round of phrases.
     ///   - doneBefore, doneAfter: the song's finished steps before and after the run was saved.
+    ///   - settled: those steps with the ones they made pointless (`StepNeeds.settled`).
     public static func message(stepId: String?, steps: [LearningStep], completedNow: Bool,
-                               doneBefore: Set<String>, doneAfter: Set<String>) -> String? {
+                               doneBefore: Set<String>, doneAfter: Set<String>, settled: (Set<String>) -> Set<String> = { $0 }) -> String? {
         guard completedNow, let stepId, steps.contains(where: { $0.id == stepId }) else { return nil }
-        let allAfter = steps.allSatisfy { doneAfter.contains($0.id) }
-        let allBefore = steps.allSatisfy { doneBefore.contains($0.id) }
-        return allAfter && !allBefore ? songFinished : stepDone
+        let after = settled(doneAfter), before = settled(doneBefore)
+        guard steps.allSatisfy({ after.contains($0.id) }), !steps.allSatisfy({ before.contains($0.id) }) else { return stepDone }
+        return steps.allSatisfy { doneAfter.contains($0.id) } ? songFinished : songFinishedSome
     }
 }
 
@@ -102,12 +105,12 @@ public struct StepGroup: Equatable, Sendable {
         return out
     }
 
-    /// "Phrase 2 · 3 of 6 done", for a folded group.
-    public func summary(done: Set<String>) -> String {
-        let n = steps.filter { done.contains($0.id) }.count
-        return "\(heading ?? steps.first?.title ?? "") · \(n) of \(steps.count) done"
+    /// "Phrase 2 · 3 of 6 done", for a folded group; "Phrase 2 · 3 of 6 done, 3 not needed".
+    public func summary(done: Set<String>, notNeeded: Set<String> = []) -> String {
+        let n = steps.filter { done.contains($0.id) }.count, more = steps.filter { notNeeded.contains($0.id) && !done.contains($0.id) }.count
+        return "\(heading ?? steps.first?.title ?? "") · \(n) of \(steps.count) done" + (more > 0 ? ", \(more) not needed" : "")
     }
 
-    /// The step a tap on the folded group opens: its first one not yet done, or its first.
+    /// The step a tap on the folded group opens: its first one not yet done, or its first. `done`: ticked or not needed.
     public func entry(done: Set<String>) -> LearningStep? { steps.first { !done.contains($0.id) } ?? steps.first }
 }

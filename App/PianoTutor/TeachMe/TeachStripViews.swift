@@ -29,7 +29,7 @@ struct TeachStripOnCard: View, Equatable {
     let strip: TeachStrip
     let names: [Int: String]
     var now: Int?
-    /// In "Your turn": which boxes are filled in, and the one asked for.
+    /// In "From memory": which boxes are filled in, and the one asked for.
     var filled: [Bool]?
     var asked: Int?
 
@@ -78,13 +78,13 @@ struct TeachStripBar: View {
                     ForEach(page) { bar in
                         if oneLine {
                             HStack(spacing: 6) {
-                                Text(guide.names[bar.bar] ?? "").font(.footnote).foregroundStyle(Color.readableSecondary)
+                                if guide.isNumbered { Text(guide.names[bar.bar] ?? "").font(.footnote).foregroundStyle(Color.readableSecondary) }
                                 boxes(bar, strip, height: 28)
                             }
                         } else {
                             VStack(spacing: 2) {
                                 boxes(bar, strip, height: max(26, room.size.height - under))
-                                Text(TeachStripWords.bar(bar.bar, guide.names)).font(.caption).foregroundStyle(Color.readableSecondary).lineLimit(1)
+                                Text(guide.isNumbered ? TeachStripWords.bar(bar.bar, guide.names) : " ").font(.caption).foregroundStyle(Color.readableSecondary).lineLimit(1)
                             }
                         }
                     }
@@ -111,6 +111,7 @@ struct TeachStripBar: View {
     /// "Left hand. Bar 2 of 4: G."
     private func spoken(_ strip: TeachStrip) -> String {
         let hand = strip.hand == .left ? "Left hand" : "Right hand"
+        if !guide.isNumbered { return "\(hand). " + (guide.current.map { "Find \(strip.cells[$0].label)." } ?? strip.cells.map(\.label).joined(separator: ", ")) }
         guard let now = guide.current, let n = strip.bars.firstIndex(where: { $0.cells.contains(now) }) else {
             return "\(hand). " + strip.bars.map { TeachStripWords.spoken($0, strip, guide.names) }.joined(separator: ". ")
         }
@@ -127,5 +128,27 @@ enum TeachStripWords {
     static func spoken(_ bar: TeachStrip.Bar, _ strip: TeachStrip, _ names: [Int: String], now: Int? = nil, filled: [Bool]? = nil) -> String {
         let boxes = bar.cells.map { i in filled.map { $0.indices.contains(i) && !$0[i] } ?? false ? "not filled in yet" : strip.cells[i].label }
         return "\(self.bar(bar.bar, names)): \(boxes.joined(separator: ", then "))\(now.map(bar.cells.contains) ?? false ? ", playing now" : "")"
+    }
+}
+
+/// Each shape on a few keys with its fingers, side by side where they fit.
+struct TeachShapes: View {
+    let shapes: [TeachShape]
+    let hand: Hand
+
+    var body: some View {
+        SideBySideOrUnder(spacing: 28, lineSpacing: 16) {
+            ForEach(shapes, id: \.label) { shape in
+                let keys = shape.keys.map { DrillKey(pitch: $0.pitch, finger: $0.finger) }
+                VStack(spacing: 6) {
+                    Text(shape.label).font(.title3.weight(.bold)).foregroundStyle(hand.teachColor)
+                    ViewThatFits(in: .horizontal) {
+                        KeysPicture(keys: keys, hand: hand, whiteWidth: shapes.count > 2 ? 26 : 34, height: shapes.count > 2 ? 84 : 110, fingerSize: 20)
+                        KeysPicture(keys: keys, hand: hand, whiteWidth: 20, height: 74, fingerSize: 16)
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

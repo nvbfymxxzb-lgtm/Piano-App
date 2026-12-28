@@ -39,6 +39,17 @@ public struct PracticeHands: Equatable, Sendable {
     /// The same picture with nothing said about it: after the last notes.
     public var withoutCues: PracticeHands { PracticeHands(parts: parts, cues: []) }
 
+    /// The same moment with less shown (docs/THE-APP-LEADS.md, "Help on the keys"): `bare` hands without their keys and
+    /// numbers, `gone` ones not at all.
+    public func showing(bare: Set<Hand>, gone: Set<Hand>) -> PracticeHands {
+        guard !bare.isEmpty || !gone.isEmpty else { return self }
+        return PracticeHands(parts: parts.compactMap { part in
+            if gone.contains(part.hand) { return nil }
+            guard bare.contains(part.hand), !part.targets.isEmpty else { return part }
+            return Part(hand: part.hand, thumb: part.thumb, targets: [], asset: Self.art(hand: part.hand, thumb: part.thumb, targets: [])?.name)
+        }, cues: cues.filter { !gone.contains($0.hand) })
+    }
+
     private init(parts: [Part], cues: [HandCueLine]) {
         self.parts = parts
         self.cues = cues

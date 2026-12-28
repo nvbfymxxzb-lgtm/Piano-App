@@ -145,7 +145,7 @@ public enum SongShelves {
         if let piece = choice.piece, piece.started, piece.songId == lesson.id, let step = piece.step {
             return CarryOn(label: "Just carry on: \(spoken(step))", songId: piece.songId, step: step, continuation: nil)
         }
-        // A started song's next step is never its first, "Listen".
+        // A started song's next step is never its first, "Listen" (`SongProgress.nextStep`).
         if choice.kind == .nextStep, choice.songId == lesson.id, let step = choice.step, step.kind != .listen {
             return CarryOn(label: "Just carry on: \(spoken(step))", songId: lesson.id, step: step, continuation: nil)
         }
@@ -163,9 +163,10 @@ public enum SongShelves {
         !(progress.songs[song.id]?.completedSteps.isEmpty ?? true)
     }
 
+    /// Every step ticked or not needed.
     public static func isFinished(_ song: SongEntry, _ progress: AppProgress) -> Bool {
         guard let p = progress.songs[song.id], !song.steps.isEmpty else { return false }
-        return song.steps.allSatisfy { p.completedSteps.contains($0.id) }
+        return p.far(in: song).isFinished
     }
 
     private static func recentFirst(_ songs: [SongEntry], _ progress: AppProgress) -> [SongEntry] {

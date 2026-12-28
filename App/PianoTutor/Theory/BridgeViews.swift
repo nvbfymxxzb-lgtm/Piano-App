@@ -117,6 +117,8 @@ struct RhythmTapView: View {
     var nextExercise: (() -> Void)? = nil
     var exerciseInput: Binding<Input> = .constant(.screen)
     var exerciseSlower: Binding<Bool> = .constant(false)
+    /// In a lesson, whose hands are on the keys: the count-in comes without a tap on Start.
+    var startsByItself = false
     let onFinished: (AttemptReport) -> Void
 
     @Environment(\.scenePhase) private var scenePhase
@@ -152,6 +154,11 @@ struct RhythmTapView: View {
         .navigationTitle(exercise?.song.title ?? "Rhythm only")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { if let script = LaunchScreen.autoPlay, script.hasPrefix("tap-") { runAutoPlay(script) } }
+        .task {
+            guard startsByItself else { return }
+            try? await Task.sleep(for: .seconds(2.5))
+            if !Task.isCancelled, !running, report == nil, canPress { start() }
+        }
         .onChange(of: scenePhase) { _, phase in if phase != .active { stop() } }
         .onDisappear { stop() }
     }

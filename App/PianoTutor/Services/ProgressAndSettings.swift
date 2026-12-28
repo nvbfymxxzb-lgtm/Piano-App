@@ -380,6 +380,9 @@ struct SettingsView: View {
                 SettingRow(title: "Play the other hand when practising one hand") {
                     Toggle("Play the other hand when practising one hand", isOn: settings.accompanyOtherHand).labelsHidden()
                 }
+                SettingRow(title: "Say each step aloud", detail: "In a lesson, before each turn. Never while music plays.") {
+                    Toggle("Say each step aloud", isOn: settings.saysSteps).labelsHidden()
+                }
             }
             Section("On the screen") {
                 SettingRow(title: "Music size", detail: current.musicSize.shortExplanation,

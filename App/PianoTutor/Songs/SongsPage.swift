@@ -29,6 +29,9 @@ struct SongsView: View {
     @State private var selectedLesson: TodayLesson?
     @State private var activeContinuation: SessionPlan.Item?
     @State private var todayTarget: TodayTarget?
+    /// The lessons of the songs with a way straight on: today's, and the two on the music stand. Until they are worked out
+    /// (off the main thread, once) the words name the song's next step, as they do for a song without lessons.
+    @State private var leads: [String: LeadPlan] = [:]
     @State private var pendingDelete: SongEntry?
     @State private var importPreview: PendingImport?
     /// "A song from its chords", open over this page, and the song to open once it closes.
@@ -44,6 +47,8 @@ struct SongsView: View {
     /// Where today's buttons and lines lead.
     enum TodayTarget: Hashable {
         case practice(songId: String, step: LearningStep?)
+        /// The song's lesson, where its next step would come (docs/THE-APP-LEADS.md). A song without lessons opens the step.
+        case lead(songId: String, step: LearningStep?)
         case song(String)
         case lesson(String)
         /// Today's sight-reading piece.
@@ -133,6 +138,9 @@ struct SongsView: View {
                 switch target {
                 case .practice(let songId, let step):
                     if let song = app.song(songId) { PracticeView(app: app, song: song, step: step) }
+                    else { Text("This song is no longer in the library.") }
+                case .lead(let songId, let step):
+                    if let song = app.song(songId) { LeadDoor(song: song, step: step) }
                     else { Text("This song is no longer in the library.") }
                 case .song(let songId):
                     if let song = app.song(songId) { SongDetailView(song: song) }
@@ -318,6 +326,12 @@ struct SongsView: View {
         layout {
             VStack(alignment: .leading, spacing: Space.s) {
                 todayCard(choice, daily: daily).songsProbe { $0.todayCard = $1 }
+                    .task(id: "\(([todaysSong].compactMap { $0 } + underway.prefix(2).map(\.id)).joined(separator: " ")) \(app.progress.settings.handSize.rawValue)") {
+                        for song in [todaysSong.flatMap(app.song)].compactMap({ $0 }) + underway.prefix(2) {
+                            guard let plan = await LeadPlans.plan(for: song, handSize: app.progress.settings.handSize), !Task.isCancelled else { continue }
+                            leads[song.id] = plan
+                        }
+                    }
                 todayLines(choice, daily: daily)
             }
             if hasStand {
@@ -419,12 +433,13 @@ struct SongsView: View {
                 if let carry = SongShelves.carryOn(choice: choice, lesson: daily) {
                     Button {
                         if let item = carry.continuation { activeContinuation = item }
-                        else { todayTarget = .practice(songId: carry.songId, step: carry.step) }
+                        else { todayTarget = .lead(songId: carry.songId, step: carry.step) }
                     } label: {
-                        Text(carry.label).multilineTextAlignment(.leading)
+                        Text(carryLabel(carry))
+                            .multilineTextAlignment(.leading)
                     }
                     .buttonStyle(OutlineOnBrandButtonStyle())
-                    .accessibilityHint("Opens the practice screen, without the lesson.")
+                    .accessibilityHint("Goes straight on with the song, without the 10 minutes.")
                 }
             } else if let choice {
                 Button { open(choice) } label: {
@@ -463,7 +478,7 @@ struct SongsView: View {
         case .startHere: return "Today · Start here"
         case .nextStep:
             let started = choice.songId.map { !app.songProgress($0).completedSteps.isEmpty } ?? false
-            return started ? "Today · Your next step" : "Today · A new piece"
+            return !started ? "Today · A new piece" : choice.songId.flatMap(offer) != nil ? "Today · Your next lesson" : "Today · Your next step"
         }
     }
 
@@ -474,11 +489,30 @@ struct SongsView: View {
         return choice?.title ?? "All caught up"
     }
 
+    /// What the song's lesson would be; nil until it is worked out, and where there is none.
+    private func offer(_ songId: String) -> LeadOffer? { leads[songId].flatMap { app.leadOffer($0) } }
+
+    /// "Just carry on: lesson 2: bars 5–8" would have two colons.
+    private func carryLabel(_ carry: SongShelves.CarryOn) -> String {
+        guard carry.continuation == nil, let short = offer(carry.songId)?.short else { return carry.label }
+        let small = short.prefix(1).lowercased() + String(short.dropFirst())
+        return "Just carry on: \(small.replacingOccurrences(of: ": ", with: ", "))".barsTogether
+    }
+
+    private func whatComes(_ choice: TodayChoice) -> String {
+        switch choice.kind {
+        case .continuePractice: return choice.step?.title ?? choice.detail
+        case .nextStep: return choice.songId.flatMap { offer($0) }?.short.barsTogether ?? choice.detail
+        default: return choice.detail
+        }
+    }
+
     /// What to play, then why it is today's choice.
     @ViewBuilder private func todayWords(_ choice: TodayChoice?) -> some View {
         if let choice {
             // The song's name is the title above, so a continued plan says only its step.
-            Text(choice.kind == .continuePractice ? (choice.step?.title ?? choice.detail) : choice.detail)
+            // The next step is a lesson now, and says which: "Lesson 2: bars 5–8".
+            Text(whatComes(choice))
                 .font(.body.weight(.medium))
                 .foregroundStyle(Color.white)
                 .fixedSize(horizontal: false, vertical: true)
@@ -638,11 +672,13 @@ struct SongsView: View {
         }
     }
 
-    /// A song under way: the card opens its page, the round button its next step.
+    /// A song under way: the card opens its page, the round button its lesson.
     private func standCard(_ song: SongEntry, columns: Int) -> some View {
         let progress = app.songProgress(song.id)
-        let done = progress.stepsDone(in: song.steps), total = song.steps.count
-        let next = progress.nextStep(in: song.steps)
+        let far = progress.far(in: song)
+        let next = progress.nextStep(in: song)
+        // "Lesson 2: bars 5–8", or the next step while that is worked out.
+        let comes = offer(song.id)?.short.barsTogether ?? next.map { "Next: \(SongShelves.spoken($0))" }
         let shape = RoundedRectangle(cornerRadius: Corner.card, style: .continuous)
         return HStack(spacing: Space.m) {
             NavigationLink(value: song.id) {
@@ -651,22 +687,22 @@ struct SongsView: View {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(song.title).font(.songTitle(.headline)).foregroundStyle(Color.ink)
                             .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
-                        if let next {
-                            Text("Next: \(SongShelves.spoken(next))").font(.footnote).foregroundStyle(Color.readableSecondary)
+                        if let comes {
+                            Text(comes).font(.footnote).foregroundStyle(Color.readableSecondary)
                                 .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
                         }
-                        ThinProgressBar(fraction: total > 0 ? Double(done) / Double(total) : 0, color: Color.brand)
+                        ThinProgressBar(fraction: far.fraction, color: Color.brand)
                             .padding(.top, 3)
                     }
                     .multilineTextAlignment(.leading)
                 }
                 .contentShape(Rectangle())
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(SongState(done: done, total: total).spoken(song)) \(next.map { "Next: \(SongShelves.spoken($0))." } ?? "")")
+                .accessibilityLabel("\(SongState(far: far).spoken(song)) \(comes.map { "\($0)." } ?? "")")
             }
             .buttonStyle(.plain)
             .ownSongMenu(song) { pendingDelete = $0 }
-            Button { todayTarget = .practice(songId: song.id, step: next) } label: {
+            Button { todayTarget = .lead(songId: song.id, step: next) } label: {
                 Image(systemName: "play.fill")
                     .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(Color.brand)
@@ -741,7 +777,7 @@ struct SongsView: View {
             if let id = today.lessonId { todayTarget = .lesson(id) }
         case .nextStep:
             guard let id = today.songId else { return }
-            if let step = today.step { todayTarget = .practice(songId: id, step: step) } else { todayTarget = .song(id) }
+            if let step = today.step { todayTarget = .lead(songId: id, step: step) } else { todayTarget = .song(id) }
         }
     }
 
@@ -949,20 +985,17 @@ struct SongListView: View {
 
 /// How far a song has got. Nothing is shown for a song not yet started; VoiceOver says it in words.
 struct SongState: Equatable {
-    let done: Int
-    let total: Int
+    let far: StepsFar
 
-    init(done: Int, total: Int) { self.done = done; self.total = total }
+    init(far: StepsFar) { self.far = far }
 
-    init(_ song: SongEntry, _ app: AppModel) {
-        self.init(done: app.songProgress(song.id).stepsDone(in: song.steps), total: song.steps.count)
-    }
+    init(_ song: SongEntry, _ app: AppModel) { self.init(far: app.songProgress(song.id).far(in: song)) }
 
-    var finished: Bool { total > 0 && done == total }
+    var finished: Bool { far.isFinished }
 
     /// One sentence for VoiceOver: the title, composer, level, kind and steps.
     func spoken(_ song: SongEntry) -> String {
-        let steps = finished ? "Finished" : (done == 0 ? "Not started" : "\(done) of \(total) steps done")
+        let steps = finished ? "Finished" : (far.done == 0 ? "Not started" : far.line)
         let by = song.composer.isEmpty ? "" : ", \(song.composer)"
         return "\(song.title)\(by). Level \(song.level), \(SongStyleLook(song).name). \(steps)."
     }
@@ -978,10 +1011,10 @@ private struct SongStateMark: View {
                 .labelStyle(.titleAndIcon)
                 .font(.footnote.weight(.semibold)).foregroundStyle(Color.correct)
                 .lineLimit(1).fixedSize()
-        } else if state.done > 0 {
+        } else if state.far.done > 0 {
             HStack(spacing: 7) {
-                ThinProgressBar(fraction: Double(state.done) / Double(max(1, state.total)), color: Color.brand).frame(width: 40)
-                Text("\(state.done) of \(state.total)").font(.footnote.weight(.semibold)).monospacedDigit().foregroundStyle(Color.brand)
+                ThinProgressBar(fraction: state.far.fraction, color: Color.brand).frame(width: 40)
+                Text("\(state.far.settled) of \(state.far.total)").font(.footnote.weight(.semibold)).monospacedDigit().foregroundStyle(Color.brand)
             }
             .lineLimit(1).fixedSize()
         }
@@ -1073,7 +1106,7 @@ private struct SongTile: View, Equatable {
                 VStack(alignment: .leading, spacing: Space.xs) {
                     Text(song.title).font(.songTitle(.subheadline)).foregroundStyle(Color.ink)
                         // A song not started has no mark, so a long title may use the mark's line.
-                        .lineLimit(state.done == 0 ? 4 : 3).multilineTextAlignment(.leading)
+                        .lineLimit(state.far.done == 0 ? 4 : 3).multilineTextAlignment(.leading)
                     SongStateMark(state: state)
                 }
             }

@@ -231,19 +231,19 @@ final class CoverMelodies: @unchecked Sendable {
 
 /// A ring for the steps done, with the count in the middle ("4 of 29" read out in words).
 struct StepsRing: View {
-    let done: Int
-    let total: Int
+    let far: StepsFar
     let size: CGFloat
+    /// Said by VoiceOver in place of the steps: "2 of 5 lessons done".
+    let words: String?
 
-    init(done: Int, total: Int, size: CGFloat) {
-        self.done = done
-        self.total = total
+    init(_ far: StepsFar, size: CGFloat, words: String? = nil) {
+        self.words = words
+        self.far = far
         self.size = size
     }
 
     var body: some View {
-        let fraction = total > 0 ? Double(done) / Double(total) : 0
-        let finished = total > 0 && done == total
+        let fraction = far.fraction, finished = far.isFinished
         ZStack {
             Circle().stroke(Color.secondary.opacity(0.2), lineWidth: size * 0.1)
             Circle()
@@ -254,14 +254,14 @@ struct StepsRing: View {
                 if finished {
                     Image(systemName: "checkmark").font(.system(size: size * 0.3, weight: .bold)).foregroundStyle(Color.correct)
                 } else {
-                    Text("\(done)").font(.system(size: size * 0.28, weight: .bold, design: .rounded)).monospacedDigit()
-                    Text("of \(total)").font(.system(size: size * 0.15, weight: .medium)).foregroundStyle(Color.readableSecondary).monospacedDigit()
+                    Text("\(far.settled)").font(.system(size: size * 0.28, weight: .bold, design: .rounded)).monospacedDigit()
+                    Text("of \(far.total)").font(.system(size: size * 0.15, weight: .medium)).foregroundStyle(Color.readableSecondary).monospacedDigit()
                 }
             }
         }
         .frame(width: size, height: size)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(finished ? "All \(total) steps done" : "\(done) of \(total) steps done")
+        .accessibilityLabel(words ?? (far.isAllDone ? "All \(far.total) steps done" : far.line))
     }
 }
 
