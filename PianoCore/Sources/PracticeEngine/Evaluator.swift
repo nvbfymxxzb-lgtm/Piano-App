@@ -182,7 +182,12 @@ public enum Evaluator {
     /// eval-3 (December 16, 2026, audit finding 1): keys pressed during an In time count-in, before the first notes'
     /// acceptance window, are not graded, as they already were not after a tap back to an earlier bar. Before, a chord
     /// found during the count-in made a perfect run "Not yet". eval-1 and eval-2 recordings replay with their own rule.
-    public static let version = "eval-3"
+    /// eval-4: grade one strike per physical key and set aside played notes of ungraded bars.
+    public static let version = "eval-4"
+
+    static func gradesPhysicalKeys(_ grader: String) -> Bool {
+        grader != "eval-1" && grader != "eval-2" && grader != "eval-3"
+    }
 
     /// Whether keys pressed during the count-in at the start of an In time run are left out (eval-3 and later). The
     /// recordings of earlier graders counted them as extra notes, and replay that way, so they keep their grade.
@@ -198,16 +203,21 @@ public enum Evaluator {
     /// but the run is not graded. A straight play-through is the only run that can pass.
     /// `grader`: the version whose pass rule applies; a recording replays with the version it was made with.
     static func report(mode: PracticeMode, evaluations: [Evaluation], assisted: Bool, interrupted: Bool = false, rewound: Bool = false,
-                       grader: String = Evaluator.version) -> AttemptReport {
-        let expected = evaluations.filter { $0.expectedId != nil }
+                       grader: String = Evaluator.version, secondaryIDs: Set<String> = []) -> AttemptReport {
+        // Keep per-voice hits for the music, but count timing, slips and pass thresholds once per key.
+        let physical = secondaryIDs.isEmpty ? evaluations : evaluations.filter {
+            guard let id = $0.expectedId else { return true }
+            return !secondaryIDs.contains(id)
+        }
+        let expected = physical.filter { $0.expectedId != nil }
         let excluded = expected.filter { $0.classification == .excluded }.count
         let scored = expected.count - excluded
         let matched = expected.filter { [.hit, .onTime, .early, .late].contains($0.classification) }.count
         let missed = expected.filter { $0.classification == .missed }.count
-        let wrong = evaluations.filter { $0.classification == .wrongPitch }.count
-        let extra = evaluations.filter { $0.classification == .extra }.count
+        let wrong = physical.filter { $0.classification == .wrongPitch }.count
+        let extra = physical.filter { $0.classification == .extra }.count
         let onTime = expected.filter { $0.classification == .onTime || $0.classification == .hit }.count
-        let errors = evaluations.compactMap { e -> Int64? in
+        let errors = physical.compactMap { e -> Int64? in
             [.onTime, .early, .late].contains(e.classification) ? e.onsetErrorUs : nil
         }
         let mean = errors.isEmpty ? nil : errors.reduce(0, +) / Int64(errors.count)
@@ -242,7 +252,7 @@ public enum Evaluator {
         }
 
         var tally: [Int: Int] = [:]
-        for e in evaluations where [.missed, .wrongPitch, .extra, .early, .late].contains(e.classification) {
+        for e in physical where [.missed, .wrongPitch, .extra, .early, .late].contains(e.classification) {
             if let m = e.measureIndex { tally[m, default: 0] += (e.classification == .early || e.classification == .late) ? 1 : 2 }
         }
         let trouble = tally.sorted { ($0.value, -$0.key) > ($1.value, -$1.key) }.map { $0.key }
@@ -294,10 +304,16 @@ public struct WaitModeSession: Sendable {
     var firstSatisfiedUs: Int64?
     var satisfiedSeqs: [Int: Int64] = [:]
 
-    public init(timeline: PassageTimeline, hand: HandSelection, tolerances: Tolerances = Tolerances()) {
+    private let grader: String
+    private let secondaryIDs: Set<String>
+
+    public init(timeline: PassageTimeline, hand: HandSelection, tolerances: Tolerances = Tolerances(),
+                grader: String = Evaluator.version) {
+        self.grader = grader
         self.tolerances = tolerances
         let mine = timeline.attacks(for: hand)
         skipped = mine.filter { $0.unscored }
+        secondaryIDs = Evaluator.gradesPhysicalKeys(grader) ? PhysicalKeys(mine.filter { !$0.unscored }).secondaryIDs : []
         otherHand = timeline.otherHandAttacks(for: hand)
         leftOut = timeline.droppedAttacks
         var built: [OnsetGroup] = []
@@ -333,6 +349,7 @@ public struct WaitModeSession: Sendable {
         let moved = newIndex < index || (newIndex == index && !satisfied.isEmpty)
         guard moved else { return false }
         index = newIndex
+        optionalChord = nil
         satisfied = []
         satisfiedSeqs = [:]
         firstSatisfiedUs = nil
@@ -340,17 +357,26 @@ public struct WaitModeSession: Sendable {
         // Hints from the abandoned take are dropped with it. A hint after the jump is recorded again.
         assisted = false
         resumeAtUs = time
-        evaluations.removeAll { $0.excludedReason != .unsupportedSpan }
+        evaluations.removeAll { $0.excludedReason != .unsupportedSpan || $0.expectedId == nil }
         return true
     }
 
     public mutating func handle(_ e: PerformanceEvent) -> WaitFeedback {
-        if e.type == .disconnect { paused = true; satisfied = []; firstSatisfiedUs = nil; satisfiedSeqs = [:]; return .paused }
+        if e.type == .disconnect { optionalChord = nil; paused = true; satisfied = []; firstSatisfiedUs = nil; satisfiedSeqs = [:]; return .paused }
         if e.type == .reconnect { paused = false; return .ignored }
         if e.type == .seek { _ = rewind(toTimeUs: e.timeUs); return .ignored }
         guard e.type == .noteOn, let midi = e.pitch else { return .ignored }
         guard !paused else { return .paused }
         guard let group = currentGroup else { return .finished }
+
+        // Wait has no beat clock. Only a skipped passage between the last and the current
+        // graded chord is optional here. A learner can also go straight to the current keys.
+        if !skipped.isEmpty, Evaluator.gradesPhysicalKeys(grader),
+           let ignored = optionalNote(midi, at: e.timeUs, before: group) {
+            evaluations.append(Evaluation(observedSeqs: [e.seq], classification: .excluded, playedMidi: midi,
+                                          measureIndex: ignored.measureIndex, excludedReason: .unsupportedSpan))
+            return .ignored
+        }
 
         if group.pitches.contains(midi) && satisfied.contains(midi) {
             // A key of this chord that already counted, struck again: never a mistake. With strict chords, once the
@@ -430,8 +456,35 @@ public struct WaitModeSession: Sendable {
         }
     }
 
+    /// If a chord in the gap shares keys with the next graded chord, hearing a key unique
+    /// to that skipped chord identifies its other simultaneous pitches. Never require the gap.
+    private var optionalChord: (index: Int, timeUs: Int64, writtenUs: Int64)?
+
+    private mutating func optionalNote(_ midi: Int, at time: Int64, before group: OnsetGroup) -> ExpectedAttack? {
+        let previous = index == 0 ? Int64.min : groups[index - 1].timeUs
+        let floor = resumeAtUs ?? Int64.min
+        if group.pitches.contains(midi) {
+            guard let chord = optionalChord, chord.index == index, time >= chord.timeUs,
+                  time - chord.timeUs <= tolerances.chordSpreadUs else { return nil }
+            return skipped.first { $0.timeUs == chord.writtenUs && $0.midi == midi }
+        }
+        guard let note = skipped.first(where: {
+            $0.midi == midi && $0.timeUs > previous && $0.timeUs >= floor && $0.timeUs < group.timeUs
+        }) else { return nil }
+        // The shared pitches may have arrived first. They must not start the next
+        // chord's spread timer when the rest of the skipped chord arrives.
+        if let first = firstSatisfiedUs, time >= first, time - first <= tolerances.chordSpreadUs,
+           satisfied.allSatisfy({ pitch in skipped.contains { $0.timeUs == note.timeUs && $0.midi == pitch } }) {
+            satisfied.removeAll()
+            satisfiedSeqs.removeAll()
+            firstSatisfiedUs = nil
+        }
+        optionalChord = (index, time, note.timeUs)
+        return note
+    }
+
     /// The grade so far. Notes not yet reached count as missed. Notes before a jump back are set aside.
-    public func report(grader: String = Evaluator.version) -> AttemptReport {
+    public func report(grader override: String? = nil) -> AttemptReport {
         var all = evaluations
         if let resume = resumeAtUs {
             all.removeAll { ev in
@@ -455,7 +508,7 @@ public struct WaitModeSession: Sendable {
             }
         }
         return Evaluator.report(mode: .wait, evaluations: all, assisted: assisted, interrupted: paused, rewound: resumeAtUs != nil && !paused,
-                                grader: grader)
+                                grader: override ?? grader, secondaryIDs: secondaryIDs)
     }
 }
 
@@ -529,9 +582,13 @@ public enum RhythmEvaluator {
             }
             .sorted { ($0.timeUs, $0.seq) < ($1.timeUs, $1.seq) }
 
+        let current = Evaluator.gradesPhysicalKeys(grader)
         var open: [ExpectedAttack] = []
         for a in mine {
             if a.unscored {
+                // Include optional keys in the same time match. A fast repeat on the other
+                // side of a bar line should match the closest onset, even across a grading boundary.
+                if current && a.timeUs <= cutoff && a.timeUs >= (resumeAt ?? Int64.min) { open.append(a) }
                 evaluations.append(Evaluation(expectedId: a.id, classification: .excluded, expectedMidi: a.midi,
                                               measureIndex: a.measureIndex, matchKey: a.matchKey, excludedReason: .unsupportedSpan))
             } else if a.timeUs > cutoff {
@@ -543,6 +600,9 @@ public enum RhythmEvaluator {
             } else { open.append(a) }
         }
 
+        let physical = current ? PhysicalKeys(open) : nil
+        if let physical { open = physical.attacks }
+
         // 1. Same-pitch matching.
         var matchedExpected: Set<String> = []
         for pitch in Set(open.map { $0.midi }).sorted() {
@@ -551,11 +611,25 @@ public enum RhythmEvaluator {
             for (ei, oj) in match(expected: exp.map { $0.timeUs }, observed: obsIdx.map { observed[$0].timeUs }, window: tolerances.acceptUs) {
                 let a = exp[ei], oi = obsIdx[oj]
                 observed[oi].used = true
+                if a.unscored {
+                    evaluations.append(Evaluation(observedSeqs: [observed[oi].seq], classification: .excluded,
+                                                  playedMidi: pitch, measureIndex: a.measureIndex, excludedReason: .unsupportedSpan))
+                    continue
+                }
                 matchedExpected.insert(a.id)
                 let err = observed[oi].timeUs - a.timeUs
                 let cls: Classification = abs(err) <= tolerances.onTimeUs ? .onTime : (err < 0 ? .early : .late)
-                evaluations.append(Evaluation(expectedId: a.id, observedSeqs: [observed[oi].seq], classification: cls, onsetErrorUs: err,
-                                              expectedMidi: a.midi, playedMidi: pitch, measureIndex: a.measureIndex, matchKey: a.matchKey))
+                let hit = Evaluation(expectedId: a.id, observedSeqs: [observed[oi].seq], classification: cls, onsetErrorUs: err,
+                                     expectedMidi: a.midi, playedMidi: pitch, measureIndex: a.measureIndex, matchKey: a.matchKey)
+                evaluations.append(hit)
+                if let voices = physical?.voices[a.id] {
+                    for voice in voices {
+                        var copy = hit
+                        copy.expectedId = voice.id
+                        copy.matchKey = voice.matchKey
+                        evaluations.append(copy)
+                    }
+                }
             }
         }
 
@@ -584,7 +658,7 @@ public enum RhythmEvaluator {
         }
 
         // 3. A stray note close in time to a missing note is a wrong pitch.
-        var unmatched = open.filter { !matchedExpected.contains($0.id) }
+        var unmatched = open.filter { !$0.unscored && !matchedExpected.contains($0.id) }
         var candidates: [(Int64, String, Int64, Int, Int)] = []
         for (ei, a) in unmatched.enumerated() {
             for oi in observed.indices where !observed[oi].used {
@@ -623,6 +697,7 @@ public enum RhythmEvaluator {
         }
         let interrupted = events.contains { $0.type == .disconnect }
         return Evaluator.report(mode: .rhythm, evaluations: evaluations, assisted: false,
-                                interrupted: interrupted, rewound: seek != nil && !interrupted, grader: grader)
+                                interrupted: interrupted, rewound: seek != nil && !interrupted, grader: grader,
+                                secondaryIDs: physical?.secondaryIDs ?? [])
     }
 }
