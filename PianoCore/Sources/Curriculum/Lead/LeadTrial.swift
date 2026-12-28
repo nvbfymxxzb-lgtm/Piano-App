@@ -42,7 +42,7 @@ public struct LeadLearner: Sendable {
     mutating func play(_ ask: LeadAsk, _ timeline: PassageTimeline, seconds: Double) -> [PerformanceEvent] {
         var out: [PerformanceEvent] = []
         func press(_ midi: Int, _ at: Int64) { out.append(PerformanceEvent(seq: Int64(out.count + 1), type: .noteOn, pitch: midi, velocity: 70, timeUs: at)) }
-        let own = timeline.attacks(for: ask.hand).filter { !$0.unscored }
+        let own = timeline.attacks(for: ask.hand).filter { !$0.unscored }.strikes
         let all = Set(timeline.attacks.map(\.midi))
         var groups: [[ExpectedAttack]] = []
         for a in own { if groups.last?.first?.timeUs == a.timeUs { groups[groups.count - 1].append(a) } else { groups.append([a]) } }

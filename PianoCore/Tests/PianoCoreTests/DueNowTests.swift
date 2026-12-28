@@ -106,10 +106,11 @@ final class DueNowTests: XCTestCase {
                     let next = g.index + 1 < groups.count ? groups[g.index + 1].attacks : []
                     checkView(cursor.view, due: g.attacks, next: next, guide: guide,
                               lines: captions.lines(atUs: g.timeUs, nextAtUs: next.first?.timeUs), "\(id) \(hand) in time \(g.index)")
-                    for (i, a) in g.attacks.enumerated() {
+                    var remaining = g.pitches
+                    for a in g.attacks where remaining.remove(a.midi) != nil {
                         let moved = cursor.played(a.id)
-                        // A chord moves on only with its last note.
-                        XCTAssertEqual(moved, i == g.attacks.count - 1, "\(id) \(hand) group \(g.index) note \(i)")
+                        // A chord moves on with its last physical key, including the shared G3 in Ode to Joy.
+                        XCTAssertEqual(moved, remaining.isEmpty, "\(id) \(hand) group \(g.index) pitch \(a.midi)")
                     }
                     XCTAssertEqual(cursor.index, g.index + 1, "\(id) \(hand): after playing \(g.index)")
                     // The clock catching up changes nothing until the next show time.
@@ -118,6 +119,30 @@ final class DueNowTests: XCTestCase {
                 XCTAssertNil(cursor.current)
             }
         }
+    }
+
+    func testSharedKeyKeepsBothNoteIDsButCountsOnlyOncePerChord() throws {
+        let s = try tiny("[C4 E4]:h C4", "C4:h C3")
+        let t = s.timeline(passage: s.wholePassage)
+        var cursor = DueNow.Cursor(attacks: t.attacks, leadUs: lead)
+        let shared = cursor.view.attacks.filter { $0.midi == 60 }
+        let e = try XCTUnwrap(cursor.due.first { $0.midi == 64 })
+        XCTAssertEqual(shared.count, 2)
+        XCTAssertEqual(cursor.view.matchKeys.count, 3)
+        for c in shared {
+            cursor.seek(toUs: 0)
+            XCTAssertFalse(cursor.played(e.id))
+            XCTAssertTrue(cursor.played(c.id), "either staff can supply the C")
+            XCTAssertEqual(cursor.index, 1)
+        }
+        cursor.seek(toUs: 0)
+        for c in shared { XCTAssertFalse(cursor.played(c.id), "another C cannot replace E") }
+        XCTAssertTrue(cursor.played(e.id))
+        let bass = try XCTUnwrap(cursor.due.first { $0.midi == 48 })
+        let repeated = try XCTUnwrap(cursor.due.first { $0.midi == 60 })
+        XCTAssertFalse(cursor.played(bass.id), "the next C needs a new strike")
+        XCTAssertTrue(cursor.played(repeated.id))
+        XCTAssertNil(cursor.current)
     }
 
     /// In time, nothing played (a missed note, a rest, a held note): the next notes show shortly before their beat,

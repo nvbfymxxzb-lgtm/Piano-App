@@ -19,7 +19,11 @@ func tiny(_ rh: String, _ lh: String = "", time: String = "4/4", tempo: Int = 12
 /// A perfect performance of a passage, as events.
 func play(_ timeline: PassageTimeline, hand: HandSelection = .both, velocity: Int = 80, legato: Bool = true) -> [PerformanceEvent] {
     var events: [PerformanceEvent] = []
+    // A piano has one key per pitch, even where two voices enter on it together.
+    var lastStart: [Int: Int64] = [:]
     for a in timeline.attacks(for: hand) {
+        if lastStart[a.midi] == a.timeUs { continue }
+        lastStart[a.midi] = a.timeUs
         events.append(PerformanceEvent(seq: 0, type: .noteOn, pitch: a.midi, velocity: velocity, timeUs: a.timeUs))
         events.append(PerformanceEvent(seq: 0, type: .noteOff, pitch: a.midi, velocity: 0, timeUs: a.timeUs + (legato ? a.durationUs - 1000 : a.durationUs / 2)))
     }

@@ -66,16 +66,19 @@ public enum DueNow {
         public let showTimesUs: [Int64]
         /// The group shown as due now; `groups.count` once every group has been played or passed.
         public private(set) var index = 0
-        private let groupOf: [String: Int]
-        private var played: [Int: Set<String>] = [:]
+        private let keyOf: [String: (group: Int, pitch: Int, keyCount: Int)]
+        private var played: [Int: Set<Int>] = [:]
 
         public init(attacks: [ExpectedAttack], leadUs: Int64) {
             let built = DueNow.groups(attacks)
             groups = built
             showTimesUs = DueNow.showTimes(built, leadUs: leadUs)
-            var map: [String: Int] = [:]
-            for g in built { for a in g.attacks { map[a.id] = g.index } }
-            groupOf = map
+            var map: [String: (group: Int, pitch: Int, keyCount: Int)] = [:]
+            for g in built {
+                let count = g.attacks.count == 1 ? 1 : g.pitches.count
+                for a in g.attacks { map[a.id] = (g.index, a.midi, count) }
+            }
+            keyOf = map
         }
 
         public var current: OnsetGroup? { index < groups.count ? groups[index] : nil }
@@ -91,14 +94,15 @@ public enum DueNow {
             return moveTo(next)
         }
 
-        /// The note `attackId` was played. Once every note of the group due now (or of a later group) has been played,
-        /// the next group is shown, as Wait for me does.
+        /// Keep both staves' note IDs on screen, but move on once each distinct key has been played at this onset.
         @discardableResult
         public mutating func played(_ attackId: String) -> Bool {
-            guard let g = groupOf[attackId], g >= index else { return false }
-            played[g, default: []].insert(attackId)
-            guard played[g]!.count >= groups[g].attacks.count else { return false }
-            return moveTo(g + 1)
+            guard let key = keyOf[attackId], key.group >= index else { return false }
+            if key.keyCount > 1 {
+                played[key.group, default: []].insert(key.pitch)
+                guard played[key.group]?.count == key.keyCount else { return false }
+            }
+            return moveTo(key.group + 1)
         }
 
         /// Going back (a tap on an earlier bar, Loop): the first group at or after `timeUs`, nothing played since.

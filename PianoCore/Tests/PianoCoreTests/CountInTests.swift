@@ -25,8 +25,9 @@ final class CountInTests: XCTestCase {
         return renumber(events)
     }
 
-    func testTheGraderVersionIsEval3() {
-        XCTAssertEqual(Evaluator.version, "eval-3")
+    func testCurrentAndOlderCountInRules() {
+        XCTAssertEqual(Evaluator.version, "eval-4")
+        XCTAssertTrue(Evaluator.ignoresCountIn(grader: "eval-3"))
         XCTAssertTrue(Evaluator.ignoresCountIn(grader: Evaluator.version))
         XCTAssertFalse(Evaluator.ignoresCountIn(grader: "eval-2"))
         XCTAssertFalse(Evaluator.ignoresCountIn(grader: "eval-1"))
