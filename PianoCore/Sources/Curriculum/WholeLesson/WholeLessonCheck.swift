@@ -334,10 +334,10 @@ public struct WholeLessonCheck {
         }),
         (#"(The beat of |)<B> of <T> can wait for next time\."#, { f, g in
             guard f.isGoal(g[2]), let goal = f.goal, let said = bars(g[1], goal) else { return false }
-            // Something in those bars did not go today.
+            // Something in those bars did not go today, or their beat came back and has not reached its speed yet.
             return f.day.lead.contains { e in
                 guard case .turn(let t) = e.now, let r = e.result, !said.isDisjoint(with: t.ask.bars) else { return false }
-                return g[0].isEmpty ? !r.slips.isEmpty || !r.passed : r.isOffBeat || !r.passed
+                return g[0].isEmpty ? !r.slips.isEmpty || !r.passed : r.isOffBeat || !r.passed || t.ask.kind == .beat
             }
         }),
         (#"Every lesson of <T> is done\."#, { f, g in f.isGoal(g[0]) }),
@@ -391,7 +391,7 @@ public struct WholeLessonCheck {
             for m in d.waits { for s in [m.line, m.why] { read(s, 1, m) } }
             guard let end = d.end, case .end(let e) = end.now else { continue }
             for s in [end.over, end.line, e.time] + e.lines { read(s, d.entries.count, end) }
-            if e.lines.count > 4 { out.append("day \(d.number): \(e.lines.count) lines at the end") }
+            if e.lines.count > 4 { out.append("day \(d.number): \(e.lines.count) lines at the end: \(e.lines.joined(separator: " "))") }
             // What was promised for next time.
             let said = d.entries.map(\.moment.over) + [end.over]
             func warmUp(_ d: Day) -> String? { d.entries.lazy.compactMap { if case .warmUp(let w) = $0.moment.now { return w.rung.id }; return nil }.first }

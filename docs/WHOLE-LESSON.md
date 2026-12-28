@@ -41,7 +41,17 @@ Part 3 of `docs/TEACHING-PLAN.md` (the owner said yes on 27 December 2026). Toda
 
 ### The special cases
 
-Each has a test. What was decided is in "As built".
+Each has a test (`WholeLessonTests`).
+
+| Case | What happens |
+|---|---|
+| No song begun | The song the Today card would suggest (`TodayChoice`). No look back, nothing known: those parts do not come, and nobody is told they are missing. |
+| No piano connected | The lesson waits where it is and counts no time. It offers to play the next lesson's bars meanwhile. Connected again, it goes on. |
+| Nothing to look back on | The part is left out; its minutes go to the song. |
+| A song made from chords | Led like any other once it is begun or asked for. The lesson never suggests one itself, as the Today card does not. |
+| Every song's lessons done | A warm-up, a review that is due (the whole song, if it fits; else a short passage), the minute, then known songs one after another until the time is up. |
+| A song the app has no lessons for | The practice plan's own passage and its check (`SessionPlan`), three goes at most. |
+| The same day again | It goes on where it stood. After the end it is over; "one more lesson" begins without a second warm-up. |
 
 ### Warm-ups that grow
 
@@ -57,3 +67,43 @@ One optional entry (`WholeLessonProgress`), read leniently: today's place, the w
 2. **Every sentence** is read back by a checker written apart from the wording.
 3. **Every warm-up's fingers** against the app's own fingering rules.
 4. `swift run pianotool whole-lesson [learner]` prints the days as the learner would read them; `rungs` prints the warm-ups.
+
+## As built (first half)
+
+Files: `PianoCore/Sources/Curriculum/WholeLesson/` (`WarmUpRung`, `WholeLessonProgress`, `WholeLessonSession`, `WholeLessonCheck`, `WholeLessonTrial`), `Sources/pianotool/WholeLesson.swift`, `Tests/PianoCoreTests/WholeLessonTests.swift`. Nothing in the app calls them yet.
+
+### Decided on the way
+
+- **Which song:** the one asked for; else the one played last that still has a lesson; else the Today card's suggestion.
+- **A song makes way** for two weeks after four lessons running that brought nothing new at all (no tick, no joined stretch, no lesson gone through), or eight without a tick. Choosing it by hand brings it back at once.
+- **A warm-up makes way** for the next after five lessons, and comes back when the others have had their turn. Three goes a day at most. Two goes from memory that do not go bring the music back.
+- **Where the warm-ups begin:** number 1; number 4 for someone who has ticked a step of a level 3 song, 7 from level 4. The earlier ones stay in the list.
+- **Keys:** the song's own for 1, 3, 6, 7, 9 and 12 where it sits well (five keys: thumb and little finger on white keys; chords: white keys only; two octaves: scales that begin with the thumb in the right hand and the little finger in the left), else C major. 3 goes on to a new key the second day. 7 has three days, one for each scale. 4, 5, 10 and 11 stay in C.
+- **The song's part ends after fifteen minutes of its own** when `LeadSession` says so, even where nothing known is there yet to fill the rest: a first lesson of "20 minutes" is about 17.
+- **A spot at work may run on** for up to 45 seconds, taken from the piece at the end.
+- **The minute:** three goes at a rhythm, two melodies, one piece to read. It is left out when less than 40 seconds are left, and keeps its turn. Rhythm drops out when all four are clean at full speed.
+- **In 10 minutes there is no minute** of rhythm, ear or reading, by the plan's table: someone who always chooses 10 never gets one. A question for the owner.
+- **A known piece** counts as heard also when it was played for oneself at the end of its own lesson, so it does not come twice in a day.
+- **At the end:** four true lines at most, from what was heard.
+
+### The count (28 December 2026)
+
+`pianotool whole-lesson`, simulated: 16 kinds of made-up learners for 28 lessons each, and every song asked for once, for six lessons. 85 runs, 862 lessons, 15,609 sentences read back, no broken rule. 20 minutes took 16.4 on average for the ordinary learner, 19.9 at most; 10 took 8.8; 5 took 4.4. In four weeks that learner began nine songs, ticked 164 steps, did all ten wired warm-ups, looked back in 27 of 28 lessons, and had rhythm 4 times, ear 12 and reading 12 (rhythm drops out when it is done).
+
+These are the app's estimates of time, not a clock: turning to a page, thinking and pausing are not in them.
+
+### What no teacher has checked
+
+The order of the warm-ups, their speeds (60 to 80 beats a minute, a key a beat), two days as enough, all their fingers. The fingers pass the project's own rules: a hand reaches from each key to the next and holds every chord, one finger never takes two different keys running, thumb and little finger stay off the black keys, the music, the keys and the hints agree. Questions for a teacher: the scale with every key uses finger 3 on every black key, and 2 where two white keys meet; F major over two octaves in the right hand ends on 4.
+
+### What the second half needs
+
+In files not touched yet:
+
+1. `Models.swift`: `public var wholeLesson = WholeLessonProgress()` in `AppProgress`, its coding key, read with `part(.wholeLesson, …)`, left out of the file when empty. `resetKeepingSettings` then clears it by itself. The words of Reset, Restore and the backup, with `ProgressResetTests` and `SafeProgressTests`.
+2. The app: a screen that obeys `WholeLessonSession`: one button with 20, 10 and 5; the lead's own views for `.lead`, the practice screen for warm-ups and reviews, the rhythm, ear and reading screens inside the lesson; the bar that shows the parts; "Skip this", "Skip this part", "Skip this warm-up", "Stop for today", "One more lesson". After every call the app saves `saved`, `lead?.state` with `lead?.teachDone`, and `ear`; a run of a song is saved first, by `recordAttempt`, and its progress handed over.
+3. From memory: the music and the dots hidden for a warm-up, as Learn it by heart hides bars.
+4. The touch lessons as warm-ups 2 and 8: `touchLessons: true`, open the lesson of that name (`TouchLesson.Kind`), and say `went(met:)`.
+5. The list of the twelve warm-ups, to open any (`WholeLessonProgress.open`).
+6. The Today card: one button in place of the practice plan's, and `SessionPlan` kept for what still uses it.
+7. `docs/STATUS.md`, `AGENTS.md` (map, command), `docs/GRADING.md` (a warm-up from memory: the usual pass, saved nowhere but here).

@@ -127,9 +127,10 @@ public struct WholeLessonSession: Sendable {
     private var items: [SessionPlan.Item] = []
     /// What the song's part had already brought when this sitting began.
     private let before: Set<String>
-    private var isNews = false
+    private var isNews = false, isTicked = false
 
-    static let restDays = 14, mostStill = 4
+    /// A song makes way for two weeks after so many lessons running with nothing new at all, or with no new tick.
+    static let restDays = 14, mostStill = 4, mostUnticked = 8
     static let mostGoes = 3, mostMelodies = 2
     /// A spot at work may run on this long, from the minutes of the last part.
     static let grace = 45.0
@@ -173,6 +174,8 @@ public struct WholeLessonSession: Sendable {
     /// Nil when every song's lessons are done.
     static func goal(songs: [SongEntry], progress: AppProgress, resting: Set<String>, today: String, plans: (SongEntry) -> LeadPlan?) -> SongEntry? {
         func isOpen(_ s: SongEntry) -> Bool {
+            // Every step done and nothing waiting: no need to make its lessons, which takes a while.
+            if progress.songs[s.id]?.far(in: s).isFinished == true, progress.lead[s.id]?.left.allSatisfy({ $0.isOver }) ?? true { return false }
             guard let plan = plans(s) else { return !(progress.songs[s.id]?.far(in: s).isFinished ?? false) }
             return LeadSession(plan: plan, progress: progress.lead[s.id] ?? LeadProgress(), done: progress.songs[s.id]?.completedSteps ?? [], today: today) != nil
         }
@@ -453,12 +456,15 @@ public struct WholeLessonSession: Sendable {
         guard let goal, log.contains(where: { $0.moment.part == .song }) else { return }
         var p = progress
         if let lead { p.lead[goal.id] = lead.state }
-        isNews = isNews || !WholeLessonSession.reached(goal, p).subtracting(before).isEmpty
+        let new = WholeLessonSession.reached(goal, p).subtracting(before)
+        isNews = isNews || !new.isEmpty
+        isTicked = isTicked || new.contains { !$0.hasPrefix("s.") && !$0.hasPrefix("p.") }
         var s = saved.still[goal.id] ?? WholeLessonProgress.Still()
         if isNews { s.days = 0 } else if s.day != today { s.days += 1 }
+        if isTicked { s.unticked = 0 } else if s.day != today { s.unticked += 1 }
         s.day = today
         saved.still[goal.id] = s
-        if s.days >= WholeLessonSession.mostStill { saved.still[goal.id] = nil; saved.resting[goal.id] = today }
+        if s.days >= WholeLessonSession.mostStill || s.unticked >= WholeLessonSession.mostUnticked { saved.still[goal.id] = nil; saved.resting[goal.id] = today }
     }
 
     // MARK: A minute of something else
@@ -507,7 +513,7 @@ public struct WholeLessonSession: Sendable {
         var out: [(piece: WholePiece, last: String, isDue: Bool, played: Date)] = []
         for s in songs {
             guard let p = progress.songs[s.id], !p.completedSteps.isEmpty, saved.known[s.id] != today else { continue }
-            guard let r = WholeLessonSession.known(s, settled: p.settled(in: s), seconds: budget) else { continue }
+            guard let r = WholeLessonSession.known(s, p, seconds: budget) else { continue }
             out.append((WholePiece(songId: s.id, bars: r, isWhole: r.count == s.score.measures.count), saved.known[s.id] ?? "", due.contains(s.id), p.lastPracticed ?? .distantPast))
         }
         return out.sorted { a, b in
@@ -517,15 +523,32 @@ public struct WholeLessonSession: Sendable {
         }.map(\.piece)
     }
 
-    /// The longest run of lines that went with both hands, as many of them from its start as fit.
-    static func known(_ s: SongEntry, settled: Set<String>, seconds budget: Double) -> ClosedRange<Int>? {
+    /// Lines that went with both hands, those side by side together. Asked for every song after every turn, so kept while
+    /// the song and its ticks are the same (as `StepNeeds.of` keeps its own).
+    private final class Kept: @unchecked Sendable {
+        private let lock = NSLock()
+        private var all: [String: (ticks: Set<String>, steps: Int, notes: Int, runs: [[ClosedRange<Int>]])] = [:]
+        func runs(_ s: SongEntry, _ p: SongProgress) -> [[ClosedRange<Int>]] {
+            lock.lock(); defer { lock.unlock() }
+            if let k = all[s.id], k.ticks == p.completedSteps, k.steps == s.steps.count, k.notes == s.score.notes.count { return k.runs }
+            let made = WholeLessonSession.runs(s, settled: p.settled(in: s))
+            all[s.id] = (p.completedSteps, s.steps.count, s.score.notes.count, made)
+            return made
+        }
+    }
+    private static let kept = Kept()
+    private static func runs(_ s: SongEntry, settled: Set<String>) -> [[ClosedRange<Int>]] {
         let hands = Set(s.score.notes.filter { $0.isAttack && !$0.isGrace }.map(\.hand))
         let went = s.steps.filter { settled.contains($0.id) && $0.kind != .listen && $0.segments == nil && ($0.hand == .both || hands == [$0.hand == .left ? .left : .right]) }
         let lines = s.phrases.filter { l in went.contains { $0.firstMeasure <= l.lowerBound && $0.lastMeasure >= l.upperBound } }.sorted { $0.lowerBound < $1.lowerBound }
         var runs: [[ClosedRange<Int>]] = []
         for l in lines { if let last = runs.last?.last, last.upperBound + 1 == l.lowerBound { runs[runs.count - 1].append(l) } else { runs.append([l]) } }
+        return runs
+    }
+    /// The longest of them, as many lines from its start as fit.
+    static func known(_ s: SongEntry, _ p: SongProgress, seconds budget: Double) -> ClosedRange<Int>? {
         func time(_ r: [ClosedRange<Int>]) -> Double { seconds(seconds(s.score, r[0].lowerBound...r.last!.upperBound), waits: true) }
-        guard var run = runs.max(by: { time($0) < time($1) }) else { return nil }
+        guard var run = kept.runs(s, p).max(by: { time($0) < time($1) }) else { return nil }
         while run.count > 1, time(run) > budget { run.removeLast() }
         return time(run) <= budget ? run[0].lowerBound...run.last!.upperBound : nil
     }
@@ -678,9 +701,11 @@ public struct WholeLessonSession: Sendable {
                 func rank(_ x: LeadAsk) -> Int { (x.hand == .both ? 2 : 0) + (x.mode == .rhythm ? 1 : 0) }
                 return (rank(a.ask), a.ask.bars.count) < (rank(b.ask), b.ask.bars.count)
             }
-            if let b = best?.ask { lines.append("Without a slip today: \(WholeWords.passage(b.bars, goal)), \(WholeWords.how(hand: b.hand, waits: b.mode == .wait, percent: b.percent, goal)).") }
+            var isAll = false
+            if case .end(let e) = lead.now { isAll = e.isAll }
+            if !isAll, let b = best?.ask { lines.append("Without a slip today: \(WholeWords.passage(b.bars, goal)), \(WholeWords.how(hand: b.hand, waits: b.mode == .wait, percent: b.percent, goal)).") }
             if saved.resting[goal.id] != today, let l = lead.state.left.first(where: { !$0.isOver && $0.day == today }) { lines.append("\(TeachWords.capital(l.isBeat ? "the beat of " + WholeWords.passage(l.bars, goal) : WholeWords.passage(l.bars, goal))) can wait for next time.") }
-            if case .end(let e) = lead.now, e.isAll { lines.append("Every lesson of \(goal.title) is done.") }
+            if isAll { lines.append("Every lesson of \(goal.title) is done.") }
         }
         if let goal, saved.resting[goal.id] == today { lines.append("\(goal.title) can rest for two weeks.") }
         if lines.isEmpty { lines.append(goal == nil ? "The lessons of every song are done. Songs that are due come back here." : "The lesson keeps its place.") }

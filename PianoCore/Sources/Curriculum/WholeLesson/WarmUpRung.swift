@@ -94,7 +94,8 @@ public struct WarmUpRung: Identifiable, Hashable, Sendable {
     func fits(_ key: WarmUpKey) -> Bool {
         switch kind {
         case .fiveKeys, .fiveAndChord: return key.tonic.alter == 0 && key.tonic.up(letters: 4, semitones: 7).alter == 0
-        case .chordPlaces: return key.tonic.alter == 0
+        // All white keys: in its other places the thumb and the little finger take the other notes of the chord too.
+        case .chordPlaces: return key.tonic.alter == 0 && key.tonic.up(letters: 2, semitones: key.isMinor ? 3 : 4).alter == 0 && key.tonic.up(letters: 4, semitones: 7).alter == 0
         case .twoOctaves, .twoTogether:
             guard key.tonic.alter == 0, let r = Theory.scaleFingering(tonic: key.tonic, type: key.type, hand: .right), let l = Theory.scaleFingering(tonic: key.tonic, type: key.type, hand: .left) else { return false }
             return r[0] == 1 && l[0] == 5

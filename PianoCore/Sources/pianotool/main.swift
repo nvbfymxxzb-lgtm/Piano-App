@@ -26,6 +26,8 @@ import TheoryKit
 //   pianotool lead [song-id or chords.txt …] [learner …] [-days=n]   the lessons the app leads, turn by turn, as a made-up
 //                                  learner plays them (right, oneBar, weakLeft, uneven, late, lot, worse); without a song
 //                                  every song and learner, the times through and the broken rules
+//   pianotool whole-lesson [learner] [song-id] [-days=n]   today's lesson as one, part by part, as a made-up learner plays
+//                                  it; without a learner all are counted; "rungs" prints the warm-ups
 //   pianotool noted <file>         read the notes "Something's off" made: each place and moment, and what the app says there today
 //   pianotool grade <song-id> <trace.jsonl>   grade a recorded performance
 //   pianotool chords                           list the chord names worked out for each song

@@ -35,8 +35,8 @@ public struct WholeLessonProgress: Codable, Hashable, Sendable {
             isSkipped = (try? c.decodeIfPresent(Bool.self, forKey: .isSkipped)) ?? false
         }
     }
-    /// Lessons running on one song that brought nothing new, and the day last counted.
-    struct Still: Codable, Hashable, Sendable { var days = 0; var day = "" }
+    /// Lessons running on one song that brought nothing new, those that brought no tick, and the day last counted.
+    struct Still: Codable, Hashable, Sendable { var days = 0, unticked = 0; var day = "" }
 
     /// The day of the lesson at work, its length in minutes, its song.
     public var day: String?

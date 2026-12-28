@@ -299,8 +299,8 @@ public struct WholeTrial {
                     if w.fromMemory, case .played(true, _, _) = e.did { rungDays[w.rung.id, default: 0] += 1 }
                 case .known(let p):
                     // Only what has gone.
-                    if let s = songs.first(where: { $0.id == p.songId }), WholeLessonSession.known(s, settled: progress.songs[s.id]?.settled(in: s) ?? [], seconds: .infinity) == nil { fault("\(s.title) is not known") }
-                    if d.entries[..<i].contains(where: { if case .known(let q) = $0.moment.now { return q.songId == p.songId }; return false }) { fault("the same known song twice in a day") }
+                    if let s = songs.first(where: { $0.id == p.songId }), WholeLessonSession.known(s, progress.songs[s.id] ?? SongProgress(songId: s.id), seconds: .infinity) == nil { fault("\(s.title) is not known") }
+                    if d.entries[..<i].contains(where: { if $0.did == .went, case .known(let q) = $0.moment.now { return q.songId == p.songId }; return false }) { fault("the same known song twice in a day") }
                 case .rhythm: if begins { minutes.append(.rhythm) }
                 case .ear: if begins { minutes.append(.ear) }
                 case .reading: if begins { minutes.append(.reading) }

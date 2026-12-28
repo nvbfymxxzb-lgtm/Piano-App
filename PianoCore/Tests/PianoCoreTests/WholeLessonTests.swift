@@ -2,6 +2,7 @@ import XCTest
 @testable import Curriculum
 @testable import MusicModel
 @testable import PracticeEngine
+@testable import TheoryKit
 
 /// Today's lesson as one, with warm-ups that grow (docs/WHOLE-LESSON.md). No piano: made-up learners and plain checks.
 final class WholeLessonTests: XCTestCase {
@@ -299,7 +300,7 @@ final class WholeLessonTests: XCTestCase {
 
     /// The checker is no rubber stamp: a sentence changed after the fact is found.
     func testAnUntrueOrUnknownSentenceIsFound() throws {
-        let t = WholeTrial(.ordinary, songs: songs, days: 3, plans: Self.plans)
+        let t = WholeTrial(.ordinary, songs: songs, days: 6, plans: Self.plans)
         XCTAssertEqual(t.faults, [])
         let check = WholeLessonCheck(songs: songs, plans: Self.plans)
         XCTAssertEqual(check.faults(t.days).faults, [])
