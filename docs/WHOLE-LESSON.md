@@ -90,7 +90,7 @@ Files: `PianoCore/Sources/Curriculum/WholeLesson/` (`WarmUpRung`, `WholeLessonPr
 
 ### The count (28 December 2026)
 
-@@COUNT@@
+`pianotool whole-lesson`, simulated: 16 kinds of made-up learners for 28 lessons each, and every song asked for once, for six lessons. 85 runs, 862 lessons, 17,748 sentences read back, no broken rule. 20 minutes took 16.3 on average for the ordinary learner, 20.0 at most; 10 took 8.7; 5 took 4.6. In four weeks that learner began nine songs, ticked 164 steps, did all ten warm-ups that are not touch lessons, looked back in 27 of 28 lessons, and had rhythm 4 times, ear 12 and reading 12 (rhythm drops out when it is done). The learner whose beat is uneven finished ten warm-ups; before notes without the beat counted, none.
 
 These are the app's estimates of time, not a clock: turning to a page, thinking and pausing are not in them.
 

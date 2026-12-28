@@ -141,7 +141,7 @@ struct WarmUpList: View {
         }
     }
 
-    private func state(_ r: WarmUpRung) -> String {
+    private func said(_ r: WarmUpRung) -> String {
         if session.saved.isInTime(r) { return "Done, in time" }
         if session.saved.isSure(r) { return "The notes are sure" }
         if session.saved.rungs[r.id]?.isSkipped == true { return "Passed over" }
@@ -149,7 +149,7 @@ struct WarmUpList: View {
     }
 
     private func row(_ r: WarmUpRung) -> some View {
-        let state = state(r), done = session.saved.isDone(r)
+        let state = said(r), done = session.saved.isDone(r)
         return Button { dismiss(); open(r) } label: {
             HStack(spacing: Space.l) {
                 Image(systemName: done ? "checkmark.circle.fill" : "\(r.number).circle").font(.title2).foregroundStyle(done ? Color.correct : Color.brand).accessibilityHidden(true)
