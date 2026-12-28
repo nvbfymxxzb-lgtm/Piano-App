@@ -1,0 +1,60 @@
+name: Clean up finished branches
+
+# The owner's button (28 December 2026): agents may not delete branches, and by hand it was 102 of them. Pressed as it
+# is, it only lists; "Delete the finished branches" deletes. Only branches in tools/ci/finished_branches.txt can go, and
+# only while every check in tools/ci/clean_up_branches.py says yes. A push of these files makes a practice run.
+on:
+  workflow_dispatch:
+    inputs:
+      what:
+        description: What to do
+        type: choice
+        default: Practice (only list them)
+        options:
+          - Practice (only list them)
+          - Delete the finished branches
+  push:
+    paths: [.github/workflows/clean-up-branches.yml, tools/ci/clean_up_branches.py, tools/ci/test_clean_up_branches.py, tools/ci/finished_branches.txt]
+
+concurrency:
+  group: clean-up-branches
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  practice:
+    name: Practice (nothing is deleted)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Test the rules
+        run: python3 -B -m unittest tools/ci/test_clean_up_branches.py
+      - name: List what would go
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 -B tools/ci/clean_up_branches.py
+
+  delete:
+    name: Delete the finished branches
+    needs: practice
+    if: github.event_name == 'workflow_dispatch' && inputs.what == 'Delete the finished branches' && github.ref == 'refs/heads/main' && github.actor == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check each one again, then delete it
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 -B tools/ci/clean_up_branches.py --delete
