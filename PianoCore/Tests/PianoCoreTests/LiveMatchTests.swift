@@ -41,4 +41,31 @@ final class LiveMatchTests: XCTestCase {
         XCTAssertTrue(live.isSetAside(pitch: 48, timeUs: 150_000, windowUs: 200_000), "the left hand's C, practising the right")
         XCTAssertFalse(live.isSetAside(pitch: 50, timeUs: 0, windowUs: 200_000))
     }
+
+    func testOneCandidateForSharedKeyAndAnotherForNextStrike() throws {
+        let s = try tiny("C4:q C4 D4 E4", "C4:q C3 D3 E3")
+        let t = s.timeline(passage: s.wholePassage)
+        let live = LiveMatch(timeline: t, hand: .both)
+        let first = try XCTUnwrap(t.attacks.first { $0.midi == 60 })
+        let next = try XCTUnwrap(t.attacks.first { $0.midi == 60 && $0.timeUs > first.timeUs })
+        XCTAssertEqual(live.nearest(pitch: 60, timeUs: 0, windowUs: 0, excluding: [])?.id, first.id)
+        XCTAssertNil(live.nearest(pitch: 60, timeUs: 0, windowUs: 0, excluding: [first.id]))
+        XCTAssertFalse(live.isSetAside(pitch: 60, timeUs: 0, windowUs: 0))
+        XCTAssertEqual(live.nearest(pitch: 60, timeUs: 0, windowUs: next.timeUs, excluding: [first.id])?.id, next.id)
+    }
+
+    func testUnscoredBarIsSetAsideWithoutHidingLaterScoredKey() throws {
+        var s = try tiny("C4:w | C4:w")
+        s.unscoredMeasures = [0]
+        let t = s.timeline(passage: s.wholePassage)
+        let next = try XCTUnwrap(t.attacks.first { !$0.unscored })
+        for hand in [HandSelection.right, .both] {
+            let live = LiveMatch(timeline: t, hand: hand)
+            XCTAssertNil(live.nearest(pitch: 60, timeUs: 0, windowUs: 200_000, excluding: []))
+            XCTAssertTrue(live.isSetAside(pitch: 60, timeUs: 0, windowUs: 200_000))
+            XCTAssertFalse(live.isSetAside(pitch: 61, timeUs: 0, windowUs: 200_000))
+            XCTAssertFalse(live.isSetAside(pitch: 60, timeUs: next.timeUs, windowUs: 200_000))
+            XCTAssertEqual(live.nearest(pitch: 60, timeUs: next.timeUs, windowUs: 200_000, excluding: [])?.id, next.id)
+        }
+    }
 }

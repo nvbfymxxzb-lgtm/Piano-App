@@ -195,13 +195,28 @@ public enum TechniqueMetrics {
         struct Played { var attack: ExpectedAttack; var on: PerformanceEvent; var offUs: Int64? }
         /// Channels match when both are known and equal, or either is unknown (review R12).
         func sameChannel(_ a: Int?, _ b: Int?) -> Bool { a == nil || b == nil || a == b }
-        var played: [Played] = []
+        var voices: [Played] = []
         for e in report.evaluations where [.hit, .onTime, .early, .late].contains(e.classification) {
             guard let id = e.expectedId, let a = attackById[id], let seq = e.observedSeqs.first, let on = eventBySeq[seq] else { continue }
             let off = events.first(where: { $0.type == .noteOff && $0.pitch == a.midi && sameChannel($0.channel, on.channel) && ($0.timeUs, $0.seq) > (on.timeUs, on.seq) })
-            played.append(Played(attack: a, on: on, offUs: off?.timeUs))
+            voices.append(Played(attack: a, on: on, offUs: off?.timeUs))
         }
-        played.sort { ($0.attack.timeUs, $0.attack.midi) < ($1.attack.timeUs, $1.attack.midi) }
+        voices.sort { ($0.attack.timeUs, $0.attack.midi) < ($1.attack.timeUs, $1.attack.midi) }
+
+        // Two voices can share a single key press. Measure its time and loudness once,
+        // and its sound against the longer hold. MIDI cannot tell which hand played it.
+        var played: [Played] = []
+        played.reserveCapacity(voices.count)
+        var shared: Set<Int64> = []
+        for p in voices {
+            if let last = played.last, last.on.seq == p.on.seq,
+               last.attack.timeUs == p.attack.timeUs, last.attack.midi == p.attack.midi {
+                if last.attack.hand != p.attack.hand { shared.insert(p.on.seq) }
+                if p.attack.durationUs > last.attack.durationUs { played[played.count - 1] = p }
+            } else {
+                played.append(p)
+            }
+        }
 
         var result = TechniqueReport(outliers: [])
         guard played.count >= 2 else { return result }
@@ -243,12 +258,14 @@ public enum TechniqueMetrics {
         // Legato: within each hand, from each single note to the next single note.
         var overlaps: [Double] = []
         for hand in [Hand.right, Hand.left] {
-            let line = played.filter { $0.attack.hand == hand }
+            // Keep both written lines intact so a shared note never creates a join across it.
+            let line = voices.filter { $0.attack.hand == hand }
             var groups: [[Played]] = []
             for p in line {
                 if let last = groups.last, last[0].attack.timeUs == p.attack.timeUs { groups[groups.count - 1].append(p) } else { groups.append([p]) }
             }
             for (a, b) in zip(groups, groups.dropFirst()) where a.count == 1 && b.count == 1 {
+                guard !shared.contains(a[0].on.seq), !shared.contains(b[0].on.seq) else { continue }
                 let first = a[0].attack
                 // Only when the score has no rest between the two notes.
                 guard first.timeUs + first.durationUs >= b[0].attack.timeUs, let off = a[0].offUs else { continue }
@@ -320,12 +337,13 @@ public enum TechniqueMetrics {
         }
         if heldChecks >= 3 { result.heldFullShare = Double(heldOK) / Double(heldChecks) }
 
-        let right = played.filter { $0.attack.hand == .right }.compactMap { $0.on.velocity }.map(Double.init)
-        let left = played.filter { $0.attack.hand == .left }.compactMap { $0.on.velocity }.map(Double.init)
+        let assigned = shared.isEmpty ? played : played.filter { !shared.contains($0.on.seq) }
+        let right = assigned.filter { $0.attack.hand == .right }.compactMap { $0.on.velocity }.map(Double.init)
+        let left = assigned.filter { $0.attack.hand == .left }.compactMap { $0.on.velocity }.map(Double.init)
         if !right.isEmpty && !left.isEmpty { result.handBalance = mean(right) - mean(left) }
 
         var syncs: [Double] = []
-        for (_, together) in Dictionary(grouping: played, by: { $0.attack.timeUs }) {
+        for (_, together) in Dictionary(grouping: assigned, by: { $0.attack.timeUs }) {
             let r = together.filter { $0.attack.hand == .right }.map { Double($0.on.timeUs) }
             let l = together.filter { $0.attack.hand == .left }.map { Double($0.on.timeUs) }
             if !r.isEmpty && !l.isEmpty { syncs.append(abs(mean(r) - mean(l)) / 1000) }

@@ -261,7 +261,7 @@ public enum Replay {
         if let kept = h.keptNoteIds { timeline = timeline.keeping(noteIds: Set(kept)) }
         let report: AttemptReport
         if h.mode == .wait {
-            var session = WaitModeSession(timeline: timeline, hand: h.hand, tolerances: tolerances)
+            var session = WaitModeSession(timeline: timeline, hand: h.hand, tolerances: tolerances, grader: h.evaluatorVersion)
             for e in trace.events { _ = session.handle(e) }
             report = session.report(grader: h.evaluatorVersion)
         } else {

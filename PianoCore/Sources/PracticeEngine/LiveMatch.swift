@@ -2,7 +2,7 @@ import Foundation
 import MusicModel
 
 /// The live colouring of keys during an In time run: which expected note a key press is closest to, and whether a key
-/// belongs to notes that are set aside (the other hand, or the grey notes of an easier version).
+/// belongs to notes that are set aside (unscored bars, the other hand or grey notes of an easier version).
 ///
 /// Built once per run and indexed by pitch, so the work per key press no longer grows with the length of the piece
 /// (pre-audit S3: The Entertainer has 2,621 notes and every key used to scan them all, twice). The final grade still
@@ -13,9 +13,12 @@ public struct LiveMatch: Sendable {
     private let setAside: [Int: [Int64]]
 
     public init(timeline: PassageTimeline, hand: HandSelection) {
-        mine = Dictionary(grouping: timeline.attacks(for: hand), by: { $0.midi }).mapValues { $0.sorted { $0.timeUs < $1.timeUs } }
+        let selected = timeline.attacks(for: hand)
+        // A key shared by two voices has just one candidate here, as in the final grade.
+        let keys = PhysicalKeys(selected).attacks
+        mine = Dictionary(grouping: keys, by: { $0.midi })
         mineTimes = mine.mapValues { $0.map(\.timeUs) }
-        let aside = timeline.otherHandAttacks(for: hand) + timeline.droppedAttacks
+        let aside = timeline.otherHandAttacks(for: hand) + timeline.droppedAttacks + selected.filter(\.unscored)
         setAside = Dictionary(grouping: aside, by: { $0.midi }).mapValues { $0.map { $0.timeUs }.sorted() }
     }
 
@@ -29,10 +32,11 @@ public struct LiveMatch: Sendable {
             if !used.contains(a.id), best.map({ abs(a.timeUs - timeUs) < abs($0.timeUs - timeUs) }) ?? true { best = a }
             i += 1
         }
-        return best
+        // A nearby graded repeat cannot take a strike closer to its ungraded neighbour.
+        return best?.unscored == true ? nil : best
     }
 
-    /// A set-aside note (other hand, or grey) of this pitch lies within `windowUs` of `timeUs`.
+    /// A set-aside note of this pitch lies within `windowUs` of `timeUs`.
     public func isSetAside(pitch: Int, timeUs: Int64, windowUs: Int64) -> Bool {
         guard let times = setAside[pitch] else { return false }
         let i = Self.firstIndex(in: times, atLeast: timeUs - windowUs)
