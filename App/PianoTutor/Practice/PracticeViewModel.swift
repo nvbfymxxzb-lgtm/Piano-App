@@ -541,6 +541,22 @@ final class PracticeViewModel: ObservableObject {
         }
     }
 
+    /// The keys of one chord, down together and up together, at one time each. Pressed one by one, a stall of the
+    /// simulator between two of them made a chord "not together", and the script played on without the app: "the whole
+    /// piece" stood still in bar 13 (28 December 2026). A real piano's keys carry the time they were struck.
+    func press(chord: some Sequence<Int>, at delay: Double, hold: Double = 0.15) {
+        let keys = Array(chord)
+        for (status, velocity, wait) in [(UInt8(0x90), UInt8(80), delay), (UInt8(0x80), UInt8(0), delay + hold)] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + wait) { [weak self] in
+                let now = Clock.nowUs
+                for key in keys {
+                    guard let self, let message = MIDIDecoder.decode(status: status, data1: UInt8(key), data2: velocity) else { return }
+                    self.app.receive(message, timeUs: now)
+                }
+            }
+        }
+    }
+
     private func runAutoPlay(_ script: String) {
         let t = makeTimeline(tempo: script.hasPrefix("rhythm") ? tempoPercent : 100)
         let groups = Dictionary(grouping: t.attacks(for: hand), by: { $0.timeUs }).sorted { $0.key < $1.key }.map { $0.value.map { $0.midi } }
@@ -553,7 +569,7 @@ final class PracticeViewModel: ObservableObject {
             let gap = script == "wait-reconnect" ? 2.0 : 600.0
             for (i, pitches) in groups.enumerated() {
                 let delay = 0.3 + Double(i) * 0.22 + (i >= cutAt ? gap : 0)
-                for p in pitches { press(p, at: delay) }
+                press(chord: pitches, at: delay)
                 if i == cutAt {
                     let cutTime = 0.3 + Double(i) * 0.22 - 0.1
                     DispatchQueue.main.asyncAfter(deadline: .now() + cutTime) { [weak self] in self?.app.connectionChanged(false) }
@@ -619,7 +635,7 @@ final class PracticeViewModel: ObservableObject {
                 count = thens(session.groups).firstIndex { $0 > 0 } ?? 2
             }
             for (i, group) in session.groups.prefix(count).enumerated() {
-                for p in group.pitches { press(p, at: 0.3 + Double(i) * 0.25) }
+                press(chord: group.pitches, at: 0.3 + Double(i) * 0.25)
             }
         case _ where script.hasPrefix("wait-hold-") && Int(script.dropFirst("wait-hold-".count)) != nil:
             // Screenshots of the hand lines at one moment ("wait-hold-3"): Wait for me, whatever the step is, that many
@@ -630,7 +646,7 @@ final class PracticeViewModel: ObservableObject {
                 guard let self else { return }
                 self.start()
                 for (i, group) in (self.wait?.groups ?? []).prefix(count).enumerated() {
-                    for p in group.pitches { self.press(p, at: 0.3 + Double(i) * 0.25) }
+                    self.press(chord: group.pitches, at: 0.3 + Double(i) * 0.25)
                 }
             }
         case "wait-pedal-back":
@@ -651,7 +667,7 @@ final class PracticeViewModel: ObservableObject {
                     said.append(self.pedalCue?.words ?? "")
                     let first = self.wait?.groups.first?.attacks.first?.measureIndex ?? 0
                     let bar = (self.wait?.groups ?? []).prefix { $0.attacks.first?.measureIndex == first }
-                    for (i, group) in bar.enumerated() { for p in group.pitches { self.press(p, at: 0.3 + Double(i) * 0.2) } }
+                    for (i, group) in bar.enumerated() { self.press(chord: group.pitches, at: 0.3 + Double(i) * 0.2) }
                     self.pedal(127, at: 0.4)
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.3 + Double(bar.count) * 0.2 + 0.5) { [weak self] in
                         guard let self else { return }
@@ -671,7 +687,7 @@ final class PracticeViewModel: ObservableObject {
             let lead = Double(startUs - Clock.nowUs) / 1_000_000
             guard let first = dueCursor?.current else { break }
             let at = lead + Double(first.timeUs) / 1_000_000
-            for p in first.pitches { press(p, at: at, hold: 2) }
+            press(chord: first.pitches, at: at, hold: 2)
             DispatchQueue.main.asyncAfter(deadline: .now() + at + 0.1) { [weak self] in
                 guard let self else { return }
                 self.sequencer.stop()
@@ -711,7 +727,7 @@ final class PracticeViewModel: ObservableObject {
                 guard let self else { return }
                 let easy = Dictionary(grouping: self.makeTimeline(tempo: 100).attacks(for: .right), by: { $0.timeUs }).sorted { $0.key < $1.key }.map { $0.value.map { $0.midi } }
                 self.start()
-                for (i, pitches) in easy.enumerated() { for p in pitches { self.press(p, at: 0.3 + Double(i) * 0.22) } }
+                for (i, pitches) in easy.enumerated() { self.press(chord: pitches, at: 0.3 + Double(i) * 0.22) }
             }
         case "wait-hand-move":
             // The hand lines' screenshots: Wait for me, both hands, waiting on the notes before a change of hand place,
@@ -749,7 +765,7 @@ final class PracticeViewModel: ObservableObject {
             for (i, time) in times.enumerated() {
                 let delay = 0.3 + Double(i) * 0.22
                 for a in grey[time] ?? [] { press(a.midi, at: delay - 0.06, hold: 0.1) }
-                for p in groups[i] { press(p, at: delay) }
+                press(chord: groups[i], at: delay)
             }
         case "stop-in-tail":
             // Review R6: a passing wait-mode run with the last key still held, then Stop during the release tail.
@@ -757,7 +773,7 @@ final class PracticeViewModel: ObservableObject {
             start()
             for (i, pitches) in groups.enumerated() {
                 let last = i == groups.count - 1
-                for p in pitches { press(p, at: 0.3 + Double(i) * 0.22, hold: last ? 4.0 : 0.15) }
+                press(chord: pitches, at: 0.3 + Double(i) * 0.22, hold: last ? 4.0 : 0.15)
             }
             let stopAt = 0.3 + Double(groups.count - 1) * 0.22 + 0.5
             DispatchQueue.main.asyncAfter(deadline: .now() + stopAt) { [weak self] in self?.stop() }
@@ -780,7 +796,7 @@ final class PracticeViewModel: ObservableObject {
             // passage, and plays it without mistakes. Only the two real runs are saved; the drill saves nothing.
             mode = .wait
             start()
-            for (i, pitches) in groups.enumerated() { for p in pitches { press(p, at: 0.3 + Double(i) * 0.22) } }
+            for (i, pitches) in groups.enumerated() { press(chord: pitches, at: 0.3 + Double(i) * 0.22) }
             press(61, at: 0.3 + 0.22 * 2 + 0.1)
             autoPlayWhen({ $0.offersPitchLesson }) { model in
                 model.openPitchLesson()
@@ -795,12 +811,12 @@ final class PracticeViewModel: ObservableObject {
                     let take = Double(bar.count) * 0.22 + 0.6
                     for t in 0..<3 {
                         let begin = 0.3 + Double(t) * take
-                        for (i, pitches) in bar.enumerated() { for p in pitches { model.press(p, at: begin + Double(i) * 0.22, hold: 0.12) } }
+                        for (i, pitches) in bar.enumerated() { model.press(chord: pitches, at: begin + Double(i) * 0.22, hold: 0.12) }
                         if t == 0 { model.press(wrong, at: begin + 0.08, hold: 0.06) }
                     }
                     // The sheet closes by itself after the second clean take and starts the passage again.
                     model.autoPlayWhen({ $0.pitchLesson == nil && $0.phase == .playing }) { model in
-                        for (i, pitches) in groups.enumerated() { for p in pitches { model.press(p, at: 0.6 + Double(i) * 0.22) } }
+                        for (i, pitches) in groups.enumerated() { model.press(chord: pitches, at: 0.6 + Double(i) * 0.22) }
                     }
                 }
             }
@@ -866,7 +882,7 @@ final class PracticeViewModel: ObservableObject {
         case "just-play-piece":
             // The whole piece once: it stops at the end by itself, still without a card.
             start()
-            for (i, chord) in chords().enumerated() { for p in chord { press(p, at: 0.3 + Double(i) * 0.2) } }
+            for (i, chord) in chords().enumerated() { press(chord: chord, at: 0.3 + Double(i) * 0.2) }
             autoPlayWhen({ $0.phase == .finished }, tries: 400) { model in result(["rounds": model.rounds]) }
         default:
             // Bars chosen by tapping on a step's screen: they stay four; a later tap ends them; a tap further on while
@@ -903,7 +919,7 @@ final class PracticeViewModel: ObservableObject {
         mode = waiting ? .wait : .rhythm
         start()
         if waiting {
-            for (i, pitches) in groups.enumerated() { for p in pitches { press(p, at: 0.3 + Double(i) * 0.22) } }
+            for (i, pitches) in groups.enumerated() { press(chord: pitches, at: 0.3 + Double(i) * 0.22) }
             press((groups[min(2, groups.count - 1)].max() ?? 60) + 1, at: 0.3 + 0.22 * 2 - 0.1)
         } else {
             let t = makeTimeline(tempo: tempoPercent)
