@@ -2,7 +2,7 @@
 
 Part 2 of `docs/TEACHING-PLAN.md` (read that part first; the owner said yes on 27 December 2026, and on the same day asked for this head start). Seven lessons of three to four minutes in how to make the sound: even, joined, short and light, louder and softer, the tune on top, hands together, the pedal.
 
-**Status: the first half, everything except the screens, is written and checked by automated tests only (27 December 2026, branch `claude/touch-lessons`). Every limit and every sentence is a draft; nobody has played it.** The screens wait until "The app leads" (`docs/THE-APP-LEADS.md`) is merged. "As built", at the end, says where the work differs from this page, and why.
+**Status: both halves are written (28 December 2026, branch `claude/touch-lessons`): the lessons, their screens, and the two ways in. Checked by automated tests and, for the screens, in the simulator only. Every limit and every sentence is a draft; nobody has played it, and no teacher has checked it.** "As built", at the end, says where the work differs from this page, and why.
 
 ## What the learner will notice
 
@@ -103,14 +103,46 @@ The chat then runs `swift run pianotool touch read <file>`: every try's gaps, le
 - **`ComparisonPlayback` has no pedal,** so notes the pedal holds are written as longer notes. They sound the same.
 - **The pedal of the FRP-1:** nothing in our code or notes says what its cable sends, and a web search found nothing. The app counts a value of 64 or more as down. The owner's file will show the values.
 
-**Two bars of a song** (`pianotool touch bars -v`; the 65 songs, 27 December): even 34, joined 27, short **0**, louder 28, the tune 62, together 57, the pedal 7. Every song has bars for at least one.
+**Two bars of a song** (`pianotool touch bars -v`; the 69 songs, 28 December): even 34, joined 28, short **0**, louder 28, the tune 66, together 59, the pedal 7. Every song has bars for at least one.
 - Short: no song in the app has staccato dots in its notes, so today this lesson always ends without bars, except with an imported score that has them.
 - Joined: a song marked as of mixed touch counts only where it has slurs, and the app's own songs have none written.
 - Louder: the app does not keep a score's swells, so these are bars where the tune climbs five notes. That it should grow there is our musical advice, not the score's.
 
-**For the second half**
+## As built (the second half)
 
-- The screens; the button in the hint after a run; the place in the warm-ups and under Theory, At the piano.
-- The screen feeds `TouchPlaying.progress` with the events so far, hands them to `TouchSession.played` when it says `over` (or `wrongNote`), and asks after a pause when notes are missing.
-- `ContentPack` does not load the lessons; the screen calls `TouchPack.load()`. Nothing is saved yet: whether a finished lesson should be remembered needs `Models.swift`.
-- Set the limits from the owner's playing, then `TouchLimits.areDrafts`.
+| Part | Where |
+|---|---|
+| Listening: when a try starts, when it is over, the pause, the pedal, the cable | `Curriculum/Touch/TouchRun.swift` (tested without a screen) |
+| What is saved, the lesson behind a hint, the song for the two bars | `Curriculum/Touch/TouchOffer.swift`, `AppProgress.touch` |
+| The screen, the picture, the two ways in | `App/PianoTutor/Touch/` |
+| The cloud build's pictures, series 80, and what each scripted lesson saved | `TouchLaunchScreen.swift`, `.github/workflows/build.yml` |
+
+**The limits: a good try is hardly ever refused now.** Two were loosened: hands together from 50 to 65 ms, and a gap between joined notes from 30 to 45 ms. In made-up playing (each key 15 ms early or late, 4 steps louder or softer; not measured from anyone), 2000 tries of each kind:
+
+| | A good try passes | The other version is refused | A good try with one plain slip is refused |
+|---|---|---|---|
+| Even | 99.2% | 100% | 100% |
+| Joined | 99.5% | 100% | 100% |
+| Short | 100% | 100% | 100% |
+| Louder (growing) | 100% | 100% | 99.5% |
+| Heavy, light | 99.7% | 99.4% | 97.8% |
+| The tune on top | 100% | 100% | 100% |
+| Hands together | 99.1% | 100% | 99.8% |
+| The pedal | 100% | 100% | 100% |
+
+The price: a pair of keys up to 65 ms apart, or a gap up to 45 ms, passes without a word. `testHumanUnevennessCanPass` keeps every lesson above 98 in 100 good tries. For heavy and light, for the tune and for the pedal "one plain slip" is a whole try with nothing louder, or one pedal change left out.
+
+**Decisions**
+
+- **Playing starts a try.** From the sentence on how, and from a picture, the first note of the exercise starts the next try, so the hands can stay on the piano. Not when the goal is met, not on a question, and not straight after other notes than the ones asked for (then after 0.7 s of quiet).
+- **A try that stops is handed in by itself** 6 s after its last key, or 2.5 s when every note was played but a key or the pedal stays down.
+- **The pedal lesson shows whether a pedal arrives** before anything is judged ("No pedal heard yet. Press it once to see that it arrives."). A try without one is "can't tell", never "not yet", and takes nothing away.
+- **Saved: one entry for each lesson finished,** with how many times and the last day (`touch`). Finished means that every goal was met; a lesson with a part skipped saves nothing. It is in the backup, is cleared by the reset, whose message names it, and changes no song, step, grade, skill or practice time.
+- **The two bars at the end** come from the song the learner came from, otherwise from the song practised last that has bars for this touch. With none, or for short and light, the lesson ends without them. They can be read and heard there, or played with nothing marked.
+- **The button in the hint** is in the result's Details, where the hint is, only after a passed run and never in a lesson of The app leads. Uneven timing opens Even notes, hands apart opens Hands together, a covered tune opens The tune on top, gaps in joined notes open Joined notes. "Let the long notes ring for their full length" opens nothing, because it is about counting. The pedal's lines open The pedal when a change was not clean and the hint has no button of its own. At most one button.
+- **The hint's words are unchanged,** so they do not name a bar as the example on this page does ("There were gaps in bar 5"): the saved figures have no gaps by bar.
+- **Under Theory** the seven lessons are one card, "Touch lessons", below the units of At the piano.
+
+**Left out:** the place in the warm-ups (another piece of work has them), and louder, softer and short as a hint after a run, which the app does not measure there.
+
+**What waits:** the owner's ten minutes, then the limits from them, then `TouchLimits.areDrafts`.

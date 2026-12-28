@@ -574,7 +574,17 @@ jobs:
           xcrun simctl ui "$DEVICE" content_size accessibility-large || true
           lead 79z-large-text-your-turn-sideways-11in $ODE lead-right-wait $SIDE
           lead 79za-large-text-playing-narrow $ODE lead-right-run -uiNarrow
+          # The touch lessons (docs/TOUCH-LESSONS.md), series 80, really played too: listening; the notes with their dots; one gap,
+          # and the picture; no pedal heard; a whole lesson, then two bars of the song; the hint's button after a clean run.
+          lead 80h-touch-large-text-narrow touch:pedal touch-slip-result-2 -uiNarrow
           xcrun simctl ui "$DEVICE" content_size large || true
+          lead 80a-touch-listen-sideways-11in touch:joined touch-good-listen $SIDE
+          lead 80b-touch-play-sideways-11in touch:together touch-good-play $SIDE
+          lead 80c-touch-gap-sideways-11in touch:joined touch-slip-result $SIDE
+          lead 80d-touch-no-pedal-sideways-11in touch:pedal touch-nopedal-result $SIDE
+          lead 80e-touch-bars-sideways-11in touch:joined@ode-to-joy touch-good-bars $SIDE
+          lead 80f-touch-hint-sideways-11in practice:ode-to-joy@p0.both.60 touch-hint $SIDE
+          shoot 80g-theory-touch-sideways-11in theory:touch $SIDE
           tap 31-tap-in-time tap-in-time
           tap 32-tap-one-late tap-one-late
           tap 33-tap-disconnect tap-disconnect-half
@@ -869,6 +879,14 @@ jobs:
                                       "completedSteps": ["p0.both.60", "p0.both.wait", "p0.lh", "p0.rh"], "attempts": 8, "songsSaved": 1, "left": [], "leaks": [], "resultCard": False},
             "lead-left":             {"stage": "end", "lesson": 1, "songsSaved": 1, "left": ["4-4"], "leaks": [], "resultCard": False},
             "lead-again":            {"lesson": 1, "songsSaved": 1, "attempts": 2, "completedSteps": ["p0.lh", "p0.rh"], "resultCard": False},
+            # The touch lessons, played through the piano's own path. Opening one saves no song; only a whole lesson is saved.
+            "touch-good-listen":     {"now": "listen", "lesson": "joined", "finished": 0, "songsSaved": 0},
+            "touch-good-play":       {"now": "play", "lesson": "together", "step": 2, "results": [], "finished": 0, "songsSaved": 0},
+            "touch-slip-result":     {"now": "result", "lesson": "joined", "inARow": 0, "finished": 0, "songsSaved": 0},
+            "touch-slip-result-2":   {"now": "result", "lesson": "pedal", "inARow": 1, "finished": 0, "songsSaved": 0},
+            "touch-nopedal-result":  {"now": "result", "lesson": "pedal", "inARow": 0, "finished": 0, "songsSaved": 0},
+            "touch-good-bars":       {"now": "bars", "lesson": "joined", "inARow": 0, "finished": 1, "day": True, "bars": "ode-to-joy", "songsSaved": 0},
+            "touch-hint":            {"offered": "joined", "before": True, "after": True, "gradedRuns": 1, "passedRuns": 1, "lessonsFinished": 0},
             # R3 and R9 on the rhythm-only screen.
             "tap-screen-pattern":    {"result": "pass", "graded": True, "onTime": 8, "scored": 8, "headline": "Every tap in time."},
             "tap-screen-late":       {"result": "pass", "graded": True, "onTime": 10, "scored": 11},

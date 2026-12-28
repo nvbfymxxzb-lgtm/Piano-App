@@ -519,6 +519,16 @@ final class TouchLessonTests: XCTestCase {
         XCTAssertNil(TouchLesson.offered(after: nil as PedalReport?))
         XCTAssertNil(TouchLesson.offered(after: PedalReport(cleanChanges: 4)))
         XCTAssertEqual(TouchLesson.offered(after: PedalReport(cleanChanges: 4, blurredChanges: 1)), .pedal)
+        // What the cloud build's `touch-hint` plays: Ode to Joy, bars 1-4 on the beat, every key let go after 85% of its length.
+        let ode = try XCTUnwrap(ContentPack.loadBundled().songs.first { $0.id == "ode-to-joy" })
+        let t = ode.score.timeline(passage: ode.score.passage(measures: 0, 3), tempoPercent: 60)
+        var events = t.attacks(for: .both).flatMap { [PerformanceEvent.noteOn($0.midi, at: $0.timeUs), .noteOff($0.midi, at: $0.timeUs + $0.durationUs * 85 / 100)] }.sorted { $0.timeUs < $1.timeUs }
+        for i in events.indices { events[i].seq = Int64(i + 1) }
+        let report = RhythmEvaluator.evaluate(timeline: t, hand: .both, events: events)
+        XCTAssertEqual(report.result, .pass)
+        let measured = TechniqueMetrics.measure(timeline: t, report: report, events: events, intent: ode.intent)
+        let cue = TechniqueMetrics.cue(for: measured, intent: ode.intent, bothHands: true)
+        XCTAssertEqual(TouchLesson.offered(after: cue, technique: measured), .joined, "\(String(describing: cue))")
         XCTAssertEqual(Self.pack.lesson(.joined)!.offer, "Joined notes, 3 min")
     }
 
