@@ -305,6 +305,7 @@ struct PracticeView: View {
         }
         .onChange(of: model.showSummary) { _, shown in
             if !shown { showResultDetails = false }
+            if shown, LaunchScreen.autoPlay == "touch-hint" { showResultDetails = true }
         }
     }
 
@@ -636,6 +637,11 @@ struct SummaryView: View {
     let close: () -> Void
     @Environment(\.dismiss) private var dismiss
 
+    /// The touch lesson behind the hint, at most one button (docs/TOUCH-LESSONS.md). Only after a clean run, never in a lesson.
+    private var offersTouch: Bool { model.report?.result == .pass && model.leadLook == nil && model.onExerciseFinished == nil }
+    private var touchOffer: TouchLesson.Kind? { offersTouch ? TouchLesson.offered(after: model.cue, technique: model.technique) : nil }
+    private var pedalOffer: Bool { offersTouch && TouchLesson.offered(after: model.pedalReport) != nil }
+
     var body: some View {
         NavigationStack {
             List {
@@ -686,6 +692,7 @@ struct SummaryView: View {
                             ForEach(Array(pedal.details.enumerated()), id: \.offset) { _, detail in
                                 Text(pedalText(detail)).font(.subheadline)
                             }
+                            if touchOffer == nil, pedalOffer { TouchOfferButton(kind: .pedal, song: model.song) }
                         } header: { Text("Pedal") } footer: {
                             Text("Lift the pedal as the new bass note sounds and press it straight down again, so each chord rings without the last one.")
                         }
@@ -699,6 +706,7 @@ struct SummaryView: View {
                         Section {
                             if let cue = model.cue {
                                 Label(cue.message, systemImage: "music.note").font(.body.weight(.medium)).padding(.vertical, 4)
+                                if let kind = touchOffer { TouchOfferButton(kind: kind, song: model.song) }
                             }
                             if let v = t.timingSpreadMs { row("Evenness of timing", String(format: "%.0f ms spread", v), hint: "Lower is more even.") }
                             // Loudness evenness only means something when the piece is meant at one level.

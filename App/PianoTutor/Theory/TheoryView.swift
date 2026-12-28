@@ -30,7 +30,7 @@ struct TheoryView: View {
         let units = app.pack.units(in: track)
         let next = app.pack.nextLesson(in: track) { app.progress.lessons[$0]?.completed == true }
         return NavigationStack {
-            ScrollView {
+            ScrollViewReader { scroll in ScrollView {
                 VStack(alignment: .leading, spacing: CardStyle.spacing) {
                     heading("Short exercises")
                     ShortExercises(compact: narrow || typeSize.isAccessibilitySize)
@@ -44,13 +44,19 @@ struct TheoryView: View {
                     LazyVGrid(columns: columns, alignment: .leading, spacing: CardStyle.spacing) {
                         ForEach(units) { unit in UnitCard(unit: unit, nextLessonId: next?.id) }
                     }
+                    if track == .pianoTechnique { TouchLessonsCard().id("touch") }
                     CardFootnote("These lessons were written for this app and have not been reviewed by a piano teacher. The musical facts and every exercise answer are checked by the app's own tests. Treat the technique advice as a starting point, and have a teacher look at your playing when you can.")
                 }
                 .padding(16)
                 // At most two columns: a wide iPad held sideways keeps two wider cards rather than three narrow ones.
                 .frame(maxWidth: 1000)
                 .frame(maxWidth: .infinity)
-            }
+                // For the cloud build's picture only.
+                .task {
+                    guard LaunchScreen.requested == "theory:touch" else { return }
+                    try? await Task.sleep(for: .seconds(1)); scroll.scrollTo("touch", anchor: .center)
+                }
+            } }
             .background(CardStyle.page)
             .background {
                 GeometryReader { proxy in
