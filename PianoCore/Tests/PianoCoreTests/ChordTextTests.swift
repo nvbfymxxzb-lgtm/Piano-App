@@ -101,7 +101,8 @@ final class ChordTextTests: XCTestCase {
             XCTAssertEqual(sheet.parts.flatMap(\.boxes).count, text == words ? 0 : 4, text)
             var progress = AppProgress()
             progress.keepChordDraft("x", sheet)
-            let file = String(decoding: try JSONEncoder().encode(progress), as: UTF8.self).lowercased()
+            // The name of the entry for today's lesson has "who" in it, and is no pasted word.
+            let file = String(decoding: try JSONEncoder().encode(progress), as: UTF8.self).lowercased().replacingOccurrences(of: "\"wholelesson\":", with: "")
             for w in ["lamp", "window", "waits", "every", "bold", "dad", "who"] { XCTAssertFalse(file.contains(w), w) }
         }
         // A line of them in the field, or in one box.
