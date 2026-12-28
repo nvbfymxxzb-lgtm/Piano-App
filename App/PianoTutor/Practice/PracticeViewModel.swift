@@ -564,7 +564,7 @@ final class PracticeViewModel: ObservableObject {
 
     private func runAutoPlay(_ script: String) {
         let t = makeTimeline(tempo: script.hasPrefix("rhythm") ? tempoPercent : 100)
-        let groups = Dictionary(grouping: t.attacks(for: hand), by: { $0.timeUs }).sorted { $0.key < $1.key }.map { $0.value.map { $0.midi } }
+        let groups = Dictionary(grouping: t.attacks(for: hand).strikes, by: { $0.timeUs }).sorted { $0.key < $1.key }.map { $0.value.map { $0.midi } }
         switch script {
         case "wait-one-slip", "wait-no-mistakes", "wait-disconnect", "wait-reconnect":
             mode = .wait
@@ -628,8 +628,8 @@ final class PracticeViewModel: ObservableObject {
             // three (more than a slip or two: "Not yet"), or one (a slip: "Passed, with 1 slip").
             let lead = Double(startUs - Clock.nowUs) / 1_000_000
             let bar = score.measures.count > 1 ? 1 : 0
-            let wrong = Set(t.attacks(for: hand).filter { $0.measureIndex == bar }.prefix(script == "rhythm-mistake" ? 3 : 1).map { $0.id })
-            for a in t.attacks(for: hand) {
+            let wrong = Set(t.attacks(for: hand).strikes.filter { $0.measureIndex == bar }.prefix(script == "rhythm-mistake" ? 3 : 1).map { $0.id })
+            for a in t.attacks(for: hand).strikes {
                 let pitch = wrong.contains(a.id) ? a.midi + 1 : a.midi
                 press(pitch, at: lead + Double(a.timeUs) / 1_000_000, hold: max(0.08, Double(a.durationUs) / 1_000_000 * 0.9))
             }
@@ -711,7 +711,7 @@ final class PracticeViewModel: ObservableObject {
             mode = .rhythm
             start()
             let lead = Double(startUs - Clock.nowUs) / 1_000_000
-            let attacks = t.attacks(for: hand)
+            let attacks = t.attacks(for: hand).strikes
             let total = Double(t.totalUs) / 1_000_000
             if script == "rhythm-pedal-held" {
                 pedal(127, at: lead - 0.5)
@@ -763,7 +763,7 @@ final class PracticeViewModel: ObservableObject {
                 let groups = DueNow.groups(self.makeTimeline(tempo: 100).attacks(for: .both)), shown = self.thens(groups)
                 guard let stopAt = shown.firstIndex(of: shown.max() ?? 0) else { return }
                 self.start()
-                for (i, group) in groups.prefix(stopAt).enumerated() { for a in group.attacks { self.press(a.midi, at: 0.3 + Double(i) * 0.22) } }
+                for (i, group) in groups.prefix(stopAt).enumerated() { for a in group.attacks.strikes { self.press(a.midi, at: 0.3 + Double(i) * 0.22) } }
             }
         case "wait-easier-grey":
             // An easier step: the kept notes in order, each with the grey notes written at the same moment pressed
@@ -850,7 +850,7 @@ final class PracticeViewModel: ObservableObject {
         }
         /// The chords of the bars on screen, in order.
         func chords() -> [[Int]] {
-            Dictionary(grouping: passageTimeline(tempo: 100).attacks(for: hand), by: \.timeUs).sorted { $0.key < $1.key }.map { $0.value.map(\.midi) }
+            Dictionary(grouping: passageTimeline(tempo: 100).attacks(for: hand).strikes, by: \.timeUs).sorted { $0.key < $1.key }.map { $0.value.map(\.midi) }
         }
         switch script {
         case "just-play-rounds", "just-play-card":
@@ -919,7 +919,7 @@ final class PracticeViewModel: ObservableObject {
     func autoPlayRound(wrongIn bar: Int? = nil) {
         guard let t = timeline else { return }
         let lead = Double(startUs - Clock.nowUs) / 1_000_000
-        for a in t.attacks(for: hand) {
+        for a in t.attacks(for: hand).strikes {
             press(a.midi + (a.measureIndex == bar ? 1 : 0), at: lead + Double(a.timeUs) / 1_000_000, hold: max(0.08, Double(a.durationUs) / 1_000_000 * 0.85))
         }
     }
@@ -934,7 +934,7 @@ final class PracticeViewModel: ObservableObject {
         } else {
             let t = makeTimeline(tempo: tempoPercent)
             let lead = Double(startUs - Clock.nowUs) / 1_000_000
-            for (i, a) in t.attacks(for: hand).enumerated() {
+            for (i, a) in t.attacks(for: hand).strikes.enumerated() {
                 press(a.midi + (i == 2 ? 1 : 0), at: lead + Double(a.timeUs + (i == 5 ? 130_000 : 0)) / 1_000_000,
                       hold: max(0.08, Double(a.durationUs) / 1_000_000 * 0.8))
             }
@@ -1085,7 +1085,7 @@ final class PracticeViewModel: ObservableObject {
     private func autoPlayTransitionNotes(in timeline: PassageTimeline, starting start: Int64, late: Bool = false) {
         let lead = Double(start - Clock.nowUs) / 1_000_000
         let lateAt = late && timeline.measureStartsUs.count > 4 ? timeline.measureStartsUs[4] : -1
-        for note in timeline.attacks(for: hand) {
+        for note in timeline.attacks(for: hand).strikes {
             let delay = Double(note.timeUs + (note.timeUs == lateAt ? 120_000 : 0)) / 1_000_000
             press(note.midi, at: max(0, lead + delay), hold: 0.10)
         }
@@ -2599,7 +2599,7 @@ final class PracticeViewModel: ObservableObject {
         feedback = "Run \(set.takes + 1) · \(tempoPercent)% · Goal \(set.goal)%"
         if LaunchScreen.autoPlay?.hasPrefix("rhythm-hands-free") == true, let t = timeline {
             let lead = Double(startUs - Clock.nowUs) / 1_000_000
-            for attack in t.attacks(for: hand) {
+            for attack in t.attacks(for: hand).strikes {
                 press(attack.midi, at: lead + Double(attack.timeUs) / 1_000_000,
                       hold: max(0.08, Double(attack.durationUs) / 1_000_000 * 0.85))
             }

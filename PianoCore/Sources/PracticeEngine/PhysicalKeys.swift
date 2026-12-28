@@ -29,3 +29,9 @@ struct PhysicalKeys {
 
     var secondaryIDs: Set<String> { Set(voices.values.flatMap { $0.map(\.id) }) }
 }
+
+public extension [ExpectedAttack] {
+    /// The keys to press for these notes (in timeline order), as hands do: a key written in both hands goes down once.
+    /// For everything that plays by itself: made-up learners, `pianotool`, the scripted runs of the cloud build.
+    var strikes: [ExpectedAttack] { PhysicalKeys(self).attacks }
+}

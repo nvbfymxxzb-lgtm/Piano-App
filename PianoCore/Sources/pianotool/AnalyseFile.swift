@@ -100,7 +100,7 @@ enum AnalyseFile {
         let whole = score.timeline(passage: score.wholePassage, tempoPercent: 100)
         for hand in HandSelection.allCases {
             var events: [PerformanceEvent] = []
-            for a in whole.attacks(for: hand).prefix(moments) {
+            for a in whole.attacks(for: hand).strikes.prefix(moments) {
                 events.append(PerformanceEvent(seq: Int64(events.count), type: .noteOn, pitch: a.midi, velocity: 70, timeUs: a.timeUs))
             }
             _ = RhythmEvaluator.evaluate(timeline: whole, hand: hand, events: events)

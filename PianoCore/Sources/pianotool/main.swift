@@ -96,7 +96,7 @@ case "export-comparisons":
             guard notes.count > 4 else { continue }
             for (name, slip) in [("start", notes[1]), ("middle", notes[notes.count / 2]), ("end", notes[notes.count - 1])] {
                 var events: [PerformanceEvent] = []
-                for a in notes where a.id != slip.id {
+                for a in notes.strikes where a.timeUs != slip.timeUs || a.midi != slip.midi {
                     events.append(PerformanceEvent(seq: Int64(events.count), type: .noteOn, pitch: a.midi, velocity: 70, timeUs: a.timeUs))
                 }
                 let report = RhythmEvaluator.evaluate(timeline: t, hand: hand, events: events)
