@@ -93,6 +93,8 @@ public struct SessionPlan: Hashable, Sendable {
 
     public static func continuation(songs: [SongEntry], progress: AppProgress) -> Item? {
         for record in progress.sessions.reversed() {
+            // A later lesson has gone on with the song (`WholeLessonSession.record`): what waited before it is past.
+            if record.lastPassage == nil, record.done.contains(.focus), record.goalSongId.map({ id in songs.contains { $0.id == id } }) ?? false { return nil }
             guard let song = songs.first(where: { $0.id == record.goalSongId }),
                   let passage = record.lastPassage,
                   song.score.measures.indices.contains(passage.firstMeasure),

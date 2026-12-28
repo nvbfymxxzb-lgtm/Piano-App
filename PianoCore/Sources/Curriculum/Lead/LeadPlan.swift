@@ -82,6 +82,14 @@ public struct LeadPlan: Sendable {
         TeachPlan.make(song, handSize: handSize).flatMap { make(song, teach: $0) }
     }
 
+    /// For one turn that stands alone (`LeadSession.init(alone:)`): no patterns are looked for.
+    init(alone song: SongEntry, _ lesson: LeadLesson) {
+        songId = song.id; title = song.title; score = song.score; steps = song.steps
+        teach = TeachPlan(songId: song.id, intro: "", map: [], headline: nil, lessons: [], cells: [:])
+        words = TeachWords(score: song.score); music = SongMusic(song.score); needs = StepNeeds.of(song)
+        hasOneHand = false; lines = [lesson.bars]; lessons = [lesson]
+    }
+
     /// Music longer than this is a lesson by itself.
     static let longStretchSeconds = 180.0
     /// "Play it for yourself" goes back no further than this.

@@ -11,14 +11,14 @@ enum CoachRoute: Hashable {
 struct ProgressTopCards: View {
     let coach: ProgressCoach
     let calendar: ProgressCharts.PracticeCalendar
-    let daily: TodayLesson?
+    let daily: WholeOffer?
     @ScaledMetric(relativeTo: .body) private var cardWidth: CGFloat = 340
 
     var body: some View {
         BalancedCards(minWidth: cardWidth, spacing: CardStyle.spacing) {
             WeekCard(line: ProgressCharts.weekInvitation(calendar, hasLesson: daily != nil) ?? coach.week, win: coach.win,
                      bars: ProgressCharts.weekBars(calendar)).rowCard()
-            if let daily { TodayLessonCard(daily: daily).rowCard() }
+            if let daily { TodayLessonCard(offer: daily).rowCard() }
         }
     }
 }
@@ -92,44 +92,36 @@ private struct WeekBars: View {
     }
 }
 
-/// The same frozen plan as Songs: the song's cover, what to play and why, and the page's one filled button.
+/// Today's lesson as on the Songs page: the song's cover, what kind of lesson it is, and the page's one filled button.
 private struct TodayLessonCard: View {
     @EnvironmentObject private var app: AppModel
-    let daily: TodayLesson
-    @State private var selected: TodayLesson?
+    let offer: WholeOffer
+    @State private var isOpen = false
 
     var body: some View {
+        let song = offer.songId.flatMap(app.song)
         VStack(alignment: .leading, spacing: Space.m) {
             HStack(alignment: .center, spacing: Space.m) {
-                if let song = app.song(daily.id) { SongCover(song: song, size: 64).accessibilityHidden(true) }
+                if let song { SongCover(song: song, size: 64).accessibilityHidden(true) }
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Today’s lesson").font(.subheadline.weight(.semibold)).foregroundStyle(Color.readableSecondary)
-                    Text(daily.title).font(.serifTitle(.title2)).foregroundStyle(Color.ink)
+                    Text(song?.title ?? "Songs you know").font(.serifTitle(.title2)).foregroundStyle(Color.ink)
                 }
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isHeader)
             }
-            VStack(alignment: .leading, spacing: Space.xs) {
-                Text(daily.passage).font(.headline)
-                Text(daily.reason).foregroundStyle(Color.readableSecondary)
-                if let review = daily.passageReviewSummary {
-                    Label(review, systemImage: "arrow.clockwise")
-                        .font(.subheadline).foregroundStyle(Color.readableSecondary)
-                        .padding(.top, Space.xs)
-                }
-            }
-            .fixedSize(horizontal: false, vertical: true)
+            Text(offer.line).foregroundStyle(Color.readableSecondary).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
-            Button { selected = daily } label: {
-                Label("Open lesson · 10 min", systemImage: "play.fill")
+            Button { isOpen = true } label: {
+                Label(offer.button, systemImage: "play.fill")
                     .font(.headline)
                     .frame(maxWidth: .infinity, minHeight: 44)
             }
             .primaryButton()
-            .accessibilityHint("Choose 5, 10 or 20 minutes, or change the song.")
+            .accessibilityHint("Opens today’s lesson. There you can choose 5, 10 or 20 minutes, or another song.")
         }
-        .fullScreenCover(item: $selected) { SessionPlanView(today: $0) }
+        .fullScreenCover(isPresented: $isOpen) { WholeLessonView(app: app) }
     }
 }
 

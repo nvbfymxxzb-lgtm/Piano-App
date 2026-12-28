@@ -36,8 +36,10 @@ public struct LeadHold: Hashable, Sendable {
             mustLift = false
         }
         guard !wanted.isEmpty, held.isSuperset(of: wanted.map(\.midi)) else { return false }
+        let found = Set(wanted.map(\.midi))
         at += 1
-        mustLift = true
+        // Only where the next asks for no other key: G, then C with G, is found by adding the C.
+        mustLift = Set(wanted.map(\.midi)).isSubset(of: found)
         return true
     }
 }

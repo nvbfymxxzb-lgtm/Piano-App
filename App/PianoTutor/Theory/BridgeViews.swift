@@ -153,7 +153,7 @@ struct RhythmTapView: View {
         .background(Color.paper)
         .navigationTitle(exercise?.song.title ?? "Rhythm only")
         .navigationBarTitleDisplayMode(.inline)
-        .onAppear { if let script = LaunchScreen.autoPlay, script.hasPrefix("tap-") { runAutoPlay(script) } }
+        .onAppear { if let script = LaunchScreen.autoPlay, script.hasPrefix("tap-") || inLesson && script.hasPrefix("whole-") { runAutoPlay(script) } }
         .task {
             guard startsByItself else { return }
             try? await Task.sleep(for: .seconds(2.5))
@@ -225,6 +225,9 @@ struct RhythmTapView: View {
         .disabled(!canPress)
     }
 
+    /// An exercise as a part of today's lesson, which chose it, its speed and the piano, and goes on by itself after it.
+    private var inLesson: Bool { exercise != nil && startsByItself }
+
     private var canPress: Bool { running || (!demonstrating && (usesScreen || app.isPianoConnected)) }
 
     // MARK: Rhythm practice's exercise (docs/design/practice-pages)
@@ -247,18 +250,18 @@ struct RhythmTapView: View {
                             if sideways {
                                 HStack(alignment: .top, spacing: Space.xl) {
                                     resultCard(report, exercise, hearsBeside: true)
-                                    VStack(spacing: Space.l) { switches(stacked: true); hearButton }.frame(width: 380)
+                                    if !inLesson { VStack(spacing: Space.l) { switches(stacked: true); hearButton }.frame(width: 380) }
                                 }
                             } else {
                                 resultCard(report, exercise, hearsBeside: false)
-                                switches(stacked: narrow || typeSize.isAccessibilitySize)
+                                if !inLesson { switches(stacked: narrow || typeSize.isAccessibilitySize) }
                                 if !narrow, !(report.isErrorFree && report.allOnTime) { nextCard(exercise) }
                             }
                         } else if sideways {
                             HStack(alignment: .top, spacing: Space.xl) {
                                 VStack(alignment: .leading, spacing: Space.l) {
                                     instruction(exercise)
-                                    switches(stacked: typeSize.isAccessibilitySize)
+                                    if !inLesson { switches(stacked: typeSize.isAccessibilitySize) }
                                     startAndHear(stacked: typeSize.isAccessibilitySize)
                                 }
                                 .frame(maxWidth: .infinity)
@@ -266,7 +269,7 @@ struct RhythmTapView: View {
                             }
                         } else {
                             instruction(exercise)
-                            switches(stacked: narrow || typeSize.isAccessibilitySize)
+                            if !inLesson { switches(stacked: narrow || typeSize.isAccessibilitySize) }
                             startAndHear(stacked: narrow || typeSize.isAccessibilitySize)
                             tapArea(minHeight: 190)
                         }
@@ -284,7 +287,7 @@ struct RhythmTapView: View {
         }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                if let place = RhythmExercise.all.firstIndex(where: { $0.id == exercise.id }) {
+                if !inLesson, let place = RhythmExercise.all.firstIndex(where: { $0.id == exercise.id }) {
                     Text("\(place + 1) of \(RhythmExercise.all.count)").foregroundStyle(Color.readableSecondary)
                         .accessibilityLabel("Exercise \(place + 1) of \(RhythmExercise.all.count)")
                 }
@@ -403,10 +406,10 @@ struct RhythmTapView: View {
                     .primaryButton()
                     .disabled(demonstrating)
                 againButton(filled: false).secondaryButton()
-            } else {
+            } else if !inLesson || !report.result.isGraded {
                 againButton(filled: true).primaryButton()
             }
-            if !hearsBeside { hearButton }
+            if !hearsBeside, !inLesson { hearButton }
             if !usesScreen, !app.isPianoConnected { connectLink }
         }
         .id("result")

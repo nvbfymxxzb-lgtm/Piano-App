@@ -106,7 +106,7 @@ extension PracticeViewModel {
 }
 
 /// Plays a lesson through the same path as a real piano, looking at the screen four or five times a second.
-private final class LeadRobot {
+final class LeadRobot {
     private weak var model: PracticeViewModel?
     private let script: String, who: String, stop: String, nth: Int
     private var token = -1, turns = -1, stage: LeadStage?, ticks = 0, pressed = 0, slipped = false, slips = 0, met = 0, metIn = -1
@@ -121,6 +121,17 @@ private final class LeadRobot {
         slips = who == "slip" ? 2 : who == "left" ? 999 : 0
     }
     private var badBar: Int { who == "left" ? 3 : 2 }
+
+    /// One look and one move, for the scripted whole lesson (`WholeRobot`), which says itself where to stop.
+    func play() {
+        guard let m = model, let look = m.leadLook else { return }
+        if token != m.leadRun.token || stage != look.stage { ticks = 0; pressed = 0; stage = look.stage }
+        if token != m.leadRun.token { token = m.leadRun.token; slipped = false }
+        watch(m)
+        ticks += 1
+        act(m, look)
+    }
+    var foundLeaks: [String] { leaks.sorted() }
 
     func tick() {
         guard let m = model, let look = m.leadLook else { return }
@@ -157,7 +168,7 @@ private final class LeadRobot {
         guard !m.drawingMusic else { return }
         switch look.stage {
         // "From memory" is answered by the card itself (`TeachTurnView`) and goes on by itself.
-        case .card: if case .card? = look.over, ticks == 6 { m.leadGoOn() }
+        case .card: if case .card? = look.over, ticks >= 6, ticks % 6 == 0 { m.leadGoOn() }
         // The app's turns are cut short, except where a picture of one is wanted.
         case .mine: if stop != "mine", m.phase == .demo, ticks > 3 { m.leadYourTurnTapped() }
         case .wait:
@@ -180,7 +191,7 @@ private final class LeadRobot {
                 pressed = 1
                 m.autoPlayRound(wrongIn: who == "left" && m.hand != .right ? badBar : nil)
             }
-        case .free: if ticks == 6 { m.leadGoOn() }
+        case .free: if ticks >= 6, ticks % 6 == 0 { m.leadGoOn() }
         case .stopped, .end: break
         }
     }

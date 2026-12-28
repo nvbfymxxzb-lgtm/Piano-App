@@ -6,7 +6,7 @@ import PianoCore
 @MainActor enum LeadPlans {
     private static var kept: [(key: String, plan: LeadPlan?)] = []
 
-    private static func key(_ song: SongEntry, _ size: HandSize) -> String { "\(song.id) \(song.score.notes.count) \(size.rawValue)" }
+    nonisolated static func key(_ song: SongEntry, _ size: HandSize) -> String { "\(song.id) \(song.score.notes.count) \(size.rawValue)" }
 
     /// Already worked out: nil where it is not, `.some(nil)` where the song has none.
     static func ready(for song: SongEntry, handSize: HandSize) -> LeadPlan?? { kept.first { $0.key == key(song, handSize) }?.plan }
@@ -17,7 +17,11 @@ import PianoCore
         return keep(await Task.detached(priority: .userInitiated) { LeadPlan.make(song, teach: teach) }.value, song, handSize)
     }
 
-    private static func keep(_ plan: LeadPlan?, _ song: SongEntry, _ size: HandSize) -> LeadPlan? {
+    /// Those there are, for work off the main thread.
+    static func all(handSize: HandSize) -> [String: LeadPlan?] {
+        Dictionary(kept.filter { $0.key.hasSuffix(" \(handSize.rawValue)") }.map { ($0.key, $0.plan) }, uniquingKeysWith: { first, _ in first })
+    }
+    @discardableResult static func keep(_ plan: LeadPlan?, _ song: SongEntry, _ size: HandSize) -> LeadPlan? {
         if ready(for: song, handSize: size) == nil { kept.append((key(song, size), plan)) }
         if kept.count > 6 { kept.removeFirst() }
         return plan

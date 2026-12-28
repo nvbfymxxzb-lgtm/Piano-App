@@ -12,7 +12,11 @@ struct TouchLessonView: View {
     @State private var showConnection = false
     @State private var robot: TouchRobot?
 
-    init(app: AppModel, pack: TouchPack, lesson: TouchLesson, song: SongEntry? = nil) {
+    /// In today's lesson: what comes after it, told whether it was gone through or skipped.
+    private let onDone: ((Bool) -> Void)?
+
+    init(app: AppModel, pack: TouchPack, lesson: TouchLesson, song: SongEntry? = nil, onDone: ((Bool) -> Void)? = nil) {
+        self.onDone = onDone
         _model = StateObject(wrappedValue: TouchLessonModel(app: app, pack: pack, lesson: lesson, song: song))
     }
 
@@ -122,7 +126,8 @@ struct TouchLessonView: View {
             .contentShape(shape)
         }
         .buttonStyle(.plain)
-        .disabled(answered || !model.heardBoth)
+        // Not `disabled`, which pales the one that is sounding; the model takes no answer before both were heard.
+        .allowsHitTesting(!answered && model.heardBoth)
         .accessibilityHint(model.heardBoth ? "" : "Hear both first.")
     }
 
@@ -253,7 +258,7 @@ struct TouchLessonView: View {
                 big("Done", nil) { model.goOn() }
                 if model.sound == .bars { small("Stop", "stop.fill") { model.stopSound() } } else { small("Hear these bars", "ear") { model.hearBars() } }
             case .done:
-                big("Done", nil) { dismiss() }
+                if let onDone { big("Go on", nil) { onDone(!session.skipped) } } else { big("Done", nil) { dismiss() } }
                 small("The lesson again", "arrow.counterclockwise") { model.startAgain() }
             }
         }

@@ -118,7 +118,8 @@ jobs:
     runs-on: macos-15
     # What the limit covers, in minutes (the build of 25 December 2026 with "Teach me this song"; stalls from the 23rd and 24th):
     #   app 2, screenshots and scripted runs 95, main's app 7, speed check 22, the rest 1:   about 127
-    #   since then "The app leads" (series 79) and the touch lessons (series 80, eight pictures, up to 8) came on top
+    #   since then "The app leads" (series 79) and the touch lessons (series 80, eight pictures, up to 8) came on top,
+    #   and today's lesson as one (series 81, eight pictures, up to 8) for the twelve pictures of the old plan (2)
     #   a second look at the speed, when a measure is over its limit:                        17 more, 144
     # and on builds of main the core tests and crash probes (tools/ci/mac_core_tests.sh):
     #   passing first time: 23 more, 167            three stalls of Apple's test runner: 35 more, 179
@@ -578,6 +579,7 @@ jobs:
           # The touch lessons (docs/TOUCH-LESSONS.md), series 80, really played too: listening; the notes with their dots; one gap,
           # and the picture; no pedal heard; a whole lesson, then two bars of the song; the hint's button after a clean run.
           lead 80h-touch-large-text-narrow touch:pedal touch-slip-result-2 -uiNarrow
+          lead 81h-lesson-large-text-narrow whole:20 whole-right-warmup -uiNarrow
           xcrun simctl ui "$DEVICE" content_size large || true
           lead 80a-touch-listen-sideways-11in touch:joined touch-good-listen $SIDE
           lead 80b-touch-play-sideways-11in touch:together touch-good-play $SIDE
@@ -586,6 +588,15 @@ jobs:
           lead 80e-touch-bars-sideways-11in touch:joined@ode-to-joy touch-good-bars $SIDE
           lead 80f-touch-hint-sideways-11in practice:ode-to-joy@p0.both.60 touch-hint $SIDE
           shoot 80g-theory-touch-sideways-11in theory:touch $SIDE
+          # Today's lesson as one (docs/WHOLE-LESSON.md), series 81, really played from its opening page: a warm-up, the word
+          # between two parts, the song after a slip, the look back on the third day, the minute of something else, and the end.
+          lead 81a-lesson-open-sideways-11in whole:20 whole-right-open $SIDE
+          lead 81b-lesson-warm-up-sideways-11in whole:20 whole-right-warmup $SIDE
+          lead 81c-lesson-between-sideways-11in whole:20 whole-right-between $SIDE
+          lead 81d-lesson-song-sideways-11in whole:20 whole-slip-song-2-at.song $SIDE
+          lead 81e-lesson-stayed-sideways-11in whole:20@3 whole-right-stayed-1-at.stayed $SIDE
+          lead 81f-lesson-minute-sideways-11in whole:20 whole-right-minute-1-at.minute $SIDE
+          lead 81g-lesson-end-sideways-11in whole:20 whole-right-end-1-at.song-to.minute $SIDE
           tap 31-tap-in-time tap-in-time
           tap 32-tap-one-late tap-one-late
           tap 33-tap-disconnect tap-disconnect-half
@@ -607,23 +618,9 @@ jobs:
           shoot 11-practice-scale lesson:p2.4
           # Review batch 3 screens: inspected by eye, not pass/fail evidence on their own.
           shoot 20-placement placement
-          # The plan, with how long the page and its music took to open (plan-open).
-          play_screen 21-plan plan:ode-to-joy plan-open 9 -uiSampleProgress
-          shoot 63-today-passage-review songs -uiSampleProgress -uiPassageReviews
-          shoot 63b-progress-passage-review progress -uiSampleProgress -uiPassageReviews -uiNarrow
-          # "Where to start" and the plan as cards (UX plan 7.5), on the owner's 11-inch iPad held sideways and at one-third width.
+          # "Where to start" as cards (UX plan 7.5), on the owner's 11-inch iPad held sideways and at one-third width.
           shoot 20b-placement-sideways-11in placement -uiPreviewSize 1180x820
           shoot 20c-placement-narrow placement -uiNarrow
-          shoot 21b-plan-sideways-11in plan:ode-to-joy -uiSampleProgress -uiPreviewSize 1180x820
-          # The rest of the plan (docs/design/practice-pages): narrow, 20 and 5 minutes, and lessons part done, not passed,
-          # skipped and finished (-uiPlanState, made up and never saved).
-          shoot 21c-plan-narrow plan:ode-to-joy -uiSampleProgress -uiNarrow
-          shoot 21d-plan-20-minutes plan:the-entertainer -uiSampleProgress -uiPlanLength 20
-          shoot 21e-plan-5-minutes plan:minuet-in-g -uiSampleProgress -uiPlanLength 5
-          shoot 21f-plan-half plan:ode-to-joy -uiSampleProgress -uiPlanState half
-          shoot 21g-plan-not-passed plan:ode-to-joy -uiSampleProgress -uiPlanState notyet
-          shoot 21h-plan-skipped-sideways-11in plan:ode-to-joy -uiSampleProgress -uiPlanState skipped -uiPreviewSize 1180x820
-          shoot 21i-plan-done plan:ode-to-joy -uiSampleProgress -uiPlanState done
           shoot 22-lesson-reading lesson:b1.1
           shoot 23-lesson-rhythm lesson:b1.3
           shoot 24-rhythm-tap rhythm:amazing-grace@0-2
@@ -745,7 +742,6 @@ jobs:
           shoot 26d-large-text-settings settings
           shoot 27-large-text-lesson lesson:b1.1
           shoot 27b-large-text-theory theory
-          shoot 27c-large-text-plan plan:ode-to-joy -uiSampleProgress
           shoot 27d-large-text-rhythm-exercise rhythm-practice:eighths
           shoot 28-large-text-practice practice:ode-to-joy -uiLandscape
           shoot 61c-teach-large practice:ode-to-joy -uiLandscape -uiTeach
@@ -891,8 +887,15 @@ jobs:
             # R3 and R9 on the rhythm-only screen.
             "tap-screen-pattern":    {"result": "pass", "graded": True, "onTime": 8, "scored": 8, "headline": "Every tap in time."},
             "tap-screen-late":       {"result": "pass", "graded": True, "onTime": 10, "scored": 11},
-            # The plan's music was drawn, with nothing wrong.
-            "plan-open":             {"script": "plan-open", "problem": ""},
+            # Today's lesson as one: a warm-up from memory gives no key away, what is kept is what the lesson says, the song's own
+            # step is ticked by its own run, and a warm-up or a rhythm saves no song.
+            "whole-right-open":      {"seen": ["open"], "leaks": [], "sameSaved": False, "songsSaved": 0},
+            "whole-right-warmup":    {"leaks": [], "sameSaved": True, "songsSaved": 0},
+            "whole-right-between":   {"leaks": [], "sameSaved": True, "songsSaved": 0, "rungDays": {"fiveKeys": 1}},
+            "whole-slip-song-2-at.song": {"late": False, "leaks": [], "sameSaved": True},
+            "whole-right-stayed-1-at.stayed": {"leaks": [], "sameSaved": True},
+            "whole-right-minute-1-at.minute": {"leaks": [], "sameSaved": True, "songsSaved": 0},
+            "whole-right-end-1-at.song-to.minute": {"late": False, "leaks": [], "sameSaved": True, "songsSaved": 1, "ticks": ["p0.lh"]},
             "tap-in-time":           {"result": "pass", "headline": "Every tap in time."},
             "tap-one-late":          {"result": "pass", "headline": "Passed, with some taps early, late or missing."},
             "tap-disconnect-half":   {"result": "interrupted", "graded": False, "headline": "interrupted"},

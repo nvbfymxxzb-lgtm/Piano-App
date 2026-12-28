@@ -85,7 +85,7 @@ Finished work, word for word: `docs/archive/STATUS-2026-12-24.md` (to 24 Decembe
 2. Open a hand-position lesson (P6, near the start). Does the heading look right, does the text start at the same edge as the heading, are the shifts and chord patterns clear, and do the song phrases start? In a lesson's "Tap the rhythm", is the result readable from the bench? (9, 14, 16, 38)
 3. Progress, after a few days: do the seven bars match the days you played? Does the top card name a passage you really played, and is its success line true? Does "Open lesson" start what to play next? (19, 39)
 4. "Practise this now": right song, bars, hand and speed? Under "Your songs", does tapping a song's bars open that passage? "See saved checks by passage" → "Only show checks that didn't pass": does a tap start that passage? (19, 39)
-5. Today's lesson (new page, 24 December): can you see at a glance what to play, how long and where to press? Can you read its music from the bench, and does it arrive soon enough? Is "Warm up in …" a good first step? (16)
+5. Today's lesson (one whole lesson, once it is merged): does it go from part to part without your having to choose? Is a warm-up from memory a good first two minutes? Is the line at the top clear, and do the minutes match the clock? (16)
 6. Settings: is every setting you use still there, also behind "More settings"? Tap an ⓘ: is the full text in the bubble, and does a tap outside close it? In Split View (a third of the screen), does Settings show its rows? (13, 16)
 
 **J. Newer features, with their steps written out elsewhere. Pick one or two:**

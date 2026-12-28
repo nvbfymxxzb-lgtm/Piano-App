@@ -284,6 +284,9 @@ final class PracticeViewModel: ObservableObject {
     /// plays its turns. Nil on every other screen. What the lesson shows is `leadLook`, and changes between turns only.
     var lead: LeadSession?
     @Published var leadLook: LeadLook?
+    /// Today's lesson, where this screen plays one turn of it (docs/WHOLE-LESSON.md); nil on every other screen.
+    weak var whole: WholeLessonModel?
+    var wholeTurn: WholeTurn?
     var leadRun = LeadRun()
     /// The bar the keys asked for are in.
     private(set) var dueBar: Int?
@@ -423,6 +426,7 @@ final class PracticeViewModel: ObservableObject {
         // Scripted runs start once the music is drawn, as Start now requires (audit finding 4).
         if LaunchScreen.autoPlay == "sideways-draw" { checkStartWaitsForTheMusic() }
         else if LaunchScreen.autoPlay?.hasPrefix("draw-") == true { checkNeverStuckDrawing() }
+        else if whole != nil { /* played by `WholeRobot`, if by anyone */ }
         else if let script = LaunchScreen.autoPlay {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
                 self?.autoPlayWhen({ !$0.drawingMusic }) { $0.runAutoPlay(script) }
@@ -447,6 +451,7 @@ final class PracticeViewModel: ObservableObject {
         }
         if let flag = LaunchScreen.flag { autoPlayFlag(flag) }
         PerfProbe.shared?.attach(self)
+        whole?.practice = self
     }
 
     /// The cloud build's check of a sideways drawing (`-uiAutoPlay sideways-draw`, audit finding 4): Start pressed while
@@ -1681,6 +1686,12 @@ final class PracticeViewModel: ObservableObject {
             nextHidden = nextAtUs != nil && next == nil
             nextAtUs = next
         }
+        // A warm-up from memory: the bars are off the page, and nothing may point at the notes. Listening may.
+        if byHeart == nil, fromMemory {
+            if let bar = due.first?.measureIndex, bar != dueBar { dueBar = bar; notation.markBar(bar, scroll: scroll) }
+            hideHands()
+            return remember(due)
+        }
         let view = DueNow.view(of: due)
         if let teach, let first = view.attacks.first { teach.due(first) }
         dueBar = view.measureIndex
@@ -1702,6 +1713,7 @@ final class PracticeViewModel: ObservableObject {
 
     /// A lesson's turn waits for its first key: the first notes, on every display, as the run will ask for them.
     func showOpening() {
+        if fromMemory { notation.setCurrent([], scroll: false); hideHands(); refreshKeyboard(); return }
         let due = openingNotes(), view = DueNow.view(of: due)
         dueBar = view.measureIndex
         if let first = view.attacks.first { teach?.due(first) }
@@ -2512,7 +2524,7 @@ final class PracticeViewModel: ObservableObject {
             let newlyDone = app.recordEasierAttempt(song: song, step: easier, report: result, credited: credited, trace: trace)
             celebration = newlyDone ? "\(StepCelebration.stepDone): \(easier.title)" : nil
             if let script = LaunchScreen.autoPlay, !script.hasPrefix("rhythm-hands-free"), !script.hasPrefix("rhythm-transition"),
-               !script.contains("-compare"), !script.hasPrefix("just-play"), !script.hasPrefix("by-heart"), !script.hasPrefix("lead") {
+               !script.contains("-compare"), !script.hasPrefix("just-play"), !script.hasPrefix("by-heart"), !script.hasPrefix("lead"), !script.hasPrefix("whole") {
                 app.writeAutoPlayResult(["script": script, "result": result.result.rawValue, "errorFree": result.isErrorFree,
                                          "mistakes": result.mistakeCount, "matched": result.matchedCount, "scored": result.scoredCount,
                                          "credited": credited, "easierDone": app.progress.easierStepsDone[song.id]?.sorted() ?? [],
@@ -2529,7 +2541,7 @@ final class PracticeViewModel: ObservableObject {
                                                   doneBefore: doneBefore, doneAfter: app.songProgress(song.id).completedSteps,
                                                   settled: StepNeeds.of(song).settled)
             if let script = LaunchScreen.autoPlay, !script.hasPrefix("rhythm-hands-free"), !script.hasPrefix("rhythm-transition"),
-               !script.contains("-compare"), !script.hasPrefix("just-play"), !script.hasPrefix("by-heart"), !script.hasPrefix("lead"), !script.hasPrefix("touch") {
+               !script.contains("-compare"), !script.hasPrefix("just-play"), !script.hasPrefix("by-heart"), !script.hasPrefix("lead"), !script.hasPrefix("whole"), !script.hasPrefix("touch") {
                 let saved = app.songProgress(song.id)
                 var fields: [String: Any] = [
                     "script": script, "result": result.result.rawValue, "errorFree": result.isErrorFree, "mistakes": result.mistakeCount,

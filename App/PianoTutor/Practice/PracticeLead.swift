@@ -50,6 +50,8 @@ struct LeadLook: Equatable {
     /// "Skip this", past what is asked now; and "Skip: I know these bars", past the lesson.
     var skipsThis = false, skipsLesson: String?
     var canSlow = false, canShowDots = false, ownHints = false
+    /// From memory it is the music that comes back.
+    var dots = "Show the dots"
     /// The learner's turn waits for a piano.
     var needsPiano = false
     var goesOn: String?
@@ -129,7 +131,7 @@ extension PracticeViewModel {
     /// The learner chose the hints, or gave them back to the lesson.
     func leadHintsChosen(_ own: Bool) {
         guard lead != nil, lead?.state.ownHints != own else { return }
-        lead?.setOwnHints(own)
+        guard leadDoes({ $0.setOwnHints(own) }, { $0.setOwnHints(own) }) else { return }
         if !own { ordinaryHints() }
         saveLead()
         // After the setting itself is set.
@@ -138,6 +140,34 @@ extension PracticeViewModel {
             if self.leadStage == .wait { self.showOpening() } else { self.refreshHandPosition(atUs: nil); self.refreshKeyboard() }
             self.leadShow(self.leadStage ?? .wait)
         }
+    }
+
+    // MARK: Today's lesson, when this is one turn of it (docs/WHOLE-LESSON.md)
+
+    /// Set before the screen appears. A warm-up and a piece to read are played like an exercise: no song's run is saved.
+    func openWhole(_ lesson: WholeLessonModel, _ turn: WholeTurn) {
+        whole = lesson; wholeTurn = turn
+        lead = turn.session
+        unassisted = turn.isUnassisted
+        if !turn.isSaved { onExerciseFinished = { _, _, _ in } }
+        fromMemory = turn.isFromMemory
+        leadSettings()
+    }
+
+    /// Something was done, or is asked for. A song's lesson decides itself what comes; in today's lesson the whole of it
+    /// does. False: what comes is on another screen, and this one is over.
+    private func leadDoes(_ own: (inout LeadSession) -> Void, _ today: (inout WholeLessonSession) -> Void, moves: Bool = false, played: Bool = false) -> Bool {
+        guard let whole, let was = wholeTurn, moves || was.session.isAlone == false else {
+            if lead != nil { own(&lead!) }
+            return true
+        }
+        guard let turn = whole.does(today, on: was, played: played) else {
+            leadRun.token += 1
+            leadRun.hold = nil
+            return false
+        }
+        wholeTurn = turn; lead = turn.session
+        return true
     }
 
     // MARK: Opening, saving, leaving
@@ -167,7 +197,7 @@ extension PracticeViewModel {
 
     /// Without a piano nothing was played, so nothing is kept.
     private func saveLead() {
-        guard let lead, canStart else { return }
+        guard let lead, canStart, whole == nil else { return }
         if app.progress.lead[song.id] != lead.state { app.progress.lead[song.id] = lead.state }
         var teach = app.progress.teachMe[song.id] ?? TeachProgress()
         teach.done.formUnion(lead.teachDone)
@@ -179,7 +209,7 @@ extension PracticeViewModel {
         guard lead != nil else { return }
         leadRun.token += 1
         LeadVoice.shared.stop()
-        if leadStage != .end { lead?.stop() }
+        if leadStage != .end, whole == nil { lead?.stop() }
         saveLead()
     }
 
@@ -205,6 +235,7 @@ extension PracticeViewModel {
         leadSettings()
         passageChanged(keepsMarks: run)
         saveLead()
+        if fromMemory { notation.cover(Set(score.measures.indices), fading: []) }
         switch lead.now {
         case .card, .memory: leadShow(.card)
         case .end: leadShow(.end)
@@ -214,7 +245,7 @@ extension PracticeViewModel {
             leadRun.opening = t.ask.isGraded ? openingKeys : []
             leadRun.line = t.line
             guideTheEye(t)
-            if t.demos.isEmpty { say(t.why, t.line); leadYourTurn(isFirst: true) } else { leadShow(.mine); leadMyTurn(says: true) }
+            if t.demos.isEmpty { say(whole?.happened ?? "", t.why, t.line); leadYourTurn(isFirst: true) } else { leadShow(.mine); leadMyTurn(says: true) }
         }
         if let look = leadLook, case .end(let end)? = look.over { say(end.title + ".", end.why, end.lines.joined(separator: " ")) }
     }
@@ -267,8 +298,25 @@ extension PracticeViewModel {
             look.canShowDots = ask.isGraded && !look.ownHints && t.help.values.contains { $0 != .all }
             if ask.kind == .free { look.goesOn = "Go on" }
         }
+        if whole != nil { inWhole(&look, stage) }
         if stage == .stopped { look.goesOn = "Go on"; look.line = "Stopped."; look.why = "This turn waits for you as it was." }
         if leadLook != look { leadLook = look }
+    }
+
+    /// What today's lesson has otherwise: how the last thing went, and the warm-ups, looks back and pieces of its own.
+    private func inWhole(_ look: inout LeadLook, _ stage: LeadStage) {
+        guard let lead, let turn = wholeTurn, let whole else { return }
+        if !whole.happened.isEmpty { look.why = look.why.isEmpty || whole.happened.count + look.why.count > 110 ? whole.happened : "\(whole.happened) \(look.why)" }
+        guard lead.isAlone, let t = leadTurn else { return }
+        look.title = lead.lesson.title
+        look.under = "\(turn.isSaved ? capital(lead.plan.bars(t.ask.bars)) : turn.song.title) \u{00B7} \(words(t.ask.hand))"
+        look.skipsThis = t.ask.kind != .free || stage == .stopped
+        look.skipsLesson = nil; look.canSlow = false
+        look.needsPiano = !canStart
+        if turn.isFromMemory {
+            look.cells = []; look.canShowDots = true; look.dots = "Show the music"
+            if stage == .yours, canStart { look.yours = "From memory, with the beat" }
+        }
     }
 
     private func yours(_ t: LeadTurn, _ stage: LeadStage) -> String {
@@ -448,8 +496,10 @@ extension PracticeViewModel {
     func continueLead(after result: AttemptReport, timeline t: PassageTimeline, seconds: Double) -> Bool {
         guard lead != nil else { return false }
         notation.outlineMeasure(nil)
-        lead?.played(result, timeline: t, seconds: seconds, ticked: app.songProgress(song.id).completedSteps)
         phase = .idle
+        let ticked = app.songProgress(song.id).completedSteps, saved = app.progress
+        guard leadDoes({ $0.played(result, timeline: t, seconds: seconds, ticked: ticked) },
+                       { $0.played(result, timeline: t, seconds: seconds, progress: saved) }, moves: true, played: true) else { return true }
         presentLead(after: true)
         return true
     }
@@ -514,8 +564,8 @@ extension PracticeViewModel {
 
     /// A card read, shapes found, the pattern remembered, a rhythm tapped, a time for yourself: on along the lesson.
     func leadWent() {
-        lead?.went(seconds: Date().timeIntervalSince(leadRun.began))
-        presentLead()
+        let seconds = Date().timeIntervalSince(leadRun.began)
+        if leadDoes({ $0.went(seconds: seconds) }, { $0.went(seconds: seconds) }, moves: true) { presentLead() }
     }
 
     func leadGoOn() {
@@ -524,7 +574,7 @@ extension PracticeViewModel {
     }
 
     func leadStop() {
-        guard lead != nil, let stage = leadStage, stage != .stopped else { return }
+        guard lead != nil, whole?.isMoving != true, let stage = leadStage, stage != .stopped else { return }
         LeadVoice.shared.stop()
         leadRun.token += 1
         leadRun.stoppedIn = stage
@@ -532,7 +582,7 @@ extension PracticeViewModel {
         stop()
         leadSettings()
         passageChanged()
-        lead?.stop()
+        if whole == nil { lead?.stop() }
         saveLead()
         leadShow(.stopped)
     }
@@ -542,20 +592,23 @@ extension PracticeViewModel {
         LeadVoice.shared.stop()
         leadRun.token += 1
         if isBusy { stop() }
-        if lesson { lead?.skipLesson() } else { lead?.skip() }
-        presentLead()
+        if leadDoes({ if lesson { $0.skipLesson() } else { $0.skip() } }, { if lesson { $0.skipLesson() } else { $0.skip() } }, moves: true) { presentLead() }
     }
 
     func leadSlower() {
         leadRun.token += 1
         if isBusy { stop() }
-        lead?.slower()
-        presentLead()
+        if leadDoes({ $0.slower() }, { $0.slower() }) { presentLead() }
     }
 
     /// During a run it goes on, with the dots.
     func leadShowDots() {
-        lead?.showDots()
+        if fromMemory {
+            if isBusy { stop() }
+            _ = leadDoes({ _ in }, { $0.withMusic() }, moves: true)
+            return
+        }
+        guard leadDoes({ $0.showDots() }, { $0.showDots() }) else { return }
         guard let stage = leadStage else { return }
         if phase.isRunning {
             namesCameOn()

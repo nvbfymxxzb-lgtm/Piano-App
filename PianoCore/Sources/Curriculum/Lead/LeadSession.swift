@@ -163,6 +163,18 @@ public struct LeadSession: Sendable {
         begin(isNewDay: state.day != nil && state.day != today)
     }
 
+    /// One turn by itself, so that a warm-up or a look back is played on the lesson's own screen. Who gives the turn says
+    /// what comes after it (`WholeLessonSession`). `title` stands over it.
+    public init(alone turn: LeadTurn, of song: SongEntry, title: String) {
+        let one = LeadLesson(id: "alone", number: 0, title: title, summary: "", minutes: 0, bars: turn.ask.bars, isWhole: false, items: [])
+        plan = LeadPlan(alone: song, one); lesson = one; done = []; teachDone = []; today = ""; settled = []
+        state = LeadProgress(); state.ahead = [turn.ask]
+        words = LeadWords(plan: plan)
+        now = .turn(turn)
+    }
+    /// It stands alone: nothing of it is saved for the song's lessons.
+    public var isAlone: Bool { lesson.number == 0 }
+
     // MARK: Opening
 
     private var items: [LeadItem] { lesson.items }
