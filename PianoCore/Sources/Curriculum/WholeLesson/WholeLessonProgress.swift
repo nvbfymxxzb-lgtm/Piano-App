@@ -78,10 +78,12 @@ public struct WholeLessonProgress: Codable, Hashable, Sendable {
     var still: [String: Still] = [:]
     /// Songs that rest, and since when.
     var resting: [String: String] = [:]
+    /// Songs whose steps are not all done and whose lessons are: the rest was passed over. For today's card, which makes no lessons.
+    var closed: Set<String> = []
 
     public init() {}
 
-    enum CodingKeys: String, CodingKey { case day, minutes, song, lesson, hasMinute, tens, spot, ended, seconds, partSeconds, goes, rung, rungs, firstRung, lastMinute, minute, known, still, resting }
+    enum CodingKeys: String, CodingKey { case day, minutes, song, lesson, hasMinute, tens, spot, ended, seconds, partSeconds, goes, rung, rungs, firstRung, lastMinute, minute, known, still, resting, closed }
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         func read<T: Decodable>(_ key: CodingKeys, _ otherwise: T) -> T { (try? c.decodeIfPresent(T.self, forKey: key)) ?? otherwise }
@@ -96,7 +98,7 @@ public struct WholeLessonProgress: Codable, Hashable, Sendable {
         lastMinute = read(.lastMinute, nil); minute = read(.minute, nil)
         known = read(.known, [:])
         still = (read(.still, [:]) as [String: Lossy<Still>]).compactMapValues(\.value)
-        resting = read(.resting, [:])
+        resting = read(.resting, [:]); closed = read(.closed, [])
     }
     public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
@@ -116,6 +118,7 @@ public struct WholeLessonProgress: Codable, Hashable, Sendable {
         if !known.isEmpty { try c.encode(known, forKey: .known) }
         if !still.isEmpty { try c.encode(still, forKey: .still) }
         if !resting.isEmpty { try c.encode(resting, forKey: .resting) }
+        if !closed.isEmpty { try c.encode(closed.sorted(), forKey: .closed) }
     }
 
     // MARK: The warm-ups

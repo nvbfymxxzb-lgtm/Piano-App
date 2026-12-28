@@ -125,13 +125,13 @@ public struct WholeLessonSession: Sendable {
     /// The song of the lesson; nil when every song's lessons are done.
     public let goal: SongEntry?
 
-    private let songs: [SongEntry]
+    let songs: [SongEntry]
     private var progress: AppProgress
     private let date: Date, calendar: Calendar
     private let plan: LeadPlan?
     private let hasTouch: Bool
     private var isConnected: Bool
-    private var place = WholeMoment(part: nil, now: .connect)
+    private(set) var place = WholeMoment(part: nil, now: .connect)
     private var over = "", intro = ""
     /// Something has been played in the part at work.
     private var isOpen = false
@@ -171,6 +171,7 @@ public struct WholeLessonSession: Sendable {
         saved.resting = saved.resting.filter { WholeLessonSession.days(from: $0.value, to: today).map { $0 < WholeLessonSession.restDays } ?? false }
         let goal = asked.flatMap { id in songs.first { $0.id == id } } ?? WholeLessonSession.goal(songs: songs, progress: progress, resting: Set(saved.resting.keys), today: today, plans: plans)
         self.goal = goal; plan = goal.flatMap(plans)
+        if let goal { saved.closed.remove(goal.id) }
         if goal?.id != saved.song { saved.lesson = nil }
         saved.day = today; saved.minutes = length.rawValue; saved.song = goal?.id
         if saved.firstRung == nil { saved.firstRung = WholeLessonSession.firstRung(songs: songs, progress: progress) }
@@ -188,12 +189,23 @@ public struct WholeLessonSession: Sendable {
     /// The song played last that still has a lesson; else the one the Today card would suggest; else one that rests.
     /// Nil when every song's lessons are done.
     static func goal(songs: [SongEntry], progress: AppProgress, resting: Set<String>, today: String, plans: (SongEntry) -> LeadPlan?) -> SongEntry? {
-        func isOpen(_ s: SongEntry) -> Bool {
+        return goal(songs: songs, progress: progress, resting: resting) { s in
             // Every step done and nothing waiting: no need to make its lessons, which takes a while.
             if progress.songs[s.id]?.far(in: s).isFinished == true, progress.lead[s.id]?.left.allSatisfy({ $0.isOver }) ?? true { return false }
             guard let plan = plans(s) else { return !(progress.songs[s.id]?.far(in: s).isFinished ?? false) }
             return LeadSession(plan: plan, progress: progress.lead[s.id] ?? LeadProgress(), done: progress.songs[s.id]?.completedSteps ?? [], today: today) != nil
         }
+    }
+    /// The same without making any song's lessons, for today's card: unlike the lesson's own choice only where every lesson
+    /// left of a song was skipped by hand.
+    static func likelyGoal(songs: [SongEntry], progress: AppProgress, today: String, saved id: String?) -> SongEntry? {
+        if let s = id.flatMap({ id in songs.first { $0.id == id } }) { return s }
+        let resting = progress.wholeLesson.resting.filter { days(from: $0.value, to: today).map { $0 < restDays } ?? false }
+        return goal(songs: songs, progress: progress, resting: Set(resting.keys)) { s in
+            !progress.wholeLesson.closed.contains(s.id) && (!(progress.songs[s.id]?.far(in: s).isFinished ?? false) || !(progress.lead[s.id]?.left.allSatisfy(\.isOver) ?? true))
+        }
+    }
+    private static func goal(songs: [SongEntry], progress: AppProgress, resting: Set<String>, isOpen: (SongEntry) -> Bool) -> SongEntry? {
         func isBegun(_ s: SongEntry) -> Bool { !(progress.songs[s.id]?.completedSteps.isEmpty ?? true) || progress.lead[s.id]?.day != nil }
         let begun = songs.filter(isBegun).sorted { (progress.songs[$0.id]?.lastPracticed ?? .distantPast, $1.id) > (progress.songs[$1.id]?.lastPracticed ?? .distantPast, $0.id) }
         if let last = begun.first(where: { !resting.contains($0.id) && isOpen($0) }) { return last }
@@ -242,11 +254,44 @@ public struct WholeLessonSession: Sendable {
     }
     public mutating func connected(_ on: Bool) { isConnected = on }
 
+    /// What a part has in it today, in a few words; nil when there is nothing.
+    func what(_ part: WholePart) -> String? {
+        let isOver = saved.ended.contains(part)
+        switch part {
+        case .warmUp:
+            guard let r = WarmUpRung.of(saved.rung) ?? saved.nextRung(touch: hasTouch) else { return goal.map { "The key of \($0.title)" } }
+            return "Number \(r.number) of 12: \(TeachWords.small(r.title))"
+        case .stayed:
+            if let s = log.lazy.compactMap({ e -> String? in if case .review(let v) = e.moment.now { return v.song.title }; return nil }).first { return s }
+            if isOver { return log.contains { $0.moment.part == .stayed } ? goal?.title : nil }
+            if let s = saved.spot.flatMap({ p in songs.first { $0.id == p.song } }) { return s.title }
+            if nextLead?.state.isLookingBack == true { return goal?.title }
+            return review()?.song.title
+        case .song:
+            guard let goal else { return nil }
+            guard let l = nextLead else { return plan == nil && !items.isEmpty ? goal.title : isOver ? goal.title : nil }
+            return l.isBackOnly ? goal.title : "\(goal.title), lesson \(l.lesson.number)"
+        case .minute: return nextMinute().map { $0 == .ear ? "Playing by ear" : $0.rawValue.prefix(1).uppercased() + $0.rawValue.dropFirst() }
+        case .known: return (isOver ? songs.first { saved.known[$0.id] == today } : pieces().first.flatMap { p in songs.first { $0.id == p.songId } })?.title
+        }
+    }
+    private var nextLead: LeadSession? {
+        if let lead { return lead }
+        guard let goal, let plan else { return nil }
+        return LeadSession(plan: plan, lesson: saved.lesson, progress: progress.lead[goal.id] ?? LeadProgress(), done: progress.songs[goal.id]?.completedSteps ?? [], today: today)
+    }
+
     // MARK: Time
 
     private var total: Double { Double(length.rawValue) * 60 }
     private var left: Double { total - saved.seconds }
     private func budget(_ part: WholePart) -> Double { Double(length.minutes(part, withMinute: saved.hasMinute)) * 60 }
+    func minutes(_ part: WholePart) -> Int { length.minutes(part, withMinute: saved.hasMinute) }
+    /// The part at work, also while no piano is connected.
+    public var here: WholePart? { place.part }
+    /// What is asked now, also while no piano is connected.
+    public var asked: WholeMoment { place }
+    var partSeconds: Double { saved.partSeconds }
     private func has(_ part: WholePart) -> Bool { length.minutes(part, withMinute: saved.hasMinute) > 0 }
     /// What the parts after the song still need.
     private var reserve: Double {
@@ -399,10 +444,11 @@ public struct WholeLessonSession: Sendable {
     }
     private mutating func keepLesson() { if let lead { saved.lesson = lead.isBackOnly ? nil : lead.lesson.id } }
 
+    private func stayedIntro(_ s: SongEntry) -> String { saved.ended.contains(.song) ? "What stayed of \(s.title)?" : "Before any practice: what stayed of \(s.title)?" }
     private mutating func openStayed() -> Bool {
         openLead()
         if let lead, lead.state.isLookingBack, let goal {
-            show(.stayed, .lead(lead.now), intro: "Before any practice: what stayed of \(goal.title)?")
+            show(.stayed, .lead(lead.now), intro: stayedIntro(goal))
             return true
         }
         if let p = saved.spot, let s = songs.first(where: { $0.id == p.song }), p.first >= 0, p.first <= p.last, p.last < s.score.measures.count {
@@ -412,7 +458,7 @@ public struct WholeLessonSession: Sendable {
         }
         guard !isOpen, let r = review() else { return false }
         isOpen = true
-        show(.stayed, .review(r), intro: "Before any practice: what stayed of \(r.song.title)?",
+        show(.stayed, .review(r), intro: stayedIntro(r.song),
              line: "\(TeachWords.capital(WholeWords.passage(r.step.firstMeasure...r.step.lastMeasure, r.song))), \(WholeWords.how(r.step, r.song)), without help.", why: "It is due for a look back.")
         return true
     }
@@ -458,18 +504,19 @@ public struct WholeLessonSession: Sendable {
         openSpot(v.song, v.step.firstMeasure...v.step.lastMeasure, why: "\(WholeWords.went(r)) Once more, slowly.")
     }
 
+    private static func fits(_ s: SongEntry, _ step: LearningStep, _ length: SessionPlan.Length) -> Bool {
+        seconds(seconds(s.score, step.firstMeasure...step.lastMeasure, percent: step.tempoPercent), waits: step.mode == .wait) <= 120 * Double(length.minutes(.stayed))
+    }
+    static func dueSong(songs: [SongEntry], progress: AppProgress, not id: String?, length: SessionPlan.Length, now: Date) -> SongEntry? {
+        progress.songsDueForReview(now: now).lazy.filter { $0 != id }.compactMap { id in songs.first { $0.id == id } }.first { s in s.steps.first { $0.kind == .wholeFull }.map { fits(s, $0, length) } ?? false }
+    }
     /// The review the practice plan would give: a song that is due, once through, where that fits; else a short passage.
     private func review() -> WholeReview? {
-        func fits(_ s: SongEntry, _ step: LearningStep) -> Bool {
-            WholeLessonSession.seconds(WholeLessonSession.seconds(s.score, step.firstMeasure...step.lastMeasure, percent: step.tempoPercent), waits: step.mode == .wait) <= 2 * budget(.stayed)
-        }
-        for id in progress.songsDueForReview(now: date) where id != goal?.id {
-            if let s = songs.first(where: { $0.id == id }), let full = s.steps.first(where: { $0.kind == .wholeFull }), fits(s, full) { return WholeReview(song: s, step: full) }
-        }
+        if let s = WholeLessonSession.dueSong(songs: songs, progress: progress, not: goal?.id, length: length, now: date), let full = s.steps.first(where: { $0.kind == .wholeFull }) { return WholeReview(song: s, step: full) }
         let focus = goal.map { SessionPlan.focusStep($0, progress: progress.songs[$0.id] ?? SongProgress(songId: $0.id)) }
             ?? LearningStep(id: "none", kind: .trouble, title: "", detail: "", firstMeasure: 0, lastMeasure: 0, hand: .both, mode: .wait, tempoPercent: 100)
         guard let p = PassageReview.next(songs: songs, progress: progress, goalID: goal?.id ?? "", focus: focus, now: date),
-              let s = songs.first(where: { $0.id == p.songId }), fits(s, p.step) else { return nil }
+              let s = songs.first(where: { $0.id == p.songId }), WholeLessonSession.fits(s, p.step, length) else { return nil }
         return WholeReview(song: s, step: p.step)
     }
 
@@ -508,6 +555,7 @@ public struct WholeLessonSession: Sendable {
             if case .end(let e) = lead.now, e.reason == .back || e.next == nil { close(.stayed); return next(after: .song) }
             return next(after: .stayed)
         }
+        if case .end(let e) = lead.now, e.next == nil, e.reason != .long, progress.songs[goal.id]?.far(in: goal).isFinished != true { saved.closed.insert(goal.id) }
         if case .end(let e) = lead.now, e.reason == .long { return timeIsUp(goal) }
         let time = seconds(.lead(lead.now))
         var limit = total - reserve
@@ -745,6 +793,32 @@ public struct WholeLessonSession: Sendable {
         if part == .stayed, lead != nil { while lead!.state.isLookingBack { let n = lead!.log.count; lead!.skip(); if lead!.log.count == n || lead!.log.count > 60 { break } } }
         if part == .stayed { saved.spot = nil }
         next(after: part)
+    }
+
+    /// In the song's lessons: a slower beat, or the app's turn once more, slower.
+    public mutating func slower() { lead?.slower(); showsLead() }
+    /// In the song's lessons: everything on the keys for this turn.
+    public mutating func showDots() { lead?.showDots(); showsLead() }
+    /// The learner chose the hints for this song by hand, or gave them back.
+    public mutating func setOwnHints(_ on: Bool) { lead?.setOwnHints(on) }
+    private mutating func showsLead() { if case .lead = place.now, let lead { place.now = .lead(lead.now); place.seconds = seconds(place.now) } }
+    /// A warm-up asked for from memory, once more with the music.
+    public mutating func withMusic() {
+        guard case .warmUp(let w) = place.now, w.fromMemory else { return }
+        saved.rungs[w.rung.id]?.hasLooked = false
+        _ = openWarmUp(why: "")
+    }
+    /// The learner opens a warm-up from the list: it is the one for now.
+    public mutating func open(_ r: WarmUpRung) { saved.open(r); isOpen = false; go(to: .warmUp) }
+
+    /// The learner begins at a part, or goes back to one. Those before it are passed over; each can be opened again.
+    public mutating func go(to part: WholePart) {
+        guard has(part) else { return }
+        for p in WholePart.allCases.prefix(while: { $0 != part }) { saved.ended.insert(p) }
+        if part == .minute, saved.ended.contains(part) { saved.minute = nil }
+        saved.ended.remove(part); saved.partSeconds = 0; saved.goes = 0; isOpen = false
+        over = ""; intro = ""; place.part = nil
+        if !open(part) { close(part); advance() }
     }
 
     /// Leaving in the middle: everything stays as it is, for later today.

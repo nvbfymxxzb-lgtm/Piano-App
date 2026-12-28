@@ -234,8 +234,8 @@ public struct WholeLessonCheck {
         (#"That time does not count\. The same again, when you are ready\."#, { f, _ in if case .played(_, _, false)? = f.last?.did { return true }; return false }),
 
         // What stayed
-        (#"Before any practice: what stayed of <T>\?"#, { f, g in
-            guard f.moment.part == .stayed, !f.past.contains(where: { $0.moment.part == .song }) else { return false }
+        (#"(?:Before any practice: w|W)hat stayed of <T>\?"#, { f, g in
+            guard f.moment.part == .stayed, f.moment.intro.hasPrefix("What") == f.past.contains(where: { $0.moment.part == .song }) else { return false }
             if let a = f.asked { return a.song.title == g[0] }
             return f.isGoal(g[0])
         }),

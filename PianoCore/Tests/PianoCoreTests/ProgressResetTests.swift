@@ -39,6 +39,7 @@ final class ProgressResetTests: XCTestCase {
         p.teachMe["ode-to-joy"] = TeachProgress()
         p.lead["ode-to-joy"] = LeadProgress()
         p.touch["touch.joined"] = TouchProgress(times: 1, day: "2026-12-28")
+        p.wholeLesson.day = "2026-12-28"; p.wholeLesson.open(WarmUpRung.all[3])
         XCTAssertNotNil(p.finishChordSong("typed", sheet: .example, way: .held, now: now))
         p.chordSongs["half"] = ChordSong(sheet: ChordSheet(name: "Half made"), now: now)
         p.keep([KeptSpot(NotedSpot(date: now, app: "test", words: "made up"))])
@@ -76,7 +77,7 @@ final class ProgressResetTests: XCTestCase {
             "easierStepsDone": "easier-version ticks", "sightReadingDays": "sight-reading days", "hardPartsDone": "hard-parts",
             "hardPartsOffered": "hard-parts", "ear": "ear training", "chordChanges": "chord changes",
             "rhythm": "rhythm practice results", "byHeart": "what you know by heart", "teachMe": "your place in Teach me", "lead": "your place in Teach me and in the lessons",
-            "touch": "touch lessons finished",
+            "touch": "touch lessons finished", "wholeLesson": "warm-ups and your place in today's lesson",
         ]
         let kept: Set<String> = ["schemaVersion", "settings", "chordSongs", "notedSpots"]
         for child in Mirror(reflecting: full()).children {

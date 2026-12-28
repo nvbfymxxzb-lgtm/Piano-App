@@ -166,6 +166,85 @@ final class WholeLessonTests: XCTestCase {
         XCTAssertGreaterThan(seen, 2)
     }
 
+    // MARK: What the screens use
+
+    /// The rows start the lesson anywhere, and any part can be opened again.
+    func testAnyPartCanBeOpened() {
+        let date = Date(timeIntervalSince1970: 1_798_000_000)
+        var s = WholeLessonSession(length: .twenty, songs: songs, progress: AppProgress(), saved: WholeLessonProgress(), now: date, plans: { Self.plans.of($0) })
+        XCTAssertEqual(s.rows.map(\.part), [.warmUp, .song, .minute])
+        XCTAssertEqual(s.minutesLeft, 20)
+        s.go(to: .minute)
+        XCTAssertEqual(s.here, .minute)
+        XCTAssertEqual(s.rows.map(\.isOver), [true, true, false])
+        XCTAssertEqual(s.minutesLeft, 1)
+        s.go(to: .song)
+        guard case .lead = s.now.now else { return XCTFail() }
+        XCTAssertTrue(s.now.intro.hasPrefix("Now "))
+        s.open(WarmUpRung.all[4])
+        guard case .warmUp(let w) = s.now.now else { return XCTFail() }
+        XCTAssertEqual(w.rung.number, 5)
+        // Nothing to look back at yet: on to what comes.
+        s.go(to: .stayed)
+        XCTAssertEqual(s.here, .song)
+    }
+
+    /// A warm-up asked for from memory can have the music back, and is asked for from memory again after it.
+    func testTheMusicComesBackForAWarmUp() {
+        var saved = WholeLessonProgress(); saved.rungs["fiveKeys"] = .init(); saved.rungs["fiveKeys"]!.hasLooked = true
+        var s = WholeLessonSession(length: .ten, songs: songs, progress: AppProgress(), saved: saved, now: Date(), plans: { Self.plans.of($0) })
+        XCTAssertEqual(s.turn?.isFromMemory, true)
+        XCTAssertEqual(s.turn?.session.now, s.turn?.session.now)
+        s.withMusic()
+        XCTAssertEqual(s.turn?.isFromMemory, false)
+        XCTAssertEqual(s.turn?.isSaved, false)
+        guard case .turn(let t)? = s.turn?.session.now else { return XCTFail() }
+        XCTAssertEqual(t.ask.mode, .wait); XCTAssertTrue(t.showsNames)
+    }
+
+    /// What Today's lesson always kept is kept: the parts done and how it felt. Only "Hard" brings the bars back by themselves.
+    func testTheLessonIsKeptWithThePractice() throws {
+        let t = WholeTrial(.right, songs: songs, days: 1, plans: Self.plans)
+        XCTAssertFalse(t.days.isEmpty)
+        var s = WholeLessonSession(length: .ten, song: "ode-to-joy", songs: songs, progress: AppProgress(), saved: WholeLessonProgress(), now: Date(), plans: { Self.plans.of($0) })
+        XCTAssertNil(s.record(.easy, now: Date()), "nothing was played")
+        s.go(to: .song)
+        while case .lead(let l) = s.now.now { if case .turn = l { break }; s.went(seconds: 5) }
+        let song = try XCTUnwrap(s.turn?.song)
+        guard case .turn(let turn)? = s.turn?.session.now else { return XCTFail() }
+        let line = song.score.timeline(passage: song.score.passage(measures: turn.ask.first, turn.ask.last), tempoPercent: 100)
+        s.played(WaitModeSession(timeline: line, hand: turn.ask.hand, tolerances: Tolerances()).report(), timeline: line, seconds: 20, progress: AppProgress())
+        let plain = try XCTUnwrap(s.record(nil, now: Date())), hard = try XCTUnwrap(s.record(.hard, now: Date()))
+        XCTAssertEqual(plain.done, [.focus]); XCTAssertNil(plain.lastPassage)
+        XCTAssertEqual(hard.lastPassage?.firstMeasure, turn.ask.first)
+        var p = AppProgress()
+        // A lesson begun with the practice plan of before: its passage still waits, until a lesson has gone on with the song.
+        p.recordSession(SessionRecord(date: Date(), minutes: 10, goalSongId: "ode-to-joy", done: [.focus], reflection: nil, checkPassed: nil, lastPassage: hard.lastPassage, focusPassed: true))
+        XCTAssertEqual(SessionPlan.continuation(songs: songs, progress: p)?.kind, .check)
+        XCTAssertEqual(WholeOffer.make(songs: songs, progress: p, now: Date()).button, "Open lesson · 10 min")
+        p.recordSession(plain)
+        XCTAssertNil(SessionPlan.continuation(songs: songs, progress: p))
+        p.recordSession(hard)
+        XCTAssertEqual(SessionPlan.continuation(songs: songs, progress: p)?.kind, .focus)
+    }
+
+    /// Today's card: new, in the middle, done.
+    func testTodaysCard() {
+        let now = Date()
+        var p = AppProgress()
+        XCTAssertEqual(WholeOffer.make(songs: songs, progress: p, now: now).line, "Warm up, then the first lesson of a new song.")
+        var s = WholeLessonSession(length: .five, songs: songs, progress: p, saved: p.wholeLesson, now: now, plans: { Self.plans.of($0) })
+        p.wholeLesson = s.saved
+        XCTAssertEqual(WholeOffer.make(songs: songs, progress: p, now: now).button, "Open lesson · 5 min")
+        s.went(seconds: 20)
+        p.wholeLesson = s.saved
+        XCTAssertEqual(WholeOffer.make(songs: songs, progress: p, now: now).button, "Go on with the lesson")
+        while !s.isEnd { s.skipPart() }
+        p.wholeLesson = s.saved
+        XCTAssertTrue(WholeOffer.make(songs: songs, progress: p, now: now).isDone)
+        XCTAssertEqual(WholeOffer.make(songs: songs, progress: p, now: now.addingTimeInterval(90_000)).button, "Open lesson · 5 min")
+    }
+
     func testAnyWarmUpCanBeSkippedAndNoneIsLocked() {
         var s = open()
         s.skipRung()

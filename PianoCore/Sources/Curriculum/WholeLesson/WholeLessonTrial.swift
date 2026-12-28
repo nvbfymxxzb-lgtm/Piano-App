@@ -72,6 +72,8 @@ public struct WholeTrial {
     }
     public let learner: WholeLearner
     public private(set) var days: [Day] = []
+    /// The longest any one step took on this computer, the made-up playing and its grading in it.
+    public private(set) var slowest = 0.0
     public private(set) var faults: [String] = []
     public private(set) var progress = AppProgress()
     public private(set) var saved = WholeLessonProgress()
@@ -130,11 +132,16 @@ public struct WholeTrial {
             func open(_ asked: String?) -> WholeLessonSession {
                 WholeLessonSession(length: learner.length(n), song: asked, songs: all, progress: progress, saved: saved, now: date, calendar: WholeTrial.calendar, plans: { plans.of($0) })
             }
+            // Today's card is worked out without any song's lessons: it has to name the song the lesson then has.
+            progress.wholeLesson = saved
+            let offer = WholeOffer.make(songs: all, progress: progress, now: date, calendar: WholeTrial.calendar)
             var day = Day(number: number, length: learner.length(n), before: saved)
             for s in all { if let p = progress.songs[s.id] { day.settled[s.id] = p.settled(in: s) } }
             var s = open(n == 0 ? first : nil), steps = 0, hasLeft = false, skipped = 0, before: [WholeEntry] = [], leadBefore: [LeadEntry] = []
             day.goal = s.goal?.id; day.hasMinute = s.saved.hasMinute
             func fault(_ text: String) { faults.append("\(learner.rawValue) day \(n + 1): \(text)") }
+
+            if n > 0 || first == nil, offer.songId != s.goal?.id { fault("the card says \(offer.songId ?? "nothing"), the lesson \(s.goal?.id ?? "nothing")") }
 
             /// Grades one passage of a song and saves it as the app does.
             func go(_ song: SongEntry, _ ask: LeadAsk, step: LearningStep?, saves: Bool = true) -> (AttemptReport, PassageTimeline, Double) {
@@ -154,7 +161,14 @@ public struct WholeTrial {
             while !s.isEnd {
                 steps += 1
                 if steps > 500 { fault("does not come to an end"); break }
-                let m = s.now
+                let m = s.now, clock = DispatchTime.now().uptimeNanoseconds
+                defer { slowest = max(slowest, Double(DispatchTime.now().uptimeNanoseconds - clock) / 1_000_000_000) }
+                switch m.now {
+                case .rhythm, .ear, .touch, .connect: if s.turn != nil { fault("two screens for one thing") }
+                default: if s.turn == nil { fault("no screen for \(WholeTrial.name(m))") }
+                }
+                if !s.rows.contains(where: { $0.part == m.part && !$0.isOver }) { fault("the part at work is not in the list") }
+                if !(1...learner.length(n).rawValue).contains(s.minutesLeft) { fault("\(s.minutesLeft) minutes left") }
                 // One thing in every lesson, a different one each day.
                 if learner == .skips, skipped < 2, steps > n % 9 {
                     skipped += 1
