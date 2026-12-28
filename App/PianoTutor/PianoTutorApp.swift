@@ -74,7 +74,7 @@ enum LaunchScreen {
     /// `-uiAutoPlay <script>` plays a scripted performance into the practice screen through the same path real MIDI uses.
     /// Scripts: `wait-one-slip`, `wait-no-mistakes`, `wait-disconnect`, `wait-reconnect`, `rhythm-mistake`, `rhythm-one-slip`, `rhythm-pedal-held`,
     /// `rhythm-late-disconnect`, `wait-help-me-fix` (a slip, the drill, the passage again), `wait-help-me-fix-open` (stays in
-    /// the drill), `just-play-…` (`autoPlayJustPlay`), `by-heart-…` (`autoPlayByHeart`). Used only by the cloud build, which checks what each run saved.
+    /// the drill), `just-play-…` (`autoPlayJustPlay`), `by-heart-…` (`autoPlayByHeart`), `lead-…` (`autoPlayLead`). Used only by the cloud build, which checks what each run saved.
     static var autoPlay: String? {
         let args = ProcessInfo.processInfo.arguments
         guard let i = args.firstIndex(of: "-uiAutoPlay"), i + 1 < args.count else { return nil }
@@ -211,8 +211,8 @@ struct DirectScreen: View {
                 }
             // own:<page>, the pages of a song made from its chords (`OwnSongLaunchScreen`).
             case "own": OwnSongLaunchScreen(page: id)
-            // teach:<song>, "Teach me this song" and its lessons (`TeachMeLaunchScreen`).
-            case "teach": TeachMeLaunchScreen(page: id)
+            // lead:<song>, a lesson in which the app leads, and the pages around it (`LeadLaunchScreen`).
+            case "lead": LeadLaunchScreen(page: id)
             case "mastery":
                 if let song = app.song(id) { NavigationStack { SongMasteryMapView(song: song) } }
             case "practice":

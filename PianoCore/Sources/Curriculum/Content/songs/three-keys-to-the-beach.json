@@ -1,0 +1,72 @@
+{
+  "id": "three-keys-to-the-beach",
+  "level": 3,
+  "about": "An original piece in the style of a bossa nova. Relaxed and Brazilian. The left hand holds four-note seventh chords and plays each one three times: on beat one, just before beat three, and on beat four. After the first four bars its little finger has only three keys, side by side: C, C sharp and D. Clap the left hand's rhythm before you play it. It does not copy an existing song.",
+  "skillIds": [
+    "m.seventhChords",
+    "m.rhythm",
+    "p.handIndependence",
+    "p.inversions"
+  ],
+  "reviewState": "draft",
+  "rights": "Original composition written for this app. In the style of a genre only: no existing song, tune or title is copied.",
+  "phrases": [
+    [
+      0,
+      3
+    ],
+    [
+      4,
+      7
+    ],
+    [
+      8,
+      11
+    ],
+    [
+      12,
+      15
+    ]
+  ],
+  "style": "jazz",
+  "intent": {
+    "melody": "right",
+    "touch": "legato",
+    "dynamics": "even"
+  },
+  "provenance": {
+    "melodySource": "Original composition written for this app, in the style of a bossa nova. It does not quote or paraphrase any existing song, tune or title.",
+    "referenceEdition": null,
+    "measureMap": null,
+    "arrangementChanges": [
+      "Sixteen bars in C major, in even eighth notes (not swung).",
+      "Chords are D minor 7, G7, C major 7 and A minor 7, with A7 in bars 8 and 12.",
+      "The first time round each chord has its root at the bottom; after that the left hand takes the nearest notes.",
+      "A draft made by a computer: not played on a real piano, and no teacher has checked it.",
+      "Suggested finger numbers, chords included, are an unchecked draft."
+    ],
+    "checks": {
+      "pitches": "pending",
+      "rhythm": "pending",
+      "bass": "pending",
+      "accidentals": "pending",
+      "repeats": "pending",
+      "ties": "pending",
+      "phrases": "pending",
+      "physicalSpans": "pending"
+    },
+    "signedOffBy": null,
+    "signedOffOn": null
+  },
+  "source": {
+    "title": "Three Keys to the Beach",
+    "composer": "Original",
+    "keyFifths": 0,
+    "minor": false,
+    "time": "4/4",
+    "tempo": 116,
+    "pickup": false,
+    "rh": "r:e E5:e/5 r:e D5:e/4 r:e A4:q./2 | G4:h./1 r:q | r:e E5:e/5 r:e D5:e/4 r:e E5:q./5 | C5:h./3 r:q | r:e E5:e/5 r:e D5:e/4 r:e A4:q./2 | r:e G4:e/1 r:e B4:e/3 r:e D5:q./4 | E5:h./5 r:q | r:h C#5:h/3 | F5:q./5 E5:e/4 D5:h/3 | D5:q./3 C5:e/2 B4:h/1 | E5:q./5 D5:e/4 E5:h/5 | C#5:h/3 r:h | r:e E5:e/5 r:e D5:e/4 r:e A4:q./2 | G4:h./1 r:q | r:e E5:e/5 r:e D5:e/4 r:e E5:q./5 | r:q. [G4/1 E5/5]:e~ [G4/1 E5/5]:h",
+    "lh": "[D3/5 F3/3 A3/2 C4/1]:q. [D3/5 F3/3 A3/2 C4/1]:e~ [D3/5 F3/3 A3/2 C4/1]:q [D3/5 F3/3 A3/2 C4/1]:q | [G2/5 B2/3 D3/2 F3/1]:q. [G2/5 B2/3 D3/2 F3/1]:e~ [G2/5 B2/3 D3/2 F3/1]:q [G2/5 B2/3 D3/2 F3/1]:q | [C3/5 E3/3 G3/2 B3/1]:q. [C3/5 E3/3 G3/2 B3/1]:e~ [C3/5 E3/3 G3/2 B3/1]:q [C3/5 E3/3 G3/2 B3/1]:q | [A2/5 C3/3 E3/2 G3/1]:q. [A2/5 C3/3 E3/2 G3/1]:e~ [A2/5 C3/3 E3/2 G3/1]:q [A2/5 C3/3 E3/2 G3/1]:q | [D3/5 F3/3 A3/2 C4/1]:q. [D3/5 F3/3 A3/2 C4/1]:e~ [D3/5 F3/3 A3/2 C4/1]:q [D3/5 F3/3 A3/2 C4/1]:q | [D3/5 F3/3 G3/2 B3/1]:q. [D3/5 F3/3 G3/2 B3/1]:e~ [D3/5 F3/3 G3/2 B3/1]:q [D3/5 F3/3 G3/2 B3/1]:q | [C3/5 E3/3 G3/2 B3/1]:q. [C3/5 E3/3 G3/2 B3/1]:e~ [C3/5 E3/3 G3/2 B3/1]:q [C3/5 E3/3 G3/2 B3/1]:q | [C#3/5 E3/3 G3/2 A3/1]:q. [C#3/5 E3/3 G3/2 A3/1]:e~ [C#3/5 E3/3 G3/2 A3/1]:q [C#3/5 E3/3 G3/2 A3/1]:q | [D3/5 F3/3 A3/2 C4/1]:q. [D3/5 F3/3 A3/2 C4/1]:e~ [D3/5 F3/3 A3/2 C4/1]:q [D3/5 F3/3 A3/2 C4/1]:q | [D3/5 F3/3 G3/2 B3/1]:q. [D3/5 F3/3 G3/2 B3/1]:e~ [D3/5 F3/3 G3/2 B3/1]:q [D3/5 F3/3 G3/2 B3/1]:q | [C3/5 E3/3 G3/2 B3/1]:q. [C3/5 E3/3 G3/2 B3/1]:e~ [C3/5 E3/3 G3/2 B3/1]:q [C3/5 E3/3 G3/2 B3/1]:q | [C#3/5 E3/3 G3/2 A3/1]:q. [C#3/5 E3/3 G3/2 A3/1]:e~ [C#3/5 E3/3 G3/2 A3/1]:q [C#3/5 E3/3 G3/2 A3/1]:q | [D3/5 F3/3 A3/2 C4/1]:q. [D3/5 F3/3 A3/2 C4/1]:e~ [D3/5 F3/3 A3/2 C4/1]:q [D3/5 F3/3 A3/2 C4/1]:q | [D3/5 F3/3 G3/2 B3/1]:q. [D3/5 F3/3 G3/2 B3/1]:e~ [D3/5 F3/3 G3/2 B3/1]:q [D3/5 F3/3 G3/2 B3/1]:q | [C3/5 E3/3 G3/2 B3/1]:q. [C3/5 E3/3 G3/2 B3/1]:e~ [C3/5 E3/3 G3/2 B3/1]:q [C3/5 E3/3 G3/2 B3/1]:q | [C3/5 E3/3 G3/2 B3/1]:q. [C3/5 E3/3 G3/2 B3/1]:e~ [C3/5 E3/3 G3/2 B3/1]:h"
+  }
+}

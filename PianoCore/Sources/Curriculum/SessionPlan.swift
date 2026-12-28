@@ -113,7 +113,7 @@ public struct SessionPlan: Hashable, Sendable {
                 }
                 step = repeatStep
             } else if record.checkPassed == true {
-                let completed = progress.songs[song.id]?.completedSteps ?? []
+                let completed = progress.songs[song.id]?.settled(in: song) ?? []
                 guard let next = song.steps.first(where: { $0.kind != .listen && !completed.contains($0.id) }) else { return nil }
                 kind = .focus
                 step = next
@@ -142,9 +142,10 @@ public struct SessionPlan: Hashable, Sendable {
                                 title: "Bars \(a)–\(b)", detail: "The spot that has caught you most lately. Slowly, until it is easy, then a little faster.",
                                 firstMeasure: window.lowerBound, lastMeasure: window.upperBound, hand: .both, mode: .rhythm, tempoPercent: 70)
         }
-        // Review R10: the first playable step not yet done (listening is not a focus loop). Only a piece whose steps
+        // Review R10: the first playable step not yet done, nor made pointless by one that is (listening is not a focus loop). Only a piece whose steps
         // are all done falls back to the whole piece at full speed.
-        if let next = song.steps.first(where: { $0.kind != .listen && !progress.completedSteps.contains($0.id) }) { return next }
+        let settled = progress.settled(in: song)
+        if let next = song.steps.first(where: { $0.kind != .listen && !settled.contains($0.id) }) { return next }
         return song.steps.first { $0.kind == .wholeFull } ?? song.steps.last ?? LearningStep(
             id: "plan-whole", kind: .wholeSlow, title: "The whole piece", detail: "Slowly, from the start.", firstMeasure: 0,
             lastMeasure: max(0, song.score.measures.count - 1), hand: .both, mode: .wait, tempoPercent: 100)

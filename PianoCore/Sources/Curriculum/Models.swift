@@ -583,16 +583,19 @@ public struct AppSettings: Codable, Hashable, Sendable {
     public var handSize: HandSize = .average
     /// The hand-position hints in full sentences or short symbols (`HandHintStyle`).
     public var handHints: HandHintStyle = .sentences
+    /// In a lesson, the iPad says what to do before each turn (docs/THE-APP-LEADS.md). Never while music sounds.
+    public var saysSteps = false
     public init() {}
 
     enum CodingKeys: String, CodingKey {
         case strictChords, calibrationOffsetMs, demoThroughPiano, metronomeOn, showNoteNames, accompanyOtherHand, keyTouchNote, helpLevel, showChordNames, handGuide, musicSize
-        case easierWaysIn, showChordHints, handSize, handHints
+        case easierWaysIn, showChordHints, handSize, handHints, saysSteps
     }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let d = AppSettings()
+        saysSteps = (try? c.decodeIfPresent(Bool.self, forKey: .saysSteps)) ?? d.saysSteps
         strictChords = try c.decodeIfPresent(Bool.self, forKey: .strictChords) ?? d.strictChords
         calibrationOffsetMs = try c.decodeIfPresent(Int.self, forKey: .calibrationOffsetMs) ?? d.calibrationOffsetMs
         demoThroughPiano = try c.decodeIfPresent(Bool.self, forKey: .demoThroughPiano) ?? d.demoThroughPiano
@@ -692,6 +695,9 @@ public struct AppProgress: Codable, Hashable, Sendable {
     public var byHeart: [String: ByHeartProgress] = [:]
     /// "Teach me this song", by song: the steps the song has none for, and the lesson last opened (docs/TEACH-ME.md).
     public var teachMe: [String: TeachProgress] = [:]
+    /// The lessons the app leads, by song: where the lesson stands, the bars left for another day, the help each bar still
+    /// gets (docs/THE-APP-LEADS.md, "What is saved"). The ticks are in `songs`.
+    public var lead: [String: LeadProgress] = [:]
     /// "Something's off": the spots the learner noted, oldest first (docs/SOMETHING-OFF.md). Reset keeps them and
     /// restoring a backup never removes one, like `chordSongs`: the learner wrote them.
     public var notedSpots: [KeptSpot] = []
@@ -700,7 +706,7 @@ public struct AppProgress: Codable, Hashable, Sendable {
 
     public init() {}
 
-    enum CodingKeys: String, CodingKey { case schemaVersion, songs, lessons, skills, settings, practiceSeconds, techniqueHistory, placement, sessions, gradeFeedback, practiceLog, easierStepsDone, sightReadingDays, hardPartsDone, hardPartsOffered, ear, chordChanges, rhythm, chordSongs, byHeart, teachMe, notedSpots }
+    enum CodingKeys: String, CodingKey { case schemaVersion, songs, lessons, skills, settings, practiceSeconds, techniqueHistory, placement, sessions, gradeFeedback, practiceLog, easierStepsDone, sightReadingDays, hardPartsDone, hardPartsOffered, ear, chordChanges, rhythm, chordSongs, byHeart, teachMe, lead, notedSpots }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -752,6 +758,7 @@ public struct AppProgress: Codable, Hashable, Sendable {
         chordSongs = each(.chordSongs)
         byHeart = each(.byHeart)
         teachMe = each(.teachMe)
+        lead = each(.lead)
     }
 
     /// Settings → "Reset all progress": everything learned and recorded starts again, but the settings stay, the measured
@@ -861,7 +868,7 @@ public struct AppProgress: Codable, Hashable, Sendable {
 /// stays (audit finding 10). `ProgressResetTests` fails when a new kind of progress is added without being named here.
 public enum ProgressResetText {
     public static let message = "This clears every song's steps, runs and reviews, lesson answers, skills, the practice log, practice plans, "
-        + "ear training, chord changes, rhythm practice results, technique history, hard-parts and easier-version ticks, what you know by heart, your place in Teach me, sight-reading days, your starting point and the grades you flagged. "
+        + "ear training, chord changes, rhythm practice results, technique history, hard-parts and easier-version ticks, what you know by heart, your place in Teach me and in the lessons, sight-reading days, your starting point and the grades you flagged. "
         + "Your settings stay, the timing correction among them, and so do songs you made from their chords, the things you noted, imported songs and saved recordings."
 }
 

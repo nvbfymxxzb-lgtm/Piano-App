@@ -406,9 +406,11 @@ public struct WaitModeSession: Sendable {
     /// What Wait for me says of a wrong key, in the words of what the learner sees: the keys with a dot (`keysToPlay`),
     /// named as they are on the keys (`name`: "F♯", without an octave). After a few wrong keys (`needsHint`) it names
     /// them all.
-    public func wrongKeyLine(_ midi: Int, octave: Bool, name: (Int) -> String) -> String {
+    /// `dots` false: the keys show none here (a lesson, once the bar is known), so the line sends the eyes to the music.
+    public func wrongKeyLine(_ midi: Int, octave: Bool, dots: Bool = true, name: (Int) -> String) -> String {
         let keys = keysToPlay.sorted()
-        if octave { return "Right note, wrong octave. Look for the key with a dot." }
+        if octave { return "Right note, wrong octave." + (dots ? " Look for the key with a dot." : "") }
+        if !dots, !needsHint { return "Not \(name(midi)). Look at the music again." }
         guard needsHint else { return "Not \(name(midi)). Find the key\(keys.count == 1 ? "" : "s") with a dot." }
         var names: [String] = []
         for key in keys where !names.contains(name(key)) { names.append(name(key)) }

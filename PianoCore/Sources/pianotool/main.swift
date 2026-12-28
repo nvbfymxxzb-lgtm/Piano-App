@@ -23,6 +23,9 @@ import TheoryKit
 //   pianotool finger-numbers [song-id] [-v]    compare the finger numbers the music, keys and hints show, and list the gaps
 //   pianotool teach [song-id or chords.txt …] [-v]   "Teach me this song": its lessons, and every sentence checked against
 //                                  the notes; without a song it checks every song and counts the faults (-notes: the notes)
+//   pianotool lead [song-id or chords.txt …] [learner …] [-days=n]   the lessons the app leads, turn by turn, as a made-up
+//                                  learner plays them (right, oneBar, weakLeft, uneven, late, lot, worse); without a song
+//                                  every song and learner, the times through and the broken rules
 //   pianotool noted <file>         read the notes "Something's off" made: each place and moment, and what the app says there today
 //   pianotool grade <song-id> <trace.jsonl>   grade a recorded performance
 //   pianotool chords                           list the chord names worked out for each song
@@ -119,6 +122,15 @@ case "teach":
         let songs = try pack.songs.filter { all || args.contains($0.id) } + files.flatMap(Teach.fromChords)
         if !Teach.check(songs, printing: !all || args.contains("-v")) { exit(1) }
     }
+case "lead":
+    // `lead <song-id or chords.txt> [learner] [-days=n]` prints the lessons; without a song every song and learner is counted.
+    let files = args.dropFirst().filter { $0.hasSuffix(".txt") }, all = files.isEmpty && !pack.songs.contains { args.contains($0.id) }
+    let named = LeadLearner.Kind.allCases.filter { args.contains($0.rawValue) }
+    let days = args.first { $0.hasPrefix("-days=") }.flatMap { Int($0.dropFirst(6)) }
+    // `-part=2/4`: every fourth song from the second on, so that a long count can run in parts at the same time.
+    let part = args.first { $0.hasPrefix("-part=") }.map { $0.dropFirst(6).split(separator: "/").compactMap { Int($0) } } ?? [1, 1]
+    if !Lead.run(try pack.songs.enumerated().filter { $0.offset % max(1, part.last ?? 1) == (part.first ?? 1) - 1 }.map(\.element).filter { all || args.contains($0.id) } + files.flatMap(Teach.fromChords),
+                 learners: named.isEmpty ? (all ? LeadLearner.Kind.allCases : [.right]) : named, days: days, printing: !all) { exit(1) }
 case "hand-svg":
     guard args.count > 1 else { print("usage: pianotool hand-svg <file.svg> [white key width] [key height]"); exit(2) }
     let svg = HandPreview.svg(whiteWidth: args.count > 2 ? Double(args[2]) ?? 32 : 32, keyHeight: args.count > 3 ? Double(args[3]) ?? 112 : 112)

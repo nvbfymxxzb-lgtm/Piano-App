@@ -559,8 +559,13 @@ final class ProgressChartsTests: XCTestCase {
         let rowA = rows.first { $0.id == "a" }!
         XCTAssertEqual(rowA.done, 2)
         XCTAssertEqual(rowA.total, a.steps.count)
-        XCTAssertEqual(rowA.fraction, pa.fraction(of: a.steps), accuracy: 1e-12)
-        XCTAssertEqual(rowA.text, "2 of \(a.steps.count) steps")
+        // The third step is the first phrase In time at 60%: the same bars waiting, and the two hard spots in them at 60%,
+        // are not needed any more (StepNeeds).
+        let far = pa.far(in: a)
+        XCTAssertEqual(far.done, 2); XCTAssertEqual(far.notNeeded, 3)
+        XCTAssertEqual(rowA.fraction, far.fraction, accuracy: 1e-12, "As the song's page counts")
+        XCTAssertEqual(rowA.fraction, 5.0 / Double(a.steps.count), accuracy: 1e-12)
+        XCTAssertEqual(rowA.text, "2 of \(a.steps.count) steps, 3 not needed")
         XCTAssertEqual(rowA.title, score.title)
         let rowB = rows.first { $0.id == "b" }!
         XCTAssertEqual(rowB.done, 0)

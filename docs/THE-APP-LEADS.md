@@ -2,7 +2,7 @@
 
 The owner's words: "teach it to me … breaks it down … a little bit more handholding structure" (25 December 2026). Of a first idea that only tidied the buttons: "That doesn't seem to be impactful enough" (27 December). To the plan in `docs/TEACHING-PLAN.md`, of which this is the first part: "Yes" (27 December 2026).
 
-**Status: at work since 27 December 2026; nothing is built yet.** Part 1 is what the owner was told they will get. Part 2 is what to build. "As built", at the end, says where the app differs, and why. The research, and how sure each point is: `docs/TEACHING-PLAN.md`. The drawing the owner saw: `docs/design/teaching-plan/teaching-plan.jpg`, top row.
+**Status: built 27 December 2026, waiting for the owner's yes to its pictures.** Checked by tests, made-up learners and the simulator only: nobody has tried it on a real piano, and no teacher has read its words. Part 1 is what the owner was told they will get. Part 2 is what to build. "As built", at the end, says where the app differs, and why. The research, and how sure each point is: `docs/TEACHING-PLAN.md`. The drawing the owner saw: `docs/design/teaching-plan/teaching-plan.jpg`, top row.
 
 **The owner was promised real screens of two songs before anything is merged.**
 
@@ -155,3 +155,37 @@ Touch lessons and Today's lesson (Parts 2 and 3 of the plan), By heart inside a 
 
 - **A, after the core and before the screens.** Send the coordinator the printed lessons of Ode to Joy (every learner), Minuet in G, Für Elise, The Entertainer (first lessons and last ones), Clair de Lune and a song from chords, with the table over all songs. What the app decides, and how it says so, *is* the feature: the screens wait until it reads like a good teacher. "Not needed", what is saved and their tests need not wait.
 - **B, after the pictures.** The coordinator shows the owner two songs. The pull request stays open until their yes.
+
+## As built
+
+**Where it is.** Core, `PianoCore/Sources/Curriculum/Lead/`: `LeadPlan` (the route: Teach me's lessons, then the song joined up), `LeadSession` (what comes after each run), `LeadHelp` (what the keys show, by bar and hand), `LeadHold` (shapes to find), `LeadWords` and `LeadCheck` (the sentences, and the code that reads them back), `LeadOffer` (the big button), `StepNeeds` and `StepsFar` (not needed), `LeadLearner` and `LeadTrial` (the made-up learners). App: `Practice/PracticeLead.swift` runs a lesson on the practice screen, `Practice/LeadViews.swift` draws it from one value, `LeadLook`, that changes between turns only; `TeachMe/LeadPlans.swift` keeps the plans; `TeachMe/LeadLaunchScreen.swift` has the scripted lessons. Tests: `LeadTests`, `LeadTrialTests`, `StepNeedsTests`.
+
+**Printing the lessons:** `swift run pianotool lead ode-to-joy uneven`.
+
+**Different from the brief, and why**
+
+| Brief | Built | Why |
+|---|---|---|
+| Find the chords is a card | It lies over the music only, and the lesson's own keys light up under it. It goes on when they are held | Reading where a chord is, is not finding it |
+| One hand, then the other, then both | A lesson whose hands were played together already begins "Both hands at once" | Nothing is asked again just for the sake of it |
+| Joining: the lines once more, then together | Only the line that was not just played | The other one was played a minute ago |
+| My turn before every turn | None before a stretch of the whole song | Half a minute of listening to known bars |
+| A slip goes to its spot | The first slip in a run that passed asks for that bar once; from the second on it stays until right twice running | One slip is often no more than that |
+| Easier: one hand, slower, chords | Also one bar of two; at most ten goes for a place, three the same running | The made-up learners went round in circles |
+| A beat that does not come | Tapped, then slower; then it waits for tomorrow, without the bars being called wrong | The notes were right |
+| A turn given up | Nothing that asks more of those bars comes that day | It was asked for the harder thing straight after |
+| What waited comes back until it goes | It opens two days at most, the look back takes two and a half minutes at most | A day must not be only yesterday |
+| Skip | "Skip: I know these bars" ends the lesson, "Skip this" passes over a spot, a join or a card | Two different wishes |
+| The lesson's steps with numbers along the top | "Parts" beside each lesson on the lessons' page | The same, any part in any order |
+
+**Rules worth knowing before changing it**
+
+- The core knows no screen, sound or clock. The app hands it each finished run and shows what it says next.
+- Nothing about a lesson is published on a key press. `leadLook` changes between turns, and when a bar's dots come back.
+- What the keys show less is taken from `PracticeHands`, not from the grader: the grades of a run are the same with and without dots.
+- Bars the app cannot check (Clair de Lune 17–20) are "played, not checked": the lesson goes on and says so.
+- A turn that is one note (or one chord) for that hand cannot be played with a slip: the right key that starts it ends it too, and a key pressed before it is no mistake.
+- A lesson never ticks "Listen". Once a song is started, Listen is not what comes next (`SongProgress.nextStep`), as in the practice plan.
+- The scripted lessons in `build.yml` and `LeadTests.testWhatTheScriptedLessonsAsk` hold the same lists.
+
+**Not checked:** any of it on a real iPad or piano; the words by a teacher; whether three seconds are enough to read, whether the help goes at the right moment, whether the minutes are right.

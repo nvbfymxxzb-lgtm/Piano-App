@@ -551,6 +551,17 @@ public struct TeachCheck {
             if let h = a.hand { return c.missed(h, a.bars) == nil }
             return c.missed(.right, a.bars) == nil && c.missed(.left, a.bars) == nil
         })
+        all.append(rule("<Two bars|One bar> at a time") { c, a, m in
+            guard m[1] == "Two bars" ? a.bars.count > 2 : a.bars.count == 2 else { return false }
+            if let h = a.hand { return c.missed(h, a.bars) == nil }
+            return c.missed(.right, a.bars) == nil && c.missed(.left, a.bars) == nil
+        })
+        // A movement of some of the bars, which it names: all that have it.
+        all.append(rule("{B}: {X}") { c, a, m in
+            guard let h = a.hand else { return false }
+            let first = String(m[2].prefix(1)).uppercased() + m[2].dropFirst()
+            return isMove(first) && c.barList(m[1]).count >= 2 && c.moving(h, c.bars(h, a.bars), first) == c.barList(m[1])
+        })
         // A movement heads the card when most bars have it, or when a line says which.
         all.append(rule("{X}") { c, a, m in
             guard isMove(m[1]), let h = a.hand else { return false }
@@ -810,12 +821,17 @@ public struct TeachCheck {
                 w.count == 6 && w[0] == s.0.note.pitch.name && w[3] == s.1.note.pitch.name && (w[1] == "up") == (s.1.note.midi > s.0.note.midi) && c.barList(w[5].replacingOccurrences(of: "-", with: " ")) == [s.1.bar]
             }
         })
-        all.append(rule("<After the first chord, each note|Each one> is beside the last: {P}.") { c, a, m in
+        all.append(rule("One hand, and then the other.") { _, a, _ in a.hand == nil })
+        all.append(rule("Where the music says {X}, it is this {X}, with {X} at the bottom.") { c, a, m in
+            guard let h = a.hand, m[1] == "\(m[2])/\(m[3])" else { return false }
+            return a.strip.contains { b in b.label == m[2] && c.struck[h]![b.bar].filter { $0.onset >= b.onset && $0.onset < b.end }.flatMap(\.notes).min { $0.midi < $1.midi }?.pitch.name == m[3] }
+        })
+        all.append(rule("<After the first chord comes {X}. Then each note|Each one> is beside the last: {P}.") { c, a, m in
             guard let h = a.hand else { return false }
-            var s = c.strikes(h, c.bars(h, a.bars))
-            if m[1].hasPrefix("After") { guard s.count > 1, s[0].notes.count >= 3 else { return false }; s.removeFirst() }
+            var s = c.strikes(h, c.bars(h, a.bars)), said = names(m.last!)
+            if m[1].hasPrefix("After") { guard s.count > 1, s[0].notes.count >= 3 else { return false }; s.removeFirst(); said.insert(m[2], at: 0) }
             let n = s.compactMap(\.single)
-            return n.count == s.count && n.map(\.pitch.name) == names(m[2]) && zip(n, n.dropFirst()).allSatisfy { abs(place($0) - place($1)) == 1 }
+            return n.count == s.count && n.map(\.pitch.name) == said && zip(n, n.dropFirst()).allSatisfy { abs(place($0) - place($1)) == 1 }
         })
         all.append(rule("Thumb and little finger always play the same note, an octave apart.") { c, a, _ in
             a.hand.map { h in c.strikes(h, c.bars(h, a.bars)).allSatisfy { s in s.midis.last! - s.midis[0] == 12 && Set([s.notes[0].finger, s.notes.last!.finger]) == [1, 5] } } ?? false

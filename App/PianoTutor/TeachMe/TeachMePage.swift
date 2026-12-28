@@ -1,14 +1,15 @@
 import SwiftUI
 import PianoCore
 
-/// The song page's card, right under the header: the one most telling thing about the song, and the way in. Pressing it
-/// is the only way Teach me ever opens (docs/TEACH-ME.md).
+/// Under "More ways to practise" on the song's page: the one most telling thing about the song, and the way to all its
+/// lessons (docs/TEACH-ME.md). The page's big button opens the next one by itself.
 struct TeachMeSection: View {
     @EnvironmentObject private var app: AppModel
     let song: SongEntry
     let color: Color
     let open: () -> Void
     @State private var plan: TeachPlan?
+    @State private var lead: LeadPlan?
     /// A song it cannot teach (nothing to play, or bars that cannot be told apart by their numbers) has no card.
     @State private var hasNone = false
 
@@ -16,7 +17,7 @@ struct TeachMeSection: View {
         if !hasNone {
             Section {
                 SongCardHeading(title: "Teach me this song", systemImage: "graduationcap", color: color,
-                                line: plan.map(count) ?? "Short lessons, one part at a time",
+                                line: lead.map(count) ?? "Short lessons, one part at a time",
                                 info: SettingInfo(title: "Teach me this song", lines: TeachMePage.about))
                 // A line's room is there from the start, so that little moves when the words come.
                 Text(plan?.headline?.full ?? plan?.lessons.first?.summary ?? " ").font(.body)
@@ -25,23 +26,22 @@ struct TeachMeSection: View {
                     // On a row, not on the section: a list gives a section's modifiers to each of its rows.
                     .task(id: "\(song.id) \(app.progress.settings.handSize.rawValue)") {
                         plan = await TeachPlans.plan(for: song, handSize: app.progress.settings.handSize)
+                        lead = await LeadPlans.plan(for: song, handSize: app.progress.settings.handSize)
                         hasNone = plan == nil
                     }
                 Button(action: open) {
-                    Text(title).font(.headline).frame(minHeight: 44)
+                    Text("See all the lessons").font(.headline).frame(minHeight: 44)
                 }
                 .secondaryButton()
-                .accessibilityHint("Opens the song's lessons.")
+                .accessibilityHint("Opens any lesson, or any part of one.")
             }
         }
     }
 
-    private func count(_ plan: TeachPlan) -> String {
-        let n = plan.lessons.count, done = app.teachPlace(plan, song).lessonsDone
+    private func count(_ plan: LeadPlan) -> String {
+        let n = plan.lessons.count, done = app.lessonsDone(plan)
         return done > 0 ? "\(done) of \(n) lessons done" : n == 1 ? "One short lesson" : "\(n) short lessons, one part at a time"
     }
-
-    private var title: String { plan.map { TeachMePage.way(app.teachPlace($0, song)) } ?? "Start lesson 1" }
 }
 
 /// What the song is made of, and its lessons.
@@ -49,31 +49,37 @@ struct TeachMePage: View {
     @EnvironmentObject private var app: AppModel
     let song: SongEntry
     @State private var plan: TeachPlan?
+    @State private var lead: LeadPlan?
+    @State private var hardParts: HardPartsPlan?
+    /// The lessons whose parts are listed.
+    @State private var unfolded: Set<String>
     @State private var opened: Opened?
     @State private var skipsLookBack = false
     @State private var hearing = false
 
-    enum Opened: Hashable { case lesson(TeachLesson, at: Int), lookBack(TeachLesson, TeachStep) }
+    enum Opened: Hashable { case lesson(LeadOpening), lookBack(TeachLesson, TeachStep), hardPart(String) }
+
+    /// `unfolded`: this lesson's parts are listed from the start, for a picture.
+    init(song: SongEntry, unfolded: String? = nil) {
+        self.song = song
+        _unfolded = State(initialValue: unfolded.map { Set([$0]) } ?? [])
+    }
 
     static let about = [
         "The app reads the notes and says what they are made of: chords that alternate, bars that come back, five keys side by side. Each lesson takes one part of the song, one hand and then the other.",
-        "What you play of the song here ticks the song's own steps, so nothing is done twice. You can skip anything.",
+        "In a lesson the app says what comes next: it plays a few bars, then you do. It stays with a bar that keeps slipping, and shows less on the keys once a bar is right.",
+        "What you play of the song here ticks the song's own steps, so nothing is done twice. You can skip anything, and open any part of a lesson.",
         "Worked out by rules, not by a teacher, and no teacher has checked it."]
-
-    /// "Start lesson 1", "Go on: lesson 2".
-    static func way(_ place: TeachPlace) -> String {
-        guard let next = place.next else { return "See the lessons again" }
-        return place.hasBegun || place.lessonsDone > 0 ? "Go on: lesson \(next.number)" : "Start lesson \(next.number)"
-    }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                if let plan {
+                if let plan, let lead {
                     let place = app.teachPlace(plan, song)
                     if !skipsLookBack, let last = place.lookBack(today: AppModel.teachToday) { lookBack(last.lesson, last.step) }
-                    map(plan, place)
-                    lessons(plan, place)
+                    let offer = app.leadOffer(lead)
+                    map(plan, lead, offer)
+                    lessons(lead, next: offer?.lesson.id)
                     CardFootnote("Worked out by the app from the notes. Not checked by a teacher.")
                 } else {
                     ProgressView().frame(maxWidth: .infinity, minHeight: 200)
@@ -87,12 +93,19 @@ struct TeachMePage: View {
         .navigationTitle("Teach me")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .topBarTrailing) { ConnectionBadge() } }
-        .task(id: "\(song.id) \(app.progress.settings.handSize.rawValue)") { plan = await TeachPlans.plan(for: song, handSize: app.progress.settings.handSize) }
+        .task(id: "\(song.id) \(app.progress.settings.handSize.rawValue)") {
+            plan = await TeachPlans.plan(for: song, handSize: app.progress.settings.handSize)
+            lead = await LeadPlans.plan(for: song, handSize: app.progress.settings.handSize)
+            guard plan?.lessons.contains(where: { $0.hardPart != nil }) == true else { return }
+            let song = self.song, handSize = app.progress.settings.handSize
+            hardParts = await Task.detached(priority: .utility) { HardParts.plan(for: song, handSize: handSize) }.value
+        }
         .onDisappear { stopHearing() }
         .navigationDestination(item: $opened) { target in
             if let plan {
                 switch target {
-                case .lesson(let lesson, let at): TeachLessonView(song: song, plan: plan, lesson: lesson, at: at)
+                case .lesson(let opening): PracticeView(app: app, song: song, lead: opening)
+                case .hardPart(let id): if let hardParts, let part = hardParts.parts.first(where: { $0.id == id }) { HardPartView(song: song, plan: hardParts, part: part) }
                 case .lookBack(let lesson, let step): TeachLookBackView(song: song, plan: plan, lesson: lesson, step: step)
                 }
             }
@@ -114,9 +127,9 @@ struct TeachMePage: View {
         .pageCard()
     }
 
-    private func map(_ plan: TeachPlan, _ place: TeachPlace) -> some View {
+    private func map(_ plan: TeachPlan, _ lead: LeadPlan, _ offer: LeadOffer?) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(plan.lessons.count == 1 ? "\(song.title), in one lesson" : "\(song.title), in \(plan.lessons.count) lessons")
+            Text(lead.lessons.count == 1 ? "\(song.title), in one lesson" : "\(song.title), in \(lead.lessons.count) lessons")
                 .font(.serifTitle(.largeTitle)).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
             Text(plan.intro).font(.title3).fixedSize(horizontal: false, vertical: true)
             ForEach(plan.map, id: \.full) { line in
@@ -129,10 +142,9 @@ struct TeachMePage: View {
             SideBySideOrUnder(spacing: 12, lineSpacing: 12) {
                 Button {
                     stopHearing()
-                    let next = place.next ?? plan.lessons[0]
-                    opened = .lesson(next, at: place.opensAt(next))
+                    opened = .lesson(LeadOpening(plan: lead, lesson: offer == nil ? lead.lessons.first?.id : nil))
                 } label: {
-                    Text(Self.way(place)).font(.title3.weight(.bold)).padding(.horizontal, 8).frame(minHeight: 50)
+                    Text(offer?.title.barsTogether ?? "Lesson 1 again").font(.title3.weight(.bold)).padding(.horizontal, 8).frame(minHeight: 50)
                 }
                 .primaryButton()
                 Button { hearing ? stopHearing() : hear() } label: {
@@ -151,33 +163,96 @@ struct TeachMePage: View {
         return Text(name).fontWeight(.semibold).foregroundColor(hand.teachColor) + Text(" \(line.text)")
     }
 
-    private func lessons(_ plan: TeachPlan, _ place: TeachPlace) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
+    private func lessons(_ lead: LeadPlan, next: String?) -> some View {
+        let progress = app.progress.lead[song.id] ?? LeadProgress(), done = lead.needs.settled(app.songProgress(song.id).completedSteps)
+        return VStack(alignment: .leading, spacing: 6) {
             Text("Lessons").font(.title3.weight(.bold)).accessibilityAddTraits(.isHeader)
-            CardRows(plan.lessons) { lesson in
-                Button { stopHearing(); opened = .lesson(lesson, at: place.opensAt(lesson)) } label: {
-                    HStack(alignment: .top, spacing: 14) {
-                        StageNumber(number: lesson.number, credit: place.isDone(lesson) ? .full : nil, isNext: lesson.id == place.next?.id)
-                            .accessibilityHidden(true)
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(lesson.title).font(.headline).foregroundStyle(Color.ink)
-                            Text(lesson.summary).font(.body).foregroundStyle(Color.ink)
-                            Text("About \(lesson.minutes) min\(place.isDone(lesson) ? " · done" : "")").font(.subheadline).foregroundStyle(Color.readableSecondary)
+            CardRows(lead.lessons) { lesson in
+                let isDone = progress.isDone(lesson, in: lead, settled: done), isOpen = unfolded.contains(lesson.id)
+                let state = isDone ? "done" : progress.skipped.contains(lesson.id) ? "skipped" : nil
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(alignment: .top, spacing: 4) {
+                        Button { stopHearing(); opened = .lesson(LeadOpening(plan: lead, lesson: lesson.id)) } label: {
+                            HStack(alignment: .top, spacing: 14) {
+                                StageNumber(number: lesson.number, credit: isDone ? .full : nil, isNext: lesson.id == next)
+                                    .accessibilityHidden(true)
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(lesson.title.barsTogether).font(.headline).foregroundStyle(Color.ink)
+                                    Text(lesson.summary.barsTogether).font(.body).foregroundStyle(Color.ink)
+                                    Text("About \(lesson.minutes) min\(state.map { " · \($0)" } ?? "")").font(.subheadline).foregroundStyle(Color.readableSecondary)
+                                }
+                                .multilineTextAlignment(.leading)
+                                .fixedSize(horizontal: false, vertical: true)
+                                Spacer(minLength: 0)
+                            }
+                            .contentShape(Rectangle())
                         }
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                        Spacer(minLength: 8)
-                        Image(systemName: "chevron.right").font(.subheadline.weight(.semibold)).foregroundStyle(Color.readableSecondary).padding(.top, 8).accessibilityHidden(true)
+                        .buttonStyle(.plain)
+                        .accessibilityElement(children: .combine)
+                        .accessibilityLabel("Lesson \(lesson.number), \(lesson.title). \(lesson.summary) About \(lesson.minutes) minutes\(state.map { ", \($0)" } ?? "").")
+                        Button { if isOpen { unfolded.remove(lesson.id) } else { unfolded.insert(lesson.id) } } label: {
+                            HStack(spacing: 6) {
+                                Text("Parts").font(.subheadline.weight(.semibold))
+                                Image(systemName: isOpen ? "chevron.up" : "chevron.down").font(.footnote.weight(.semibold)).accessibilityHidden(true)
+                            }
+                            .foregroundStyle(Color.brand)
+                            .padding(.horizontal, 10)
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .fixedSize()
+                        .accessibilityLabel("Parts of lesson \(lesson.number)")
+                        .accessibilityValue(isOpen ? "Open" : "Closed")
                     }
-                    .padding(.vertical, 12)
+                    if isOpen { parts(lesson, of: lead, done: done) }
+                }
+                .padding(.vertical, 12)
+            }
+        }
+        .pageCard(padding: 22)
+    }
+
+    /// Any part of a lesson, in any order.
+    private func parts(_ lesson: LeadLesson, of lead: LeadPlan, done: Set<String>) -> some View {
+        let cards = app.progress.teachMe[song.id]?.done ?? []
+        // A finished lesson does not look half done: a card nobody opened has no empty circle there.
+        let isFinished = (app.progress.lead[song.id] ?? LeadProgress()).isDone(lesson, in: lead, settled: done)
+        return VStack(alignment: .leading, spacing: 0) {
+            ForEach(lesson.items) { item in
+                let isDone = item.songStep.map(done.contains) ?? item.teach.map { cards.contains($0.id) } ?? false
+                Button { stopHearing(); opened = .lesson(LeadOpening(plan: lead, lesson: lesson.id, part: item.id)) } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: isDone ? "checkmark.circle.fill" : "circle").foregroundStyle(isDone ? Color.correct : Color.readableSecondary).accessibilityHidden(true)
+                            .opacity(!isDone && isFinished && item.songStep == nil ? 0 : 1)
+                        Text(lead.name(of: item).barsTogether).font(.body).foregroundStyle(Color.ink).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Color.readableSecondary).accessibilityHidden(true)
+                    }
+                    .frame(minHeight: 44)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityElement(children: .combine)
-                .accessibilityLabel("Lesson \(lesson.number), \(lesson.title). \(lesson.summary) About \(lesson.minutes) minutes\(place.isDone(lesson) ? ", done" : "").")
+                .accessibilityLabel("\(lead.name(of: item))\(isDone ? ", done" : "")")
+            }
+            // One line that opens the hard part in these bars. It is not taught here as well.
+            if let own = plan?.lessons.first(where: { $0.id == lesson.id }), let line = own.hardLine, let id = own.hardPart {
+                Button { if hardParts?.parts.contains(where: { $0.id == id }) == true { stopHearing(); opened = .hardPart(id) } } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: "exclamationmark.circle").foregroundStyle(Color.readableSecondary).accessibilityHidden(true)
+                        Text(line.text.barsTogether).font(.body).foregroundStyle(Color.ink).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Color.readableSecondary).accessibilityHidden(true)
+                    }
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(hardParts == nil)
             }
         }
-        .pageCard(padding: 22)
+        .padding(.leading, 48).padding(.top, 6)
     }
 
     // MARK: Hear the song

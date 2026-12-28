@@ -39,17 +39,22 @@ final class PracticeViewModel: ObservableObject {
     func selectPreset(_ value: PracticePreset) {
         guard !isBusy, !unassisted, !hideHandGuide, value != preset else { return }
         preset = value
+        leadHintsChosen(true)
         handGuideChanged()
         refreshKeyboard()
     }
 
     /// A choice in the Hints or Hands menu ends the hints a noted spot was opened with.
     func hintsChosen() {
+        leadHintsChosen(true)
         guard notedHints != nil else { return }
         notedHints = nil
         // After the setting itself is set: the same value as before would not redraw anything.
         DispatchQueue.main.async { [weak self] in self?.handGuideChanged(); self?.refreshKeyboard() }
     }
+
+    /// "Let the lesson choose": the ordinary hints again, for the lesson to take away.
+    func ordinaryHints() { if preset != .custom { preset = .custom } }
 
     var handGuideLevel: HandGuideLevel { hideHandGuide ? .off : helpSettings.handGuide }
     private var helpLevel: HelpLevel { unassisted ? .little : helpSettings.helpLevel }
@@ -156,6 +161,9 @@ final class PracticeViewModel: ObservableObject {
     /// The song's finished steps, for the step strip. Refreshed when the screen opens and when a step can have been
     /// finished (after a run, after Listen), so the screen does not look them up on every key press.
     @Published private(set) var doneSteps: Set<String> = []
+    /// Those without a tick that a finished one made pointless (`StepNeeds`). Set just before `doneSteps`.
+    private(set) var notNeededSteps: Set<String> = []
+    var stepsFar: StepsFar { StepsFar(done: song.steps.reduce(0) { $0 + (doneSteps.contains($1.id) ? 1 : 0) }, notNeeded: notNeededSteps.count, total: song.steps.count) }
     /// The short "well done" for the result panel, set only when a run has ended and completed a step or the song.
     @Published private(set) var wellDone: String?
     /// The mix step's whole round of phrases succeeded in the run just finished.
@@ -272,6 +280,13 @@ final class PracticeViewModel: ObservableObject {
     /// The notes due now are in a hidden bar: nothing on the screen may name them or point at them.
     @Published var fromMemory = false
     var byHeartRun = ByHeartRun()
+    /// A lesson, "The app leads" (docs/THE-APP-LEADS.md; `PracticeLead.swift`): the core decides what comes, this screen
+    /// plays its turns. Nil on every other screen. What the lesson shows is `leadLook`, and changes between turns only.
+    var lead: LeadSession?
+    @Published var leadLook: LeadLook?
+    var leadRun = LeadRun()
+    /// The bar the keys asked for are in.
+    private(set) var dueBar: Int?
     /// Where an in-time count-in is heading. Nil means the count-in is the one at the start of the run.
     private var resumeAtUs: Int64?
     private var lastSeekMeasure: Int?
@@ -298,7 +313,7 @@ final class PracticeViewModel: ObservableObject {
     /// The attempt the controls describe right now.
     var currentSpec: AttemptSpec {
         AttemptSpec(songId: song.id, firstMeasure: firstMeasure, lastMeasure: lastMeasure, hand: hand, mode: mode, tempoPercent: tempoPercent,
-                    helpLevel: helpLevel.rawValue, noteNamesShown: helpSettings.showNoteNames && !unassisted)
+                    helpLevel: helpLevel.rawValue, noteNamesShown: leadShowsNames ?? (helpSettings.showNoteNames && !unassisted))
     }
 
     /// The controls no longer match the step: runs are free practice and earn nothing for the step (review R1).
@@ -308,7 +323,7 @@ final class PracticeViewModel: ObservableObject {
     }
 
     init(app: AppModel, song: SongEntry, step: LearningStep? = nil, easier: EasierStep? = nil, justPlay: Bool = false,
-         byHeart: Bool = false) {
+         byHeart: Bool = false, lead: LeadOpening? = nil) {
         self.app = app
         self.song = song
         self.easier = easier
@@ -324,6 +339,7 @@ final class PracticeViewModel: ObservableObject {
         tempoPercent = opened?.tempoPercent ?? 100
         justPlaying = justPlay || byHeart
         if byHeart { openByHeart() }
+        if let lead { openLead(lead) }
         // Greyed once, after each drawing of the score (see NotationController.load), never during a run.
         notation.droppedKeys = easier?.part.droppedMatchKeys ?? []
         notation.onMeasureTapped = { [weak self] measure in self?.measureTapped(measure) }
@@ -333,6 +349,8 @@ final class PracticeViewModel: ObservableObject {
             self.drawingMusic = drawing
             // The music is there now: the line about waiting for it gives way to the screen's usual first line.
             if !drawing && self.feedback == PracticeViewModel.drawingLine && self.phase == .idle { self.feedback = self.openingHint }
+            // A turn that already waits for its first key shows its notes now.
+            if !drawing, self.lead != nil { DispatchQueue.main.async { [weak self] in if self?.leadStage == .wait { self?.showOpening() } } }
         }
     }
 
@@ -397,6 +415,7 @@ final class PracticeViewModel: ObservableObject {
         attachInput()
         coverBeforePlaying()
         feedback = openingHint
+        presentLead()
         refreshDoneSteps()
         refreshHandPosition(atUs: nil)
         refreshKeyboard()
@@ -522,6 +541,22 @@ final class PracticeViewModel: ObservableObject {
         }
     }
 
+    /// The keys of one chord, down together and up together, at one time each. Pressed one by one, a stall of the
+    /// simulator between two of them made a chord "not together", and the script played on without the app: "the whole
+    /// piece" stood still in bar 13 (28 December 2026). A real piano's keys carry the time they were struck.
+    func press(chord: some Sequence<Int>, at delay: Double, hold: Double = 0.15) {
+        let keys = Array(chord)
+        for (status, velocity, wait) in [(UInt8(0x90), UInt8(80), delay), (UInt8(0x80), UInt8(0), delay + hold)] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + wait) { [weak self] in
+                let now = Clock.nowUs
+                for key in keys {
+                    guard let self, let message = MIDIDecoder.decode(status: status, data1: UInt8(key), data2: velocity) else { return }
+                    self.app.receive(message, timeUs: now)
+                }
+            }
+        }
+    }
+
     private func runAutoPlay(_ script: String) {
         let t = makeTimeline(tempo: script.hasPrefix("rhythm") ? tempoPercent : 100)
         let groups = Dictionary(grouping: t.attacks(for: hand), by: { $0.timeUs }).sorted { $0.key < $1.key }.map { $0.value.map { $0.midi } }
@@ -534,7 +569,7 @@ final class PracticeViewModel: ObservableObject {
             let gap = script == "wait-reconnect" ? 2.0 : 600.0
             for (i, pitches) in groups.enumerated() {
                 let delay = 0.3 + Double(i) * 0.22 + (i >= cutAt ? gap : 0)
-                for p in pitches { press(p, at: delay) }
+                press(chord: pitches, at: delay)
                 if i == cutAt {
                     let cutTime = 0.3 + Double(i) * 0.22 - 0.1
                     DispatchQueue.main.asyncAfter(deadline: .now() + cutTime) { [weak self] in self?.app.connectionChanged(false) }
@@ -600,7 +635,7 @@ final class PracticeViewModel: ObservableObject {
                 count = thens(session.groups).firstIndex { $0 > 0 } ?? 2
             }
             for (i, group) in session.groups.prefix(count).enumerated() {
-                for p in group.pitches { press(p, at: 0.3 + Double(i) * 0.25) }
+                press(chord: group.pitches, at: 0.3 + Double(i) * 0.25)
             }
         case _ where script.hasPrefix("wait-hold-") && Int(script.dropFirst("wait-hold-".count)) != nil:
             // Screenshots of the hand lines at one moment ("wait-hold-3"): Wait for me, whatever the step is, that many
@@ -611,7 +646,7 @@ final class PracticeViewModel: ObservableObject {
                 guard let self else { return }
                 self.start()
                 for (i, group) in (self.wait?.groups ?? []).prefix(count).enumerated() {
-                    for p in group.pitches { self.press(p, at: 0.3 + Double(i) * 0.25) }
+                    self.press(chord: group.pitches, at: 0.3 + Double(i) * 0.25)
                 }
             }
         case "wait-pedal-back":
@@ -632,7 +667,7 @@ final class PracticeViewModel: ObservableObject {
                     said.append(self.pedalCue?.words ?? "")
                     let first = self.wait?.groups.first?.attacks.first?.measureIndex ?? 0
                     let bar = (self.wait?.groups ?? []).prefix { $0.attacks.first?.measureIndex == first }
-                    for (i, group) in bar.enumerated() { for p in group.pitches { self.press(p, at: 0.3 + Double(i) * 0.2) } }
+                    for (i, group) in bar.enumerated() { self.press(chord: group.pitches, at: 0.3 + Double(i) * 0.2) }
                     self.pedal(127, at: 0.4)
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.3 + Double(bar.count) * 0.2 + 0.5) { [weak self] in
                         guard let self else { return }
@@ -652,7 +687,7 @@ final class PracticeViewModel: ObservableObject {
             let lead = Double(startUs - Clock.nowUs) / 1_000_000
             guard let first = dueCursor?.current else { break }
             let at = lead + Double(first.timeUs) / 1_000_000
-            for p in first.pitches { press(p, at: at, hold: 2) }
+            press(chord: first.pitches, at: at, hold: 2)
             DispatchQueue.main.asyncAfter(deadline: .now() + at + 0.1) { [weak self] in
                 guard let self else { return }
                 self.sequencer.stop()
@@ -681,12 +716,8 @@ final class PracticeViewModel: ObservableObject {
             autoPlayJustPlay(script)
         case _ where script.hasPrefix("by-heart"):
             autoPlayByHeart(script)
-        case "teach-lesson":
-            // A step of a lesson, played right as the step sets it (`TeachLessonView` goes on to the next).
-            start()
-            if mode == .rhythm { autoPlayRound() } else {
-                for (i, pitches) in groups.enumerated() { for p in pitches { press(p, at: 0.3 + Double(i) * 0.22) } }
-            }
+        case _ where script.hasPrefix("lead"):
+            autoPlayLead(script)
         case "free-practice-pass":
             // Review R1: opened on "Whole piece, full speed", switched to the right hand and Wait, played perfectly.
             // The screen reacts to the picker changes on its next update (and, correctly, cancels anything running),
@@ -696,7 +727,7 @@ final class PracticeViewModel: ObservableObject {
                 guard let self else { return }
                 let easy = Dictionary(grouping: self.makeTimeline(tempo: 100).attacks(for: .right), by: { $0.timeUs }).sorted { $0.key < $1.key }.map { $0.value.map { $0.midi } }
                 self.start()
-                for (i, pitches) in easy.enumerated() { for p in pitches { self.press(p, at: 0.3 + Double(i) * 0.22) } }
+                for (i, pitches) in easy.enumerated() { self.press(chord: pitches, at: 0.3 + Double(i) * 0.22) }
             }
         case "wait-hand-move":
             // The hand lines' screenshots: Wait for me, both hands, waiting on the notes before a change of hand place,
@@ -734,7 +765,7 @@ final class PracticeViewModel: ObservableObject {
             for (i, time) in times.enumerated() {
                 let delay = 0.3 + Double(i) * 0.22
                 for a in grey[time] ?? [] { press(a.midi, at: delay - 0.06, hold: 0.1) }
-                for p in groups[i] { press(p, at: delay) }
+                press(chord: groups[i], at: delay)
             }
         case "stop-in-tail":
             // Review R6: a passing wait-mode run with the last key still held, then Stop during the release tail.
@@ -742,7 +773,7 @@ final class PracticeViewModel: ObservableObject {
             start()
             for (i, pitches) in groups.enumerated() {
                 let last = i == groups.count - 1
-                for p in pitches { press(p, at: 0.3 + Double(i) * 0.22, hold: last ? 4.0 : 0.15) }
+                press(chord: pitches, at: 0.3 + Double(i) * 0.22, hold: last ? 4.0 : 0.15)
             }
             let stopAt = 0.3 + Double(groups.count - 1) * 0.22 + 0.5
             DispatchQueue.main.asyncAfter(deadline: .now() + stopAt) { [weak self] in self?.stop() }
@@ -765,7 +796,7 @@ final class PracticeViewModel: ObservableObject {
             // passage, and plays it without mistakes. Only the two real runs are saved; the drill saves nothing.
             mode = .wait
             start()
-            for (i, pitches) in groups.enumerated() { for p in pitches { press(p, at: 0.3 + Double(i) * 0.22) } }
+            for (i, pitches) in groups.enumerated() { press(chord: pitches, at: 0.3 + Double(i) * 0.22) }
             press(61, at: 0.3 + 0.22 * 2 + 0.1)
             autoPlayWhen({ $0.offersPitchLesson }) { model in
                 model.openPitchLesson()
@@ -780,12 +811,12 @@ final class PracticeViewModel: ObservableObject {
                     let take = Double(bar.count) * 0.22 + 0.6
                     for t in 0..<3 {
                         let begin = 0.3 + Double(t) * take
-                        for (i, pitches) in bar.enumerated() { for p in pitches { model.press(p, at: begin + Double(i) * 0.22, hold: 0.12) } }
+                        for (i, pitches) in bar.enumerated() { model.press(chord: pitches, at: begin + Double(i) * 0.22, hold: 0.12) }
                         if t == 0 { model.press(wrong, at: begin + 0.08, hold: 0.06) }
                     }
                     // The sheet closes by itself after the second clean take and starts the passage again.
                     model.autoPlayWhen({ $0.pitchLesson == nil && $0.phase == .playing }) { model in
-                        for (i, pitches) in groups.enumerated() { for p in pitches { model.press(p, at: 0.6 + Double(i) * 0.22) } }
+                        for (i, pitches) in groups.enumerated() { model.press(chord: pitches, at: 0.6 + Double(i) * 0.22) }
                     }
                 }
             }
@@ -851,7 +882,7 @@ final class PracticeViewModel: ObservableObject {
         case "just-play-piece":
             // The whole piece once: it stops at the end by itself, still without a card.
             start()
-            for (i, chord) in chords().enumerated() { for p in chord { press(p, at: 0.3 + Double(i) * 0.2) } }
+            for (i, chord) in chords().enumerated() { press(chord: chord, at: 0.3 + Double(i) * 0.2) }
             autoPlayWhen({ $0.phase == .finished }, tries: 400) { model in result(["rounds": model.rounds]) }
         default:
             // Bars chosen by tapping on a step's screen: they stay four; a later tap ends them; a tap further on while
@@ -875,11 +906,11 @@ final class PracticeViewModel: ObservableObject {
     }
 
     /// The In time round just counted in, played on the beat.
-    func autoPlayRound() {
+    func autoPlayRound(wrongIn bar: Int? = nil) {
         guard let t = timeline else { return }
         let lead = Double(startUs - Clock.nowUs) / 1_000_000
         for a in t.attacks(for: hand) {
-            press(a.midi, at: lead + Double(a.timeUs) / 1_000_000, hold: max(0.08, Double(a.durationUs) / 1_000_000 * 0.85))
+            press(a.midi + (a.measureIndex == bar ? 1 : 0), at: lead + Double(a.timeUs) / 1_000_000, hold: max(0.08, Double(a.durationUs) / 1_000_000 * 0.85))
         }
     }
 
@@ -888,7 +919,7 @@ final class PracticeViewModel: ObservableObject {
         mode = waiting ? .wait : .rhythm
         start()
         if waiting {
-            for (i, pitches) in groups.enumerated() { for p in pitches { press(p, at: 0.3 + Double(i) * 0.22) } }
+            for (i, pitches) in groups.enumerated() { press(chord: pitches, at: 0.3 + Double(i) * 0.22) }
             press((groups[min(2, groups.count - 1)].max() ?? 60) + 1, at: 0.3 + 0.22 * 2 - 0.1)
         } else {
             let t = makeTimeline(tempo: tempoPercent)
@@ -1081,6 +1112,7 @@ final class PracticeViewModel: ObservableObject {
     /// as a burst of clicks and notes and was graded as missed notes and saved. Wait for me simply waits.
     func appLeft() {
         tapReturn = nil
+        leadLeftApp()
         if handsFree != nil { stop(); return }
         pendingReturn = nil
         pitchLesson?.pause()
@@ -1100,6 +1132,7 @@ final class PracticeViewModel: ObservableObject {
     }
 
     func disappear() {
+        leadCloses()
         tapReturn = nil
         pendingReturn = nil
         pitchLesson?.pause()
@@ -1145,7 +1178,8 @@ final class PracticeViewModel: ObservableObject {
         feedback = step.detail
     }
 
-    func passageChanged() {
+    /// `keepsMarks`: in a lesson the last turn's marks stay on the music until the next one begins to sound.
+    func passageChanged(keepsMarks: Bool = false) {
         if transitionContext != transitionContextNow { resetTransitionHistory() }
         transitionOffer = nil
         checkingTransition = nil
@@ -1158,7 +1192,7 @@ final class PracticeViewModel: ObservableObject {
         if lastMeasure < firstMeasure { lastMeasure = firstMeasure }
         passageMode = mode
         hideResult()
-        notation.clearMarks()
+        if !keepsMarks { notation.clearMarks() }
         showRange()
         notation.scrollToMeasure(firstMeasure)
         report = nil; suggestion = nil; technique = nil; heardRun = nil
@@ -1196,6 +1230,8 @@ final class PracticeViewModel: ObservableObject {
     private func measureTapped(_ measure: Int) {
         guard score.measures.indices.contains(measure) else { return }
         if byHeart != nil, byHeartTapped(measure) { return }
+        // The lesson chooses the bars: a tap only goes back, during a turn.
+        if lead != nil, phase != .playing && phase != .countIn { return }
         if phase == .playing || phase == .countIn || (justPlaying && phase == .betweenTakes) {
             seekWhilePlaying(to: measure)
             return
@@ -1232,7 +1268,8 @@ final class PracticeViewModel: ObservableObject {
             if justPlaying, reason == .outsideStep || reason == .ahead { return playOn(from: measure) }
             switch reason {
             case .outsideStep:
-                feedback = "That bar is outside this step. Tap inside the highlighted part to go back."
+                feedback = lead != nil ? "That bar is not in this turn. Tap a bar you have played to go back to it."
+                    : "That bar is outside this step. Tap inside the highlighted part to go back."
             case .ahead:
                 feedback = "Tap an earlier bar to go back. Tapping ahead won't skip the music."
             case .notPlaying, .alreadyThere, .noSuchMeasure:
@@ -1270,7 +1307,7 @@ final class PracticeViewModel: ObservableObject {
         if let t = timeline, t.totalUs > 0 { progressFraction = min(1, Double(jump.timeUs) / Double(t.totalUs)) }
         let number = score.measures[jump.measureIndex].number
         if mode == .wait {
-            feedback = "Back to bar \(number). Play the keys with a dot."
+            feedback = "Back to bar \(number). \(waitLine)"
             updateWaitCursor()
             refreshKeyboard()
         } else {
@@ -1484,7 +1521,9 @@ final class PracticeViewModel: ObservableObject {
     /// The range of piano keys worth drawing for this passage (`KeyboardRange.forPassage`), worked out again only when
     /// the passage changes: the screen reads it on every update, which includes every key press during a run.
     var keyboardRange: ClosedRange<Int> {
-        keyboardRangeMemo.range(score, firstMeasure: firstMeasure, lastMeasure: lastMeasure)
+        // A lesson's keyboard stays the same from turn to turn.
+        if let bars = leadRun.keyboard { return keyboardRangeMemo.range(score, firstMeasure: bars.lowerBound, lastMeasure: bars.upperBound) }
+        return keyboardRangeMemo.range(score, firstMeasure: firstMeasure, lastMeasure: lastMeasure)
     }
 
     /// The passage placed in time. In an easier step, only its kept notes are left to play (worked out once per run).
@@ -1546,10 +1585,13 @@ final class PracticeViewModel: ObservableObject {
             if time == nil { remember(openingNotes(), beforeStart: true) }
             return
         }
-        let lines: [HandCueLine]
+        var lines: [HandCueLine]
         if handGuideLevel == .off { lines = [] }
         else if let time { lines = captionsPrepared().lines(atUs: time, nextAtUs: nextAtUs, wentBackTo: wentBackTo) }
         else { lines = captionsPrepared().startLines }
+        // In a lesson, the hands of a bar the learner knows show less, or nothing.
+        let less = lead == nil ? nil : leadLess(in: (time == nil ? openingNotes() : due).first?.measureIndex)
+        if let less { lines.removeAll { less.gone.contains($0.hand) } }
         guard handGuideLevel == .full else {
             if !drawnHands.parts.isEmpty { drawnHands = .empty }
             setHandCues(lines)
@@ -1559,8 +1601,9 @@ final class PracticeViewModel: ObservableObject {
         let guide = guidePrepared()
         let at = time ?? guide.openingUs
         let notes = time == nil ? prepTimeline().attacks(for: hand).filter { $0.timeUs == at } : due
-        let frame = PracticeHands(shapes: guide.shapes(atUs: at), due: notes, cues: lines,
+        var frame = PracticeHands(shapes: guide.shapes(atUs: at), due: notes, cues: lines,
                                   chordNumbers: notationFingers())
+        if let less { frame = frame.showing(bare: less.bare, gone: less.gone) }
         if frame != drawnHands { drawnHands = frame }
         setHandCues(frame.cues)
         if time == nil { remember(notes, beforeStart: true) }
@@ -1635,6 +1678,7 @@ final class PracticeViewModel: ObservableObject {
         }
         let view = DueNow.view(of: due)
         if let teach, let first = view.attacks.first { teach.due(first) }
+        dueBar = view.measureIndex
         notation.setCurrent(view.matchKeys, scroll: scroll)
         showHandHint(view, nextAtUs: nextAtUs)
         if let m = view.measureIndex { showHarmonyHint(measure: m) }
@@ -1650,6 +1694,36 @@ final class PracticeViewModel: ObservableObject {
             nothingLeftToPlay()
         }
     }
+
+    /// A lesson's turn waits for its first key: the first notes, on every display, as the run will ask for them.
+    func showOpening() {
+        let due = openingNotes(), view = DueNow.view(of: due)
+        dueBar = view.measureIndex
+        if let first = view.attacks.first { teach?.due(first) }
+        notation.setCurrent(view.matchKeys, scroll: false)
+        refreshHandPosition(atUs: nil)
+        expectedNow = Set(due.map(\.midi))
+        expectedHands = Self.hands(of: due)
+        refreshKeyboard()
+    }
+    /// The keys asked for now.
+    var keysNow: Set<Int> { expectedNow }
+    /// The keys that begin the turn.
+    var openingKeys: Set<Int> { Set(openingNotes().map(\.midi)) }
+
+    /// A lesson's shapes to find: these keys, whatever the music has. `found`: the ones just found, still down.
+    func showKeys(_ keys: [Int], hand: Hand, found: Set<Int> = []) {
+        dueBar = nil
+        if !drawnHands.parts.isEmpty { drawnHands = .empty }
+        setHandCues([])
+        expectedNow = Set(keys)
+        expectedHands = Dictionary(uniqueKeysWithValues: expectedNow.map { ($0, hand) })
+        correctHeld = found.intersection(held)
+        refreshKeyboard()
+    }
+
+    /// Key names came on in the middle of a run: it is saved as one with names shown.
+    func namesCameOn() { life.namesShown() }
 
     /// After the last notes: the last instruction goes away, its room stays (`cueLines`), and the drawn hands stay where
     /// those notes left them.
@@ -1675,7 +1749,9 @@ final class PracticeViewModel: ObservableObject {
 
     private func refreshDoneSteps() {
         let done = app.songProgress(song.id).completedSteps
-        if done != doneSteps { doneSteps = done }
+        guard done != doneSteps else { return }
+        notNeededSteps = StepNeeds.of(song).notNeeded(done)
+        doneSteps = done
     }
 
     /// Closes the result panel. Only publishes when it was open, so Start does not cause an extra update.
@@ -1744,6 +1820,7 @@ final class PracticeViewModel: ObservableObject {
         place.byHeart = byHeart != nil
         place.easierId = easier?.id
         place.exercise = onExerciseFinished != nil
+        place.lesson = lead?.lesson.number
         let window = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.windows.first }.first?.bounds.size ?? .zero
         let textSize = UIApplication.shared.preferredContentSizeCategory.rawValue.replacingOccurrences(of: "UICTContentSizeCategory", with: "")
         let screen = NotedSpot.Screen(width: Int(window.width), height: Int(window.height), textSize: textSize, hints: preset.rawValue,
@@ -1917,6 +1994,7 @@ final class PracticeViewModel: ObservableObject {
 
     private func demoFinished() {
         stop()
+        if leadDemoEnded() { return }
         if let step, step.kind == .listen, onExerciseFinished == nil {
             let doneBefore = app.songProgress(song.id).completedSteps
             app.markStepDone(song: song, step: step)
@@ -1925,10 +2003,10 @@ final class PracticeViewModel: ObservableObject {
             suggestion = Suggestion(action: .nextStep, message: feedback)
             // Listen is not a run, so it gets no "Step done", but when it is the last step left the song is finished.
             let line = StepCelebration.message(stepId: step.id, steps: song.steps, completedNow: true,
-                                               doneBefore: doneBefore, doneAfter: doneSteps)
-            if line == StepCelebration.songFinished {
+                                               doneBefore: doneBefore, doneAfter: doneSteps, settled: StepNeeds.of(song).settled)
+            if let line, line != StepCelebration.stepDone {
                 wellDone = line
-                let spoken = "\(StepCelebration.songFinished). \(feedback)"
+                let spoken = "\(line). \(feedback)"
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
                     UIAccessibility.post(notification: .announcement, argument: spoken)
                 }
@@ -1988,16 +2066,19 @@ final class PracticeViewModel: ObservableObject {
         let t = makeTimeline(tempo: 100)
         timeline = t
         gradingTolerances = app.tolerances
-        gradingTolerances.hintAfterWrongNotes = helpLevel.hintAfterWrongNotes
+        gradingTolerances.hintAfterWrongNotes = leadShowsNames == nil ? helpLevel.hintAfterWrongNotes : LeadRun.wrongKeysToShow
         wait = WaitModeSession(timeline: t, hand: hand, tolerances: gradingTolerances)
         dueCursor = nil
         // Worked out once per run, before the first note: the run itself only looks the cue up.
         pedalCues = PedalCueBox(showsPedalCue ? PedalCue.cues(groups: wait?.groups ?? [], changes: song.chordChanges, tasks: song.pedalTasks) : [:])
         startUs = Clock.nowUs
         phase = .playing
-        feedback = "Play the keys with a dot."
+        feedback = waitLine
         updateWaitCursor()
     }
+
+    /// The message while Wait for me waits, and while an In time run plays.
+    private var waitLine: String { lead == nil ? "Play the keys with a dot." : leadRun.line }
 
     func updateWaitCursor() {
         guard let wait else { return }
@@ -2025,7 +2106,7 @@ final class PracticeViewModel: ObservableObject {
         timeline = t
         liveMatch = LiveMatch(timeline: t, hand: hand)
         gradingTolerances = app.tolerances
-        gradingTolerances.hintAfterWrongNotes = helpLevel.hintAfterWrongNotes
+        gradingTolerances.hintAfterWrongNotes = leadShowsNames == nil ? helpLevel.hintAfterWrongNotes : LeadRun.wrongKeysToShow
         dueCursor = DueNow.Cursor(attacks: t.attacks(for: hand), leadUs: gradingTolerances.acceptUs)
         wait = nil
         resumeAtUs = nil
@@ -2053,7 +2134,7 @@ final class PracticeViewModel: ObservableObject {
             self.phase = .playing
             // "Count in…" (or "Back to measure N.") ends with the count-in, once (audit finding 3: it stayed for the
             // whole run). A hands-free set keeps its own line ("Run 2 · 85% · Goal 90%").
-            if self.handsFree == nil { self.feedback = self.byHeart == nil ? PracticeViewModel.inTimeLine : self.byHeartRun.line }
+            if self.handsFree == nil { self.feedback = self.lead != nil ? self.leadRun.line : self.byHeart == nil ? PracticeViewModel.inTimeLine : self.byHeartRun.line }
         })
         if app.progress.settings.metronomeOn {
             for beat in t.beatTimesUs where beat >= fromUs {
@@ -2139,6 +2220,11 @@ final class PracticeViewModel: ObservableObject {
         default: break
         }
         defer { refreshKeyboard() }
+        // A lesson: before a turn, only its first key does anything. That key begins it, and is its first note.
+        if lead != nil, !phase.isRunning, phase != .observing {
+            if leadHears(message, held: held) { return }
+            if phase == .playing { startUs = min(startUs, timeUs) }
+        }
         // Just play in Wait for me: the first key of the next round can come before the last note is let go. It ends the
         // tail, the next round starts, and the key counts there.
         if phase == .observing, justPlaying, mode == .wait, handsFree == nil, message.type == .noteOn {
@@ -2183,20 +2269,22 @@ final class PracticeViewModel: ObservableObject {
                 notation.mark(group.attacks.filter { $0.midi == pitch }.map { $0.matchKey }, state: "correct")
             }
             if complete, byHeart != nil { if feedback != byHeartRun.line { feedback = byHeartRun.line } }
+            else if complete, lead != nil { let line = session.isFinished ? "" : waitLine; if feedback != line { feedback = line } }
             else if complete { feedback = (session.isFinished || !helpLevel.describesEachSlip) ? "" : "Good." }
             // Part of a chord, played right after a wrong key: "Not E. The notes are …" is over.
-            else if let line = wrongKeyLine, feedback == line { feedback = "Play the keys with a dot." }
+            else if let line = wrongKeyLine, feedback == line { feedback = waitLine }
             updateWaitCursor()
             if session.isFinished { finishWait() }
         case .wrong(_, let octave):
             wrongHeld.insert(pitch)
             if fromMemory { byHeartWrongKey(session, says: helpLevel.describesEachSlip); break }
+            if lead != nil { leadWrongKey(session) }
             if !helpLevel.describesEachSlip { feedback = ""; break }
-            feedback = session.wrongKeyLine(pitch, octave: octave, name: nameNow)
+            feedback = session.wrongKeyLine(pitch, octave: octave, dots: leadShowsDots, name: nameNow)
             wrongKeyLine = feedback
         case .chordTooSpread:
             correctHeld.insert(pitch)
-            feedback = fromMemory ? "Play the notes of the chord at the same time." : "Play all the notes of the chord at once: every key with a dot."
+            feedback = fromMemory || !leadShowsDots ? "Play the notes of the chord at the same time." : "Play all the notes of the chord at once: every key with a dot."
             updateWaitCursor()
         case .otherHand, .leftOut, .ignored, .paused, .finished:
             break
@@ -2238,6 +2326,7 @@ final class PracticeViewModel: ObservableObject {
         }
         // Before a run, the opening line says whether Start can be used.
         if phase == .idle && !showSummary { feedback = openingHint }
+        defer { leadConnectionChanged() }
         if !connected && phase == .observing { held = []; pedalDownNow = false; endTail(); return }
         if connected {
             // Wait mode carries on exactly where it stopped. The reconnect is recorded so a replay grades the same way.
@@ -2248,7 +2337,7 @@ final class PracticeViewModel: ObservableObject {
             _ = session.handle(event)
             wait = session
             phase = .playing
-            feedback = byHeart == nil ? "Reconnected. Carry on from the keys with a dot." : "Reconnected. \(byHeartRun.line)"
+            feedback = lead != nil ? "Reconnected. \(waitLine)" : byHeart == nil ? "Reconnected. Carry on from the keys with a dot." : "Reconnected. \(byHeartRun.line)"
             updateWaitCursor()
             return
         }
@@ -2324,7 +2413,7 @@ final class PracticeViewModel: ObservableObject {
         case .observe(let deadline):
             showScored(result, t)
             phase = .observing
-            feedback = justPlaying && handsFree == nil ? "" : "…"
+            feedback = lead != nil || justPlaying && handsFree == nil ? "" : "…"
             DispatchQueue.main.asyncAfter(deadline: .now() + max(0, deadline - PracticeViewModel.now) + 0.01) { [weak self] in
                 guard let self, let done = self.life.timerFired(token, now: PracticeViewModel.now) else { return }
                 self.completeObservation(done, timeline: t)
@@ -2418,7 +2507,7 @@ final class PracticeViewModel: ObservableObject {
             let newlyDone = app.recordEasierAttempt(song: song, step: easier, report: result, credited: credited, trace: trace)
             celebration = newlyDone ? "\(StepCelebration.stepDone): \(easier.title)" : nil
             if let script = LaunchScreen.autoPlay, !script.hasPrefix("rhythm-hands-free"), !script.hasPrefix("rhythm-transition"),
-               !script.contains("-compare"), !script.hasPrefix("just-play"), !script.hasPrefix("by-heart") {
+               !script.contains("-compare"), !script.hasPrefix("just-play"), !script.hasPrefix("by-heart"), !script.hasPrefix("lead") {
                 app.writeAutoPlayResult(["script": script, "result": result.result.rawValue, "errorFree": result.isErrorFree,
                                          "mistakes": result.mistakeCount, "matched": result.matchedCount, "scored": result.scoredCount,
                                          "credited": credited, "easierDone": app.progress.easierStepsDone[song.id]?.sorted() ?? [],
@@ -2432,9 +2521,10 @@ final class PracticeViewModel: ObservableObject {
                                            technique: measured, seconds: Date().timeIntervalSince(attemptBegan), trace: trace)
             celebration = StepCelebration.message(stepId: step?.id, steps: song.steps,
                                                   completedNow: (curriculumStep != nil && result.result == .pass) || mixJustCompleted,
-                                                  doneBefore: doneBefore, doneAfter: app.songProgress(song.id).completedSteps)
+                                                  doneBefore: doneBefore, doneAfter: app.songProgress(song.id).completedSteps,
+                                                  settled: StepNeeds.of(song).settled)
             if let script = LaunchScreen.autoPlay, !script.hasPrefix("rhythm-hands-free"), !script.hasPrefix("rhythm-transition"),
-               !script.contains("-compare"), !script.hasPrefix("just-play"), !script.hasPrefix("by-heart") {
+               !script.contains("-compare"), !script.hasPrefix("just-play"), !script.hasPrefix("by-heart"), !script.hasPrefix("lead") {
                 let saved = app.songProgress(song.id)
                 var fields: [String: Any] = [
                     "script": script, "result": result.result.rawValue, "errorFree": result.isErrorFree, "mistakes": result.mistakeCount,
@@ -2456,6 +2546,7 @@ final class PracticeViewModel: ObservableObject {
         // The strip shows the hint for that measure, so its tip is about the bar to work on.
         if let trouble = result.troubleMeasures.first { showHarmonyHint(measure: trouble) }
         refreshDoneSteps()
+        if continueLead(after: result, timeline: t, seconds: Date().timeIntervalSince(attemptBegan)) { return }
         if continueHandsFree(after: result, spec: spec) { return }
         if continueJustPlay(after: result, spec: spec, advice: advice) { return }
         wellDone = celebration
@@ -2677,7 +2768,8 @@ final class PracticeViewModel: ObservableObject {
         // A plan or Continue practice owns the next assignment. Done returns to its presenter.
         guard onAttemptCompleted == nil else { return nil }
         guard let step, let index = song.steps.firstIndex(where: { $0.id == step.id }), index + 1 < song.steps.count else { return nil }
-        return song.steps[index + 1]
+        // The next one still needed; the last steps of a song can all be past that.
+        return song.steps[(index + 1)...].first { !notNeededSteps.contains($0.id) } ?? song.steps[index + 1]
     }
 
     func applySuggestion() {
@@ -2765,6 +2857,7 @@ final class PracticeViewModel: ObservableObject {
     }
 
     func finishedTap(_ result: AttemptReport) {
+        if lead != nil { return leadTapped(result) }
         guard guidedFocus, focusAction == .rhythm, result.result.isGraded else { return }
         tapReturn = currentSpec
         tapRhythm = nil
@@ -2776,6 +2869,7 @@ final class PracticeViewModel: ObservableObject {
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
             self.attachInput()
+            if self.lead != nil { return self.leadTapClosed() }
             defer { self.tapReturn = nil }
             guard self.tapReturn == self.currentSpec, self.showSummary, self.canStart,
                   self.app.readyForCountIn, !self.isBusy else { return }
@@ -2836,9 +2930,11 @@ final class PracticeViewModel: ObservableObject {
     func refreshKeyboard() {
         var marks: [Int: KeyMark] = [:]
         var labels: [Int: String] = [:]
-        let showNames = !unassisted && (helpSettings.showNoteNames || (wait?.needsHint ?? false))
-        if (phase == .playing || phase == .countIn) && !fromMemory {
-            for note in expectedNow { marks[note] = .expected; if showNames { labels[note] = nameNow(note) } }
+        let showNames = leadShowsNames ?? (!unassisted && (helpSettings.showNoteNames || (wait?.needsHint ?? false)))
+        if (phase == .playing || phase == .countIn || leadAsksForKeys) && !fromMemory {
+            // In a lesson, no dots for a hand whose bar is known.
+            let less = lead == nil ? nil : leadLess(in: dueBar)
+            for note in expectedNow where less?.has(expectedHands[note]) != true { marks[note] = .expected; if showNames { labels[note] = nameNow(note) } }
         }
         // By heart, the other hand's part is heard and not shown: its keys would be read, not remembered.
         for note in soundingDemo where byHeart == nil || phase == .demo { marks[note] = replayWrong.contains(note) ? .wrong : .shown }

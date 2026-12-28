@@ -22,7 +22,8 @@ struct PracticeView: View {
         let range = model.keyboardRange
         let height: CGFloat = compact ? 100 : 128
         // By heart, a hidden bar shows the keys without hands: the same keyboard, so that nothing moves from bar to bar.
-        if drawsHands && (!model.drawnHands.parts.isEmpty || model.byHeart != nil) {
+        // So does a lesson, once a bar is known.
+        if drawsHands && (!model.drawnHands.parts.isEmpty || model.byHeart != nil || model.leadLook != nil) {
             // Keep the same total space below the music. Use more of it for the palm.
             let rest = CGFloat(HandPicture.restHeight(compact: compact))
             let palm = rest + (compact ? 4 : 12)
@@ -103,12 +104,14 @@ struct PracticeView: View {
     /// Sideways, with both hands in the passage: the two sentences side by side, the left hand's on the left, one line
     /// in all and in the larger type (UX plan 8.1b). Not in a narrow window or with large text, where a sentence may
     /// need two lines. Fixed for the passage, like the band's height.
-    private var sentencesSideBySide: Bool { compact && !sentenceWraps && model.cueLines == 2 }
+    private var sentencesSideBySide: Bool { compact && !sentenceWraps && cueLines == 2 }
+    /// A lesson keeps the room for both hands, whichever plays: its turns come one after the other.
+    private var cueLines: Int { model.leadLook != nil ? 2 : model.cueLines }
     /// The room the full sentences take: a line (or two) per hand that plays in the passage, or one line for both side
     /// by side. Fixed while the passage lasts, so the music never moves during a run.
     private var sentenceBandHeight: CGFloat {
         let line = min(compact && !sentencesSideBySide ? sentenceLineShort : sentenceLineTall, compact ? 34 : 40)
-        let hands: CGFloat = sentencesSideBySide ? 1 : CGFloat(max(1, model.cueLines))
+        let hands: CGFloat = sentencesSideBySide ? 1 : CGFloat(max(1, cueLines))
         return hands * line * (sentenceWraps ? 2 : 1) + (hands - 1) * 2
     }
     /// The hint strip leaves out its finger symbols for a hand's place or move when the full sentences under the music
@@ -123,30 +126,30 @@ struct PracticeView: View {
     private let stepStripSwitches: Bool
 
     /// `justPlay`: opened to play, not to learn a step: any bars, no result card unless asked for (UX plan, "Just play").
-    /// `teach`: a step of "Teach me this song" (docs/TEACH-ME.md), with the strip of the pattern's boxes.
     /// `byHeart`: opened to learn the song by heart (docs/BY-HEART.md). `spot`: opened on something noted there.
-    init(app: AppModel, song: SongEntry, step: LearningStep? = nil, easier: EasierStep? = nil, justPlay: Bool = false, byHeart: Bool = false, unassisted: Bool = false, hideHandGuide: Bool = false, guidedFocus: Bool = false, teach: TeachGuide? = nil,
+    /// `lead`: a lesson, in which the app says what comes next (docs/THE-APP-LEADS.md).
+    init(app: AppModel, song: SongEntry, step: LearningStep? = nil, easier: EasierStep? = nil, justPlay: Bool = false, byHeart: Bool = false, unassisted: Bool = false, hideHandGuide: Bool = false, guidedFocus: Bool = false,
          spot: NotedSpot? = nil,   // before the closures: callers pass the last one after the brackets
+         lead: LeadOpening? = nil,
          onAttemptCompleted: ((AttemptReport, AttemptSpec) -> Void)? = nil,
          onExerciseFinished: ((AttemptReport, TechniqueReport?, AttemptSpec) -> Void)? = nil) {
         // Built inside the autoclosure, so it runs once per screen. A parent re-evaluates `PracticeView(...)` on every
         // key press (it observes AppModel); building the model here each time made a web view and a sequencer for nothing.
         _model = StateObject(wrappedValue: Self.makeModel(app: app, song: song, step: step, easier: easier, justPlay: justPlay, byHeart: byHeart, unassisted: unassisted,
-                                                          hideHandGuide: hideHandGuide, guidedFocus: guidedFocus, teach: teach, onAttemptCompleted: onAttemptCompleted,
-                                                          onExerciseFinished: onExerciseFinished, spot: spot))
+                                                          hideHandGuide: hideHandGuide, guidedFocus: guidedFocus, onAttemptCompleted: onAttemptCompleted,
+                                                          onExerciseFinished: onExerciseFinished, spot: spot, lead: lead))
         showsSteps = onExerciseFinished == nil
-        showsStepStrip = onExerciseFinished == nil && teach == nil && step.map { s in song.steps.contains { $0.id == s.id } } == true
+        showsStepStrip = onExerciseFinished == nil && step.map { s in song.steps.contains { $0.id == s.id } } == true
         stepStripSwitches = onAttemptCompleted == nil && !unassisted && !hideHandGuide
     }
 
-    private static func makeModel(app: AppModel, song: SongEntry, step: LearningStep?, easier: EasierStep?, justPlay: Bool, byHeart: Bool, unassisted: Bool, hideHandGuide: Bool, guidedFocus: Bool, teach: TeachGuide?,
+    private static func makeModel(app: AppModel, song: SongEntry, step: LearningStep?, easier: EasierStep?, justPlay: Bool, byHeart: Bool, unassisted: Bool, hideHandGuide: Bool, guidedFocus: Bool,
                                   onAttemptCompleted: ((AttemptReport, AttemptSpec) -> Void)?,
-                                  onExerciseFinished: ((AttemptReport, TechniqueReport?, AttemptSpec) -> Void)?, spot: NotedSpot?) -> PracticeViewModel {
-        let viewModel = PracticeViewModel(app: app, song: song, step: step, easier: easier, justPlay: justPlay, byHeart: byHeart)
+                                  onExerciseFinished: ((AttemptReport, TechniqueReport?, AttemptSpec) -> Void)?, spot: NotedSpot?, lead: LeadOpening?) -> PracticeViewModel {
+        let viewModel = PracticeViewModel(app: app, song: song, step: step, easier: easier, justPlay: justPlay, byHeart: byHeart, lead: lead)
         viewModel.unassisted = unassisted
         viewModel.hideHandGuide = hideHandGuide
         viewModel.focusStep = guidedFocus ? step : nil
-        viewModel.teach = teach
         viewModel.onAttemptCompleted = onAttemptCompleted
         viewModel.onExerciseFinished = onExerciseFinished
         if let spot { viewModel.open(spot) }
@@ -178,12 +181,15 @@ struct PracticeView: View {
                         .overlay(RoundedRectangle(cornerRadius: 24).stroke(Color.secondary.opacity(0.4), lineWidth: 1))
                         .accessibilityLabel("Count in \(count)")
                 }
+                if case .find(let item, let why)? = model.leadLook?.over, model.leadLook?.stage != .mine {
+                    LeadFind(item: item, why: why, shapes: model.leadShapes(of: item)).equatable()
+                }
             }
             // Not on a test or a "no hand guide" step: the strip names chords and fingers, which those steps leave out.
             // Nor by heart: it would name the chord of a hidden bar.
             // In a lesson the strip of the pattern's boxes has the hints' place, at the same height, so nothing jumps.
-            if let teach = model.teach, teach.strip != nil {
-                TeachStripBar(guide: teach, oneLine: compact).frame(height: hintHeight)
+            if let look = model.leadLook {
+                LeadStrip(cells: look.cells, guide: model.teach, showsBoxes: look.showsBoxes, short: compact).equatable().frame(height: hintHeight)
             } else if model.helpSettings.showChordHints && !model.unassisted && !model.hideHandGuide && model.byHeart == nil {
                 // Under the music, not over it (laid over the corner it hid the last bar). Always this height while
                 // the setting is on, empty when the measure has no hint, so the music's web view never resizes.
@@ -205,24 +211,28 @@ struct PracticeView: View {
                         practiceKeyboard
                     }
                 }
-                ControlsBar(model: model, app: app, short: compact, showsTools: !toolsUp && model.byHeart == nil)
-                    .equatable()
+                if let look = model.leadLook {
+                    LeadControls(look: look, model: model, short: compact, narrow: narrow).equatable()
+                } else {
+                    ControlsBar(model: model, app: app, short: compact, showsTools: !toolsUp && model.byHeart == nil)
+                        .equatable()
+                }
             }
             // One surface under the white music (UX plan 8.1b): the hint strip, the message, the keyboard and the
             // controls all on the paper.
             .background(Color.paper)
-            .accessibilityHidden(model.showSummary || model.byHeartCard != nil)
+            .accessibilityHidden(model.showSummary || model.byHeartCard != nil || model.leadLook?.stage == .end)
             .overlay {
                 if model.showSummary, let report = model.report {
                     ResultPanel(model: model, report: report, showsSteps: showsSteps,
-                                close: { dismiss() }, showDetails: { model.teach?.stay(); showResultDetails = true })
-                        // A lesson does not go on by itself once anything here is touched.
-                        .simultaneousGesture(TapGesture().onEnded { model.teach?.stay() })
+                                close: { dismiss() }, showDetails: { showResultDetails = true })
                 } else if let session = model.byHeart, let outcome = model.byHeartCard {
                     ByHeartCard(song: model.song, outcome: outcome, known: session.progress.knownPhrases(in: session.plan),
                                 phrases: session.plan.phrases.count, knowsWhole: session.progress.knowsWhole(session.plan),
                                 next: session.nextTitle, goOn: { model.byHeartGoOn() }, onceMore: { model.byHeartOnceMore() },
                                 close: { model.closeByHeartCard() })
+                } else if case .end(let end)? = model.leadLook?.over {
+                    LeadEndCard(end: end, goOn: { model.leadWent() }, done: { dismiss() })
                 }
             }
             // A step or the song was just finished (after a run, or Listen as the last step): a tick and one line,
@@ -232,15 +242,17 @@ struct PracticeView: View {
             }
         }
         .modifier(RememberSize(size: $screenSize, measuring: !model.isRunning))
+        .overlay { leadCard }
         .navigationTitle(model.song.title)
         .navigationBarTitleDisplayMode(.inline)
         // The top bar from its own Equatable view, so it is built again only when the passage changes, not on every
         // update of this screen during a run (speed budget).
-        .background(PracticeTopBar(title: model.song.title, passage: passageAndKey,
-                                   tools: toolsUp && model.byHeart == nil ? PracticeTools(model: model, app: app, inTopBar: true) : nil,
-                                   flag: SpotFlagButton(model: model, app: app, words: flagWords)).equatable())
+        .background(PracticeTopBar(title: (model.leadLook?.title ?? model.song.title).barsTogether, passage: (model.leadLook?.under ?? passageAndKey).barsTogether,
+                                   tools: (model.leadLook != nil ? !narrow : toolsUp) && model.byHeart == nil
+                                       ? PracticeTools(model: model, app: app, inTopBar: true, loops: model.leadLook == nil) : nil,
+                                   flag: SpotFlagButton(model: model, app: app, words: flagWords && model.leadLook == nil)).equatable())
         .onAppear { model.appear() }
-        .onDisappear { model.disappear(); model.teach?.stay() }
+        .onDisappear { model.disappear() }
         // Leaving the app during an in-time run stops it without saving (a paused run must not be graded).
         .onChange(of: scenePhase) { _, phase in
             if phase == .background || (phase == .inactive && model.handsFree != nil) { model.appLeft() }
@@ -261,7 +273,8 @@ struct PracticeView: View {
         // Once per change, here at the root: on the pickers it was attached once per layout alternative.
         // The page keeps the line being played above the fade. `compact` follows `screenSize`, never measured mid-run.
         .onChange(of: compact, initial: true) { _, short in model.notation.bottomFade = short ? 0 : Int(MusicBottomFade.height) }
-        .onChange(of: model.hand) { _, _ in model.passageChanged() }
+        // A lesson sets its own hands, turn by turn.
+        .onChange(of: model.hand) { _, _ in if model.leadLook == nil { model.passageChanged() } }
         .onChange(of: model.mode) { _, _ in model.modeChanged() }
         // The full result, only on request from the panel.
         .sheet(isPresented: $showResultDetails) { SummaryView(model: model, showsSteps: showsSteps, close: { dismiss() }) }
@@ -284,24 +297,37 @@ struct PracticeView: View {
         }
         .sheet(item: $model.tapRhythm, onDismiss: { model.tapRhythmClosed() }) { tap in
             NavigationStack {
-                RhythmTapView(song: model.song, first: tap.first, last: tap.last, hand: model.hand, tempoPercent: model.tempoPercent) { model.finishedTap($0) }
+                RhythmTapView(song: model.song, first: tap.first, last: tap.last, hand: model.hand, tempoPercent: model.tempoPercent,
+                              startsByItself: model.leadLook != nil) { model.finishedTap($0) }
                     .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { model.tapRhythm = nil } } }
             }
             .environmentObject(app)
         }
         .onChange(of: model.showSummary) { _, shown in
             if !shown { showResultDetails = false }
-            // After a run with no mistakes a lesson goes on by itself, unless something is touched first.
-            model.teach?.result(shown ? model.report : nil)
         }
     }
 
     /// Just play: the bars to play where the steps are otherwise.
     private var showsBarStrip: Bool { model.justPlaying && model.step == nil }
 
+    /// A lesson's card covers the screen under the top bar.
+    @ViewBuilder private var leadCard: some View {
+        switch model.leadLook?.over {
+        case .card(let item, let why)?: LeadCard(song: model.song, item: item, why: why, skipsLesson: model.leadLook?.skipsLesson, model: model).id(item.id)
+        case .memory(let item, let why)?: LeadCard(song: model.song, item: item, why: why, skipsLesson: nil, model: model).id(item.id)
+        default: EmptyView()
+        }
+    }
+
     private var header: some View {
         Group {
-            if (showsStepStrip || showsBarStrip) && model.isRunning {
+            if let look = model.leadLook {
+                LeadHeader(look: look, short: compact, narrow: narrow, hear: { model.leadHear() }, yours: { model.leadYourTurnTapped() }).equatable()
+                    // Nobody's turn at the end. The room stays, so that the music does not move.
+                    .opacity(look.stage == .end ? 0 : 1).accessibilityHidden(look.stage == .end)
+                    .padding(.horizontal, 12).padding(.vertical, compact ? 4 : 8)
+            } else if (showsStepStrip || showsBarStrip) && model.isRunning {
                 runningHeader
             } else {
                 idleHeader.modifier(RememberSize(size: $headerSize, measuring: showsStepStrip || showsBarStrip))
@@ -358,7 +384,7 @@ struct PracticeView: View {
                 // Equatable on plain values: during a run only a phase change (Start, the end) redraws it,
                 // never a key press.
                 StepStrip(steps: model.song.steps, songId: model.song.id, currentId: model.step?.id,
-                          done: model.doneSteps,
+                          done: model.doneSteps, notNeeded: model.notNeededSteps,
                           canSwitch: stepStripSwitches && !model.isBusy, switchable: stepStripSwitches,
                           choose: chooseStep, justPlay: model.allowsJustPlay ? { model.justPlay() } : nil)
                     .equatable()
@@ -390,9 +416,7 @@ struct PracticeView: View {
 
     /// Without the strip: the step's title, or Free practice, as before.
     @ViewBuilder private var plainHeader: some View {
-            if let teach = model.teach {
-                Label(teach.title, systemImage: "graduationcap").font(.subheadline.weight(.semibold))
-            } else if let step = model.step {
+            if let step = model.step {
                 Label(step.title, systemImage: "figure.walk").font(.subheadline.weight(.semibold))
                 if let mix = model.mix {
                     Text(mix.isFinished ? "Mix complete" : "Run \(mix.position + 1) of \(mix.order.count)")
@@ -423,9 +447,12 @@ struct PracticeView: View {
         // longer or shorter message never changes the height of the music. What there is sits in its middle, so a
         // one-line message before a run is not left above an empty band (UX plan 6.1).
         let height = feedbackLineHeight * (compact ? 1 : 2) + 4
-            + (handHints == .sentences && model.cueLines > 0 ? sentenceBandHeight : secondaryLineHeight)
+            + (handHints == .sentences && cueLines > 0 ? sentenceBandHeight : secondaryLineHeight)
+        // Between a lesson's runs: what comes, and why. During one, the message and the hands as on every screen.
+        let look = model.isRunning || model.phase == .observing ? nil : model.leadLook
+        let line = look?.line ?? model.feedback, why = model.phase == .demo && !model.handCues.isEmpty ? "" : look?.why ?? ""
         return VStack(spacing: 4) {
-            Text(model.feedback.isEmpty ? " " : model.feedback)
+            Text(line.isEmpty ? " " : look == nil ? line : line.barsTogether)
                 .font(.title2.weight(.semibold))
                 .lineLimit((compact ? 1 : 2) * (tight ? 2 : 1)).minimumScaleFactor(tight ? 0.5 : 0.7)
                 .multilineTextAlignment(.center)
@@ -433,13 +460,20 @@ struct PracticeView: View {
             // The hand lines when the hand guide is on, one per hand, the left hand's first. Without them, and in a bar
             // hidden by heart, the reminder during a run that tapping goes back. With nothing left to play the line is
             // empty and its room stays, so nothing moves.
-            if !model.handCues.isEmpty {
+            if !why.isEmpty {
+                Text(why.barsTogether)
+                    .font(compact ? .body : .title3).foregroundStyle(Color.ink)
+                    .lineLimit(compact ? 1 : 2).minimumScaleFactor(0.6)
+                    .multilineTextAlignment(.center)
+                    .frame(minHeight: secondaryLineHeight)
+                    .frame(height: handHints == .sentences ? sentenceBandHeight : nil)
+            } else if !model.handCues.isEmpty {
                 HandCueRow(lines: model.handCues, disc: secondaryLineHeight, style: handHints,
                            wraps: sentenceWraps, compact: compact && !sentencesSideBySide,
                            sideBySide: sentencesSideBySide).equatable()
                     .frame(minHeight: secondaryLineHeight)
                     .frame(height: handHints == .sentences ? sentenceBandHeight : nil)
-            } else if model.cueLines > 0, !model.fromMemory {
+            } else if cueLines > 0, !model.fromMemory {
                 Color.clear.frame(height: handHints == .sentences ? sentenceBandHeight : secondaryLineHeight)
             } else if model.phase == .playing || model.phase == .countIn {
                 Text(tapLine)
@@ -551,7 +585,7 @@ private struct PracticeTopBar: View, Equatable {
                     VStack(spacing: 0) {
                         // Smaller rather than cut off, where the flag leaves it less room in a narrow window.
                         Text(title).font(.headline).lineLimit(1).minimumScaleFactor(0.7)
-                        Text(passage).font(.caption).foregroundStyle(Color.readableSecondary).lineLimit(1)
+                        Text(passage).font(.caption).foregroundStyle(Color.readableSecondary).lineLimit(1).minimumScaleFactor(0.6)
                     }
                     .accessibilityElement(children: .combine)
                     .accessibilityAddTraits(.isHeader)
@@ -841,10 +875,6 @@ struct ResultPanel: View {
     /// The advice without the headline said again in front of it.
     private var line: String {
         if let summary = model.handsFreeResult?.summary { return summary }
-        // In a lesson the way on is the lesson's, not the song's or a faster speed.
-        if model.teach?.isPassed == true, report.result == .pass {
-            return report.isErrorFree ? "On to the next step." : "Go on, or play it once more for no mistakes."
-        }
         if let action = model.focusAction {
             switch action {
             case .retry: return "Try the same passage again, or choose Move on above."
@@ -864,7 +894,7 @@ struct ResultPanel: View {
     private var celebrates: Bool {
         (report.result == .pass && report.isErrorFree) || model.handsFreeResult?.goalReached == true || model.wellDone != nil
     }
-    private var songFinished: Bool { model.wellDone == StepCelebration.songFinished }
+    private var songFinished: Bool { model.wellDone == StepCelebration.songFinished || model.wellDone == StepCelebration.songFinishedSome }
     /// The song's steps ring beside the headline, on a step of the song.
     private var showsRing: Bool { showsSteps && model.step != nil && !model.song.steps.isEmpty }
 
@@ -1017,7 +1047,7 @@ struct ResultPanel: View {
             Spacer(minLength: 8)
             if showsRing {
                 // The song's steps, with a gold ring round it when this run finished one.
-                StepsRing(done: model.doneSteps.count, total: model.song.steps.count, size: 46)
+                StepsRing(model.stepsFar, size: 46)
                     .overlay(Circle().stroke(Color.gold, lineWidth: 3).padding(-5).opacity(model.wellDone != nil ? 1 : 0))
                     .padding(.horizontal, 4)
             }
@@ -1077,7 +1107,7 @@ struct ResultPanel: View {
     }
 
     private var prioritizePitch: Bool {
-        model.teach == nil && model.offersPitchLesson && (model.pitchTarget?.repeated == true || report.result == .fail)
+        model.offersPitchLesson && (model.pitchTarget?.repeated == true || report.result == .fail)
     }
 
     private func focusLabel(_ action: FocusCoach.Action) -> String {
@@ -1095,9 +1125,7 @@ struct ResultPanel: View {
     }
 
     @ViewBuilder private var mainButtons: some View {
-        if let teach = model.teach, !isDisconnect {
-            teachButtons(teach)
-        } else if let action = model.focusAction, model.handsFreeResult?.goalReached != true {
+        if let action = model.focusAction, model.handsFreeResult?.goalReached != true {
             Button {
                 if action == .proceed || action == .lessHelp { close() }
                 else { model.takeFocusAction(action) }
@@ -1138,29 +1166,6 @@ struct ResultPanel: View {
             .accessibilityHint("Clears the marks and starts the same passage again.")
         } else {
             standardButtons
-        }
-    }
-
-    /// In a lesson: on with it after a pass, again after a miss, and both ways always open.
-    @ViewBuilder private func teachButtons(_ teach: TeachGuide) -> some View {
-        let again = Button { teach.stay(); model.tryAgain() } label: {
-            Label(teach.isPassed ? "Once more" : "Try again", systemImage: "arrow.counterclockwise").font(.title3.weight(.semibold)).frame(minWidth: 140, minHeight: 56)
-        }
-        .accessibilityHint("Clears the marks and starts the same passage again.")
-        let on = Button { teach.goOn() } label: { Text("Go on").font(.title2.weight(.bold)).frame(minWidth: 140, minHeight: 56) }
-            .accessibilityHint("The next step of the lesson.")
-        if teach.isPassed {
-            on.buttonStyle(.borderedProminent)
-            again.buttonStyle(.bordered)
-        } else {
-            // What the line above advises after the third miss ("Slow down to 50%"), else the same again.
-            if let action = model.suggestion?.action, [.shortenLoop, .slowDown, .oneHand, .backToStep].contains(action) {
-                Button { model.applySuggestion() } label: { Text(model.suggestionButtonTitle).font(.title2.weight(.bold)).frame(minWidth: 170, minHeight: 56) }
-                    .buttonStyle(.borderedProminent)
-            } else {
-                again.buttonStyle(.borderedProminent)
-            }
-            on.buttonStyle(.bordered)
         }
     }
 
@@ -1326,6 +1331,8 @@ struct StepStrip: View, Equatable {
     let songId: String
     let currentId: String?
     let done: Set<String>
+    /// Without a tick, but a finished one asks for as much (`StepNeeds`).
+    let notNeeded: Set<String>
     /// No run is going and the screen allows switching.
     let canSwitch: Bool
     /// The screen allows switching at all (not a plan or check screen).
@@ -1338,12 +1345,13 @@ struct StepStrip: View, Equatable {
     /// while it is open; a Menu built every step with the row (PR #45).
     @State private var showsAll = false
 
-    init(steps: [LearningStep], songId: String, currentId: String?, done: Set<String>, canSwitch: Bool, switchable: Bool,
+    init(steps: [LearningStep], songId: String, currentId: String?, done: Set<String>, notNeeded: Set<String> = [], canSwitch: Bool, switchable: Bool,
          choose: @escaping (LearningStep) -> Void, justPlay: (() -> Void)? = nil) {
         self.steps = steps
         self.songId = songId
         self.currentId = currentId
         self.done = done
+        self.notNeeded = notNeeded
         self.canSwitch = canSwitch
         self.switchable = switchable
         self.choose = choose
@@ -1352,7 +1360,7 @@ struct StepStrip: View, Equatable {
 
     /// The steps belong to the song, so the song id stands for them. The closure is the same action every time.
     static func == (a: StepStrip, b: StepStrip) -> Bool {
-        a.songId == b.songId && a.currentId == b.currentId && a.done == b.done
+        a.songId == b.songId && a.currentId == b.currentId && a.done == b.done && a.notNeeded == b.notNeeded
             && a.canSwitch == b.canSwitch && a.switchable == b.switchable && (a.justPlay == nil) == (b.justPlay == nil)
     }
 
@@ -1416,7 +1424,7 @@ struct StepStrip: View, Equatable {
                 .disabled(!canSwitch)
                 .accessibilityHint(canSwitch ? "Opens the list of every step of this song." : "Steps can be changed when you stop.")
                 .sheet(isPresented: $showsAll) {
-                    StepListSheet(steps: steps, currentId: currentId, done: done) { step in
+                    StepListSheet(steps: steps, currentId: currentId, done: done, notNeeded: notNeeded) { step in
                         showsAll = false
                         choose(step)
                     }
@@ -1522,7 +1530,7 @@ struct StepStrip: View, Equatable {
     @ViewBuilder private func groupChip(_ group: StepGroup) -> some View {
         let allDone = group.steps.allSatisfy { done.contains($0.id) }
         let face = HStack(spacing: 6) {
-            Text(group.summary(done: done)).font(.callout).lineLimit(1)
+            Text(group.summary(done: done, notNeeded: notNeeded)).font(.callout).lineLimit(1)
             if allDone { Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.correct).accessibilityHidden(true) }
         }
         .padding(.horizontal, 12)
@@ -1530,11 +1538,11 @@ struct StepStrip: View, Equatable {
         // A folded phrase: a quiet pill on the paper (UX plan 8.1c).
         .background(Color.paperDeep, in: Capsule())
         .foregroundStyle(Color.ink)
-        if switchable, let entry = group.entry(done: done) {
+        if switchable, let entry = group.entry(done: done.union(notNeeded)) {
             Button { choose(entry) } label: { face }
                 .buttonStyle(.plain)
                 .disabled(!canSwitch)
-                .accessibilityLabel(group.summary(done: done))
+                .accessibilityLabel(group.summary(done: done, notNeeded: notNeeded))
                 .accessibilityHint(canSwitch ? "Opens this phrase's first step not yet done." : "Steps can be changed when you stop.")
         } else {
             face.accessibilityElement(children: .combine)
@@ -1544,7 +1552,7 @@ struct StepStrip: View, Equatable {
     @ViewBuilder private func chip(_ step: LearningStep, index: Int, named: Bool) -> some View {
         let isCurrent = step.id == currentId
         let isDone = done.contains(step.id)
-        let spoken = "Step \(index + 1) of \(steps.count), \(step.title)" + (isDone ? ", done" : "") + (isCurrent ? ", the step you are on" : "")
+        let spoken = "Step \(index + 1) of \(steps.count), \(step.title)" + (isDone ? ", done" : notNeeded.contains(step.id) ? ", not needed any more" : "") + (isCurrent ? ", the step you are on" : "")
         if switchable {
             Button { choose(step) } label: { chipFace(step, isCurrent: isCurrent, isDone: isDone, named: named) }
                 .buttonStyle(.plain)
@@ -2185,6 +2193,10 @@ struct PracticeTools: View, Equatable {
     let inTopBar: Bool
     /// On a row of its own (narrow windows, large text): with large text the names get shorter when they do not fit.
     let alone: Bool
+    /// A lesson chooses the bars itself: no Loop.
+    let loops: Bool
+    /// Always these words, where the row around them has tried what fits. Nil: chosen here.
+    let words: Words?
     let isRunning: Bool
     let isBusy: Bool
     let preset: PracticePreset
@@ -2199,7 +2211,9 @@ struct PracticeTools: View, Equatable {
     /// The loop editor's measured contents, so its popover is as tall as they are (only while it is open).
     @State private var loopEditorSize: CGSize = .zero
 
-    init(model: PracticeViewModel, app: AppModel, inTopBar: Bool, alone: Bool = false) {
+    init(model: PracticeViewModel, app: AppModel, inTopBar: Bool, alone: Bool = false, loops: Bool = true, words: Words? = nil) {
+        self.loops = loops
+        self.words = words
         self.model = model
         self.app = app
         self.inTopBar = inTopBar
@@ -2216,7 +2230,7 @@ struct PracticeTools: View, Equatable {
     }
 
     static func == (a: PracticeTools, b: PracticeTools) -> Bool {
-        a.model === b.model && a.inTopBar == b.inTopBar && a.alone == b.alone && a.isRunning == b.isRunning && a.isBusy == b.isBusy
+        a.model === b.model && a.inTopBar == b.inTopBar && a.alone == b.alone && a.loops == b.loops && a.words == b.words && a.isRunning == b.isRunning && a.isBusy == b.isBusy
             && a.preset == b.preset && a.helpLevel == b.helpLevel && a.handGuide == b.handGuide && a.handGuideHidden == b.handGuideHidden
             && a.chordNames == b.chordNames && a.firstMeasure == b.firstMeasure && a.lastMeasure == b.lastMeasure
     }
@@ -2225,6 +2239,8 @@ struct PracticeTools: View, Equatable {
         if inTopBar && isRunning {
             // Nothing beside the music while playing; the toolbar's height does not change, so the music does not move.
             EmptyView()
+        } else if let words {
+            row(words)
         } else if alone && dynamicTypeSize.isTurnedUp {
             // One row, never two, so the music keeps its room: the names with their settings, or the names alone.
             ViewThatFits(in: .horizontal) {
@@ -2238,8 +2254,8 @@ struct PracticeTools: View, Equatable {
     }
 
     /// What the buttons say: "Hints: Some" beside its picture, "Hints" beside it, or "Hints" by itself, a little smaller if
-    /// it must be.
-    private enum Words { case full, names, namesOnly }
+    /// it must be; the picture alone only where nothing else fits (VoiceOver still says the name).
+    enum Words { case full, names, namesOnly, picture }
 
     private func row(_ words: Words) -> some View {
         HStack(spacing: inTopBar ? 2 : 10) {
@@ -2247,12 +2263,14 @@ struct PracticeTools: View, Equatable {
                 hintsMenu(words)
                 if preset == .custom { handsMenu(words) }
             }
-            loopButton(words)
+            if loops { loopButton(words) }
         }
     }
 
     @ViewBuilder private func face(_ title: String, _ image: String, _ words: Words) -> some View {
-        if words == .namesOnly {
+        if words == .picture {
+            Image(systemName: image).frame(minHeight: 44)
+        } else if words == .namesOnly {
             Text(title).lineLimit(1).minimumScaleFactor(0.5).frame(minHeight: 44)
         } else {
             Label(title, systemImage: image).labelStyle(.titleAndIcon).frame(minHeight: 44)
@@ -3021,8 +3039,10 @@ struct StepListSheet: View {
     let steps: [LearningStep]
     let currentId: String?
     let done: Set<String>
+    let notNeeded: Set<String>
     let choose: (LearningStep) -> Void
     @Environment(\.dismiss) private var dismiss
+    private func isLetOff(_ step: LearningStep) -> Bool { notNeeded.contains(step.id) }
 
     var body: some View {
         NavigationStack {
@@ -3037,7 +3057,7 @@ struct StepListSheet: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("\(index + 1). \(step.title)")
                                     .font(step.id == currentId ? .body.weight(.bold) : .body)
-                                Text(step.detail).font(.footnote).foregroundStyle(Color.readableSecondary)
+                                Text((isLetOff(step) ? "Not needed any more. " : "") + step.detail).font(.footnote).foregroundStyle(Color.readableSecondary)
                                     .lineLimit(2)
                             }
                         }
@@ -3046,7 +3066,7 @@ struct StepListSheet: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Step \(index + 1) of \(steps.count), \(step.title)"
-                                        + (done.contains(step.id) ? ", done" : "") + (step.id == currentId ? ", the step you are on" : ""))
+                                        + (done.contains(step.id) ? ", done" : isLetOff(step) ? ", not needed any more" : "") + (step.id == currentId ? ", the step you are on" : ""))
                 }
             }
             .paperPage()

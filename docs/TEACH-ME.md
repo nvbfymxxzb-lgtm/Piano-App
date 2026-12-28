@@ -2,7 +2,7 @@
 
 The owner's words (25 December 2026): "I need help learning how to learn the songs … teach it to me or something that just kind of breaks it down … if you're switching back and forth between two chords, mention that … one chord and then another chord, and then a third chord, and then you go back to the first one, there's some kind of pattern … call that out for the user … it's not really like playing this song, I'm just like playing a chord at a time or a key at a time … more comprehensive and more educational."
 
-**Built 25 December 2026** ("As built", at the end, says where it differs from the plan). Nobody has tried it on a real piano, and no teacher has read its words. Part 1 is what the owner was told they will get. Part 2 is the plan it was built from. Pictures: `docs/design/teach-me/` (`0-side-by-side.jpg`); drawings, not app screens.
+**Built 25 December 2026** ("As built", at the end, says where it differs from the plan). Nobody has tried it on a real piano, and no teacher has read its words. **Since "The app leads" (`docs/THE-APP-LEADS.md`, December 2026) its lessons run as one,** on the practice screen: the page with the map and all the lessons is still here, the lesson screen described below is not. Part 1 is what the owner was told they will get. Part 2 is the plan it was built from. Pictures: `docs/design/teach-me/` (`0-side-by-side.jpg`); drawings, not app screens.
 
 ## Part 1: what you will be able to do
 
@@ -24,7 +24,7 @@ Found by web search on 25 December. **Only summaries of these papers were read**
 | Learn groups, not single notes | Beginning group-piano students who drilled pitch patterns first got better at pitch, rhythm and keeping going; the study is small (43), and a later paper reads its effect as slight ([Pike and Carter, 2010](https://repository.lsu.edu/music_pubs/40)) | Name the group, find it on the keys, then read it |
 | Meet the pieces before the task, in small steps you control | Knowing the names and parts first, and learner-paced steps, help beginners with complex lessons ([Mayer and Pilegard, 2014](https://www.cambridge.org/core/books/cambridge-handbook-of-multimedia-learning/principles-for-managing-essential-processing-in-multimedia-learning-segmenting-pretraining-and-modality-principles/4110A2275F6DCD02DAB1F8B37BA7E5CE); not music) | "Find the shapes" before the music; one idea on a card; Next is the learner's |
 | Show it, then take the help away | Worked examples help beginners, and removing their steps one by one leads to doing it alone ([a review](https://escholarship.org/content/qt2854h4v0/qt2854h4v0.pdf); not music) | The strip is full, then has gaps, then is gone |
-| Recall it | Recalling a movement shapes the memory of it in a way that studying it again does not ([Tempel and Frings](https://www.uni-trier.de/fileadmin/fb1/prof/PSY/AKP/Sekretariat/Paper/How_motor_practice.pdf)) | "Your turn" near the end of each lesson |
+| Recall it | Recalling a movement shapes the memory of it in a way that studying it again does not ([Tempel and Frings](https://www.uni-trier.de/fileadmin/fb1/prof/PSY/AKP/Sekretariat/Paper/How_motor_practice.pdf)) | "From memory" near the end of each lesson |
 | Come back another day | Small signs for it: 29 musicians learned nine notes, and only those who came back 24 hours later grew more accurate ([2012](https://journals.sagepub.com/doi/10.1177/0022429411424798), summary only). A study that found no gain tried only gaps of up to 15 minutes, so it says nothing about the next day ([2017](https://pmc.ncbi.nlm.nih.gov/articles/PMC5553926), read) | A one-minute look back when a new day starts; no promises |
 
 ## What the songs hold (measured 25 December, all 65)
@@ -47,7 +47,7 @@ Real examples, checked by hand, which the finder must reach or beat (**the bar i
 ### Rules that do not bend
 
 - **Every sentence is true of the notes.** Each is made from a finding that names its bars, hand and keys, and a second piece of code, written separately, checks it against the score. A test does this for every sentence of every song and keeps the faults at 0, as `CaptionTests` does. "Only", "always", "every" and numbers are exact, or are not said. (The coordinator's own first drawing said the chords in bars 9–12 "change twice as often". They do not quite.)
-- **Never forced.** It opens only from its button. No plan, card, offer or message starts it.
+- **Never forced.** Until 27 December 2026: "It opens only from its button." The owner then agreed that the big button on a song's page opens the lesson. Just play stays beside it, and everything else is one row further down.
 - **Nothing is locked.** Every step can be skipped, repeated or left. A miss is never a scolding.
 - **One progress, not two.** A step that plays the song's own bars *is* the song's own step (`p0.lh`, `p0.both.60`, …) and earns its tick by the usual rules (`docs/GRADING.md`), so nobody plays the same thing twice for two lists, and a step already ticked shows as done here. No step's id, bars or credit changes. Only what the song has no step for (look, find the shapes, your turn) is saved apart.
 - **Fingers and hand moves** in its words come from where the music, the keys and the captions get them. Never a second opinion.
@@ -83,13 +83,13 @@ One lesson for each part that is new or nearly the same as an earlier one, in or
 | **In the song** | This hand's bars as written, Wait for me, with the strip | the song's step |
 | **Look**, then **In the song** (other hand) | As above; "Find" only when it helps (a tune on five keys needs none) | as above |
 | **Both hands** | Wait for me, with the strip of the first hand | the song's step |
-| **Your turn** | The first hand's pattern again with the strip blank: "What comes after C?" The learner answers by playing it. Two wrong tries or "Show me" fill it in. No mark | apart |
+| **From memory** | The first hand's pattern again with the strip blank: "What comes after C?" The learner answers by playing it. Two wrong tries or "Show me" fill it in. No mark | apart |
 | **In time, slowly** | The song's 60% step | the song's step |
 
 - Start with the hand whose pattern is simpler to say; say which, and why, in one short line.
 - **A nearly-same part:** one card on what changed ("the last bar goes to C instead of G"), that bar, then both hands.
 - **A hard part in these bars** (`HardParts.plan`): one line that opens its page. Not taught twice.
-- **A new day:** the lesson page first offers one minute of "Your turn" on the last lesson. One tap skips it.
+- **A new day:** the lesson page first offers one minute of "From memory" on the last lesson. One tap skips it.
 - Songs from chords, imported songs and one-hand songs work too, or the button is not shown. For songs from chords the parts have the learner's own names, and changed chords start the lessons they change again (as By heart does).
 
 ### 3. The screens
@@ -117,31 +117,34 @@ Reading the cards aloud; asking the app free questions; theory lessons inside a 
 
 ## As built
 
-**Where it is.** Core: `PianoCore/Sources/Curriculum/TeachMe/`. The finder reads the notes (`TeachNotes`, `TeachFinder`), `TeachPlan` picks and makes the lessons, `TeachWords` words them, `TeachStrip` follows the boxes and asks "Your turn", `TeachProgress` is what is saved. `TeachCheck` reads each finished sentence back and checks it against the score; it shares no code with the finder. Screens: `App/PianoTutor/TeachMe/`. Tests: `TeachMeTests`.
+**What "The app leads" changed.** `LeadPlan` takes this plan's lessons, cards and patterns and adds what comes next, the help on the keys and the song joined up; `LeadSession` runs them. `TeachLessonView`, with its numbered steps, is gone: any lesson, and any part of one ("Parts"), opens from the lessons' page. "Find the chords" and "From memory" are part of the lesson. Pictures: series 79 instead of 77. What stands below about the lesson screen is how it was before.
 
-**Printing the lessons:** `swift run pianotool teach ode-to-joy`; without a song, every song is checked and the faults counted (25 December: 65 songs, 2,075 sentences, 0 faults). It also takes a file of chords (`../tools/chord-songs/slow-ballad.txt`).
+**Where it is.** Core: `PianoCore/Sources/Curriculum/TeachMe/`. The finder reads the notes (`TeachNotes`, `TeachFinder`), `TeachPlan` picks and makes the lessons, `TeachWords` words them, `TeachStrip` follows the boxes and asks "From memory", `TeachProgress` is what is saved. `TeachCheck` reads each finished sentence back and checks it against the score; it shares no code with the finder. Screens: `App/PianoTutor/TeachMe/`. Tests: `TeachMeTests`.
 
-**What it checks for "nothing here".** "No simple pattern here" is a claim too. The checker looks for the plain patterns by itself and calls it a fault when the card missed one. 83 cards say it, in the harder pieces.
+**Printing the lessons:** `swift run pianotool teach ode-to-joy`; without a song, every song is checked and the faults counted (27 December: 69 songs, 2,085 sentences, 0 faults). It also takes a file of chords (`../tools/chord-songs/slow-ballad.txt`).
+
+**What it checks for "nothing here".** Until 27 December 2026 such a card said "No simple pattern here", which helped nobody. Now it says what to do, "Two bars at a time", and is still checked as the claim it was. The checker looks for the plain patterns by itself and calls it a fault when the card missed one. 85 cards say it, in the harder pieces.
 
 **Different from the plan, and why**
 
 | Plan | Built | Why |
 |---|---|---|
 | After a pass the lesson goes on by itself | By itself, after two seconds, only when there were no mistakes; any button stops it. A pass with slips keeps its result card, with "Go on" first and "Once more" beside it | The card names the bar to work on, and it would be gone before it was read |
-| "Your turn" with the strip blank | A screen of its own: the empty boxes and a keyboard, no music. The keys on the piano or on the screen answer | The music would give the answer away |
+| "From memory" with the strip blank | A screen of its own: the empty boxes and a keyboard, no music. The keys on the piano or on the screen answer | The music would give the answer away |
 | "Step 1 of 8", one big Next | The same, with the steps' numbers along the top; each opens its step, done or not | "Nothing is locked", in one tap |
 | A shape is what the hand holds in a bar or half bar | Also in a beat, or in two bars, when that is where the pattern is | Gymnopédie's pattern is two bars long |
 | Minutes for the song | Only for each lesson | A sum for a long piece says more than anybody knows |
 
 **Rules worth knowing before changing it**
 
+- The boxes say G where the music writes G/B. The first card with such a chord says so, once in a song.
 - A lesson counts as done when the song's own steps in it are ticked, wherever they were played.
 - Lessons are saved by the song's id. A chord song whose chords change gets a new version, so the lessons start again; ticks of parts that did not change come along, as with By heart.
 - Changing a sentence: change `TeachWords`, teach `TeachCheck` to read it, and run both the tests and `pianotool teach`. A sentence the checker cannot read is a fault.
 - The lines at the top of the lessons' page and on the song's page show `TeachLine.full`, which puts "Left hand:" before the sentence, and the checker reads that same text. Said without its hand, "Only two chords, C and G" would be about the whole song: the first pictures showed it so, and it is now a fault.
-- A sentence that names some bars for a movement names all the bars its words fit (`TeachFinder.movesLike`). A test makes 200 songs by lot and checks every sentence, because imported songs hold what the app's own 65 do not.
+- A sentence that names some bars for a movement names all the bars its words fit (`TeachFinder.movesLike`). A test makes 200 songs by lot and checks every sentence, because imported songs hold what the app's own do not.
 - The checker runs only in tests and in `pianotool`, never in the app.
 - Songs whose bars cannot be told apart by their numbers have no card, because every sentence names bars.
-- The strip is full while a hand is learned, empty in "Your turn", and gone in the slow run in time at the end. A stretch longer than the lesson, or than 12 bars, has none.
+- The strip is full while a hand is learned, empty in "From memory", and gone in the slow run in time at the end. A stretch longer than the lesson, or than 12 bars, has none.
 
 **Not checked:** any of it on a real iPad or piano; the words by a teacher; whether the minutes are right.

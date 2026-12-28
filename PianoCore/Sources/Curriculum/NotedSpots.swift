@@ -62,6 +62,8 @@ public struct NotedSpot: Codable, Hashable, Sendable, Identifiable {
         public var easierId: String?
         /// Played as an exercise (a warm-up, a hard part, a lesson): its runs are not saved to a song.
         public var exercise = false
+        /// In a lesson ("The app leads"): its number. The keys may have shown less than usual.
+        public var lesson: Int?
 
         public init(songId: String, title: String, first: Int, last: Int, firstBar: String, lastBar: String, hand: HandSelection,
                     mode: PracticeMode, tempoPercent: Int) {
@@ -70,7 +72,7 @@ public struct NotedSpot: Codable, Hashable, Sendable, Identifiable {
         }
         enum CodingKeys: String, CodingKey {
             case songId = "id", title = "t", scoreHash = "x", first = "a", last = "z", firstBar = "b", lastBar = "c", hand = "h", mode = "m"
-            case tempoPercent = "s", stepId = "p", stepTitle = "q", justPlay = "j", byHeart = "y", easierId = "e", exercise = "u"
+            case tempoPercent = "s", stepId = "p", stepTitle = "q", justPlay = "j", byHeart = "y", easierId = "e", exercise = "u", lesson = "n"
         }
     }
 
@@ -386,7 +388,7 @@ extension NotedSpot.Place {
     public var handText: String { hand == .both ? "both hands" : hand == .left ? "left hand" : "right hand" }
     public var modeText: String { mode == .wait ? "Wait for me" : "In time at \(tempoPercent)%" }
     /// What was open: "by heart", "just play", or the step's name.
-    public var openedText: String? { byHeart ? "by heart" : justPlay ? "just play" : stepTitle }
+    public var openedText: String? { lesson.map { "lesson \($0)" } ?? (byHeart ? "by heart" : justPlay ? "just play" : stepTitle) }
 }
 
 extension NotedSpot {
@@ -596,9 +598,15 @@ public final class NotedCheck {
         guard let i = m.kind == .beforeStart ? shown.groups.indices.first : shown.groups.firstIndex(where: { $0.key == m.atUs }) else { return nil }
         let at = shown.groups[i].key, next = i + 1 < shown.groups.count && !m.nextHidden ? shown.groups[i + 1].key : nil
         let lines = m.kind == .beforeStart ? captions.startLines : captions.lines(atUs: at, nextAtUs: next, wentBackTo: m.wentBackToUs)
-        let hands = PracticeHands(shapes: guide.shapes(atUs: at), due: shown.groups[i].value, cues: lines, chordNumbers: numbers)
+        let full = PracticeHands(shapes: guide.shapes(atUs: at), due: shown.groups[i].value, cues: lines, chordNumbers: numbers)
+        // In a lesson a hand's line and picture may be left out, or the picture have no keys: today's app is asked for the same.
+        let lesson = spot.place?.lesson != nil
+        let gone = lesson ? Set(full.parts.map(\.hand)).subtracting(m.drawn.map(\.hand)) : []
+        func drawn(_ h: PracticeHands) -> [NotedSpot.Drawn] { h.parts.map { .init(hand: $0.hand, tips: $0.tips) } }
+        let less: [Set<Hand>] = lesson ? [[], [.left], [.right], [.left, .right]] : [[]]
+        let hands = less.map { full.showing(bare: $0, gone: gone) }.first { drawn($0) == m.drawn } ?? full.showing(bare: [], gone: gone)
         let names = Dictionary(piece.score.notes.map { ($0.id, $0.pitch.name) }, uniquingKeysWith: { a, _ in a })
-        let today = lines.map { NotedSpot.Line(hand: $0.hand, text: $0.sentence) }
+        let today = lines.filter { !gone.contains($0.hand) }.map { NotedSpot.Line(hand: $0.hand, text: $0.sentence) }
         func faults(_ said: [NotedSpot.Line]) -> [CaptionCheck.Fault] {
             var out: [CaptionCheck.Fault] = []
             for h in shown.hands {
@@ -616,6 +624,6 @@ public final class NotedCheck {
             return out
         }
         return Now(notes: NotedSpot.notes(shown.groups[i].value, hands: hands, names: names, chordNumbers: numbers), lines: today,
-                   drawn: hands.parts.map { .init(hand: $0.hand, tips: $0.tips) }, faults: faults(today), faultsThen: faults(m.lines))
+                   drawn: drawn(hands), faults: faults(today), faultsThen: faults(m.lines))
     }
 }

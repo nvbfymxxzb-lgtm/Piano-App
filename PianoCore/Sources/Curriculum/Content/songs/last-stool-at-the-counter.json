@@ -1,0 +1,68 @@
+{
+  "id": "last-stool-at-the-counter",
+  "level": 4,
+  "about": "An original piece in the style of a late-night blues. A slow twelve-bar blues with a swing feel, written out in twelve-eight: each beat is a long note and a short one. The left hand holds whole chords in one shape and has two spots to learn. The right hand stays over five white keys: a short note slides up a key into G, then the tune drops to a long C. Leave the gaps empty; they are part of the tune. It does not copy an existing song.",
+  "skillIds": [
+    "m.compoundMeter",
+    "m.seventhChords",
+    "p.blockChords",
+    "p.handIndependence"
+  ],
+  "reviewState": "draft",
+  "rights": "Original composition written for this app. In the style of a genre only: no existing song, tune or title is copied.",
+  "phrases": [
+    [
+      0,
+      3
+    ],
+    [
+      4,
+      7
+    ],
+    [
+      8,
+      11
+    ]
+  ],
+  "style": "jazz",
+  "intent": {
+    "melody": "right",
+    "touch": "mixed",
+    "dynamics": "shaped"
+  },
+  "provenance": {
+    "melodySource": "Original composition written for this app, in the style of a late-night blues. It does not quote or paraphrase any existing song, tune or title.",
+    "referenceEdition": null,
+    "measureMap": null,
+    "arrangementChanges": [
+      "Twelve-bar blues in C, in a twelve-eight swing: C7, F7 and G7, held as whole chords in the left hand.",
+      "In bar 6 the F7 becomes F minor 7: one finger moves down one key.",
+      "The short blue notes in the tune step at once to a note of the chord.",
+      "A draft made by a computer: not played on a real piano, and no teacher has checked it.",
+      "Suggested finger numbers, chords included, are an unchecked draft."
+    ],
+    "checks": {
+      "pitches": "pending",
+      "rhythm": "pending",
+      "bass": "pending",
+      "accidentals": "pending",
+      "repeats": "pending",
+      "ties": "pending",
+      "phrases": "pending",
+      "physicalSpans": "pending"
+    },
+    "signedOffBy": null,
+    "signedOffOn": null
+  },
+  "source": {
+    "title": "Last Stool at the Counter",
+    "composer": "Original",
+    "keyFifths": 0,
+    "minor": false,
+    "time": "12/8",
+    "tempo": 99,
+    "pickup": false,
+    "rh": "r:q Gb5:e/4 G5:q/5 D5:e/2 C5:h./1 | r:q. r:q Eb5:e/2 E5:q/3 C5:e/1 r:q. | r:q Gb5:e/4 G5:q/5 D5:e/2 C5:h./1 | r:q. r:q Eb5:e/2 E5:q/3 G5:e/5 r:q. | r:q E5:e/3 F5:q/4 D5:e/2 C5:h./1 | r:h. Eb5:q/3 C5:e/1 r:q. | r:w. | r:q. r:q Gb5:e/4 G5:q/5 E5:e/3 C5:q./1 | r:q F#5:e/4 G5:q/5 E5:e/3 D5:h./2 | r:q E5:e/3 F5:q/4 D5:e/2 C5:h./1 | r:q Gb5:e/4 G5:q/5 D5:e/2 C5:h./1 | F5:q/4 D5:e/2 C5:q./1 [E5/3 G5/5]:h.",
+    "lh": "[C3/5 E3/3 G3/2 Bb3/1]:w. | [C3/5 E3/3 G3/2 Bb3/1]:h r:e [C3/5 E3/3 G3/2 Bb3/1]:e~ [C3/5 E3/3 G3/2 Bb3/1]:h. | [C3/5 E3/3 G3/2 Bb3/1]:w. | [C3/5 E3/3 G3/2 Bb3/1]:h r:e [C3/5 E3/3 G3/2 Bb3/1]:e~ [C3/5 E3/3 G3/2 Bb3/1]:h. | [F2/5 A2/3 C3/2 Eb3/1]:w. | [F2/5 Ab2/3 C3/2 Eb3/1]:h r:e [F2/5 Ab2/3 C3/2 Eb3/1]:e~ [F2/5 Ab2/3 C3/2 Eb3/1]:h. | [C3/5 E3/3 G3/2 Bb3/1]:h r:e [C3/5 E3/3 G3/2 Bb3/1]:e~ [C3/5 E3/3 G3/2 Bb3/1]:h. | [C3/5 E3/3 G3/2 Bb3/1]:w. | [G2/5 B2/3 D3/2 F3/1]:w. | [F2/5 A2/3 C3/2 Eb3/1]:w. | [C3/5 E3/3 G3/2 Bb3/1]:w. | [C3/5 F3/2 A3/1]:h. [C3/5 E3/3 G3/1]:h."
+  }
+}

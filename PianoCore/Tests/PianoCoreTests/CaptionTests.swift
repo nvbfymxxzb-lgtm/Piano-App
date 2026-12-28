@@ -315,6 +315,7 @@ final class CaptionTests: XCTestCase {
             var s = WaitModeSession(timeline: t, hand: .right, tolerances: tolerances)
             _ = press(64, &s)
             XCTAssertEqual(s.wrongKeyLine(64, octave: false, name: name), "Not E. Find the keys with a dot.")
+            XCTAssertEqual(s.wrongKeyLine(64, octave: false, dots: false, name: name), "Not E. Look at the music again.")
             XCTAssertEqual(s.wrongKeyLine(65 + 12, octave: true, name: name), "Right note, wrong octave. Look for the key with a dot.")
             // With F held: a strict chord keeps all its dots, and the message names them all; else only what is left.
             _ = press(65, &s)
