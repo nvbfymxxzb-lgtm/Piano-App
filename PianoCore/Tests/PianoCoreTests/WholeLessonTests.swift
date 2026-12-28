@@ -1,0 +1,334 @@
+import XCTest
+@testable import Curriculum
+@testable import MusicModel
+@testable import PracticeEngine
+
+/// Today's lesson as one, with warm-ups that grow (docs/WHOLE-LESSON.md). No piano: made-up learners and plain checks.
+final class WholeLessonTests: XCTestCase {
+    static let songs = ContentPack.loadBundled().songs
+    nonisolated(unsafe) static let plans = WholeTrial.Plans()
+    private var songs: [SongEntry] { Self.songs }
+    private func song(_ id: String) throws -> SongEntry { try XCTUnwrap(songs.first { $0.id == id }, id) }
+    private static let day1 = WholeTrial.start
+
+    private func open(_ length: SessionPlan.Length = .twenty, song: String? = nil, songs: [SongEntry]? = nil, progress: AppProgress = AppProgress(), saved: WholeLessonProgress = WholeLessonProgress(),
+                      day: Int = 1, connected: Bool = true, touch: Bool = false, another: Bool = false) -> WholeLessonSession {
+        WholeLessonSession(length: length, song: song, songs: songs ?? self.songs, progress: progress, saved: saved, now: Self.day1.addingTimeInterval(86_400 * Double(day - 1)),
+                           calendar: WholeTrial.calendar, isConnected: connected, touchLessons: touch, another: another, plans: { Self.plans.of($0) })
+    }
+    /// Plays a warm-up through the grader: right, or with another key now and then.
+    private func play(_ s: inout WholeLessonSession, right: Bool, _ progress: AppProgress = AppProgress()) throws {
+        guard case .warmUp(let w) = s.now.now else { return XCTFail("no warm-up: \(s.now)") }
+        let line = w.piece.score.timeline(passage: w.piece.score.wholePassage, tempoPercent: 100)
+        let ask = LeadAsk(.route, 0...(w.piece.score.measures.count - 1), .both, w.fromMemory ? .rhythm : .wait, 100)
+        let events = renumber(line.attacks.enumerated().map { i, a in PerformanceEvent(seq: 0, type: .noteOn, pitch: !right && i % 2 == 0 ? a.midi + 1 : a.midi, velocity: 70, timeUs: a.timeUs) })
+        let r = WholeTrial.grade(ask, line, events)
+        XCTAssertEqual(r.result == .pass, right)
+        s.played(r, timeline: line, seconds: s.now.seconds, progress: progress)
+    }
+
+    // MARK: The warm-ups
+
+    /// Every warm-up in every key a song can give it.
+    private func pieces() -> [(rung: WarmUpRung, key: WarmUpKey, piece: SongEntry)] {
+        var out: [(WarmUpRung, WarmUpKey, SongEntry)] = [], had: Set<String> = []
+        for r in WarmUpRung.all { for s in [nil] + songs.map(Optional.some) { for k in r.keysOffered(s) where had.insert(r.id + k.name).inserted { if let e = r.entry(in: k) { out.append((r, k, e)) } } } }
+        return out
+    }
+
+    func testTwelveWarmUpsAndTwoOfThemTouchLessons() {
+        XCTAssertEqual(WarmUpRung.all.map(\.number), Array(1...12))
+        XCTAssertEqual(WarmUpRung.all.filter { $0.touchLesson != nil }.map(\.number), [2, 8])
+        XCTAssertEqual(Set(WarmUpRung.all.map(\.title)).count, 12)
+        for r in WarmUpRung.all { XCTAssertEqual(r.entry(in: r.key(for: nil)) == nil, r.touchLesson != nil, r.title); XCTAssertTrue((40...80).contains(r.bpm)) }
+        XCTAssertGreaterThan(pieces().count, 30)
+    }
+
+    /// The project's own rules: a hand can reach from each note to the next with its fingers, and hold every chord; no
+    /// finger goes from one key straight to another; the thumb and the little finger keep off the black keys.
+    func testEveryFingerOfEveryWarmUpFitsTheFingeringRules() {
+        for (r, k, e) in pieces() {
+            let name = "\(r.number) in \(k.name)"
+            XCTAssertTrue(e.score.notes.allSatisfy { (21...108).contains($0.midi) }, name)
+            for h in [Hand.right, .left] {
+                let own = Dictionary(grouping: e.score.notes.filter { $0.isAttack && $0.hand == h }, by: WholeLessonCheck.place)
+                let struck = own.keys.sorted().map { own[$0]!.sorted { $0.midi < $1.midi } }
+                XCTAssertFalse(struck.isEmpty, name)
+                for chord in struck {
+                    for n in chord {
+                        guard let f = n.finger, (1...5).contains(f) else { XCTFail("\(name): no finger"); continue }
+                        if [1, 3, 6, 8, 10].contains(n.midi % 12) { XCTAssertTrue((2...4).contains(f), "\(name): finger \(f) on a black key") }
+                        for m in chord where m.midi > n.midi { XCTAssertTrue(FingeringRules.withinReach(finger: f, midi: n.midi, finger: m.finger!, midi: m.midi, hand: h), "\(name): \(n.pitch) and \(m.pitch)") }
+                    }
+                }
+                for (a, b) in zip(struck, struck.dropFirst()) where a.count == 1 && b.count == 1 {
+                    XCTAssertNotEqual(a[0].finger, b[0].finger, "\(name): one finger for \(a[0].pitch) and \(b[0].pitch)")
+                    XCTAssertTrue(FingeringRules.withinReach(finger: a[0].finger!, midi: a[0].midi, finger: b[0].finger!, midi: b[0].midi, hand: h), "\(name): \(a[0].pitch) to \(b[0].pitch)")
+                }
+            }
+            // The music, the keys and the hints show the same numbers, and one for every note.
+            for row in FingerNumbersCheck(piece: e).rows() { XCTAssertFalse(row.differs || row.isGap, "\(name), bar \(row.bar)") }
+        }
+    }
+
+    func testAWarmUpIsInTheSongsKeyWhereItCanBe() throws {
+        let five = WarmUpRung.all[0], g = try XCTUnwrap(songs.first { WarmUpKey.of($0) == WarmUpKey(NoteName(.g), .major) })
+        XCTAssertEqual(five.key(for: g).name, "G major")
+        XCTAssertEqual(five.key(for: nil).name, "C major")
+        for s in songs { for r in WarmUpRung.all where r.touchLesson == nil && ![.fiveAndChord, .threeScales].contains(r.kind) { let k = r.key(for: s); XCTAssertTrue(k == WarmUpKey.of(s) || k.name == "C major", "\(s.id) \(r.number)") } }
+        // Three goes on to a new key; seven has three scales, one a day.
+        let three = WarmUpRung.all[2]
+        XCTAssertNotEqual(three.key(for: g), three.key(for: g, had: [three.key(for: g).name]))
+        let seven = WarmUpRung.all[6]
+        XCTAssertEqual(seven.keysOffered(nil).map(\.name), ["G major", "F major", "A minor"])
+    }
+
+    /// With the music until it goes, from memory after that; done on the second day, and then the next one comes.
+    func testAWarmUpIsDoneFromMemoryOnTwoDifferentDays() throws {
+        var s = open()
+        guard case .warmUp(let first) = s.now.now else { return XCTFail() }
+        XCTAssertEqual(first.rung.number, 1); XCTAssertFalse(first.fromMemory)
+        try play(&s, right: true)
+        guard case .warmUp(let second) = s.now.now else { return XCTFail() }
+        XCTAssertTrue(second.fromMemory)
+        XCTAssertFalse(s.saved.isDone(first.rung))
+        try play(&s, right: true)
+        XCTAssertEqual(s.now.part, .song)
+        XCTAssertFalse(s.saved.isDone(first.rung), "one day is not two")
+        // The same day again adds nothing.
+        var again = s.saved
+        again.open(first.rung)
+        var t = open(saved: again)
+        try play(&t, right: true)
+        XCTAssertFalse(t.saved.isDone(first.rung))
+        // The next day it is asked from memory at once.
+        var u = open(saved: s.saved, day: 2)
+        guard case .warmUp(let third) = u.now.now else { return XCTFail() }
+        XCTAssertTrue(third.fromMemory); XCTAssertEqual(third.rung.number, 1)
+        try play(&u, right: true)
+        XCTAssertTrue(u.saved.isDone(first.rung))
+        guard case .warmUp(let next) = open(saved: u.saved, day: 3).now.now else { return XCTFail() }
+        XCTAssertEqual(next.rung.number, 3, "two is a touch lesson, not wired yet")
+    }
+
+    func testAWarmUpThatWillNotGoMakesWayAndComesBack() throws {
+        var saved = WholeLessonProgress(), came: [Int] = []
+        for day in 1...12 {
+            var s = open(saved: saved, day: day)
+            guard case .warmUp(let w) = s.now.now else { return XCTFail() }
+            came.append(w.rung.number)
+            var goes = 0
+            while case .warmUp = s.now.now { try play(&s, right: false); goes += 1; XCTAssertLessThanOrEqual(goes, WholeLessonSession.mostGoes) }
+            saved = s.saved
+        }
+        XCTAssertEqual(came, [1, 1, 1, 1, 1, 3, 3, 3, 3, 3, 4, 4])
+    }
+
+    func testAnyWarmUpCanBeSkippedAndNoneIsLocked() {
+        var s = open()
+        s.skipRung()
+        guard case .warmUp(let w) = s.now.now else { return XCTFail() }
+        XCTAssertEqual(w.rung.number, 3)
+        // The last one can be opened on the first day, and a skipped one again.
+        for n in [11, 0] {
+            var saved = s.saved
+            saved.open(WarmUpRung.all[n])
+            guard case .warmUp(let x) = open(saved: saved).now.now else { return XCTFail() }
+            XCTAssertEqual(x.rung.number, n + 1)
+        }
+    }
+
+    func testTheTouchLessonsComeWhenTheyAreWired() {
+        var saved = WholeLessonProgress()
+        saved.rungs["fiveKeys"] = WholeLessonProgress.Rung(); saved.rungs["fiveKeys"]!.days = ["a", "b"]
+        var s = open(saved: saved, touch: true)
+        guard case .touch(let r) = s.now.now else { return XCTFail() }
+        XCTAssertEqual(r.touchLesson, "short")
+        s.went(seconds: 100, met: true)
+        XCTAssertEqual(s.saved.rungs["short"]?.days.count, 1)
+        XCTAssertEqual(s.now.part, .song)
+    }
+
+    func testSomeoneWhoPlaysLaterSongsBeginsLater() throws {
+        var p = AppProgress()
+        XCTAssertEqual(WholeLessonSession.firstRung(songs: songs, progress: p), 1)
+        for (level, rung) in [(3, 4), (5, 7)] {
+            let s = try XCTUnwrap(songs.first { $0.level == level && $0.origin == .bundled })
+            p.songs[s.id] = SongProgress(songId: s.id); p.songs[s.id]!.completedSteps = [s.steps[1].id]
+            XCTAssertEqual(WholeLessonSession.firstRung(songs: songs, progress: p), rung)
+        }
+    }
+
+    // MARK: Special cases
+
+    func testTheMinutesAddUp() {
+        for l in SessionPlan.Length.allCases { XCTAssertEqual(WholePart.allCases.reduce(0) { $0 + l.minutes($1) }, l.rawValue) }
+        XCTAssertEqual(SessionPlan.Length.five.parts, [.stayed, .song])
+        XCTAssertFalse(SessionPlan.Length.ten.parts.contains(.minute))
+    }
+
+    /// No song begun: the app's own suggestion, nothing to look back on, nothing known yet.
+    func testTheFirstDayOfAll() {
+        let s = open()
+        XCTAssertEqual(s.goal?.id, TodayChoice.suggestedSong(songs: songs, underway: [], progress: AppProgress(), started: { _ in false })?.id)
+        XCTAssertNotNil(s.goal)
+        let first = WholeTrial(.ordinary, songs: songs, days: 1, plans: Self.plans)
+        XCTAssertEqual(first.faults, [])
+        let parts = Set(first.days[0].entries.compactMap(\.moment.part))
+        XCTAssertEqual(parts, [.warmUp, .song, .minute])
+    }
+
+    func testWithoutAPianoItWaitsAndCountsNoTime() {
+        var s = open(connected: false)
+        guard case .connect = s.now.now else { return XCTFail() }
+        XCTAssertEqual(s.now.line, "Connect your piano, and the lesson begins.")
+        XCTAssertNotNil(s.listen); XCTAssertTrue(s.now.why.hasPrefix("Until then you can listen to "))
+        let was = s.saved
+        s.went(seconds: 100)
+        XCTAssertEqual(s.saved, was); XCTAssertTrue(s.log.isEmpty)
+        s.connected(true)
+        guard case .warmUp = s.now.now else { return XCTFail() }
+        s.skipPart(); s.connected(false)
+        XCTAssertEqual(s.now.part, .song)
+        guard case .connect = s.now.now else { return XCTFail() }
+    }
+
+    /// Nothing to look back on: the part does not come, and nobody is told so.
+    func testNothingToLookBackOnLeavesThePartOut() {
+        var s = open(.five)
+        XCTAssertEqual(s.now.part, .song); XCTAssertFalse(s.now.over.contains("stayed"))
+        s.stop()
+        XCTAssertTrue(s.saved.ended.contains(.stayed))
+    }
+
+    func testASongFromChordsIsLedLikeAnyOther() {
+        let t = WholeTrial(.chords, songs: songs, days: 6, plans: Self.plans)
+        XCTAssertEqual(t.faults, [])
+        XCTAssertEqual(t.days[0].goal, t.songs.last?.id)
+        XCTAssertEqual(t.songs.last?.origin == .bundled, false)
+        XCTAssertGreaterThan(t.days[0].ticks.count, 0)
+    }
+
+    /// Every song's lessons done: reviews that are due, a warm-up, the minute, and songs one knows for the rest.
+    func testEverySongFinished() {
+        let t = WholeTrial(.finished, songs: songs, days: 6, plans: Self.plans)
+        XCTAssertEqual(t.faults, [])
+        for d in t.days {
+            XCTAssertNil(d.goal)
+            XCTAssertFalse(d.entries.contains { $0.moment.part == .song })
+            XCTAssertTrue(d.entries.contains { $0.moment.part == .known })
+        }
+        XCTAssertGreaterThan(t.days.filter { $0.entries.contains { if case .review = $0.moment.now { return true }; return false } }.count, 0)
+    }
+
+    /// Lesson days that bring nothing new: the song rests, and asking for it brings it back.
+    func testASongThatBringsNothingRests() throws {
+        let id = "ode-to-joy"
+        var saved = WholeLessonProgress(), goals: [String?] = []
+        for day in 1...5 {
+            var s = open(.five, song: day == 1 ? id : nil, progress: { var p = AppProgress(); p.songs[id] = SongProgress(songId: id); p.songs[id]!.lastPracticed = Self.day1; p.songs[id]!.completedSteps = [try! song(id).steps[1].id]; return p }(), saved: saved, day: day)
+            goals.append(s.goal?.id)
+            if day < 5 {
+                XCTAssertEqual(s.goal?.id, id)
+                // Played, and nothing came of it.
+                while s.now.part != .song { s.skipPart() }
+                s.went(seconds: 30); s.skipPart()
+            }
+            saved = s.saved
+        }
+        XCTAssertNotEqual(goals[4], id)
+        XCTAssertEqual(open(song: id, saved: saved, day: 6).goal?.id, id)
+        XCTAssertEqual(WholeLessonSession.days(from: "2027-02-27", to: "2027-03-01"), 2)
+        XCTAssertEqual(WholeLessonSession.days(from: "2028-02-27", to: "2028-03-01"), 3)
+        XCTAssertNil(WholeLessonSession.days(from: "yesterday", to: "2027-03-01"))
+    }
+
+    func testOneMoreLessonOnTheSameDay() {
+        var s = open()
+        while !s.isEnd { s.skipPart() }
+        XCTAssertTrue(open(saved: s.saved).isEnd, "opened again it is still over")
+        let more = open(saved: s.saved, another: true)
+        XCTAssertEqual(more.now.part, .song); XCTAssertEqual(more.saved.seconds, 0)
+    }
+
+    // MARK: What is saved
+
+    func testWhatIsSavedIsReadBackAndADamagedPartLosesOnlyItself() throws {
+        let t = WholeTrial(.ordinary, songs: songs, days: 4, plans: Self.plans)
+        let data = try JSONEncoder().encode(t.saved)
+        XCTAssertEqual(try JSONDecoder().decode(WholeLessonProgress.self, from: data), t.saved)
+        XCTAssertLessThan(data.count, 2000)
+        XCTAssertEqual(String(decoding: try JSONEncoder().encode(WholeLessonProgress()), as: UTF8.self), "{}")
+        var raw = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        for key in raw.keys {
+            var broken = raw
+            broken[key] = ["what": ["is", 7]]
+            let read = try JSONDecoder().decode(WholeLessonProgress.self, from: JSONSerialization.data(withJSONObject: broken))
+            let back = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(read)) as? [String: Any])
+            for (k, v) in raw where k != key { XCTAssertEqual(back[k] as? NSObject, v as? NSObject, "\(key) broken, \(k) lost") }
+        }
+        // One damaged warm-up loses only itself; a part from a later app is left out.
+        var rungs = try XCTUnwrap(raw["rungs"] as? [String: Any])
+        let count = rungs.count
+        rungs["opposite"] = "?"; raw["rungs"] = rungs; raw["ended"] = ["warmUp", "encore"]
+        let read = try JSONDecoder().decode(WholeLessonProgress.self, from: JSONSerialization.data(withJSONObject: raw))
+        XCTAssertEqual(read.rungs.count, count); XCTAssertEqual(read.ended, [.warmUp])
+    }
+
+    // MARK: Weeks of lessons
+
+    private func weeks(_ all: [WholeLearner], days: Int) {
+        for l in all {
+            let t = WholeTrial(l, songs: songs, days: days, plans: Self.plans)
+            XCTAssertEqual(t.days.count, days)
+            for f in t.faults { XCTFail(f) }
+        }
+    }
+    func testFourWeeksOfAnOrdinaryLearner() {
+        let t = WholeTrial(.ordinary, songs: songs, days: 28, plans: Self.plans)
+        for f in t.faults { XCTFail(f) }
+        // New songs, warm-ups that grow, and the minute by turns.
+        XCTAssertGreaterThan(Set(t.days.compactMap(\.goal)).count, 3)
+        XCTAssertGreaterThan(WarmUpRung.all.filter { t.saved.isDone($0) }.count, 5)
+        XCTAssertGreaterThan(t.sentences, 400)
+    }
+    func testAWeekAndAHalfOfTheOthersWhoSlip() { weeks([.right, .weakLeft, .oneBar, .uneven, .late, .worse], days: 10) }
+    func testAWeekAndAHalfOfOtherHabits() { weeks([.ten, .five, .mixed, .seldom, .skips, .leaves, .long], days: 10) }
+
+    // MARK: The sentences
+
+    /// The checker is no rubber stamp: a sentence changed after the fact is found.
+    func testAnUntrueOrUnknownSentenceIsFound() throws {
+        let t = WholeTrial(.ordinary, songs: songs, days: 3, plans: Self.plans)
+        XCTAssertEqual(t.faults, [])
+        let check = WholeLessonCheck(songs: songs, plans: Self.plans)
+        XCTAssertEqual(check.faults(t.days).faults, [])
+        func changed(_ from: String, _ to: String) {
+            var days = t.days, found = false
+            for d in days.indices where !found {
+                for e in days[d].entries.indices where !found {
+                    for part in [\WholeMoment.over, \.line, \.why] where !found && days[d].entries[e].moment[keyPath: part].contains(from) {
+                        days[d].entries[e].moment[keyPath: part] = days[d].entries[e].moment[keyPath: part].replacingOccurrences(of: from, with: to); found = true
+                    }
+                }
+                if !found, let end = days[d].end, case .end(var card) = end.now, card.lines.contains(where: { $0.contains(from) }) {
+                    card.lines = card.lines.map { $0.replacingOccurrences(of: from, with: to) }
+                    days[d].end!.now = .end(card); found = true
+                }
+            }
+            XCTAssertTrue(found, "nothing said “\(from)”")
+            XCTAssertFalse(check.faults(days).faults.isEmpty, "“\(to)” went unnoticed")
+        }
+        changed("number 1 of 12", "number 2 of 12")
+        changed("in C major", "in G major")
+        changed("60 beats a minute", "90 beats a minute")
+        changed("on another day", "today")
+        changed("No slips.", "There were two slips.")
+        changed("lesson 1:", "lesson 2:")
+        changed("Now a minute of rhythm.", "Now a minute of reading.")
+        changed("both hands, in time", "left hand, in time")
+        changed("Nothing is marked.", "Every note is marked.")
+        changed("went from memory", "went perfectly from memory")
+        changed("did not stay without a slip", "stayed")
+    }
+}

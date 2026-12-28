@@ -130,6 +130,8 @@ case "lead":
     let part = args.first { $0.hasPrefix("-part=") }.map { $0.dropFirst(6).split(separator: "/").compactMap { Int($0) } } ?? [1, 1]
     if !Lead.run(try pack.songs.enumerated().filter { $0.offset % max(1, part.last ?? 1) == (part.first ?? 1) - 1 }.map(\.element).filter { all || args.contains($0.id) } + files.flatMap(Teach.fromChords),
                  learners: named.isEmpty ? (all ? LeadLearner.Kind.allCases : [.right]) : named, days: days, printing: !all) { exit(1) }
+case "whole-lesson":
+    if !WholeLesson.run(Array(args.dropFirst()), songs: pack.songs) { exit(1) }
 case "hand-svg":
     guard args.count > 1 else { print("usage: pianotool hand-svg <file.svg> [white key width] [key height]"); exit(2) }
     let svg = HandPreview.svg(whiteWidth: args.count > 2 ? Double(args[2]) ?? 32 : 32, keyHeight: args.count > 3 ? Double(args[3]) ?? 112 : 112)

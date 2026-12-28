@@ -116,6 +116,13 @@ public struct WarmUpRung: Identifiable, Hashable, Sendable {
         default: return own ?? WarmUpRung.c
         }
     }
+    /// Every key it can come in with this song, in their order.
+    public func keysOffered(_ song: SongEntry?) -> [WarmUpKey] {
+        guard touchLesson == nil else { return [] }
+        var out: [WarmUpKey] = []
+        while case let k = key(for: song, had: out.map(\.name)), !out.contains(k) { out.append(k) }
+        return out
+    }
     private func pick(_ keys: [WarmUpKey], _ had: [String]) -> WarmUpKey { keys.first { !had.contains($0.name) } ?? keys[0] }
 
     // MARK: The notes

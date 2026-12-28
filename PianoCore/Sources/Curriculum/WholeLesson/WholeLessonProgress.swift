@@ -42,6 +42,8 @@ public struct WholeLessonProgress: Codable, Hashable, Sendable {
     public var day: String?
     public var minutes: Int?
     public var song: String?
+    /// The lesson of that song at work (`LeadLesson.id`): the song's own entry keeps the place in it.
+    var lesson: String?
     /// The parts that are over today.
     public var ended: Set<WholePart> = []
     /// Seconds of the lesson so far, and of the part at work.
@@ -58,7 +60,7 @@ public struct WholeLessonProgress: Codable, Hashable, Sendable {
     /// What the last minute was, and the one at work today.
     var lastMinute: WholeMinute?
     var minute: WholeMinute?
-    /// When each song was last played as something known.
+    /// When each song was last played for oneself, at the end or in its own lesson.
     var known: [String: String] = [:]
     var still: [String: Still] = [:]
     /// Songs that rest, and since when.
@@ -66,12 +68,12 @@ public struct WholeLessonProgress: Codable, Hashable, Sendable {
 
     public init() {}
 
-    enum CodingKeys: String, CodingKey { case day, minutes, song, ended, seconds, partSeconds, goes, rung, rungs, firstRung, lastMinute, minute, known, still, resting }
+    enum CodingKeys: String, CodingKey { case day, minutes, song, lesson, ended, seconds, partSeconds, goes, rung, rungs, firstRung, lastMinute, minute, known, still, resting }
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         func read<T: Decodable>(_ key: CodingKeys, _ otherwise: T) -> T { (try? c.decodeIfPresent(T.self, forKey: key)) ?? otherwise }
         func seconds(_ key: CodingKeys) -> Double { let s: Double = read(key, 0); return s.isFinite ? min(max(s, 0), 86_400) : 0 }
-        day = read(.day, nil); minutes = read(.minutes, nil); song = read(.song, nil)
+        day = read(.day, nil); minutes = read(.minutes, nil); song = read(.song, nil); lesson = read(.lesson, nil)
         ended = Set((read(.ended, []) as [Lossy<WholePart>]).compactMap(\.value))
         self.seconds = seconds(.seconds); partSeconds = seconds(.partSeconds)
         goes = min(max(read(.goes, 0), 0), 100); rung = read(.rung, nil)
@@ -85,6 +87,7 @@ public struct WholeLessonProgress: Codable, Hashable, Sendable {
     public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encodeIfPresent(day, forKey: .day); try c.encodeIfPresent(minutes, forKey: .minutes); try c.encodeIfPresent(song, forKey: .song)
+        try c.encodeIfPresent(lesson, forKey: .lesson)
         if !ended.isEmpty { try c.encode(ended.sorted { $0.rawValue < $1.rawValue }, forKey: .ended) }
         if seconds > 0 { try c.encode(seconds, forKey: .seconds) }
         if partSeconds > 0 { try c.encode(partSeconds, forKey: .partSeconds) }
