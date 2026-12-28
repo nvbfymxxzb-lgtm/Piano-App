@@ -2195,6 +2195,8 @@ struct PracticeTools: View, Equatable {
     let alone: Bool
     /// A lesson chooses the bars itself: no Loop.
     let loops: Bool
+    /// Always these words, where the row around them has tried what fits. Nil: chosen here.
+    let words: Words?
     let isRunning: Bool
     let isBusy: Bool
     let preset: PracticePreset
@@ -2209,8 +2211,9 @@ struct PracticeTools: View, Equatable {
     /// The loop editor's measured contents, so its popover is as tall as they are (only while it is open).
     @State private var loopEditorSize: CGSize = .zero
 
-    init(model: PracticeViewModel, app: AppModel, inTopBar: Bool, alone: Bool = false, loops: Bool = true) {
+    init(model: PracticeViewModel, app: AppModel, inTopBar: Bool, alone: Bool = false, loops: Bool = true, words: Words? = nil) {
         self.loops = loops
+        self.words = words
         self.model = model
         self.app = app
         self.inTopBar = inTopBar
@@ -2227,7 +2230,7 @@ struct PracticeTools: View, Equatable {
     }
 
     static func == (a: PracticeTools, b: PracticeTools) -> Bool {
-        a.model === b.model && a.inTopBar == b.inTopBar && a.alone == b.alone && a.loops == b.loops && a.isRunning == b.isRunning && a.isBusy == b.isBusy
+        a.model === b.model && a.inTopBar == b.inTopBar && a.alone == b.alone && a.loops == b.loops && a.words == b.words && a.isRunning == b.isRunning && a.isBusy == b.isBusy
             && a.preset == b.preset && a.helpLevel == b.helpLevel && a.handGuide == b.handGuide && a.handGuideHidden == b.handGuideHidden
             && a.chordNames == b.chordNames && a.firstMeasure == b.firstMeasure && a.lastMeasure == b.lastMeasure
     }
@@ -2236,6 +2239,8 @@ struct PracticeTools: View, Equatable {
         if inTopBar && isRunning {
             // Nothing beside the music while playing; the toolbar's height does not change, so the music does not move.
             EmptyView()
+        } else if let words {
+            row(words)
         } else if alone && dynamicTypeSize.isTurnedUp {
             // One row, never two, so the music keeps its room: the names with their settings, or the names alone.
             ViewThatFits(in: .horizontal) {
@@ -2249,8 +2254,8 @@ struct PracticeTools: View, Equatable {
     }
 
     /// What the buttons say: "Hints: Some" beside its picture, "Hints" beside it, or "Hints" by itself, a little smaller if
-    /// it must be.
-    private enum Words { case full, names, namesOnly }
+    /// it must be; the picture alone only where nothing else fits (VoiceOver still says the name).
+    enum Words { case full, names, namesOnly, picture }
 
     private func row(_ words: Words) -> some View {
         HStack(spacing: inTopBar ? 2 : 10) {
@@ -2263,7 +2268,9 @@ struct PracticeTools: View, Equatable {
     }
 
     @ViewBuilder private func face(_ title: String, _ image: String, _ words: Words) -> some View {
-        if words == .namesOnly {
+        if words == .picture {
+            Image(systemName: image).frame(minHeight: 44)
+        } else if words == .namesOnly {
             Text(title).lineLimit(1).minimumScaleFactor(0.5).frame(minHeight: 44)
         } else {
             Label(title, systemImage: image).labelStyle(.titleAndIcon).frame(minHeight: 44)

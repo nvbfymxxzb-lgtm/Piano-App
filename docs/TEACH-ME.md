@@ -123,7 +123,7 @@ Reading the cards aloud; asking the app free questions; theory lessons inside a 
 
 **Printing the lessons:** `swift run pianotool teach ode-to-joy`; without a song, every song is checked and the faults counted (27 December: 69 songs, 2,085 sentences, 0 faults). It also takes a file of chords (`../tools/chord-songs/slow-ballad.txt`).
 
-**What it checks for "nothing here".** Until 27 December 2026 such a card said "No simple pattern here", which helped nobody. Now it says what to do, "Two bars at a time", and is still checked as the claim it was. The checker looks for the plain patterns by itself and calls it a fault when the card missed one. 83 cards say it, in the harder pieces.
+**What it checks for "nothing here".** Until 27 December 2026 such a card said "No simple pattern here", which helped nobody. Now it says what to do, "Two bars at a time", and is still checked as the claim it was. The checker looks for the plain patterns by itself and calls it a fault when the card missed one. 85 cards say it, in the harder pieces.
 
 **Different from the plan, and why**
 

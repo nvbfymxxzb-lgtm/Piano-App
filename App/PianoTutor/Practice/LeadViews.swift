@@ -130,14 +130,19 @@ struct LeadControls: View, Equatable {
         Group {
             if narrow {
                 VStack(spacing: 8) {
-                    // Large text leaves no room for the word "Slower" beside the rest.
-                    ViewThatFits(in: .horizontal) { firstRow(slower: "Slower"); firstRow(slower: nil) }
+                    // The words that fit, and never wider than the window: a wider row cuts off the whole screen.
+                    ViewThatFits(in: .horizontal) {
+                        firstRow(slower: "Slower", .full)
+                        firstRow(slower: nil, .names)
+                        firstRow(slower: nil, .namesOnly, snug: true)
+                        firstRow(slower: nil, .picture, snug: true)
+                    }
                     HStack(spacing: 10) { skip; if !(look.skipsThis && look.skipsLesson != nil) { hints }; Spacer(minLength: 0) }
                 }
                 .frame(height: 104)
             } else {
                 HStack(spacing: 12) {
-                    main
+                    main()
                     skip
                     if look.canSlow, look.stage != .stopped { slower }
                     hints
@@ -152,9 +157,9 @@ struct LeadControls: View, Equatable {
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 
-    private func firstRow(slower word: String?) -> some View {
+    private func firstRow(slower word: String?, _ tools: PracticeTools.Words, snug: Bool = false) -> some View {
         HStack(spacing: 10) {
-            main
+            main(snug)
             if look.canSlow, look.stage != .stopped {
                 if let word { small(word, nil) { model.leadSlower() } } else {
                     Button { model.leadSlower() } label: { Image(systemName: "tortoise").font(.headline).frame(maxHeight: .infinity) }
@@ -163,19 +168,21 @@ struct LeadControls: View, Equatable {
             }
             Spacer(minLength: 0)
             // In a wide window they are in the top bar.
-            PracticeTools(model: model, app: model.app, inTopBar: false, alone: true, loops: false).equatable().fixedSize(horizontal: true, vertical: false)
+            PracticeTools(model: model, app: model.app, inTopBar: false, loops: false, words: tools).equatable()
+                .fixedSize(horizontal: true, vertical: false)
         }
     }
 
-    @ViewBuilder private var main: some View {
+    /// `snug`: no wider than its words, and smaller ones rather than a row too wide.
+    @ViewBuilder private func main(_ snug: Bool = false) -> some View {
         if let go = look.goesOn {
-            big(go, "play.fill") { model.leadGoOn() }
+            big(go, "play.fill", snug) { model.leadGoOn() }
         } else if look.needsPiano, look.stage != .mine {
-            big("Connect piano", "cable.connector") { showConnection = true }
+            big("Connect piano", "cable.connector", snug) { showConnection = true }
                 .accessibilityHint("No piano is connected. Opens the connection steps. My turn works without one.")
                 .sheet(isPresented: $showConnection) { NavigationStack { ConnectionView() } }
         } else {
-            big("Stop", "stop.fill") { model.leadStop() }
+            big("Stop", "stop.fill", snug) { model.leadStop() }
         }
     }
     @ViewBuilder private var skip: some View {
@@ -190,10 +197,10 @@ struct LeadControls: View, Equatable {
         }
     }
 
-    private func big(_ title: String, _ symbol: String, _ action: @escaping () -> Void) -> some View {
+    private func big(_ title: String, _ symbol: String, _ snug: Bool, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            HStack(spacing: 9) { Image(systemName: symbol).accessibilityHidden(true); Text(title).lineLimit(1) }
-                .font(.title3.weight(.bold)).frame(minWidth: 118, maxHeight: .infinity)
+            HStack(spacing: 9) { Image(systemName: symbol).accessibilityHidden(true); Text(title).lineLimit(1).minimumScaleFactor(snug ? 0.6 : 1) }
+                .font(.title3.weight(.bold)).frame(minWidth: snug ? nil : 118, maxHeight: .infinity)
         }
         .primaryButton()
     }
