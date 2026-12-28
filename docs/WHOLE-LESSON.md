@@ -2,7 +2,7 @@
 
 Part 3 of `docs/TEACHING-PLAN.md` (the owner said yes on 27 December 2026). Today's lesson runs from start to end by itself, shaped like one at a music school, with warm-ups that grow.
 
-**Status: built, with its screens (28 December 2026, branch `claude/whole-lesson`; not merged).** All of it is a draft: checked by automated tests, made-up learners and scripted lessons in the simulator only. Nobody has tried it at a piano, and no teacher has read it.
+**Status: built, with its screens (28 December 2026, merged, PR #153).** All of it is a draft: checked by automated tests, made-up learners and scripted lessons in the simulator only. Nobody has tried it at a piano, and no teacher has read it.
 
 ## What you will notice
 

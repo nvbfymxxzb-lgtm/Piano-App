@@ -2,7 +2,7 @@
 
 The owner's words (27 December 2026): "do some research and think about how other apps that teach instruments generally work most effectively … some materials from music schools … how to teach technique and how to break down songs and how to teach them. Draw all of those lessons and then come up with a plan to improve the teaching features of the app."
 
-**Status: the owner said yes on 27 December 2026. Parts 1 and 2 are in the app since 28 December (`docs/THE-APP-LEADS.md`, `docs/TOUCH-LESSONS.md`), checked by automated tests and the simulator only; Part 3 is being built.** Picture: `docs/design/teaching-plan/teaching-plan.jpg` (drawings, not app screens). It takes in the earlier idea "the app leads, you play".
+**Status: the owner said yes on 27 December 2026. All three parts are in the app since 28 December (`docs/THE-APP-LEADS.md`, `docs/TOUCH-LESSONS.md`, `docs/WHOLE-LESSON.md`), checked by automated tests and the simulator only.** Picture: `docs/design/teaching-plan/teaching-plan.jpg` (drawings, not app screens). It takes in the earlier idea "the app leads, you play".
 
 ## In short
 
