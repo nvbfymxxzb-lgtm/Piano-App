@@ -229,6 +229,40 @@ final class WholeLessonTests: XCTestCase {
     }
 
     /// Today's card: new, in the middle, done.
+    /// The cloud build plays these through the app itself (`WholeRobot`) and compares what is saved with the same lists.
+    func testWhatTheScriptedLessonsAsk() throws {
+        var s = open(touch: true), p = AppProgress(), seen: [String] = []
+        func see() { if let t = s.turn { seen.append("\(s.here?.rawValue ?? "") \(t.song.id) \(t.isFromMemory)") } }
+        s.go(to: .minute)
+        guard case .rhythm(let e, let bpm) = s.now.now else { return XCTFail("\(s.now)") }
+        XCTAssertEqual(e.id, RhythmExercise.all[0].id); XCTAssertEqual(bpm, RhythmExercise.fullBPM)
+        s = open(touch: true)
+        see(); try play(&s, right: true); see()
+        XCTAssertTrue(s.turn?.isFromMemory == true); try play(&s, right: true)
+        XCTAssertEqual(s.saved.rungs.mapValues { $0.days.count }, ["fiveKeys": 1]); XCTAssertEqual(s.here, .song)
+        XCTAssertFalse(s.now.over.isEmpty); XCTAssertFalse(s.now.intro.isEmpty)
+        // The first run of the song, then the minute from the list of the parts, then the end: nothing is known yet.
+        let goal = try XCTUnwrap(s.goal)
+        var ticked: Set<String> = []
+        while s.here == .song, ticked.isEmpty {
+            guard case .turn(let t)? = s.lead?.now, t.ask.isGraded else { s.went(seconds: 5); continue }
+            let line = goal.score.timeline(passage: goal.score.passage(measures: t.ask.first, t.ask.last), tempoPercent: t.ask.percent)
+            let own = line.attacks.filter { a in t.ask.hand == .both || a.hand == (t.ask.hand == .right ? .right : .left) }
+            let r = WholeTrial.grade(t.ask, line, renumber(own.map { PerformanceEvent(seq: 0, type: .noteOn, pitch: $0.midi, velocity: 70, timeUs: $0.timeUs) }))
+            XCTAssertEqual(r.result, .pass)
+            ticked = [try XCTUnwrap(t.step)]
+            var sp = SongProgress(songId: goal.id); sp.completedSteps = ticked; p.songs[goal.id] = sp
+            s.played(r, timeline: line, seconds: 20, progress: p)
+        }
+        XCTAssertEqual(ticked, ["p0.lh"]); XCTAssertEqual(seen.count, 2)
+        s.go(to: .minute); s.skipPart()
+        XCTAssertTrue(s.isEnd, "\(s.now)")
+        let later = WholeTrial(.ordinary, songs: songs, days: 2, plans: Self.plans).kept
+        var third = open(progress: later, saved: later.wholeLesson, day: 3)
+        third.go(to: .stayed)
+        XCTAssertEqual(third.here, .stayed); XCTAssertNotNil(third.turn)
+    }
+
     func testTodaysCard() {
         let now = Date()
         var p = AppProgress()

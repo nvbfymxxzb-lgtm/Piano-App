@@ -14,13 +14,13 @@ struct WholeLaunchScreen: View {
 
     private func prepare() async {
         let bits = page.split(separator: "@", omittingEmptySubsequences: false).map(String.init)
-        var p = app.progress
-        p.wholeLesson = WholeLessonProgress()
+        var p = AppProgress()
         if bits.count > 1, let day = Int(bits[1]), day > 1 {
             let songs = app.songs, start = Date().addingTimeInterval(-86_400 * Double(day - 1))
             p = await Task.detached { WholeTrial(.ordinary, songs: songs, days: day - 1, start: start) }.value.kept
-            p.settings = app.progress.settings
         }
+        p.settings = app.progress.settings
+        p.chordSongs = app.progress.chordSongs
         p.wholeLesson.minutes = bits.first.flatMap(Int.init)
         app.progress = p
         isReady = true
@@ -29,13 +29,13 @@ struct WholeLaunchScreen: View {
 
 /// Plays a whole lesson through the same path as a real piano, by the buttons a learner has: `whole-<who>-<stop>`, with
 /// `-2` for the second time there. Who: `right`, every note right; `slip`, a wrong key in bar 3 twice.
-/// Stop: open, warmup, memory, between, stayed, song, minute, end. `-to.<part>` before it goes to that part by the list
-/// of the parts once two turns were played: `whole-right-end-1-to.minute`.
+/// Stop: open, warmup, memory, between, stayed, song, minute, end. Then a tap in the list of the parts: `-at.<part>` begins
+/// there, `-to.<part>` goes there after the first run of the song (`whole-right-end-1-to.minute`).
 /// Used only by the cloud build, which checks what was asked and saved.
 final class WholeRobot {
     private weak var model: WholeLessonModel?
-    private let script: String, who: String, stop: String, nth: Int, jump: WholePart?
-    private var player: LeadRobot?, screen = -1, ticks = 0, met = 0, metOn = "", hasJumped = false
+    private let script: String, who: String, stop: String, nth: Int, jump: WholePart?, begins: Bool
+    private var player: LeadRobot?, screen = -1, ticks = 0, met = 0, metOn = "", hasJumped = false, rhythms = 0
     private var seen: [String] = [], leaks: Set<String> = []
 
     init(_ model: WholeLessonModel, _ script: String) {
@@ -44,7 +44,8 @@ final class WholeRobot {
         who = bits.count > 1 ? bits[1] : "right"
         stop = bits.count > 2 ? bits[2] : "end"
         nth = bits.count > 3 ? Int(bits[3]) ?? 1 : 1
-        jump = bits.count > 4 ? WholePart(rawValue: bits[4].replacingOccurrences(of: "to.", with: "")) : nil
+        jump = bits.count > 4 ? WholePart(rawValue: String(bits[4].dropFirst(3))) : nil
+        begins = bits.count > 4 && bits[4].hasPrefix("at.")
     }
 
     func tick() {
@@ -94,19 +95,23 @@ final class WholeRobot {
 
     private func act(_ m: WholeLessonModel) {
         switch m.stage {
-        case .opening: if ticks > 5, m.session != nil { m.start() }
+        case .opening: if ticks > 5, m.session != nil { if begins, let jump { m.go(to: jump) } else { m.start() } }
         case .between: if ticks == 6 { m.goOn() }
         case .practice(let turn):
             guard let v = m.practice, v.wholeTurn != nil else { return }
-            if let jump, !hasJumped, m.session?.here == .song, (m.session?.log.filter { $0.moment.part == .song }.count ?? 0) >= 2 { hasJumped = true; return m.go(to: jump) }
+            if let jump, !begins, !hasJumped, m.session?.here == .song, m.session?.log.contains(where: { if $0.moment.part == .song, case .played = $0.did { return true }; return false }) == true { hasJumped = true; return m.go(to: jump) }
             if player == nil { player = LeadRobot(v, "lead-\(who)") }
             player?.play()
             leaks.formUnion(player?.foundLeaks ?? [])
             // From memory nothing on the screen may name a key or point at one.
             if turn.isFromMemory, v.phase != .demo, v.keyMarks.values.contains(.expected) || !v.drawnHands.parts.isEmpty || !v.handCues.isEmpty { leaks.insert("memory") }
-        // A rhythm and a melody are played by their own screens; a touch lesson is passed over.
+        // A rhythm and a melody are played by their own screens; a touch lesson is passed over, and so is a second rhythm.
         case .touch: if ticks == 6 { m.skipPart() }
-        case .gap, .rhythm, .ear, .end: break
+        case .rhythm:
+            // One go at it is enough for a scripted lesson.
+            if ticks == 1 { rhythms += 1 }
+            if rhythms > 1, ticks == 6 { m.skipPart() }
+        case .gap, .ear, .end: break
         }
     }
 

@@ -24,7 +24,7 @@
 
 Two pages looked unfinished beside the rest: the practice plan and Rhythm practice (Phase 9's runners-up). Three designs were drawn for the plan and one each for the others (`docs/design/practice-pages/`); the owner chose plan A, "Today's piece", took the others as drawn, and said yes to saving rhythm results.
 
-**Today's lesson** (the plan) fills the screen. One card says the piece, its bars and hand, why, and shows the real music; under it one blue button that names the first step, and 5, 10 or 20 minutes. The steps are tiles, or rows sideways, in a narrow window and with large text. What a plan contains and how a step is credited did not change.
+(Since 28 December 2026 this page is replaced by the whole lesson, `docs/WHOLE-LESSON.md`, on its branch.) **Today's lesson** (the plan) fills the screen. One card says the piece, its bars and hand, why, and shows the real music; under it one blue button that names the first step, and 5, 10 or 20 minutes. The steps are tiles, or rows sideways, in a narrow window and with large text. What a plan contains and how a step is credited did not change.
 - **The music** is the passage's opening bars, as many as fit on one line at a size to read from the bench. When the passage is longer, a line under it says so ("The first 3 bars of 16"). The size is worked out from the notes before drawing (`PlanMusic`), so the panel's height is known at once and nothing moves when the music arrives.
 - **A run that was not graded**, or was of other bars, says "Not graded" or "Not counted" on its step, and why in a full sentence under the steps. A skipped step says "Skipped"; one tried and left says "Moved on · try again later".
 

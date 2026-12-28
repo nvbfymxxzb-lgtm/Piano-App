@@ -555,7 +555,9 @@ public struct WholeLessonSession: Sendable {
             if case .end(let e) = lead.now, e.reason == .back || e.next == nil { close(.stayed); return next(after: .song) }
             return next(after: .stayed)
         }
-        if case .end(let e) = lead.now, e.next == nil, e.reason != .long, progress.songs[goal.id]?.far(in: goal).isFinished != true { saved.closed.insert(goal.id) }
+        // Nothing left on any later day either: what was only given up for today, or waits for tomorrow, comes back.
+        if case .end(let e) = lead.now, e.next == nil, e.reason != .long, let plan, progress.songs[goal.id]?.far(in: goal).isFinished != true,
+           LeadSession(plan: plan, progress: lead.state, done: progress.songs[goal.id]?.completedSteps ?? [], today: "later") == nil { saved.closed.insert(goal.id) }
         if case .end(let e) = lead.now, e.reason == .long { return timeIsUp(goal) }
         let time = seconds(.lead(lead.now))
         var limit = total - reserve
