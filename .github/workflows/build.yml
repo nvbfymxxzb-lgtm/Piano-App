@@ -118,6 +118,7 @@ jobs:
     runs-on: macos-15
     # What the limit covers, in minutes (the build of 25 December 2026 with "Teach me this song"; stalls from the 23rd and 24th):
     #   app 2, screenshots and scripted runs 95, main's app 7, speed check 22, the rest 1:   about 127
+    #   since then "The app leads" (series 79) and the touch lessons (series 80, eight pictures, up to 8) came on top
     #   a second look at the speed, when a measure is over its limit:                        17 more, 144
     # and on builds of main the core tests and crash probes (tools/ci/mac_core_tests.sh):
     #   passing first time: 23 more, 167            three stalls of Apple's test runner: 35 more, 179
