@@ -1,6 +1,6 @@
 # Piano tutor app
 ## Product and engineering build plan
-Prepared for Arie Blum | November 13, 2026
+Prepared for the owner | November 13, 2026
 
 A song-first piano teacher that connects to a keyboard, follows your playing, and turns supported scores into step-by-step practice. This is a planning and handoff document, not a tested implementation or a claim of universal song support.
 

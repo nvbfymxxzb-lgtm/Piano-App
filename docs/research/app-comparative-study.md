@@ -1,6 +1,6 @@
 # Piano Learning Apps: Landscape, Top Five Deep Dives, and Build Lessons
 
-**Project knowledge library for Piano-App (Arie Blum)**
+**Project knowledge library for Piano-App**
 Compiled November 14, 2026. App-research component of the continuation plan; the university pedagogy research and the code-grounded continuation plan are separate documents.
 
 ## How to read the evidence labels
@@ -26,7 +26,7 @@ The interactive piano-learning market splits into four families:
 3. **Human-teacher video platforms** (no real-time feedback): Pianote/Musora, Hoffman Academy, Artistworks, Udemy-style courses.
 4. **Practice utilities**: Melodics (MIDI pad/keyboard chops training), Metronaut, Tonara (practice tracking for teachers' students), Modacity (practice journaling).
 
-Selection criteria for the deep dive, tuned to Arie's build (native iPad app, MIDI-first input, beginner teaching, grading engine, guided step practice, theory lessons):
+Selection criteria for the deep dive, tuned to the owner's build (native iPad app, MIDI-first input, beginner teaching, grading engine, guided step practice, theory lessons):
 
 - Real-time note feedback mechanism that is documented or observable.
 - Teaching methodology worth borrowing (not just a song catalog).
@@ -69,8 +69,8 @@ Heavy single-hue brand (purple) used consistently across every screen; landscape
 ### Lessons for Piano-App
 1. **Instant, forgiving first 10 minutes** is the top of their funnel: play a note, get a green check, feel musical immediately.
 2. **Dual-track curriculum** (melody vs. accompaniment) is a clean way to serve two learner goals without one compromised path.
-3. **On-device, private, low-latency** feedback is table stakes; Arie's MIDI input gets this for free - mic input later will face exactly the four problems MusicSense lists (harmonics, polyphony, noise, backing-track bleed).
-4. **Anti-cheating rules matter**: the reported mash exploit, if real, is a cautionary tale; Arie's "extra keys never pass" rule guards against exactly this class of weakness.
+3. **On-device, private, low-latency** feedback is table stakes; the owner's MIDI input gets this for free - mic input later will face exactly the four problems MusicSense lists (harmonics, polyphony, noise, backing-track bleed).
+4. **Anti-cheating rules matter**: the reported mash exploit, if real, is a cautionary tale; the owner's "extra keys never pass" rule guards against exactly this class of weakness.
 5. 60fps game-loop rendering for the play screen is an architecture validated in production at Simply for animated notation + live feedback.
 
 ---
@@ -97,10 +97,10 @@ Warm orange brand; the signature UI is a **split screen: overhead video of a pia
 ~$119.88/yr [independent]. Also runs in a web browser, not only mobile [observed].
 
 ### Lessons for Piano-App
-1. **Wait Mode + hand isolation + section looping + slow tempo is the canonical practice toolkit** - Arie's guided steps already encode this philosophy; the UX lesson is to expose all four controls on the practice screen at once, visibly.
+1. **Wait Mode + hand isolation + section looping + slow tempo is the canonical practice toolkit** - the owner's guided steps already encode this philosophy; the UX lesson is to expose all four controls on the practice screen at once, visibly.
 2. **Multiple difficulty arrangements of the same piece** is a content strategy that solves "my song is too hard" without dumbing down the catalog.
-3. **Honest input documentation** (tuning, noise, lid) builds trust; Arie should write the MIDI/Bluetooth equivalent for his Roland FRP-1 setup.
-4. Video of real hands is expensive; Arie can skip it, but the *idea* - show the learner what correct looks like before asking them to do it - is Skoove's Listen step too (below).
+3. **Honest input documentation** (tuning, noise, lid) builds trust; the owner should write the MIDI/Bluetooth equivalent for his Roland FRP-1 setup.
+4. Video of real hands is expensive; the owner can skip it, but the *idea* - show the learner what correct looks like before asking them to do it - is Skoove's Listen step too (below).
 
 ---
 
@@ -125,10 +125,10 @@ Deep green brand, mature and calm. The lesson view is **real staff notation with
 $149.99/yr, 25 free lessons [independent]. Hardware bundles with Roland, Kawai, Alesis [independent].
 
 ### Lessons for Piano-App
-1. **Listen -> Learn (wait-for-me) -> Play (full run) is the cleanest three-stage lesson skeleton among the observed apps**, and Arie's per-song guided steps (listen, per-hand phrases, hands together, in time) already mirror it - the names differ, the structure matches. Skoove is a design precedent for this skeleton; that is evidence of adoption by an established product, not measured teaching efficacy.
-2. **Weave theory into songs** instead of quarantining it - Arie's separate theory track is fine, but Skoove's model suggests surfacing the theory concept *at the moment it appears in the piece*.
-3. A research-institute partnership (Fraunhofer) is how a small team got credible polyphonic recognition; if Arie ever adds mic input, a published algorithm (Onsets & Frames lineage) beats a home-grown FFT.
-4. Teacher-branded curriculum ("crafted by expert teachers") is trust marketing Arie can borrow once a real teacher reviews his arrangements.
+1. **Listen -> Learn (wait-for-me) -> Play (full run) is the cleanest three-stage lesson skeleton among the observed apps**, and the owner's per-song guided steps (listen, per-hand phrases, hands together, in time) already mirror it - the names differ, the structure matches. Skoove is a design precedent for this skeleton; that is evidence of adoption by an established product, not measured teaching efficacy.
+2. **Weave theory into songs** instead of quarantining it - the owner's separate theory track is fine, but Skoove's model suggests surfacing the theory concept *at the moment it appears in the piece*.
+3. A research-institute partnership (Fraunhofer) is how a small team got credible polyphonic recognition; if the owner ever adds mic input, a published algorithm (Onsets & Frames lineage) beats a home-grown FFT.
+4. Teacher-branded curriculum ("crafted by expert teachers") is trust marketing the owner can borrow once a real teacher reviews his arrangements.
 
 ---
 
@@ -154,8 +154,8 @@ Bright purple/green marketing around a dark-blue play view: falling colored note
 $119.99-179.99/yr [independent]; popular songs gated to the higher tier (a common complaint) [independent + community].
 
 ### Lessons for Piano-App
-1. **The confidence threshold is a brilliant, borrowable idea**: when your tracker is unsure, *stop pretending* - pause the score and ask, instead of scrolling wrongly. Arie's deterministic grading can adopt the same honesty rule for calibration state and disconnects (his engine already treats disconnects as non-mistakes).
-2. **Hybrid notation** (falling bars <-> real staff, observed in Piano by Yousician) is a pragmatic on-ramp Arie could offer per-song before forcing literacy.
+1. **The confidence threshold is a brilliant, borrowable idea**: when your tracker is unsure, *stop pretending* - pause the score and ask, instead of scrolling wrongly. The owner's deterministic grading can adopt the same honesty rule for calibration state and disconnects (his engine already treats disconnects as non-mistakes).
+2. **Hybrid notation** (falling bars <-> real staff, observed in Piano by Yousician) is a pragmatic on-ramp the owner could offer per-song before forcing literacy.
 3. Streaks + weekly challenges + leaderboards are widely used retention devices; Yousician also shows the reputational cost users ascribe to gating beloved content behind a pricier tier [community/independent - directional].
 4. Instrument their funnel: even a hobby project benefits from event logging so "does this lesson design work?" is a data question, not a vibe.
 
@@ -184,7 +184,7 @@ Utilitarian blue; the screens lead with **real engraved notation** annotated wit
 ~$110-130/yr; free tier includes level-1 content; used institutionally [independent + vendor].
 
 ### Lessons for Piano-App
-1. **Adaptive difficulty is the big idea Arie hasn't built yet**: SASR's "always test at the edge of ability" loop is the most transferable concept in the observed feature set - his "hardest bars" step is a manual version of it.
+1. **Adaptive difficulty is the big idea the owner hasn't built yet**: SASR's "always test at the edge of ability" loop is the most transferable concept in the observed feature set - his "hardest bars" step is a manual version of it.
 2. **A visible long-term score** (SASR chart) turns practice into measurable progress - plausibly a stronger retention mechanic than badges for serious learners [inference].
 3. **Slicing** (whole/chopped/minced) is a rigorous, naming-friendly version of his phrase-step breakdown.
 4. **Trophy thresholds** (80/90/96%) give concrete meaning to "mastered"; his grading engine could surface per-step mastery tiers the same way.
@@ -197,7 +197,7 @@ Utilitarian blue; the screens lead with **real engraved notation** annotated wit
 - **Playground Sessions** (Quincy Jones co-created): MIDI-first, video Bootcamp (Rookie/Intermediate/Advanced), ~2,000 songs, lifetime license option (~$349) [independent - MusicRadar]. Key negative evidence: it **ignores note duration and dynamics** - hit the right note at the right time and it turns green no matter how long you hold [independent - MusicRadar]. This is a verified blind spot for Playground Sessions specifically; whether the market leaders share it is unverified (see section 8, item 1).
 - **Musiah**: rigid scripted AI-teacher curriculum; community reports it **does measure note duration** and is stricter about real playing quality than rivals - but its gamified "audience boos and throws vegetables" at low scores literally made a child cry [community - pianodreamers comments]. Lesson: strictness in grading is a feature; harshness in presentation is a product-killer. Feedback tone matters as much as accuracy.
 - **Hoffman Academy**: free, video-first, theory-rich, kid-focused; no feedback engine. Lesson: his theory content quality and warmth is the bar, and "free theory videos" is a user-acquisition gift [independent].
-- **Pianote (Musora)**: human video teachers, community, live Q&A; ~$200/yr, zero real-time feedback [independent]. Defines the ceiling apps can't reach: posture, voicing, expression. Arie's app should say so honestly and point learners to a teacher for those - the apps that pretend otherwise lose trust.
+- **Pianote (Musora)**: human video teachers, community, live Q&A; ~$200/yr, zero real-time feedback [independent]. Defines the ceiling apps can't reach: posture, voicing, expression. The owner's app should say so honestly and point learners to a teacher for those - the apps that pretend otherwise lose trust.
 - **Synthesia / falling-note clones**: great for one-song gratification, widely criticized for teaching position-matching instead of reading [community + independent]. Skoove and Piano Marvel market explicitly against this ("no bouncy dots or scrolly bars" [vendor - Piano Marvel]).
 
 ---
@@ -205,19 +205,19 @@ Utilitarian blue; the screens lead with **real engraved notation** annotated wit
 ## 8. Cross-cutting lessons for the Piano-App build
 
 ### Mechanism
-1. **MIDI-first is an advantage, not a limitation.** Every mic-based competitor fights harmonics, polyphony, noise, backing-track bleed, tuning drift, and device fragmentation. Arie's BLE/USB MIDI gives him clean onset, offset, pitch, and velocity - which means he *can* grade **note duration and dynamics**. Whether competitors already do this is only partially evidenced: MusicRadar verified Playground Sessions ignores both (right note, right time = green regardless of hold length or velocity); a secondary write-up says Yousician grades pitch/timing and largely ignores dynamics; community reports say Musiah measures duration. For Simply Piano, flowkey, Skoove, and Piano Marvel, none advertise duration/dynamics grading in their observed listing and feature text, but absence of marketing is not proof of absence - per-app capability here is **unverified** and needs hands-on testing before it can be claimed as a unique differentiator.
+1. **MIDI-first is an advantage, not a limitation.** Every mic-based competitor fights harmonics, polyphony, noise, backing-track bleed, tuning drift, and device fragmentation. The owner's BLE/USB MIDI gives him clean onset, offset, pitch, and velocity - which means he *can* grade **note duration and dynamics**. Whether competitors already do this is only partially evidenced: MusicRadar verified Playground Sessions ignores both (right note, right time = green regardless of hold length or velocity); a secondary write-up says Yousician grades pitch/timing and largely ignores dynamics; community reports say Musiah measures duration. For Simply Piano, flowkey, Skoove, and Piano Marvel, none advertise duration/dynamics grading in their observed listing and feature text, but absence of marketing is not proof of absence - per-app capability here is **unverified** and needs hands-on testing before it can be claimed as a unique differentiator.
 2. **Latency calibration is a known industry problem** (Bluetooth MIDI especially); his calibration feature is correct and should ship with a guided setup test.
 3. **Honesty beats confidence**: flowkey's published tuning caveats (observed product copy) and Yousician's 2021 patent proposal for a confidence-threshold auto-pause (a disclosed design, NOT verified shipping behavior and not evidence of customer trust) both point the same way: stating uncertainty beats silent wrongness. His engine should visibly degrade (calibration stale? pedal noisy? say so).
 4. If mic input is ever added: on-device model, weighted toward "the learner probably played the prompted note" (Simply's cost-function lesson), and expect years of tuning - or adopt a published transcription model instead of inventing one.
 
 ### Methodology
-5. The convergent lesson skeleton across the best apps: **hear it -> watch it -> wait-for-me per hand -> small sections -> tempo ramp -> full run -> graded performance**. Arie's guided steps already implement this; the gap is **adaptive selection** (SASR-style) of which section/bar to drill next, driven by his per-measure error ranking.
+5. The convergent lesson skeleton across the best apps: **hear it -> watch it -> wait-for-me per hand -> small sections -> tempo ramp -> full run -> graded performance**. The owner's guided steps already implement this; the gap is **adaptive selection** (SASR-style) of which section/bar to drill next, driven by his per-measure error ranking.
 6. **Theory at the moment of use** (Skoove) plus a structured theory track (his current design) is a both/and, not an either/or.
 7. Practice tools are non-negotiable table stakes: loop, hand isolation, tempo control, wait mode - visible together on one screen (flowkey).
 8. **Mastery tiers with numbers** (80/90/96 trophies, SASR score) give "am I improving?" an answer a beginner can see.
 
 ### Design
-9. The market splits visually into **game** (Simply purple, Yousician neon-dark) vs. **instrument** (flowkey orange, Skoove green, Piano Marvel blue-utility). Arie's app should pick the instrument side: his differentiator is credible grading, and credible grading looks like sheet music with honest red/green marks, not particle effects.
+9. The market splits visually into **game** (Simply purple, Yousician neon-dark) vs. **instrument** (flowkey orange, Skoove green, Piano Marvel blue-utility). The owner's app should pick the instrument side: his differentiator is credible grading, and credible grading looks like sheet music with honest red/green marks, not particle effects.
 10. The play screen is a performance surface: 60fps, texture-atlas rendering, native menus around it (Simply's architecture lesson).
 11. Show the lesson structure in the UI (Skoove's Listen/Learn/Play bar) so the method itself teaches the user how to practice.
 12. Family profiles (Simply [observed]) and streaks (Simply [observed]; Piano Marvel days-in-a-row [independent - pianodreamers]) are common, low-effort retention devices - worth having, never worth leading with. Streak presence in flowkey and Skoove is unsourced here.
