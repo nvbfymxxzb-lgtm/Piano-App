@@ -6,9 +6,11 @@ import Curriculum
 /// `pianotool whole-lesson`: today's lesson as one (docs/WHOLE-LESSON.md), played by made-up learners.
 enum WholeLesson {
     /// `whole-lesson [learner] [song-id] [-days=n]` prints the lessons; without a learner every one is counted and every
-    /// song asked for once. `whole-lesson rungs` prints the warm-ups. `-part=2/4`: a part of the count, to run side by side.
+    /// song asked for once. `whole-lesson rungs` prints the warm-ups. `whole-lesson speed`: how long
+    /// today's card and the making of a lesson take on this computer. `-part=2/4`: a part of the count, to run side by side.
     static func run(_ args: [String], songs: [SongEntry]) -> Bool {
         if args.contains("rungs") { return rungs(songs) }
+        if args.contains("speed") { return speed(songs) }
         let days = args.first { $0.hasPrefix("-days=") }.flatMap { Int($0.dropFirst(6)) }
         let song = songs.first { args.contains($0.id) }?.id, plans = WholeTrial.Plans()
         if let learner = WholeLearner.allCases.first(where: { args.contains($0.rawValue) }) {
@@ -36,6 +38,20 @@ enum WholeLesson {
         let faults = trials.reduce(0) { $0 + $1.1.faults.count }
         print("\n\(trials.count) learners, \(trials.reduce(0) { $0 + $1.1.days.count }) lessons, \(trials.reduce(0) { $0 + $1.1.sentences }) sentences read, \(faults) broken rules")
         return faults == 0
+    }
+
+    /// The card is worked out on the main thread, each time the Songs page is drawn; the lesson beside it, once.
+    private static func speed(_ songs: [SongEntry]) -> Bool {
+        func ms(_ work: () -> Void) -> Double { let from = DispatchTime.now().uptimeNanoseconds; work(); return Double(DispatchTime.now().uptimeNanoseconds - from) / 1_000_000 }
+        func say(_ name: String, _ t: Double) { print("\(name): \((t * 10).rounded() / 10) ms") }
+        let full = WholeTrial(.finished, songs: songs, days: 3).kept, now = WholeTrial.start.addingTimeInterval(4 * 86_400)
+        for (name, p) in [("nothing played yet", AppProgress()), ("every song finished", full)] {
+            say("today's card, \(name), the mean of 50", ms { for _ in 0..<50 { _ = WholeOffer.make(songs: songs, progress: p, now: now) } } / 50)
+            say("the lesson, \(name), no song's lessons made before", ms { _ = WholeLessonSession(length: .twenty, songs: songs, progress: p, saved: p.wholeLesson, now: now) })
+        }
+        let each = songs.map { s in (s.id, ms { _ = WholeLessonSession(length: .twenty, song: s.id, songs: songs, progress: AppProgress(), saved: WholeLessonProgress(), now: now) }) }.sorted { $0.1 > $1.1 }
+        for (id, t) in each.prefix(3) { say("the lesson with \(id), the slowest songs", t) }
+        return true
     }
 
     private static func line(_ name: String, _ all: [WholeTrial]) -> String {

@@ -77,6 +77,8 @@ public struct WholeTrial {
     public private(set) var faults: [String] = []
     public private(set) var progress = AppProgress()
     public private(set) var saved = WholeLessonProgress()
+    /// All that the app would have kept.
+    public var kept: AppProgress { var p = progress; p.wholeLesson = saved; return p }
     /// Sentences read back.
     public private(set) var sentences = 0
     public let songs: [SongEntry]
@@ -95,10 +97,10 @@ public struct WholeTrial {
 
     static var calendar: Calendar { var c = Calendar(identifier: .gregorian); c.timeZone = TimeZone(identifier: "UTC")!; return c }
     /// A made-up first day.
-    static let start = Date(timeIntervalSince1970: 1_800_000_000)
+    public static let start = Date(timeIntervalSince1970: 1_800_000_000)
 
     /// `song`: the song asked for on the first day; nil leaves it to the app.
-    public init(_ learner: WholeLearner, songs all: [SongEntry], song: String? = nil, days count: Int = 28, seed: UInt64 = 7, plans: Plans = Plans()) {
+    public init(_ learner: WholeLearner, songs all: [SongEntry], song: String? = nil, days count: Int = 28, seed: UInt64 = 7, start: Date = WholeTrial.start, plans: Plans = Plans()) {
         self.learner = learner
         var all = all, first = song
         if learner == .chords {
@@ -113,8 +115,8 @@ public struct WholeTrial {
             for (n, s) in all.enumerated() {
                 var p = SongProgress(songId: s.id)
                 p.completedSteps = Set(s.steps.map(\.id)); p.gradedRuns = s.steps.count; p.passedRuns = s.steps.count
-                p.lastPracticed = WholeTrial.start.addingTimeInterval(-86_400 * Double(20 + n % 9))
-                p.recordFullRun(passed: true, clean: true, now: WholeTrial.start.addingTimeInterval(-86_400 * Double(n % 12)))
+                p.lastPracticed = start.addingTimeInterval(-86_400 * Double(20 + n % 9))
+                p.recordFullRun(passed: true, clean: true, now: start.addingTimeInterval(-86_400 * Double(n % 12)))
                 progress.songs[s.id] = p
             }
         }
@@ -126,7 +128,7 @@ public struct WholeTrial {
         }
         var offset = 0
         for n in 0..<count {
-            let date = WholeTrial.start.addingTimeInterval(86_400 * Double(offset)), today = PracticeLog.dayKey(date, calendar: WholeTrial.calendar)
+            let date = start.addingTimeInterval(86_400 * Double(offset)), today = PracticeLog.dayKey(date, calendar: WholeTrial.calendar)
             let number = offset + 1
             offset += learner.gap(n)
             func open(_ asked: String?) -> WholeLessonSession {

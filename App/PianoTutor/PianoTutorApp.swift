@@ -74,7 +74,7 @@ enum LaunchScreen {
     /// `-uiAutoPlay <script>` plays a scripted performance into the practice screen through the same path real MIDI uses.
     /// Scripts: `wait-one-slip`, `wait-no-mistakes`, `wait-disconnect`, `wait-reconnect`, `rhythm-mistake`, `rhythm-one-slip`, `rhythm-pedal-held`,
     /// `rhythm-late-disconnect`, `wait-help-me-fix` (a slip, the drill, the passage again), `wait-help-me-fix-open` (stays in
-    /// the drill), `just-play-…` (`autoPlayJustPlay`), `by-heart-…` (`autoPlayByHeart`), `lead-…` (`autoPlayLead`), `touch-…` (`TouchRobot`, and `touch-hint` here). Used only by the cloud build, which checks what each run saved.
+    /// the drill), `just-play-…` (`autoPlayJustPlay`), `by-heart-…` (`autoPlayByHeart`), `lead-…` (`autoPlayLead`), `touch-…` (`TouchRobot`, and `touch-hint` here), `whole-…` (`WholeRobot`). Used only by the cloud build, which checks what each run saved.
     static var autoPlay: String? {
         let args = ProcessInfo.processInfo.arguments
         guard let i = args.firstIndex(of: "-uiAutoPlay"), i + 1 < args.count else { return nil }
@@ -261,7 +261,8 @@ struct DirectScreen: View {
                 }
             case "welcome": WelcomeView {}
             case "placement": PlacementView()
-            case "plan": SessionPlanView(length: .ten, goalId: id.isEmpty ? (app.songs.first?.id ?? "") : id)
+            // whole[:<minutes>][@<day>], today's whole lesson, on the nth day after made-up lessons (`WholeLaunchScreen`).
+            case "whole": WholeLaunchScreen(page: id)
             case "rhythm-practice":
                 NavigationStack {
                     if let exercise = RhythmExercise.all.first(where: { $0.id == id }) {

@@ -26,7 +26,7 @@ struct SongsView: View {
     @State private var searchText = ""
     /// Every review that is due, not only the first two.
     @State private var showAllReviews = false
-    @State private var selectedLesson: TodayLesson?
+    @State private var opensLesson = false
     @State private var activeContinuation: SessionPlan.Item?
     @State private var todayTarget: TodayTarget?
     /// The lessons of the songs with a way straight on: today's, and the two on the music stand. Until they are worked out
@@ -152,7 +152,7 @@ struct SongsView: View {
                     if let piece = sight { sightReadingPractice(piece) } else { Text("Today's piece is still being made.") }
                 }
             }
-            .fullScreenCover(item: $selectedLesson) { SessionPlanView(today: $0) }
+            .fullScreenCover(isPresented: $opensLesson) { WholeLessonView(app: app) }
             .fullScreenCover(item: $making, onDismiss: {
                 if let id = madeSong { madeSong = nil; todayTarget = .song(id) }
             }) { song in
@@ -317,7 +317,8 @@ struct SongsView: View {
     @ViewBuilder private var home: some View {
         let choice = TodayChoice.make(songs: app.songs, progress: app.progress, lesson: { app.pack.lesson($0) })
         let daily = app.todayLesson(choice)
-        let todaysSong = daily?.id ?? choice?.songId
+        let offer = app.wholeOffer
+        let todaysSong = offer.songId
         let underway = SongShelves.underway(songs: app.songs, progress: app.progress, excluding: todaysSong)
         let finished = SongShelves.finished(songs: app.songs, progress: app.progress).count
         let hasStand = !underway.isEmpty || finished > 0
@@ -325,14 +326,14 @@ struct SongsView: View {
                                           : AnyLayout(VStackLayout(alignment: .leading, spacing: Space.xl))
         layout {
             VStack(alignment: .leading, spacing: Space.s) {
-                todayCard(choice, daily: daily).songsProbe { $0.todayCard = $1 }
+                todayCard(choice, daily: daily, offer: offer).songsProbe { $0.todayCard = $1 }
                     .task(id: "\(([todaysSong].compactMap { $0 } + underway.prefix(2).map(\.id)).joined(separator: " ")) \(app.progress.settings.handSize.rawValue)") {
                         for song in [todaysSong.flatMap(app.song)].compactMap({ $0 }) + underway.prefix(2) {
                             guard let plan = await LeadPlans.plan(for: song, handSize: app.progress.settings.handSize), !Task.isCancelled else { continue }
                             leads[song.id] = plan
                         }
                     }
-                todayLines(choice, daily: daily)
+                todayLines(choice, daily: daily, offer: offer)
             }
             if hasStand {
                 musicStand(underway, finished: finished)
@@ -376,14 +377,14 @@ struct SongsView: View {
 
     /// Today on the brand's blue: the song's cover, its title in the serif, what to play and why, the lesson's button and
     /// one to go straight on with the song, and the last seven days in gold.
-    private func todayCard(_ choice: TodayChoice?, daily: TodayLesson?) -> some View {
-        let song = daily.flatMap { app.song($0.id) } ?? choice?.songId.flatMap(app.song)
+    private func todayCard(_ choice: TodayChoice?, daily: TodayLesson?, offer: WholeOffer) -> some View {
+        let song = offer.songId.flatMap(app.song)
         let wide = wideToday
         return HStack(alignment: .top, spacing: Space.l + 4) {
-            if wide { todayPicture(choice, song: song, size: 112) }
+            if wide { todayPicture(song, size: 112) }
             VStack(alignment: .leading, spacing: Space.s) {
                 HStack(alignment: .firstTextBaseline, spacing: Space.m) {
-                    Text(daily == nil ? todayEyebrow(choice) : "Today\u{2019}s lesson")
+                    Text("Today\u{2019}s lesson")
                         .font(.caption.weight(.bold)).tracking(1.2).textCase(.uppercase)
                         .foregroundStyle(Color.white.opacity(0.85))
                     if wide {
@@ -392,15 +393,15 @@ struct SongsView: View {
                     }
                 }
                 HStack(alignment: .center, spacing: Space.m) {
-                    if !wide { todayPicture(choice, song: song, size: 56) }
-                    Text(todayTitle(choice, song: song))
+                    if !wide { todayPicture(song, size: 56) }
+                    Text(song?.title ?? "Songs you know")
                         .font(.serifTitle(.title))
                         .foregroundStyle(Color.white)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
                 }
-                if let daily { lessonWords(daily) } else { todayWords(choice) }
-                todayButtons(choice, daily: daily)
+                lessonWords(offer)
+                todayButtons(choice, daily: daily, offer: offer)
                 if !wide { weekDots.padding(.top, Space.xs) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -411,82 +412,52 @@ struct SongsView: View {
                     in: RoundedRectangle(cornerRadius: Corner.card, style: .continuous))
     }
 
-    private func lessonWords(_ daily: TodayLesson) -> some View {
+    /// Which lesson of the song it is, as soon as that is worked out, and what kind of lesson today's is.
+    private func lessonWords(_ today: WholeOffer) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(daily.passage).font(.headline)
-            Text(daily.reason).font(.subheadline).foregroundStyle(Color.white.opacity(0.9))
-            if let review = daily.passageReviewSummary {
-                Label(review, systemImage: "arrow.clockwise").font(.subheadline).padding(.top, 2)
-            }
+            if !today.isDone, let short = today.songId.flatMap({ offer($0) })?.short { Text(short.barsTogether).font(.headline) }
+            Text(today.line).font(.subheadline).foregroundStyle(Color.white.opacity(0.9))
         }
         .foregroundStyle(Color.white)
         .fixedSize(horizontal: false, vertical: true)
     }
 
-    /// The lesson and, for a song already started, straight on with it; with no lesson, the choice's own button.
-    @ViewBuilder private func todayButtons(_ choice: TodayChoice?, daily: TodayLesson?) -> some View {
+    /// The lesson and, for a song already started, straight on with it.
+    @ViewBuilder private func todayButtons(_ choice: TodayChoice?, daily: TodayLesson?, offer: WholeOffer) -> some View {
         SideBySideOrUnder(spacing: Space.s + 2, lineSpacing: Space.s + 2) {
-            if let daily {
-                Button { selectedLesson = daily } label: { Label("Open lesson \u{00B7} 10 min", systemImage: "play.fill") }
-                    .buttonStyle(OnBrandButtonStyle())
-                    .accessibilityHint("Choose 5, 10 or 20 minutes, or change the song.")
-                if let carry = SongShelves.carryOn(choice: choice, lesson: daily) {
-                    Button {
-                        if let item = carry.continuation { activeContinuation = item }
-                        else { todayTarget = .lead(songId: carry.songId, step: carry.step) }
-                    } label: {
-                        Text(carryLabel(carry))
-                            .multilineTextAlignment(.leading)
-                    }
-                    .buttonStyle(OutlineOnBrandButtonStyle())
-                    .accessibilityHint("Goes straight on with the song, without the 10 minutes.")
-                }
-            } else if let choice {
-                Button { open(choice) } label: {
-                    Label(choice.title, systemImage: SongsView.icon(choice.kind)).multilineTextAlignment(.leading)
-                }
+            Button { opensLesson = true } label: { Label(offer.button, systemImage: "play.fill") }
                 .buttonStyle(OnBrandButtonStyle())
-                .accessibilityHint(SongsView.hint(choice))
+                .accessibilityHint("Opens today\u{2019}s lesson. There you can choose 5, 10 or 20 minutes, or another song.")
+            if let carry = SongShelves.carryOn(choice: choice, lesson: daily) {
+                Button {
+                    if let item = carry.continuation { activeContinuation = item }
+                    else { todayTarget = .lead(songId: carry.songId, step: carry.step) }
+                } label: {
+                    Text(carry.songId == offer.songId ? carryLabel(carry) : "Just carry on with \(app.song(carry.songId)?.title ?? "your song")")
+                        .multilineTextAlignment(.leading)
+                }
+                .buttonStyle(OutlineOnBrandButtonStyle())
+                .accessibilityHint("Goes straight on with the song, without the lesson around it.")
             }
         }
         .padding(.top, Space.xs)
     }
 
     /// The song's cover with a light edge on the blue; a book for a lesson to start with.
-    @ViewBuilder private func todayPicture(_ choice: TodayChoice?, song: SongEntry?, size: CGFloat) -> some View {
+    @ViewBuilder private func todayPicture(_ song: SongEntry?, size: CGFloat) -> some View {
         let shape = RoundedRectangle(cornerRadius: size * 0.22, style: .continuous)
         if let song {
             SongCover(song: song, size: size)
                 .overlay(shape.stroke(Color.white.opacity(0.35), lineWidth: 2))
                 .accessibilityHidden(true)
         } else {
-            Image(systemName: choice == nil ? "checkmark.seal.fill" : "book.fill")
+            Image(systemName: "checkmark.seal.fill")
                 .font(.system(size: size * 0.42, weight: .semibold))
                 .foregroundStyle(Color.white)
                 .frame(width: size, height: size)
                 .background(Color.white.opacity(0.16), in: shape)
                 .accessibilityHidden(true)
         }
-    }
-
-    /// The small line over the title: what kind of practice today's is.
-    private func todayEyebrow(_ choice: TodayChoice?) -> String {
-        guard let choice else { return "Today" }
-        switch choice.kind {
-        case .review: return "Today · A review"
-        case .continuePractice: return "Today · Carry on"
-        case .startHere: return "Today · Start here"
-        case .nextStep:
-            let started = choice.songId.map { !app.songProgress($0).completedSteps.isEmpty } ?? false
-            return !started ? "Today · A new piece" : choice.songId.flatMap(offer) != nil ? "Today · Your next lesson" : "Today · Your next step"
-        }
-    }
-
-    /// The song's or the lesson's name, large.
-    private func todayTitle(_ choice: TodayChoice?, song: SongEntry?) -> String {
-        if let song { return song.title }
-        if let id = choice?.lessonId, let lesson = app.pack.lesson(id) { return lesson.title }
-        return choice?.title ?? "All caught up"
     }
 
     /// What the song's lesson would be; nil until it is worked out, and where there is none.
@@ -497,35 +468,6 @@ struct SongsView: View {
         guard carry.continuation == nil, let short = offer(carry.songId)?.short else { return carry.label }
         let small = short.prefix(1).lowercased() + String(short.dropFirst())
         return "Just carry on: \(small.replacingOccurrences(of: ": ", with: ", "))".barsTogether
-    }
-
-    private func whatComes(_ choice: TodayChoice) -> String {
-        switch choice.kind {
-        case .continuePractice: return choice.step?.title ?? choice.detail
-        case .nextStep: return choice.songId.flatMap { offer($0) }?.short.barsTogether ?? choice.detail
-        default: return choice.detail
-        }
-    }
-
-    /// What to play, then why it is today's choice.
-    @ViewBuilder private func todayWords(_ choice: TodayChoice?) -> some View {
-        if let choice {
-            // The song's name is the title above, so a continued plan says only its step.
-            // The next step is a lesson now, and says which: "Lesson 2: bars 5–8".
-            Text(whatComes(choice))
-                .font(.body.weight(.medium))
-                .foregroundStyle(Color.white)
-                .fixedSize(horizontal: false, vertical: true)
-            Text(choice.reason)
-                .font(.subheadline)
-                .foregroundStyle(Color.white.opacity(0.88))
-                .fixedSize(horizontal: false, vertical: true)
-        } else {
-            Text("Nothing is due today. Play any piece you like from the songs below.")
-                .font(.body)
-                .foregroundStyle(Color.white)
-                .fixedSize(horizontal: false, vertical: true)
-        }
     }
 
     /// The last seven days in gold, oldest first: filled for a day with practice, an outline for a day without. Shape as
@@ -564,12 +506,12 @@ struct SongsView: View {
 
     /// Slim lines: a review today's lesson does not already include, the lesson "Where to start" suggests, and
     /// today's sight-reading. Two to a row where there is room.
-    private func todayLines(_ choice: TodayChoice?, daily: TodayLesson?) -> some View {
-        let due = SongShelves.reviews(choice: choice, lesson: daily).filter { app.song($0) != nil }
+    private func todayLines(_ choice: TodayChoice?, daily: TodayLesson?, offer: WholeOffer) -> some View {
+        let due = SongShelves.reviews(choice: choice, offer: offer).filter { app.song($0) != nil }
         let shownDue = showAllReviews || due.count <= 3 ? due : Array(due.prefix(2))
         var lines = shownDue.map(TodayLine.review)
         if shownDue.count < due.count { lines.append(.moreReviews(due.count - shownDue.count)) }
-        if let start = SongShelves.startHere(choice: choice, lesson: daily) { lines.append(.startHere(start)) }
+        if let start = SongShelves.startHere(choice: choice, lesson: daily, hasLesson: true) { lines.append(.startHere(start)) }
         lines.append(.sight)
         let perRow = wideToday ? 2 : 1
         let rows = stride(from: 0, to: lines.count, by: perRow).map { Array(lines[$0..<min($0 + perRow, lines.count)]) }
@@ -764,37 +706,6 @@ struct SongsView: View {
                 ShelfRow(shelf: shelf, states: shelf.songs.map { SongState($0, app) }, narrow: narrow, margin: margin,
                          delete: { pendingDelete = $0 })
             }
-        }
-    }
-
-    private func open(_ today: TodayChoice) {
-        switch today.kind {
-        case .continuePractice:
-            activeContinuation = today.continuation
-        case .review:
-            if let id = today.songId { todayTarget = .practice(songId: id, step: today.step) }
-        case .startHere:
-            if let id = today.lessonId { todayTarget = .lesson(id) }
-        case .nextStep:
-            guard let id = today.songId else { return }
-            if let step = today.step { todayTarget = .lead(songId: id, step: step) } else { todayTarget = .song(id) }
-        }
-    }
-
-    static func icon(_ kind: TodayChoice.Kind) -> String {
-        switch kind {
-        case .continuePractice: return "play.circle.fill"
-        case .review: return "arrow.clockwise"
-        case .startHere: return "book.fill"
-        case .nextStep: return "play.fill"
-        }
-    }
-
-    static func hint(_ today: TodayChoice) -> String {
-        switch today.kind {
-        case .startHere: return "Opens the lesson."
-        case .nextStep where today.step == nil: return "Opens the song."
-        default: return "Opens the practice screen."
         }
     }
 

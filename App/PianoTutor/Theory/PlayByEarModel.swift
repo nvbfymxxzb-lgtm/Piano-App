@@ -28,6 +28,17 @@ final class PlayByEarModel: ObservableObject {
     private var today: String { PracticeLog.dayKey(Date(), calendar: .autoupdatingCurrent) }
     init(app: AppModel) { self.app = app }
 
+    /// Today's lesson asks for one melody, once, and is told how it went. Nothing is saved here.
+    private(set) var once: ((Bool) -> Void)?
+    func hear(level: Int, index: Int, then: @escaping (Bool) -> Void) {
+        cancel()
+        once = then
+        daily = false; screen = false; revealed = nil
+        progress = EarProgress(); progress.begin(day: today, freeLevel: level)
+        melody = EarMelody.levels[level][index]
+        play()
+    }
+
     func start(free: Int? = nil) {
         cancel()
         daily = free == nil
@@ -226,6 +237,19 @@ final class PlayByEarModel: ObservableObject {
             case .listening: break
             }
             self.save()
+            if let once = self.once {
+                if result == .correct { self.message = "That\u{2019}s it." }
+                once(result == .correct)
+            }
+        }
+    }
+
+    /// The scripted lesson: the melody as it is, once it is the learner's turn.
+    func playItself() {
+        for note in melody.timeline.attacks {
+            for status: UInt8 in [0x90, 0x80] {
+                if let event = MIDIDecoder.decode(status: status, data1: UInt8(note.midi), data2: 70) { app.receive(event, timeUs: zero + note.timeUs + (status == 0x90 ? 0 : 50_000)) }
+            }
         }
     }
 }

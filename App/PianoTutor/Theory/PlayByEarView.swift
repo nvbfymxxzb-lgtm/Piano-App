@@ -10,7 +10,11 @@ struct PlayByEarView: View {
     @State private var hints = false
     @State private var scripted = false
 
-    init(app: AppModel) {
+    /// One melody of today's lesson (docs/WHOLE-LESSON.md): which, and what to do once it is over.
+    var one: (level: Int, index: Int, then: (Bool) -> Void)?
+
+    init(app: AppModel, one: (level: Int, index: Int, then: (Bool) -> Void)? = nil) {
+        self.one = one
         _model = StateObject(wrappedValue: PlayByEarModel(app: app))
     }
 
@@ -20,7 +24,7 @@ struct PlayByEarView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Space.l) {
-                if model.phase == .menu { menu }
+                if model.phase == .menu { if one == nil { menu } }
                 else if model.phase == .summary {
                     Text("Five minutes complete").font(.serifTitle(.title))
                     totals
@@ -45,6 +49,16 @@ struct PlayByEarView: View {
         }
         .onDisappear { model.pause() }
         .task {
+            if let one {
+                // The screen before this one lets go of the piano first.
+                try? await Task.sleep(for: .milliseconds(400))
+                if !Task.isCancelled, model.phase == .menu { model.hear(level: one.level, index: one.index, then: one.then) }
+                while LaunchScreen.autoPlay?.hasPrefix("whole-") == true, !Task.isCancelled, model.phase != .won {
+                    try? await Task.sleep(for: .milliseconds(300))
+                    if model.phase == .answer { model.playItself() }
+                }
+                return
+            }
             if LaunchScreen.autoPlay == "ear-test", !scripted {
                 scripted = true
                 await model.simulate()
@@ -117,7 +131,7 @@ struct PlayByEarView: View {
             if progress.helped { Label("With help", systemImage: "lightbulb") }
         }.pageCard()
 
-        if model.phase != .timed && model.phase != .demo && model.phase != .won {
+        if one == nil && model.phase != .timed && model.phase != .demo && model.phase != .won {
             Picker("Play on", selection: Binding(get: { model.screen }, set: { value in
                 model.pause(); model.screen = value; model.answer()
             })) {
@@ -135,13 +149,15 @@ struct PlayByEarView: View {
                     }
             }
         }
-        actions
+        if one == nil { actions } else if model.phase == .ready || model.phase == .answer {
+            Button("Hear it again") { model.play() }.secondaryButton().disabled(!app.isPianoConnected)
+        }
         if let xml = model.revealed {
             NotationSnippet(xml: xml, height: 220).id(xml)
             Text(melody.names.joined(separator: "  ·  ")).font(.headline)
         }
         if model.daily && !model.active { totals }
-        Button("Back to choices") { model.menu() }.secondaryButton()
+        if one == nil { Button("Back to choices") { model.menu() }.secondaryButton() }
     }
 
     @ViewBuilder private var actions: some View {

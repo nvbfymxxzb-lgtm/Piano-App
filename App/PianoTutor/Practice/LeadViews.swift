@@ -193,7 +193,7 @@ struct LeadControls: View, Equatable {
     @ViewBuilder private var hints: some View {
         if look.stage != .stopped {
             if look.ownHints { small("Let the lesson choose", "lightbulb") { model.leadHintsChosen(false) }.accessibilityHint("You chose the hints yourself. The lesson takes them over again.") }
-            else if look.canShowDots { small("Show the dots", "eye") { model.leadShowDots() } }
+            else if look.canShowDots { small(look.dots, "eye") { model.leadShowDots() } }
         }
     }
 
@@ -331,6 +331,8 @@ struct LeadFind: View, Equatable {
 /// The end of a lesson, over the keyboard and the controls like the result card: what went well, what waits, what comes.
 struct LeadEndCard: View {
     let end: LeadEnd
+    /// A part of today's lesson, which knows itself what comes after.
+    var isPart = false
     let goOn: () -> Void
     let done: () -> Void
 
@@ -379,7 +381,10 @@ struct LeadEndCard: View {
     }
 
     @ViewBuilder private var actions: some View {
-        if let next = end.next {
+        if isPart {
+            Button(action: goOn) { Text("Go on").font(.title3.weight(.bold)).lineLimit(1).frame(minWidth: 90, minHeight: 44) }.primaryButton()
+            Button(action: done) { Text("Done for today").font(.headline).lineLimit(1).frame(minHeight: 44) }.secondaryButton()
+        } else if let next = end.next {
             Button(action: goOn) { Text(end.reason == .long ? "Go on now" : "Go on: lesson \(next.number)").font(.title3.weight(.bold)).lineLimit(1).frame(minHeight: 44) }.primaryButton()
             Button(action: done) { Text("Done for today").font(.headline).lineLimit(1).frame(minHeight: 44) }.secondaryButton()
         } else {

@@ -115,10 +115,16 @@ public enum SongShelves {
         return due.filter { $0 != included }
     }
 
+    /// The same beside today's whole lesson, which looks back at one whole song at most.
+    public static func reviews(choice: TodayChoice?, offer: WholeOffer) -> [String] {
+        guard let choice else { return [] }
+        return ((choice.kind == .review ? choice.songId.map { [$0] } ?? [] : []) + choice.alsoDue).filter { $0 != offer.review }
+    }
+
     /// The lesson the saved starting point suggests, when today's card is about something else.
-    public static func startHere(choice: TodayChoice?, lesson: TodayLesson?) -> TodayChoice.StartHere? {
+    public static func startHere(choice: TodayChoice?, lesson: TodayLesson?, hasLesson: Bool = false) -> TodayChoice.StartHere? {
         guard let choice else { return nil }
-        if choice.kind == .startHere, lesson != nil, let id = choice.lessonId {
+        if choice.kind == .startHere, lesson != nil || hasLesson, let id = choice.lessonId {
             let prefix = "Start here: "
             let title = choice.title.hasPrefix(prefix) ? String(choice.title.dropFirst(prefix.count)) : choice.title
             return TodayChoice.StartHere(lessonId: id, title: title, reason: choice.reason)

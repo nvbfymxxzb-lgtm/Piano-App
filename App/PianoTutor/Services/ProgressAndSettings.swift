@@ -43,10 +43,8 @@ struct ProgressScreen: View {
 
     private var progress: AppProgress { screenshotProgress ?? app.progress }
 
-    private var today: TodayLesson? {
-        guard let sample = screenshotProgress else { return app.todayLesson() }
-        let choice = TodayChoice.make(songs: app.songs, progress: sample, lesson: { app.pack.lesson($0) })
-        return TodayLesson.make(choice: choice, songs: app.songs, progress: sample)
+    private var today: WholeOffer? {
+        app.songs.isEmpty ? nil : WholeOffer.make(songs: app.songs, progress: progress, now: Date())
     }
 
     var body: some View {
