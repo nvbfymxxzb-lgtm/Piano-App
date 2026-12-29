@@ -187,7 +187,8 @@ public enum TechniqueMetrics {
     /// Conservative by design (review T9): legato is judged only where the music asks for it (a slur, or a piece stated
     /// legato) and never across staccato, a slur end, a breath, a rest or a repeated key; "louder than the rest" is
     /// pointed out only when the piece is meant at one level; note lengths in wait mode are judged only against a
-    /// steady local tempo, and "long note" means a written quarter or longer in any meter.
+    /// steady local tempo, and "long note" means a written quarter or longer in any meter. Where the piece is stated
+    /// `.mixed` (only slurred notes are joined), a slur's last note is left out of the lengths too: it is meant to end early.
     public static func measure(timeline: PassageTimeline, report: AttemptReport, events: [PerformanceEvent],
                                intent: MusicalIntent = .unknown) -> TechniqueReport {
         let attackById = Dictionary(uniqueKeysWithValues: timeline.attacks.map { ($0.id, $0) })
@@ -318,6 +319,7 @@ public enum TechniqueMetrics {
         let localScale: (Int) -> Double? = report.mode == .rhythm ? { _ in 1 } : waitModeScales(played.map { ($0.attack.timeUs, $0.on.timeUs) }, events: events)
         var heldChecks = 0, heldOK = 0
         for (index, p) in played.enumerated() where p.attack.staccato != true && isLongNote(p.attack, timeline: timeline) {
+            if intent.touch == .mixed && p.attack.slur == .end { continue }
             guard let scale = localScale(index) else { continue }
             let needed = Int64(Double(p.attack.durationUs) * scale) / 4 * 3
             let held: Bool

@@ -58,6 +58,7 @@ Read this file and `docs/STATUS.md` first. Together they are enough to start; op
 - Faded bars outside the passage (every song drawn in a browser: everything of a faded bar is pale, nothing of the others): `node ../tools/notation-test/faded-bars.js /tmp/xml`.
 - Hear the difference's pages (every song, each hand, drawn in a browser): `.build/debug/pianotool export-comparisons /tmp/cmp && node ../tools/notation-test/comparison.js /tmp/cmp`.
 - Check a score: `swift run pianotool check file.musicxml`
+- A lesson's own exercises: `pianotool export-xml <folder> p7.5` writes them as the practice screen draws them; `p7.5#1` is the first one, for `captions` and `hand-svg-song`.
 - A song from its chords: `swift run pianotool from-chords ../tools/chord-songs/slow-ballad.txt [folder] [--beats 6/8]` prints each way's level and writes its MusicXML (`docs/PLAY-FROM-CHORDS.md`).
 - `swift run pianotool finger-numbers [song-id] [-v]` compares the finger numbers the music, the keys and the hints show, lists the notes with none, and counts the keys one hand holds together with numbers it cannot have there.
 - `swift run pianotool captions <song-id> [first bar] [last bar] [left|right] [-in-time=60]` prints the hand line above the keys at every moment, with the notes and the drawn hand; without a song it checks every line of every song and counts the faults (`-every`: short stretches, going back, warm-ups and the rest too). `CaptionTests` keeps the counts at 0 (`docs/FINGERING.md`, "The hand-position hints").

@@ -4,14 +4,14 @@ import PracticeEngine
 import Curriculum
 
 /// `pianotool captions <song-id> [first bar] [last bar] [left|right] [-in-time[=60]] [-small]`: what each hand's line says at every
-/// moment of a passage, beside its notes and fingers and the drawn hand (docs/CAPTION-AUDIT.md).
+/// moment of a passage, beside its notes and fingers and the drawn hand (docs/CAPTION-AUDIT.md). `p7.6#1`: a lesson's exercise.
 /// `pianotool captions [-every] [-show=20] [song-id]`: the checker's counts, over whole songs (`-every`: every stretch of
 /// 1, 2 and 4 bars, going back to each bar, in time, both hand sizes, warm-ups, drills and easier versions too).
 enum Captions {
     static func run(_ args: [String], pack: ContentPack) {
         let plain = args.filter { !$0.hasPrefix("-") }
         let tempo = args.first { $0.hasPrefix("-in-time") }.map { Int($0.dropFirst(9)) ?? 100 }
-        if let song = pack.songs.first(where: { $0.id == plain.first }), !args.contains(where: { $0 == "-every" || $0.hasPrefix("-show") }) {
+        if let song = pack.songs.first(where: { $0.id == plain.first }) ?? plain.first.flatMap(exercise), !args.contains(where: { $0 == "-every" || $0.hasPrefix("-show") }) {
             lines(song, plain, tempo, args.contains("-small") ? .smaller : .average)
         } else {
             counts(pack.songs.filter { plain.isEmpty || plain.contains($0.id) }, lessons: plain.isEmpty ? pack.lessons : [], every: args.contains("-every"),

@@ -62,6 +62,18 @@ public enum MusicXMLWriter {
         s.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;").replacingOccurrences(of: ">", with: "&gt;")
     }
 
+    /// Where a voice's drawn slurs start and stop. A slur cut by the edge of an excerpt has only one of its ends here:
+    /// it is left out, so every start written has its stop.
+    static func slurEnds(_ voiceNotes: [ScoreNote]) -> [ScorePosition: String] {
+        var ends: [ScorePosition: String] = [:]
+        var start: ScorePosition? = nil
+        for n in voiceNotes.filter({ $0.drawsMarks == true }).sorted(by: { ($0.measureIndex, $0.onset) < ($1.measureIndex, $1.onset) }) {
+            let at = ScorePosition(measureIndex: n.measureIndex, onset: n.onset)
+            if n.slur == .start { start = at } else if n.slur == .end, let from = start { ends[from] = "start"; ends[at] = "stop"; start = nil }
+        }
+        return ends
+    }
+
     /// `clef` ("treble" or "bass") fixes the clef of a single staff; otherwise it follows the lowest note.
     /// One chord name, printed above the upper staff at the current position.
     public static func harmonyElement(_ h: HarmonyLabel) -> String {
@@ -90,6 +102,9 @@ public enum MusicXMLWriter {
         let byMeasure = Dictionary(grouping: score.notes, by: { $0.measureIndex })
         let staves = singleStaff ? [1] : [1, 2]
         var previous: Measure? = nil
+        // By the voice number each is written under, which is also the slur's number (1, 2, 5 or 6; MusicXML allows six).
+        func voiceNumber(_ n: ScoreNote) -> Int { singleStaff ? n.voice : (n.staff - 1) * 4 + n.voice }
+        let slurs = Dictionary(grouping: score.notes.filter { $0.drawsMarks == true }, by: voiceNumber).mapValues(slurEnds)
 
         for m in score.measures {
             x += "<measure number=\"\(escape(m.number))\"\(m.isPickup ? " implicit=\"yes\"" : "")>\n"
@@ -205,6 +220,10 @@ public enum MusicXMLWriter {
                             if i == 0, let place, place != 1 { notations += "<tuplet type=\"\(place == 0 ? "start" : "stop")\" bracket=\"no\"/>" }
                             if n.tie == .stop || n.tie == .continue { notations += "<tied type=\"stop\"/>" }
                             if n.tie == .start || n.tie == .continue { notations += "<tied type=\"start\"/>" }
+                            if i == 0, let end = slurs[xmlVoice]?[ScorePosition(measureIndex: m.index, onset: onset)] {
+                                notations += "<slur type=\"\(end)\" number=\"\(xmlVoice)\"/>"
+                            }
+                            if i == 0, n.staccato == true, n.drawsMarks == true { notations += "<articulations><staccato/></articulations>" }
                             if showFingering, let f = n.finger { notations += "<technical><fingering>\(f)</fingering></technical>" }
                             if !notations.isEmpty { x += "<notations>\(notations)</notations>" }
                             x += "</note>\n"

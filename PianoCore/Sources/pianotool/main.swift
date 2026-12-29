@@ -9,9 +9,10 @@ import TheoryKit
 // A small command-line helper for checking content without the iPad.
 //   pianotool rank                 list bundled songs in learning order with their difficulty
 //   pianotool export-xml <folder>  write each bundled song as MusicXML, as the practice screen draws it
+//   pianotool export-xml <folder> <lesson-id>  the same for a lesson's own exercises (p7.5#1, p7.5#2, …)
 //   pianotool hand-svg <file.svg>  draw the suggested hands over a keyboard, as the app does
 //   pianotool hand-svg-song <file.svg> <song-id> <first bar> [last bar]  the hands a song's bars show, one row per change
-//                                  (`warmup:<song-id>` for that song's warm-up)
+//                                  (`warmup:<song-id>` for that song's warm-up, `p7.6#1` for a lesson's first exercise)
 //   pianotool hand-overlap [song-id] [-v]  every moment the two drawn hands overlap or touch, and why
 //   pianotool check <file>         import a MusicXML/MXL file and report what the app makes of it
 //   pianotool analyse <file>       import a file and work out everything the app does with it (crash probes)
@@ -51,6 +52,12 @@ if args.first == "from-chords" { exit(try FromChords.run(Array(args.dropFirst())
 let pack = ContentPack.loadBundled()
 if args.first == "touch" { exit(try Touch.run(Array(args.dropFirst()), pack: pack) ? 0 : 1) }   // the touch lessons (Touch.swift)
 
+/// A lesson's own exercises as pieces, named after it: `p7.6#1` is the first one in p7.6.
+func exercises(_ lesson: Lesson) -> [SongEntry] {
+    lesson.blocks.compactMap(\.inlineSong).enumerated().map { i, song in var s = song; s.id = "\(lesson.id)#\(i + 1)"; return s }
+}
+func exercise(_ id: String) -> SongEntry? { pack.lesson(String(id.prefix { $0 != "#" })).flatMap { exercises($0).first { $0.id == id } } }
+
 func describe(_ song: SongEntry) -> String {
     let level = song.levelIsEstimated ? "L\(song.level) (estimated)" : "L\(song.level)"
     return "\(level)  \(String(format: "%5.1f", song.difficulty.score))  \(song.title) — \(song.difficulty.topReasons.joined(separator: "; "))"
@@ -64,7 +71,8 @@ case "export-xml":
     guard args.count > 1 else { print("usage: pianotool export-xml <folder>"); exit(2) }
     let folder = URL(fileURLWithPath: args[1])
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-    for s in pack.songs {
+    let pieces = args.count > 2 ? pack.lesson(args[2]).map(exercises) ?? [] : pack.songs
+    for s in pieces {
         // What the practice screen draws: finger numbers, with the suggested ones on chords, and chord names off and on.
         let plain = s.notation(chordNames: false, fingering: true), named = s.notation(chordNames: true, fingering: true)
         try Data(plain.utf8).write(to: folder.appendingPathComponent("\(s.id).musicxml"))
@@ -80,7 +88,7 @@ case "export-xml":
             try JSONEncoder().encode(grey).write(to: folder.appendingPathComponent("\(s.id).dropped.json"))
         }
     }
-    print("wrote \(pack.songs.count) songs to \(folder.path)")
+    print("wrote \(pieces.count) \(args.count > 2 ? "exercises" : "songs") to \(folder.path)")
 case "export-comparisons":
     // A run with one missed note, near the start, in the middle and at the end of each song, for each hand: the page of
     // the bar and its neighbours, with the notes the page must find and what the app marks on it.
@@ -143,7 +151,7 @@ case "hand-svg":
 case "hand-svg-song":
     // `warmup:<song-id>` draws that song's warm-up (the song page's "Warm up in …").
     let found = args.count > 2 ? (args[2].hasPrefix("warmup:") ? pack.songs.first { "warmup:" + $0.id == args[2] }.map(WarmUp.entry(for:))
-                                                               : pack.songs.first { $0.id == args[2] }) : nil
+                                                               : pack.songs.first { $0.id == args[2] } ?? exercise(args[2])) : nil
     guard args.count > 3, let song = found, let first = Int(args[3]) else {
         print("usage: pianotool hand-svg-song <file.svg> <song-id> <first bar> [last bar] [white key width] [key height]"); exit(2)
     }

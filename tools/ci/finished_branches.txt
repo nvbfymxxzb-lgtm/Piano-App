@@ -81,6 +81,7 @@ dd9ba8c845867e72d836557a1452800ecf1fec4e claude/something-off
 2ad9c795ae975de045b5696862f144b774729203 claude/sturdier-mac-tests
 aefb131c8e95552d2e52f830034b62287174bc0e claude/tap-the-changes
 01bb3529503514a0bac63635f68c74680ace715d claude/teach-me
+e6a9e0fa6556e1751b8054f03d8cc2b73411cfef claude/technique-n4-n6
 77bfbd163e942dd293616b19863e4189b1732e7d claude/technique-research-plan
 5469564885d065299dba3eff64ba5e947a7b61f3 claude/three-songs
 4cc62c4482352cfe022748b68e33fe5bc7600371 claude/touch-lessons

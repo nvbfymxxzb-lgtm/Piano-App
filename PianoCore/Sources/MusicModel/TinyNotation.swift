@@ -9,6 +9,9 @@ import Foundation
 /// - durations: `w` whole, `h` half, `q` quarter, `e` eighth, `s` sixteenth; add `.` for dotted, `t` for triplet
 /// - tie to the next note of the same pitch: `C4:h~`
 /// - fingering: `C4:q/1`
+/// - staccato (a dot at the note, played short): `!` after the length: `C4:q!/1`, `[C4 E4]:q!`
+/// - slur: `(` before its first note and `)` after its last, the finger included: `(E4:q/3 D4/2)`. It may cross a bar
+///   line. One slur at a time in a voice, over two notes or more; it cannot start or end on a rest.
 /// - repeats: `|:` and `:|` (read from the right hand)
 /// - an empty measure in a second voice: `-`
 public struct SongSource: Codable, Hashable, Sendable {
@@ -40,7 +43,7 @@ public struct TinyNotationError: Error, CustomStringConvertible, Equatable {
 }
 
 public enum TinyNotation {
-    struct Event { var pitches: [(SpelledPitch, Int?)]; var duration: Rational; var tied: Bool }
+    struct Event { var pitches: [(SpelledPitch, Int?)]; var duration: Rational; var tied: Bool; var slur: SlurRole? = nil; var staccato = false }
     struct ParsedMeasure { var events: [Event] = []; var repeatStart = false; var repeatEnd = false; var explicitEmpty = false }
 
     public static func duration(code: String) -> Rational? {
@@ -87,6 +90,7 @@ public enum TinyNotation {
         var measures: [ParsedMeasure] = [ParsedMeasure()]
         var sticky = Rational(1, 4)
         var sawAnything = false
+        var openSlur: String? = nil   // the token that opened it
         for token in tokenize(text) {
             if token == "|" || token == ":|" || token == "|:" || token == ":|:" {
                 if token.hasPrefix(":") { measures[measures.count - 1].repeatEnd = true }
@@ -99,12 +103,27 @@ public enum TinyNotation {
             sawAnything = true
             if token == "-" { measures[measures.count - 1].explicitEmpty = true; continue }
             var body = token
+            var slur: SlurRole? = openSlur == nil ? nil : .inside
+            while body.hasPrefix("(") {
+                if let open = openSlur { throw TinyNotationError(message: "\(name): a slur opens at '\(token)' but the one from '\(open)' is still open") }
+                openSlur = token; slur = .start; body.removeFirst()
+            }
+            while body.hasSuffix(")") {
+                guard openSlur != nil else { throw TinyNotationError(message: "\(name): a slur closes at '\(token)' but none is open") }
+                if slur == .start { throw TinyNotationError(message: "\(name): the slur at '\(token)' needs two notes") }
+                openSlur = nil; slur = .end; body.removeLast()
+            }
             var finger: Int? = nil
             if let slash = body.lastIndex(of: "/"), let f = Int(body[body.index(after: slash)...]) {
                 finger = f; body = String(body[..<slash])
             }
             var tied = false
             if body.hasSuffix("~") { tied = true; body.removeLast() }
+            let staccato = body.hasSuffix("!")
+            if staccato {
+                if tied || body == "r!" || body.hasPrefix("r:") { throw TinyNotationError(message: "\(name): a rest or a tied note cannot be staccato: '\(token)'") }
+                body.removeLast()
+            }
             var pitchPart = body
             if let colon = body.lastIndex(of: ":") {
                 let code = String(body[body.index(after: colon)...])
@@ -114,7 +133,7 @@ public enum TinyNotation {
             }
             var pitches: [(SpelledPitch, Int?)] = []
             if pitchPart == "r" {
-                // rest
+                if slur == .start || slur == .end { throw TinyNotationError(message: "\(name): a slur starts or ends on the rest '\(token)'") }
             } else if pitchPart.hasPrefix("[") && pitchPart.hasSuffix("]") {
                 for name in pitchPart.dropFirst().dropLast().split(separator: " ") {
                     let bits = name.split(separator: "/", maxSplits: 1)   // "[D4/1 G4/4 A4/5]": a finger for each note
@@ -125,8 +144,9 @@ public enum TinyNotation {
                 guard let p = SpelledPitch(pitchPart) else { throw TinyNotationError(message: "\(name): bad token '\(token)'") }
                 pitches.append((p, finger))
             }
-            measures[measures.count - 1].events.append(Event(pitches: pitches, duration: sticky, tied: tied))
+            measures[measures.count - 1].events.append(Event(pitches: pitches, duration: sticky, tied: tied, slur: slur, staccato: staccato))
         }
+        if let open = openSlur { throw TinyNotationError(message: "\(name): the slur from '\(open)' is never closed") }
         if let last = measures.last, last.events.isEmpty, !last.explicitEmpty, measures.count > 1 { measures.removeLast() }
         return measures
     }
@@ -194,7 +214,9 @@ public enum TinyNotation {
                         if e.tied { nextPending.insert(pitch.midi) }
                         notes.append(ScoreNote(id: "m\(mi).s\(v.staff).v\(v.voice).e\(ei).p\(pi)", measureIndex: mi, staff: v.staff,
                                                voice: v.voice, pitch: pitch, onset: onset, duration: e.duration, tie: role,
-                                               hand: v.staff == 1 ? .right : .left, finger: finger))
+                                               hand: v.staff == 1 ? .right : .left, finger: finger,
+                                               staccato: e.staccato ? true : nil, slur: e.slur,
+                                               drawsMarks: e.staccato || e.slur != nil ? true : nil))
                     }
                     if !e.pitches.isEmpty || e.tied { pendingTies[key] = nextPending }
                     onset += e.duration
