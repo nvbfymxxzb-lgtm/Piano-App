@@ -919,9 +919,8 @@ def drill(title, level, tempo, lh, rh=None, *, hand="both", mode="rhythm", time=
 def technique_intro(level, after):
     return text(f"Level {level} · Draft, not reviewed by a piano teacher. Try this after {after}.")
 
-def technique_sources(sheet, references):
-    return [f"Original music written for this app. Technique sheet {sheet} ({references}).",
-            "The speeds and number of tries are suggestions."]
+TECHNIQUE_SOURCES = ["Original music written for this app.",
+                     "The speeds and number of tries are suggestions."]
 
 C_POSITION = "Put your right thumb on middle C (C4) and your left little finger on the C below (C3). Rest one finger on each white key up to G. The thumb is 1 and the little finger is 5."
 CHECKS = "The app checks the notes in exercise 1 and the notes and beat in exercises 2 and 3. Try each three times if comfortable."
@@ -929,7 +928,7 @@ STOP = "Stop right away for pain, numbness, tingling or growing stiffness. Rest 
 
 unit("P7", "pianoTechnique", 8, "Independent hands, leaps and speed",
      "Hold a bass note under a tune, give each hand a different touch, prepare a leap and try a short burst of speed.", [
-    # N1
+    # N1 findings in docs/technique/LESSON-SHEETS.md: F3, F4, F13, F15, F16, F23, F28.
     lesson("p7.1", "One hand holds while the other moves",
            "Keep a note or chord soft and steady under a smooth, even tune.", 8, ["p.handIndependence"], [
         technique_intro(3, "Five fingers, five keys"),
@@ -951,10 +950,10 @@ unit("P7", "pianoTechnique", 8, "Independent hands, leaps and speed",
               "E4:q/3 G4/5 F4/4 E4/3 | D4:q/2 F4/4 E4/3 D4/2 | E4:q/3 G4/5 F4/4 D4/2 | C4:w/1"),
         text("Can you hear the long sound through the bar? Check for extra pressure on each beat. If the tune wobbles, try the bar once with each hand alone, then together."),
         text("Easier, away from the app’s check. Try exercise 1 at 50 with C3 in every bar. If a chord feels tight in exercise 3, play just its lowest note, C3 or D3. The app expects all three notes."),
-        text("Harder. Try exercise 3 at 76 with the tune a little louder than the chords."),
-    ], sources=technique_sources("N1", "F3, F4, F13, F15, F16, F23, F28")),
+        text("Harder. Set exercise 3 to 115% (about 76 beats a minute). Play the tune a little louder than the chords."),
+    ], sources=TECHNIQUE_SOURCES),
 
-    # N2
+    # N2 findings in docs/technique/LESSON-SHEETS.md: F3, F4, F13, F15, F16, F24, F28.
     lesson("p7.2", "One hand short, the other joined",
            "Listen for light, short notes against a smooth line. Then swap hands.", 8, ["p.handIndependence", "p.legato"], [
         technique_intro(3, "One hand holds while the other moves"),
@@ -976,10 +975,10 @@ unit("P7", "pianoTechnique", 8, "Independent hands, leaps and speed",
               "G4:q/1 A4/2 B4/3 | D5:h/5 C5:q/4 | B4:q/3 C5/4 A4/2 | G4:h./1", time="3/4", fifths=1),
         text("Can you hear two different sounds? If both sound choppy, follow the joined line. If both sound heavy, let the short keys up sooner. Try one bar with each hand alone, then together. Check for easy wrists and low shoulders."),
         text("Easier, away from the app’s check. Try exercise 1 at 48. In bars 1 to 3 play the left hand only on beats 1 and 3. Rest on 2 and 4."),
-        text("Harder. Try the waltz at 76. Then join the left notes and play the right notes short. Still hold the last bar."),
-    ], sources=technique_sources("N2", "F3, F4, F13, F15, F16, F24, F28")),
+        text("Harder. Try the waltz at 115% (about 76 beats a minute). Then join the left notes and play the right notes short. Still hold the last bar."),
+    ], sources=TECHNIQUE_SOURCES),
 
-    # N5
+    # N5 findings in docs/technique/LESSON-SHEETS.md: F3, F4, F22, F23, F28.
     lesson("p7.3", "A left-hand leap, prepared early",
            "Move during the rest so the next note or chord can land on the beat.", 8, ["p.handPositions", "p.blockChords"], [
         technique_intro(4, "Moving to a new position"),
@@ -999,30 +998,30 @@ unit("P7", "pianoTechnique", 8, "Independent hands, leaps and speed",
         text("Is there time to wait on the new keys? For a late or missed note, look ahead sooner. For a loud or uneven chord, start with all three fingertips touching the keys. Keep your eyes on the left target when both hands play."),
         text("Easier, away from the app’s check. At 48, replace each chord in exercises 2 and 3 with C3 under finger 5. Use this if the chord feels tight. The app expects the full chord."),
         text("Harder, away from the app’s check. Try exercise 3 at 72. In bars 1 to 3 play C2 on beat 1 and the chord on beat 3. Rest on beats 2 and 4. Keep the high notes long."),
-    ], sources=technique_sources("N5", "F3, F4, F22, F23, F28")),
+    ], sources=TECHNIQUE_SOURCES),
 
-    # N3
+    # N3 findings in docs/technique/LESSON-SHEETS.md: F3, F4, F10–F13, F17, F28.
     lesson("p7.4", "Getting faster, with slow tries and short fast bursts",
            "Try a short burst. Listen for the same even sound and ease as at a slow speed.", 8, ["p.practice"], [
         technique_intro(3, "How to practise"),
         text(C_POSITION + " Play one hand at a time. Start slowly. A faster speed may feel different."),
         text("In a burst, play eight notes in one bar, two per beat. Land on C on the next beat. Hold it for two beats, then rest for two. Let your wrist, arm and shoulders relax."),
-        text("Stop speeding up if the notes turn uneven, you miss twice in a row or you feel stiff. Take a break. If comfortable, drop back 8 to 10 beats a minute and finish with one easy try."),
+        text("Stop speeding up if the notes turn uneven, you miss twice in a row or you feel stiff. Take a break. If comfortable, lower the speed by two steps (about 8 to 10 beats a minute) and finish with one easy try."),
         text(STOP),
-        text("The app checks notes and timing in all three exercises. Listen for even spacing and loudness yourself. You choose when to slow down."),
-        text("1. Try the right hand twice at 60 beats a minute. Keep the second bar moving until the long C."),
+        text("The app checks notes and timing. Slower tries are good practice. To get a tick, play the exercise at 100% or faster. Listen for even spacing and loudness yourself."),
+        text("1. Try the right hand twice at 100% (60 beats a minute). Keep the second bar moving until the long C."),
         drill("A slow start", 3, 60, "r:w | r:w",
               "C4:e/1 D4/2 E4/3 F4/4 G4/5 F4/4 E4/3 D4/2 | E4:e/3 D4/2 E4/3 D4/2 C4:h/1", hand="right"),
-        text("2. Try up to three right-hand bursts at 92 beats a minute. If the middle notes bunch up, go back to exercise 1 at 60 between bursts. Try a slower burst next."),
+        text("2. Try up to three right-hand bursts at 100% (92 beats a minute). If the middle notes bunch up, try a slow burst at 65% (about 60 beats a minute). Alternate slow and fast tries if helpful."),
         drill("A short right-hand burst", 3, 92, "r:w | r:w",
               "C4:e/1 D4/2 E4/3 F4/4 G4/5 F4/4 E4/3 D4/2 | C4:h/1 r:h", hand="right"),
-        text("3. Give the left hand its own speed. Try once at 60 first. Then try up to three bursts at 80. Alternate slow and fast if helpful. Stay at 72 to 80 for a few days if that feels easier."),
+        text("3. Give the left hand its own speed. Try once at 75% (60 beats a minute). Then try up to three bursts at 100% (80 beats a minute). Stay at 90% (72 beats a minute) for a few days if that feels easier."),
         drill("A short left-hand burst", 3, 80,
               "C3:e/5 D3/4 E3/3 F3/2 G3/1 F3/2 E3/3 D3/4 | C3:h/5 r:h", hand="left"),
         text("Is the sound even all the way to C? Can you let go completely in the rest? Keep your fingers comfortably curved without stretching."),
-        text("Easier, away from the app’s check. Play only the first five notes, C to G, then rest. Try 72 with the right hand or 68 with the left."),
-        text("Harder. If each burst feels easy, try 104 with each hand separately. Stop at the first sign of tension or uneven sound."),
-    ], sources=technique_sources("N3", "F3, F4, F10–F13, F17, F28")),
+        text("Easier, away from the app’s check. Play only the first five notes, C to G, then rest. Aim for 72 beats a minute on the right (80% gives about 74) or 68 on the left (85%)."),
+        text("Harder. If the bursts feel easy, try each hand separately. Aim for 104 beats a minute on the right (115% gives about 106). Try 92 on the left (115%). Stop at the first sign of tension or uneven sound."),
+    ], sources=TECHNIQUE_SOURCES),
 ])
 
 os.makedirs(os.path.join(ROOT, "lessons"), exist_ok=True)
