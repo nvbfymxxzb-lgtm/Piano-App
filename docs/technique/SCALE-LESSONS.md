@@ -6,13 +6,13 @@ In short:
 
 | | Lesson | Level | Minutes | New in it |
 |---|---|---|---|---|
-| p8.1 | A scale in opposite directions | 3 | 8 | Both hands in C and G, one octave |
-| p8.2 | Two octaves with one hand | 3 | 10 | The crossing in the middle, each hand |
-| p8.3 | Both hands the same way | 4 | 10 | G over one octave, C over two |
-| p8.4 | Two minor scales | 4 | 10 | A minor and D minor, harmonic form |
-| p8.5 | Even first, then a little faster | 4 | 10 | A speed to aim for, and five minutes a day |
+| p9.1 | A scale in opposite directions | 3 | 8 | Both hands in C and G, one octave |
+| p9.2 | Two octaves with one hand | 3 | 10 | The crossing in the middle, each hand |
+| p9.3 | Both hands the same way | 4 | 10 | G over one octave, C over two |
+| p9.4 | Two minor scales | 4 | 10 | A minor and D minor, harmonic form |
+| p9.5 | Even first, then a little faster | 4 | 10 | A speed to aim for, and five minutes a day |
 
-**Recommendation:** build all five, in this order, as a new unit "Scales, the next step". If five are too many, leave out p8.4: the other four are the path from one octave to two octaves with both hands.
+**Recommendation:** build all five, in this order, as a new unit "Scales, the next step". If five are too many, leave out p9.4: the other four are the path from one octave to two octaves with both hands.
 
 ## 1. The learner's text
 
@@ -22,7 +22,7 @@ Notes: `C4:q/1` is middle C, one beat, finger 1; `e` is half a beat, `h` two bea
 
 Every lesson also has the usual stop line, word for word as in the other lessons: "Stop right away for pain, numbness, tingling or growing stiffness. Rest your hands in your lap. If it comes back another day, see a doctor."
 
-### p8.1 A scale in opposite directions
+### p9.1 A scale in opposite directions
 
 *Both hands use the same fingers at the same time, away from each other and back.* Level 3, 8 minutes. After "C major and the thumb crossing" (p2.1) and "G, D and F major" (p2.2).
 
@@ -68,9 +68,9 @@ Right: C4:e/1 D4/2 E4/3 F4/1 G4/2 A4/3 B4/4 C5/5 | B4:e/4 A4/3 G4/2 F4/1 E4/3 D4
 >
 > **Harder.** Set exercise 3 to 115% (about 69 beats a minute). Or open warm-up 11, "Two octaves in opposite directions".
 
-### p8.2 Two octaves with one hand
+### p9.2 Two octaves with one hand
 
-*Carry a scale past the first octave without a bump in the middle.* Level 3, 10 minutes. After p8.1.
+*Carry a scale past the first octave without a bump in the middle.* Level 3, 10 minutes. After p9.1.
 
 > In one octave, your right hand ends on finger 5. To go on, your thumb takes that key instead, and the pattern starts again.
 >
@@ -118,9 +118,9 @@ Left:  C3:e/5 D3/4 E3/3 F3/2 G3/1 A3/3 B3/2 C4/1 | D4:e/4 E4/3 F4/2 G4/1 A4/3 B4
 
 Song links: Rhapsody in Blue, highlights (easier): "The big run up at the start is C major, with these fingers." The Swan: "In bar 4 the right hand climbs the G major scale."
 
-### p8.3 Both hands the same way
+### p9.3 Both hands the same way
 
-*Play a scale with both hands an octave apart, and know where your fingers meet.* Level 4, 10 minutes. After p8.2.
+*Play a scale with both hands an octave apart, and know where your fingers meet.* Level 4, 10 minutes. After p9.2.
 
 > This is harder than opposite directions, because your thumbs now pass at different moments.
 >
@@ -164,9 +164,9 @@ Right: C4:q/1 D4/2 E4/3 F4/1 | G4:q/2 A4/3 B4/4 C5/1 | D5:q/2 E5/3 F5/1 G5/2 | A
 
 Song link: Minuet in G (complete): "In bars 29 and 30 the right hand climbs the G major scale from D."
 
-### p8.4 Two minor scales
+### p9.4 Two minor scales
 
-*A minor and D minor, with the wide step near the top.* Level 4, 10 minutes. After "A minor" (p2.3) and p8.3.
+*A minor and D minor, with the wide step near the top.* Level 4, 10 minutes. After "A minor" (p2.3) and p9.3.
 
 > Many songs in this app are in A minor or D minor. Both scales use the fingers of C major.
 >
@@ -213,9 +213,9 @@ Left:  D3:q/5 E3/4 F3/3 G3/2 | A3:q/1 Bb3/3 C#4/2 D4/1 | C#4:q/2 Bb3/3 A3/1 G3/2
 
 Song links: Greensleeves (A minor, with both G and G♯); Toccata in D minor (opening): "Near the start the right hand comes down the D minor scale, from A to C♯."
 
-### p8.5 Even first, then a little faster
+### p9.5 Even first, then a little faster
 
-*Raise the speed only while the sound stays even.* Level 4, 10 minutes. After p8.3 and "Getting faster, with slow tries and short fast bursts" (p7.4).
+*Raise the speed only while the sound stays even.* Level 4, 10 minutes. After p9.3 and "Getting faster, with slow tries and short fast bursts" (p7.4).
 
 > First even, then faster.
 >
@@ -372,11 +372,11 @@ They already agree on keys, places on the keyboard and fingers. The draft starts
 | Warm-up | Lesson that teaches it |
 |---|---|
 | 4 The C major scale | p2.1 |
-| 5 C major in opposite directions | p8.1, exercise 1 (the same notes) |
-| 7 Scales in G, F and A minor | p2.2, p2.3 and p8.4 |
-| 9 Two octaves, one hand | p8.2 |
-| 11 Two octaves in opposite directions | p8.1, "Harder" |
-| 12 Two octaves, both hands the same way | p8.3, exercise 3 (the same notes and speed) |
+| 5 C major in opposite directions | p9.1, exercise 1 (the same notes) |
+| 7 Scales in G, F and A minor | p2.2, p2.3 and p9.4 |
+| 9 Two octaves, one hand | p9.2 |
+| 11 Two octaves in opposite directions | p9.1, "Harder" |
+| 12 Two octaves, both hands the same way | p9.3, exercise 3 (the same notes and speed) |
 
 **Now:** the lessons name the warm-up in their text. Nothing else changes in warm-ups 1 to 12.
 **Later, a small step:** in the list "All twelve warm-ups", one quiet line under a row: "Lesson: Two octaves with one hand". It touches the Today's lesson screens, so it waits until the other work there is finished.
@@ -389,14 +389,14 @@ Six more would carry on, with the places and fingers of the lessons. Each change
 
 | | Warm-up | What is new | Speed | Keys a minute | Lesson |
 |---|---|---|---|---|---|
-| 9 | *Two octaves, one hand (today)* | | 80, one key a beat | 80 | p8.2 |
-| 12 | *Two octaves, both hands the same way (today)* | | 72, one key a beat | 72 | p8.3 |
-| **13** | Two octaves, one hand, two keys a beat | Two keys a beat, C | 52 | 104 | p8.2 |
-| **14** | Opposite directions, two keys a beat | Both hands, one octave, C then G | 52 | 104 | p8.1 |
-| **15** | Two octaves, both hands, two keys a beat | 12 again, two keys a beat, C | 44 | 88 | p8.3 |
-| **16** | Both hands in G, A minor and D minor | New keys, one a day, two octaves | 80, one key a beat | 80 | p8.3, p8.4 |
+| 9 | *Two octaves, one hand (today)* | | 80, one key a beat | 80 | p9.2 |
+| 12 | *Two octaves, both hands the same way (today)* | | 72, one key a beat | 72 | p9.3 |
+| **13** | Two octaves, one hand, two keys a beat | Two keys a beat, C | 52 | 104 | p9.2 |
+| **14** | Opposite directions, two keys a beat | Both hands, one octave, C then G | 52 | 104 | p9.1 |
+| **15** | Two octaves, both hands, two keys a beat | 12 again, two keys a beat, C | 44 | 88 | p9.3 |
+| **16** | Both hands in G, A minor and D minor | New keys, one a day, two octaves | 80, one key a beat | 80 | p9.3, p9.4 |
 | **17** | An arpeggio over two octaves, one hand | A broken chord, C | 60, one key a beat | 60 | p7.6 |
-| **18** | Two octaves, one hand, a little faster | 13 again, quicker, C | 66 | 132 | p8.5 |
+| **18** | Two octaves, one hand, a little faster | 13 again, quicker, C | 66 | 132 | p9.5 |
 
 For comparison, the RCM's lowest speeds are 138 keys a minute for one hand (Level 1) and 160 for both hands (Level 3). Number 18 comes close to the first. For both hands there is still a long way to go, and that is all right for a two-minute warm-up.
 
@@ -409,7 +409,7 @@ For comparison, the RCM's lowest speeds are 138 keys a minute for one hand (Leve
 - 17: "The C major chord, one key at a time over two octaves, up and down: first the right hand, then the left."
 - 18: "The C major scale over two octaves, a little faster: first the right hand, then the left."
 
-**Notes and fingers.** 13, 15 and 18 are the notes of p8.2 and p8.5. 14 is p8.1, exercises 2 and 3, with two keys a beat in G too. 16 is p8.3, exercise 3, begun on G, A or D, with the usual fingers of those keys. 17 is p7.6, exercises 1 and 2.
+**Notes and fingers.** 13, 15 and 18 are the notes of p9.2 and p9.5. 14 is p9.1, exercises 2 and 3, with two keys a beat in G too. 16 is p9.3, exercise 3, begun on G, A or D, with the usual fingers of those keys. 17 is p7.6, exercises 1 and 2.
 
 **Tested** in the scratch copy, as in part 5: 13 (both hands), 14 (C and G), 15, 16 (G, A minor, D minor) and 18 (right hand) load, their fingers match the scale table, and a perfect player passes at their speeds. The notes of 17 are in the app already, as p7.6. The browser, the hints and the drawn hands were not looked at for 13 to 18.
 
@@ -425,13 +425,13 @@ For comparison, the RCM's lowest speeds are 138 keys a minute for one hand (Leve
 
 "C major and the thumb crossing" (p2.1) asks for both hands the same way, right after each hand alone. The warm-ups and the RCM go in opposite directions first. The last exercise of p2.1 cannot be moved, because saved answers hang on it. Three small things bridge it, and no item moves:
 
-1. **p8.1 opens with it:** "Did both hands together feel tangled in your first scale lesson? Start here. That exercise can wait."
-2. **p8.3 closes it:** "Now go back. Try the last exercise of 'C major and the thumb crossing' again."
-3. **One or two sentences at the end of the text just before that exercise in p2.1:** "Both hands together is harder. If it tangles, leave it for now and play warm-up 5, C major in opposite directions." This changes words only. It helps a beginner most, because p8.1 comes much later in the list. It belongs to the chat that is changing the older lessons' words now.
+1. **p9.1 opens with it:** "Did both hands together feel tangled in your first scale lesson? Start here. That exercise can wait."
+2. **p9.3 closes it:** "Now go back. Try the last exercise of 'C major and the thumb crossing' again."
+3. **One or two sentences at the end of the text just before that exercise in p2.1:** "Both hands together is harder. If it tangles, leave it for now and play warm-up 5, C major in opposite directions." This changes words only. It helps a beginner most, because p9.1 comes much later in the list. It goes into this build, after the older lessons' new words (`claude/older-lesson-words`) are merged.
 
 ## 9. Building it, after the owner's yes
 
-- A new unit, P8, after P7, with the new ids p8.1 to p8.5. No existing lesson or item is changed or moved. Adding them at the end of "Scales and fingering" would be just as safe for saved answers, because they are kept by lesson id. But that unit comes before the chords, so the app would then suggest level 4 scales early. The price of a unit of its own: scales are in two places on the Theory page.
+- A new unit, P9, with the new ids p9.1 to p9.5. It comes after P8, which the phrase lessons use. No existing lesson or item is changed or moved. Adding them at the end of "Scales and fingering" would be just as safe for saved answers, because they are kept by lesson id. But that unit comes before the chords, so the app would then suggest level 4 scales early. The price of a unit of its own: scales are in two places on the Theory page.
 - `tools/build_lessons.py` only, plus tests like `TechniqueLessonTests`. The exercises are the app's ordinary lesson exercises, with "joined" and "even" switched on so that the details show those numbers.
 - Warm-ups 13 to 18 are a second job, with its own tests (part 7).
 - Pictures of one or two lessons for the owner need a line in `build.yml`, which another chat holds now.
