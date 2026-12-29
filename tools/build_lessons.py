@@ -907,13 +907,14 @@ unit("P6", "pianoTechnique", 2, "Hand positions and moving the hand",
 ])
 
 # New work goes at the end. Existing answers refer to a lesson ID and a block index.
-# Sheets N1, N2, N5, N3. The suggestions for extra tries are not extra tasks.
-def drill(title, level, tempo, lh, rh=None, *, hand="both", mode="rhythm", time="4/4", fifths=0):
+# Sheets N1, N2, N5, N3, N6, N4. The suggestions for extra tries are not extra tasks.
+def drill(title, level, tempo, lh, rh=None, *, hand="both", mode="rhythm", time="4/4", fifths=0, intent=None):
     block = pattern(title, lh, rh, hand=hand, time=time, tempo=tempo, mode=mode)
     block["notation"].update(keyFifths=fifths, composer="Original exercise written for this lesson")
     block["patternLevel"] = level
     # No whole-piece legato, balance or dynamics target. The learner listens for these.
-    block["patternIntent"] = {}
+    # {"touch": "mixed"}: only slurred notes are joined, and a slur's last note may end early.
+    block["patternIntent"] = intent or {}
     return block
 
 def technique_intro(level, after):
@@ -924,10 +925,12 @@ TECHNIQUE_SOURCES = ["Original music written for this app.",
 
 C_POSITION = "Put your right thumb on middle C (C4) and your left little finger on the C below (C3). Rest one finger on each white key up to G. The thumb is 1 and the little finger is 5."
 CHECKS = "The app checks the notes in exercise 1 and the notes and beat in exercises 2 and 3. Try each three times if comfortable."
+# For lessons whose second exercise is also at the learner's own pace.
+PAIR_CHECKS = "The app checks the notes in exercises 1 and 2, and the notes and beat in exercise 3. Try each three times if comfortable. Slower tries of exercise 3 are good practice. To get a tick, play it at 100% speed or faster."
 STOP = "Stop right away for pain, numbness, tingling or growing stiffness. Rest your hands in your lap. If it comes back another day, see a doctor."
 
-unit("P7", "pianoTechnique", 8, "Independent hands, leaps and speed",
-     "Hold a bass note under a tune, give each hand a different touch, prepare a leap and try a short burst of speed.", [
+unit("P7", "pianoTechnique", 8, "Independent hands, leaps, slurs and speed",
+     "Give each hand its own job, prepare a leap, build speed, shape a slur and play arpeggios.", [
     # N1 findings in docs/technique/LESSON-SHEETS.md: F3, F4, F13, F15, F16, F23, F28.
     lesson("p7.1", "One hand holds while the other moves",
            "Keep a note or chord soft and steady under a smooth, even tune.", 8, ["p.handIndependence"], [
@@ -1021,6 +1024,54 @@ unit("P7", "pianoTechnique", 8, "Independent hands, leaps and speed",
         text("Is the sound even all the way to C? Can you let go completely in the rest? Keep your fingers comfortably curved without stretching."),
         text("Easier, away from the app’s check. Play only the first five notes, C to G, then rest. Aim for 72 beats a minute on the right (80% gives about 74) or 68 on the left (85%)."),
         text("Harder. If the bursts feel easy, try each hand separately. Aim for 104 beats a minute on the right (115% gives about 106). Try 92 on the left (115%). Stop at the first sign of tension or uneven sound."),
+    ], sources=TECHNIQUE_SOURCES),
+
+    # N6 findings in docs/technique/LESSON-SHEETS.md: F3, F4, F13, F24, F25, F28.
+    lesson("p7.5", "The two-note slur",
+           "Lean on the first note, let the second be light, and leave a small breath.", 8, ["p.legato", "p.dynamics"], [
+        technique_intro(3, "the touch lesson Joined notes"),
+        text("A slur is a curved line over or under the notes. Two notes under one curve belong together, like a sigh. The first is a little heavier. The second is lighter and ends a little early."),
+        text("Rest your fingertip on the first key and let the weight of your arm sink in. Keep that key down until the second one sounds. Then let your wrist float up, so the second note is soft and its key comes up early."),
+        text("Keep your fingers curved and your wrist loose. Once a key is down, don’t press harder. " + STOP),
+        text(PAIR_CHECKS + " The app does not judge heavy and light, or the breath after each pair. Listen for those yourself."),
+        text("The Listen button plays every note equally loud. To hear heavy then light, open the touch lesson Louder and softer. It is under Theory, At the piano, on the Touch lessons card below the other lessons. Its second part plays you two versions of one pair, and then checks a pair of yours."),
+        text("1. Right hand. Put your thumb on middle C (C4) and one finger on each white key up to G. The thumb is 1 and the little finger is 5. Start with finger 3 on E. Join beats 1 and 2, then lift off into the rest on beat 3. Go at your own pace. Aim for 60 beats a minute."),
+        drill("Falling pairs", 3, 60, "r:h. | r:h. | r:h. | r:h.",
+              "(E4:q/3 D4/2) r:q | (F4:q/4 E4/3) r:q | (G4:q/5 F4/4) r:q | (D4:q/2 C4/1) r:q",
+              hand="right", mode="wait", time="3/4", intent={"touch": "mixed"}),
+        text("2. Left hand. Put your little finger on the C below middle C (C3) and one finger on each white key up to G. Start with your thumb on G. Shape each pair as before, again at your own pace. Aim for 60."),
+        drill("Falling pairs in the bass", 3, 60,
+              "(G3:q/1 F3/2) r:q | (F3:q/2 E3/3) r:q | (E3:q/3 D3/4) r:q | (D3:q/4 C3/5) r:q",
+              hand="left", mode="wait", time="3/4", intent={"touch": "mixed"}),
+        text("3. Right hand, with the thumb on middle C again. Start with finger 3 on E. Now the pairs follow each other without rests. Let go of each second note just before the next pair, and keep the beat steady at 66 beats a minute."),
+        drill("Pairs in a phrase", 3, 66, "r:w | r:w | r:w | r:w",
+              "(E4:q/3 D4/2) (F4/4 E4/3) | (G4:q/5 F4/4) (E4/3 D4/2) | (C4:q/1 E4/3) (F4/4 E4/3) | (D4:q/2 C4/1) r:h", hand="right", intent={"touch": "mixed"}),
+        text("Can you hear heavy, light, breath? If both notes sound the same, lean much more on the first and press the second key more slowly. If the first sounds harsh, start with your fingertip already touching the key. If the pairs run together in exercise 3, let each second note go a little sooner. Check for a loose wrist and low shoulders."),
+        text("Easier, away from the app’s check. Play only the first bar of exercise 1, four times in a row, at about 50 beats a minute."),
+        text("Harder. Set exercise 3 to 115% (about 76 beats a minute). Or, away from the app’s check, play it with your left hand an octave lower. Put your little finger on C3 and start with finger 3 on E. The fingers are 3 4 2 3, then 1 2 3 4, then 5 3 2 3, then 4 5."),
+    ], sources=TECHNIQUE_SOURCES),
+
+    # N4 findings in docs/technique/LESSON-SHEETS.md: F3, F4, F17, F18, F19, F28.
+    lesson("p7.6", "An arpeggio, one hand at a time",
+           "Play a broken chord over two octaves with no bump where the hand changes place.", 10, ["p.arpeggios"], [
+        technique_intro(4, "Broken chords and arpeggios"),
+        text("An arpeggio plays the notes of a chord one at a time and carries on into the next octave. On the way your hand changes from a low place to a high place, and back again."),
+        text("There are two ways to get across, and teachers differ. The thumb can pass under, as in the scale lessons. Or the whole hand can glide sideways and land in its new place, with a tiny gap in the sound. Use the one that feels comfortable. Either way, let your forearm travel sideways and start early. Don’t twist your wrist or lift your elbow. The hint above the keys may name only one of the two ways. Both are right."),
+        text("Let go of each key as the next one sounds, so your hand never has to stretch over the whole chord. " + STOP),
+        text(PAIR_CHECKS + " The app does not judge the crossing separately. Listen for it yourself. The note after the crossing should be as loud and as evenly spaced as the others."),
+        text("1. Right hand, C major. Put your thumb on middle C (C4), finger 2 on E and finger 3 on G. After G your thumb takes the next C (C5). Then fingers 2, 3 and 5 take E, G and the top C. Coming down, finger 3 goes over the thumb to G. Go at your own pace. Aim for 58 beats a minute."),
+        drill("C major arpeggio", 4, 58, "r:w | r:w | r:w | r:w",
+              "C4:q/1 E4/2 G4/3 C5/1 | E5:q/2 G5/3 C6/5 G5/3 | E5:q/2 C5/1 G4/3 E4/2 | C4:w/1", hand="right", mode="wait"),
+        text("2. Left hand, C major. Start with your little finger on the C two octaves below middle C (C2). Finger 4 is on E, finger 2 on G and the thumb on the next C (C3). Then finger 4 goes over the thumb to E, finger 2 takes G and the thumb takes middle C. Coming down, the thumb takes C3 again after finger 4 on E. Go at your own pace. Aim for 58."),
+        text("If fingers 5 and 4 feel tight, play 5 3 2 1 and use finger 3 on both E’s. The keys are the same, so the app accepts it. The numbers on the screen will still say 4."),
+        drill("C major arpeggio in the bass", 4, 58,
+              "C2:q/5 E2/4 G2/2 C3/1 | E3:q/4 G3/2 C4/1 G3/2 | E3:q/4 C3/1 G2/2 E2/4 | C2:w/5", hand="left", mode="wait"),
+        text("3. Right hand, A minor. Put your thumb on the A below middle C (A3), finger 2 on middle C and finger 3 on E. After E your thumb takes the next A (A4). Then fingers 2, 3 and 5 take C, E and the top A. Come down as in exercise 1. Play in time at 63 beats a minute."),
+        drill("A minor arpeggio", 4, 63, "r:w | r:w | r:w | r:w",
+              "A3:q/1 C4/2 E4/3 A4/1 | C5:q/2 E5/3 A5/5 E5/3 | C5:q/2 A4/1 E4/3 C4/2 | A3:w/1", hand="right"),
+        text("Can you hear where your hand changes place? If that note thumps or comes late, start moving your forearm sooner and let the finger land lightly. If your hand feels stretched, let go of each key a little sooner and move the whole hand. Check for a straight wrist and a quiet elbow."),
+        text("Easier, away from the app’s check. Cross only once, at about 48 beats a minute. With your right hand play C4 E4 G4 C5, then G4 E4 C4. The fingers are 1 2 3 1, then 3 2 1. Hold the last C for two beats."),
+        text("Harder. Set exercise 3 to 115% (about 72 beats a minute). Or, away from the app’s check, play any of the three with two notes to each beat at 63."),
     ], sources=TECHNIQUE_SOURCES),
 ])
 

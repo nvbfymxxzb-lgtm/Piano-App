@@ -217,6 +217,8 @@ jobs:
           shoot 06-lesson-chords lesson:p3.2
           shoot 06b-lesson-independent-hands lesson:p7.1
           shoot 06c-lesson-getting-faster lesson:p7.4
+          shoot 06d-lesson-two-note-slur lesson:p7.5
+          shoot 06e-lesson-arpeggio lesson:p7.6
           shoot 07-lesson-scales lesson:p2.1
           shoot 08-lesson-theory lesson:m4.2
           shoot 09-progress progress -uiSampleProgress

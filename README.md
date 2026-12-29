@@ -3,7 +3,7 @@
 An iPad app that teaches piano step by step on your own Roland FRP-1, connected over Bluetooth MIDI or a USB cable.
 
 - **Songs**: 69 pieces from easiest to hardest (levels 1–6). Each one is broken into steps, from listening and one hand at a time up to the whole piece at full speed. The full list is in `docs/SONGS.md`. You can also import your own MusicXML files (`.musicxml`, `.mxl`).
-- **Theory**: 43 piano technique and music theory lessons, answered mostly on the piano, with rhythm practice, chord changes and playing by ear.
+- **Theory**: 45 piano technique and music theory lessons, answered mostly on the piano, with rhythm practice, chord changes and playing by ear.
 - **Hand guide** (Settings, or **Hands** on the practice screen): suggested finger numbers, and a hint that says where each hand goes and names every move, one note early. On **Full** ("Drawn hands"), also a light drawing of each hand on the keyboard, with every finger on the key the music gives it (spread for a stretch, closed on neighbouring keys). These are suggestions from the music; the app can't see your hands.
 - **Fair grading**: *Wait for me* waits for the right notes; *In time* checks each note against the beat. A Bluetooth drop never counts as mistakes. Exact rules: `docs/GRADING.md`.
 - **Comes back to pieces** the next day, then after 3, 7, 14 and 30 days, so they stick.

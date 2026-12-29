@@ -271,6 +271,8 @@ Left:  C3:e/5 D3/4 E3/3 F3/2 G3/1 F3/2 E3/3 D3/4 | C3:h/5 r:h
 
 ### N4: Playing a broken-chord arpeggio, each hand alone, with the thumb crossing
 
+**Built as p7.6**, "An arpeggio, one hand at a time" (`tools/build_lessons.py`; a draft). Left out: "Hears" and anything marked not built.
+
 **Name, id, minutes, level:** Playing a broken-chord arpeggio, each hand alone, with the thumb crossing, N4, 10 minutes, Level 4
 
 **Comes after:** p3.4 (Broken chords and arpeggios). p3.4 only has the learner hold 2 chords and plays no arpeggio; N4 adds playable two-octave broken-chord arpeggios for each hand alone, focusing on a smooth thumb crossing.
@@ -436,6 +438,8 @@ Right: E4:w/3 | G4:w/5 | E4:w/3 | C4:w/1
 **Sources, how sure:** F3, F4, F22 (visual/tactile sensory feedback review only; Bangert 2014 gave mixed results and is not relied on for varied distances), F23, F28; tradition (early silent chord preparation and low-arc arm transfer F23), study (visual/tactile keyboard guidance F22; performing-arts medicine F4; hand-span comfort F28), and guess (tempos and rest lengths); medium confidence.
 
 ### N6: The two-note slur
+
+**Built as p7.5**, "The two-note slur" (`tools/build_lessons.py`; a draft), with a curve over each pair: `TinyNotation`'s slur sign, `(E4:q/3 D4/2)`. Left out: "Hears" and anything marked not built.
 
 **Name, id, minutes, level:** The two-note slur, N6, 8 minutes, Level 3
 

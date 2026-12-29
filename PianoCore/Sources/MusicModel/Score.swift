@@ -44,14 +44,17 @@ public struct ScoreNote: Codable, Hashable, Identifiable, Sendable {
     public var slur: SlurRole?
     /// A breath mark, caesura or fermata: the phrase breathes after this note.
     public var phraseEnd: Bool?
+    /// The slur is drawn by `MusicXMLWriter`: set for `TinyNotation`'s slur sign only. An imported song's slurs are read
+    /// (`slur`) but still not drawn where the app writes its music itself.
+    public var drawsMarks: Bool?
 
     public init(id: String, measureIndex: Int, staff: Int, voice: Int, pitch: SpelledPitch, onset: Rational,
                 duration: Rational, tie: TieRole? = nil, isGrace: Bool = false, hand: Hand, finger: Int? = nil,
-                staccato: Bool? = nil, slur: SlurRole? = nil, phraseEnd: Bool? = nil) {
+                staccato: Bool? = nil, slur: SlurRole? = nil, phraseEnd: Bool? = nil, drawsMarks: Bool? = nil) {
         self.id = id; self.measureIndex = measureIndex; self.staff = staff; self.voice = voice
         self.pitch = pitch; self.midi = pitch.midi; self.onset = onset; self.duration = duration
         self.tie = tie; self.isGrace = isGrace; self.hand = hand; self.finger = finger
-        self.staccato = staccato; self.slur = slur; self.phraseEnd = phraseEnd
+        self.staccato = staccato; self.slur = slur; self.phraseEnd = phraseEnd; self.drawsMarks = drawsMarks
     }
 
     /// True when the learner must strike this note (not a tie continuation, not a grace note).
