@@ -1,6 +1,6 @@
 # The next scale lessons (draft)
 
-**Status: a draft for the owner, 29 December 2026. Nothing is built.** Five new lessons that go on where the scale lessons stop. No piano teacher has checked them and nobody has played them. The exercises were tried with the app's own tools on Linux only (part 5).
+**Status: a draft for the owner, 29 December 2026. Nothing is built.** Five new lessons that go on where the scale lessons stop, and six more warm-ups that go on after number 12 (part 7). No piano teacher has checked them and nobody has played them. The exercises were tried with the app's own tools on Linux only (part 5).
 
 In short:
 
@@ -26,6 +26,8 @@ Every lesson also has the usual stop line, word for word as in the other lessons
 
 *Both hands use the same fingers at the same time, away from each other and back.* Level 3, 8 minutes. After "C major and the thumb crossing" (p2.1) and "G, D and F major" (p2.2).
 
+> Did both hands together feel tangled in your first scale lesson? Start here. That exercise can wait.
+>
 > When your hands move apart, they mirror each other. Both thumbs play together, then both second fingers, and so on.
 >
 > Put your right thumb on middle C and your left thumb on the C below. Both hands play 1 2 3, then 1 2 3 4 5.
@@ -157,6 +159,8 @@ Right: C4:q/1 D4/2 E4/3 F4/1 | G4:q/2 A4/3 B4/4 C5/1 | D5:q/2 E5/3 F5/1 G5/2 | A
 > **Easier.** Play each hand alone once, then both hands slowly. Or stay with exercise 1 today.
 >
 > **Harder.** Set exercise 3 to 115% (about 83 beats a minute). Or, away from the app's check, try D major over one octave. The fingers stay the same, and the third fingers meet on F♯ and B.
+>
+> **Now go back.** Try the last exercise of "C major and the thumb crossing" again. It is the same skill over one octave.
 
 Song link: Minuet in G (complete): "In bars 29 and 30 the right hand climbs the G major scale from D."
 
@@ -293,6 +297,29 @@ What there is, **all from search summaries; none of these papers could be opened
 
 **What the draft makes of it** (our reading, not a finding): keep scales short, choose the song's key, use the song's fingers, and end with bars of the song. The lessons promise no more than that. The stronger reason for scales is tradition: the syllabus read here asks for them at every level around this one, and so do the others by their summaries.
 
+### Each piece of advice, its source and how sure it is
+
+Three grades: **Measured** = measured in studies. **Taught** = widely taught, little measured. **Ours** = our own choice. *Opened* means the page was read here. *Summary only* means a search summary or an earlier note, and does not count as checked. A "Measured" with "summary only" is provisional.
+
+| Advice | Grade | Source |
+|---|---|---|
+| Opposite directions first, then two octaves with one hand, then both hands the same way | **Taught** | RCM pages 14, 19 and 31, *opened* |
+| The usual fingers | **Taught** | The app's two scale tables; Bellingham chart, *summary only* |
+| Pass the thumb early, let the forearm travel, don't twist | **Taught**, and disputed for fast scales | `LESSON-SHEETS.md` F19, *summary only* |
+| The join between octaves needs attention | **Measured**, but with trained pianists and fast scales | van Vugt and others, 2012, *summary only* |
+| Practise just the middle of the scale | **Ours** | – |
+| Third fingers as signposts | **Taught**; no page opened. That they meet is a fact of the fingering, checked for C, G, D, A minor and D minor | The app's scale table |
+| Listen to the sound, not the fingers | **Measured** | Duke and others, 2011: helped less skilled pianists, no gain for four experts, *summary only* |
+| Each hand alone once, then both | **Taught** | RCM asks for one hand before both, *opened*. One old study favours both hands early, *second-hand* |
+| A minor and D minor, harmonic form | **Taught** | RCM pages 19 and 25, *opened* |
+| Even before fast | **Taught** | No page opened |
+| Short fast tries with rests, mixed with slow ones | **Taught**; few studies, mixed results | `LESSON-SHEETS.md` F12, *second-hand* |
+| Three even tries, up 5%, down two steps | **Ours** | – |
+| The speeds 60, 72 and 80 | **Ours** | Held against RCM's 69 and 80, *opened* |
+| Scales in the song's key, then bars of the song | **Ours** | Leans on Palmer and Meyer, 2000, *summary only* |
+| How the five minutes are divided; no scales on a short day | **Ours** | – |
+| Stop for pain | **Taught**, with some study | `LESSON-SHEETS.md` F4, *summary only* |
+
 ## 4. What exam boards and universities ask
 
 | Source | What it asks around this level | How it was read |
@@ -306,13 +333,13 @@ The RCM's own steps (all from memory, joined; a speed counts as the least expect
 
 | RCM level | One hand | Both hands | Speed |
 |---|---|---|---|
-| Preparatory B | C, G, A minor, one octave | C in opposite directions, one octave | 60 |
+| Preparatory B | C, G, A minor, one octave | C in opposite directions, one octave | 60, two keys a beat |
 | 1 | C, G, F, A minor, E minor, D minor, two octaves | C in opposite directions, two octaves | 69, two keys a beat |
 | 2 | G, F, B flat, E minor, D minor, G minor, two octaves | C and G in a pattern of both directions, two octaves | 80, two keys a beat |
 | 3 | – | D, F, B flat, B minor, D minor, G minor, two octaves | 80, two keys a beat |
 | 4 | – | D, A, B flat, E flat, B minor, G minor, C minor, two octaves | 92, two keys a beat |
 
-**What the draft takes from it:** opposite directions first, then two octaves with one hand, then both hands the same way. The app's warm-ups already go in the same order. The draft's speeds (60, then 72, then 80, two keys a beat) stay near the RCM's levels 1 and 2. That is modest for a level 3 to 4 player, on purpose. With both hands the same way the draft asks for one key a beat at 72, well below the RCM's level 3. The app's levels are not the RCM's levels.
+**What the draft takes from it:** opposite directions first, then two octaves with one hand, then both hands the same way. The app's warm-ups already go in the same order. The draft's speeds for one hand (60, then 72, then 80, two keys a beat) stay near the RCM's levels 1 and 2. That is modest for a level 3 to 4 player, on purpose. With both hands the same way the draft asks for one key a beat at 72, well below the RCM's level 3. The app's levels are not the RCM's levels.
 
 **Fingers.** They are the ones usually printed. They equal the app's own scale table (`Theory.scaleFingering`) and the separate one in `tools/test_scale_runs.py`. For C major over two octaves, a search summary quotes the Bellingham Music Teachers Association's chart with the same 15 fingers in each hand. No printed scale book was opened.
 
@@ -351,23 +378,75 @@ They already agree on keys, places on the keyboard and fingers. The draft starts
 | 11 Two octaves in opposite directions | p8.1, "Harder" |
 | 12 Two octaves, both hands the same way | p8.3, exercise 3 (the same notes and speed) |
 
-**Now:** the lessons name the warm-up in their text. Nothing else changes.
+**Now:** the lessons name the warm-up in their text. Nothing else changes in warm-ups 1 to 12.
 **Later, a small step:** in the list "All twelve warm-ups", one quiet line under a row: "Lesson: Two octaves with one hand". It touches the Today's lesson screens, so it waits until the other work there is finished.
 
-## 7. Building it, after the owner's yes
+## 7. Warm-ups 13 onwards
+
+The warm-ups end at number 12: two octaves, both hands, 72 keys a minute. Then they stop. Once all twelve are done or skipped, the app has no warm-up left to offer (`WholeLessonProgress.nextRung` gives none). The report `TEACHING-CHECK.md` puts this first among its changes.
+
+Six more would carry on, with the places and fingers of the lessons. Each changes one thing only.
+
+| | Warm-up | What is new | Speed | Keys a minute | Lesson |
+|---|---|---|---|---|---|
+| 9 | *Two octaves, one hand (today)* | | 80, one key a beat | 80 | p8.2 |
+| 12 | *Two octaves, both hands the same way (today)* | | 72, one key a beat | 72 | p8.3 |
+| **13** | Two octaves, one hand, two keys a beat | Two keys a beat, C | 52 | 104 | p8.2 |
+| **14** | Opposite directions, two keys a beat | Both hands, one octave, C then G | 52 | 104 | p8.1 |
+| **15** | Two octaves, both hands, two keys a beat | 12 again, two keys a beat, C | 44 | 88 | p8.3 |
+| **16** | Both hands in G, A minor and D minor | New keys, one a day, two octaves | 80, one key a beat | 80 | p8.3, p8.4 |
+| **17** | An arpeggio over two octaves, one hand | A broken chord, C | 60, one key a beat | 60 | p7.6 |
+| **18** | Two octaves, one hand, a little faster | 13 again, quicker, C | 66 | 132 | p8.5 |
+
+For comparison, the RCM's lowest speeds are 138 keys a minute for one hand (Level 1) and 160 for both hands (Level 3). Number 18 comes close to the first. For both hands there is still a long way to go, and that is all right for a two-minute warm-up.
+
+**What the learner reads** (one sentence each, in the form of today's twelve):
+
+- 13: "The C major scale over two octaves, two keys to a beat: first the right hand, then the left."
+- 14: "The C major scale, both hands, two keys to a beat: away from each other, and back."
+- 15: "The C major scale over two octaves, both hands the same way, two keys to a beat."
+- 16: "The G major scale over two octaves, both hands the same way."
+- 17: "The C major chord, one key at a time over two octaves, up and down: first the right hand, then the left."
+- 18: "The C major scale over two octaves, a little faster: first the right hand, then the left."
+
+**Notes and fingers.** 13, 15 and 18 are the notes of p8.2 and p8.5. 14 is p8.1, exercises 2 and 3, with two keys a beat in G too. 16 is p8.3, exercise 3, begun on G, A or D, with the usual fingers of those keys. 17 is p7.6, exercises 1 and 2.
+
+**Tested** in the scratch copy, as in part 5: 13 (both hands), 14 (C and G), 15, 16 (G, A minor, D minor) and 18 (right hand) load, their fingers match the scale table, and a perfect player passes at their speeds. The notes of 17 are in the app already, as p7.6. The browser, the hints and the drawn hands were not looked at for 13 to 18.
+
+**The song's key.** Numbers 9 and 12 already come in the song's own key where it sits well. 13, 15 and 16 can do the same. 17 stays in C until the left hand's arpeggio fingers for other keys have a source: the app has them for few keys.
+
+**And after 18?** Let the last ones come round again, about four beats faster each time, up to 80 with two keys a beat. That needs a little more building than new warm-ups. It is an idea for later.
+
+**How sure is this?** That warm-ups should go on growing, and in this order, is **taught** (RCM, *opened*). The speeds, the steps and two days as enough are **ours**. No study was found that warming up improves playing.
+
+**What building means.** They are added at the end of the list, so saved warm-ups stay as they are (they are saved by name, not number). The words "twelve" and "of 12" stand in several places, on the screens too. The code that writes the notes knows whole beats only and must learn half beats. The checker of sentences and the made-up learners need the new ones too. This touches the Today's lesson files, so it is a job of its own, after the lessons.
+
+## 8. The step that comes too early in p2.1
+
+"C major and the thumb crossing" (p2.1) asks for both hands the same way, right after each hand alone. The warm-ups and the RCM go in opposite directions first. The last exercise of p2.1 cannot be moved, because saved answers hang on it. Three small things bridge it, and no item moves:
+
+1. **p8.1 opens with it:** "Did both hands together feel tangled in your first scale lesson? Start here. That exercise can wait."
+2. **p8.3 closes it:** "Now go back. Try the last exercise of 'C major and the thumb crossing' again."
+3. **One or two sentences at the end of the text just before that exercise in p2.1:** "Both hands together is harder. If it tangles, leave it for now and play warm-up 5, C major in opposite directions." This changes words only. It helps a beginner most, because p8.1 comes much later in the list. It belongs to the chat that is changing the older lessons' words now.
+
+## 9. Building it, after the owner's yes
 
 - A new unit, P8, after P7, with the new ids p8.1 to p8.5. No existing lesson or item is changed or moved. Adding them at the end of "Scales and fingering" would be just as safe for saved answers, because they are kept by lesson id. But that unit comes before the chords, so the app would then suggest level 4 scales early. The price of a unit of its own: scales are in two places on the Theory page.
 - `tools/build_lessons.py` only, plus tests like `TechniqueLessonTests`. The exercises are the app's ordinary lesson exercises, with "joined" and "even" switched on so that the details show those numbers.
+- Warm-ups 13 to 18 are a second job, with its own tests (part 7).
 - Pictures of one or two lessons for the owner need a line in `build.yml`, which another chat holds now.
 
-## 8. Open questions
+## 10. Open questions
 
 For the owner:
 1. All five lessons, or four without the minor scales?
 2. A unit of their own at the end (recommended), or at the end of "Scales and fingering", where p2.1 to p2.5 are?
-3. May this chat open three more websites, to read the pages it could not: `www.abrsm.org`, `www.trinitycollege.com` and `pmc.ncbi.nlm.nih.gov`? The keys and speeds might shift a little.
+3. Warm-ups 13 to 18 as a second job after the lessons (recommended), or not?
+
+The websites still needed are in the coordination chat's one request to the owner. ABRSM and Trinity come first: the keys and speeds might shift a little.
 
 For a piano teacher:
 1. Is opposite directions before two octaves the right order for an adult at this level?
 2. Are 72 and 80 sensible aims, and is one key a beat too easy for both hands together?
 3. Is D minor the right second minor key, or E minor?
+4. Are the steps from warm-up 13 to 18 small enough?
