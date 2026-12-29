@@ -74,7 +74,7 @@ struct HardPartView: View {
             Text("Part \(index) of \(plan.parts.count) · \(HardPartsWords.kindWord(part.kind))")
                 .font(.caption.weight(.semibold)).foregroundStyle(Color.readableSecondary).textCase(.uppercase)
             HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Text(part.title).font(.serifTitle(.title)).fixedSize(horizontal: false, vertical: true)
+                Text(part.title.barsTogether).font(.serifTitle(.title)).fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 0)
                 DraftTag()
@@ -86,7 +86,7 @@ struct HardPartView: View {
             } else if part.kind == .jump, part.keys.count == 2 {
                 keysBox(part.keys[0] + part.keys[1], caption: "From \(HardPartsWords.keysSentence(part.keys[0])) to \(HardPartsWords.keysSentence(part.keys[1]))")
             }
-            Text(part.why).font(.body).fixedSize(horizontal: false, vertical: true)
+            Text(part.why.barsTogether).font(.body).fixedSize(horizontal: false, vertical: true)
         }
         .padding(.vertical, 6)
     }
@@ -96,7 +96,7 @@ struct HardPartView: View {
         let hand = part.hand == .left ? "Left hand" : part.hand == .right ? "Right hand" : "Both hands"
         let place = part.kind == .join ? "the phrases that hold the hard parts" : HardParts.barsText(part.first, part.last, in: song.score)
         return Text(hand).fontWeight(.semibold).foregroundColor(Color.hand(part.hand))
-            + Text(" · \(place)").foregroundColor(Color.readableSecondary)
+            + Text(" · \(place)".barsTogether).foregroundColor(Color.readableSecondary)
     }
 
     private func keysBox(_ keys: [DrillKey], caption: String) -> some View {

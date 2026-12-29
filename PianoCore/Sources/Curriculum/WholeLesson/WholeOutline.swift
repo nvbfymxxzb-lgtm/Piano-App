@@ -17,6 +17,18 @@ extension WholePart {
     }
 }
 
+extension SessionPlan.Length {
+    /// The minutes of the parts that have something in them today. What the others would have taken goes where the lesson
+    /// takes it: to the song; with no song left, to the known pieces, which come one after another until the time is up.
+    /// With neither of them nothing fills the time: the lesson is shorter, and so is the list.
+    func shared(among parts: Set<WholePart>, withMinute: Bool) -> [WholePart: Int] {
+        var out: [WholePart: Int] = [:]
+        for p in parts where minutes(p, withMinute: withMinute) > 0 { out[p] = minutes(p, withMinute: withMinute) }
+        if let filler = [WholePart.song, .known].first(where: { out[$0] != nil }) { out[filler]! += rawValue - out.values.reduce(0, +) }
+        return out
+    }
+}
+
 /// One part in the list of them.
 public struct WholeRow: Hashable, Sendable, Identifiable {
     public var part: WholePart
@@ -30,10 +42,10 @@ public struct WholeRow: Hashable, Sendable, Identifiable {
 extension WholeLessonSession {
     /// The parts of today's lesson that have something in them, in their order.
     public var rows: [WholeRow] {
-        WholePart.allCases.compactMap { p in
-            let n = minutes(p)
-            guard n > 0, let what = what(p) else { return nil }
-            return WholeRow(part: p, minutes: n, what: what, isOver: saved.ended.contains(p))
+        let whats = WholePart.allCases.reduce(into: [WholePart: String]()) { if minutes($1) > 0 { $0[$1] = what($1) } }
+        let shared = length.shared(among: Set(whats.keys), withMinute: saved.hasMinute)
+        return WholePart.allCases.compactMap { p in
+            whats[p].map { WholeRow(part: p, minutes: shared[p] ?? 0, what: $0, isOver: saved.ended.contains(p)) }
         }
     }
     /// About how long is left; what the parts passed over would have taken is not.
@@ -136,7 +148,7 @@ extension WholeLessonSession {
         func step(_ s: SongEntry, _ x: LearningStep) -> String? { s.steps.first { $0.id == x.id }?.id }
         switch m.now {
         case .warmUp(let w):
-            return alone(w.piece, .route, all(w.piece), .both, w.fromMemory ? .rhythm : .wait, help: w.fromMemory ? .music : .all, title: "Warm-up \(w.rung.number) of 12: \(w.rung.title)", memory: w.fromMemory)
+            return alone(w.piece, .route, all(w.piece), .both, w.fromMemory ? .rhythm : .wait, help: w.fromMemory ? .music : .all, title: "Warm-up \(w.rung.number) of 12", memory: w.fromMemory)
         case .ownWarmUp(let s): return alone(s, .free, all(s), title: "Warm-up")
         case .review(let v):
             return alone(v.song, .stayed, v.step.firstMeasure...v.step.lastMeasure, v.step.hand, v.step.mode, v.step.tempoPercent, help: .music, step: step(v.song, v.step), title: v.song.title, saved: true, unassisted: true)

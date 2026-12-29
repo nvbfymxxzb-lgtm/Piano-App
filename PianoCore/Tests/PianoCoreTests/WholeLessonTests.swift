@@ -189,6 +189,47 @@ final class WholeLessonTests: XCTestCase {
         XCTAssertEqual(s.here, .song)
     }
 
+    /// Whatever is left out, the list adds up to the time chosen, and the minutes stand where the lesson takes them.
+    func testTheListAddsUpWhateverIsLeftOut() {
+        for length in SessionPlan.Length.allCases {
+            for withMinute in length == .ten ? [false, true] : [false] {
+                let all = WholePart.allCases.filter { length.minutes($0, withMinute: withMinute) > 0 }
+                for mask in 0..<(1 << all.count) {
+                    let parts = all.indices.filter { mask >> $0 & 1 == 1 }.map { all[$0] }
+                    let shared = length.shared(among: Set(parts), withMinute: withMinute), sum = shared.values.reduce(0, +)
+                    let name = "\(length.rawValue) minutes with \(parts.map(\.rawValue)): \(shared)"
+                    XCTAssertEqual(Set(shared.keys), Set(parts), name)
+                    let filler: WholePart? = parts.contains(.song) ? .song : parts.contains(.known) ? .known : nil
+                    if filler != nil { XCTAssertEqual(sum, length.rawValue, name) } else { XCTAssertLessThan(sum, length.rawValue, "\(name): nothing fills the time") }
+                    for p in parts where p != filler { XCTAssertEqual(shared[p], length.minutes(p, withMinute: withMinute), name) }
+                }
+            }
+        }
+    }
+
+    /// The same as the page shows it: a first day has nothing to look back on and nothing known.
+    func testTheFirstDaysListAddsUp() {
+        for (length, minutes) in [(SessionPlan.Length.twenty, [2, 17, 1]), (.ten, [1, 9]), (.five, [5])] { XCTAssertEqual(open(length).rows.map(\.minutes), minutes) }
+        // Every third lesson of ten minutes.
+        var saved = WholeLessonProgress(); saved.tens = 2
+        XCTAssertEqual(open(.ten, saved: saved).rows.map(\.minutes), [1, 8, 1])
+    }
+
+    /// Over the look back stand its own bars, not those of the lesson that comes after it.
+    func testTheHeadingNamesWhatIsOnTheScreen() throws {
+        let t = WholeTrial(.ordinary, songs: songs, days: 2, plans: Self.plans)
+        var s = open(progress: t.kept, saved: t.kept.wholeLesson, day: 3)
+        s.go(to: .stayed)
+        guard s.here == .stayed, let lead = s.lead, case .turn(let turn) = lead.now else { return XCTFail("no look back: \(s.now)") }
+        XCTAssertEqual(lead.heading, "From last time \u{00B7} \(TeachWords.capital(lead.plan.bars(turn.ask.bars)))")
+        XCTAssertEqual(lead.shortHeading, "From last time")
+        s.skipPart()
+        let song = try XCTUnwrap(s.lead)
+        XCTAssertEqual(song.heading, "Lesson \(song.lesson.number) \u{00B7} \(TeachWords.capital(song.plan.bars(song.lesson.bars)))")
+        XCTAssertEqual(song.shortHeading, "Lesson \(song.lesson.number)")
+        XCTAssertEqual(open().turn?.session.heading, "Warm-up 1 of 12")
+    }
+
     /// A warm-up asked for from memory can have the music back, and is asked for from memory again after it.
     func testTheMusicComesBackForAWarmUp() {
         var saved = WholeLessonProgress(); saved.rungs["fiveKeys"] = .init(); saved.rungs["fiveKeys"]!.hasLooked = true
