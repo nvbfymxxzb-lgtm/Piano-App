@@ -3,7 +3,7 @@ import Foundation
 import MusicModel
 import ScoreImport
 
-/// `TinyNotation`'s slur sign, and the curve `MusicXMLWriter` writes for it.
+/// `TinyNotation`'s slur and staccato signs, and the curve and the dot `MusicXMLWriter` writes for them.
 final class SlurSignTests: XCTestCase {
     private func score(_ rh: String, lh: String = "r:w", time: String = "4/4", rh2: String? = nil) throws -> Score {
         try TinyNotation.parse(SongSource(title: "Slurs", time: time, rh: rh, lh: lh, rh2: rh2))
@@ -53,6 +53,20 @@ final class SlurSignTests: XCTestCase {
         let back = try ScoreImporter.importXML(Data(MusicXMLWriter.write(try score("(E4:q D4) (F4 E4)")).utf8)).score
         XCTAssertEqual(back.notes.filter { $0.hand == .right }.map(\.slur), [.start, .end, .start, .end])
         XCTAssertEqual(slurs(MusicXMLWriter.write(back)), [])
+    }
+
+    func testTheStaccatoDot() throws {
+        let s = try score("C4:q!/1 [E4/2 G4/4]! (D4 C4!/1) | D4:h r", lh: "C3:w | r:w")
+        XCTAssertEqual(s.notes.filter { $0.hand == .right }.map(\.staccato), [true, true, true, nil, true, nil])
+        XCTAssertEqual(s.notes.filter { $0.hand == .right }.map(\.finger), [1, 2, 4, nil, 1, nil])
+        XCTAssertEqual(s.notes.last { $0.hand == .right }?.duration, Rational(1, 2), "the length still carries over")
+        let xml = MusicXMLWriter.write(s)
+        XCTAssertEqual(xml.components(separatedBy: "<staccato/>").count - 1, 3)
+        let back = try ScoreImporter.importXML(Data(xml.utf8)).score
+        XCTAssertEqual(back.notes.filter { $0.staccato == true }.map(\.matchKey), ["0:60:0/1", "0:64:1/4", "0:60:3/4"])
+        // Read from a file, the dot is still not written.
+        XCTAssertFalse(MusicXMLWriter.write(back).contains("staccato"))
+        for rh in ["r:q! C4 D4 E4", "C4:q r! D4 E4", "C4:q!~ C4 D4 E4", "C4:q~! C4 D4 E4"] { XCTAssertThrowsError(try score(rh), rh) }
     }
 
     /// A few bars cut out of a piece: a slur with only one end inside them is left out.

@@ -152,7 +152,7 @@
         },
         {
           "type": "text",
-          "text": "For a short note, start close to the key. Let it spring back well before the next beat. For a joined line, release each key just as the next note sounds."
+          "text": "A dot over or under a note means short. Start close to the key and let it spring back well before the next beat. For a joined line, release each key just as the next note sounds."
         },
         {
           "type": "text",
@@ -183,7 +183,7 @@
             "tempo": 56,
             "pickup": false,
             "rh": "C4:h/1 E4/3 | D4:h/2 F4/4 | E4:q/3 G4/5 F4/4 D4/2 | C4:w/1",
-            "lh": "C3:q/5 C3/5 C3/5 C3/5 | G3:q/1 G3/1 G3/1 G3/1 | C3:q/5 C3/5 G3/1 G3/1 | C3:w/5"
+            "lh": "C3:q!/5 C3!/5 C3!/5 C3!/5 | G3:q!/1 G3!/1 G3!/1 G3!/1 | C3:q!/5 C3!/5 G3!/1 G3!/1 | C3:w/5"
           },
           "patternLevel": 3,
           "patternIntent": {}
@@ -208,7 +208,7 @@
             "time": "4/4",
             "tempo": 56,
             "pickup": false,
-            "rh": "E4:q/3 E4/3 E4/3 E4/3 | G4:q/5 G4/5 G4/5 G4/5 | E4:q/3 E4/3 F4/4 F4/4 | E4:w/3",
+            "rh": "E4:q!/3 E4!/3 E4!/3 E4!/3 | G4:q!/5 G4!/5 G4!/5 G4!/5 | E4:q!/3 E4!/3 F4!/4 F4!/4 | E4:w/3",
             "lh": "C3:q/5 D3/4 E3/3 D3/4 | E3:q/3 F3/2 G3/1 F3/2 | E3:q/3 C3/5 D3/4 G3/1 | C3:w/5"
           },
           "patternLevel": 3,
@@ -235,7 +235,7 @@
             "tempo": 66,
             "pickup": false,
             "rh": "G4:q/1 A4/2 B4/3 | D5:h/5 C5:q/4 | B4:q/3 C5/4 A4/2 | G4:h./1",
-            "lh": "G3:q/5 B3/3 D4/1 | G3:q/5 B3/3 D4/1 | G3:q/5 C4/2 D4/1 | G3:h./5"
+            "lh": "G3:q!/5 B3!/3 D4!/1 | G3:q!/5 B3!/3 D4!/1 | G3:q!/5 C4!/2 D4!/1 | G3:h./5"
           },
           "patternLevel": 3,
           "patternIntent": {}
@@ -250,7 +250,7 @@
         },
         {
           "type": "text",
-          "text": "Harder. Try the waltz at 115% (about 76 beats a minute). Then join the left notes and play the right notes short. Still hold the last bar."
+          "text": "Harder. Try the waltz at 115% (about 76 beats a minute). Or, away from the app’s check, join the left notes and play the right notes short. Still hold the last bar."
         }
       ],
       "sources": [

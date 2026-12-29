@@ -101,6 +101,49 @@ final class TechniqueLessonTests: XCTestCase {
         }
     }
 
+    /// The dots of p7.2 are on the hand each exercise wants short, in bars 1 to 3; no other exercise has one.
+    func testTheDotsMarkTheShortNotes() throws {
+        for lesson in Self.pack.lessons {
+            for (j, song) in lesson.blocks.compactMap(\.inlineSong).enumerated() {
+                let short: Hand? = lesson.id == "p7.2" ? [.left, .right, .left][j] : nil
+                for n in song.score.notes { XCTAssertEqual(n.staccato == true, n.hand == short && n.measureIndex < 3, song.title) }
+            }
+        }
+    }
+
+    /// Every exercise of the unit, played as its lesson teaches: long notes held, dotted ones short, joined lines joined,
+    /// pairs let go early. Whatever the mode and the speed, the app has no advice against it.
+    func testNoAdviceAgainstWhatTheLessonsTeach() throws {
+        for id in ids {
+            for b in try XCTUnwrap(Self.pack.lesson(id)).blocks where b.type == .phrase {
+                let song = try XCTUnwrap(b.inlineSong), hand = try XCTUnwrap(b.hand)
+                for (tempo, tinyGaps) in [(100, false), (65, false), (100, true)] {
+                    let t = song.score.timeline(passage: song.score.wholePassage, tempoPercent: tempo)
+                    let struck = t.attacks(for: hand)
+                    var events: [PerformanceEvent] = []
+                    for a in struck {
+                        let share = a.staccato == true ? 0.35 : a.slur == .end ? 0.5 : tinyGaps && a.slur == nil ? 0.9 : 1.02
+                        var up = a.timeUs + Int64(Double(a.durationUs) * share)
+                        // The same key again: it has to come up first.
+                        if let again = struck.first(where: { $0.midi == a.midi && $0.timeUs > a.timeUs }) { up = min(up, again.timeUs - 20_000) }
+                        events.append(PerformanceEvent(seq: 0, type: .noteOn, pitch: a.midi, velocity: a.slur == .end ? 45 : 70, timeUs: a.timeUs))
+                        events.append(PerformanceEvent(seq: 0, type: .noteOff, pitch: a.midi, timeUs: up))
+                    }
+                    events.sort { $0.timeUs < $1.timeUs }
+                    for i in events.indices { events[i].seq = Int64(i) }
+                    var session = WaitModeSession(timeline: t, hand: hand)
+                    for e in events { _ = session.handle(e) }
+                    for report in [session.report(), RhythmEvaluator.evaluate(timeline: t, hand: hand, events: events)] {
+                        let how = "\(id) \(song.title), \(report.mode), \(tempo)%\(tinyGaps ? ", tiny gaps" : "")"
+                        XCTAssertEqual(report.result, .pass, how)
+                        let technique = TechniqueMetrics.measure(timeline: t, report: report, events: events, intent: song.intent)
+                        XCTAssertNil(TechniqueMetrics.cue(for: technique, intent: song.intent, bothHands: hand == .both)?.message, how)
+                    }
+                }
+            }
+        }
+    }
+
     /// Played as the lesson asks, each pair joined and its second note let go early, a pass brings no advice against it.
     func testShortSecondNotesAreNotCorrected() throws {
         for b in try XCTUnwrap(Self.pack.lesson("p7.5")).blocks.filter({ $0.type == .phrase }) {

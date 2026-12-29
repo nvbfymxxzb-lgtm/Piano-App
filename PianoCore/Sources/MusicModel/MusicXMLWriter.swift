@@ -223,6 +223,7 @@ public enum MusicXMLWriter {
                             if i == 0, let end = slurs[xmlVoice]?[ScorePosition(measureIndex: m.index, onset: onset)] {
                                 notations += "<slur type=\"\(end)\" number=\"\(xmlVoice)\"/>"
                             }
+                            if i == 0, n.staccato == true, n.drawsMarks == true { notations += "<articulations><staccato/></articulations>" }
                             if showFingering, let f = n.finger { notations += "<technical><fingering>\(f)</fingering></technical>" }
                             if !notations.isEmpty { x += "<notations>\(notations)</notations>" }
                             x += "</note>\n"
