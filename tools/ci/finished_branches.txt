@@ -1,4 +1,4 @@
-# Finished branches the clean-up button may delete: the commit each stood at when it was checked (28 December 2026), and its name.
+# Finished branches the clean-up button may delete: the commit each stood at when it was checked (28 or 29 December 2026), and its name.
 # Every one was completely in main. A branch that is not listed here is never touched.
 c41cf20c7eb988a6b3b25f8f1c1cc8625996db4f claude/app-audit
 36f8324e0e9461d4f9b3cba15720e25166e5b083 claude/app-leads
@@ -12,6 +12,7 @@ ff673afcd7c056ab1f99c01f33c3a05287665f4b claude/audit-fix-7-later-check
 cdb59d4639ac8a6eded6b644b653a86f74f52efc claude/audit-fixes-practice
 439738966842d5923d9b52911bc44b08c80c9a32 claude/audit-fixes-songs
 259cd6676dcac6514845ccedb17a7e9032f5aa5a claude/blissful-mayer-bejfqt
+889e978551832f6067802ece7a8345e1b151f241 claude/branch-clean-up
 b0e255f621900c13d0e227a3ede7a334118e2754 claude/brochure
 553da895c3781649e699ac28be051cd041e504e6 claude/by-heart
 5237ae392377c620bcbd98a73ab5cea74bfe3310 claude/canon-rhapsody
@@ -30,6 +31,7 @@ c44e4f1de42a8c2d4449387f1814c761cb12f7cc claude/hand-position-hints
 084a0402e34d436f592a543ab24a3bf9dd806686 claude/hands-even-fingers
 674aa508751683c74c1e98f7ec978336219ea6e0 claude/hands-no-overlap
 04850d1a75ced3377a8658c25a04f60efc1a7258 claude/hands-on-asked-keys
+127d86d44946e4600df049272b882a435c5583ea claude/hands-stay
 0dbe7d9576b3669699389ccd8b36aa1ec6a58e02 claude/hard-parts-answers
 9cf7ee7b866ad4ea1967c06ab2c5bbf05e9c82e4 claude/hard-parts-first
 fcaf0f44fbf32b28b3fe7be480629181e713e9f1 claude/hard-parts-screens
@@ -79,6 +81,7 @@ dd9ba8c845867e72d836557a1452800ecf1fec4e claude/something-off
 2ad9c795ae975de045b5696862f144b774729203 claude/sturdier-mac-tests
 aefb131c8e95552d2e52f830034b62287174bc0e claude/tap-the-changes
 01bb3529503514a0bac63635f68c74680ace715d claude/teach-me
+77bfbd163e942dd293616b19863e4189b1732e7d claude/technique-research-plan
 5469564885d065299dba3eff64ba5e947a7b61f3 claude/three-songs
 4cc62c4482352cfe022748b68e33fe5bc7600371 claude/touch-lessons
 6df922b8ad9f806db02ab8b86447259af69cef30 claude/ui-next-best
@@ -94,6 +97,7 @@ f80d46db5d502e85faa9201c1369fbb9dd026bbf codex/hands-visual-study
 39414730d37fb11c21feb7c4f6d46929a77de9b2 codex/practice-presets
 da6852725b9da00c819ed5fbe235a6bcfadb0f7c codex/rhythm-practice
 a1b547f3de779ed45149710a7bc8b08e9dd52abb codex/song-mastery-map
+e3eba217687811d947cd5c2da866730c07127a61 codex/technique-n1-n2-n5-n3
 653fa2d715911d1ae5f1dcf1c860b065912eed0b codex/today-lesson
 e3d2a9433a6954cab2479806f109fbad469aca99 codex/transition-practice
 05fb713cb0da8e52091c6494deda7bed03234b4e cursor/audit-fixes-5-6

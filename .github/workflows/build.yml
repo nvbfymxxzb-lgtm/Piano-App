@@ -215,6 +215,8 @@ jobs:
           shoot 05b-theory-narrow theory -uiNarrow
           shoot 05c-theory-sideways-11in theory -uiPreviewSize 1180x820
           shoot 06-lesson-chords lesson:p3.2
+          shoot 06b-lesson-independent-hands lesson:p7.1
+          shoot 06c-lesson-getting-faster lesson:p7.4
           shoot 07-lesson-scales lesson:p2.1
           shoot 08-lesson-theory lesson:m4.2
           shoot 09-progress progress -uiSampleProgress
