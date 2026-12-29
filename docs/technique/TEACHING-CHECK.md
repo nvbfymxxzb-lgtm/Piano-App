@@ -215,7 +215,12 @@ The simplest build is one line at the end of each lesson, "Next on this path", a
 - **Why:** this workspace may only reach a few sites, and the web reader failed on the same ones. Two of its requests, for Carter and Grahn and for Allingham and Wöllner, were stopped by a safety check; I did not try another way.
 - **Not judged here:** whether anything works on the real piano. Only playing shows that.
 
-**To close the gap,** the owner could allow a few sites for this workspace. Most useful first: `pmc.ncbi.nlm.nih.gov`, `www.frontiersin.org`, `iwk.mdw.ac.at`, `cml.music.utexas.edu`, `lcme.uwl.ac.uk`, `arts.ufl.edu`, `www.abrsm.org`. Several of the key studies (Simmons, Duke, Stambaugh, Henley, Cash) are in a paid journal; a public library card may open them.
+**To close the gap,** the owner could allow a few sites for this workspace. Most useful first.
+
+- *Refused from here:* `pmc.ncbi.nlm.nih.gov` (practice, pain, hand movement), `repository.lsu.edu` (Henley's 1999 dissertation on slow and fast practice), `musicperformanceresearch.org` (attention and feedback), `www.abrsm.org` (second syllabus), `www.bapam.org.uk` (strain and rests), `arxiv.org` (help that fades).
+- *Found by search, not tried:* `cml.music.utexas.edu` (the Texas group behind the Duke study), `iwk.mdw.ac.at` (the author's copy of Goebl 2001), `lcme.uwl.ac.uk` (third syllabus), `arts.ufl.edu` (class piano).
+
+Several key studies (Simmons, Duke, Stambaugh, Cash) are in a paid journal. I have found no open copy of them, so allowing these sites would not open those four papers.
 
 ## Sources
 
