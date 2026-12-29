@@ -103,7 +103,9 @@ struct DrawnKeyboard: View, Equatable {
         for picture in plan.pictures {
             guard let bitmap = PoseImages.shared.image(for: picture.part) else { continue }
             let rect = CGRect(x: picture.x, y: picture.y, width: picture.width, height: picture.height)
-            context.draw(Image(uiImage: bitmap), in: rect)
+            var layer = context
+            if picture.isFaint { layer.opacity = 0.45 }
+            layer.draw(Image(uiImage: bitmap), in: rect)
         }
         // One target per physical key. A unison shows both assignments inside a single column.
         for key in plan.keys {

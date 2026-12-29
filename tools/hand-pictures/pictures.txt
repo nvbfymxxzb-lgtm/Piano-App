@@ -1,0 +1,86 @@
+# Pictures made by bend.py, each looked at (28 December 2026). A second name: the picture to start from.
+B_0_2_7_x_14R
+B_0_2_8_10_14L
+B_0_3_6_x_12_2R W_0_x_6_x_12R
+B_0_3_7_x_10L
+B_0_3_7_x_11L
+B_0_3_7_x_11R
+B_0_3_7_x_14R
+B_0_3_8_x_11L B_0_x_x_x_11L
+B_0_3_8_x_14L
+B_0_3_x_9_14R W_x_x_x_x_14R
+B_0_3_x_x_14R
+B_0_4_10_x_xL
+B_0_4_7_x_12_2L B_0_4_x_x_12L
+B_0_4_8_x_14_2R W_0_4_8_x_14R
+B_0_4_x_9_14R
+B_0_5_8_x_12R
+B_0_5_8_x_13R
+B_0_5_8_x_14_2R W_0_x_8_x_14R
+B_0_5_9_x_12R B_0_4_x_x_12R
+B_0_5_9_x_13L
+B_0_5_9_x_13R
+B_0_5_9_x_14R
+B_0_5_x_11_14R
+B_0_5_x_x_10L
+B_0_5_x_x_10R
+B_0_6_x_11_14_2R B_0_6_x_x_14R
+B_0_6_x_x_11L B_0_x_x_x_11L
+B_0_7_10_x_14R
+B_0_7_x_11_14L
+B_0_7_x_11_14R
+B_0_7_x_x_14R
+B_0_x_5_x_8R
+B_0_x_7_x_10L B_0_x_x_x_10L
+B_0_x_7_x_10R B_0_x_x_x_10R
+B_0_x_7_x_14R
+B_0_x_8_x_14_2R W_0_4_8_x_14R
+B_0_x_9_x_14R
+B_x_1_x_7_xR
+B_x_4_x_10_14R
+B_x_5_x_x_14R
+B_x_x_2_x_5L
+B_x_x_3_x_9R
+B_x_x_8_12_xL
+B_x_x_8_9_xL
+B_x_x_8_x_13R
+B_x_x_9_x_14L
+B_x_x_x_8_11L
+W_0_2_6_x_11R
+W_0_2_6_x_9L
+W_0_2_x_10_14R
+W_0_2_x_9_xR
+W_0_3_7_9_14L
+W_0_3_8_x_14R
+W_0_3_x_8_11R
+W_0_3_x_8_12R
+W_0_4_8_x_11L
+W_0_4_8_x_11R
+W_0_4_8_x_13R
+W_0_4_9_x_14L
+W_0_5_8_x_12L
+W_0_5_8_x_12R
+W_0_5_8_x_13R
+W_0_5_9_x_12R
+W_0_5_x_x_10L
+W_0_5_x_x_12L
+W_0_6_8_x_xR
+W_0_7_x_11_14R
+W_0_7_x_11_xR
+W_0_8_x_12_xR
+W_0_x_11_x_xR
+W_0_x_8_12_14R
+W_0_x_8_x_11L
+W_x_1_6_x_xR
+W_x_1_x_5_6L
+W_x_1_x_6_xR
+W_x_1_x_x_10L
+W_x_2_3_x_8R W_x_2_x_x_8R
+W_x_2_7_x_xR
+W_x_2_x_x_11R
+W_x_2_x_x_13R
+W_x_2_x_x_14R
+W_x_5_x_x_10R
+W_x_x_4_7_xL
+W_x_x_4_x_10L
+W_x_x_4_x_10R
