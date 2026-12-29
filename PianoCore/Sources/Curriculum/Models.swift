@@ -54,13 +54,17 @@ public struct LessonBlock: Codable, Hashable, Sendable {
     public var tempoPercent: Int?
     /// For a phrase block with its own few measures to play (a left-hand pattern, say) in place of a song's.
     public var notation: SongSource?
+    /// Optional for existing patterns. An explicit empty intent leaves touch, dynamics
+    /// and melody to the learner, e.g. a short bass against a joined tune.
+    public var patternLevel: Int?
+    public var patternIntent: MusicalIntent?
 
     /// A phrase block's own measures as a song to practise, or nil for a block that plays a song's measures.
     public var inlineSong: SongEntry? {
         guard let notation, let score = try? TinyNotation.parse(notation) else { return nil }
         let slug = notation.title.lowercased().map { $0.isLetter || $0.isNumber ? String($0) : "-" }.joined()
-        return SongEntry(id: "lesson-pattern-\(slug)", origin: .bundled, level: 1, score: score,
-                         intent: MusicalIntent(melody: hand == .left ? .left : .right, touch: .legato, dynamics: .even))
+        return SongEntry(id: "lesson-pattern-\(slug)", origin: .bundled, level: patternLevel ?? 1, score: score,
+                         intent: patternIntent ?? MusicalIntent(melody: hand == .left ? .left : .right, touch: .legato, dynamics: .even))
     }
 }
 

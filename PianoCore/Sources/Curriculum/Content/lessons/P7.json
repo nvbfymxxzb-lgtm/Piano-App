@@ -1,0 +1,515 @@
+{
+  "id": "P7",
+  "track": "pianoTechnique",
+  "order": 8,
+  "title": "Independent hands, leaps and speed",
+  "summary": "Hold a bass note under a tune, give each hand a different touch, prepare a leap and try a short burst of speed.",
+  "lessons": [
+    {
+      "id": "p7.1",
+      "title": "One hand holds while the other moves",
+      "summary": "Keep a note or chord soft and steady under a smooth, even tune.",
+      "minutes": 8,
+      "skillIds": [
+        "p.handIndependence"
+      ],
+      "reviewState": "draft",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Level 3 · Draft, not reviewed by a piano teacher. Try this after Five fingers, five keys."
+        },
+        {
+          "type": "text",
+          "text": "Put your right thumb on middle C (C4) and your left little finger on the C below (C3). Rest one finger on each white key up to G. The thumb is 1 and the little finger is 5."
+        },
+        {
+          "type": "text",
+          "text": "Let the long note ring under the moving notes. Once the key is down, use just enough weight to keep it there. Listen for a smooth line above it."
+        },
+        {
+          "type": "text",
+          "text": "Keep your shoulders low and wrists loose. Stop right away for pain, numbness, tingling or growing stiffness. Rest your hands in your lap. If it comes back another day, see a doctor."
+        },
+        {
+          "type": "text",
+          "text": "The app checks the notes in exercise 1 and the notes and beat in exercises 2 and 3. Try each three times if comfortable. Listen for the length of the held note and the joins in the tune yourself."
+        },
+        {
+          "type": "text",
+          "text": "1. Hold the low note for four beats. Let the right hand play one note per beat until the last bar. Start at your own pace. Aim for 60 beats a minute."
+        },
+        {
+          "type": "phrase",
+          "measures": [
+            0,
+            3
+          ],
+          "phraseMode": "wait",
+          "hand": "both",
+          "notation": {
+            "title": "Left hand holds, right hand moves",
+            "composer": "Original exercise written for this lesson",
+            "keyFifths": 0,
+            "minor": false,
+            "time": "4/4",
+            "tempo": 60,
+            "pickup": false,
+            "rh": "C4:q/1 D4/2 E4/3 F4/4 | G4:q/5 F4/4 E4/3 D4/2 | E4:q/3 D4/2 C4/1 D4/2 | C4:w/1",
+            "lh": "C3:w/5 | G3:w/1 | C3:w/5 | C3:w/5"
+          },
+          "patternLevel": 3,
+          "patternIntent": {}
+        },
+        {
+          "type": "text",
+          "text": "2. Swap jobs at 60 beats a minute. Keep the high note quiet so you can hear the moving bass."
+        },
+        {
+          "type": "phrase",
+          "measures": [
+            0,
+            3
+          ],
+          "phraseMode": "rhythm",
+          "hand": "both",
+          "notation": {
+            "title": "Right hand holds, left hand moves",
+            "composer": "Original exercise written for this lesson",
+            "keyFifths": 0,
+            "minor": false,
+            "time": "4/4",
+            "tempo": 60,
+            "pickup": false,
+            "rh": "E4:w/3 | G4:w/5 | E4:w/3 | C4:w/1",
+            "lh": "C3:q/5 D3/4 E3/3 F3/2 | G3:q/1 F3/2 E3/3 D3/4 | C3:q/5 D3/4 E3/3 D3/4 | C3:w/5"
+          },
+          "patternLevel": 3,
+          "patternIntent": {}
+        },
+        {
+          "type": "text",
+          "text": "3. At 66 beats a minute, rest your fingertips on the three keys before sounding them together. In bar 3 change the chord on beat 3."
+        },
+        {
+          "type": "phrase",
+          "measures": [
+            0,
+            3
+          ],
+          "phraseMode": "rhythm",
+          "hand": "both",
+          "notation": {
+            "title": "Left hand holds a chord, right hand moves",
+            "composer": "Original exercise written for this lesson",
+            "keyFifths": 0,
+            "minor": false,
+            "time": "4/4",
+            "tempo": 66,
+            "pickup": false,
+            "rh": "E4:q/3 G4/5 F4/4 E4/3 | D4:q/2 F4/4 E4/3 D4/2 | E4:q/3 G4/5 F4/4 D4/2 | C4:w/1",
+            "lh": "[C3/5 E3/3 G3/1]:w | [D3/4 F3/2 G3/1]:w | [C3/5 E3/3 G3/1]:h [D3/4 F3/2 G3/1]:h | [C3/5 E3/3 G3/1]:w"
+          },
+          "patternLevel": 3,
+          "patternIntent": {}
+        },
+        {
+          "type": "text",
+          "text": "Can you hear the long sound through the bar? Check for extra pressure on each beat. If the tune wobbles, try the bar once with each hand alone, then together."
+        },
+        {
+          "type": "text",
+          "text": "Easier, away from the app’s check. Try exercise 1 at 50 with C3 in every bar. If a chord feels tight in exercise 3, play just its lowest note, C3 or D3. The app expects all three notes."
+        },
+        {
+          "type": "text",
+          "text": "Harder. Try exercise 3 at 76 with the tune a little louder than the chords."
+        }
+      ],
+      "sources": [
+        "Original music written for this app. Technique sheet N1 (F3, F4, F13, F15, F16, F23, F28).",
+        "The speeds and number of tries are suggestions."
+      ]
+    },
+    {
+      "id": "p7.2",
+      "title": "One hand short, the other joined",
+      "summary": "Listen for light, short notes against a smooth line. Then swap hands.",
+      "minutes": 8,
+      "skillIds": [
+        "p.handIndependence",
+        "p.legato"
+      ],
+      "reviewState": "draft",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Level 3 · Draft, not reviewed by a piano teacher. Try this after One hand holds while the other moves."
+        },
+        {
+          "type": "text",
+          "text": "Put your right thumb on middle C (C4) and your left little finger on the C below (C3). Rest one finger on each white key up to G. The thumb is 1 and the little finger is 5."
+        },
+        {
+          "type": "text",
+          "text": "For a short note, start close to the key. Let it spring back well before the next beat. For a joined line, release each key just as the next note sounds."
+        },
+        {
+          "type": "text",
+          "text": "Keep a natural curve in your fingers and let your wrist move freely. Stop right away for pain, numbness, tingling or growing stiffness. Rest your hands in your lap. If it comes back another day, see a doctor."
+        },
+        {
+          "type": "text",
+          "text": "The app checks the notes in exercise 1 and the notes and beat in exercises 2 and 3. Try each three times if comfortable. Listen for the contrast yourself. In each exercise use the two touches for bars 1 to 3. Hold both final notes for all of bar 4."
+        },
+        {
+          "type": "text",
+          "text": "1. Play the repeated low notes short and light. Join the high notes. Start at your own pace. Aim for 56 beats a minute."
+        },
+        {
+          "type": "phrase",
+          "measures": [
+            0,
+            3
+          ],
+          "phraseMode": "wait",
+          "hand": "both",
+          "notation": {
+            "title": "Left hand short, right hand joined",
+            "composer": "Original exercise written for this lesson",
+            "keyFifths": 0,
+            "minor": false,
+            "time": "4/4",
+            "tempo": 56,
+            "pickup": false,
+            "rh": "C4:h/1 E4/3 | D4:h/2 F4/4 | E4:q/3 G4/5 F4/4 D4/2 | C4:w/1",
+            "lh": "C3:q/5 C3/5 C3/5 C3/5 | G3:q/1 G3/1 G3/1 G3/1 | C3:q/5 C3/5 G3/1 G3/1 | C3:w/5"
+          },
+          "patternLevel": 3,
+          "patternIntent": {}
+        },
+        {
+          "type": "text",
+          "text": "2. Swap touches at 56 beats a minute. Listen for a smooth bass line under the bouncing notes."
+        },
+        {
+          "type": "phrase",
+          "measures": [
+            0,
+            3
+          ],
+          "phraseMode": "rhythm",
+          "hand": "both",
+          "notation": {
+            "title": "Right hand short, left hand joined",
+            "composer": "Original exercise written for this lesson",
+            "keyFifths": 0,
+            "minor": false,
+            "time": "4/4",
+            "tempo": 56,
+            "pickup": false,
+            "rh": "E4:q/3 E4/3 E4/3 E4/3 | G4:q/5 G4/5 G4/5 G4/5 | E4:q/3 E4/3 F4/4 F4/4 | E4:w/3",
+            "lh": "C3:q/5 D3/4 E3/3 D3/4 | E3:q/3 F3/2 G3/1 F3/2 | E3:q/3 C3/5 D3/4 G3/1 | C3:w/5"
+          },
+          "patternLevel": 3,
+          "patternIntent": {}
+        },
+        {
+          "type": "text",
+          "text": "3. Move both hands to G through D. Put left finger 5 on G3 and right finger 1 on G4. Count three beats per bar at 66. Keep the left notes short and the right notes joined."
+        },
+        {
+          "type": "phrase",
+          "measures": [
+            0,
+            3
+          ],
+          "phraseMode": "rhythm",
+          "hand": "both",
+          "notation": {
+            "title": "A waltz with two touches",
+            "composer": "Original exercise written for this lesson",
+            "keyFifths": 1,
+            "minor": false,
+            "time": "3/4",
+            "tempo": 66,
+            "pickup": false,
+            "rh": "G4:q/1 A4/2 B4/3 | D5:h/5 C5:q/4 | B4:q/3 C5/4 A4/2 | G4:h./1",
+            "lh": "G3:q/5 B3/3 D4/1 | G3:q/5 B3/3 D4/1 | G3:q/5 C4/2 D4/1 | G3:h./5"
+          },
+          "patternLevel": 3,
+          "patternIntent": {}
+        },
+        {
+          "type": "text",
+          "text": "Can you hear two different sounds? If both sound choppy, follow the joined line. If both sound heavy, let the short keys up sooner. Try one bar with each hand alone, then together. Check for easy wrists and low shoulders."
+        },
+        {
+          "type": "text",
+          "text": "Easier, away from the app’s check. Try exercise 1 at 48. In bars 1 to 3 play the left hand only on beats 1 and 3. Rest on 2 and 4."
+        },
+        {
+          "type": "text",
+          "text": "Harder. Try the waltz at 76. Then join the left notes and play the right notes short. Still hold the last bar."
+        }
+      ],
+      "sources": [
+        "Original music written for this app. Technique sheet N2 (F3, F4, F13, F15, F16, F24, F28).",
+        "The speeds and number of tries are suggestions."
+      ]
+    },
+    {
+      "id": "p7.3",
+      "title": "A left-hand leap, prepared early",
+      "summary": "Move during the rest so the next note or chord can land on the beat.",
+      "minutes": 8,
+      "skillIds": [
+        "p.handPositions",
+        "p.blockChords"
+      ],
+      "reviewState": "draft",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Level 4 · Draft, not reviewed by a piano teacher. Try this after Moving to a new position."
+        },
+        {
+          "type": "text",
+          "text": "Look at the next key as soon as the low note sounds. Keep the note for its full length. During the rest, carry your whole hand in a low arc. Touch the new keys silently and wait for the beat."
+        },
+        {
+          "type": "text",
+          "text": "Use the black keys to find your place. Keep your shoulder low and wrist loose. Move the whole hand without stretching across the leap. Stop right away for pain, numbness, tingling or growing stiffness. Rest your hands in your lap. If it comes back another day, see a doctor."
+        },
+        {
+          "type": "text",
+          "text": "The app checks the notes in exercise 1 and the notes and beat in exercises 2 and 3. Try each three times if comfortable. Check the silent preparation yourself. The app does not judge the leap separately."
+        },
+        {
+          "type": "text",
+          "text": "1. Use left finger 5 for C3, the C below middle C, and for G3 a fifth higher. Shift all five fingers from the C–G position to the G–D position and back. Move on beats 3 and 4 in the first two bars, then on beats 2 and 4 in bar 3. Aim for 60 beats a minute at your own pace."
+        },
+        {
+          "type": "phrase",
+          "measures": [
+            0,
+            3
+          ],
+          "phraseMode": "wait",
+          "hand": "left",
+          "notation": {
+            "title": "A leap of a fifth",
+            "composer": "Original exercise written for this lesson",
+            "keyFifths": 0,
+            "minor": false,
+            "time": "4/4",
+            "tempo": 60,
+            "pickup": false,
+            "rh": "r:w | r:w | r:w | r:w",
+            "lh": "C3:h/5 r:h | G3:h/5 r:h | C3:q/5 r:q G3:q/5 r:q | C3:w/5"
+          },
+          "patternLevel": 4,
+          "patternIntent": {}
+        },
+        {
+          "type": "text",
+          "text": "2. Start an octave lower on C2. Use the same rests to move between C2 and a chord one octave higher. Set fingers 5, 3 and 1 on C3, E3 and G3 before the beat. Play at 60."
+        },
+        {
+          "type": "phrase",
+          "measures": [
+            0,
+            3
+          ],
+          "phraseMode": "rhythm",
+          "hand": "left",
+          "notation": {
+            "title": "An octave leap to a chord",
+            "composer": "Original exercise written for this lesson",
+            "keyFifths": 0,
+            "minor": false,
+            "time": "4/4",
+            "tempo": 60,
+            "pickup": false,
+            "rh": "r:w | r:w | r:w | r:w",
+            "lh": "C2:h/5 r:h | [C3/5 E3/3 G3/1]:h r:h | C2:q/5 r:q [C3/5 E3/3 G3/1]:q r:q | C2:w/5"
+          },
+          "patternLevel": 4,
+          "patternIntent": {}
+        },
+        {
+          "type": "text",
+          "text": "3. Hold one high note per bar at 56 beats a minute. Keep your right thumb over middle C and finger 5 over G4. Move the left hand during beats 3 and 4 of bars 1 to 3. Hold the last chord for four beats."
+        },
+        {
+          "type": "phrase",
+          "measures": [
+            0,
+            3
+          ],
+          "phraseMode": "rhythm",
+          "hand": "both",
+          "notation": {
+            "title": "An octave leap under a tune",
+            "composer": "Original exercise written for this lesson",
+            "keyFifths": 0,
+            "minor": false,
+            "time": "4/4",
+            "tempo": 56,
+            "pickup": false,
+            "rh": "E4:w/3 | G4:w/5 | E4:w/3 | C4:w/1",
+            "lh": "C2:h/5 r:h | [C3/5 E3/3 G3/1]:h r:h | C2:h/5 r:h | [C3/5 E3/3 G3/1]:w"
+          },
+          "patternLevel": 4,
+          "patternIntent": {}
+        },
+        {
+          "type": "text",
+          "text": "Is there time to wait on the new keys? For a late or missed note, look ahead sooner. For a loud or uneven chord, start with all three fingertips touching the keys. Keep your eyes on the left target when both hands play."
+        },
+        {
+          "type": "text",
+          "text": "Easier, away from the app’s check. At 48, replace each chord in exercises 2 and 3 with C3 under finger 5. Use this if the chord feels tight. The app expects the full chord."
+        },
+        {
+          "type": "text",
+          "text": "Harder, away from the app’s check. Try exercise 3 at 72. In bars 1 to 3 play C2 on beat 1 and the chord on beat 3. Rest on beats 2 and 4. Keep the high notes long."
+        }
+      ],
+      "sources": [
+        "Original music written for this app. Technique sheet N5 (F3, F4, F22, F23, F28).",
+        "The speeds and number of tries are suggestions."
+      ]
+    },
+    {
+      "id": "p7.4",
+      "title": "Getting faster, with slow tries and short fast bursts",
+      "summary": "Try a short burst. Listen for the same even sound and ease as at a slow speed.",
+      "minutes": 8,
+      "skillIds": [
+        "p.practice"
+      ],
+      "reviewState": "draft",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Level 3 · Draft, not reviewed by a piano teacher. Try this after How to practise."
+        },
+        {
+          "type": "text",
+          "text": "Put your right thumb on middle C (C4) and your left little finger on the C below (C3). Rest one finger on each white key up to G. The thumb is 1 and the little finger is 5. Play one hand at a time. Start slowly. A faster speed may feel different."
+        },
+        {
+          "type": "text",
+          "text": "In a burst, play eight notes in one bar, two per beat. Land on C on the next beat. Hold it for two beats, then rest for two. Let your wrist, arm and shoulders relax."
+        },
+        {
+          "type": "text",
+          "text": "Stop speeding up if the notes turn uneven, you miss twice in a row or you feel stiff. Take a break. If comfortable, drop back 8 to 10 beats a minute and finish with one easy try."
+        },
+        {
+          "type": "text",
+          "text": "Stop right away for pain, numbness, tingling or growing stiffness. Rest your hands in your lap. If it comes back another day, see a doctor."
+        },
+        {
+          "type": "text",
+          "text": "The app checks notes and timing in all three exercises. Listen for even spacing and loudness yourself. You choose when to slow down."
+        },
+        {
+          "type": "text",
+          "text": "1. Try the right hand twice at 60 beats a minute. Keep the second bar moving until the long C."
+        },
+        {
+          "type": "phrase",
+          "measures": [
+            0,
+            1
+          ],
+          "phraseMode": "rhythm",
+          "hand": "right",
+          "notation": {
+            "title": "A slow start",
+            "composer": "Original exercise written for this lesson",
+            "keyFifths": 0,
+            "minor": false,
+            "time": "4/4",
+            "tempo": 60,
+            "pickup": false,
+            "rh": "C4:e/1 D4/2 E4/3 F4/4 G4/5 F4/4 E4/3 D4/2 | E4:e/3 D4/2 E4/3 D4/2 C4:h/1",
+            "lh": "r:w | r:w"
+          },
+          "patternLevel": 3,
+          "patternIntent": {}
+        },
+        {
+          "type": "text",
+          "text": "2. Try up to three right-hand bursts at 92 beats a minute. If the middle notes bunch up, go back to exercise 1 at 60 between bursts. Try a slower burst next."
+        },
+        {
+          "type": "phrase",
+          "measures": [
+            0,
+            1
+          ],
+          "phraseMode": "rhythm",
+          "hand": "right",
+          "notation": {
+            "title": "A short right-hand burst",
+            "composer": "Original exercise written for this lesson",
+            "keyFifths": 0,
+            "minor": false,
+            "time": "4/4",
+            "tempo": 92,
+            "pickup": false,
+            "rh": "C4:e/1 D4/2 E4/3 F4/4 G4/5 F4/4 E4/3 D4/2 | C4:h/1 r:h",
+            "lh": "r:w | r:w"
+          },
+          "patternLevel": 3,
+          "patternIntent": {}
+        },
+        {
+          "type": "text",
+          "text": "3. Give the left hand its own speed. Try once at 60 first. Then try up to three bursts at 80. Alternate slow and fast if helpful. Stay at 72 to 80 for a few days if that feels easier."
+        },
+        {
+          "type": "phrase",
+          "measures": [
+            0,
+            1
+          ],
+          "phraseMode": "rhythm",
+          "hand": "left",
+          "notation": {
+            "title": "A short left-hand burst",
+            "composer": "Original exercise written for this lesson",
+            "keyFifths": 0,
+            "minor": false,
+            "time": "4/4",
+            "tempo": 80,
+            "pickup": false,
+            "rh": "r:w | r:w",
+            "lh": "C3:e/5 D3/4 E3/3 F3/2 G3/1 F3/2 E3/3 D3/4 | C3:h/5 r:h"
+          },
+          "patternLevel": 3,
+          "patternIntent": {}
+        },
+        {
+          "type": "text",
+          "text": "Is the sound even all the way to C? Can you let go completely in the rest? Keep your fingers comfortably curved without stretching."
+        },
+        {
+          "type": "text",
+          "text": "Easier, away from the app’s check. Play only the first five notes, C to G, then rest. Try 72 with the right hand or 68 with the left."
+        },
+        {
+          "type": "text",
+          "text": "Harder. If each burst feels easy, try 104 with each hand separately. Stop at the first sign of tension or uneven sound."
+        }
+      ],
+      "sources": [
+        "Original music written for this app. Technique sheet N3 (F3, F4, F10–F13, F17, F28).",
+        "The speeds and number of tries are suggestions."
+      ]
+    }
+  ]
+}

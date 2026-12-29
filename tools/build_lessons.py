@@ -906,6 +906,125 @@ unit("P6", "pianoTechnique", 2, "Hand positions and moving the hand",
     ]),
 ])
 
+# New work goes at the end. Existing answers refer to a lesson ID and a block index.
+# Sheets N1, N2, N5, N3. The suggestions for extra tries are not extra tasks.
+def drill(title, level, tempo, lh, rh=None, *, hand="both", mode="rhythm", time="4/4", fifths=0):
+    block = pattern(title, lh, rh, hand=hand, time=time, tempo=tempo, mode=mode)
+    block["notation"].update(keyFifths=fifths, composer="Original exercise written for this lesson")
+    block["patternLevel"] = level
+    # No whole-piece legato, balance or dynamics target. The learner listens for these.
+    block["patternIntent"] = {}
+    return block
+
+def technique_intro(level, after):
+    return text(f"Level {level} · Draft, not reviewed by a piano teacher. Try this after {after}.")
+
+def technique_sources(sheet, references):
+    return [f"Original music written for this app. Technique sheet {sheet} ({references}).",
+            "The speeds and number of tries are suggestions."]
+
+C_POSITION = "Put your right thumb on middle C (C4) and your left little finger on the C below (C3). Rest one finger on each white key up to G. The thumb is 1 and the little finger is 5."
+CHECKS = "The app checks the notes in exercise 1 and the notes and beat in exercises 2 and 3. Try each three times if comfortable."
+STOP = "Stop right away for pain, numbness, tingling or growing stiffness. Rest your hands in your lap. If it comes back another day, see a doctor."
+
+unit("P7", "pianoTechnique", 8, "Independent hands, leaps and speed",
+     "Hold a bass note under a tune, give each hand a different touch, prepare a leap and try a short burst of speed.", [
+    # N1
+    lesson("p7.1", "One hand holds while the other moves",
+           "Keep a note or chord soft and steady under a smooth, even tune.", 8, ["p.handIndependence"], [
+        technique_intro(3, "Five fingers, five keys"),
+        text(C_POSITION),
+        text("Let the long note ring under the moving notes. Once the key is down, use just enough weight to keep it there. Listen for a smooth line above it."),
+        text("Keep your shoulders low and wrists loose. " + STOP),
+        text(CHECKS + " Listen for the length of the held note and the joins in the tune yourself."),
+        text("1. Hold the low note for four beats. Let the right hand play one note per beat until the last bar. Start at your own pace. Aim for 60 beats a minute."),
+        drill("Left hand holds, right hand moves", 3, 60,
+              "C3:w/5 | G3:w/1 | C3:w/5 | C3:w/5",
+              "C4:q/1 D4/2 E4/3 F4/4 | G4:q/5 F4/4 E4/3 D4/2 | E4:q/3 D4/2 C4/1 D4/2 | C4:w/1", mode="wait"),
+        text("2. Swap jobs at 60 beats a minute. Keep the high note quiet so you can hear the moving bass."),
+        drill("Right hand holds, left hand moves", 3, 60,
+              "C3:q/5 D3/4 E3/3 F3/2 | G3:q/1 F3/2 E3/3 D3/4 | C3:q/5 D3/4 E3/3 D3/4 | C3:w/5",
+              "E4:w/3 | G4:w/5 | E4:w/3 | C4:w/1"),
+        text("3. At 66 beats a minute, rest your fingertips on the three keys before sounding them together. In bar 3 change the chord on beat 3."),
+        drill("Left hand holds a chord, right hand moves", 3, 66,
+              "[C3/5 E3/3 G3/1]:w | [D3/4 F3/2 G3/1]:w | [C3/5 E3/3 G3/1]:h [D3/4 F3/2 G3/1]:h | [C3/5 E3/3 G3/1]:w",
+              "E4:q/3 G4/5 F4/4 E4/3 | D4:q/2 F4/4 E4/3 D4/2 | E4:q/3 G4/5 F4/4 D4/2 | C4:w/1"),
+        text("Can you hear the long sound through the bar? Check for extra pressure on each beat. If the tune wobbles, try the bar once with each hand alone, then together."),
+        text("Easier, away from the app’s check. Try exercise 1 at 50 with C3 in every bar. If a chord feels tight in exercise 3, play just its lowest note, C3 or D3. The app expects all three notes."),
+        text("Harder. Try exercise 3 at 76 with the tune a little louder than the chords."),
+    ], sources=technique_sources("N1", "F3, F4, F13, F15, F16, F23, F28")),
+
+    # N2
+    lesson("p7.2", "One hand short, the other joined",
+           "Listen for light, short notes against a smooth line. Then swap hands.", 8, ["p.handIndependence", "p.legato"], [
+        technique_intro(3, "One hand holds while the other moves"),
+        text(C_POSITION),
+        text("For a short note, start close to the key. Let it spring back well before the next beat. For a joined line, release each key just as the next note sounds."),
+        text("Keep a natural curve in your fingers and let your wrist move freely. " + STOP),
+        text(CHECKS + " Listen for the contrast yourself. In each exercise use the two touches for bars 1 to 3. Hold both final notes for all of bar 4."),
+        text("1. Play the repeated low notes short and light. Join the high notes. Start at your own pace. Aim for 56 beats a minute."),
+        drill("Left hand short, right hand joined", 3, 56,
+              "C3:q/5 C3/5 C3/5 C3/5 | G3:q/1 G3/1 G3/1 G3/1 | C3:q/5 C3/5 G3/1 G3/1 | C3:w/5",
+              "C4:h/1 E4/3 | D4:h/2 F4/4 | E4:q/3 G4/5 F4/4 D4/2 | C4:w/1", mode="wait"),
+        text("2. Swap touches at 56 beats a minute. Listen for a smooth bass line under the bouncing notes."),
+        drill("Right hand short, left hand joined", 3, 56,
+              "C3:q/5 D3/4 E3/3 D3/4 | E3:q/3 F3/2 G3/1 F3/2 | E3:q/3 C3/5 D3/4 G3/1 | C3:w/5",
+              "E4:q/3 E4/3 E4/3 E4/3 | G4:q/5 G4/5 G4/5 G4/5 | E4:q/3 E4/3 F4/4 F4/4 | E4:w/3"),
+        text("3. Move both hands to G through D. Put left finger 5 on G3 and right finger 1 on G4. Count three beats per bar at 66. Keep the left notes short and the right notes joined."),
+        drill("A waltz with two touches", 3, 66,
+              "G3:q/5 B3/3 D4/1 | G3:q/5 B3/3 D4/1 | G3:q/5 C4/2 D4/1 | G3:h./5",
+              "G4:q/1 A4/2 B4/3 | D5:h/5 C5:q/4 | B4:q/3 C5/4 A4/2 | G4:h./1", time="3/4", fifths=1),
+        text("Can you hear two different sounds? If both sound choppy, follow the joined line. If both sound heavy, let the short keys up sooner. Try one bar with each hand alone, then together. Check for easy wrists and low shoulders."),
+        text("Easier, away from the app’s check. Try exercise 1 at 48. In bars 1 to 3 play the left hand only on beats 1 and 3. Rest on 2 and 4."),
+        text("Harder. Try the waltz at 76. Then join the left notes and play the right notes short. Still hold the last bar."),
+    ], sources=technique_sources("N2", "F3, F4, F13, F15, F16, F24, F28")),
+
+    # N5
+    lesson("p7.3", "A left-hand leap, prepared early",
+           "Move during the rest so the next note or chord can land on the beat.", 8, ["p.handPositions", "p.blockChords"], [
+        technique_intro(4, "Moving to a new position"),
+        text("Look at the next key as soon as the low note sounds. Keep the note for its full length. During the rest, carry your whole hand in a low arc. Touch the new keys silently and wait for the beat."),
+        text("Use the black keys to find your place. Keep your shoulder low and wrist loose. Move the whole hand without stretching across the leap. " + STOP),
+        text(CHECKS + " Check the silent preparation yourself. The app does not judge the leap separately."),
+        text("1. Use left finger 5 for C3, the C below middle C, and for G3 a fifth higher. Shift all five fingers from the C–G position to the G–D position and back. Move on beats 3 and 4 in the first two bars, then on beats 2 and 4 in bar 3. Aim for 60 beats a minute at your own pace."),
+        drill("A leap of a fifth", 4, 60, "C3:h/5 r:h | G3:h/5 r:h | C3:q/5 r:q G3:q/5 r:q | C3:w/5",
+              hand="left", mode="wait"),
+        text("2. Start an octave lower on C2. Use the same rests to move between C2 and a chord one octave higher. Set fingers 5, 3 and 1 on C3, E3 and G3 before the beat. Play at 60."),
+        drill("An octave leap to a chord", 4, 60,
+              "C2:h/5 r:h | [C3/5 E3/3 G3/1]:h r:h | C2:q/5 r:q [C3/5 E3/3 G3/1]:q r:q | C2:w/5", hand="left"),
+        text("3. Hold one high note per bar at 56 beats a minute. Keep your right thumb over middle C and finger 5 over G4. Move the left hand during beats 3 and 4 of bars 1 to 3. Hold the last chord for four beats."),
+        drill("An octave leap under a tune", 4, 56,
+              "C2:h/5 r:h | [C3/5 E3/3 G3/1]:h r:h | C2:h/5 r:h | [C3/5 E3/3 G3/1]:w",
+              "E4:w/3 | G4:w/5 | E4:w/3 | C4:w/1"),
+        text("Is there time to wait on the new keys? For a late or missed note, look ahead sooner. For a loud or uneven chord, start with all three fingertips touching the keys. Keep your eyes on the left target when both hands play."),
+        text("Easier, away from the app’s check. At 48, replace each chord in exercises 2 and 3 with C3 under finger 5. Use this if the chord feels tight. The app expects the full chord."),
+        text("Harder, away from the app’s check. Try exercise 3 at 72. In bars 1 to 3 play C2 on beat 1 and the chord on beat 3. Rest on beats 2 and 4. Keep the high notes long."),
+    ], sources=technique_sources("N5", "F3, F4, F22, F23, F28")),
+
+    # N3
+    lesson("p7.4", "Getting faster, with slow tries and short fast bursts",
+           "Try a short burst. Listen for the same even sound and ease as at a slow speed.", 8, ["p.practice"], [
+        technique_intro(3, "How to practise"),
+        text(C_POSITION + " Play one hand at a time. Start slowly. A faster speed may feel different."),
+        text("In a burst, play eight notes in one bar, two per beat. Land on C on the next beat. Hold it for two beats, then rest for two. Let your wrist, arm and shoulders relax."),
+        text("Stop speeding up if the notes turn uneven, you miss twice in a row or you feel stiff. Take a break. If comfortable, drop back 8 to 10 beats a minute and finish with one easy try."),
+        text(STOP),
+        text("The app checks notes and timing in all three exercises. Listen for even spacing and loudness yourself. You choose when to slow down."),
+        text("1. Try the right hand twice at 60 beats a minute. Keep the second bar moving until the long C."),
+        drill("A slow start", 3, 60, "r:w | r:w",
+              "C4:e/1 D4/2 E4/3 F4/4 G4/5 F4/4 E4/3 D4/2 | E4:e/3 D4/2 E4/3 D4/2 C4:h/1", hand="right"),
+        text("2. Try up to three right-hand bursts at 92 beats a minute. If the middle notes bunch up, go back to exercise 1 at 60 between bursts. Try a slower burst next."),
+        drill("A short right-hand burst", 3, 92, "r:w | r:w",
+              "C4:e/1 D4/2 E4/3 F4/4 G4/5 F4/4 E4/3 D4/2 | C4:h/1 r:h", hand="right"),
+        text("3. Give the left hand its own speed. Try once at 60 first. Then try up to three bursts at 80. Alternate slow and fast if helpful. Stay at 72 to 80 for a few days if that feels easier."),
+        drill("A short left-hand burst", 3, 80,
+              "C3:e/5 D3/4 E3/3 F3/2 G3/1 F3/2 E3/3 D3/4 | C3:h/5 r:h", hand="left"),
+        text("Is the sound even all the way to C? Can you let go completely in the rest? Keep your fingers comfortably curved without stretching."),
+        text("Easier, away from the app’s check. Play only the first five notes, C to G, then rest. Try 72 with the right hand or 68 with the left."),
+        text("Harder. If each burst feels easy, try 104 with each hand separately. Stop at the first sign of tension or uneven sound."),
+    ], sources=technique_sources("N3", "F3, F4, F10–F13, F17, F28")),
+])
+
 os.makedirs(os.path.join(ROOT, "lessons"), exist_ok=True)
 for f in os.listdir(os.path.join(ROOT, "lessons")):
     if f.endswith(".json"): os.remove(os.path.join(ROOT, "lessons", f))
