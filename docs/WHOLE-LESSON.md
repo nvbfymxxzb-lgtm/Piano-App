@@ -41,7 +41,7 @@ Part 3 of `docs/TEACHING-PLAN.md` (the owner said yes on 27 December 2026). Toda
 - **Warm up:** `WarmUpRung`, below.
 - **What stayed?** The song's own look back (`LeadSession`: bars left for today, then the last line, without help). With none, the review the practice plan would give (`SessionPlan`, `PassageReview`). One look back, not two.
 - **The song:** `LeadSession` as it is. The lesson only decides when to stop.
-- **Reading:** four bars made for the day (`SightReading`, `short`), at the reading level: one below the hardest song with a step done, 1 to 4. Hands shown, no dots, with the beat. Never bars that were read in a lesson before. It comes after the song.
+- **Reading:** four bars made for the day (`SightReading`, `short`), at the reading level: one below your level (`docs/GRADING.md`), 1 to 4. Hands shown, no dots, with the beat. Never bars that were read in a lesson before. It comes after the song.
 - **A minute:** rhythm (`RhythmProgress.next`) and ear (`EarMelody` at the level and place `EarProgress` keeps) by turns, one a lesson. A kind with nothing left to ask is left out.
 - **Something you know:** a song or lines that went well, for yourself; the one not heard here for longest comes first, one that is due for review before others.
 
@@ -143,7 +143,7 @@ A draft: automated tests, made-up learners and scripted lessons in the simulator
 | 3 | 2 | both hands, C, G or F major, up to pairs of eighths, right hand in five keys with its fingers, left hand two notes a bar | both hands, C, G, D or F major, A or D minor, up to eighths (p. 32) |
 | 4 | 3 | also D major, A and E minor, dotted quarters, chords of three notes in the left hand | the same keys and E minor, 3/4 too, up to eighths (p. 39) |
 
-So the bars suit a level 3 player, a little on the easy side in their keys. **They do not grow slowly everywhere:** from reading level 2 to 3 chords, dotted notes and three new keys come at once, and at 4 the right hand leaves its five keys, without finger numbers. And the level follows the hardest song with one step done, even if that step was only listening: one step of a level 5 song takes a level 3 player from reading level 2 to 4 overnight. A proposal, not built: up one level at a time, after a few clean readings.
+So the bars suit a level 3 player, a little on the easy side in their keys. **They do not grow slowly everywhere:** from reading level 2 to 3 chords, dotted notes and three new keys come at once, and at 4 the right hand leaves its five keys, without finger numbers. The reading level no longer follows a song only begun or listened to (30 December): it is one below your level. Still to come: up one step at a time, after a few clean readings.
 
 ### Not covered by the build
 

@@ -108,7 +108,14 @@ final class SightReadingTests: XCTestCase {
         let level5 = pack.songs.first { $0.level == 5 }!
         progress.songs[level5.id] = SongProgress(songId: level5.id)
         progress.songs[level5.id]?.completedSteps = ["listen"]
+        XCTAssertEqual(SightReading.level(progress: progress, songs: pack.songs), 1, "listened to")
+        progress.songs[level5.id]?.completedSteps = ["whole.70"]
         XCTAssertEqual(SightReading.level(progress: progress, songs: pack.songs), 4)
+        // One below the saved starting point too.
+        XCTAssertEqual((1...5).map { n in
+            var p = AppProgress(); p.placement = PlacementProfile(adjustment: n - 1)
+            return SightReading.level(progress: p, songs: pack.songs)
+        }, [1, 1, 2, 3, 4])
     }
 
     func testTheDayTickIsSavedAndOldFilesStillLoad() throws {

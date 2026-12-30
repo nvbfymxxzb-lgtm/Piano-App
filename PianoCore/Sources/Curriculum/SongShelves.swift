@@ -1,4 +1,5 @@
 import Foundation
+import MusicModel
 import PracticeEngine
 
 /// What the Songs page shows under today's card (UX plan 8.3, design A in `docs/design/songs-page/`): the learner's
@@ -8,19 +9,37 @@ import PracticeEngine
 public enum SongShelves {
     // MARK: Your level
 
-    /// The learner's level: the starting point they saved, else the highest level with a song they have played a step
-    /// of (listening alone does not count), else 1. A level whose bundled songs are all finished is behind the learner,
-    /// so the next level up with something left to finish is theirs; past the last one the level stays where it was.
-    /// Songs made from chords do not count: their level is the learner's own choice of how to play them.
+    /// The learner's level, the one rule for the good next pieces, the offer of the hard parts, the new bars to read and
+    /// a song's chords (docs/GRADING.md, "Your level"): the hardest level where they have played a whole song, slowly or
+    /// faster, with both hands. The starting point they saved is the least it can be. A song only begun or listened to
+    /// never counts, however many of its steps are done; but whoever has played a phrase of a song of level 2 or more with
+    /// both hands and the beat is at level 2 at least. Songs made from chords do not count: their level is the learner's
+    /// own choice of how to play them.
+    /// A level whose bundled songs are all finished is behind the learner, so the next one with something left to finish is
+    /// theirs, but never the last level: that takes a whole song played there.
     public static func level(songs: [SongEntry], progress: AppProgress) -> Int {
-        let played = songs.filter { song in
-            guard song.origin != .chords, let done = progress.songs[song.id]?.completedSteps else { return false }
-            return song.steps.contains { $0.kind != .listen && done.contains($0.id) }
-        }.map(\.level).max()
-        let base = progress.placement?.startLevel ?? played ?? 1
-        let open = Set(songs.filter { $0.origin == .bundled && !isFinished($0, progress) }.map(\.level))
-        return open.filter { $0 >= base }.min() ?? base
+        var base = max(progress.placement?.startLevel ?? 1, 1)
+        for song in songs where song.origin != .chords && song.level > base {
+            guard let p = progress.songs[song.id], !p.completedSteps.isEmpty || p.reviewBox > 0 else { continue }
+            if isPlayedWhole(song, progress) { base = song.level }
+            else if base < 2, song.steps.contains(where: { p.completedSteps.contains($0.id) && isTogetherInTime($0) }), hasBothHands(song) { base = 2 }
+        }
+        let bundled = songs.filter { $0.origin == .bundled }, last = bundled.map(\.level).max() ?? base
+        let open = Set(bundled.filter { $0.level >= base && $0.level < last && !isFinished($0, progress) }.map(\.level))
+        return open.min() ?? base
     }
+
+    /// The whole song, with both hands and the beat, at 70% speed or faster: "Whole piece, slowly", a step that asks for
+    /// more, or a run at full speed that brought the song into the reviews. A song for one hand is not one.
+    public static func isPlayedWhole(_ song: SongEntry, _ progress: AppProgress) -> Bool {
+        guard let p = progress.songs[song.id] else { return false }
+        let last = song.score.measures.count - 1
+        return (p.reviewBox > 0 || song.steps.contains { s in
+            p.completedSteps.contains(s.id) && isTogetherInTime(s) && s.tempoPercent >= 70 && s.segments == nil && s.firstMeasure == 0 && s.lastMeasure == last
+        }) && hasBothHands(song)
+    }
+    private static func isTogetherInTime(_ s: LearningStep) -> Bool { s.kind != .listen && s.hand == .both && s.mode == .rhythm }
+    private static func hasBothHands(_ song: SongEntry) -> Bool { [Hand.left, .right].allSatisfy { h in song.score.notes.contains { $0.hand == h } } }
 
     // MARK: Good next pieces
 
@@ -33,7 +52,7 @@ public enum SongShelves {
 
     /// New pieces to choose from. On a first day at level 1: the level's own songs. Otherwise the easiest piece not yet
     /// started of each kind at the learner's level; a kind with none there gives one from the nearest level that has
-    /// one, the easier when two are as near. The learner's own songs have no kind and are never suggested. `excluding` is
+    /// one, the easier when two are as near (the harder once the level's songs are all finished). The learner's own songs have no kind and are never suggested. `excluding` is
     /// today's song, which is on the page already. Nil when nothing is left to start.
     public static func suggestions(songs: [SongEntry], progress: AppProgress, excluding: String? = nil) -> Suggestions? {
         let level = level(songs: songs, progress: progress)
@@ -48,10 +67,12 @@ public enum SongShelves {
                                songIds: first.map(\.id))
         }
         let fresh = bundled.filter { !isStarted($0, progress) && $0.id != excluding }
+        // With every song of the level finished, the way on is up.
+        let isUp = bundled.contains { $0.level == level } && bundled.allSatisfy { $0.level != level || isFinished($0, progress) }
         let picks = kinds.compactMap { kind in
             // `min` keeps the first of equals, so within a level the easiest wins.
             fresh.filter { $0.style == kind }.min {
-                (abs($0.level - level), $0.level) < (abs($1.level - level), $1.level)
+                (abs($0.level - level), isUp ? -$0.level : $0.level) < (abs($1.level - level), isUp ? -$1.level : $1.level)
             }
         }
         guard !picks.isEmpty else { return nil }

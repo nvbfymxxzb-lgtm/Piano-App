@@ -218,7 +218,7 @@ The rules, tested in `PianoCore` (`SongShelves`):
 
 **What the player sees.**
 1. On the song page, a card **"Learn the hard parts first"** (with a "Draft" tag), listing the piece's parts in practice order, each with one plain sentence on why it is hard, how long it takes, and a tick when done (`hp1`). Start still starts the song as today.
-2. Pressing Start on a song **above your level** (harder than every song with a finished step, or the placement's level) whose steps are not started: a sheet "A step up" with **Learn the hard parts first** and **Skip: play the song** (`hp2`, left), **once per song**: after either answer it is not asked again for that song. Skipping starts the song exactly as today.
+2. Pressing Start on a song **above your level** (`docs/GRADING.md`, "Your level") whose steps are not started: a sheet "A step up" with **Learn the hard parts first** and **Skip: play the song** (`hp2`, left), **once per song**: after either answer it is not asked again for that song. Skipping starts the song exactly as today.
 3. A part opens on its own page: the keys and fingers (for a chord), the sentence, and its steps (`hp2`, right). Each step opens **the existing practice screen** on those notes with its hand, mode and speed set, as "Practise bar N" does; a tap step opens the existing rhythm tap. There is no second player.
 
 **What the app picks** (from the notes, once per song, off the main thread; automated drafts, not a teacher's picks). At most 2 parts for levels 1–2, 4 for levels 3–4, 5 from level 5, plus the joining:
