@@ -592,7 +592,7 @@ struct SongDetailView: View {
                                     .frame(minWidth: 34, alignment: .leading)
                                 Text(bars(part.measures)).font(.headline)
                             }
-                            Text(partLine(part, in: outline)).font(.subheadline)
+                            Text(partLine(part, in: outline).barsTogether).font(.subheadline)
                                 .foregroundStyle(part.kind == .new ? Color.primary : Color.secondary)
                             if !part.chords.isEmpty {
                                 Text(part.chords.joined(separator: "  ·  ")).font(.subheadline).foregroundStyle(Color.readableSecondary)

@@ -63,8 +63,8 @@ public enum SongShelves {
 
     // MARK: Shelves
 
-    /// The shelves' order on the page: the largest first, folk and hymns last.
-    public static let kinds: [SongStyle] = [.classical, .rock, .jazz, .folk]
+    /// The shelves' order on the page: classical, then pop and film (the owner's choice), folk and hymns last.
+    public static let kinds: [SongStyle] = [.classical, .pop, .rock, .jazz, .folk]
 
     public struct Shelf: Identifiable, Sendable {
         /// Nil for the learner's own songs: imported, or made from chords.

@@ -1,0 +1,103 @@
+{
+  "id": "ten-thousand-torches",
+  "level": 3,
+  "about": "An original piece in the style of an arena anthem. A slow stomp in the left hand (low, low, high) and a one-bar hook that keeps coming back: two even notes, a short one, then a long one. Get the stomp steady first, then learn the hook in bar 3. In the last chorus the left hand marches on every beat. It does not copy an existing song.",
+  "skillIds": [
+    "m.rhythm",
+    "p.handIndependence",
+    "p.blockChords",
+    "m.majorKeys"
+  ],
+  "reviewState": "draft",
+  "rights": "Original composition written for this app. In the style of a genre only: no existing song, riff or title is copied.",
+  "phrases": [
+    [
+      0,
+      3
+    ],
+    [
+      4,
+      7
+    ],
+    [
+      8,
+      11
+    ],
+    [
+      12,
+      15
+    ],
+    [
+      16,
+      19
+    ],
+    [
+      20,
+      23
+    ],
+    [
+      24,
+      27
+    ],
+    [
+      28,
+      31
+    ],
+    [
+      32,
+      35
+    ],
+    [
+      36,
+      39
+    ],
+    [
+      40,
+      43
+    ],
+    [
+      44,
+      47
+    ]
+  ],
+  "style": "pop",
+  "intent": {
+    "melody": "right",
+    "touch": "mixed",
+    "dynamics": "shaped"
+  },
+  "provenance": {
+    "melodySource": "Original composition written for this app, in the style of an arena anthem. It does not quote or paraphrase any existing song, riff or title.",
+    "referenceEdition": null,
+    "measureMap": null,
+    "arrangementChanges": [
+      "48 bars in D major: a four-bar way in, verse, chorus, half a verse, chorus, a quiet four-bar bridge, a big last chorus and an ending.",
+      "The left hand stomps on 1, the last half of 2, and 3: single notes in the verse, two-note chords in the chorus, every beat in the last chorus.",
+      "In the last chorus the right hand plays the hook in two-note chords.",
+      "Suggested finger numbers are an unchecked draft. Chords have none."
+    ],
+    "checks": {
+      "pitches": "pending",
+      "rhythm": "pending",
+      "bass": "pending",
+      "accidentals": "pending",
+      "repeats": "pending",
+      "ties": "pending",
+      "phrases": "pending",
+      "physicalSpans": "pending"
+    },
+    "signedOffBy": null,
+    "signedOffOn": null
+  },
+  "source": {
+    "title": "Ten Thousand Torches",
+    "composer": "Original",
+    "keyFifths": 2,
+    "minor": false,
+    "time": "4/4",
+    "tempo": 96,
+    "pickup": false,
+    "rh": "r:w | r:w | E5:q/5 D5/4 A4:e/1 B4:q./2 | A4:h./1 r:q | r:e F#4/3 F#4/3 G4/4 A4:q/5 F#4/3 | E4:h./2 r:q | r:e G4/3 G4/3 A4/4 B4:q/5 G4/3 | A4:h./4 r:q | r:e F#4/3 F#4/3 G4/4 A4:q/5 F#4/3 | E4:h./2 r:q | r:e D4/1 D4/1 E4/2 F#4:q/3 G4/4 | A4:h./5 r:q | E5:q/5 D5/4 A4:e/1 B4:q./2 | C#5:h./3 r:q | E5:q/5 D5/4 A4:e/1 B4:q./2 | A4:h./1 r:q | E5:q/5 D5/4 A4:e/1 B4:q./2 | C#5:q./3 D5:e/4 E5:h/5 | D5:q./1 D5:e/1 A5:h/5 | G5:q/4 F#5/3 E5:h/2 | r:e F#4/3 F#4/3 G4/4 A4:q/5 F#4/3 | E4:h./2 r:q | r:e D4/1 D4/1 E4/2 F#4:q/3 G4/4 | A4:h./5 r:q | E5:q/5 D5/4 A4:e/1 B4:q./2 | C#5:h./3 r:q | E5:q/5 D5/4 A4:e/1 B4:q./2 | A4:h./1 r:q | E5:q/5 D5/4 A4:e/1 B4:q./2 | C#5:q./3 D5:e/4 E5:h/5 | D5:q./1 D5:e/1 A5:h/5 | G5:q/4 F#5/3 E5:h/2 | B4:h/2 G4/1 | A4:h/4 F#4/2 | G4:q/1 A4/2 B4:h/3 | D5:h/4 C#5/3 | [A4 E5]:q D5/4 A4:e/1 B4:q./2 | [A4 C#5]:h. r:q | [A4 E5]:q D5/4 A4:e/1 B4:q./2 | A4:h./1 r:q | [A4 E5]:q D5/4 A4:e/1 B4:q./2 | C#5:q./3 [A4 D5]:e [A4 E5]:h | D5:q./1 D5:e/1 [D5 A5]:h | G5:q/5 [C#5 F#5] [C#5 E5]:h | E5:q/5 D5/4 A4:e/1 B4:q./2 | A4:h./1 r:q | E5:q/5 D5/4 A4:e/1 B4:q./2 | [F#4 A4 D5]:w",
+    "lh": "D3:q./5 D3:e/5 [F#3 A3]:h | D3:q./5 D3:e/5 [F#3 A3]:h | D3:q./5 D3:e/5 [F#3 A3]:h | G2:q./5 G2:e/5 [B2 D3]:h | D3:q./5 D3:e/5 [F#3 A3]:h | D3:q./5 D3:e/5 [F#3 A3]:h | G2:q./5 G2:e/5 [B2 D3]:h | D3:q./5 D3:e/5 [F#3 A3]:h | B2:q./5 B2:e/5 [B2 D3 F#3]:q. D3:e/3 | A2:q./5 A2:e/5 [C#3 E3]:h | G2:q./5 G2:e/5 [B2 D3]:h | A2:q./5 A2:e/5 [C#3 E3]:h | [D3 A3]:q. D3:e/5 [F#3 A3]:h | [A2 E3]:q. A2:e/5 [C#3 E3]:h | [B2 F#3]:q. B2:e/5 [B2 D3 F#3]:h | [G2 D3]:q. G2:e/5 [B2 D3]:h | [D3 A3]:q. D3:e/5 [F#3 A3]:h | [A2 E3]:q. A2:e/5 [C#3 E3]:h | [G2 D3]:q. G2:e/5 [B2 D3]:h | [A2 E3]:q. A2:e/5 [C#3 E3]:h | B2:q./5 B2:e/5 [B2 D3 F#3]:q. D3:e/3 | A2:q./5 A2:e/5 [C#3 E3]:h | G2:q./5 G2:e/5 [B2 D3]:h | A2:q./5 A2:e/5 [C#3 E3]:h | [D3 A3]:q. D3:e/5 [F#3 A3]:h | [A2 E3]:q. A2:e/5 [C#3 E3]:h | [B2 F#3]:q. B2:e/5 [B2 D3 F#3]:h | [G2 D3]:q. G2:e/5 [B2 D3]:h | [D3 A3]:q. D3:e/5 [F#3 A3]:h | [A2 E3]:q. A2:e/5 [C#3 E3]:h | [G2 D3]:q. G2:e/5 [B2 D3]:h | [A2 E3]:q. A2:e/5 [C#3 E3]:h | [E3 B3]:w | [B2 F#3]:w | [G2 D3]:h [G2 D3] | [A2 E3]:q [A2 E3] [A2 E3] [A2 E3] | D3:q/5 [F#3 A3] D3/5 [F#3 A3] | A2:q/5 [C#3 E3] A2/5 [C#3 E3] | B2:q/5 [B2 D3 F#3] B2/5 [B2 D3 F#3] | G2:q/5 [B2 D3] G2/5 [B2 D3] | D3:q/5 [F#3 A3] D3/5 [F#3 A3] | A2:q/5 [C#3 E3] A2/5 [C#3 E3] | G2:q/5 [B2 D3] G2/5 [B2 D3] | A2:q/5 [C#3 E3] A2/5 [C#3 E3] | D3:q./5 D3:e/5 [F#3 A3]:h | G2:q./5 G2:e/5 [B2 D3]:h | G2:q./5 G2:e/5 [B2 D3]:h | [D3 A3]:w"
+  }
+}

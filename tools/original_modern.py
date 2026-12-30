@@ -17,9 +17,10 @@ from fractions import Fraction
 
 from original_rock import CHECKS, RIGHTS, _bars_of, _tokens
 
-# The pieces that are in the app; the others are finished but saved. To switch one on: add its id here and to `ready` in
-# ModernSongsTests, then follow "Written, not in the app yet" in docs/SONGS.md.
-READY = {"letters-on-the-stairs", "ashes-in-the-orchard"}
+# The pieces that are in the app: all six. To switch one off, take its id out here and out of `ready` in ModernSongsTests
+# (docs/SONGS.md, "Original pieces", says what else to undo).
+READY = {"letters-on-the-stairs", "ashes-in-the-orchard", "every-window-singing", "ten-thousand-torches",
+         "snow-on-the-observatory", "corner-shop-sunshine"}
 
 INTENT = {}
 PROVENANCE = {}
@@ -516,7 +517,7 @@ _POP = {
     "verse": [
         ("F", "A4:q G4:e F4:q G4:e D4:q ; 54341", _bounce_home("F2", "A2", "C3")),
         ("Dm", "F4:h r ; 3", _bounce("D3", "F3", "A3")),
-        ("Bb", "A4:q G4:e F4:q G4:e A4:q ; 54345", _bounce("Bb2", "D3", "F3")),
+        ("Bb", "Bb4:q G4:e F4:q G4:e A4:q ; 54345", _bounce("Bb2", "D3", "F3")),
         ("C", "G4:h r ; 4", _bounce("C3", "E3", "G3")),
         *_POP_VERSE_END,
     ],
@@ -617,7 +618,8 @@ PIECES = [
          intent={"melody": "right", "touch": "mixed", "dynamics": "even"},
          changes=["48 bars in F major: a four-bar way in, verse, chorus, half a verse, chorus, a four-bar bridge, a fuller last chorus and an ending.",
                   "The left hand bounces through the three notes of each chord in the verse; in the chorus it plays the low note on each beat and two notes above it between the beats.",
-                  "In the last chorus the right hand adds a second note on some beats."],
+                  "In the last chorus the right hand adds a second note on some beats.",
+                  "Mended before it went into the app (29 December 2026): the tune in bar 7 begins on B flat, not A, which rubbed against the low B flat alone."],
          sections=_POP, form=["in", "verse", "chorus", "half verse", "chorus", "bridge", "last", "out"]),
 ]
 

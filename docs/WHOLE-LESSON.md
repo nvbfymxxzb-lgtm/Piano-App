@@ -28,7 +28,7 @@ Part 3 of `docs/TEACHING-PLAN.md` (the owner said yes on 27 December 2026). Toda
 
 - **Five minutes keep** the look back and the song. The look back decides everything else, and is what the research asks for (come back the next day). A warm-up and an unmarked piece are what a short day can do without.
 - The minutes are the plan's; what counts is the time really played. A thing begins only when it is expected to fit. What was begun is never cut off.
-- A part with nothing in it gives its minutes to the song.
+- A part with nothing in it gives its minutes to the song, and the list of the parts shows them there, so it adds up to the time chosen. With every song's lessons done they go to the known pieces. (Five minutes have no known piece: with no song left the lesson is only the look back, and the list says so.)
 - The song's **first turn always comes**, however long: a song's last lesson can be one turn of six minutes, and would never come otherwise. The app then says about how long it takes, and later parts make way.
 
 ### The parts
@@ -104,6 +104,7 @@ Files: `App/PianoTutor/WholeLesson/` (`WholeLessonModel` holds the lesson, saves
 
 - **No screen decides anything.** Songs, warm-ups, looks back, reading and known pieces are played on The app leads' own screen (`PracticeView` with `whole:`), rhythm, ear and touch lessons on theirs. While one of those screens is a part of the lesson, its own choices (speed, input, "try again") are put away.
 - **Before it starts:** the song, one large button, 5, 10 or 20 minutes, Change song, All twelve warm-ups, and the parts with their minutes. A tap on a part begins there.
+- **The title** names what is on the screen: "Lesson 4 · Bars 13–16", and during a look back "From last time · Bars 9–12". In a narrow window it is "Lesson 4", and the bars stand under it.
 - **At the top, one quiet line:** the part and about how many minutes are left, with a short bar for each part. A tap opens the parts, to go to any.
 - **Skip and Stop:** "Skip this" and "Stop" on the playing screen; "Skip this part" beside the line on the others; "Leave" always. Left at any moment, the lesson goes on there the same day.
 - **Between two parts:** what happened and what comes now on separate lines. "Go on", or any key.

@@ -209,7 +209,7 @@ struct SongsView: View {
         if app.song(id) != nil { todayTarget = .song(id) }
     }
 
-    /// The cloud build's screenshots of what is under the first screen: `-uiSongsShelf <classical|rock|jazz|folk>` scrolls
+    /// The cloud build's screenshots of what is under the first screen: `-uiSongsShelf <classical|pop|rock|jazz|folk>` scrolls
     /// to a shelf, `-uiSongsList <the same>` opens its "See all", `-uiSongsSearch <words>` searches.
     private func openForScreenshot(_ reader: ScrollViewProxy) {
         let args = ProcessInfo.processInfo.arguments
@@ -666,7 +666,8 @@ struct SongsView: View {
     // MARK: Good next pieces and the shelves
 
     private func nextPieces(_ next: SongShelves.Suggestions) -> some View {
-        let columns = typeSize.isAccessibilitySize ? (narrow ? 1 : 2) : (narrow ? 2 : 4)
+        // One of each kind makes five: all in one row where there is room, so none stands alone under the rest.
+        let columns = typeSize.isAccessibilitySize ? (narrow ? 1 : 2) : (narrow ? 2 : max(4, next.songIds.count))
         return VStack(alignment: .leading, spacing: Space.m) {
             SectionHeading(next.title, line: next.line)
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Space.m + 2, alignment: .top), count: columns),
@@ -679,7 +680,8 @@ struct SongsView: View {
                                 .padding(.bottom, Space.xs + 2)
                             Text(song.title).font(.songTitle(.headline)).foregroundStyle(Color.ink)
                                 .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
-                            Text("\(SongStyleLook(song).name) \u{00B7} \(bars) bars").font(.footnote).foregroundStyle(Color.readableSecondary)
+                            Text("\(song.style?.title ?? SongStyleLook(song).name) \u{00B7} \(bars) bars").font(.footnote).foregroundStyle(Color.readableSecondary)
+                                .lineLimit(typeSize.isAccessibilitySize ? nil : 1).minimumScaleFactor(0.8)
                         }
                         .multilineTextAlignment(.leading)
                         .contentShape(Rectangle())

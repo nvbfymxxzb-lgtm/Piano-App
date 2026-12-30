@@ -357,17 +357,17 @@ UNITS.append({
 
 unit("P1", "pianoTechnique", 1, "Setting up", "How to sit, how to hold your hands, and how to find your way around the keys.", [
     lesson("p1.1", "Sitting and hand shape", "A comfortable position you can keep without strain.", 6, ["p.posture"], [
-        text("Good technique starts before you play a note. The aim is simple: nothing should feel tight or held. If something hurts while you play, stop and rest."),
+        text("Good technique starts before you play a note. The aim is simple: nothing should feel tight or held. Stop right away for pain, numbness, tingling or growing stiffness, and rest your hands in your lap."),
         text(HEARS),
         checklist([
             "Sit on the front half of the bench, feet flat on the floor.",
             "Sit far enough back that your elbows are slightly in front of your body, not pinned to your sides.",
             "Adjust the bench height so your forearms are about level with the keys.",
             "Let your shoulders drop. Check them again after a minute of playing.",
-            "Let your fingers curve naturally, as if holding a small ball. The thumb rests on its side corner.",
-            "Keep the wrist level with the hand: not sagging below the keys and not arched high.",
+            "Let your fingers keep their natural curve, neither flat nor curled up tight. The thumb rests on its side corner.",
+            "Start with your wrist about level with your hand, not sagging and not arched. Keep it loose, so it can move as you play.",
         ], "Check each point at your piano:"),
-        text("Play from the weight of your arm rather than by pressing hard with the fingers alone. A relaxed arm gives a fuller sound for less effort."),
+        text("Let the weight of your arm help your fingers, so you need not press hard. Once a note sounds, use just enough weight to keep its key down."),
         choice("Something starts to ache in your forearm during practice. What should you do?",
                ["Push through; it will loosen up", "Stop, rest, and check your position before continuing", "Play louder to build strength", "Lower the bench as far as it goes"], 1,
                "Pain is a signal to stop. Rest, then check your seat height, shoulders and wrists. If it keeps happening, ask a teacher or a doctor."),
@@ -388,9 +388,9 @@ unit("P1", "pianoTechnique", 1, "Setting up", "How to sit, how to hold your hand
 
 unit("P2", "pianoTechnique", 3, "Scales and fingering", "Even scales with the standard fingerings, starting with the thumb crossing.", [
     lesson("p2.1", "C major and the thumb crossing", "Eight notes with five fingers: where the thumb passes under.", 10, ["p.scales"], [
-        text("A scale has eight notes but you have five fingers, so the thumb has to pass under. Going up in the right hand, the thumb passes under after finger 3. The fingering is 1 2 3, then 1 2 3 4 5. That pass keeps the hand moving along the keys. It is not the same as picking the hand up and putting it down in a new place. The practice screen says \"Move your hand\" only for that second kind."),
+        text("A scale has eight notes but you have five fingers, so the thumb has to pass under. Going up in the right hand, the thumb passes under after finger 3. The fingering is 1 2 3, then 1 2 3 4 5. That crossing is part of the scale. The practice screen says \"Move your hand\" only when you pick your hand up and put it down in a new place."),
         scale("C", "major", "right", "C major, right hand, with fingering."),
-        text("Keep the hand level as the thumb passes under. Move the thumb early, while finger 2 and 3 are playing, so it is already waiting over its key. Do not twist the wrist or lift the elbow to make room."),
+        text("Start moving your thumb early, while fingers 2 and 3 are playing, and let your forearm travel sideways with it. Don't twist your wrist or lift your elbow. Teachers differ here: some pass the thumb under the hand, others shift the whole hand across, above all in fast scales. Use the way that feels comfortable. The finger numbers are the same."),
         text("Coming down, finger 3 crosses over the thumb. The left hand mirrors this: going up it plays 5 4 3 2 1, then finger 3 crosses over, 3 2 1."),
         play_scale("Play C major, right hand, up and down. Go slowly; the music waits for you.", "C", "major", "right"),
         scale("C", "major", "left", "C major, left hand."),
@@ -436,8 +436,8 @@ unit("P2", "pianoTechnique", 3, "Scales and fingering", "Even scales with the st
         text("The small numbers by the notes are suggested fingers: 1 is the thumb and 5 is the little finger, in both "
              "hands. The app works them out from published fingering rules. No teacher has checked them yet, so treat "
              "them as a good first choice, not a law. Seven rules sit behind them."),
-        text("1. Same notes, same fingers. Choose a fingering and keep it every time you play the passage. That is how "
-             "the hand learns it. When a passage comes back, the app gives it the same fingers as the first time wherever they fit."),
+        text("1. Same notes, same fingers. Choose a fingering that fits your hand comfortably, then keep it every time you play the "
+             "passage. That is how the hand learns it. When a passage comes back, the app gives it the same fingers as the first time wherever they fit."),
         text("2. Five fingers, five keys. In an easy piece the hand rests over five neighbouring keys, one finger per key, "
              "and stays there. Ode to Joy uses C D E F G with fingers 1 2 3 4 5 and moves only once."),
         keyboard([60, 62, 64, 65, 67], ["1", "2", "3", "4", "5"], "Right hand in C position: one finger per key."),
@@ -482,7 +482,7 @@ unit("P3", "pianoTechnique", 4, "Chords on the keyboard", "Triad shapes, inversi
     lesson("p3.1", "Triad shapes", "Major and minor triads under the hand.", 8, ["p.blockChords", "m.triads"], [
         text("A triad is a three-note chord built by skipping every other note of the scale: play one, skip one, play one, skip one, play one. With the notes this close together it sits under fingers 1, 3 and 5 of the right hand, or 5, 3 and 1 of the left."),
         chords([chord("C"), chord("C", "minor")], ["C major", "C minor"], "The middle note decides major or minor."),
-        text("Press all three keys at exactly the same moment, with a relaxed drop of the arm. Then release and let the hand stay loose."),
+        text("Rest your fingertips on all three keys first. Then let the weight of your arm sink in, so the notes sound at the same moment. Let go, and keep your hand loose."),
         play_chord("Play a C major chord.", chord("C")),
         play_chord("Play an A minor chord.", chord("A", "minor")),
         gen("chordPlay", 6, "Now play each chord the app asks for. Any octave is fine.", keys=["C", "F", "G", "D", "A", "E"], qualities=["major", "minor"]),
@@ -509,12 +509,12 @@ unit("P3", "pianoTechnique", 4, "Chords on the keyboard", "Triad shapes, inversi
     ]),
     lesson("p3.4", "Broken chords and arpeggios", "Play the notes of a chord one at a time, evenly.", 10, ["p.brokenChords", "p.arpeggios"], [
         text("A broken chord plays the notes of a chord one after another instead of together. When the pattern climbs through the chord and carries on into the next octave, it is called an arpeggio."),
-        text("Keep the hand shape of the chord while you play the notes separately: the fingers stay over their keys, and the wrist moves smoothly sideways rather than up and down."),
+        text("Keep the hand shape of the chord while you play the notes separately: the fingers stay near their keys, and your forearm carries the hand a little sideways. Don't twist your wrist."),
         chords([chord("C"), chord("F"), chord("G"), chord("C")], ["C", "F", "G", "C"], "Hold each chord first, then play it note by note, low to high and back down."),
         play_chord("Hold C major in root position. Then, keeping the shape, play the notes one at a time.", chord("C")),
         play_chord("Now hold G major in first inversion (B at the bottom), and play it the same way.", chord("G", "major", 1), True),
-        text("An arpeggio over two octaves needs the thumb to pass under, like a scale. In C major the right hand plays "
-             "C E G with 1 2 3, passes the thumb under to the next C, plays C E G with 1 2 3 again, and ends on the top C "
+        text("Over two octaves your hand has to change place, as in a scale. In C major the right hand plays "
+             "C E G with 1 2 3, takes the next C with the thumb, plays C E G with 1 2 3 again, and ends on the top C "
              "with 5. The left hand starts on the little finger, 5 4 2 1, then 4 2 1. Coming down, use the same fingers "
              "in reverse. Finger 5 plays only the first or last note, never inside the run."),
         keyboard([48, 52, 55, 60, 64, 67, 72], ["1", "2", "3", "1", "2", "3", "5"], "Right hand, C major arpeggio, two octaves."),
@@ -540,8 +540,8 @@ unit("P3", "pianoTechnique", 4, "Chords on the keyboard", "Triad shapes, inversi
              "play the black root, with the C major fingers: right hand 1 2 3, 1 2 3, 5. Left hand: F♯ major 5 3 2 1, "
              "3 2 1; E♭ minor 5 4 2 1, 4 2 1."),
         keyboard([54, 58, 61, 66, 70, 73, 78], ["1", "2", "3", "1", "2", "3", "5"], "Right hand, F♯ major arpeggio: the thumb on the black F♯."),
-        text("The thumb jumps further here than in a scale. Let the wrist glide sideways, and if the joins cannot be smooth "
-             "yet, a tiny gap after each thumb is fine. Never force a stretch that hurts."),
+        text("The thumb has further to go here than in a scale. Start early, and let your forearm travel sideways. A tiny gap "
+             "where your hand changes place is fine. Never force a stretch."),
         text("Evenness matters more than speed. Start slowly with a steady beat. The app's timing spread figure tells you how even the notes were after a clean run."),
         song("prelude-in-c", "Bach's Prelude in C is one broken chord per bar: the best possible arpeggio study."),
         song("auld-lang-syne", "Auld Lang Syne has broken chords in the left hand under the tune."),
@@ -610,7 +610,7 @@ unit("P5", "pianoTechnique", 7, "Playing from chord symbols", "Turn a melody and
         pattern("Alberti bass on C, F, G, C", "C3:e/5 G3/1 E3/3 G3/1 C3/5 G3/1 E3/3 G3/1 | C3/5 A3/1 F3/2 A3/1 C3/5 A3/1 F3/2 A3/1 | B2/5 G3/1 D3/3 G3/1 B2/5 G3/1 D3/3 G3/1 | C3:e/5 G3/1 E3/3 G3/1 [C3 E3 G3]:h"),
         pattern("Alberti bass in time", "C3:e/5 G3/1 E3/3 G3/1 C3/5 G3/1 E3/3 G3/1 | C3/5 A3/1 F3/2 A3/1 C3/5 A3/1 F3/2 A3/1 | B2/5 G3/1 D3/3 G3/1 B2/5 G3/1 D3/3 G3/1 | C3:e/5 G3/1 E3/3 G3/1 [C3 E3 G3]:h",
                 mode="rhythm", tempo=72, tempo_percent=70, caption="The same, with the metronome: even eighth notes, no bumps."),
-        text("Stride bass: a low bass note on beats 1 and 3 and a chord in the middle of the keyboard on beats 2 and 4. The hand jumps every beat. Look at the next note before you leave the last one, and move during the chord, not after it. Ragtime is built on this pattern."),
+        text("Stride bass: a low bass note on beats 1 and 3 and a chord in the middle of the keyboard on beats 2 and 4. The hand jumps every beat. Look at the next keys as soon as you have played, then move your whole hand across in a low arc. Try to touch the new keys before you play them. Ragtime is built on this pattern."),
         pattern("Stride bass on C, F, G7, C", "C2:q/5 [E3 G3 C4]:q G2:q/5 [E3 G3 C4]:q | F2:q/5 [F3 A3 C4]:q C2:q/5 [F3 A3 C4]:q | G2:q/5 [F3 G3 B3]:q D2:q/5 [F3 G3 B3]:q | C2:q/5 [E3 G3 C4]:q C2:h/5"),
         song("penny-rag", "Penny Rag uses a gentle stride bass."),
         text("Boogie-woogie bass: the chord's notes walking up and back in eighth notes: root, third, fifth, sixth, flat seventh, and down again. It is the left hand of countless blues pieces. Keep the eighths even here, as the app checks them; once it is easy, try them long-short (swung) on your own."),
@@ -624,7 +624,7 @@ unit("P4", "pianoTechnique", 5, "Touch, balance and pedal", "Joining notes, keep
         text("Legato means smoothly connected. On the piano you get it by releasing each key at the moment the next key goes down, so the sounds join with no gap and no blur."),
         text("The app measures this directly: for each pair of notes it compares when you released the first with when you pressed the second. A small overlap is legato. A gap means the notes were detached. A long overlap means two notes were sounding at once."),
         play_scale("Play C major, right hand, as smoothly as you can. Then read the legato figure in the result.", "C", "major", "right"),
-        text("If the result shows gaps, try this: hold each note until you feel the next key reach the bottom, and only then let go. If it shows long overlaps, lift each finger a little sooner."),
+        text("If the result shows gaps, hold each key until the next note sounds, then let it go. If it shows long overlaps, let go a little sooner. Play it again and listen: no gap, and no blur."),
         text("Staccato is the opposite of legato: a small gap between the notes, so each one sounds short and detached. Release the key sooner. Do not hit harder. A piece can mix the two. In the Minuet in G the quarter notes are lightly detached and the eighth notes stay smooth."),
         song("amazing-grace", "Amazing Grace is a good piece for a singing, joined-up melody."),
     ]),
@@ -640,7 +640,7 @@ unit("P4", "pianoTechnique", 5, "Touch, balance and pedal", "Joining notes, keep
     ]),
     lesson("p4.3", "The right pedal", "Change the pedal just after the new chord, not before.", 8, ["p.pedal"], [
         text("The right pedal lifts the dampers so notes keep sounding after you release the keys. It joins chords that the hands cannot join, but if you hold it through a change of chord the two harmonies blur together."),
-        text("The clean way is called legato pedaling. Play the new chord, and at that moment, or a split second after, lift the pedal and press it straight down again. The foot goes up as the hands go down."),
+        text("The clean way is called legato pedaling. Keep your heel on the floor. Play the new chord, and as it sounds, or a split second after, let the pedal come all the way up and press it straight down again. The foot goes up as the hands go down. Listen: the old chord should be gone."),
         text("The common mistake is to lift and press the pedal before the new chord, which leaves a gap in the sound, or not to lift it at all. The app can time your pedal against the chord changes when your pedal is connected."),
         choice("When should the pedal come up in legato pedaling?",
                ["Just before the new chord, to clear the old one", "As the new chord sounds, or just after", "Half-way through the bar", "Never; hold it down"], 1,
@@ -659,7 +659,7 @@ unit("P4", "pianoTechnique", 5, "Touch, balance and pedal", "Joining notes, keep
              "to move. Pianists use it to join notes legato when no other fingering can."),
         checklist([
             "Practise slowly: say the new finger number out loud before you play the repeat.",
-            "Keep the wrist level. The change comes from the fingers and a small sideways move of the hand.",
+            "Keep your wrist loose. The change comes from the fingers and a small sideways move of the hand.",
             "On a silent change, the key must not come up: listen for an unbroken note.",
             "If a change feels awkward, ask a teacher. The app's finger numbers are drafts.",
         ]),
@@ -671,13 +671,13 @@ unit("P4", "pianoTechnique", 5, "Touch, balance and pedal", "Joining notes, keep
         text("Most progress comes from playing a small passage correctly several times, not from playing a whole piece through with the same mistakes."),
         checklist([
             "Work on two to four bars at a time.",
-            "Learn each hand alone before putting them together.",
-            "Choose a tempo slow enough to play with no mistakes, then raise it in small steps.",
+            "Where a passage is hard, learn each hand alone first. Then put them together early, one or two bars at a time.",
+            "Start slowly enough to play the right notes with ease. Then raise the speed in small steps, or take turns: a slow try, then a short, faster one.",
             "When a spot keeps going wrong, shrink the loop to the two or three notes around it.",
             "Stop after a good run. End a session on something that worked.",
             "Come back the next day: what you can still play tomorrow is what you have learned.",
         ]),
-        text("The steps the app gives you for each song follow this pattern. You can skip any step, but the slow steps are where the learning happens."),
+        text("The steps the app gives you for each song follow this pattern. You can skip any step, but give the slow ones a fair try: they are where you get to know the notes."),
     ]),
 ])
 
@@ -818,8 +818,8 @@ unit("P6", "pianoTechnique", 2, "Hand positions and moving the hand",
         text("A position is named after its lowest key. In the right hand the thumb plays it; in the left hand the little finger does."),
         checklist([
             "Rest every fingertip on its key, even the fingers that are not playing yet.",
-            "Curve the fingers a little, as if holding a small ball. The thumb rests on its side corner.",
-            "Keep the wrist level with the back of the hand, not sagging and not arched.",
+            "Let your fingers keep their natural curve, neither flat nor curled up tight. The thumb rests on its side corner.",
+            "Start with your wrist about level with your hand, not sagging and not arched. Keep it loose, so it can move as you play.",
             "Play from the key's surface: let each finger fall, then let the key come back up under it.",
         ], "At the piano, put your right hand in C position and check:"),
         text(HEARS),
@@ -872,8 +872,8 @@ unit("P6", "pianoTechnique", 2, "Hand positions and moving the hand",
     lesson("p6.3", "Common chord patterns in the left hand", "Play a chord well, and change chords keeping the notes that stay.", 10, ["p.handPositions", "p.blockChords", "p.inversions"], [
         text("In many songs from the list the left hand plays a chord or a fifth each bar while the right hand plays the tune. Playing a chord well:"),
         checklist([
-            "Find the shape before the beat: the fingers hover over their keys.",
-            "Drop with the arm so every note sounds at the same moment.",
+            "Find the shape before the beat: rest your fingertips on the keys.",
+            "Let the weight of your arm sink in, so every note sounds at the same moment.",
             "Hold it for its full length, and let it go as the next chord goes down.",
             "Keep it softer than the tune.",
         ]),

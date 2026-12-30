@@ -24,6 +24,7 @@ cd1d32a36fde097f77eeaa59541bdd36cc81bcf8 claude/clean-up
 fa4b6f7b42deb4adb40ad4c6eeb27cf2a0c0becc claude/ecstatic-mendel-ncasw2
 bd346db8b2bbb6f95e35c867a52fb9d9f71038a4 claude/finger-numbers-agree
 9be9c21971f112fd6e6df9fa0ce2b36d8a55e718 claude/four-jazzy-songs
+34b7e97228e06095f857c0b00edf2411b02350a7 claude/four-saved-songs
 f966e029e63fa035add5769c27533a2c130776fd claude/guided-practice-lesson
 dadde48ea23de22d89ce7a86d5fb6ea9024d9ef9 claude/hand-colours
 10efedca985103040c88607e140782423fed66c3 claude/hand-hint-sentences
@@ -62,6 +63,7 @@ a3a2b547c3c33e57c82d54cf236237c19121fabd claude/new-song-simplified-moonlight
 3c10b073d29fb0290328b736f1b07fa4d36bfaaf claude/new-songs-five
 a89ab1a565a49a4f836e80ebb76c5837e6a67aa7 claude/new-songs-rhapsody
 6e4ee207258be110b64417696cd3c46af0a5e5f5 claude/new-songs-sources
+a2fc5968564a4319cc206a67c1453c78bcb30beb claude/older-lesson-words
 967f73fd7c1c2b0729b638eb099e96fd43495458 claude/one-click-install
 62392869580b654232b2afa71f69aada75075be4 claude/optimistic-noether-lbdw17
 ff6eb465cb999f338fa0d128c6974819a270fd67 claude/overnight-wrap-up
@@ -75,6 +77,7 @@ a9ccc713a8888577d8200fac319640bd21bcffdc claude/safe-progress-one-word
 b342587b0ff1677c7bd174b08192638ba8e204b4 claude/sharp-bell-51cgkn
 b4bfc8187019514e1b1fcbc3752a96a7be58479f claude/shorter-status
 d1594261edb05ec3765b51ffca2881a2b48a1ad1 claude/small-repairs
+546bb65d48e9b9f26df89135c7285b68929ebbcb claude/small-screen-repairs
 dd9ba8c845867e72d836557a1452800ecf1fec4e claude/something-off
 751c0eecf5bb25085cf329d97a08224cdd87cd15 claude/songs-page-designs
 301159d4314c675ab37bdfeb6112dd60616cbd38 claude/songs-shelves

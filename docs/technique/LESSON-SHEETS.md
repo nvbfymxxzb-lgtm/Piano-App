@@ -8,7 +8,7 @@ This file is for the agent that builds the lessons in the app's repository. It h
 
 1. **Read `AGENTS.md` and `docs/STATUS.md` first.** They bind you. If you cannot open the repository, say so and stop.
 2. **Lessons are generated.** Edit `tools/build_lessons.py` (touch lessons: `tools/build_touch_lessons.py`) and run it. Never edit the JSON by hand.
-3. **Saved progress must keep working.** Never rename or reuse a lesson id. Saved answers are kept by lesson id and by the *position* of each item in the lesson, so inserting, removing or moving an item in an existing lesson puts old answers on the wrong question. Add these as **new lessons with new ids** that follow the app's own pattern; N1 to N6 are only names used in this file. Do not change, merge, move or retire existing lessons in this round, and do not apply the T1 to T9 wordings yet: the owner decides that (part 4).
+3. **Saved progress must keep working.** Never rename or reuse a lesson id. Saved answers are kept by lesson id and by the *position* of each item in the lesson, so inserting, removing or moving an item in an existing lesson puts old answers on the wrong question. Add these as **new lessons with new ids** that follow the app's own pattern; N1 to N6 are only names used in this file. Do not change, merge, move or retire existing lessons in this round, and do not apply the T1 to T9 wordings yourself: the owner decided on them on 29 December (part 4).
 4. **Build in this order:** N1, N2, N5 and N3 first, because they need no new kind of check. Then stop and show them. N4 and N6 come after the owner has seen those.
 5. **Everything new is a draft** and says so, "not reviewed by a piano teacher". Never claim that it was tried on the real piano.
 6. **Words:** "bar", never "measure", in anything the learner reads. Plain words, short sentences, no scolding. Never say what a hand did. Never say "proven".
@@ -523,6 +523,7 @@ Do not decide these yourself. Collected during the research:
    * Whether to merge overlapping lessons (p5.2 with p5.4; p3.3 with p6.3) and formally link p4.2/p4.3 and the twelve daily warm-ups to the seven touch lessons and N1–N6.
  * Updating existing lesson text (T1–T9):
    * Whether to apply the softened/revised wording for T1–T9 (including the updated T5) across the 27 existing draft lessons so they do not contradict N1–N6.
+   * **Decided by the owner and done on 29 December 2026:** 22 passages in 11 of the lessons P1 to P6 were reworded, using the ideas and not the wordings in part 5, C.2. No exercise, question, answer, finger number or item position changed. Drafts, not reviewed by a piano teacher.
  * Rebalancing Level 5 repertoire:
    * Level 5 currently spans from Burgmüller's Arabesque (RCM Level 3) to complete Für Elise (RCM Level 7 / ~ABRSM Grade 5), while Level 6 jumps to ABRSM Grade 8 (Maple Leaf Rag, Clair de lune). Only the owner can decide whether to re-grade songs or leave the six levels as they are.
  * Which "not built" MIDI checks to build next (Section 1 & Section 8):

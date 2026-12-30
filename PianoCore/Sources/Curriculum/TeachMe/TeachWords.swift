@@ -281,7 +281,7 @@ struct TeachWords: Sendable {
             return "\(say("the \(bottom ? "bottom" : "top") note stays, \(k.name)")). The \(others == 1 ? "other goes" : "\(TeachWords.number(others)) \(bottom ? "above" : "below") go") \(right ? "up" : "down") to \(TeachWords.list(to.map(\.name)))."
         case .handMoves(let keys, let right): return say("the whole hand moves \(TeachWords.keys(keys)) to the \(right ? "right" : "left")") + ", with the same fingers."
         case .anchor(let k): return say("your \(TeachWords.finger(k.finger!)) stays on \(k.name) all the way") + "."
-        case .sameGap(let n): return "There \(n == 1 ? "is" : "are") always \(TeachWords.number(n)) white key\(n == 1 ? "" : "s") between your two fingers. Keep the hand's shape and let it slide."
+        case .sameGap(let n): return say("there \(n == 1 ? "is" : "are") always \(TeachWords.number(n)) white key\(n == 1 ? "" : "s") between your two fingers") + ". Keep the hand's shape and let it slide."
         }
     }
 
