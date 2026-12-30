@@ -20,6 +20,8 @@ In short:
 
 Notes: `C4:q/1` is middle C, one beat, finger 1; `e` is half a beat, `h` two beats, `w` four, `r` a rest, `|` a bar line. C4 is middle C, C3 the C below it.
 
+The app shows an exercise by its name and says the hand after it: "Play A little faster, lower down, left hand". No two names are the same, because results are saved by them.
+
 "Own pace" waits for the right notes. "In time" also checks the beat, and ticks at 100% speed or faster. Every lesson begins with the usual line: "Level 3 · Draft, not reviewed by a piano teacher. Try this after …"
 
 Every lesson also has the usual stop line, word for word as in the other lessons: "Stop right away for pain, numbness, tingling or growing stiffness, and rest your hands in your lap. If pain, numbness or tingling stays or comes back, ask a doctor soon."
@@ -87,28 +89,28 @@ Right: C4:e/1 D4/2 E4/3 F4/1 G4/2 A4/3 B4/4 C5/5 | B4:e/4 A4/3 G4/2 F4/1 E4/3 D4
 > **1.** Right hand, just the middle. Start with finger 2 on the G above middle C. Finger 4 plays B, then your thumb passes under to C. On the way back, finger 4 goes over the thumb to B. Go at your own pace. Aim for 60 beats a minute.
 
 ```
-The middle of the scale, right hand: C major, 4/4, 60 beats a minute, own pace, 4 bars
+The middle of the scale: C major, 4/4, 60 beats a minute, own pace, 4 bars
 Right: G4:q/2 A4/3 B4/4 C5/1 | D5:q/2 E5/3 D5/2 C5/1 | B4:q/4 A4/3 G4/2 A4/3 | B4:q/4 C5:h./1
 ```
 
 > **2.** Right hand, the whole scale, from middle C. Play two keys to a beat, at 60 beats a minute. Start at 65% if you like.
 
 ```
-C major over two octaves, right hand: C major, 4/4, 60 beats a minute, in time, 4 bars
+C major over two octaves: C major, 4/4, 60 beats a minute, in time, 4 bars
 Right: C4:e/1 D4/2 E4/3 F4/1 G4/2 A4/3 B4/4 C5/1 | D5:e/2 E5/3 F5/1 G5/2 A5/3 B5/4 C6/5 B5/4 | A5:e/3 G5/2 F5/1 E5/3 D5/2 C5/1 B4/4 A4/3 | G4:e/2 F4/1 E4/3 D4/2 C4:h/1
 ```
 
 > **3.** Left hand, just the middle. Start with finger 3 on the A below middle C. Your thumb plays middle C, then finger 4 goes over it to D. Go at your own pace. Aim for 60.
 
 ```
-The middle of the scale, left hand: C major, 4/4, 60 beats a minute, own pace, 4 bars
+The middle of the scale, lower down: C major, 4/4, 60 beats a minute, own pace, 4 bars
 Left:  A3:q/3 B3/2 C4/1 D4/4 | E4:q/3 F4/2 E4/3 D4/4 | C4:q/1 B3/2 A3/3 B3/2 | C4:w/1
 ```
 
 > **4.** Left hand, the whole scale, from the C below middle C. Two keys to a beat, at 60 again.
 
 ```
-C major over two octaves, left hand: C major, 4/4, 60 beats a minute, in time, 4 bars
+C major over two octaves, lower down: C major, 4/4, 60 beats a minute, in time, 4 bars
 Left:  C3:e/5 D3/4 E3/3 F3/2 G3/1 A3/3 B3/2 C4/1 | D4:e/4 E4/3 F4/2 G4/1 A4/3 B4/2 C5/1 B4/2 | A4:e/3 G4/1 F4/2 E4/3 D4/4 C4/1 B3/2 A3/3 | G3:e/1 F3/2 E3/3 D3/4 C3:h/5
 ```
 
@@ -145,7 +147,7 @@ Right: A4:q/3 B4/4 C5/1 D5/2 | E5:q/3 D5/2 C5/1 B4/4 | A4:w/3
 > **2.** G major over one octave. Start with your right thumb on the G above middle C and your left little finger on the G below. The third fingers meet on B and on E. Go at your own pace. Aim for 60.
 
 ```
-G major, both hands the same way: G major, 4/4, 60 beats a minute, own pace, 4 bars
+G major, together: G major, 4/4, 60 beats a minute, own pace, 4 bars
 Left:  G3:q/5 A3/4 B3/3 C4/2 | D4:q/1 E4/3 F#4/2 G4/1 | F#4:q/2 E4/3 D4/1 C4/2 | B3:q/3 A3/4 G3:h/5
 Right: G4:q/1 A4/2 B4/3 C5/1 | D5:q/2 E5/3 F#5/4 G5/5 | F#5:q/4 E5/3 D5/2 C5/1 | B4:q/3 A4/2 G4:h/1
 ```
@@ -153,7 +155,7 @@ Right: G4:q/1 A4/2 B4/3 C5/1 | D5:q/2 E5/3 F#5/4 G5/5 | F#5:q/4 E5/3 D5/2 C5/1 |
 > **3.** C major over two octaves, one key to a beat, at 72 beats a minute. Start with your right thumb on middle C and your left little finger on the C below.
 
 ```
-C major over two octaves, both hands: C major, 4/4, 72 beats a minute, in time, 8 bars
+C major over two octaves, together: C major, 4/4, 72 beats a minute, in time, 8 bars
 Left:  C3:q/5 D3/4 E3/3 F3/2 | G3:q/1 A3/3 B3/2 C4/1 | D4:q/4 E4/3 F4/2 G4/1 | A4:q/3 B4/2 C5/1 B4/2 | A4:q/3 G4/1 F4/2 E4/3 | D4:q/4 C4/1 B3/2 A3/3 | G3:q/1 F3/2 E3/3 D3/4 | C3:w/5
 Right: C4:q/1 D4/2 E4/3 F4/1 | G4:q/2 A4/3 B4/4 C5/1 | D5:q/2 E5/3 F5/1 G5/2 | A5:q/3 B5/4 C6/5 B5/4 | A5:q/3 G5/2 F5/1 E5/3 | D5:q/2 C5/1 B4/4 A4/3 | G4:q/2 F4/1 E4/3 D4/2 | C4:w/1
 ```
@@ -183,14 +185,14 @@ Song link: Minuet in G (complete): "In bars 29 and 30 the right hand climbs the 
 > **1.** A minor, left hand. Start with your little finger on the A below middle C. Go at your own pace. Aim for 60 beats a minute.
 
 ```
-A minor, left hand: A minor, 4/4, 60 beats a minute, own pace, 4 bars
+A minor: A minor, 4/4, 60 beats a minute, own pace, 4 bars
 Left:  A3:q/5 B3/4 C4/3 D4/2 | E4:q/1 F4/3 G#4/2 A4/1 | G#4:q/2 F4/3 E4/1 D4/2 | C4:q/3 B3/4 A3:h/5
 ```
 
 > **2.** A minor, both hands, at 60. Your right thumb starts on the A above middle C. The third fingers meet on C and on F.
 
 ```
-A minor, both hands the same way: A minor, 4/4, 60 beats a minute, in time, 4 bars
+A minor, together: A minor, 4/4, 60 beats a minute, in time, 4 bars
 Left:  A3:q/5 B3/4 C4/3 D4/2 | E4:q/1 F4/3 G#4/2 A4/1 | G#4:q/2 F4/3 E4/1 D4/2 | C4:q/3 B3/4 A3:h/5
 Right: A4:q/1 B4/2 C5/3 D5/1 | E5:q/2 F5/3 G#5/4 A5/5 | G#5:q/4 F5/3 E5/2 D5/1 | C5:q/3 B4/2 A4:h/1
 ```
@@ -198,14 +200,14 @@ Right: A4:q/1 B4/2 C5/3 D5/1 | E5:q/2 F5/3 G#5/4 A5/5 | G#5:q/4 F5/3 E5/2 D5/1 |
 > **3.** D minor, right hand. Start with your thumb on the D next to middle C. Finger 3 plays B♭, and finger 4 plays C♯. Go at your own pace. Aim for 60.
 
 ```
-D minor, right hand: D minor, 4/4, 60 beats a minute, own pace, 4 bars
+D minor: D minor, 4/4, 60 beats a minute, own pace, 4 bars
 Right: D4:q/1 E4/2 F4/3 G4/1 | A4:q/2 Bb4/3 C#5/4 D5/5 | C#5:q/4 Bb4/3 A4/2 G4/1 | F4:q/3 E4/2 D4:h/1
 ```
 
 > **4.** D minor, left hand. Start with your little finger on the D below middle C. Finger 3 plays B♭, and finger 2 plays C♯. Go at your own pace. Aim for 60.
 
 ```
-D minor, left hand: D minor, 4/4, 60 beats a minute, own pace, 4 bars
+D minor, lower down: D minor, 4/4, 60 beats a minute, own pace, 4 bars
 Left:  D3:q/5 E3/4 F3/3 G3/2 | A3:q/1 Bb3/3 C#4/2 D4/1 | C#4:q/2 Bb3/3 A3/1 G3/2 | F3:q/3 E3/4 D3:h/5
 ```
 
@@ -232,28 +234,28 @@ Song links: Greensleeves (A minor, with both G and G♯); Toccata in D minor (op
 > **1.** Right hand, from middle C up to D and back. Start at 75% (60 beats a minute). Aim for 80, two keys to a beat.
 
 ```
-Nine keys and rest, right hand: C major, 4/4, 80 beats a minute, in time, 4 bars
+Nine keys and a rest: C major, 4/4, 80 beats a minute, in time, 4 bars
 Right: C4:e/1 D4/2 E4/3 F4/1 G4/2 A4/3 B4/4 C5/1 | D5:h/2 r:h | D5:e/2 C5/1 B4/4 A4/3 G4/2 F4/1 E4/3 D4/2 | C4:h/1 r:h
 ```
 
 > **2.** Left hand, from the C below middle C up to D and back. Start at 85% (about 60). Aim for 72.
 
 ```
-Nine keys and rest, left hand: C major, 4/4, 72 beats a minute, in time, 4 bars
+Nine keys and a rest, lower down: C major, 4/4, 72 beats a minute, in time, 4 bars
 Left:  C3:e/5 D3/4 E3/3 F3/2 G3/1 A3/3 B3/2 C4/1 | D4:h/4 r:h | D4:e/4 C4/1 B3/2 A3/3 G3/1 F3/2 E3/3 D3/4 | C3:h/5 r:h
 ```
 
 > **3.** Right hand, C major over two octaves. Aim for 72.
 
 ```
-A little faster, right hand: C major, 4/4, 72 beats a minute, in time, 4 bars
+A little faster: C major, 4/4, 72 beats a minute, in time, 4 bars
 Right: C4:e/1 D4/2 E4/3 F4/1 G4/2 A4/3 B4/4 C5/1 | D5:e/2 E5/3 F5/1 G5/2 A5/3 B5/4 C6/5 B5/4 | A5:e/3 G5/2 F5/1 E5/3 D5/2 C5/1 B4/4 A4/3 | G4:e/2 F4/1 E4/3 D4/2 C4:h/1
 ```
 
 > **4.** Left hand, the same. Aim for 72.
 
 ```
-A little faster, left hand: C major, 4/4, 72 beats a minute, in time, 4 bars
+A little faster, lower down: C major, 4/4, 72 beats a minute, in time, 4 bars
 Left:  C3:e/5 D3/4 E3/3 F3/2 G3/1 A3/3 B3/2 C4/1 | D4:e/4 E4/3 F4/2 G4/1 A4/3 B4/2 C5/1 B4/2 | A4:e/3 G4/1 F4/2 E4/3 D4/4 C4/1 B3/2 A3/3 | G3:e/1 F3/2 E3/3 D3/4 C3:h/5
 ```
 

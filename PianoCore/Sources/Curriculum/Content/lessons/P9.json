@@ -144,7 +144,7 @@
         }
       ],
       "sources": [
-        "Scale notes and fingers: the usual ones, compared with a printed exam booklet and with the app's own scale table (docs/technique/SCALE-LESSONS.md).",
+        "Scale notes and fingers: the usual ones, compared with a printed exam booklet and with the app's own scale table.",
         "The speeds, the order and the number of tries are suggestions."
       ]
     },
@@ -195,7 +195,7 @@
           "phraseMode": "wait",
           "hand": "right",
           "notation": {
-            "title": "The middle of the scale, right hand",
+            "title": "The middle of the scale",
             "composer": "Original exercise written for this lesson",
             "keyFifths": 0,
             "minor": false,
@@ -224,7 +224,7 @@
           "phraseMode": "rhythm",
           "hand": "right",
           "notation": {
-            "title": "C major over two octaves, right hand",
+            "title": "C major over two octaves",
             "composer": "Original exercise written for this lesson",
             "keyFifths": 0,
             "minor": false,
@@ -253,7 +253,7 @@
           "phraseMode": "wait",
           "hand": "left",
           "notation": {
-            "title": "The middle of the scale, left hand",
+            "title": "The middle of the scale, lower down",
             "composer": "Original exercise written for this lesson",
             "keyFifths": 0,
             "minor": false,
@@ -282,7 +282,7 @@
           "phraseMode": "rhythm",
           "hand": "left",
           "notation": {
-            "title": "C major over two octaves, left hand",
+            "title": "C major over two octaves, lower down",
             "composer": "Original exercise written for this lesson",
             "keyFifths": 0,
             "minor": false,
@@ -326,7 +326,7 @@
         }
       ],
       "sources": [
-        "Scale notes and fingers: the usual ones, compared with a printed exam booklet and with the app's own scale table (docs/technique/SCALE-LESSONS.md).",
+        "Scale notes and fingers: the usual ones, compared with a printed exam booklet and with the app's own scale table.",
         "The speeds, the order and the number of tries are suggestions."
       ]
     },
@@ -402,7 +402,7 @@
           "phraseMode": "wait",
           "hand": "both",
           "notation": {
-            "title": "G major, both hands the same way",
+            "title": "G major, together",
             "composer": "Original exercise written for this lesson",
             "keyFifths": 1,
             "minor": false,
@@ -431,7 +431,7 @@
           "phraseMode": "rhythm",
           "hand": "both",
           "notation": {
-            "title": "C major over two octaves, both hands",
+            "title": "C major over two octaves, together",
             "composer": "Original exercise written for this lesson",
             "keyFifths": 0,
             "minor": false,
@@ -470,7 +470,7 @@
         }
       ],
       "sources": [
-        "Scale notes and fingers: the usual ones, compared with a printed exam booklet and with the app's own scale table (docs/technique/SCALE-LESSONS.md).",
+        "Scale notes and fingers: the usual ones, compared with a printed exam booklet and with the app's own scale table.",
         "The speeds, the order and the number of tries are suggestions."
       ]
     },
@@ -517,7 +517,7 @@
           "phraseMode": "wait",
           "hand": "left",
           "notation": {
-            "title": "A minor, left hand",
+            "title": "A minor",
             "composer": "Original exercise written for this lesson",
             "keyFifths": 0,
             "minor": true,
@@ -546,7 +546,7 @@
           "phraseMode": "rhythm",
           "hand": "both",
           "notation": {
-            "title": "A minor, both hands the same way",
+            "title": "A minor, together",
             "composer": "Original exercise written for this lesson",
             "keyFifths": 0,
             "minor": true,
@@ -575,7 +575,7 @@
           "phraseMode": "wait",
           "hand": "right",
           "notation": {
-            "title": "D minor, right hand",
+            "title": "D minor",
             "composer": "Original exercise written for this lesson",
             "keyFifths": -1,
             "minor": true,
@@ -604,7 +604,7 @@
           "phraseMode": "wait",
           "hand": "left",
           "notation": {
-            "title": "D minor, left hand",
+            "title": "D minor, lower down",
             "composer": "Original exercise written for this lesson",
             "keyFifths": -1,
             "minor": true,
@@ -644,7 +644,7 @@
         }
       ],
       "sources": [
-        "Scale notes and fingers: the usual ones, compared with a printed exam booklet and with the app's own scale table (docs/technique/SCALE-LESSONS.md).",
+        "Scale notes and fingers: the usual ones, compared with a printed exam booklet and with the app's own scale table.",
         "The speeds, the order and the number of tries are suggestions."
       ]
     },
@@ -691,7 +691,7 @@
           "phraseMode": "rhythm",
           "hand": "right",
           "notation": {
-            "title": "Nine keys and rest, right hand",
+            "title": "Nine keys and a rest",
             "composer": "Original exercise written for this lesson",
             "keyFifths": 0,
             "minor": false,
@@ -720,7 +720,7 @@
           "phraseMode": "rhythm",
           "hand": "left",
           "notation": {
-            "title": "Nine keys and rest, left hand",
+            "title": "Nine keys and a rest, lower down",
             "composer": "Original exercise written for this lesson",
             "keyFifths": 0,
             "minor": false,
@@ -749,7 +749,7 @@
           "phraseMode": "rhythm",
           "hand": "right",
           "notation": {
-            "title": "A little faster, right hand",
+            "title": "A little faster",
             "composer": "Original exercise written for this lesson",
             "keyFifths": 0,
             "minor": false,
@@ -778,7 +778,7 @@
           "phraseMode": "rhythm",
           "hand": "left",
           "notation": {
-            "title": "A little faster, left hand",
+            "title": "A little faster, lower down",
             "composer": "Original exercise written for this lesson",
             "keyFifths": 0,
             "minor": false,
@@ -832,7 +832,7 @@
         }
       ],
       "sources": [
-        "Scale notes and fingers: the usual ones, compared with a printed exam booklet and with the app's own scale table (docs/technique/SCALE-LESSONS.md).",
+        "Scale notes and fingers: the usual ones, compared with a printed exam booklet and with the app's own scale table.",
         "The speeds, the order and the number of tries are suggestions."
       ]
     }
