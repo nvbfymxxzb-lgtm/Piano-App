@@ -142,6 +142,7 @@ final class WholeRobot {
         out["ticks"] = s?.goal.map { p.songs[$0.id]?.completedSteps.sorted() ?? [] } ?? []
         out["songsSaved"] = p.songs.count
         out["read"] = s.map { p.sightReadingDays.contains($0.today) } ?? false
+        out["readingKept"] = p.reading.hasBegun
         out["rungDays"] = p.wholeLesson.rungs.mapValues { $0.days.count }
         m.app.writeAutoPlayResult(out)
     }

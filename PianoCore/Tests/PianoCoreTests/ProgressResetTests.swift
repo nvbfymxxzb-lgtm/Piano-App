@@ -23,7 +23,7 @@ final class ProgressResetTests: XCTestCase {
         p.recordSession(SessionRecord(date: now, minutes: 10, goalSongId: "ode-to-joy", done: [.focus], reflection: .easy, checkPassed: nil))
         p.recordFeedback(GradeFeedback(date: now, songId: "ode-to-joy", traceFile: "x.jsonl", result: .fail, note: "seemed wrong"))
         p.markEasierStepDone(songId: "fur-elise", stepId: "easy.melody")
-        p.markSightReadingDone(day: "2027-01-15")
+        p.markSightReadingDone(day: "2027-01-15"); p.reading.step = 3
         p.ear.begin(day: "2027-01-15")
         p.ear.answer(correct: true)
         p.chordChanges.options.bpm = 75
@@ -74,7 +74,7 @@ final class ProgressResetTests: XCTestCase {
             "songs": "every song's steps, runs and reviews", "lessons": "lesson answers", "skills": "skills",
             "practiceSeconds": "the practice log", "practiceLog": "the practice log", "techniqueHistory": "technique history",
             "placement": "your starting point", "sessions": "practice plans", "gradeFeedback": "the grades you flagged",
-            "easierStepsDone": "easier-version ticks", "sightReadingDays": "sight-reading days", "hardPartsDone": "hard-parts",
+            "easierStepsDone": "easier-version ticks", "sightReadingDays": "sight-reading days", "reading": "sight-reading days", "hardPartsDone": "hard-parts",
             "hardPartsOffered": "hard-parts", "ear": "ear training", "chordChanges": "chord changes",
             "rhythm": "rhythm practice results", "byHeart": "what you know by heart", "teachMe": "your place in Teach me", "lead": "your place in Teach me and in the lessons",
             "touch": "touch lessons finished", "wholeLesson": "warm-ups and your place in today's lesson",

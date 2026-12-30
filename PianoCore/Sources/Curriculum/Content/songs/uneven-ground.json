@@ -1,6 +1,6 @@
 {
   "id": "uneven-ground",
-  "level": 6,
+  "level": 5,
   "about": "An original piece in the style of progressive rock. It is in seven-eight time. The left hand keeps an uneven riff going, and the second half of the right hand answers in sixteenths. It does not copy an existing song.",
   "skillIds": [
     "m.rhythm",
@@ -9,6 +9,8 @@
   ],
   "reviewState": "draft",
   "rights": "Original composition written for this app. In the style of a genre only: no existing song, riff or title is copied.",
+  "levelAnchor": "The app's own measure, not an exam list (an original piece is on none): it measures 55.3, the lowest of level 6 before it moved.",
+  "hintLevel": 6,
   "style": "rock",
   "intent": {
     "melody": "right",

@@ -139,7 +139,8 @@ public struct SongFile: Codable, Hashable, Identifiable, Sendable {
     public var style: SongStyle?
     /// Where the level comes from, such as a published syllabus grade. Nil means the level is the author's estimate.
     public var levelAnchor: String?
-    /// The level the hand lines are worded for, when it is not `level` (`SongEntry.hintLevel`). Nil for nearly every song.
+    /// The level the hand lines, the hard parts and the drafted fingers (`tools/build_songs.py`) are made for, when it is
+    /// not `level` (`SongEntry.hintLevel`). Nil for nearly every song.
     public var hintLevel: Int?
     public var about: String
     public var skillIds: [String]
@@ -179,10 +180,10 @@ public struct SongEntry: Identifiable, Sendable {
     public var composer: String
     public var level: Int
     public var levelIsEstimated: Bool
-    /// The song file's own level for the hand lines. Nil: they go by `level`.
+    /// The song file's own level for the hand lines and hard parts. Nil: they go by `level`.
     public internal(set) var ownHintLevel: Int?
-    /// The level that decides which hand changes are said as moves (`HandPlaces.Rules`). Für Elise (complete) went from
-    /// level 5 to 6 on 30 December 2026 and keeps the lines it had.
+    /// The level that decides which hand changes are said as moves (`HandPlaces.Rules`) and which hard parts are picked
+    /// (`HardParts.plan`). A few songs whose level moved on 30 December 2026 keep what they had.
     public var hintLevel: Int { ownHintLevel ?? level }
     public var about: String
     public var skillIds: [String]
@@ -696,6 +697,8 @@ public struct AppProgress: Codable, Hashable, Sendable {
     public var rhythm = RhythmProgress()
     /// Days (`PracticeLog.dayKey`) with a graded run of that day's sight-reading piece, newest kept.
     public var sightReadingDays: Set<String> = []
+    /// How hard the new bars are for this learner by now, from the version that added it (30 December 2026).
+    public var reading = ReadingProgress()
     /// "Learn the hard parts first": the stages done, per song (`HardPartStage.id`). Kept apart from `songs`, like
     /// `easierStepsDone`: they never change a song's steps, grades, reviews, skills, practice log or the Today card.
     public var hardPartsDone: [String: Set<String>] = [:]
@@ -725,7 +728,7 @@ public struct AppProgress: Codable, Hashable, Sendable {
 
     public init() {}
 
-    enum CodingKeys: String, CodingKey { case schemaVersion, songs, lessons, skills, settings, practiceSeconds, techniqueHistory, placement, sessions, gradeFeedback, practiceLog, easierStepsDone, sightReadingDays, hardPartsDone, hardPartsOffered, ear, chordChanges, rhythm, chordSongs, byHeart, teachMe, lead, touch, wholeLesson, notedSpots }
+    enum CodingKeys: String, CodingKey { case schemaVersion, songs, lessons, skills, settings, practiceSeconds, techniqueHistory, placement, sessions, gradeFeedback, practiceLog, easierStepsDone, sightReadingDays, reading, hardPartsDone, hardPartsOffered, ear, chordChanges, rhythm, chordSongs, byHeart, teachMe, lead, touch, wholeLesson, notedSpots }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -772,6 +775,7 @@ public struct AppProgress: Codable, Hashable, Sendable {
         chordChanges = part(.chordChanges, ChordChangeProgress(), valid: \.valid)
         rhythm = part(.rhythm, RhythmProgress(), valid: \.valid)
         sightReadingDays = part(.sightReadingDays, [])
+        reading = part(.reading, ReadingProgress())
         hardPartsDone = part(.hardPartsDone, [:])
         hardPartsOffered = part(.hardPartsOffered, [])
         chordSongs = each(.chordSongs)
@@ -797,6 +801,14 @@ public struct AppProgress: Codable, Hashable, Sendable {
     public mutating func markSightReadingDone(day: String) {
         sightReadingDays.insert(day)
         if sightReadingDays.count > 400 { sightReadingDays = Set(sightReadingDays.sorted().suffix(400)) }
+    }
+
+    /// The bars of the Songs page were played: a graded run ticks the day, and the first time through counts for how hard the
+    /// next ones are.
+    public mutating func recordSightReading(_ piece: SightReading.Piece, _ report: AttemptReport, day: String, songs: [SongEntry]) {
+        guard report.result.isGraded else { return }
+        markSightReadingDone(day: day)
+        reading.record(piece, report, day: day, most: SightReading.hardestStep(progress: self, songs: songs))
     }
 
     /// Ticks an easier step of a song. Nothing else changes: not the song's progress, practice log, skills or reviews.
