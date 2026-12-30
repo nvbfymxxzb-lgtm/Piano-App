@@ -823,7 +823,7 @@ for s in SONGS:
                 s["source"][key] = draft_fingerings.replace_fingers(s["source"][key], overrides)
 
 # The kind of music, for the song list's style filter: classical, folk (folk tunes and hymns), jazz (ragtime and
-# jazz) or rock (rock and blues). Every song needs one.
+# jazz), rock (rock and blues) or pop (pop and film). Every song needs one.
 STYLE = {
     "classical": ["brahms-lullaby", "burgmuller-arabesque", "canon-in-d", "chopin-prelude-e-minor", "clair-de-lune",
                   "fur-elise", "fur-elise-complete", "gluckes-genug", "grieg-mountain-king", "gymnopedie-1", "holst-mars",
@@ -836,7 +836,8 @@ STYLE = {
              *(spec["id"] for spec in original_jazz_chords.PIECES)],
     "rock": ["cold-iron-signal", "cypress-porch-shuffle", "dust-and-diesel", "ember-hymn", "first-spark", "foundation-fire",
              "gravel-road", "iron-hooves", "neon-pinwheel-boogie", "night-drive", "piston-row", "rusted-weathervane-blues",
-             "steel-horizon", "tidewater-lantern", "uneven-ground", *sorted(original_modern.READY)],
+             "steel-horizon", "tidewater-lantern", "uneven-ground"],
+    "pop": sorted(original_modern.READY),
 }
 STYLE_OF = {song_id: style for style, ids in STYLE.items() for song_id in ids}
 assert len(STYLE_OF) == sum(len(ids) for ids in STYLE.values()), "a song is listed under two styles"

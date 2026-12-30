@@ -780,12 +780,12 @@ jobs:
             "changes-repair": {"correct": 8, "onBeat": 6, "pair": 1, "repaired": True, "interrupted": True, "saved": 1, "released": True, "songs": 0},
             # The Songs page really drew: today's card, a shelf for each kind of music with songs on it; rows for "See
             # all" and a search ("moon"). Songs are counted only where a shelf is in sight.
-            "songs-first-day":       {"todayCard": True, "shelves": 4, "hasSongsOnShelves": True},
-            "songs-page":            {"todayCard": True, "shelves": 4, "hasSongsOnShelves": True},
-            "songs-sideways":        {"todayCard": True, "shelves": 4},
-            "songs-narrow":          {"todayCard": True, "shelves": 4},
-            "songs-full":            {"todayCard": True, "shelves": 5, "hasSongsOnShelves": True,
-                                      # Classical, rock and jazz open at their first level 3 song; all of folk fits on the screen.
+            "songs-first-day":       {"todayCard": True, "shelves": 5, "hasSongsOnShelves": True},
+            "songs-page":            {"todayCard": True, "shelves": 5, "hasSongsOnShelves": True},
+            "songs-sideways":        {"todayCard": True, "shelves": 5},
+            "songs-narrow":          {"todayCard": True, "shelves": 5},
+            "songs-full":            {"todayCard": True, "shelves": 6, "hasSongsOnShelves": True,
+                                      # Classical, rock and jazz open at their first level 3 song; pop and film, and folk, about fit on the screen.
                                       "shelvesOpenedFurtherAlong": 3},
             "songs-see-all":         {"hasRows": True},
             "songs-search":          {"hasRows": True},

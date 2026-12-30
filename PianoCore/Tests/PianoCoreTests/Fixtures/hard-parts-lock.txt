@@ -109,6 +109,15 @@ cold-iron-signal
     rh piece 12-13 right wait 100; lh piece 12-13 left wait 100; wait piece 12-13 both wait 100; slow piece 12-13 both rhythm 60; fast piece 12-13 both rhythm 100
   join|4-7,12-15 — Put it back together. Play each hard spot inside its phrase, so it joins the music around it.
     p1 piece 4-7 both rhythm 100; p3 piece 12-15 both rhythm 100
+corner-shop-sunshine
+  jump|L|55>41|m3 — Left hand jump, bars 4–5. The left hand leaps down more than an octave, from G to F, in a quarter note.
+    land drill 0-3 left wait 100; slow piece 3-4 left rhythm 60; fast piece 3-4 left rhythm 100
+  passage|m42-43 — Bars 43–44. Fast notes, up to 4 a second in the left hand, and the hands play different rhythms.
+    rh piece 42-43 right wait 100; lh piece 42-43 left wait 100; wait piece 42-43 both wait 100; slow piece 42-43 both rhythm 60; fast piece 42-43 both rhythm 100
+  passage|m46-47 — Bars 47–48. Chords of three notes in one hand, and the hands play different rhythms.
+    rh piece 46-47 right wait 100; lh piece 46-47 left wait 100; wait piece 46-47 both wait 100; slow piece 46-47 both rhythm 60; fast piece 46-47 both rhythm 100
+  join|0-3,40-43,44-47 — Put it back together. Play each hard spot inside its phrase, so it joins the music around it.
+    p0 piece 0-3 both rhythm 100; p10 piece 40-43 both rhythm 100; p11 piece 44-47 both rhythm 100
 count-of-five
   chord|L|C♯dim|49.52.55 — C♯ diminished chord, left hand. One black key; it comes 6 times in the piece.
     hold drill 0-1 left wait 100; change drill 2-3 left wait 100; music piece 6-6 left rhythm 100
@@ -141,6 +150,13 @@ ember-hymn
     rh piece 13-14 right wait 100; lh piece 13-14 left wait 100; wait piece 13-14 both wait 100; slow piece 13-14 both rhythm 60; fast piece 13-14 both rhythm 100
   join|4-7,12-15 — Put it back together. Play each hard spot inside its phrase, so it joins the music around it.
     p1 piece 4-7 both rhythm 100; p3 piece 12-15 both rhythm 100
+every-window-singing
+  passage|m14-15 — Bars 15–16. Wide jumps between notes in the left hand, and the hand keeps changing place.
+    rh piece 14-15 right wait 100; lh piece 14-15 left wait 100; wait piece 14-15 both wait 100; slow piece 14-15 both rhythm 60; fast piece 14-15 both rhythm 100
+  passage|m34-35 — Bars 35–36. Wide jumps between notes in the left hand, and the hand keeps changing place.
+    rh piece 34-35 right wait 100; lh piece 34-35 left wait 100; wait piece 34-35 both wait 100; slow piece 34-35 both rhythm 60; fast piece 34-35 both rhythm 100
+  join|12-15,32-35 — Put it back together. Play each hard spot inside its phrase, so it joins the music around it.
+    p3 piece 12-15 both rhythm 100; p8 piece 32-35 both rhythm 100
 first-spark
   passage|m0-1 — Bars 1–2. The hands play different rhythms, and two notes at once in one hand.
     wait piece 0-1 both wait 100; slow piece 0-1 both rhythm 60; fast piece 0-1 both rhythm 100
@@ -486,6 +502,13 @@ schumann-foreign-lands
     wait piece 4-5 both wait 100; slow piece 4-5 both rhythm 60; fast piece 4-5 both rhythm 100
   join|0-3,4-7 — Put it back together. Play each hard spot inside its phrase, so it joins the music around it.
     p0 piece 0-3 both rhythm 100; p1 piece 4-7 both rhythm 100
+snow-on-the-observatory
+  passage|m32-33 — Bars 33–34. Notes an octave apart, one after the other, in the left hand, and the hands play different rhythms.
+    rh piece 32-33 right wait 100; lh piece 32-33 left wait 100; wait piece 32-33 both wait 100; slow piece 32-33 both rhythm 60; fast piece 32-33 both rhythm 100
+  passage|m35-36 — Bars 36–37. Notes an octave apart, one after the other, in the left hand, and the hands play different rhythms.
+    rh piece 35-36 right wait 100; lh piece 35-36 left wait 100; wait piece 35-36 both wait 100; slow piece 35-36 both rhythm 60; fast piece 35-36 both rhythm 100
+  join|30-33,34-37 — Put it back together. Play each hard spot inside its phrase, so it joins the music around it.
+    p8 piece 30-33 both rhythm 100; p9 piece 34-37 both rhythm 100
 solace
   chord|R|shape 0-6-9-12|75.81.84.87 — Octave D♯ with A C, right hand. Four notes at once, two black keys, and the hand stretches a whole octave; it comes 3 times in the piece.
     hold drill 0-1 right wait 100; change drill 2-3 right wait 100; music piece 16-17 right rhythm 100
@@ -524,6 +547,13 @@ tchaikovsky-swan-lake-theme
     rh piece 13-14 right wait 100; lh piece 13-14 left wait 100; wait piece 13-14 both wait 100; slow piece 13-14 both rhythm 60; fast piece 13-14 both rhythm 100
   join|6-9,10-13 — Put it back together. Play each hard spot inside its phrase, so it joins the music around it.
     p1 piece 6-9 both rhythm 100; p2 piece 10-13 both rhythm 100
+ten-thousand-torches
+  passage|m4-5 — Bars 5–6. The hands play different rhythms, and two notes at once in one hand.
+    rh piece 4-5 right wait 100; lh piece 4-5 left wait 100; wait piece 4-5 both wait 100; slow piece 4-5 both rhythm 60; fast piece 4-5 both rhythm 100
+  passage|m8-9 — Bars 9–10. The hands play different rhythms, and chords of three notes in one hand.
+    rh piece 8-9 right wait 100; lh piece 8-9 left wait 100; wait piece 8-9 both wait 100; slow piece 8-9 both rhythm 60; fast piece 8-9 both rhythm 100
+  join|4-7,8-11 — Put it back together. Play each hard spot inside its phrase, so it joins the music around it.
+    p1 piece 4-7 both rhythm 100; p2 piece 8-11 both rhythm 100
 the-easy-winners
   chord|R|E♭7/D♭|61.63.67.70 — E♭ dominant seventh chord, right hand. Four notes at once, three black keys, and the root is not at the bottom (third inversion); it comes 4 times in the piece.
     hold drill 0-1 right wait 100; change drill 2-3 right wait 100; music piece 51-51 right rhythm 100

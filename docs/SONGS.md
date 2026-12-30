@@ -1,10 +1,10 @@
 # Songs
 
-69 songs, levels 1–6. Levels follow the app's difficulty score and are kept within one step of it. The arrangements, fingerings and levels are teacher-unchecked drafts.
+73 songs, levels 1–6. Levels follow the app's difficulty score and are kept within one step of it. The arrangements, fingerings and levels are teacher-unchecked drafts.
 
 Where they are made: starter arrangements in `tools/build_songs.py`, beginner classics and Hatikvah in `tools/beginner_classics.py`, the easy-piano pieces of December 2026 in `tools/new_classics.py`, originals in `tools/original_rock.py`, `tools/original_jazz.py`, `tools/original_jazz_chords.py` and `tools/original_modern.py`, converted pieces by `tools/midi_to_musicxml.py` from the files in `tools/sources/mutopia/` (sources in its `SOURCES.md`). Each song's JSON carries its full provenance and rights note.
 
-The song list's style filter reads each song's `style` (classical, folk & hymns, ragtime & jazz, rock & blues), set in the `STYLE` table of `tools/build_songs.py`. A new song needs an entry there, or the build stops.
+The song list's style filter reads each song's `style` (classical, pop & film, rock & blues, ragtime & jazz, folk & hymns), set in the `STYLE` table of `tools/build_songs.py`. A new song needs an entry there, or the build stops.
 
 | Level | Song | Composer or source | Kind |
 |---|---|---|---|
@@ -24,8 +24,10 @@ The song list's style filter reads each song's `style` (classical, folk & hymns,
 | 2 | Piston Row | Original (palm-muted rock) | Original |
 | 2 | Tidewater Lantern | Original (power-chord ballad) | Original |
 | 3 | Cold Iron Signal | Original (metal) | Original |
+| 3 | Corner Shop Sunshine | Original (upbeat pop) | Original |
 | 3 | Count of Five | Original (cool jazz, 5/4) | Original |
 | 3 | Cypress Porch Shuffle | Original (Southern rock shuffle, 12/8) | Original |
+| 3 | Every Window Singing | Original (slow rock ballad, 6/8) | Original |
 | 3 | Foundation Fire | Original (heavy rock) | Original |
 | 3 | Gnossienne No. 1 | Satie; easy piano edition (CC0) | Copied from an easy edition |
 | 3 | Greensleeves | Traditional | Starter arrangement |
@@ -40,7 +42,9 @@ The song list's style filter reads each song's `style` (classical, folk & hymns,
 | 3 | October Steps | Original (minor-key jazz ballad) | Original |
 | 3 | Prelude in E minor (opening) | Chopin | Beginner classic |
 | 3 | Rusted Weathervane Blues | Original (slow minor blues) | Original |
+| 3 | Snow on the Observatory | Original (film music, 3/4) | Original |
 | 3 | Swan Lake (main theme) | Tchaikovsky; easy piano edition (CC0) | Copied from an easy edition |
+| 3 | Ten Thousand Torches | Original (arena anthem) | Original |
 | 3 | The Swan (Le Cygne) | Saint-Saëns; Durand & Schoenewerk edition, 1887 | Easy arrangement from a printed edition |
 | 3 | Three Keys to the Beach | Original (bossa nova) | Original |
 | 3 | Toccata in D minor (opening) | Bach, BWV 565; Bach-Gesellschaft edition, 1867 (Mutopia) | Easy arrangement from a printed edition |
@@ -156,24 +160,15 @@ Jazzy pieces with whole chords (`tools/original_jazz_chords.py`, December 27, 20
 
 Chosen by the owner after hearing computer recordings of two of the four (27 December 2026). Drafts: made and checked by a computer, not played on a real piano, and no teacher has seen them. Each title was searched on the web and not found as a song's. The riffs were compared with known songs from memory only, which cannot prove that nothing is alike.
 
-Pop and rock-ballad originals (`tools/original_modern.py`, December 24, 2026). The owner asked for modern music at their level; the real songs are still in copyright, so these are new pieces that feel like that music. Both have 42 bars: a way in, a verse, a chorus, something different, a fuller last chorus and an ending, and a part that comes back has the same tune.
+Pop and rock-ballad originals (`tools/original_modern.py`, December 24, 2026). The owner asked for modern music at their level; the real songs are still in copyright, so these are new pieces that feel like that music. Each has 42 to 48 bars: a way in, a verse, a chorus, something different, a fuller last chorus and an ending, and a part that comes back has the same tune. All six are on the "Pop & film" shelf. The first two went in on 24 December; the four at level 3 waited, switched off, until the owner asked for them on 29 December.
 
 - *Letters on the Stairs* (level 2, C major): a pop ballad; the chorus climbs three notes and falls three over a bass that walks down. It shows chord names.
 - *Ashes in the Orchard* (level 4, E minor): a dark ballad; the same tune over quiet broken chords, then over power chords. It shows no chord names, because too few of its bars hold a plain chord.
+- *Every Window Singing* (level 3, G major, 6/8): a slow rock ballad; the left hand rolls all the way through, and its lowest notes walk down the scale in the verse.
+- *Ten Thousand Torches* (level 3, D major): an arena anthem; a slow stomp and a one-bar hook.
+- *Snow on the Observatory* (level 3, D minor, 3/4): film music; a small left-hand pattern that never stops, with long notes above it. It shows no chord names either.
+- *Corner Shop Sunshine* (level 3, F major): upbeat pop; a bouncing bass, and in the chorus chords between the beats. Mended before it went in: the tune in bar 7 begins on B♭, not A, which rubbed against the low B♭ alone.
 
-Drafts: the checks were automated only, and no teacher has seen them. Each title was searched on the web, and the first phrases and hooks were compared with known songs from memory; nothing alike was found, which cannot prove that nothing is alike.
+Drafts: the checks were automated only, and no teacher has seen them. Each title was searched on the web, and the first phrases and hooks were compared with known songs from memory; nothing alike was found, which cannot prove that nothing is alike. Nobody has played them on a real piano.
 
-## Written, not in the app yet
-
-Four more pieces by the same hand are finished and saved in `tools/original_modern.py`, switched off (the owner's word, 24 December 2026: two go in, the rest wait). The same checks and warnings hold for them. Recordings and pictures of the music: `docs/listen/` on the branch `claude/modern-songs-listen`, which never goes into `main` and stays while these wait.
-
-| Level | Song | Kind |
-|---|---|---|
-| 3 | Corner Shop Sunshine | Upbeat pop |
-| 3 | Every Window Singing | Slow rock ballad, 6/8 |
-| 3 | Snow on the Observatory | Film music, 3/4 |
-| 3 | Ten Thousand Torches | Arena anthem |
-
-To switch one on: add its id to `READY` in `tools/original_modern.py` and to `ready` in `ModernSongsTests`, and run `python3 -B tools/build_songs.py`. Add its row to the table at the top, and change the song counts here, in `README.md` and in `ContentTests`; Every Window Singing and Snow on the Observatory have pedal marks, so they join the list in `StageATests`. Then write the fingering, hard-parts and steps locks and the drawing hints (`AGENTS.md`, "Commands") and run every test. To switch one off, undo the same, and delete its lines from the hints file, which keeps them. Both ways were tried on 25 December 2026 (automated): after switching songs on and off again, every file was the same as before.
-
-A "Pop & film" shelf for all six is saved too: `docs/saved/pop-and-film-shelf.patch`. Its first lines say how to use it.
+To switch one off: take its id out of `READY` in `tools/original_modern.py` and out of `ready` in `ModernSongsTests`, run `python3 -B tools/build_songs.py`, undo its row and the song counts (here, `README.md`, `ContentTests`, and `StageATests` for a piece with pedal marks), write the three locks again and delete its lines from the hints file.

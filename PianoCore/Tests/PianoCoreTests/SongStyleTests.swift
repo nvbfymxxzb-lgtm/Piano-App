@@ -28,7 +28,7 @@ final class SongStyleTests: XCTestCase {
     }
 
     func testStyleNamesForTheFilter() {
-        XCTAssertEqual(SongStyle.allCases.map(\.title), ["Classical", "Folk & hymns", "Ragtime & jazz", "Rock & blues"])
+        XCTAssertEqual(SongStyle.allCases.map(\.title), ["Classical", "Folk & hymns", "Ragtime & jazz", "Pop & film", "Rock & blues"])
     }
 
     func testALearnersOwnFileHasNoStyle() {

@@ -1019,16 +1019,16 @@ public struct TeachCheck {
         let boxes = a.strip.filter { !$0.isRest }
         // Two changes in one breath are two tricks.
         if text.hasPrefix("From "), let r = text.range(of: ". From ") { return trick(String(text[..<r.lowerBound]) + ".", a) && trick("From " + text[r.upperBound...], a) }
-        if let g = TeachCheck.match("^There (?:is|are) always (\\w+) white keys? between your two fingers\\. Keep the hand's shape and let it slide\\.$", text) {
-            return boxes.allSatisfy { b in
-                let k = held(h, b, chordOnly: false).keys.sorted()
-                return k.count == 2 && ((k[0] + 1)..<k[1]).filter(TeachCheck.isWhite).count == TeachCheck.number(g[1])
-            }
-        }
         var t = text, from: String?, to: String?, chordOnly = false
         if let g = TeachCheck.match("^In the chord, (.*)$", t) { chordOnly = true; t = g[1] }
         if let g = TeachCheck.match("^[Ff]rom ([^ ]+) to ([^ ,]+), (.*)$", t) { from = g[1]; to = g[2]; t = g[3] }
         t = t.prefix(1).lowercased() + t.dropFirst()
+        if let g = TeachCheck.match("^there (?:is|are) always (\\w+) white keys? between your two fingers\\. Keep the hand's shape and let it slide\\.$", t) {
+            return boxes.allSatisfy { b in
+                let k = held(h, b, chordOnly: chordOnly).keys.sorted()
+                return k.count == 2 && ((k[0] + 1)..<k[1]).filter(TeachCheck.isWhite).count == TeachCheck.number(g[1])
+            }
+        }
         if let g = TeachCheck.match("^your (.+) stays on ([^ ]+) all the way\\.$", t) {
             let f = TeachCheck.finger(g[1])
             return boxes.allSatisfy { b in held(h, b, chordOnly: chordOnly).values.contains { $0.finger == f && $0.note.pitch.name == g[2] } }
