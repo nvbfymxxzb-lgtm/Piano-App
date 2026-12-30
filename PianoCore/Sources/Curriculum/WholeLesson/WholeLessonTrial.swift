@@ -62,6 +62,9 @@ public struct WholeTrial {
         var hasRead = false
         /// A rhythm was left to ask when it began.
         var hasRhythm = false
+        /// What today's card would say for each length of this day's lesson, and the parts and the song it then has.
+        struct Card { var line: String, minutes: Int, rows: [WholeRow], isBegun: Bool }
+        var cards: [Card] = []
         public var entries: [WholeEntry] = []
         public var end: WholeMoment?
         /// What was shown while no piano was connected.
@@ -150,6 +153,19 @@ public struct WholeTrial {
             let offer = WholeOffer.make(songs: all, progress: progress, now: date, calendar: WholeTrial.calendar)
             var day = Day(number: number, length: learner.length(n), before: saved)
             for s in all { if let p = progress.songs[s.id] { day.settled[s.id] = p.settled(in: s) } }
+            // Ten minutes twice: every third such lesson has other parts.
+            for (l, tens) in [(SessionPlan.Length.twenty, 0), (.ten, 0), (.ten, 2), (.five, 0)] {
+                var asked = progress
+                asked.wholeLesson.minutes = l.rawValue; asked.wholeLesson.tens = tens
+                let lesson = WholeLessonSession(length: l, songs: all, progress: asked, saved: asked.wholeLesson, now: date, calendar: WholeTrial.calendar, touchLessons: true, plans: { plans.of($0) })
+                let isBegun = lesson.goal.map { g in !(progress.songs[g.id]?.completedSteps.isEmpty ?? true) || days.contains { $0.entries.contains { $0.song == g.id } } } ?? false
+                // On the Songs page before the lesson is opened, and on the lesson's own first page.
+                for kept in [asked.wholeLesson, lesson.saved] {
+                    asked.wholeLesson = kept
+                    let card = WholeOffer.make(songs: all, progress: asked, now: date, calendar: WholeTrial.calendar)
+                    day.cards.append(Day.Card(line: card.line, minutes: card.minutes, rows: lesson.rows, isBegun: isBegun))
+                }
+            }
             var s = open(n == 0 ? first : nil), steps = 0, hasLeft = false, skipped = 0, before: [WholeEntry] = [], leadBefore: [LeadEntry] = []
             day.goal = s.goal?.id; day.hasMinute = s.saved.hasMinute; day.hasRead = hasRead; day.hasRhythm = progress.rhythm.next() != nil
             func fault(_ text: String) { faults.append("\(learner.rawValue) day \(n + 1): \(text)") }

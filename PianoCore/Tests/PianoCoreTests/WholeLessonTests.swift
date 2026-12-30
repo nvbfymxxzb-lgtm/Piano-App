@@ -477,6 +477,39 @@ final class WholeLessonTests: XCTestCase {
         XCTAssertEqual(WholeOffer.make(songs: songs, progress: p, now: now.addingTimeInterval(90_000)).button, "Open lesson · 5 min")
     }
 
+    /// Every part the card names is in that lesson's list, and the checker reads it. Five minutes have no warm-up: the card
+    /// said "Warm up" there too.
+    func testTheCardNamesOnlyWhatTheLessonHas() throws {
+        let t = WholeTrial(.mixed, songs: songs, days: 4, plans: Self.plans), done = WholeTrial(.finished, songs: songs, days: 2, plans: Self.plans)
+        XCTAssertEqual(t.faults, []); XCTAssertEqual(done.faults, [])
+        func lines(_ t: WholeTrial, _ day: Int, _ minutes: Int) -> Set<String> { Set(t.days[day].cards.filter { $0.minutes == minutes }.map(\.line)) }
+        for n in [10, 20] {
+            XCTAssertEqual(lines(t, 0, n), ["Warm up, then the first lesson of a new song."])
+            XCTAssertEqual(lines(t, 1, n), ["Warm up, see what stayed, then on with the song."])
+        }
+        XCTAssertEqual(lines(t, 0, 5), ["The first lesson of a new song."])
+        XCTAssertEqual(lines(t, 1, 5), ["See what stayed, then on with the song."])
+        // Every song's lessons done. Every third lesson of ten minutes has no song to end with.
+        XCTAssertEqual(lines(done, 0, 20), ["A warm-up, a look back, and songs you know."])
+        XCTAssertEqual(lines(done, 0, 10), ["A warm-up, a look back, and songs you know.", "A warm-up, a look back, and four new bars."])
+        XCTAssertEqual(lines(done, 0, 5), ["A look back and four new bars."])
+        // Every warm-up done as well, and the new bars read on the Songs page.
+        let now = WholeTrial.start.addingTimeInterval(3 * 86_400)
+        var p = done.kept
+        p.markSightReadingDone(day: PracticeLog.dayKey(now, calendar: WholeTrial.calendar))
+        for r in WarmUpRung.all { p.wholeLesson.rungs[r.id, default: WholeLessonProgress.Rung()].isSkipped = true }
+        func line(_ n: Int) -> String { p.wholeLesson.minutes = n; return WholeOffer.make(songs: songs, progress: p, now: now, calendar: WholeTrial.calendar).line }
+        XCTAssertEqual(line(20), "A look back and songs you know."); XCTAssertEqual(line(5), "A look back.")
+        // The checker: a part that is not there, a song that is not new, other words.
+        let card = try XCTUnwrap(t.days[1].cards.first { $0.minutes == 5 })
+        XCTAssertNil(WholeLessonCheck.untrue(card))
+        for said in ["Warm up, see what stayed, then on with the song.", "The first lesson of a new song.", "See what stayed, then songs you know.", "See what stayed, then off with the song.", ""] {
+            var other = card
+            other.line = said
+            XCTAssertNotNil(WholeLessonCheck.untrue(other), said)
+        }
+    }
+
     func testAnyWarmUpCanBeSkippedAndNoneIsLocked() {
         var s = open()
         s.skipRung()
