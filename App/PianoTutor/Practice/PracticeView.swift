@@ -577,7 +577,7 @@ struct NotationErrorOverlay: View {
 private struct PracticeTopBar: View, Equatable {
     let title: String
     let passage: String
-    /// The names may take more, smaller lines, all within the bar's own height.
+    /// A long name may take two smaller lines, within the bar's own height.
     let narrow: Bool
     /// Hints, Hands and Loop, where the window is wide enough for them up here (UX plan 8.1a); nil otherwise.
     let tools: PracticeTools?
@@ -588,7 +588,7 @@ private struct PracticeTopBar: View, Equatable {
         Color.clear
             .toolbar {
                 ToolbarItem(placement: .principal) {
-                    Group { if narrow { names } else { oneLineEach } }
+                    names
                         .accessibilityElement(children: .combine)
                         .accessibilityAddTraits(.isHeader)
                 }
@@ -600,30 +600,21 @@ private struct PracticeTopBar: View, Equatable {
             }
     }
 
-    private var oneLineEach: some View {
-        VStack(spacing: 0) {
-            Text(title).font(.headline).lineLimit(1).minimumScaleFactor(0.7)
-            Text(passage).font(.caption).foregroundStyle(Color.readableSecondary).lineLimit(1).minimumScaleFactor(0.6)
-        }
-    }
-
-    /// In a narrow window, the first that fits between the buttons: a line each; "Bars 13–16" over "Right hand"; and for a
-    /// long name two small lines. The bar keeps its height, so the music stays where it is.
+    /// In a narrow window a long name takes two small lines. The line under it stays one line, smaller where it has to be:
+    /// the bar gives the two together no more height than a line each.
     private var names: some View {
-        ViewThatFits(in: .horizontal) {
-            VStack(spacing: 0) {
-                Text(title).font(.headline).lineLimit(1)
-                Text(passage).font(.caption).foregroundStyle(Color.readableSecondary).lineLimit(1)
+        VStack(spacing: 0) {
+            if narrow {
+                ViewThatFits(in: .horizontal) {
+                    Text(title).font(.headline).lineLimit(1)
+                    Text(title).font(.subheadline.weight(.semibold)).lineLimit(1)
+                    Text(title).font(.caption.weight(.semibold)).lineLimit(1)
+                    Text(title).font(.caption.weight(.semibold)).multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(0.7).frame(height: 31)
+                }
+            } else {
+                Text(title).font(.headline).lineLimit(1).minimumScaleFactor(0.7)
             }
-            VStack(spacing: 0) {
-                Text(title).font(.subheadline.weight(.semibold)).lineLimit(1)
-                Text(passage.replacingOccurrences(of: " \u{00B7} ", with: "\n")).font(.caption2).foregroundStyle(Color.readableSecondary)
-                    .multilineTextAlignment(.center).lineLimit(2)
-            }
-            VStack(spacing: 0) {
-                Text(title).font(.caption.weight(.semibold)).multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(0.7).frame(height: 31)
-                Text(passage).font(.caption2).foregroundStyle(Color.readableSecondary).lineLimit(1).minimumScaleFactor(0.6)
-            }
+            Text(passage).font(.caption).foregroundStyle(Color.readableSecondary).lineLimit(1).minimumScaleFactor(0.6)
         }
     }
 }

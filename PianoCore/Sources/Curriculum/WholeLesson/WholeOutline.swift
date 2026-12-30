@@ -61,6 +61,11 @@ extension WholeLessonSession {
         let n = minutesLeft
         return "\(p.title) · about \(n) minute\(n == 1 ? "" : "s") left"
     }
+    /// The same for a narrow window: "The song · about 9 min".
+    public var shortPlaceLine: String {
+        guard let p = here else { return "Today's lesson" }
+        return "\(p == .minute ? "Something else" : p.title) · about \(minutesLeft) min"
+    }
 
     /// Kept with the practice, as every lesson was: what was done, and "How did it go?". Only "Hard" keeps the passage, for
     /// the same bars again, slower. Nil when nothing was played.

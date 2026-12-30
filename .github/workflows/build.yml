@@ -684,6 +684,8 @@ jobs:
           shoot 74k-large-text-line-start-narrow practice:ode-to-joy -uiHandGuide full -uiHandHints sentences -uiNarrow
           # The same window while a run waits: the whole message, and nothing moved from 74k.
           shoot 78-large-text-narrow-playing practice:ode-to-joy -uiHandGuide full -uiHandHints sentences -uiNarrow -uiHoldPlaying
+          # The longest song title, in the same window.
+          shoot 78d-large-text-long-title-narrow practice:grieg-mountain-king -uiNarrow
           xcrun simctl ui "$DEVICE" content_size large || true
           # Greensleeves: the short notes of a beat joined by one beam.
           shoot 78c-greensleeves practice:greensleeves
