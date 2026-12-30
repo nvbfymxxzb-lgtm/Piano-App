@@ -8,7 +8,7 @@ How to read this
   Once you have tried them all, the line names the next lesson you have not finished.
 - The lines below are those of someone who takes the lessons in this order. Lessons you have finished are passed over.
 - Each touch lesson and each warm-up gets one line that says which lesson it comes from.
-- "Being made" marks lessons and warm-ups that other chats are building. Their titles may still change.
+- "Being made" marks warm-ups that another chat is building. Their titles may still change.
 - The names between --- and --- are for us. They are not shown in the app.
 
 AT THE END OF EACH LESSON
@@ -62,7 +62,7 @@ G, D and F major
     Next on this path: the song “Minuet in G (first half)”
     Next on this path: the lesson “A scale in opposite directions”
 
-A scale in opposite directions (being made)
+A scale in opposite directions
     Next on this path: the warm-up “C major in opposite directions”
     Next on this path: the lesson “A minor”
 
@@ -114,10 +114,10 @@ Melody over accompaniment
     Next on this path: the song “Lullaby (Wiegenlied)”
     Next on this path: the lesson “Where a phrase begins, peaks and ends”
 
-Where a phrase begins, peaks and ends (being made)
+Where a phrase begins, peaks and ends
     Next on this path: the lesson “Grow to the peak, then fade”
 
-Grow to the peak, then fade (being made)
+Grow to the peak, then fade
     Next on this path: the lesson “One hand holds while the other moves”
 
 One hand holds while the other moves
@@ -127,7 +127,7 @@ One hand holds while the other moves
 One hand short, the other joined
     Next on this path: the lesson “A shaped tune over a soft left hand”
 
-A shaped tune over a soft left hand (being made)
+A shaped tune over a soft left hand
     Next on this path: the song “Morning Prayer”
     Next on this path: the lesson “Alberti, stride and boogie”
 
@@ -156,19 +156,21 @@ An arpeggio, one hand at a time
 
 --- Further and faster ---
 
-Two octaves with one hand (being made)
+Two octaves with one hand
     Next on this path: the warm-up “Two octaves, one hand”
+    Next on this path: the song “Rhapsody in Blue, highlights (easier)”
     Next on this path: the lesson “A, E and B♭ major”
 
 A, E and B♭ major
     Next on this path: the lesson “Both hands the same way”
 
-Both hands the same way (being made)
+Both hands the same way
     Next on this path: the warm-up “Two octaves, both hands the same way”
-    Next on this path: the song “Canon in D”
+    Next on this path: the song “Minuet in G (complete)”
     Next on this path: the lesson “Two minor scales”
 
-Two minor scales (being made)
+Two minor scales
+    Next on this path: the song “Toccata in D minor (opening)”
     Next on this path: the lesson “A left-hand leap, prepared early”
 
 A left-hand leap, prepared early
@@ -182,9 +184,9 @@ Getting faster, with slow tries and short fast bursts
     Next on this path: the song “Arabesque”
     Next on this path: the lesson “Even first, then a little faster”
 
-Even first, then a little faster (being made)
+Even first, then a little faster
     Next on this path: the warm-up “Two octaves, one hand, a little faster”
-    Next on this path: the song “Minuet in G (complete)”
+    Next on this path: the song “Canon in D”
     This path ends here. Keep playing the songs you like.
 
 ON EACH TOUCH LESSON

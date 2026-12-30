@@ -75,29 +75,21 @@ public struct OnePath: Sendable {
             Step("p3.4", song: "prelude-in-c"),
             Step("p7.6", warmUps: [17]),
         ]),
-        Stage(name: "Further and faster", levels: 4...4, steps: [
-            Step("p9.2", warmUps: [9, 13]),
+        Stage(name: "Further and faster", levels: 3...4, steps: [
+            Step("p9.2", warmUps: [9, 13], song: "gershwin-rhapsody-highlights-easier"),
             Step("p2.4"),
-            Step("p9.3", warmUps: [12, 15, 16], song: "pachelbel-canon-in-d"),
-            Step("p9.4"),
+            Step("p9.3", warmUps: [12, 15, 16], song: "minuet-in-g-complete"),
+            Step("p9.4", song: "bach-toccata-d-minor"),
             Step("p7.3", song: "bizet-habanera"),
             Step("p7.5"),
             Step("p7.4", song: "burgmuller-arabesque"),
-            Step("p9.5", warmUps: [18], song: "minuet-in-g-complete"),
+            Step("p9.5", warmUps: [18], song: "pachelbel-canon-in-d"),
         ]),
     ]
 
     /// Named in the table and being made on other branches, with their draft titles. The path passes over them until they
     /// are there; the tests fail when one of them has come and still stands here.
     public static let coming: [Stop: String] = [
-        .lesson("p8.1"): "Where a phrase begins, peaks and ends",
-        .lesson("p8.2"): "Grow to the peak, then fade",
-        .lesson("p8.3"): "A shaped tune over a soft left hand",
-        .lesson("p9.1"): "A scale in opposite directions",
-        .lesson("p9.2"): "Two octaves with one hand",
-        .lesson("p9.3"): "Both hands the same way",
-        .lesson("p9.4"): "Two minor scales",
-        .lesson("p9.5"): "Even first, then a little faster",
         .warmUp(13): "Two octaves, one hand, two keys a beat",
         .warmUp(14): "Opposite directions, two keys a beat",
         .warmUp(15): "Two octaves, both hands, two keys a beat",
