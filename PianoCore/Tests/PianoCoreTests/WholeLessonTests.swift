@@ -675,6 +675,14 @@ final class WholeLessonTests: XCTestCase {
         XCTAssertGreaterThan(WarmUpRung.all.filter { t.saved.isDone($0) }.count, 5)
         XCTAssertGreaterThan(t.sentences, 400)
     }
+    /// The weeks above are all of one song. Two runs of the long count that broke a rule in another song: a lesson left
+    /// with slips when its time was up, and bars left for tomorrow at a lesson's end.
+    func testSongsWhoseLessonsStopInTheMiddle() {
+        for (learner, id, seed) in [(WholeLearner.mixed, "pachelbel-canon-in-d", UInt64(62)), (.ordinary, "the-easy-winners", 81)] {
+            XCTAssertTrue(songs.contains { $0.id == id }, id)
+            XCTAssertEqual(WholeTrial(learner, songs: songs, song: id, days: 6, seed: seed, plans: Self.plans).faults, [], id)
+        }
+    }
     func testAWeekAndAHalfOfTheOthersWhoSlip() { weeks([.right, .weakLeft, .oneBar, .uneven, .late, .worse], days: 10) }
     func testAWeekAndAHalfOfOtherHabits() { weeks([.ten, .five, .mixed, .seldom, .skips, .leaves, .long, .reads], days: 10) }
 

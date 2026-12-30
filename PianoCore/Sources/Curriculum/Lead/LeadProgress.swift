@@ -83,6 +83,9 @@ public struct LeadProgress: Codable, Hashable, Sendable {
     var right: [String] = [], clean: [String] = []
     /// The turn of the route that was tried last: the next time is not its first.
     var begun: String?
+    /// Every turn of the route tried so far, on any day, without those that another one covers: only what none of them
+    /// covers is a first try. Nil in a song begun before this was kept: what was tried then is not known.
+    var tried: [LeadAsk]? = []
     /// Bars left for another day.
     public var left: [Left] = []
     /// How many days each bar has opened, and each line for its beat ("4", "4b"): twice at most, until it goes well.
@@ -142,7 +145,7 @@ public struct LeadProgress: Codable, Hashable, Sendable {
     public init() {}
 
     enum CodingKeys: String, CodingKey {
-        case lesson, item, ahead, rights, tries, running, didLess, didBeat, places, right, clean, left, help, ownHints, skipped, passed, stretches, smooth, isFast, isRepeat, hadSlip, isLookingBack, before, last, day, seconds, opened, failing, held, unchecked, begun
+        case lesson, item, ahead, rights, tries, running, didLess, didBeat, places, right, clean, left, help, ownHints, skipped, passed, stretches, smooth, isFast, isRepeat, hadSlip, isLookingBack, before, last, day, seconds, opened, failing, held, unchecked, begun, tried
     }
     /// A damaged part loses only itself.
     public init(from decoder: Decoder) throws {
@@ -161,6 +164,7 @@ public struct LeadProgress: Codable, Hashable, Sendable {
         hadSlip = read(.hadSlip, false); isLookingBack = read(.isLookingBack, false)
         begun = read(.begun, nil); opened = read(.opened, [:]); failing = read(.failing, nil); unchecked = read(.unchecked, [])
         held = (read(.held, []) as [Lossy<LeadAsk>]).compactMap(\.value)
+        tried = c.contains(.tried) ? (read(.tried, []) as [Lossy<LeadAsk>]).compactMap(\.value) : lesson == nil && day == nil ? [] : nil
         before = read(.before, nil); last = read(.last, nil); day = read(.day, nil); seconds = read(.seconds, 0)
     }
     public func encode(to encoder: Encoder) throws {
@@ -179,11 +183,19 @@ public struct LeadProgress: Codable, Hashable, Sendable {
         if !held.isEmpty { try c.encode(held, forKey: .held) }
         try c.encodeIfPresent(failing, forKey: .failing)
         try c.encodeIfPresent(begun, forKey: .begun)
+        if let tried, lesson != nil || day != nil || !tried.isEmpty { try c.encode(tried, forKey: .tried) }
         for (set, key) in [(skipped, CodingKeys.skipped), (passed, .passed), (stretches, .stretches), (unchecked, .unchecked)] where !set.isEmpty { try c.encode(set.sorted(), forKey: key) }
         try c.encodeIfPresent(before, forKey: .before)
         try c.encodeIfPresent(last, forKey: .last)
         try c.encodeIfPresent(day, forKey: .day)
         if seconds > 0 { try c.encode(seconds, forKey: .seconds) }
+    }
+
+    /// Nothing tried before had all of this in it.
+    func isFirstTry(_ ask: LeadAsk) -> Bool { tried.map { !$0.contains { $0.covers(ask) } } ?? false }
+    mutating func note(tried ask: LeadAsk) {
+        guard let old = tried, isFirstTry(ask) else { return }
+        tried = old.filter { !ask.covers($0) } + [ask]
     }
 
     // MARK: The lesson to open
