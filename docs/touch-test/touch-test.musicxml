@@ -389,5 +389,35 @@
 <backup><duration>576</duration></backup>
 <note><rest measure="yes"/><duration>576</duration><voice>5</voice><staff>2</staff></note>
 </measure>
+<measure number="31">
+<direction placement="above"><direction-type><words font-weight="bold">11 rise, fall</words></direction-type></direction><note><pitch><step>C</step><octave>4</octave></pitch><duration>96</duration><voice>1</voice><type>quarter</type><staff>1</staff></note>
+<note><pitch><step>D</step><octave>4</octave></pitch><duration>96</duration><voice>1</voice><type>quarter</type><staff>1</staff></note>
+<note><pitch><step>E</step><octave>4</octave></pitch><duration>96</duration><voice>1</voice><type>quarter</type><staff>1</staff></note>
+<note><pitch><step>D</step><octave>4</octave></pitch><duration>96</duration><voice>1</voice><type>quarter</type><staff>1</staff></note>
+<note><pitch><step>C</step><octave>4</octave></pitch><duration>96</duration><voice>1</voice><type>quarter</type><staff>1</staff></note>
+<note><rest/><duration>96</duration><voice>1</voice><type>quarter</type><staff>1</staff></note>
+<backup><duration>576</duration></backup>
+<note><rest measure="yes"/><duration>576</duration><voice>5</voice><staff>2</staff></note>
+</measure>
+<measure number="32">
+<note><pitch><step>C</step><octave>4</octave></pitch><duration>96</duration><voice>1</voice><type>quarter</type><staff>1</staff></note>
+<note><pitch><step>D</step><octave>4</octave></pitch><duration>96</duration><voice>1</voice><type>quarter</type><staff>1</staff></note>
+<note><pitch><step>E</step><octave>4</octave></pitch><duration>96</duration><voice>1</voice><type>quarter</type><staff>1</staff></note>
+<note><pitch><step>D</step><octave>4</octave></pitch><duration>96</duration><voice>1</voice><type>quarter</type><staff>1</staff></note>
+<note><pitch><step>C</step><octave>4</octave></pitch><duration>96</duration><voice>1</voice><type>quarter</type><staff>1</staff></note>
+<note><rest/><duration>96</duration><voice>1</voice><type>quarter</type><staff>1</staff></note>
+<backup><duration>576</duration></backup>
+<note><rest measure="yes"/><duration>576</duration><voice>5</voice><staff>2</staff></note>
+</measure>
+<measure number="33">
+<note><pitch><step>C</step><octave>4</octave></pitch><duration>96</duration><voice>1</voice><type>quarter</type><staff>1</staff></note>
+<note><pitch><step>D</step><octave>4</octave></pitch><duration>96</duration><voice>1</voice><type>quarter</type><staff>1</staff></note>
+<note><pitch><step>E</step><octave>4</octave></pitch><duration>96</duration><voice>1</voice><type>quarter</type><staff>1</staff></note>
+<note><pitch><step>D</step><octave>4</octave></pitch><duration>96</duration><voice>1</voice><type>quarter</type><staff>1</staff></note>
+<note><pitch><step>C</step><octave>4</octave></pitch><duration>96</duration><voice>1</voice><type>quarter</type><staff>1</staff></note>
+<note><rest/><duration>96</duration><voice>1</voice><type>quarter</type><staff>1</staff></note>
+<backup><duration>576</duration></backup>
+<note><rest measure="yes"/><duration>576</duration><voice>5</voice><staff>2</staff></note>
+</measure>
 </part>
 </score-partwise>

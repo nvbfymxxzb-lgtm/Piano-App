@@ -14,9 +14,12 @@ struct TouchLessonView: View {
 
     /// In today's lesson: what comes after it, told whether it was gone through or skipped.
     private let onDone: ((Bool) -> Void)?
+    /// Opened by the line at the end of the lesson it comes from: Back leads there.
+    private let isFromItsLesson: Bool
 
-    init(app: AppModel, pack: TouchPack, lesson: TouchLesson, song: SongEntry? = nil, onDone: ((Bool) -> Void)? = nil) {
+    init(app: AppModel, pack: TouchPack, lesson: TouchLesson, song: SongEntry? = nil, isFromItsLesson: Bool = false, onDone: ((Bool) -> Void)? = nil) {
         self.onDone = onDone
+        self.isFromItsLesson = isFromItsLesson
         _model = StateObject(wrappedValue: TouchLessonModel(app: app, pack: pack, lesson: lesson, song: song))
     }
 
@@ -72,8 +75,16 @@ struct TouchLessonView: View {
                 }
             }
             .pageCard(padding: 22)
+            if showsPath { PathFromLine(kind: session.lesson.kind).padding(.horizontal, 22) }
             if TouchLimits.areDrafts { CardFootnote("A draft: how exact is exact enough is still our guess. Not checked by a teacher.") }
         }
+    }
+
+    /// The lesson it comes from, at the beginning and at the end: never while notes are played, and not in today's lesson,
+    /// which goes on by itself.
+    private var showsPath: Bool {
+        guard onDone == nil, !isFromItsLesson else { return false }
+        return session.now == .done || (session.now == .listen && session.turnIndex == 0)
     }
 
     private var isBars: Bool { if case .bars = session.now { return true }; return false }

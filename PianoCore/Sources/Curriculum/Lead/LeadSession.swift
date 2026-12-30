@@ -200,6 +200,8 @@ public struct LeadSession: Sendable {
     }
 
     private mutating func startLesson() {
+        // One left without its end, when the time was up: its slips count all the same.
+        if state.hadSlip { state.smooth = 0 }
         state.lesson = lesson.id; state.item = nil; state.ahead = []
         state.right = []; state.clean = []; state.places = [:]; state.hadSlip = false
         clearTurn()
@@ -646,14 +648,16 @@ public struct LeadSession: Sendable {
         // The first try of all, not of today.
         let isOpened = state.isRepeat || state.passed.contains(lesson.id)
         let isFirst = ask.kind == .route && state.begun != state.item
-        if isRoute { state.begun = state.item }
+        // Said only when it is known: a line played once more before a join, or a lesson come back to, was tried before.
+        let isFirstOfAll = isFirst && !isOpened && item?.kind != .line && state.isFirstTry(ask)
+        if isRoute { state.begun = state.item; state.note(tried: ask) }
         if isRoute { state.tries += 1 }
         if r.isRight {
             state.ahead.removeFirst()
             switch ask.kind {
             case .route, .again:
-                if isFirst, !isOpened, let item { state.clean.append(item.id) }
-                why = words.praise(ask, firstTime: isFirst, again: isOpened, state.right.count)
+                if isFirstOfAll, let item { state.clean.append(item.id) }
+                why = words.praise(ask, firstTime: isFirst, again: !isFirstOfAll, state.right.count)
                 // Just played, so nothing more to see there.
                 if state.isLookingBack { state.ahead.removeAll { $0.kind == .stayed && $0.bars == ask.bars } }
                 isThrough()
@@ -1025,7 +1029,7 @@ public struct LeadSession: Sendable {
     private mutating func endLesson() {
         let isDone = state.isDone(lesson, in: plan, settled: settled)
         if state.hadSlip || !isDone { state.smooth = 0 }
-        else if !state.isRepeat, !state.passed.contains(lesson.id), !state.clean.isEmpty, lesson.canStartTogether { state.smooth += 1 }
+        else if !state.isRepeat, !state.passed.contains(lesson.id), !state.right.isEmpty, lesson.canStartTogether { state.smooth += 1 }
         if isDone { state.passed.remove(lesson.id) } else if !state.skipped.contains(lesson.id) { state.passed.insert(lesson.id) }
         state.item = nil; state.ahead = []; clearTurn()
         end(.lesson)
@@ -1055,7 +1059,8 @@ public struct LeadSession: Sendable {
         // The hardest thing that went well.
         let had = reason == .back ? [] : items.filter { state.right.contains($0.id) && $0.isPlayed }
         if let best = had.last(where: { $0.hand == .both && $0.mode == .rhythm }) ?? had.last(where: { $0.hand == .both }) ?? had.last {
-            let clean = state.clean.contains(best.id) && !state.left.contains { $0.day == today && $0.bars.overlaps(best.bars) }
+            // The whole song once more for the music is the same turn again: its first try counts.
+            let clean = items.contains { state.clean.contains($0.id) && $0.ask.isSame(as: best.ask) } && !state.left.contains { $0.day == today && $0.bars.overlaps(best.bars) }
             let what = best.mode == .rhythm ? "in time at \(best.percent == 100 ? "full" : "\(best.percent)%") speed" : "at your own speed"
             out.append("\(words.capital(words.place(best.bars))): \(plan.hasOneHand ? "" : best.hand == .both ? "both hands, " : TeachWords.handName(best.hand == .left ? .left : .right) + ", ")\(what)\(clean ? ", at the first try" : "").")
         }

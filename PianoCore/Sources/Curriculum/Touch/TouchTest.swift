@@ -9,7 +9,8 @@ public enum TouchTest {
     public struct Way: Sendable {
         /// Printed above its first bar; short, so that it stands over that bar alone. The steps for the owner say it in full.
         public var words: String
-        public var goal: TouchGoal
+        /// Nil for the rise and fall, which no lesson checks yet.
+        public var goal: TouchGoal?
         /// As the lesson asks, or on purpose not.
         public var asked: Bool
     }
@@ -26,12 +27,17 @@ public enum TouchTest {
         Way(words: "8 together", goal: .together, asked: true),
         Way(words: "9 change pedal", goal: .pedal, asked: true),
         Way(words: "10 hold pedal", goal: .pedal, asked: false),
+        Way(words: "11 rise, fall", goal: nil, asked: true),
     ]
+    public static var bars: Int { ways.count * times }
+    /// C D E D C: start softly, grow to the top note, fade again.
+    static let riseAndFall = TouchTask(steps: [60, 62, 64, 62, 60].map { .init(right: [$0]) }, bpm: 72)
 
     /// The short notes stand alone here, without the five joined ones before them (those are way 1).
     static func task(_ way: Way, _ pack: TouchPack) -> TouchTask {
-        let task = pack.lessons.flatMap(\.turns).first { $0.goal == way.goal }!.task
-        return way.goal == .short ? TouchTask(steps: Array(task.steps.suffix(5)), bpm: task.bpm) : task
+        guard let goal = way.goal else { return riseAndFall }
+        let task = pack.lessons.flatMap(\.turns).first { $0.goal == goal }!.task
+        return goal == .short ? TouchTask(steps: Array(task.steps.suffix(5)), bpm: task.bpm) : task
     }
 
     /// The piece as MusicXML, with each way's words above its first bar.
@@ -53,8 +59,8 @@ public enum TouchTest {
             if 6 - beats > 0 { out.append(6 - beats == 1 ? "r:q" : "r:h") }
             return out.joined(separator: " ")
         }
-        let bars = ways.flatMap { Array(repeating: $0, count: times) }
-        let source = SongSource(title: title, time: "6/4", tempo: 72, rh: bars.map { bar($0, .right) }.joined(separator: " | "), lh: bars.map { bar($0, .left) }.joined(separator: " | "))
+        let all = ways.flatMap { Array(repeating: $0, count: times) }
+        let source = SongSource(title: title, time: "6/4", tempo: 72, rh: all.map { bar($0, .right) }.joined(separator: " | "), lh: all.map { bar($0, .left) }.joined(separator: " | "))
         var parts = MusicXMLWriter.write(try TinyNotation.parse(source)).components(separatedBy: "<note>")
         // The words go before the first note of a way's first bar.
         var seen = -1
@@ -73,9 +79,15 @@ public enum TouchTest {
         public var events: [PerformanceEvent]
     }
 
+    /// Why a recording of the piece cannot be read, in a plain sentence: it is of an older or a changed piece.
+    public static func refusal(_ trace: PerformanceTrace) -> String? {
+        guard let score = trace.header.scoreSnapshot, score.title == title, score.measures.count != bars else { return nil }
+        return "This recording is of a touch test with \(score.measures.count) bars. The touch test now has \(bars), so this one is not read. Import the new file and play that."
+    }
+
     /// The tries in a recording of the piece: each bar's events, from its first right key to just before the next bar's.
     public static func read(_ trace: PerformanceTrace, pack: TouchPack) -> [Try] {
-        guard trace.header.mode == .wait, let score = trace.header.scoreSnapshot, score.measures.count == ways.count * times else { return [] }
+        guard trace.header.mode == .wait, let score = trace.header.scoreSnapshot, score.measures.count == bars else { return [] }
         var session = WaitModeSession(timeline: score.timeline(passage: trace.header.passage), hand: trace.header.hand, tolerances: trace.header.tolerances ?? Tolerances())
         for e in trace.events { _ = session.handle(e) }
         var start: [Int: Int64] = [:]
@@ -105,7 +117,7 @@ public enum TouchTest {
             switch t.way.goal {
             case .joined, .even: out.append("  overlap ms \(list(f.overlap))   distance ms \(list(f.spacing))   loudness \(list(f.loudness))")
             case .short: out.append("  key down ms \(list(f.held))   distance ms \(list(f.spacing))   loudness \(list(f.loudness))")
-            case .grow, .lean: out.append("  loudness \(list(f.loudness))   overlap ms \(list(f.overlap))")
+            case .grow, .lean, nil: out.append("  loudness \(list(f.loudness))   overlap ms \(list(f.overlap))")
             case .tune: out.append("  right hand louder by \(Int((f.rightOver ?? 0).rounded()))   loudness right \(list(p.presses.filter { $0.hand == .right }.compactMap(\.velocity).map(Double.init))), left \(list(p.presses.filter { $0.hand == .left }.compactMap(\.velocity).map(Double.init)))")
             case .together: out.append("  left hand first by ms \(list(f.leftFirst.map(\.ms)))")
             case .pedal:

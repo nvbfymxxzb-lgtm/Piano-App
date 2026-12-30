@@ -58,7 +58,7 @@ Today's app already saves what is needed. Every finished run of a **song** keeps
 2. Connect the piano. Plug in its pedal. Leave Key Touch as you always have it.
 3. In the app: **Songs → Add → From a music file**, choose the file, then **Add to my songs**.
 4. Open **Touch test** and press **Just play**. Check that it says **Wait for me** and **both hands**, then press **Start**.
-5. Play all 30 bars. Every way comes three times, one bar each, at any speed you like. Lift hands and pedal between bars. A wrong key does no harm: go on.
+5. Play all 33 bars. Every way comes three times, one bar each, at any speed you like. Lift hands and pedal between bars. A wrong key does no harm: go on.
 
    | Bars | Play it like this |
    |---|---|
@@ -72,10 +72,11 @@ Today's app already saves what is needed. Every finished run of a **song** keeps
    | 22–24 | Both hands, each pair as one sound |
    | 25–27 | Four chords. Press the pedal after the first; at each new chord, up and down again |
    | 28–30 | The same chords, with the pedal held down all the way |
+   | 31–33 | One hand, no pedal: start softly, grow to the top note, then fade again |
 6. Play to the very last chord and let go, then press **Stop**. (Stop before the end throws the try away.)
 7. **Settings → More settings → About and diagnostics → Export diagnostics → Create the file → Save or send**, and give the file to the chat. It holds your recent playing in every song, your settings, the piano's name in the app and the iPad's model; no name and no sound.
 
-The chat then runs `swift run pianotool touch read <file>`: every try's gaps, lengths and loudness, and which pedal values arrived. **The file never goes into the repository**; only the new limits do.
+The chat then runs `swift run pianotool touch read <file>`: every try's gaps, lengths and loudness, and which pedal values arrived. **The file never goes into the repository**; only the new limits do. Bars 31 to 33 ("11 rise, fall") came on 30 December 2026, for a later touch lesson; a recording of the piece with 30 bars is not read, and the command says so in a sentence.
 
 ## As built (the first half)
 

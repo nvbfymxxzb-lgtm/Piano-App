@@ -8,6 +8,10 @@ struct WholeOpening: View {
     @ObservedObject var model: WholeLessonModel
     @State private var pageWidth: CGFloat = 820
     @State private var showsWarmUps = false
+    /// Tapped in the list of the warm-ups; it comes when the list has closed.
+    @State private var warmUp: WarmUpRung?
+    /// What was saved when the list opened: its lines lead to lessons, and from there to songs.
+    @State private var before: AppProgress?
 
     private var narrow: Bool { pageWidth < 600 }
     private var sideways: Bool { pageWidth > 1000 && !typeSize.isAccessibilitySize }
@@ -40,7 +44,16 @@ struct WholeOpening: View {
             ToolbarItem(placement: .principal) { Text("Today\u{2019}s lesson").font(.headline).lineLimit(1).minimumScaleFactor(0.7).accessibilityAddTraits(.isHeader) }
             ToolbarItem(placement: .topBarTrailing) { ConnectionBadge() }
         }
-        .sheet(isPresented: $showsWarmUps) { if let s = session { WarmUpList(session: s) { model.open($0) } } }
+        // For the cloud build's picture of the list; no effect in normal use.
+        .onAppear { if LaunchScreen.openChoices { DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { showsWarmUps = true } } }
+        .sheet(isPresented: $showsWarmUps, onDismiss: listClosed) { if let s = session { WarmUpList(session: s) { warmUp = $0 }.onAppear { before = app.progress } } }
+    }
+
+    /// The lesson is put together again when something was done meanwhile, so that it neither misses nor overwrites it.
+    private func listClosed() {
+        let rung = warmUp, isAsBefore = before == app.progress
+        warmUp = nil; before = nil
+        if !isAsBefore { model.make(song: model.isDoneAlready ? nil : session?.goal?.id, warmUp: rung) } else if let rung { model.open(rung) }
     }
 
     private var card: some View {
@@ -71,7 +84,7 @@ struct WholeOpening: View {
             }
             SideBySideOrUnder(spacing: Space.l, lineSpacing: Space.xs) {
                 changeSong
-                Button { showsWarmUps = true } label: { Label("All twelve warm-ups", systemImage: "list.number").font(.headline).frame(minHeight: 44) }
+                Button { showsWarmUps = true } label: { Label("All \(WarmUpRung.count) warm-ups", systemImage: "list.number").font(.headline).frame(minHeight: 44) }
                     .buttonStyle(.plain).foregroundStyle(Color.brand).disabled(session == nil)
             }
         }
@@ -121,9 +134,14 @@ struct WholeOpening: View {
     }
 }
 
-/// The twelve warm-ups, one after the other over the weeks. Any of them can be opened now.
+/// The warm-ups that grow, one after the other over the weeks. Any of them can be opened now. Under each a quiet line says
+/// which lesson it comes from, and opens it.
 struct WarmUpList: View {
+    @EnvironmentObject private var app: AppModel
     @Environment(\.dismiss) private var dismiss
+    /// Worked out once, when the list opens.
+    @State private var from: [String: (line: String, lesson: Lesson)] = [:]
+    @State private var opened: Lesson?
     let session: WholeLessonSession
     let open: (WarmUpRung) -> Void
 
@@ -131,7 +149,13 @@ struct WarmUpList: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.m) {
-                    CardRows(WarmUpRung.all) { rung in row(rung) }
+                    CardRows(WarmUpRung.all) { rung in
+                        VStack(alignment: .leading, spacing: 0) {
+                            row(rung)
+                            // Under the title, past the number.
+                            if let from = from[rung.id] { PathLine(text: from.line) { opened = from.lesson }.font(.subheadline).padding(.leading, 28 + Space.l) }
+                        }
+                    }
                         .padding(.horizontal, 20).padding(.vertical, Space.xs)
                         .pageCard(padding: 0)
                     CardFootnote("A draft: the order and the speeds are our choice. Not checked by a teacher.")
@@ -142,6 +166,22 @@ struct WarmUpList: View {
             .navigationTitle("Warm-ups")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
+        }
+        .onAppear {
+            guard from.isEmpty else { return }
+            let path = app.path
+            for r in WarmUpRung.all {
+                if let id = path.lesson(of: r), let lesson = app.pack.lesson(id) { from[r.id] = (path.line(from: id), lesson) }
+            }
+        }
+        // Over the whole screen, as a lesson is elsewhere. A warm-up its last line names is played in the lesson under the list.
+        .fullScreenCover(item: $opened) { lesson in
+            NavigationStack {
+                LessonView(lesson: lesson)
+                    .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Back to the warm-ups") { opened = nil } } }
+            }
+            .environment(\.openWarmUp, { rung in open(rung); opened = nil; dismiss() })
+            .environmentObject(app)
         }
     }
 
@@ -164,11 +204,11 @@ struct WarmUpList: View {
                 .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
             }
-            .padding(.vertical, 10).frame(minHeight: 44).contentShape(Rectangle())
+            .padding(.top, 10).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Warm-up \(r.number) of 12: \(r.title)")
+        .accessibilityLabel("Warm-up \(r.number) of \(WarmUpRung.count): \(r.title)")
         .accessibilityValue(state)
         .accessibilityHint("Begins the lesson with it.")
         .accessibilityAddTraits(.isButton)

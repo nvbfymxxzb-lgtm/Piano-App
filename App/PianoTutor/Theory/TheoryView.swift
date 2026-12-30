@@ -146,17 +146,35 @@ enum BlockOutcome {
     case checklist(done: Bool)
 }
 
+/// A lesson, and the lessons its path line leads on to, each in the place of the one before.
 struct LessonView: View {
+    @State private var now: Lesson
+
+    init(lesson: Lesson) { _now = State(initialValue: lesson) }
+
+    var body: some View { LessonPage(lesson: now) { now = $0 }.id(now.id) }
+}
+
+struct LessonPage: View {
     @EnvironmentObject private var app: AppModel
     @Environment(\.dismiss) private var dismiss
     let lesson: Lesson
+    let goOn: (Lesson) -> Void
     @State private var results: [Int: TaskResult] = [:]
     @State private var checklistsDone: Set<Int> = []
     @State private var restored = false
     /// Bumped to clear the questions for a fresh round of answers (review R2: only fresh answers count again).
     @State private var round = 0
 
-    init(lesson: Lesson) { self.lesson = lesson }
+    init(lesson: Lesson, goOn: @escaping (Lesson) -> Void) { self.lesson = lesson; self.goOn = goOn }
+
+    /// Before the path's line leads away: the answers are kept as the button above it keeps them, but never fewer than
+    /// were saved before (after "Answer the questions again").
+    private func keep() {
+        let saved = app.progress.lessons[lesson.id]
+        guard Set(results.keys).isSuperset(of: (saved?.results ?? [:]).keys), checklistsDone.isSuperset(of: saved?.checklistsDone ?? []) else { return }
+        app.saveLesson(lesson, results: results, checklistsDone: checklistsDone)
+    }
 
     /// Skills from this lesson that are due for review.
     private var reviewDue: Bool {
@@ -228,11 +246,14 @@ struct LessonView: View {
                     Text("Your answers so far are kept. The lesson counts as done once every question is answered and every checklist ticked.")
                         .font(.footnote).foregroundStyle(Color.readableSecondary)
                 }
+                PathNextLine(lesson: lesson, keep: keep, goOn: goOn)
             }
             .padding(24)
             .frame(maxWidth: 820, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
+        // For the cloud build's picture of the end of a lesson only.
+        .defaultScrollAnchor(LaunchScreen.lessonEnd ? .bottom : nil)
         // The paper page, with each question a white card on it (UX plan 8.8).
         .background(Color.paper)
         .navigationTitle(lesson.title)

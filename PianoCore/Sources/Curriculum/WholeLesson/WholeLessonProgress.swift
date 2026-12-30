@@ -2,12 +2,13 @@ import Foundation
 
 /// A part of today's lesson, in the order they come.
 public enum WholePart: String, Codable, CaseIterable, Hashable, Sendable {
-    case warmUp, stayed, song, minute, known
+    case warmUp, stayed, song, reading, minute, known
 }
 
-/// The minute that is something else each time.
+/// The minute that is something else each time. (Until 30 December 2026 reading took turns with them; an entry that says
+/// so is left out when it is read, and rhythm is next, as it was.)
 public enum WholeMinute: String, Codable, CaseIterable, Hashable, Sendable {
-    case rhythm, ear, reading
+    case rhythm, ear
 }
 
 /// What today's lesson keeps (docs/WHOLE-LESSON.md, "What is saved"). Nothing here is a grade: steps, reviews, rhythm,
@@ -48,8 +49,8 @@ public struct WholeLessonProgress: Codable, Hashable, Sendable {
     public var day: String?
     public var minutes: Int?
     public var song: String?
-    /// This 10-minute lesson has the minute of rhythm, ear or reading in place of the known piece; and how many
-    /// 10-minute lessons there were.
+    /// This 10-minute lesson has the minute of rhythm or ear in place of the known piece; and how many 10-minute lessons
+    /// there were.
     var hasMinute = false
     var tens = 0
     /// The weakest bars of a look back that slipped, still to come once.
@@ -62,7 +63,15 @@ public struct WholeLessonProgress: Codable, Hashable, Sendable {
     /// Seconds of the lesson so far, and of the part at work.
     public var seconds: Double = 0
     var partSeconds: Double = 0
-    /// Goes at the thing at work: the warm-up, the rhythm, the melody.
+    /// The lesson at work was made with a part for reading. One saved before there was such a part is taken up as it stands.
+    var hasReading = false
+    /// The new bars were opened in this lesson; and how many pieces were read in lessons today, so that the next is another.
+    var isReading = false
+    var reads = 0
+    /// The bars read in lessons so far (`SightReading.Piece.mark`), newest last: new bars are never any of them.
+    var seen: [Int] = []
+    static let mostSeen = 400
+    /// Goes at the thing at work: the warm-up, the new bars, the rhythm, the melody.
     var goes = 0
     /// The warm-up at work today.
     var rung: String?
@@ -83,7 +92,7 @@ public struct WholeLessonProgress: Codable, Hashable, Sendable {
 
     public init() {}
 
-    enum CodingKeys: String, CodingKey { case day, minutes, song, lesson, hasMinute, tens, spot, ended, seconds, partSeconds, goes, rung, rungs, firstRung, lastMinute, minute, known, still, resting, closed }
+    enum CodingKeys: String, CodingKey { case day, minutes, song, lesson, hasMinute, tens, spot, ended, seconds, partSeconds, goes, rung, rungs, firstRung, lastMinute, minute, known, still, resting, closed, hasReading, isReading, reads, seen }
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         func read<T: Decodable>(_ key: CodingKeys, _ otherwise: T) -> T { (try? c.decodeIfPresent(T.self, forKey: key)) ?? otherwise }
@@ -99,6 +108,8 @@ public struct WholeLessonProgress: Codable, Hashable, Sendable {
         known = read(.known, [:])
         still = (read(.still, [:]) as [String: Lossy<Still>]).compactMapValues(\.value)
         resting = read(.resting, [:]); closed = read(.closed, [])
+        hasReading = read(.hasReading, false); isReading = read(.isReading, false); reads = min(max(read(.reads, 0), 0), 1000)
+        seen = Array(read(.seen, []).suffix(WholeLessonProgress.mostSeen))
     }
     public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
@@ -119,6 +130,19 @@ public struct WholeLessonProgress: Codable, Hashable, Sendable {
         if !still.isEmpty { try c.encode(still, forKey: .still) }
         if !resting.isEmpty { try c.encode(resting, forKey: .resting) }
         if !closed.isEmpty { try c.encode(closed.sorted(), forKey: .closed) }
+        if hasReading { try c.encode(true, forKey: .hasReading) }
+        if isReading { try c.encode(true, forKey: .isReading) }
+        if reads > 0 { try c.encode(reads, forKey: .reads) }
+        if !seen.isEmpty { try c.encode(seen, forKey: .seen) }
+    }
+
+    /// A lesson begun today before there was a part for reading goes on where it stood. Reading comes after the song if the
+    /// lesson had not got further than that; what had begun after it, or was over, is not held up.
+    mutating func takeUp(today: String) {
+        guard day == today, !hasReading else { return }
+        hasReading = true
+        if minute != nil || !ended.isDisjoint(with: [.minute, .known]) || minutes == 5 && ended.contains(.song) { ended.insert(.reading) }
+        else if ended.contains(.song) { partSeconds = 0; goes = 0 }
     }
 
     // MARK: The warm-ups

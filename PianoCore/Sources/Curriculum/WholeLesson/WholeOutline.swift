@@ -11,6 +11,7 @@ extension WholePart {
         case .warmUp: return "Warm-up"
         case .stayed: return "What stayed"
         case .song: return "The song"
+        case .reading: return "Reading"
         case .minute: return "A minute of something else"
         case .known: return "Something you know"
         }
@@ -101,10 +102,13 @@ public struct WholeOffer: Hashable, Sendable {
     public var review: String?
     public var isDone: Bool
 
-    public static func make(songs: [SongEntry], progress: AppProgress, now: Date, calendar: Calendar = .autoupdatingCurrent) -> WholeOffer {
-        let saved = progress.wholeLesson, today = PracticeLog.dayKey(now, calendar: calendar)
+    /// `touchLessons`: they can be opened as warm-ups, as in the app.
+    public static func make(songs: [SongEntry], progress: AppProgress, now: Date, calendar: Calendar = .autoupdatingCurrent, touchLessons: Bool = true) -> WholeOffer {
+        let today = PracticeLog.dayKey(now, calendar: calendar)
+        var saved = progress.wholeLesson
+        saved.takeUp(today: today)
         let length = saved.minutes.flatMap(SessionPlan.Length.init) ?? .ten
-        let isToday = saved.day == today, isDone = isToday && length.parts.allSatisfy { saved.ended.contains($0) || saved.hasMinute && $0 == .known || !saved.hasMinute && length == .ten && $0 == .minute }
+        let isToday = saved.day == today, isDone = isToday && WholePart.allCases.allSatisfy { length.minutes($0, withMinute: saved.hasMinute) == 0 || saved.ended.contains($0) }
         let song = WholeLessonSession.likelyGoal(songs: songs, progress: progress, today: today, saved: isToday && !isDone ? saved.song : nil)
         let isBegun = isToday && !isDone && saved.seconds > 0
         let name = song.map(\.title)
@@ -117,7 +121,20 @@ public struct WholeOffer: Hashable, Sendable {
             button = "One more lesson \u{00B7} \(length.rawValue) min"
         } else {
             let isNew = song.map { progress.songs[$0.id]?.completedSteps.isEmpty ?? true && progress.lead[$0.id]?.day == nil } ?? false
-            line = name == nil ? "A warm-up, a look back, and songs you know." : isNew ? "Warm up, then the first lesson of a new song." : "Warm up, see what stayed, then on with the song."
+            // Only what this lesson has: five minutes have no warm-up, and every third lesson of ten no song you know.
+            let hasMinute = isToday ? saved.hasMinute : length == .ten && (saved.tens + 1) % 3 == 0
+            func has(_ p: WholePart) -> Bool { length.minutes(p, withMinute: hasMinute) > 0 }
+            if name == nil {
+                let warms = has(.warmUp) && (isToday && saved.rung != nil || saved.nextRung(touch: touchLessons) != nil)
+                let reads = !(isToday && saved.reads > 0) && !progress.sightReadingDays.contains(today)
+                let parts = [warms ? "a warm-up" : nil, "a look back", has(.known) ? "songs you know" : reads ? "four new bars" : nil].compactMap { $0 }
+                let all = parts.count == 3 ? "\(parts[0]), \(parts[1]), and \(parts[2])." : parts.joined(separator: " and ") + "."
+                line = all.prefix(1).uppercased() + all.dropFirst()
+            } else if isNew {
+                line = has(.warmUp) ? "Warm up, then the first lesson of a new song." : "The first lesson of a new song."
+            } else {
+                line = has(.warmUp) ? "Warm up, see what stayed, then on with the song." : "See what stayed, then on with the song."
+            }
             button = "Open lesson \u{00B7} \(length.rawValue) min"
         }
         return WholeOffer(songId: song?.id, minutes: length.rawValue, line: line, button: button,
@@ -153,7 +170,7 @@ extension WholeLessonSession {
         func step(_ s: SongEntry, _ x: LearningStep) -> String? { s.steps.first { $0.id == x.id }?.id }
         switch m.now {
         case .warmUp(let w):
-            return alone(w.piece, .route, all(w.piece), .both, w.fromMemory ? .rhythm : .wait, help: w.fromMemory ? .music : .all, title: "Warm-up \(w.rung.number) of 12", memory: w.fromMemory)
+            return alone(w.piece, .route, all(w.piece), .both, w.fromMemory ? .rhythm : .wait, help: w.fromMemory ? .music : .all, title: "Warm-up \(w.rung.number) of \(WarmUpRung.count)", memory: w.fromMemory)
         case .ownWarmUp(let s): return alone(s, .free, all(s), title: "Warm-up")
         case .review(let v):
             return alone(v.song, .stayed, v.step.firstMeasure...v.step.lastMeasure, v.step.hand, v.step.mode, v.step.tempoPercent, help: .music, step: step(v.song, v.step), title: v.song.title, saved: true, unassisted: true)

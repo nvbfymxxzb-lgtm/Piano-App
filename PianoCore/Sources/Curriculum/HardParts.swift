@@ -377,7 +377,7 @@ private struct Facts {
         let attacks = score.timeline(passage: score.wholePassage).attacks
         let measureOf = Dictionary(attacks.map { ($0.id, ($0.noteId, $0.measureIndex)) }, uniquingKeysWith: { a, _ in a })
         var seenNotes: Set<String> = [], counted: [Int: Int] = [:], unders: [Int: Int] = [:]
-        for place in HandPlaces(attacks: attacks, level: song.level, chordNumbers: suggested).all {
+        for place in HandPlaces(attacks: attacks, level: song.hintLevel, chordNumbers: suggested).all {
             switch place.change {
             case .thumbUnder, .crossOver:
                 guard let (note, m) = measureOf[place.attackId], !seenNotes.contains(note) else { continue }

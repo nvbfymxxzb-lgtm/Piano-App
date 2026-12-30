@@ -45,12 +45,13 @@ final class WholeLessonModel: ObservableObject {
     var isBegun: Bool { (session?.saved.seconds ?? 0) > 0 && session?.isEnd == false }
     /// The day's lesson was over before this one was opened.
     var isDoneAlready: Bool { session.map { $0.isEnd && $0.log.isEmpty } ?? false }
-    var length: SessionPlan.Length { session?.length ?? app.progress.wholeLesson.minutes.flatMap(SessionPlan.Length.init) ?? .ten }
+    /// The length the learner chose.
+    var length: SessionPlan.Length { (session?.saved.minutes ?? app.progress.wholeLesson.minutes).flatMap(SessionPlan.Length.init) ?? .ten }
 
     // MARK: Making it
 
     /// The song's lessons may have to be made, which takes a moment on a long song: never on the main thread.
-    func make(length: SessionPlan.Length? = nil, song: String? = nil, another: Bool = false, thenStarts: Bool = false) {
+    func make(length: SessionPlan.Length? = nil, song: String? = nil, another: Bool = false, thenStarts: Bool = false, warmUp: WarmUpRung? = nil) {
         making?.cancel()
         let length = length ?? self.length, songs = app.songs, progress = app.progress, connected = canPlay
         let size = progress.settings.handSize, touch = TouchLessons.pack != nil, from = Clock.nowUs
@@ -77,6 +78,7 @@ final class WholeLessonModel: ObservableObject {
             self.session = s
             self.connected()
             if thenStarts { self.start() }
+            if let warmUp { self.open(warmUp) }
         }
     }
 
@@ -207,6 +209,8 @@ final class WholeLessonModel: ObservableObject {
         guard let s = session else { return }
         var p = app.progress
         p.wholeLesson = s.saved
+        // The day's reading is done, as after the eight bars of the Songs page, which then says so.
+        if s.hasRead { p.markSightReadingDone(day: s.today) }
         if canPlay {
             p.ear = s.ear
             if let lead = s.lead, let id = s.goal?.id {
