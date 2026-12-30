@@ -2,7 +2,7 @@
 
 How to make a line of notes rise, arrive and fall away, so that it sounds like music and not only like the right notes. This answers "shaping a phrase" in gap G6 of `RESEARCH-PLAN.md`.
 
-**Status, 29 December 2026: a proposal. Nothing is built.** The words, fingers and speeds are drafts. No piano teacher has reviewed them and nobody has tried them at the piano. The owner decides first.
+**Status, 30 December 2026: a proposal. Nothing is built.** The words, fingers and speeds are drafts. No piano teacher has reviewed them and nobody has tried them at the piano. The owner decides first.
 
 - Part 1: the three lessons as the learner reads them
 - Part 2: what the app checks and what it can't
@@ -30,7 +30,7 @@ The notes below use the app's own notation (`TinyNotation.swift`): `/` is the fi
 
 > Level 3 · Draft, not reviewed by a piano teacher. Try this after the touch lesson Joined notes.
 >
-> A phrase is a musical sentence, often short enough to sing in one breath. It starts, leads to one note, and comes to rest. The note it leads to is the peak. A long curve over the notes often shows a phrase.
+> A phrase is a musical sentence, often short enough to sing in one breath. Often it leads to one note, the peak, and then comes to rest. A long curve over the notes often shows a phrase.
 >
 > Put your right thumb on middle C (C4) and one finger on each white key up to G. The thumb is 1 and the little finger is 5. All three exercises stay there.
 >
@@ -56,7 +56,7 @@ The notes below use the app's own notation (`TinyNotation.swift`): `/` is the fi
 (E4:q/3 F4/4 G4/5 E4/3 | D4:h./2) r:q | (D4:q/2 E4/3 F4/4 D4/2 | C4:h./1) r:q
 ```
 
-> **3.** Now a real tune: Ode to Joy, bars 1 to 8, right hand, at 70 beats a minute. No curves are drawn here. Hum it first. Where do you breathe? Which note does each phrase lead to? If there are several high notes, try the longest one, or the one on beat 1. It is only a guess. Players can choose different peaks, and you may choose too. Then play it with your answer in mind.
+> **3.** Now a real tune: Ode to Joy, bars 1 to 8, right hand, at 70 beats a minute. No curves are drawn here. Hum it first. Where do you breathe? Which note does each phrase lead to? If there are several high notes, lead to one, then to another, and keep the one you like. Players can choose different peaks, and you may choose too. Then play it with your answer in mind.
 
 Ode to Joy, bars 1–8, right hand, in time at 70% (70 beats a minute). The fingers are the song's own: 3 3 4 5 | 5 4 3 2 | 1 1 2 3 | 3 2 2 | 3 3 4 5 | 5 4 3 2 | 1 1 2 3 | 2 1 1.
 
@@ -74,15 +74,15 @@ Ode to Joy, bars 1–8, right hand, in time at 70% (70 beats a minute). The fing
 
 > Level 3 · Draft, not reviewed by a piano teacher. Try this after Where a phrase begins, peaks and ends, and the touch lesson Louder and softer.
 >
-> Now make the shape heard. Start softly. Make each note a little louder until you reach the peak. Then make each note a little softer until the phrase comes to rest.
+> Now make the shape heard. This is one common shape, not a rule for every phrase. Start softly. Make each note a little louder until you reach the peak. Then make each note a little softer until the phrase comes to rest.
 >
 > A key that goes down faster sounds louder. Pressing harder afterwards changes nothing, so let go of the extra weight. The peak is the fullest note. It is not a thump.
 >
-> Keep the beat. It is easy to hurry as you grow and to slow down as you fade.
+> Keep the beat here, and change only the loudness. Skilled players often move a little faster in the middle of a phrase and slower at its end. That can come later.
 >
 > Stop right away for pain, numbness, tingling or growing stiffness. Rest your hands in your lap. If it comes back another day, see a doctor.
 >
-> The app checks the notes in exercise 1, and the notes and beat in exercises 2 and 3. It does not judge the rise and fall. After a run, press Hear my run. It plays back your own notes as loud or soft as you played them. Listen for the shape there.
+> The app checks the notes in exercise 1, and the notes and beat in exercises 2 and 3. It does not judge the rise and fall. After a run, press Hear my run. It plays back your own notes as loud or soft as you played them. Listen as if someone else were playing. Is the shape there?
 >
 > **1.** Right hand, thumb on middle C (C4). Play the first C softest. Make each note a little louder, up to the G in bar 2, the fullest. Then make each note a little softer, back down to C. Go at your own pace. Aim for 60 beats a minute.
 
@@ -147,7 +147,7 @@ Left:  (C3:q/5 G3/1 E3/3 G3/1 | D3/4 G3/1 F3/2 G3/1 | C3/5 G3/1 D3/4 G3/1 | C3:w
 
 Auld Lang Syne, the opening C to bar 8, both hands, in time at 75% (66 beats a minute). The fingers are the song's own; the right hand moves in bars 2, 4–5 and 7–8, and the app's hints name each move.
 
-> Can you hear the tune at its softest? If not, make the left hand softer before you make the tune louder. Does the left hand swell or stop when the right hand breathes? Play the left hand alone once, evenly, then add the tune. If the breath makes the next note late, shorten the last note and don’t wait.
+> Can you hear the tune at its softest? If not, play the tune a little louder, or the left hand softer. Does the left hand swell or stop when the right hand breathes? Play the left hand alone once, evenly, then add the tune. If the breath makes the next note late, shorten the last note and don’t wait.
 >
 > Easier, away from the app’s check. In exercise 1 let the left hand play only its lowest note, C or D. The app expects both notes.
 >
@@ -182,7 +182,7 @@ Read from the code on 29 December 2026:
 
 **Recommendation: A now, with the shaped Listen described below.** Then, after the ten-minute test, one new touch lesson, **"Rise and fall"**, with five notes: C D E D C, fingers 1 2 3 2 1. (Five is what the touch lessons' words and checker are made for.) It would check only that the loudest note is at or next to the top, that the first and last notes are clearly softer, and that no step goes the wrong way by much. S2 would then point to it.
 
-**The extra that matters most: let the Listen button play these exercises with their shape.** Without it, the learner never hears a model of the full shape, and has only Hear my run. The studies in part 4 speak against relying on that: hearing only your own playing helped little, and hearing a model helped more.
+**The extra that matters most: let the Listen button play these exercises with their shape.** Without it, the learner never hears a model of the full shape, and has only Hear my run. In the study of that, players who heard their own playing thought they had improved, but professional pianists who listened heard no clear difference. A model has better support, with two limits: it was not clearly better than studying where the phrases and climaxes are, and some players gave up their own phrasing to copy it. So the learner plays first and listens second.
 
 **How small it is.** Built and tried on 29 December 2026 in a throwaway copy of `main`; nothing of it is in this branch.
 
@@ -192,7 +192,7 @@ Read from the code on 29 December 2026:
 - **The test:** every song and every exercise in today's lessons, 97 pieces and 27,463 notes, gets exactly today's loudness; written numbers land on their notes in order, in a lesson's own exercise and in both songs' bars; a wrong count changes nothing. Both tests passed.
 - **Not checked:** the three app files were only checked for their grammar, because the app cannot be compiled on Linux. The cloud build would do that. Nobody has heard it, so whether the steps are plain enough on the iPad and the piano is open.
 
-If it is built, three sentences change. S1: "Press Listen to hear the shape. It is one way to play it, not the only one." S2 and S3 get the same sentence before Hear my run. The loudness numbers would be our own choice.
+If it is built, three sentences change. S1: "Play it your own way first. Then press Listen to hear one way to shape it. It is not the only one." S2 and S3 get the same sentence before Hear my run. The loudness numbers would be our own choice.
 
 **To prepare "Rise and fall": three bars for the ten-minute piece.** Written here only; the piece is unchanged.
 
@@ -205,48 +205,65 @@ Left:  r:h. r:h. | r:h. r:h. | r:h. r:h.
 
 ## 4. Every piece of advice, its source and its grade
 
-**Three grades.** **Measured:** someone measured this in a study. It does not mean that these lessons were tested, and most of the players were advanced. **Taught:** widely taught, little measured. **Ours:** our own choice.
+**Three grades.** **Measured:** someone measured this in a study. It does not mean that these lessons were tested, and most of the players were advanced. "As a habit" means that players were found to do it, not that teaching it helps. **Taught:** widely taught, little measured. **Ours:** our own choice.
 
-**How each was read.** *Extract*: only what a web search showed of it. *In part, earlier*: a chat before this one read part of it (F numbers are the findings in `LESSON-SHEETS.md`). *None*: no source checked. "Library" is `docs/research/university-research-library.md`.
+**How each was read.** On 30 December 2026 the owner had allowed the sites, and the sources marked *Opened* were downloaded; the parts that bear on the advice were read in the source itself. *Extract* means only what a web search showed of it. F and T numbers are the findings in `LESSON-SHEETS.md`, read in part by an earlier chat.
 
-**0 of these 20 have a source that was opened for this page.** On 29 December 2026 a direct download and then the web-fetch helper were refused for every address tried, because this environment's network does not allow those sites. 5 rest on sources read in part earlier, 13 on extracts, 2 on none. No wording was copied.
+**13 of these 20 now rest on a source that was opened** (1 of the 13 only in part). For 5 more a source was opened but does not settle the advice, or differs from it; those 5 are our own choice. For 2 the source was not opened here. By grade: 10 measured, 5 taught, 5 ours. No wording was copied.
 
 | The advice | Grade | Read | Source and what it really says |
 |---|---|---|---|
-| Look first for a high note (S1) | Measured, as a habit | Extract | [Jones and Friberg 2023](https://www.frontiersin.org/articles/10.3389/fpsyg.2023.1269715): 20 pianists, melodies without expression marks. Pitch explained 37% of the loudness, mostly "higher is louder". It describes what pianists do. It does not prove that the highest note is the peak |
-| Then the longest note, or the one on beat 1 (S1) | Ours | Extract | The same study speaks for little here: timing explained 3% and meter under 1%. Kept only to choose between several high notes |
-| Players can choose different peaks, and so may you (S1, S2) | Taught | Extract | The sources are divided. Those 20 pianists agreed a good deal on loudness, so the text says "can", not "often do". That asking the player helps: [Meissner and Timmers 2019](https://eprints.whiterose.ac.uk/130697/1/MER_Teaching%20young%20musicians%20expressive%20performance%20an%20experimental%20study.pdf), with children and a teacher |
-| Find the shape before you play (S1 before S2) | Measured | Extract | [Woody 1999](https://journals.sagepub.com/doi/10.2307/3345648): advanced pianists who had named and planned the loudness changes played them more clearly. Library 2.9 on planning shows only that such questions can be used, not that they help |
-| Hum the tune, or hear it in your head (S1) | Taught | Extract | [A small study of singing the melody](https://www.researchgate.net/publication/265981148_The_Effect_of_Singing_the_Melody_in_the_Practice_of_the_Piano) had mixed results: better for some players, worse for others, and less use to those not used to singing. So humming is offered, not required |
-| A phrase is about one breath; breathe where it ends; often on a long note; a curve shows it (S1, S3) | Taught | Extract | Teachers' pages: [Lessons In Your Home](https://lessonsinyourhome.net/?p=2733), [Piano Adventures](https://pianoadventures.com/blog/2016/01/27/level-4-lyric-playing-and-personal-sound/). No study found |
-| Grow to a goal note, then fade (S2) | Measured, as a habit | Extract | Loudness and speed tend to follow an arch over a phrase: [Demos and others 2016](https://www.frontiersin.org/articles/10.3389/fpsyg.2016.01490/full) and the [KTH rules](https://www.speech.kth.se/music/performance/performance_intro.html). In Jones and Friberg phrasing explained 12% of the loudness, much less than pitch. No study found that tests teaching it this way |
-| The last note of a phrase is soft (S2) | Taught | Extract | It follows from the arch above, and teachers advise it (Piano Adventures, Estrin). No study found that measured the last note by itself |
-| Make each step small and even; start softer than you think (S2) | Ours | None | Many teachers say something like it; no source checked |
-| A late peak (S2, exercise 3) | Taught | Extract | One teacher's opinion, that it makes the ending easier to keep soft: [Robert Estrin](https://virtualsheetmusic.com/experts/robert/peaking-later) |
-| A key that goes down faster sounds louder; pressing on changes nothing (S2) | Measured | In part, earlier | F25 (Goebl 2001, 22 pianists) for the speed of the key. Letting go of the pressure is also health guidance: F4 |
-| After a long peak, start the next note softer (S2) | Taught | None | Piano notes fade by themselves; matching the next note to that is common teaching. No source checked |
-| Keep the beat while you grow and fade (S2, S3) | Ours | Extract | Pianists often bend the speed with the loudness (the arch above), so this is a simplification for this level, and it is what the app can check |
-| Tune louder than the other hand (S3) | Measured, as a habit | In part, earlier | F25: pianists play the melody louder. That the left hand should stay below the tune's *softest* note is ours |
-| Right hand alone first, then both (S3) | Taught | In part, earlier | T5 in `LESSON-SHEETS.md` |
-| Listen to the sound rather than think of the fingers (all) | Measured | In part, earlier | F13 (Duke, Cash and Allen 2011: better evenness in 12 less-skilled pianists, no difference in 4 advanced ones) and library 2.4 (Wulf and Mornell 2008). Measured for evenness, not for shaping |
-| Hear my run, to judge the shape yourself (S2, S3) | Measured, and weak | Extract | [Nusseck and others 2025](https://www.frontiersin.org/articles/10.3389/fpsyg.2025.1568021/full): 25 advanced piano students; hearing their own playing had a small effect that was not significant |
-| Hear a model (only if Listen can play the shape) | Measured, partly | Extract | [Bae 2026](https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2026.1836640/full): 54 piano majors; a model gave gains at once, and the extracts show no later test. [A dissertation with junior high players](https://repository.arizona.edu/handle/10150/289182): a model recording helped more than judging yourself. Library 2.4: showing helps learning in general |
-| Stop for pain, numbness or tingling (S2, S3) | Taught | In part, earlier | Performing-arts medicine guidance: F4 |
-| Speeds, minutes, levels, the order of the exercises | Ours | Extract | The [ABRSM criteria](https://www.abrsm.org/sites/default/files/2024-06/Piano%202025%20&%202026%20Prac%20syllabus%2020240524_access.pdf) mark "shape" in every piece in all grades, so the subject belongs at levels 3 and 4. They set no exercise for it |
+| Look first for a high note (S1) | Measured, as a habit | Opened | [Jones and Friberg 2023](https://www.frontiersin.org/articles/10.3389/fpsyg.2023.1269715): 20 pianists, mostly music students, played 30 single-line tunes without expression marks. Higher notes were played louder (this was the strongest link found), and half of the pianists said they do it on purpose. It describes what they do. It does not prove that the highest note is the peak |
+| Several high notes: lead to one, then another, and keep the one you like (S1) | Ours | Opened, does not settle it | The old advice was the longest note, or the one on beat 1. The same study speaks against that: note lengths explained about 3% of the loudness and the place in the bar under 1% |
+| Players can choose different peaks, and so may you (S1, S2) | Measured, as a habit | Opened | Jones and Friberg: the average of the 20 was reliable, but two pianists' loudness matched only modestly (average correlation 0.29). It was measured note by note, not as a choice of peak. [Meissner and Timmers 2019](https://eprints.whiterose.ac.uk/130697/1/MER_Teaching%20young%20musicians%20expressive%20performance%20an%20experimental%20study.pdf): 29 pupils aged 8 to 15, one lesson. Those asked about the music's character improved more in phrasing than those taught notes and technique, in the sad piece but not in the happy one |
+| Find the shape before you play (S1 before S2) | Measured, partly | Opened | [Bae 2026](https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2026.1836640/full): 54 piano majors, one hour. Those given the phrases and climaxes on paper improved more in dynamics than those who made up a story, with no clear difference from those who heard a model. The difference in phrasing was not clear, and there was no group without a method. [Woody 1999](https://journals.sagepub.com/doi/10.2307/3345648), the closest study, stays not opened |
+| Hum the tune, or hear it in your head (S1) | Taught | Opened | [Meissner and Timmers 2020](https://www.frontiersin.org/journals/education/articles/10.3389/feduc.2020.00011/full): five teachers with 11 pupils. Singing phrases is among the ways they list, and the piano teacher also lists thinking of the music in your head. Nothing was measured about it. [A small study of singing the melody](https://www.researchgate.net/publication/265981148_The_Effect_of_Singing_the_Melody_in_the_Practice_of_the_Piano) (extract) had mixed results, so humming is offered, not required |
+| A phrase is about one breath; breathe where it ends; often on a long note; a curve shows it (S1, S3) | Taught | Opened, in part | [The KTH group's rules](https://www.speech.kth.se/music/performance/performance_intro.html), drawn from its studies of playing: players mark the borders between groups of notes with tiny pauses and longer notes. One teacher in Meissner and Timmers 2020 lists breath marks. **Not opened:** one breath, the long note and the curve, from teachers' pages ([Lessons In Your Home](https://lessonsinyourhome.net/?p=2733), [Piano Adventures](https://pianoadventures.com/blog/2016/01/27/level-4-lyric-playing-and-personal-sound/)) |
+| Grow to a goal note, then fade (S2) | Measured, as a habit | Opened | [the KTH music group's phrase rule](https://www.speech.kth.se/music/performance/Texts/phrasing.htm) makes loudness rise and fall over a phrase. In Jones and Friberg phrasing explained 12% of the loudness, less than pitch, and such arches appeared in only some of the tunes. So the text now says it is one common shape. No study found that tests teaching it this way |
+| The last note of a phrase is soft (S2) | Measured, as a habit | Opened | Jones and Friberg: last notes were played softer, for short and long phrases alike. This was graded Taught before |
+| Make each step small and even; start much softer than you think (S2) | Ours | Opened, does not settle it | Jones and Friberg: first notes were softer, too. One teacher in Meissner and Timmers 2020 lists getting pupils to exaggerate. Neither says how much, and nothing was found on even steps |
+| A late peak (S2, exercise 3) | Taught | Not opened | One teacher's opinion, that it makes the ending easier to keep soft: [Robert Estrin](https://virtualsheetmusic.com/experts/robert/peaking-later) (extract) |
+| A key that goes down faster sounds louder; pressing on changes nothing (S2) | Measured | Opened | [Goebl 2001](https://iwk.mdw.ac.at/goebl/papers/Goebl_JASA2001_melodyLead.pdf), reporting earlier measurements: a grand piano's key takes about 25 ms to go down when loud and 160 ms when soft. For pressing on: BAPAM's 2020 factsheet for pianists says it gains nothing, musically or technically |
+| After a long peak, start the next note softer (S2) | Ours | Opened, does not settle it | That a piano note fades by itself is measured, and how fast differs much from key to key ([KTH lecture](https://www.speech.kth.se/music/5_lectures/wogram/decay.html)). That the next note should match it: no source found. This was graded Taught before |
+| Keep the beat while you grow and fade (S2, S3) | Ours | Opened, and it differs | [Demos and others 2016](https://www.frontiersin.org/articles/10.3389/fpsyg.2016.01490/full): one cellist and one pianist, 20 performances of Bach. Both were faster in the middle of a phrase and slower at its ends. KTH's rule does the same. So a steady beat is a simplification for this level, and the text now says so |
+| Tune louder than the other hand (S3) | Measured, as a habit | Opened | Goebl 2001: all 22 pianists played the top voice louder than every other voice in two Chopin pieces. Asked to bring it out, they played it louder and left the rest about as it was. That the left hand should stay below the tune's *softest* note is ours |
+| Right hand alone first, then both (S3) | Taught | Not opened here | T5 in `LESSON-SHEETS.md`, read in part earlier |
+| Listen to the sound rather than think of the fingers (all) | Measured, mixed | Opened | [Hohagen and Immerz 2024](https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2024.1290596/full), a review of 15 studies with 401 people: no kind of attention came out best throughout. One of the 15 is the piano study F13 (Duke, Cash and Allen 2011), where less-skilled players were more even when they thought of the sound. [Wulf and Mornell 2008](https://musicperformanceresearch.org/wp-content/uploads/2020/11/Wulf-and-Mornell-Vol.-2-1-25.pdf) recommend it, but their evidence is from sport and other movement |
+| Hear my run, to judge the shape yourself (S2, S3) | Measured, and weak | Opened | [Nusseck and others 2025](https://www.frontiersin.org/articles/10.3389/fpsyg.2025.1568021/full): 25 advanced piano students. Those who heard their own playing rated their second try better, but professional pianists heard no clear difference. This page described it wrongly before |
+| Hear a model (only if Listen can play the shape) | Measured, partly | Opened | Bae 2026: with a model, players improved more in dynamics, tone, timing and articulation than with a story, but not more than with the structure on paper, and not clearly in phrasing. It was tested only at once. Some gave up their own phrasing. In Meissner and Timmers 2020, 8 of 10 pupils found a model helpful. [A dissertation with junior high players](https://repository.arizona.edu/handle/10150/289182) stays not opened |
+| Stop for pain, numbness or tingling (S2, S3) | Taught | Opened | [BAPAM's 2020 factsheet for pianists](https://www.bapam.org.uk/wp-content/uploads/2020/03/TheHealthyPianist_BAPAMFactsheet.pdf): stop at once for pain; numbness, pins and needles or pain may need early medical advice. That is a little stricter than the app's sentence, see below |
+| Speeds, minutes, levels, the order of the exercises | Ours | Opened, does not settle it | The [ABRSM syllabus 2025 and 2026](https://www.abrsm.org/sites/default/files/2024-06/Piano%202025%20&%202026%20Prac%20syllabus%2020240524_access.pdf) marks every piece in every grade on pitch, time, tone, shape and performance, and a pass needs some musical shape or detail. So the subject belongs at levels 3 and 4. It sets no exercise, speed or order |
 
-**For part 3:** a [small study of pictures of the sound in piano lessons](https://discovery-pp.ucl.ac.uk/10087930/7/782-2843-1-PB.pdf) (extract) had three pairs of teacher and student, who differed on whether they liked seeing or hearing. No study was found that tests a picture of loudness against none.
+**For part 3:** a [small study of pictures of the sound in piano lessons](https://discovery-pp.ucl.ac.uk/10087930/7/782-2843-1-PB.pdf) (extract, not opened) had three pairs of teacher and student, who differed on whether they liked seeing or hearing. No study was found that tests a picture of loudness against none.
 
-**The library itself says nothing about phrasing or loudness.** It is about how people practise. What it adds here is the wording about the sound, and showing before playing.
+**The library itself says nothing about phrasing or loudness** (`docs/research/university-research-library.md`). It is about how people practise. What it adds here is the wording about the sound, and showing before playing.
 
-**Looked for and not found:** what the [Royal Conservatory's 2022 syllabus](https://teacherportal.rcmusic.com/getattachment/57f3734d-97e5-4777-b67e-4b1111ee31a3/piano-syllabus-2022-edition.pdf) asks of phrasing at Levels 3 and 4 (its examiner's page "Shaping the Line" is for subscribers), and whether [Trinity's technical exercises](https://resources.trinitycollege.com/piano/piano-technical-work) teach it.
+**Looked for and not found:**
 
-**What the sources changed in the text:** S1 looks for a high note first and offers a way round humming; it says that players *can* choose different peaks. The shaped Listen moved from an extra to part of the recommendation. The memory aid "finger number is loudness number" is gone: it had no source, and it tied the little finger to the loudest note.
+- The [Royal Conservatory's 2022 syllabus](https://rcmusic-kentico-cdn.s3.ca-central-1.amazonaws.com/rcm/media/main/about%20us/rcm%20publishing/piano-syllabus-2022-edition.pdf) was opened and searched. It names no phrasing requirement for Levels 3 and 4. The word comes up only in ear and improvising tasks and in a piece's title, and the marks speak of musical details in general.
+- Trinity: only a page of [videos on the Grade 3 exercises](https://www.trinitycollege.com/qualifications/music/grade-exams/piano/resources/piano-technical-work/grade-3-technical-exercises) was opened, and it says nothing on phrasing. The exercises themselves were not seen.
+
+**Still not opened:** Woody 1999, the singing study, the Arizona dissertation, the study of pictures, Estrin, Piano Adventures and Lessons In Your Home, because this environment does not allow those sites; and studies of how listeners hear the end of a phrase, because their site (PMC) asks for a check that the reader is a person.
+
+**What the opened sources changed in the learner's text:**
+
+| Lesson | Before | Now | Why |
+|---|---|---|---|
+| S1, start | It starts, leads to one note, and comes to rest. The note it leads to is the peak. | Often it leads to one note, the peak, and then comes to rest. | Such arches appeared in only some tunes |
+| S1, exercise 3 | … try the longest one, or the one on beat 1. It is only a guess. | … lead to one, then to another, and keep the one you like. | Length and place in the bar explained almost nothing |
+| S2, start | (nothing) | This is one common shape, not a rule for every phrase. | As above |
+| S2, start | Keep the beat. It is easy to hurry as you grow and to slow down as you fade. | Keep the beat here, and change only the loudness. Skilled players often move a little faster in the middle of a phrase and slower at its end. That can come later. | Skilled players do on purpose what the old text called a slip |
+| S2, Hear my run | Listen for the shape there. | Listen as if someone else were playing. Is the shape there? | Players heard an improvement that listeners did not |
+| S3, after the exercises | If not, make the left hand softer before you make the tune louder. | If not, play the tune a little louder, or the left hand softer. | Pianists who bring out a tune play the tune louder |
+
+And one sentence that comes only with the shaped Listen (part 3): play it your own way first, then listen.
+
+**Left as it is, for the coordination chat:** the sentence on pain is the same in every lesson of the app ("If it comes back another day, see a doctor"). The factsheet would not wait for a second time with numbness or tingling. If it is changed, it should change everywhere.
 
 ## 5. Open questions for the owner
 
 1. The three lessons as a new unit now, and "Rise and fall" as a touch lesson after the ten-minute test: yes?
 2. Should Listen play these exercises with their shape? Recommended, and small (part 3).
 3. May the three bars be added to the ten-minute piece before it is played?
-4. May the sites be allowed, so that the sources can be read? Most useful first: `www.frontiersin.org`, `eprints.whiterose.ac.uk`, `www.abrsm.org`, `teacherportal.rcmusic.com`, `www.speech.kth.se`. A grade may change once a page is read.
 
 Settled with the coordination chat: Auld Lang Syne stays in S3, and the unit goes after P7 if the owner agrees.
