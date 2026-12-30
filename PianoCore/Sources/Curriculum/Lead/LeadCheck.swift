@@ -183,8 +183,8 @@ public struct LeadCheck {
                 if case .end(let end) = e.now, end.lines.contains(where: { Context.match($0, "(.+) bars wait for tomorrow\\.") != nil }) {
                     for l in LeadCheck.played(Array((today + [now])[..<i])) { if let p = l.ask.place { out.formUnion(p[0]...p[1]) } }
                 }
-                // "Bars 17 and 18 wait for tomorrow.", at a lesson's end.
-                if case .end(let end) = e.now {
+                // "Bars 17 and 18 wait for tomorrow.", at the end of a lesson before: this one's own line proves nothing.
+                if i < today.count, case .end(let end) = e.now {
                     for m in end.lines.compactMap({ Context.match($0, "(.+?),? waits? for tomorrow\\.") }) {
                         for part in m[0].components(separatedBy: ", and the beat of ") { out.formUnion(check.bars(part.replacingOccurrences(of: "The beat of ", with: "")) ?? []) }
                     }
