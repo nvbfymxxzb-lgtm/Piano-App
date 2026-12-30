@@ -409,7 +409,7 @@ final class HardPartsTests: XCTestCase {
         var odeProgress = SongProgress(songId: easy.id)
         odeProgress.completedSteps = ["listen"]
         progress.songs[easy.id] = odeProgress
-        XCTAssertEqual(HardParts.playerLevel(progress: progress, songs: pack.songs), easy.level)
+        XCTAssertEqual(SongShelves.level(songs: pack.songs, progress: progress), easy.level)
         XCTAssertTrue(HardParts.offerBeforeStarting(hard, plan: plan, progress: progress, songs: pack.songs))
         // Not for a song at or below the player's level.
         XCTAssertFalse(HardParts.offerBeforeStarting(easy, plan: Self.plans[easy.id]!, progress: AppProgress(), songs: pack.songs))

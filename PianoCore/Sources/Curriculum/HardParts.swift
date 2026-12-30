@@ -237,22 +237,15 @@ public enum HardParts {
 
     // MARK: When to offer it
 
-    /// The level the player is at: the hardest song with a finished step, otherwise the placement's starting level,
-    /// otherwise 1.
-    public static func playerLevel(progress: AppProgress, songs: [SongEntry]) -> Int {
-        let played = songs.filter { $0.origin != .chords && !(progress.songs[$0.id]?.completedSteps.isEmpty ?? true) }.map(\.level).max()
-        return played ?? progress.placement?.startLevel ?? 1
-    }
-
     /// Offered once before starting a song (besides the song page, where it is always there): when the song is above
-    /// the player's level, none of its steps is done yet, its hard parts are not all done, and it has not been offered
+    /// the player's level (`SongShelves.level`), none of its steps is done yet, its hard parts are not all done, and it has not been offered
     /// for this song before, whatever the answer was (`AppProgress.markHardPartsOffered`).
     public static func offerBeforeStarting(_ song: SongEntry, plan: HardPartsPlan, progress: AppProgress, songs: [SongEntry]) -> Bool {
         guard !plan.parts.isEmpty, !progress.hardPartsOffered.contains(song.id),
               progress.songs[song.id]?.completedSteps.isEmpty ?? true else { return false }
         let done = progress.hardPartsDone[song.id] ?? []
         guard !plan.parts.allSatisfy({ isDone($0, done: done) }) else { return false }
-        return song.level > playerLevel(progress: progress, songs: songs)
+        return song.level > SongShelves.level(songs: songs, progress: progress)
     }
 
     /// Chords the player has learned in other songs' hard parts: every stage of a chord part done.
