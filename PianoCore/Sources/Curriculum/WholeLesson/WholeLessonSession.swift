@@ -265,7 +265,7 @@ public struct WholeLessonSession: Sendable {
         switch part {
         case .warmUp:
             guard let r = WarmUpRung.of(saved.rung) ?? saved.nextRung(touch: hasTouch) else { return goal.map { "The key of \($0.title)" } }
-            return "Number \(r.number) of 12: \(TeachWords.small(r.title))"
+            return "Number \(r.number) of \(WarmUpRung.count): \(TeachWords.small(r.title))"
         case .stayed:
             if let s = log.lazy.compactMap({ e -> String? in if case .review(let v) = e.moment.now { return v.song.title }; return nil }).first { return s }
             if isOver { return log.contains { $0.moment.part == .stayed } ? goal?.title : nil }
@@ -389,7 +389,7 @@ public struct WholeLessonSession: Sendable {
         }
         var r = saved.rungs[rung.id] ?? WholeLessonProgress.Rung()
         if saved.goes == 0, !isOpen { r.came += 1; saved.rungs[rung.id] = r; isOpen = true }
-        let intro = "To warm up, number \(rung.number) of 12: \(TeachWords.small(rung.title))."
+        let intro = "To warm up, number \(rung.number) of \(WarmUpRung.count): \(TeachWords.small(rung.title))."
         if rung.touchLesson != nil { show(.warmUp, .touch(rung), intro: intro, line: rung.what(in: rung.key(for: goal))); return true }
         // The same key all day, also when it has just gone in it.
         let key = rung.key(for: goal, had: r.days.contains(today) || r.sure.contains(today) ? Array(r.keys.dropLast()) : r.keys)

@@ -609,6 +609,7 @@ jobs:
           lead 81m-lesson-reading-again-sideways-11in whole:20 whole-left-reading-2-at.reading $SIDE
           lead 81n-lesson-after-reading-sideways-11in whole:20 whole-right-between-1-at.reading $SIDE
           lead 81o-lesson-open-five-upright whole:5@3 whole-good-open
+          WAIT=12 shoot 81p-warm-ups-list-upright whole:20 -uiOpenChoices
           tap 31-tap-in-time tap-in-time
           tap 32-tap-one-late tap-one-late
           tap 33-tap-disconnect tap-disconnect-half

@@ -61,7 +61,7 @@ Each has a test (`WholeLessonTests`).
 
 ### Warm-ups that grow
 
-Twelve, in the order of the plan. Made by code from scales and five-key patterns, in the song's key where it can be. Any can be skipped and any can be opened; none is locked. 2 (short and light) and 8 (louder and softer) are touch lessons (`docs/TOUCH-LESSONS.md`), on their own screens.
+Eighteen, in the order of the plan. Made by code from scales and five-key patterns, in the song's key where it can be. Numbers 13 to 18 (added on 30 December) are two octaves with two keys to a beat, both hands in G, A minor and D minor, and an arpeggio; where they come from and how sure each is: `docs/technique/SCALE-LESSONS.md`, part 7. Progress is saved by each one's name, so new ones go at the end only, and the screens count them instead of naming a number. Any can be skipped and any can be opened; none is locked. 2 (short and light) and 8 (louder and softer) are touch lessons (`docs/TOUCH-LESSONS.md`), on their own screens.
 
 ### What is saved
 
@@ -102,14 +102,14 @@ These are the app's estimates of time, not a clock: turning to a page, thinking 
 
 ### What no teacher has checked
 
-The order of the warm-ups, their speeds (60 to 80 beats a minute, a key a beat), two days as enough, all their fingers. The fingers pass the project's own rules: a hand reaches from each key to the next and holds every chord, one finger never takes two different keys running, thumb and little finger stay off the black keys, the music, the keys and the hints agree. Questions for a teacher: the scale with every key uses finger 3 on every black key, and 2 where two white keys meet; F major over two octaves in the right hand ends on 4.
+The order of the warm-ups, their speeds (60 to 80 beats a minute, a key a beat; 13, 14, 15 and 18 have 44 to 66 with two keys to a beat), two days as enough, all their fingers. The fingers pass the project's own rules: a hand reaches from each key to the next and holds every chord, one finger never takes two different keys running, thumb and little finger stay off the black keys, the music, the keys and the hints agree. Questions for a teacher: the scale with every key uses finger 3 on every black key, and 2 where two white keys meet; F major over two octaves in the right hand ends on 4.
 
 ## As built (second half)
 
 Files: `App/PianoTutor/WholeLesson/` (`WholeLessonModel` holds the lesson, saves after every step and moves between screens; `WholeLessonView` the frame, the line at the top, the card between two parts, the end; `WholeOpening` the first page and the list of warm-ups; `WholeLaunchScreen` the scripted lessons), `WholeOutline.swift` in the core (what the screens and today's card say). `AppProgress.wholeLesson` keeps the place.
 
 - **No screen decides anything.** Songs, warm-ups, looks back, reading and known pieces are played on The app leads' own screen (`PracticeView` with `whole:`), rhythm, ear and touch lessons on theirs. While one of those screens is a part of the lesson, its own choices (speed, input, "try again") are put away.
-- **Before it starts:** the song, one large button, 5, 10 or 20 minutes, Change song, All twelve warm-ups, and the parts with their minutes. A tap on a part begins there.
+- **Before it starts:** the song, one large button, 5, 10 or 20 minutes, Change song, All 18 warm-ups, and the parts with their minutes. A tap on a part begins there.
 - **The title** names what is on the screen: "Lesson 4 · Bars 13–16", and during a look back "From last time · Bars 9–12". In a narrow window it is "Lesson 4", and the bars stand under it.
 - **At the top, one quiet line:** the part and about how many minutes are left, with a short bar for each part. A tap opens the parts, to go to any.
 - **Skip and Stop:** "Skip this" and "Stop" on the playing screen; "Skip this part" beside the line on the others; "Leave" always. Left at any moment, the lesson goes on there the same day.

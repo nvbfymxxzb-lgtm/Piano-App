@@ -40,6 +40,8 @@ struct WholeOpening: View {
             ToolbarItem(placement: .principal) { Text("Today\u{2019}s lesson").font(.headline).lineLimit(1).minimumScaleFactor(0.7).accessibilityAddTraits(.isHeader) }
             ToolbarItem(placement: .topBarTrailing) { ConnectionBadge() }
         }
+        // For the cloud build's picture of the list; no effect in normal use.
+        .onAppear { if LaunchScreen.openChoices { DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { showsWarmUps = true } } }
         .sheet(isPresented: $showsWarmUps) { if let s = session { WarmUpList(session: s) { model.open($0) } } }
     }
 
@@ -71,7 +73,7 @@ struct WholeOpening: View {
             }
             SideBySideOrUnder(spacing: Space.l, lineSpacing: Space.xs) {
                 changeSong
-                Button { showsWarmUps = true } label: { Label("All twelve warm-ups", systemImage: "list.number").font(.headline).frame(minHeight: 44) }
+                Button { showsWarmUps = true } label: { Label("All \(WarmUpRung.count) warm-ups", systemImage: "list.number").font(.headline).frame(minHeight: 44) }
                     .buttonStyle(.plain).foregroundStyle(Color.brand).disabled(session == nil)
             }
         }
@@ -121,7 +123,7 @@ struct WholeOpening: View {
     }
 }
 
-/// The twelve warm-ups, one after the other over the weeks. Any of them can be opened now.
+/// The warm-ups that grow, one after the other over the weeks. Any of them can be opened now.
 struct WarmUpList: View {
     @Environment(\.dismiss) private var dismiss
     let session: WholeLessonSession
@@ -168,7 +170,7 @@ struct WarmUpList: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Warm-up \(r.number) of 12: \(r.title)")
+        .accessibilityLabel("Warm-up \(r.number) of \(WarmUpRung.count): \(r.title)")
         .accessibilityValue(state)
         .accessibilityHint("Begins the lesson with it.")
         .accessibilityAddTraits(.isButton)
