@@ -64,7 +64,7 @@ struct LeadWords: Sendable {
     // MARK: How it went
 
     /// Not the same words each time; which ones depends on nothing but how many turns went right before.
-    /// `opened`: the lesson came again, so this is not the first try of all.
+    /// `opened`: these bars were tried before, in this lesson or another, so this is not the first try of all.
     func praise(_ ask: LeadAsk, firstTime: Bool, again opened: Bool, _ n: Int) -> String {
         if firstTime, opened { return ask.mode == .rhythm ? "No slips, and on the beat." : "No slips." }
         if !firstTime { return "No slips this time." }

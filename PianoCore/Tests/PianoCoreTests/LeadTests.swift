@@ -429,6 +429,78 @@ final class LeadTests: XCTestCase {
         XCTAssertEqual(again.turn?.ask.hand, .left, "All of it is asked again")
     }
 
+    // MARK: "First try" is only said when it was
+
+    /// Everything the lessons say of a first try, with the turn it is about, until every lesson is through.
+    private func firstTries(_ d: inout Desk, slips: (Int) -> [Int] = { _ in [] }) -> [(said: String, ask: LeadAsk, of: Bool)] {
+        var out: [(said: String, ask: LeadAsk, of: Bool)] = [], n = 0
+        while d.s.state.isLookingBack || d.end == nil, n < 200 {
+            d.read()
+            guard let t = d.turn else { break }
+            let isLine = d.s.state.item?.hasPrefix("line.") == true
+            d.go(slips: slips(n), passed: true); n += 1
+            if d.why.hasPrefix("First try") { out.append((d.why, t.ask, isLine)) }
+        }
+        return out
+    }
+
+    func testALinePlayedOnceMoreBeforeAJoinIsNoFirstTry() throws {
+        var lines = 0, firsts = 0
+        for id in ["ode-to-joy", "when-the-saints", "neon-pinwheel-boogie", "amazing-grace"] {
+            let plan = try plan(id); var progress = LeadProgress(), ticks: Set<String> = []
+            for (n, lesson) in plan.lessons.enumerated() {
+                var d = try Desk(plan, lesson: n + 1, progress: progress, ticks: ticks)
+                let said = firstTries(&d)
+                XCTAssertFalse(said.contains(where: \.of), "\(id): \(said)")
+                firsts += said.count; progress = d.s.state; ticks = d.ticks
+                lines += lesson.items.filter { $0.kind == .line }.count
+            }
+        }
+        XCTAssertGreaterThan(lines, 3); XCTAssertGreaterThan(firsts, 3, "It is still said when it is true")
+    }
+
+    func testALessonComeBackToIsNoFirstTry() throws {
+        let plan = try plan("ode-to-joy")
+        var d = try Desk(plan)
+        // The left hand does not go; then another lesson is opened, and on another day the first one again.
+        d.go(slips: [0, 1, 2, 3], passed: false)
+        XCTAssertEqual(d.s.state.tried?.count, 1)
+        let other = try Desk(plan, lesson: 3, progress: d.s.state, ticks: d.ticks)
+        var back = try Desk(plan, lesson: 1, progress: other.s.state, ticks: d.ticks)
+        back.read(); XCTAssertEqual(back.turn?.ask.hand, .left)
+        back.go()
+        XCTAssertEqual(back.why.components(separatedBy: ". ").first, "No slips", back.why)
+        // The right hand was never tried.
+        XCTAssertTrue(back.s.state.isFirstTry(LeadAsk(.route, 0...3, .right, .wait, 100)))
+    }
+
+    func testWhatWasTriedIsKeptShort() throws {
+        var p = LeadProgress()
+        for hand in [HandSelection.left, .right, .both] { p.note(tried: LeadAsk(.route, 0...3, hand, .wait, 100)) }
+        XCTAssertEqual(p.tried, [LeadAsk(.route, 0...3, .both, .wait, 100)], "Both hands had each hand in them")
+        p.note(tried: LeadAsk(.route, 0...3, .both, .rhythm, 60))
+        XCTAssertEqual(p.tried?.count, 1)
+        XCTAssertTrue(p.isFirstTry(LeadAsk(.route, 0...3, .both, .rhythm, 70)), "Faster is new")
+        XCTAssertTrue(p.isFirstTry(LeadAsk(.route, 0...7, .both, .rhythm, 60)), "So is more")
+        XCTAssertFalse(p.isFirstTry(LeadAsk(.route, 1...2, .left, .rhythm, 60)))
+    }
+
+    /// Saved before it was kept: what was tried then is not known, so nothing is claimed. A song not begun knows.
+    func testProgressSavedBeforeClaimsNoFirstTry() throws {
+        var d = try Desk(plan("ode-to-joy")); d.go()
+        var saved = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(d.s.state)) as? [String: Any])
+        XCTAssertNotNil(saved["tried"])
+        saved["tried"] = nil
+        let old = try JSONDecoder().decode(LeadProgress.self, from: JSONSerialization.data(withJSONObject: saved))
+        XCTAssertNil(old.tried)
+        XCTAssertEqual(try JSONDecoder().decode(LeadProgress.self, from: JSONEncoder().encode(old)), old)
+        var on = try Desk(plan("ode-to-joy"), progress: old, ticks: d.ticks)
+        XCTAssertEqual(on.turn?.ask, d.turn?.ask, "It goes on where it was")
+        XCTAssertEqual(firstTries(&on).count, 0)
+        XCTAssertFalse(on.end?.lines.contains { $0.contains("first try") } ?? true)
+        XCTAssertEqual(try JSONDecoder().decode(LeadProgress.self, from: Data("{}".utf8)).tried, [])
+    }
+
     // MARK: Help on the keys
 
     func testHelpFadesOneStepForEachRightTimeAndComesBackWithASlip() {

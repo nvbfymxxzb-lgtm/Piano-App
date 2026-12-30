@@ -191,10 +191,16 @@ public struct LeadCheck {
         }
         /// Asked by themselves on another day, and not without a slip: they may wait still.
         var old: Set<Int> { Set(LeadCheck.played(before).filter { $0.ask.place != nil && !$0.r.isRight }.flatMap { Array($0.ask.place![0]...$0.ask.place![1]) }) }
-        /// The first try of all, on this day or another.
-        func isFirstTry(_ l: (ask: LeadAsk, r: LeadResult, item: String?, lesson: Int)) -> Bool {
-            (LeadCheck.played(before) + played).filter { $0.lesson == l.lesson && $0.item == l.item && ($0.ask.kind == .route || $0.ask.kind == .again) }.count == 1
+        /// The first try of all, on this day or another, in this lesson or another: nothing played before the turn at `n` had
+        /// all these bars in it, with these hands, and with the beat at this speed or faster when the beat is asked.
+        func isFirstTry(_ n: Int, of all: [(ask: LeadAsk, r: LeadResult, item: String?, lesson: Int)]) -> Bool {
+            let l = all[n].ask
+            return !all[..<n].contains { x in
+                x.ask.isGraded && Set(x.ask.bars).isSuperset(of: l.bars) && (x.ask.hand == .both || x.ask.hand == l.hand)
+                    && (l.mode == .wait || x.ask.mode == .rhythm && x.ask.percent >= l.percent)
+            }
         }
+        var isLastFirst: Bool { let all = LeadCheck.played(before) + played; return !all.isEmpty && isFirstTry(all.count - 1, of: all) }
         /// Turns of this lesson with a slip there.
         func times(_ b: Set<Int>) -> Int { b.map { bar in here.filter { $0.r.slips[bar] != nil || $0.r.isOffBeat && $0.ask.bars.contains(bar) }.count }.max() ?? 0 }
 
@@ -204,10 +210,10 @@ public struct LeadCheck {
             switch s {
             case "First try, no slips.", "Straight through, no slips.":
                 guard let last, last.r.isRight, last.ask.mode == .wait else { return false }
-                return s != "First try, no slips." || isFirstTry(last)
+                return s != "First try, no slips." || isLastFirst
             case "First try, and on the beat.", "No slips, and on the beat.":
                 guard let last, last.r.isRight, last.ask.mode == .rhythm else { return false }
-                return !s.hasPrefix("First") || isFirstTry(last)
+                return !s.hasPrefix("First") || isLastFirst
             case "No slips this time.": return r?.isRight == true && played.dropLast().contains { !$0.r.isRight && $0.ask.bars.overlaps(last!.ask.bars) } || r?.isRight == true && !LeadCheck.played(before).isEmpty
             case "No slips.", "That's it.": return r?.isRight == true
             case "On the beat this time.": return r?.passed == true && last?.ask.mode == .rhythm && last?.ask.kind == .beat
@@ -350,8 +356,9 @@ public struct LeadCheck {
                 let h: HandSelection = m[1].hasPrefix("left") ? .left : m[1].hasPrefix("right") ? .right : .both
                 if m[1].isEmpty != check.oneHand { return false }
                 // Lessons can go over more than one day.
-                let all = (LeadCheck.played(before) + played).filter { $0.lesson == now.lesson && check.same(b, $0.ask.bars) && $0.ask.hand == h && ($0.ask.mode == .wait) == m[3].isEmpty && (m[3].isEmpty || m[3] == ($0.ask.percent == 100 ? "full" : "\($0.ask.percent)%")) }
-                return all.contains(where: \.r.passed) && (m[4].isEmpty || all.contains { $0.ask.kind == .route && $0.r.isRight })
+                let every = LeadCheck.played(before) + played
+                let all = every.indices.filter { n in { $0.lesson == now.lesson && check.same(b, $0.ask.bars) && $0.ask.hand == h && ($0.ask.mode == .wait) == m[3].isEmpty && (m[3].isEmpty || m[3] == ($0.ask.percent == 100 ? "full" : "\($0.ask.percent)%")) }(every[n]) }
+                return all.contains { every[$0].r.passed } && (m[4].isEmpty || all.contains { every[$0].r.isRight && isFirstTry($0, of: every) })
             }
             if let m = Context.match(s, "(.+) took (.+) tries, and then came twice in a row without a slip\\.") {
                 guard let b = check.bars(m[0]), let bar = b.first, let n = number(m[1]) else { return false }

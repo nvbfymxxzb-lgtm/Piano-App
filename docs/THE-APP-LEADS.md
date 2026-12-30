@@ -187,5 +187,6 @@ Touch lessons and Today's lesson (Parts 2 and 3 of the plan), By heart inside a 
 - A turn that is one note (or one chord) for that hand cannot be played with a slip: the right key that starts it ends it too, and a key pressed before it is no mistake.
 - A lesson never ticks "Listen". Once a song is started, Listen is not what comes next (`SongProgress.nextStep`), as in the practice plan.
 - The scripted lessons in `build.yml` and `LeadTests.testWhatTheScriptedLessonsAsk` hold the same lists.
+- "First try" is said only when nothing played before had all of those bars in it, with those hands and at least that beat, on any day and in any lesson (`LeadProgress.tried`). A line played once more before it is joined says "No slips, and on the beat." A song begun before 30 December 2026 did not keep this, so nothing in it is called a first try. Until then the app forgot what it had tried when it left a lesson, and said "First try" of bars played the day before; `LeadCheck` looked only inside one lesson and mostly missed it.
 
 **Not checked:** any of it on a real iPad or piano; the words by a teacher; whether three seconds are enough to read, whether the help goes at the right moment, whether the minutes are right.
