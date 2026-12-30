@@ -908,13 +908,14 @@ unit("P6", "pianoTechnique", 2, "Hand positions and moving the hand",
 
 # New work goes at the end. Existing answers refer to a lesson ID and a block index.
 # Sheets N1, N2, N5, N3, N6, N4. The suggestions for extra tries are not extra tasks.
-def drill(title, level, tempo, lh, rh=None, *, hand="both", mode="rhythm", time="4/4", fifths=0, intent=None):
+def drill(title, level, tempo, lh, rh=None, *, hand="both", mode="rhythm", time="4/4", fifths=0, intent=None, loud=None):
     block = pattern(title, lh, rh, hand=hand, time=time, tempo=tempo, mode=mode)
     block["notation"].update(keyFifths=fifths, composer="Original exercise written for this lesson")
     block["patternLevel"] = level
     # No whole-piece legato, balance or dynamics target. The learner listens for these.
     # {"touch": "mixed"}: only slurred notes are joined, and a slur's last note may end early.
     block["patternIntent"] = intent or {}
+    if loud: block["loudness"] = loud
     return block
 
 def technique_intro(level, after):
@@ -1073,6 +1074,117 @@ unit("P7", "pianoTechnique", 8, "Independent hands, leaps, slurs and speed",
         text("Easier, away from the app’s check. Cross only once, at about 48 beats a minute. With your right hand play C4 E4 G4 C5, then G4 E4 C4. The fingers are 1 2 3 1, then 3 2 1. Hold the last C for two beats."),
         text("Harder. Set exercise 3 to 115% (about 72 beats a minute). Or, away from the app’s check, play any of the three with two notes to each beat at 63."),
     ], sources=TECHNIQUE_SOURCES),
+])
+
+# "Shaping a phrase": the wording with its sources and grades is docs/technique/PHRASE-LESSONS.md, the same word for word
+# (PhraseLessonTests). Only slurred notes are joined, the loudness changes on purpose, and in p8.3 the right hand has the tune.
+SHAPED = {"touch": "mixed", "dynamics": "shaped"}
+SHAPED_TUNE = {**SHAPED, "melody": "right"}
+# For the Listen button only: one loudness (of 127) for each moment a hand plays. Our own choice, not from a source.
+HILL = [46, 56, 67, 78, 90, 76, 66, 56, 46]
+
+def shaped_phrase(song_id, first, last, hand, tempo, loud):
+    return {**phrase(song_id, first, last, hand, "rhythm", tempo), "loudness": loud}
+
+unit("P8", "pianoTechnique", 9, "Shaping a phrase",
+     "Find where a phrase leads, let it grow and fade, and keep the left hand under it.", [
+    # Jones and Friberg 2023; Meissner and Timmers 2019 and 2020 (docs/technique/PHRASE-LESSONS.md, part 4).
+    lesson("p8.1", "Where a phrase begins, peaks and ends",
+           "Find the start, the peak and the end before you play.", 8, ["p.dynamics", "p.legato"], [
+        technique_intro(3, "the touch lesson Joined notes"),
+        text("A phrase is a musical sentence, often short enough to sing in one breath. Often it leads to one note, the peak, and then comes to rest. A long curve over the notes often shows a phrase."),
+        text("Put your right thumb on middle C (C4) and one finger on each white key up to G. The thumb is 1 and the little finger is 5. All three exercises stay there."),
+        text("The app checks the notes in exercise 1, and the notes and beat in exercises 2 and 3. It does not check your breath or your peak. Play each exercise your own way first. Then press Listen to hear one way to shape it. It is not the only one."),
+        text("1. One phrase. To find the peak, look first for a high note. Here it is the G in bar 2. Hum the tune, or hear it in your head. Then play, and think ahead to that G from the first note on. Go at your own pace. Aim for 60 beats a minute."),
+        drill("One phrase", 3, 60, "r:w | r:w | r:w | r:w",
+              "(C4:q/1 D4/2 E4/3 F4/4 | G4:h/5 F4:q/4 E4/3 | D4:q/2 F4/4 E4/3 D4/2 | C4:w/1)", hand="right", mode="wait", intent=SHAPED,
+              loud={"right": [50, 58, 66, 75, 84, 72, 67, 62, 58, 54, 50, 46]}),
+        text("To find where a phrase ends, ask where you would breathe. Often that is a long note."),
+        choice("Look at exercise 2 below. Where does its first phrase end?",
+               ["On the G in bar 1", "On the long D in bar 2", "On the C in bar 4"], 1,
+               "The curve ends on the long D, and a rest follows. The G is the peak. The C ends the second phrase."),
+        text("2. Two phrases, like a question and an answer. The first stops on D and sounds unfinished. The second comes home to C. Lift your hand in each rest, as if you took a breath. Play in time at 63 beats a minute."),
+        drill("A question and an answer", 3, 63, "r:w | r:w | r:w | r:w",
+              "(E4:q/3 F4/4 G4/5 E4/3 | D4:h./2) r:q | (D4:q/2 E4/3 F4/4 D4/2 | C4:h./1) r:q", hand="right", intent=SHAPED,
+              loud={"right": [62, 72, 84, 70, 56, 58, 66, 76, 62, 48]}),
+        text("3. Now a real tune: Ode to Joy, bars 1 to 8, right hand, at 70 beats a minute. No curves are drawn here. Hum it first. Where do you breathe? Which note does each phrase lead to? If there are several high notes, lead to one, then to another, and keep the one you like. Players can choose different peaks, and you may choose too. Then play it with your answer in mind."),
+        shaped_phrase("ode-to-joy", 0, 7, "right", 70,
+                      {"right": [58, 62, 70, 80, 82, 74, 68, 62, 56, 56, 60, 64, 60, 54, 50,
+                                 58, 62, 70, 80, 82, 74, 68, 62, 56, 56, 60, 64, 58, 52, 46]}),
+        text("One good answer for Ode to Joy: breathe after the long D in bar 4, and finish on the long C in bar 8. Each phrase leads to its two high G’s. Did you choose something else? Play both and keep the one you like."),
+        text("Does each phrase sound like one breath? If it sounds like single notes, hum it again and think of the peak while you play the first note. If two phrases run together, let the last note end a little sooner. The next phrase still starts on the beat."),
+        text("Easier, away from the app’s check. Play only bars 1 and 2 of exercise 2. Stop on D and listen: does it sound finished?"),
+        text("Harder, away from the app’s check. Open Amazing Grace. Play the right hand from the first note to the long D in bars 7 and 8. Here the peak is at the very end. Where would you breathe on the way?"),
+    ], sources=[
+        "Exercises 1 and 2 are original music written for this app.",
+        "High notes are often the loud ones: G. Jones and A. Friberg, 2023, with 20 pianists.",
+        "The speeds, and how loud Listen plays each note, are our own choice.",
+    ]),
+
+    # Jones and Friberg 2023; KTH's phrase rule; Demos and others 2016; Goebl 2001; Nusseck and others 2025 (docs/technique/PHRASE-LESSONS.md, part 4).
+    lesson("p8.2", "Grow to the peak, then fade",
+           "Make one hand rise to the peak and settle again.", 8, ["p.dynamics", "p.legato"], [
+        technique_intro(3, "Where a phrase begins, peaks and ends, and the touch lesson Louder and softer"),
+        text("Now make the shape heard. This is one common shape, not a rule for every phrase. Start softly. Make each note a little louder until you reach the peak. Then make each note a little softer until the phrase comes to rest."),
+        text("A key that goes down faster sounds louder. Pressing harder afterwards changes nothing, so let go of the extra weight. The peak is the fullest note. It is not a thump."),
+        text("Keep the beat here, and change only the loudness. Skilled players often move a little faster in the middle of a phrase and slower at its end. That can come later."),
+        text("Stop right away for pain, numbness, tingling or growing stiffness. Rest your hands in your lap. If it comes back another day, see a doctor."),
+        text("The app checks the notes in exercise 1, and the notes and beat in exercises 2 and 3. It does not judge the rise and fall. Play each exercise your own way first. Then press Listen to hear one way to shape it. It is not the only one. After a run, press Hear my run. It plays back your own notes as loud or soft as you played them. Listen as if someone else were playing. Is the shape there?"),
+        text("1. Right hand, thumb on middle C (C4). Play the first C softest. Make each note a little louder, up to the G in bar 2, the fullest. Then make each note a little softer, back down to C. Go at your own pace. Aim for 60 beats a minute."),
+        drill("Up the hill and down", 3, 60, "r:w | r:w | r:w",
+              "(C4:q/1 D4/2 E4/3 F4/4 | G4:q/5 F4/4 E4/3 D4/2 | C4:w/1)", hand="right", mode="wait", intent=SHAPED,
+              loud={"right": HILL}),
+        text("2. Left hand, little finger on the C below middle C (C3). The same shape: softest on C, fullest on G. Here your thumb plays the G, so let it sound full without a bump. Play in time at 60 beats a minute."),
+        drill("The same hill in the left hand", 3, 60,
+              "(C3:q/5 D3/4 E3/3 F3/2 | G3:q/1 F3/2 E3/3 D3/4 | C3:w/5)", hand="left", intent=SHAPED,
+              loud={"left": HILL}),
+        text("3. Right hand, thumb on G4 and little finger on D5. The peak comes late, on the D in bar 3. The tune dips twice on the way up. Keep growing through the dips. Then only two notes are left to fade. Play in time at 72 beats a minute."),
+        drill("A late peak", 3, 72, "r:h. | r:h. | r:h. | r:h.",
+              "(G4:h/1 B4:q/3 | A4:h/2 C5:q/4 | D5:h/5 B4:q/3 | G4:h./1)", hand="right", time="3/4", fifths=1, intent=SHAPED,
+              loud={"right": [46, 56, 64, 76, 92, 70, 50]}),
+        text("Can you hear one hill, or several bumps? If it sounds flat, start much softer than you think you need. If the peak jumps out, make the notes before it louder. If the last note pops out, let the finger sink slowly into the key. A long note fades by itself, so after the peak start the next note softer, too."),
+        text("Easier, away from the app’s check. Split the hill. Play C to G and only grow. Stop. Then play G to C and only fade."),
+        text("Harder. Set exercise 3 to 115% (about 83 beats a minute). Or, away from the app’s check, move the peak: lead to the C in bar 2 instead, and fade from there. Which one do you like better?"),
+    ], sources=[
+        "Original music written for this app.",
+        "Growing and fading, and a soft last note: Jones and Friberg, 2023, and the music group at KTH in Stockholm. The beat: A. Demos and others, 2016, with one pianist and one cellist.",
+        "The speeds, and how loud Listen plays each note, are our own choice.",
+    ]),
+
+    # Goebl 2001; Nusseck and others 2025 (docs/technique/PHRASE-LESSONS.md, part 4).
+    lesson("p8.3", "A shaped tune over a soft left hand",
+           "Keep the shape while the left hand stays soft, and breathe between phrases.", 9, ["p.dynamics", "p.handIndependence"], [
+        technique_intro(4, "Grow to the peak, then fade, and the touch lesson The tune on top"),
+        text("The right hand has the phrase. The left hand stays softer than the tune’s softest note. When the tune grows, the left hand may grow a little too, but it stays below."),
+        text("Between two phrases, only the right hand breathes. Let its last note end a little early and lift. The left hand plays on."),
+        text("Keep your shoulders low and your wrists loose. Stop right away for pain, numbness, tingling or growing stiffness. Rest your hands in your lap. If it comes back another day, see a doctor."),
+        text("The app checks the notes in exercise 1, and the notes and beat in exercises 2 and 3. Play each exercise your own way first. Then press Listen to hear one way to shape it. It is not the only one. After a run, Details may show Balance, right minus left. Above zero means the right hand was louder on average. It is one number for the whole run, so it cannot show the shape or the breath. It also depends on your piano, so compare it only with your own runs. For the shape, press Hear my run."),
+        text("Right thumb on middle C (C4), left little finger on the C below (C3), one finger on each white key up to G."),
+        text("1. You know this tune from the first lesson. The left hand holds two soft notes in each bar and keeps them down while the right hand breathes. Go at your own pace. Aim for 60 beats a minute."),
+        drill("Breathe over held notes", 4, 60,
+              "[C3/5 G3/1]:w | [D3/4 G3/1]:w | [D3/4 G3/1]:w | [C3/5 G3/1]:w",
+              "(E4:q/3 F4/4 G4/5 E4/3 | D4:h./2) r:q | (D4:q/2 E4/3 F4/4 D4/2 | C4:h./1) r:q", mode="wait", intent=SHAPED_TUNE,
+              loud={"right": [68, 78, 90, 76, 62, 64, 72, 82, 70, 58], "left": [46, 48, 48, 44]}),
+        text("2. One long phrase over a moving left hand. The tune dips and climbs. Lead it to the G in bar 3. The left thumb plays every second note, so keep it very light. Play in time at 63 beats a minute."),
+        drill("One long line", 4, 63,
+              "(C3:q/5 G3/1 E3/3 G3/1 | D3/4 G3/1 F3/2 G3/1 | C3/5 G3/1 D3/4 G3/1 | C3:w/5)",
+              "(E4:h/3 C4/1 | F4:h/4 D4/2 | G4:h/5 F4:q/4 D4/2 | C4:w/1)", intent=SHAPED_TUNE,
+              loud={"right": [62, 66, 72, 78, 90, 76, 66, 58],
+                    "left": [46, 38, 44, 38, 48, 40, 48, 40, 50, 40, 46, 38, 42]}),
+        text("3. Auld Lang Syne, from the first note to bar 8, both hands, at 66 beats a minute. Your hands move here, so play the right hand alone first. The first phrase grows all the way to the long D in bar 4. Breathe before the next D. The second phrase starts near the top and fades to the long F in bar 8. The last D belongs to the next phrase, so play it softly."),
+        shaped_phrase("auld-lang-syne", 0, 8, "both", 75,
+                      {"right": [56, 60, 61, 64, 70, 72, 72, 76, 80, 80, 80, 86, 92, 98, 90,
+                                 88, 84, 83, 79, 77, 74, 73, 72, 70, 66, 64, 61, 58, 56],
+                       "left": [46, 42, 44, 42, 47, 43, 45, 43, 49, 44, 46, 44, 52, 46, 48, 46,
+                                50, 45, 47, 45, 48, 43, 45, 43, 46, 42, 44, 42, 44, 42, 42]}),
+        text("Can you hear the tune at its softest? If not, play the tune a little louder, or the left hand softer. Does the left hand swell or stop when the right hand breathes? Play the left hand alone once, evenly, then add the tune. If the breath makes the next note late, shorten the last note and don’t wait."),
+        text("Easier, away from the app’s check. In exercise 1 let the left hand play only its lowest note, C or D. The app expects both notes."),
+        text("Harder. Set exercise 2 to 115% (about 72 beats a minute). Or play the Lullaby, right hand first. Its phrase that begins with the two quick C’s at the end of bar 8 reaches its peak on the very next note. Can you still make it come to rest gently in bar 12?"),
+    ], sources=[
+        "Exercises 1 and 2 are original music written for this app.",
+        "The tune louder than the rest: W. Goebl, 2001, with 22 pianists.",
+        "The speeds, and how loud Listen plays each note, are our own choice.",
+    ]),
 ])
 
 os.makedirs(os.path.join(ROOT, "lessons"), exist_ok=True)

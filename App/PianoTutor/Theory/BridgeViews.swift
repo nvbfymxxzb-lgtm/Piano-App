@@ -68,7 +68,8 @@ struct PhraseBlockView: View {
                     PracticeView(app: app, song: song,
                                  step: LearningStep(id: "lesson-phrase", kind: .phrase, title: title(song, m), detail: subtitle,
                                                     firstMeasure: m[0], lastMeasure: m[1], hand: hand,
-                                                    mode: mode == .wait ? .wait : .rhythm, tempoPercent: block.tempoPercent ?? 100)) { report, _, spec in
+                                                    mode: mode == .wait ? .wait : .rhythm, tempoPercent: block.tempoPercent ?? 100),
+                                 listenLoudness: ListenLoudness.written(block.loudness, score: song.score, first: m[0], last: m[1])) { report, _, spec in
                         // Review R1: only the assigned passage, hand and mode (at the asked speed or faster) answers the task.
                         let task = TaskAssignment(songId: song.id, firstMeasure: m[0], lastMeasure: m[1], hand: hand,
                                                   mode: mode == .wait ? .wait : .rhythm,

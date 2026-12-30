@@ -325,6 +325,9 @@ final class PracticeViewModel: ObservableObject {
         return !assignment.isSatisfied(by: currentSpec)
     }
 
+    /// A lesson exercise's own loudness for Listen, by note; empty for every song.
+    var listenLoudness: [String: Int] = [:]
+
     init(app: AppModel, song: SongEntry, step: LearningStep? = nil, easier: EasierStep? = nil, justPlay: Bool = false,
          byHeart: Bool = false, lead: LeadOpening? = nil) {
         self.app = app
@@ -1904,7 +1907,7 @@ final class PracticeViewModel: ObservableObject {
             items.append(.init(timeUs: group.timeUs) { [weak self] in self?.showDue(due, nextAtUs: next) })
         }
         for a in attacks {
-            let velocity = a.hand == .right ? 78 : 62
+            let velocity = ListenLoudness.velocity(a, written: listenLoudness)
             items.append(.init(timeUs: a.timeUs, skippableWhenLate: true) { [weak self] in self?.demoNote(a.midi, on: true, velocity: velocity) })
             items.append(.init(timeUs: a.timeUs + max(a.durationUs - 30_000, 40_000)) { [weak self] in self?.demoNote(a.midi, on: false, velocity: 0) })
         }

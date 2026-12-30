@@ -131,13 +131,14 @@ struct PracticeView: View {
     init(app: AppModel, song: SongEntry, step: LearningStep? = nil, easier: EasierStep? = nil, justPlay: Bool = false, byHeart: Bool = false, unassisted: Bool = false, hideHandGuide: Bool = false, guidedFocus: Bool = false,
          spot: NotedSpot? = nil,   // before the closures: callers pass the last one after the brackets
          lead: LeadOpening? = nil, whole: (lesson: WholeLessonModel, turn: WholeTurn)? = nil,
+         listenLoudness: [String: Int] = [:],
          onAttemptCompleted: ((AttemptReport, AttemptSpec) -> Void)? = nil,
          onExerciseFinished: ((AttemptReport, TechniqueReport?, AttemptSpec) -> Void)? = nil) {
         // Built inside the autoclosure, so it runs once per screen. A parent re-evaluates `PracticeView(...)` on every
         // key press (it observes AppModel); building the model here each time made a web view and a sequencer for nothing.
         _model = StateObject(wrappedValue: Self.makeModel(app: app, song: song, step: step, easier: easier, justPlay: justPlay, byHeart: byHeart, unassisted: unassisted,
                                                           hideHandGuide: hideHandGuide, guidedFocus: guidedFocus, onAttemptCompleted: onAttemptCompleted,
-                                                          onExerciseFinished: onExerciseFinished, spot: spot, lead: lead, whole: whole))
+                                                          onExerciseFinished: onExerciseFinished, spot: spot, lead: lead, whole: whole, listenLoudness: listenLoudness))
         showsSteps = onExerciseFinished == nil
         showsStepStrip = onExerciseFinished == nil && step.map { s in song.steps.contains { $0.id == s.id } } == true
         stepStripSwitches = onAttemptCompleted == nil && !unassisted && !hideHandGuide
@@ -146,9 +147,10 @@ struct PracticeView: View {
     private static func makeModel(app: AppModel, song: SongEntry, step: LearningStep?, easier: EasierStep?, justPlay: Bool, byHeart: Bool, unassisted: Bool, hideHandGuide: Bool, guidedFocus: Bool,
                                   onAttemptCompleted: ((AttemptReport, AttemptSpec) -> Void)?,
                                   onExerciseFinished: ((AttemptReport, TechniqueReport?, AttemptSpec) -> Void)?, spot: NotedSpot?, lead: LeadOpening?,
-                                  whole: (lesson: WholeLessonModel, turn: WholeTurn)?) -> PracticeViewModel {
+                                  whole: (lesson: WholeLessonModel, turn: WholeTurn)?, listenLoudness: [String: Int]) -> PracticeViewModel {
         let viewModel = PracticeViewModel(app: app, song: song, step: step, easier: easier, justPlay: justPlay, byHeart: byHeart, lead: lead)
         viewModel.unassisted = unassisted
+        viewModel.listenLoudness = listenLoudness
         viewModel.hideHandGuide = hideHandGuide
         viewModel.focusStep = guidedFocus ? step : nil
         viewModel.onAttemptCompleted = onAttemptCompleted

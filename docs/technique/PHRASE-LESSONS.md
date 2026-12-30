@@ -2,13 +2,15 @@
 
 How to make a line of notes rise, arrive and fall away, so that it sounds like music and not only like the right notes. This answers "shaping a phrase" in gap G6 of `RESEARCH-PLAN.md`.
 
-**Status, 30 December 2026: a proposal. Nothing is built.** The words, fingers and speeds are drafts. No piano teacher has reviewed them and nobody has tried them at the piano. The owner decides first.
+**Status, 30 December 2026: built as the unit P8, "Shaping a phrase" (p8.1 to p8.3), and still a draft.** The owner said yes to building it, with a Listen that plays the shape and three more bars in the ten-minute piano test, and reads the wording before it is merged. The words, fingers, speeds and loudness are drafts. No piano teacher has reviewed them, nobody has tried them at the piano, and the checks are automated.
+
+Part 1 is exactly what the app says; a test compares them word for word (`PhraseLessonTests`). Change the words in `tools/build_lessons.py` and here together.
 
 - Part 1: the three lessons as the learner reads them
 - Part 2: what the app checks and what it can't
-- Part 3: where they belong, and what each way costs
+- Part 3: where they belong, and what was built
 - Part 4: every piece of advice with its source and a grade, and what could not be opened
-- Part 5: open questions
+- Part 5: what is open
 
 ## 1. The lessons
 
@@ -18,7 +20,7 @@ How to make a line of notes rise, arrive and fall away, so that it sounds like m
 | S2 | Grow to the peak, then fade | Make one hand rise to the peak and settle again. | 3 | 8 |
 | S3 | A shaped tune over a soft left hand | Keep the shape while the left hand stays soft, and breathe between phrases. | 4 | 9 |
 
-S1, S2 and S3 are names for this page only. In a new unit they would be p8.1, p8.2 and p8.3.
+S1, S2 and S3 are p8.1, p8.2 and p8.3 in the app.
 
 **What is already taught, and not repeated here.** The touch lesson *Louder and softer* has five notes that only grow, and one heavy and light pair. *The tune on top* has five notes with one hand louder. p4.2 explains balance and p7.5 shapes two notes. None of them lets a line rise *and* fall, says where a phrase ends, or breathes between phrases.
 
@@ -34,7 +36,7 @@ The notes below use the app's own notation (`TinyNotation.swift`): `/` is the fi
 >
 > Put your right thumb on middle C (C4) and one finger on each white key up to G. The thumb is 1 and the little finger is 5. All three exercises stay there.
 >
-> The app checks the notes in exercise 1, and the notes and beat in exercises 2 and 3. It does not check your breath or your peak. The Listen button plays every note equally loud, so it won’t show you the shape.
+> The app checks the notes in exercise 1, and the notes and beat in exercises 2 and 3. It does not check your breath or your peak. Play each exercise your own way first. Then press Listen to hear one way to shape it. It is not the only one.
 >
 > **1.** One phrase. To find the peak, look first for a high note. Here it is the G in bar 2. Hum the tune, or hear it in your head. Then play, and think ahead to that G from the first note on. Go at your own pace. Aim for 60 beats a minute.
 
@@ -68,6 +70,11 @@ Ode to Joy, bars 1–8, right hand, in time at 70% (70 beats a minute). The fing
 >
 > Harder, away from the app’s check. Open Amazing Grace. Play the right hand from the first note to the long D in bars 7 and 8. Here the peak is at the very end. Where would you breathe on the way?
 
+> Sources, as the lesson lists them:
+> - Exercises 1 and 2 are original music written for this app.
+> - High notes are often the loud ones: G. Jones and A. Friberg, 2023, with 20 pianists.
+> - The speeds, and how loud Listen plays each note, are our own choice.
+
 ### S2. Grow to the peak, then fade
 
 *Make one hand rise to the peak and settle again.*
@@ -82,7 +89,7 @@ Ode to Joy, bars 1–8, right hand, in time at 70% (70 beats a minute). The fing
 >
 > Stop right away for pain, numbness, tingling or growing stiffness. Rest your hands in your lap. If it comes back another day, see a doctor.
 >
-> The app checks the notes in exercise 1, and the notes and beat in exercises 2 and 3. It does not judge the rise and fall. After a run, press Hear my run. It plays back your own notes as loud or soft as you played them. Listen as if someone else were playing. Is the shape there?
+> The app checks the notes in exercise 1, and the notes and beat in exercises 2 and 3. It does not judge the rise and fall. Play each exercise your own way first. Then press Listen to hear one way to shape it. It is not the only one. After a run, press Hear my run. It plays back your own notes as loud or soft as you played them. Listen as if someone else were playing. Is the shape there?
 >
 > **1.** Right hand, thumb on middle C (C4). Play the first C softest. Make each note a little louder, up to the G in bar 2, the fullest. Then make each note a little softer, back down to C. Go at your own pace. Aim for 60 beats a minute.
 
@@ -111,6 +118,11 @@ Ode to Joy, bars 1–8, right hand, in time at 70% (70 beats a minute). The fing
 >
 > Harder. Set exercise 3 to 115% (about 83 beats a minute). Or, away from the app’s check, move the peak: lead to the C in bar 2 instead, and fade from there. Which one do you like better?
 
+> Sources, as the lesson lists them:
+> - Original music written for this app.
+> - Growing and fading, and a soft last note: Jones and Friberg, 2023, and the music group at KTH in Stockholm. The beat: A. Demos and others, 2016, with one pianist and one cellist.
+> - The speeds, and how loud Listen plays each note, are our own choice.
+
 ### S3. A shaped tune over a soft left hand
 
 *Keep the shape while the left hand stays soft, and breathe between phrases.*
@@ -123,7 +135,7 @@ Ode to Joy, bars 1–8, right hand, in time at 70% (70 beats a minute). The fing
 >
 > Keep your shoulders low and your wrists loose. Stop right away for pain, numbness, tingling or growing stiffness. Rest your hands in your lap. If it comes back another day, see a doctor.
 >
-> The app checks the notes in exercise 1, and the notes and beat in exercises 2 and 3. After a run, Details may show Balance, right minus left. Above zero means the right hand was louder on average. It is one number for the whole run, so it cannot show the shape or the breath. It also depends on your piano, so compare it only with your own runs. For the shape, press Hear my run.
+> The app checks the notes in exercise 1, and the notes and beat in exercises 2 and 3. Play each exercise your own way first. Then press Listen to hear one way to shape it. It is not the only one. After a run, Details may show Balance, right minus left. Above zero means the right hand was louder on average. It is one number for the whole run, so it cannot show the shape or the breath. It also depends on your piano, so compare it only with your own runs. For the shape, press Hear my run.
 >
 > Right thumb on middle C (C4), left little finger on the C below (C3), one finger on each white key up to G.
 >
@@ -153,55 +165,42 @@ Auld Lang Syne, the opening C to bar 8, both hands, in time at 75% (66 beats a m
 >
 > Harder. Set exercise 2 to 115% (about 72 beats a minute). Or play the Lullaby, right hand first. Its phrase that begins with the two quick C’s at the end of bar 8 reaches its peak on the very next note. Can you still make it come to rest gently in bar 12?
 
+> Sources, as the lesson lists them:
+> - Exercises 1 and 2 are original music written for this app.
+> - The tune louder than the rest: W. Goebl, 2001, with 22 pianists.
+> - The speeds, and how loud Listen plays each note, are our own choice.
+
 ## 2. What the app checks, and what only the learner can judge
 
 | | The app checks | The app shows, but does not judge | Only the learner can judge |
 |---|---|---|---|
-| S1 | Ex. 1: notes. Ex. 2, 3: notes and beat. The question on where a phrase ends | Hear my run | Where to breathe, which note is the peak, whether it sounds like one breath |
+| S1 | Ex. 1: notes. Ex. 2, 3: notes and beat. The question on where a phrase ends | Listen, with one shape; Hear my run | Where to breathe, which note is the peak, whether it sounds like one breath |
 | S2 | Ex. 1: notes. Ex. 2, 3: notes and beat, so also whether growing made you hurry | Evenness of timing; Hear my run, with your own loudness | The rise, the peak, the fade, a soft last note |
 | S3 | Ex. 1: notes. Ex. 2, 3: notes and beat | Balance as one average for the whole run; Hear my run | The shape, the left hand under the tune's softest notes, the breath |
 
 Read from the code on 29 December 2026:
 
 - **Nothing in the app judges a rise and a fall today.** `TouchGoal.grow` wants the last note the loudest, so it would refuse a well-shaped phrase.
-- **"Listen" plays every right-hand note at 78 and every left-hand note at 62** of 127 (`PracticeViewModel`). It lets you hear a softer left hand, but never a shape.
+- **"Listen" plays the nine exercises of this unit with a shape.** Everywhere else it plays every right-hand note at 78 and every left-hand note at 62 of 127, as before.
 - **"Hear my run" plays back the loudness that was played** (`PracticeViewModel`, "Hear my run"). A piano that sends one loudness for every key, or playing on the screen's keys, shows no shape.
 - **The app must not advise against the lesson.** The written exercises need `patternIntent` with `"touch": "mixed"` and `"dynamics": "shaped"`, so a breath at the end of a curve is not called a gap and a loud peak is not called uneven. S3 adds `"melody": "right"` so the balance hint knows which hand has the tune.
 - **Ode to Joy is set as joined throughout.** The breath after bar 4 can lower the "joined" figure in Details a little. One breath is far from enough to bring the advice to join the notes, which comes only when more than four joins in ten are missing.
-- The seven written exercises were read by the app's own code in a throwaway copy: every bar adds up, and the hand line asks for no hand move. They were not drawn on a screen, played or compared with known tunes. All seven are newly written.
+- The seven written exercises are newly written and were not compared with known tunes. A test plays all nine through the grader with the shape Listen has, curves joined and last notes let go early: each passes, and the app has no advice against it.
 
-## 3. Where they belong
+## 3. Where they belong, and what was built
 
-| | What the learner gets | What it costs |
-|---|---|---|
-| **A. A new unit, "Shaping a phrase"**, after "Independent hands, leaps, slurs and speed" | Three lessons in the order find, shape, combine. Easy to find by name. No picture, no judgement of loudness | Small. `tools/build_lessons.py`, one new generated file, the lesson counts in tests and docs, and the unit's exercises added to the test that plays exercises as taught. No screen and no limit is touched |
-| **B. At the end of P7** (p7.7 to p7.9) | The same lessons | The same work. But P7 would have nine lessons on six subjects, and its title would need a seventh |
-| **C. Touch lessons** | Two versions to hear, a picture of the rise and fall beside the one to aim for, and a goal met twice in a row | Larger. A new goal and its figures, two or three new limits, the good and the flat version, the picture's marks, the words and the checker that reads them back, the bars of a song, tests and simulator pictures. Phrases longer than about eight notes, breaths and three different exercises do not fit this form today |
+**The unit comes after P7**, "Independent hands, leaps, slurs and speed". The other two places considered were the end of P7, which has six subjects already, and the touch lessons. A touch lesson would show the rise and fall as a picture. But its limits are guesses until the owner has played the ten-minute test, and it could not teach where a phrase ends.
 
-**What speaks for C:** hearing and seeing the shape probably teaches it better than text. It is easy to believe that you are growing when a listener hears nothing, and a picture would settle it. (Our judgement; part 4 has no study that tests it.) **What speaks against starting there:** the touch limits are still guesses until the owner has played the ten-minute test. A new "you did not fade" would be one more guess, and a wrong "not yet" on a matter of taste discourages. It also could not teach where a phrase ends.
+**Later, after that test: a touch lesson "Rise and fall"**, with five notes: C D E D C, fingers 1 2 3 2 1. Not built. It would check only that the loudest note is at or next to the top, that the first and last notes are clearly softer, and that no step goes the wrong way by much.
 
-**Recommendation: A now, with the shaped Listen described below.** Then, after the ten-minute test, one new touch lesson, **"Rise and fall"**, with five notes: C D E D C, fingers 1 2 3 2 1. (Five is what the touch lessons' words and checker are made for.) It would check only that the loudest note is at or next to the top, that the first and last notes are clearly softer, and that no step goes the wrong way by much. S2 would then point to it.
+**Listen plays the nine exercises with their shape.** Without it, the learner would never hear a model, and would have only Hear my run. In the study of that, players who heard their own playing thought they had improved, but professional pianists who listened heard no clear difference. A model has better support, with two limits: it was not clearly better than studying where the phrases and climaxes are, and some players gave up their own phrasing to copy it. So the learner plays first and listens second.
 
-**The extra that matters most: let the Listen button play these exercises with their shape.** Without it, the learner never hears a model of the full shape, and has only Hear my run. In the study of that, players who heard their own playing thought they had improved, but professional pianists who listened heard no clear difference. A model has better support, with two limits: it was not clearly better than studying where the phrases and climaxes are, and some players gave up their own phrasing to copy it. So the learner plays first and listens second.
+- **What a lesson writes:** one loudness for each moment of a hand, for example `"right": [46, 56, 67, 78, 90, 76, 66, 56, 46]` (`loudness` in `LessonBlock`, `loud` in `tools/build_lessons.py`). It also works for a song's bars in a lesson (Ode to Joy, Auld Lang Syne). The numbers belong to the lesson, never to the song, and are our own choice.
+- **What stays:** a note without a written loudness gets 78 (right) or 62 (left). A test checks every song and every other lesson exercise, note by note.
+- **A wrong count** gives no shape at all, so the exercise sounds as before, and the content check and the test fail, so that it is noticed.
+- **Not checked:** nobody has heard it. Whether the steps are plain enough on the iPad and the piano is open.
 
-**How small it is.** Built and tried on 29 December 2026 in a throwaway copy of `main`; nothing of it is in this branch.
-
-- **What a lesson writes:** for an exercise, one loudness for each moment of a hand, for example `"right": [48, 58, 68, 78, 90, 78, 68, 58, 48]`. It also works for a song's bars in a lesson (Ode to Joy, Auld Lang Syne). The numbers belong to the lesson, never to the song.
-- **What changes:** one new file of 20 lines in the core, and 12 lines added and 4 removed in four others: one optional field in `Models.swift`, one line where Listen picks its loudness and one property in `PracticeViewModel.swift`, passing it on in `PracticeView.swift`, and handing it over in `BridgeViews.swift`. Saved progress, grades, the notes on the page and Hear the difference are not touched.
-- **What stays:** a note without a written loudness gets today's 78 or 62. If the count does not fit the notes, the whole exercise falls back to that, and the build's test must fail so that it is noticed.
-- **The test:** every song and every exercise in today's lessons, 97 pieces and 27,463 notes, gets exactly today's loudness; written numbers land on their notes in order, in a lesson's own exercise and in both songs' bars; a wrong count changes nothing. Both tests passed.
-- **Not checked:** the three app files were only checked for their grammar, because the app cannot be compiled on Linux. The cloud build would do that. Nobody has heard it, so whether the steps are plain enough on the iPad and the piano is open.
-
-If it is built, three sentences change. S1: "Play it your own way first. Then press Listen to hear one way to shape it. It is not the only one." S2 and S3 get the same sentence before Hear my run. The loudness numbers would be our own choice.
-
-**To prepare "Rise and fall": three bars for the ten-minute piece.** Written here only; the piece is unchanged.
-
-```
-Right: C4:q/1 D4/2 E4/3 D4/2 C4/1 r:q | C4:q/1 D4/2 E4/3 D4/2 C4/1 r:q | C4:q/1 D4/2 E4/3 D4/2 C4/1 r:q
-Left:  r:h. r:h. | r:h. r:h. | r:h. r:h.
-```
-
-6/4 like the rest, bars 31 to 33, words above the first bar: "11 rise, fall". In the owner's table: *31–33: Start softly, grow to the top note, then fade again.* The steps would say 33 bars, not 30. **Add them before the owner plays, or not at all in that round:** `TouchTest.read` wants the number of bars it was made for, so a recording of the 30-bar piece could no longer be read after the change unless that is dealt with too.
+**Three more bars in the ten-minute piece**, bars 31 to 33, "11 rise, fall": C D E D C, start softly, grow to the top note, then fade again (`TouchTest.swift`, `docs/TOUCH-LESSONS.md`). They come before the owner plays, because the reader wants the piece it was made for. A recording of the piece with 30 bars gets a plain sentence and no figures.
 
 ## 4. Every piece of advice, its source and its grade
 
@@ -230,11 +229,11 @@ Left:  r:h. r:h. | r:h. r:h. | r:h. r:h.
 | Right hand alone first, then both (S3) | Taught | Not opened here | T5 in `LESSON-SHEETS.md`, read in part earlier |
 | Listen to the sound rather than think of the fingers (all) | Measured, mixed | Opened | [Hohagen and Immerz 2024](https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2024.1290596/full), a review of 15 studies with 401 people: no kind of attention came out best throughout. One of the 15 is the piano study F13 (Duke, Cash and Allen 2011), where less-skilled players were more even when they thought of the sound. [Wulf and Mornell 2008](https://musicperformanceresearch.org/wp-content/uploads/2020/11/Wulf-and-Mornell-Vol.-2-1-25.pdf) recommend it, but their evidence is from sport and other movement |
 | Hear my run, to judge the shape yourself (S2, S3) | Measured, and weak | Opened | [Nusseck and others 2025](https://www.frontiersin.org/articles/10.3389/fpsyg.2025.1568021/full): 25 advanced piano students. Those who heard their own playing rated their second try better, but professional pianists heard no clear difference. This page described it wrongly before |
-| Hear a model (only if Listen can play the shape) | Measured, partly | Opened | Bae 2026: with a model, players improved more in dynamics, tone, timing and articulation than with a story, but not more than with the structure on paper, and not clearly in phrasing. It was tested only at once. Some gave up their own phrasing. In Meissner and Timmers 2020, 8 of 10 pupils found a model helpful. [A dissertation with junior high players](https://repository.arizona.edu/handle/10150/289182) stays not opened |
+| Hear a model (Listen plays the shape) | Measured, partly | Opened | Bae 2026: with a model, players improved more in dynamics, tone, timing and articulation than with a story, but not more than with the structure on paper, and not clearly in phrasing. It was tested only at once. Some gave up their own phrasing. In Meissner and Timmers 2020, 8 of 10 pupils found a model helpful. [A dissertation with junior high players](https://repository.arizona.edu/handle/10150/289182) stays not opened |
 | Stop for pain, numbness or tingling (S2, S3) | Taught | Opened | [BAPAM's 2020 factsheet for pianists](https://www.bapam.org.uk/wp-content/uploads/2020/03/TheHealthyPianist_BAPAMFactsheet.pdf): stop at once for pain; numbness, pins and needles or pain may need early medical advice. That is a little stricter than the app's sentence, see below |
 | Speeds, minutes, levels, the order of the exercises | Ours | Opened, does not settle it | The [ABRSM syllabus 2025 and 2026](https://www.abrsm.org/sites/default/files/2024-06/Piano%202025%20&%202026%20Prac%20syllabus%2020240524_access.pdf) marks every piece in every grade on pitch, time, tone, shape and performance, and a pass needs some musical shape or detail. So the subject belongs at levels 3 and 4. It sets no exercise, speed or order |
 
-**For part 3:** a [small study of pictures of the sound in piano lessons](https://discovery-pp.ucl.ac.uk/10087930/7/782-2843-1-PB.pdf) (extract, not opened) had three pairs of teacher and student, who differed on whether they liked seeing or hearing. No study was found that tests a picture of loudness against none.
+**On pictures of loudness:** a [small study of pictures of the sound in piano lessons](https://discovery-pp.ucl.ac.uk/10087930/7/782-2843-1-PB.pdf) (extract, not opened) had three pairs of teacher and student, who differed on whether they liked seeing or hearing. No study was found that tests a picture of loudness against none.
 
 **The library itself says nothing about phrasing or loudness** (`docs/research/university-research-library.md`). It is about how people practise. What it adds here is the wording about the sound, and showing before playing.
 
@@ -256,14 +255,12 @@ Left:  r:h. r:h. | r:h. r:h. | r:h. r:h.
 | S2, Hear my run | Listen for the shape there. | Listen as if someone else were playing. Is the shape there? | Players heard an improvement that listeners did not |
 | S3, after the exercises | If not, make the left hand softer before you make the tune louder. | If not, play the tune a little louder, or the left hand softer. | Pianists who bring out a tune play the tune louder |
 
-And one sentence that comes only with the shaped Listen (part 3): play it your own way first, then listen.
+The sentence "Play each exercise your own way first …" came with the shaped Listen (part 3), because some players in Bae 2026 gave up their own phrasing.
 
 **Left as it is, for the coordination chat:** the sentence on pain is the same in every lesson of the app ("If it comes back another day, see a doctor"). The factsheet would not wait for a second time with numbness or tingling. If it is changed, it should change everywhere.
 
-## 5. Open questions for the owner
+## 5. Open
 
-1. The three lessons as a new unit now, and "Rise and fall" as a touch lesson after the ten-minute test: yes?
-2. Should Listen play these exercises with their shape? Recommended, and small (part 3).
-3. May the three bars be added to the ten-minute piece before it is played?
-
-Settled with the coordination chat: Auld Lang Syne stays in S3, and the unit goes after P7 if the owner agrees.
+- The owner reads the wording before it is merged.
+- A piano teacher has not reviewed it, and nobody has played or heard it.
+- "Rise and fall" as a touch lesson waits for the ten-minute test.

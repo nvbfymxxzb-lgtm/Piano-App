@@ -556,13 +556,14 @@ final class TouchLessonTests: XCTestCase {
 
     func testTheTouchTestIsReadBackFromARecording() throws {
         let xml = try TouchTest.musicXML(Self.pack), score = try ScoreImporter.importXML(Data(xml.utf8), fallbackTitle: "x").score
-        XCTAssertEqual(score.title, TouchTest.title); XCTAssertEqual(score.measures.count, 30)
+        XCTAssertEqual(score.title, TouchTest.title); XCTAssertEqual(score.measures.count, 33)
         for w in TouchTest.ways { XCTAssertTrue(xml.contains(">\(w.words)<"), w.words) }
         // Bar after bar as its words ask; the pedal stays down between two tries now and then.
         var events: [PerformanceEvent] = [], at: Int64 = 0
-        for bar in 0..<30 {
+        for bar in 0..<33 {
             let w = TouchTest.ways[bar / 3]
-            var v = TouchVersion(w.goal, task: TouchTest.task(w, Self.pack), good: w.asked)
+            var v = TouchVersion(w.goal ?? .grow, task: TouchTest.task(w, Self.pack), good: w.asked)
+            if w.goal == nil { for (i, loud) in [45, 60, 80, 62, 44].enumerated() { v.keys[i].velocity = loud } }
             if w.goal == .short { for i in v.keys.indices { v.keys[i].offUs = v.keys[i].onUs + 130_000 } }
             events += v.events.map { var e = $0; e.timeUs += at; return e }
             at = events.last!.timeUs + 900_000
@@ -573,19 +574,30 @@ final class TouchLessonTests: XCTestCase {
         for i in events.indices { events[i].seq = Int64(i + 1) }
         let trace = PerformanceTrace(header: TraceHeader(songId: "import-x", passage: score.wholePassage, hand: .both, mode: .wait, tempoPercent: 100, score: score), events: events)
         let tries = TouchTest.read(try PerformanceTrace(jsonLines: trace.jsonLines()), pack: Self.pack)
-        XCTAssertEqual(tries.count, 30)
+        XCTAssertEqual(tries.count, 33)
         var unread = 0
         for t in tries {
             let p = TouchPlaying(task: t.task, events: t.events)
             guard p.problem == nil else { unread += 1; continue }
             // The short notes stand alone here, without the five before them.
-            if t.way.goal != .short {
-                let outcome = TouchJudge.judge(t.way.goal, task: t.task, events: t.events)
+            guard let goal = t.way.goal else { XCTAssertEqual(TouchFigures(p).loudness, [45, 60, 80, 62, 44]); continue }
+            if goal != .short {
+                let outcome = TouchJudge.judge(goal, task: t.task, events: t.events)
                 XCTAssertEqual(outcome == .met, t.way.asked, "\(t.way.words): \(outcome)")
             } else { XCTAssertLessThan(TouchFigures(p).held.max()!, 200) }
         }
         XCTAssertEqual(unread, 1, "Only the try with the wrong key")
         XCTAssertTrue(TouchTest.report(tries).contains("Pedal values that arrived: 0 127"))
+        XCTAssertTrue(TouchTest.report(tries).contains("11 rise, fall\n  loudness 45 60 80 62 44"))
+        XCTAssertNil(TouchTest.refusal(trace))
+        // A recording of the piece as it was before, with 30 bars, gets a sentence and no figures.
+        var old = trace
+        old.header.scoreSnapshot?.measures.removeLast(3)
+        XCTAssertEqual(TouchTest.read(old, pack: Self.pack).count, 0)
+        XCTAssertEqual(TouchTest.refusal(old), "This recording is of a touch test with 30 bars. The touch test now has 33, so this one is not read. Import the new file and play that.")
+        // The file the owner imports is this piece.
+        let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../../docs/touch-test/touch-test.musicxml").standardized
+        XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), xml)
     }
 
     // MARK: Bars of a song
