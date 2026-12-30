@@ -117,8 +117,8 @@ struct SongsView: View {
             .onChange(of: welcomeSong) { _, id in openWelcomeSong(id) }
             .task(id: sightKey) {
                 let parts = sightKey.split(separator: "|").map(String.init)
-                guard parts.count == 3, let level = Int(parts[1]), let variant = Int(parts[2]) else { return }
-                sight = await Task.detached(priority: .utility) { SightReading.piece(day: parts[0], level: level, variant: variant) }.value
+                guard parts.count == 3, let step = Int(parts[1]), let variant = Int(parts[2]) else { return }
+                sight = await Task.detached(priority: .utility) { SightReading.piece(day: parts[0], step: step, variant: variant) }.value
             }
             .navigationTitle("Songs")
             .navigationDestination(for: String.self) { id in
@@ -357,8 +357,8 @@ struct SongsView: View {
     // MARK: Sight-reading
 
     private var today: String { PracticeLog.dayKey(Date(), calendar: .autoupdatingCurrent) }
-    /// What today's piece depends on: the day, the reading level and how many times "Another" was pressed.
-    private var sightKey: String { "\(today)|\(SightReading.level(progress: app.progress, songs: app.songs))|\(sightVariant)" }
+    /// What today's piece depends on: the day, the step of reading and how many times "Another" was pressed.
+    private var sightKey: String { "\(today)|\(SightReading.step(progress: app.progress, songs: app.songs, day: today))|\(sightVariant)" }
 
     /// The practice screen for today's piece. It opens as an exercise (no song progress); a graded run ticks the day.
     private func sightReadingPractice(_ piece: SightReading.Piece) -> some View {
@@ -369,7 +369,7 @@ struct SongsView: View {
                                                firstMeasure: 0, lastMeasure: max(0, piece.entry.score.measures.count - 1),
                                                hand: .both, mode: .rhythm, tempoPercent: 100),
                             onExerciseFinished: { report, _, _ in
-                                if report.result.isGraded { app.progress.markSightReadingDone(day: day) }
+                                app.progress.recordSightReading(piece, report, day: day, songs: app.songs)
                             })
     }
 
@@ -566,7 +566,7 @@ struct SongsView: View {
                           title: done ? "Sight-reading done today" : "Sight-read 8 new bars", line: words, chevron: false)
             }
             .buttonStyle(.plain)
-            .accessibilityHint("Opens a short new piece to play once at sight. Nothing is saved but a tick for the day.")
+            .accessibilityHint("Opens a short new piece to play once at sight. What is saved is a tick for the day and how hard the next bars should be.")
             Button { sightVariant += 1 } label: {
                 Label("Another", systemImage: "arrow.triangle.2.circlepath")
                     .font(.subheadline.weight(.semibold))

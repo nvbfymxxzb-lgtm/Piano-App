@@ -696,6 +696,8 @@ public struct AppProgress: Codable, Hashable, Sendable {
     public var rhythm = RhythmProgress()
     /// Days (`PracticeLog.dayKey`) with a graded run of that day's sight-reading piece, newest kept.
     public var sightReadingDays: Set<String> = []
+    /// How hard the new bars are for this learner by now, from the version that added it (30 December 2026).
+    public var reading = ReadingProgress()
     /// "Learn the hard parts first": the stages done, per song (`HardPartStage.id`). Kept apart from `songs`, like
     /// `easierStepsDone`: they never change a song's steps, grades, reviews, skills, practice log or the Today card.
     public var hardPartsDone: [String: Set<String>] = [:]
@@ -725,7 +727,7 @@ public struct AppProgress: Codable, Hashable, Sendable {
 
     public init() {}
 
-    enum CodingKeys: String, CodingKey { case schemaVersion, songs, lessons, skills, settings, practiceSeconds, techniqueHistory, placement, sessions, gradeFeedback, practiceLog, easierStepsDone, sightReadingDays, hardPartsDone, hardPartsOffered, ear, chordChanges, rhythm, chordSongs, byHeart, teachMe, lead, touch, wholeLesson, notedSpots }
+    enum CodingKeys: String, CodingKey { case schemaVersion, songs, lessons, skills, settings, practiceSeconds, techniqueHistory, placement, sessions, gradeFeedback, practiceLog, easierStepsDone, sightReadingDays, reading, hardPartsDone, hardPartsOffered, ear, chordChanges, rhythm, chordSongs, byHeart, teachMe, lead, touch, wholeLesson, notedSpots }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -772,6 +774,7 @@ public struct AppProgress: Codable, Hashable, Sendable {
         chordChanges = part(.chordChanges, ChordChangeProgress(), valid: \.valid)
         rhythm = part(.rhythm, RhythmProgress(), valid: \.valid)
         sightReadingDays = part(.sightReadingDays, [])
+        reading = part(.reading, ReadingProgress())
         hardPartsDone = part(.hardPartsDone, [:])
         hardPartsOffered = part(.hardPartsOffered, [])
         chordSongs = each(.chordSongs)
@@ -797,6 +800,14 @@ public struct AppProgress: Codable, Hashable, Sendable {
     public mutating func markSightReadingDone(day: String) {
         sightReadingDays.insert(day)
         if sightReadingDays.count > 400 { sightReadingDays = Set(sightReadingDays.sorted().suffix(400)) }
+    }
+
+    /// The bars of the Songs page were played: a graded run ticks the day, and the first time through counts for how hard the
+    /// next ones are.
+    public mutating func recordSightReading(_ piece: SightReading.Piece, _ report: AttemptReport, day: String, songs: [SongEntry]) {
+        guard report.result.isGraded else { return }
+        markSightReadingDone(day: day)
+        reading.record(piece, report, day: day, most: SightReading.hardestStep(progress: self, songs: songs))
     }
 
     /// Ticks an easier step of a song. Nothing else changes: not the song's progress, practice log, skills or reviews.

@@ -212,7 +212,7 @@ final class WholeLessonModel: ObservableObject {
         // The day's reading is done, as after the eight bars of the Songs page, which then says so.
         if s.hasRead { p.markSightReadingDone(day: s.today) }
         if canPlay {
-            p.ear = s.ear
+            p.ear = s.ear; p.reading = s.reading
             if let lead = s.lead, let id = s.goal?.id {
                 p.lead[id] = lead.state
                 var teach = p.teachMe[id] ?? TeachProgress()

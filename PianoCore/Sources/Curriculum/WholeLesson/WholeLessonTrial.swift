@@ -60,6 +60,8 @@ public struct WholeTrial {
         var hasMinute = false
         /// Eight bars of the Songs page were read before the lesson.
         var hasRead = false
+        /// One below the learner's level, the hardest reading level allowed, when it ended.
+        var mostReading = 1
         /// A rhythm was left to ask when it began.
         var hasRhythm = false
         /// What today's card would say for each length of this day's lesson, and the parts and the song it then has.
@@ -112,8 +114,8 @@ public struct WholeTrial {
     public static let start = Date(timeIntervalSince1970: 1_800_000_000)
 
     /// `song`: the song asked for on the first day; nil leaves it to the app.
-    public init(_ learner: WholeLearner, songs all: [SongEntry], song: String? = nil, days count: Int = 28, seed: UInt64 = 7, start: Date = WholeTrial.start, plans: Plans = Plans()) {
-        self.learner = learner
+    public init(_ learner: WholeLearner, songs all: [SongEntry], song: String? = nil, days count: Int = 28, seed: UInt64 = 7, start: Date = WholeTrial.start, plans: Plans = Plans(), progress before: AppProgress = AppProgress()) {
+        self.learner = learner; progress = before
         var all = all, first = song
         if learner == .chords {
             var sheet = ChordSheet(name: "A made-up song", beats: .four, speed: 80)
@@ -183,7 +185,7 @@ public struct WholeTrial {
                 return (report, line, took)
             }
             func keep() {
-                saved = s.saved; progress.ear = s.ear
+                saved = s.saved; progress.ear = s.ear; progress.reading = s.reading
                 if let lead = s.lead, let id = s.goal?.id { progress.lead[id] = lead.state }
                 if s.hasRead { progress.markSightReadingDone(day: today) }
             }
@@ -270,6 +272,7 @@ public struct WholeTrial {
                     }
                 }
             }
+            day.mostReading = max(1, min(4, SongShelves.level(songs: all, progress: progress) - 1))
             day.entries = before + s.log; day.lead = leadBefore + (s.lead?.log ?? []); day.end = s.now
             days.append(day)
             keep()
@@ -318,6 +321,7 @@ public struct WholeTrial {
         var rungs: [String: Int] = [:], rungDays: [String: Int] = [:], lastRung: String?, runningRung = 0
         var minutes: [(kind: WholeMinute, hasRhythm: Bool)] = []
         var idle: [String: Int] = [:]
+        var step: Int?, cleanDays = 0, hardRuns = 0
         for d in days {
             func fault(_ s: String) { faults.append("\(learner.rawValue) day \(d.number): \(s)") }
             guard case .end? = d.end?.now else { fault("no end"); continue }
@@ -364,6 +368,18 @@ public struct WholeTrial {
             let reading = d.entries.filter { $0.moment.part == .reading }, read = reading.filter { if case .played(_, _, true) = $0.did { return true }; return false }
             if d.hasRead ? !reading.isEmpty : read.isEmpty && learner != .skips && !d.isFull { fault(d.hasRead ? "asked to read twice in a day" : "nothing to read") }
             if reading.reduce(0, { $0 + $1.took }) > WholeLessonSession.mostMinute { fault("the minute of reading takes \(Int(reading.reduce(0) { $0 + $1.took })) seconds") }
+            // They grow by one small step at a time, after three days without a slip, and never past what the level allows.
+            if case .reading(let p)? = read.first?.moment.now, case .played(let passed, let slips, _)? = read.first?.did {
+                if p.level > d.mostReading { fault("new bars of level \(p.level), and \(d.mostReading) is the most") }
+                if let was = step, was != p.step {
+                    if abs(was - p.step) > 1 { fault("new bars \(abs(was - p.step)) steps from the last") }
+                    if p.step > was, cleanDays < 3 { fault("harder new bars after \(cleanDays) days without a slip") }
+                    if p.step < was, hardRuns < 2 { fault("easier new bars after \(hardRuns) with many slips") }
+                    cleanDays = 0; hardRuns = 0
+                }
+                step = p.step
+                if slips >= 5 { hardRuns += 1; cleanDays = 0 } else { hardRuns = 0; if passed, slips == 0 { cleanDays += 1 } }
+            }
             if read.count > 2 { fault("the same bars \(read.count) times") }
             if let g = d.goal, song != nil {
                 idle[g] = d.ticks.isEmpty ? (idle[g] ?? 0) + 1 : 0
