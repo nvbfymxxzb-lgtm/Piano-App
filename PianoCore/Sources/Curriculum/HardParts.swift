@@ -103,7 +103,7 @@ public enum HardParts {
         // A song made from chords is one pattern all through, and its steps already take its parts one at a time.
         if song.origin == .chords { return HardPartsPlan(songId: song.id, parts: []) }
         let facts = Facts(song: song, handSize: handSize)
-        let cap = maxParts(level: song.level)
+        let cap = maxParts(level: song.hintLevel)
 
         let passages = facts.passages()
         let chords = facts.chords(familiar: familiarChords)
@@ -495,7 +495,7 @@ private struct Facts {
             if spec == nil { weight += 0.5 }
             if !familiar.contains(symbol) { weight += 1 }
             if all.count >= 8 { weight += 1 } else if all.count >= 3 { weight += 0.5 }
-            guard weight >= HardParts.chordThreshold(level: song.level), !said.isEmpty else { continue }
+            guard weight >= HardParts.chordThreshold(level: song.hintLevel), !said.isEmpty else { continue }
             var why = said.count == 1 ? said[0] : said.dropLast().joined(separator: ", ") + (said.count > 2 ? ", and " : " and ") + said.last!
             why = why.prefix(1).uppercased() + why.dropFirst()
             if all.count >= 3 { why += "; it comes \(times(all.count)) in the piece" }

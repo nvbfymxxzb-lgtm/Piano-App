@@ -1,6 +1,6 @@
 {
   "id": "late-bus-swing",
-  "level": 3,
+  "level": 4,
   "about": "An original twelve-bar blues in F with a swing feel. Swing is written out in twelve-eight: each beat is a long note and a short one. The left hand walks one note per beat through each chord, the way a jazz bass player does, and the right hand answers with a short riff using the blues notes A flat and E flat. It does not copy an existing song.",
   "skillIds": [
     "m.compoundMeter",
@@ -9,6 +9,8 @@
   ],
   "reviewState": "draft",
   "rights": "Original composition written for this app. In the style of a genre only: no existing song, tune or title is copied.",
+  "levelAnchor": "The app's own measure, not an exam list (an original piece is on none): it measures 49.8, higher than most of level 4 and than all the rest of level 3.",
+  "hintLevel": 3,
   "style": "jazz",
   "intent": {
     "melody": "right",

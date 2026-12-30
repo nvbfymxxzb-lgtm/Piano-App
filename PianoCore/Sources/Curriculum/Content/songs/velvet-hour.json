@@ -1,6 +1,6 @@
 {
   "id": "velvet-hour",
-  "level": 3,
+  "level": 2,
   "about": "An original slow jazz ballad in C. The left hand holds four-note seventh chords (C major 7, A minor 7, D minor 7, G7 and others) while the right hand sings a long-note tune over them. A good piece for learning how seventh chords sound and feel under the hand: turn on chord names to see each one named. It does not copy an existing song.",
   "skillIds": [
     "m.seventhChords",
@@ -9,6 +9,8 @@
   ],
   "reviewState": "draft",
   "rights": "Original composition written for this app. In the style of a genre only: no existing song, tune or title is copied.",
+  "levelAnchor": "The app's own measure, not an exam list (an original piece is on none): it measures 19.1, the lowest of level 3 before it moved.",
+  "hintLevel": 3,
   "style": "jazz",
   "intent": {
     "melody": "right",

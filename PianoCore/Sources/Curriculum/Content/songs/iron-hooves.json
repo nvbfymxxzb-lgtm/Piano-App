@@ -1,6 +1,6 @@
 {
   "id": "iron-hooves",
-  "level": 5,
+  "level": 4,
   "about": "An original piece in the style of metal. A gallop rhythm: the left hand plays long-short-short on one note, and the right hand plays a melody over it. It does not copy an existing song.",
   "skillIds": [
     "m.rhythm",
@@ -9,6 +9,7 @@
   ],
   "reviewState": "draft",
   "rights": "Original composition written for this app. In the style of a genre only: no existing song, riff or title is copied.",
+  "levelAnchor": "The app's own measure, not an exam list (an original piece is on none): it measures 43.6, the lowest of level 5 before it moved.",
   "style": "rock",
   "intent": {
     "melody": "right",
