@@ -160,9 +160,17 @@ final class ScaleLessonTests: XCTestCase {
             }
             for d in try drills(id) {
                 XCTAssertTrue(section.contains(plain(d.song.title)), d.song.title)
+                // The app says the hand after the name: "Play Nine keys and a rest, right hand".
+                XCTAssertFalse(d.song.title.contains(" hand"), d.song.title)
                 for h in [d.block.notation?.rh, d.block.notation?.lh] { if let h, h.contains("/") { XCTAssertTrue(section.contains(plain(h)), d.song.title) } }
             }
         }
+    }
+
+    /// Results are saved by an exercise's name, so no two in any lesson may share one.
+    func testNoTwoExercisesShareAName() throws {
+        let own = Self.pack.lessons.flatMap { l in l.blocks.compactMap(\.inlineSong).map { (l.id, $0.id) } }
+        for (id, group) in Dictionary(grouping: own, by: \.1) where group.contains(where: { ids.contains($0.0) }) { XCTAssertEqual(group.count, 1, "\(id) \(group.map(\.0))") }
     }
 
     /// The first scales begin where the warm-ups begin them, and with the same fingers.
