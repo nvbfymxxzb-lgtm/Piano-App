@@ -928,7 +928,7 @@ C_POSITION = "Put your right thumb on middle C (C4) and your left little finger 
 CHECKS = "The app checks the notes in exercise 1 and the notes and beat in exercises 2 and 3. Try each three times if comfortable."
 # For lessons whose second exercise is also at the learner's own pace.
 PAIR_CHECKS = "The app checks the notes in exercises 1 and 2, and the notes and beat in exercise 3. Try each three times if comfortable. Slower tries of exercise 3 are good practice. To get a tick, play it at 100% speed or faster."
-STOP = "Stop right away for pain, numbness, tingling or growing stiffness. Rest your hands in your lap. If it comes back another day, see a doctor."
+STOP = "Stop right away for pain, numbness, tingling or growing stiffness, and rest your hands in your lap. If pain, numbness or tingling doesn't go away soon, or comes back, ask a doctor without waiting long."
 
 unit("P7", "pianoTechnique", 8, "Independent hands, leaps, slurs and speed",
      "Give each hand its own job, prepare a leap, build speed, shape a slur and play arpeggios.", [
@@ -1128,7 +1128,7 @@ unit("P8", "pianoTechnique", 9, "Shaping a phrase",
         text("Now make the shape heard. This is one common shape, not a rule for every phrase. Start softly. Make each note a little louder until you reach the peak. Then make each note a little softer until the phrase comes to rest."),
         text("A key that goes down faster sounds louder. Pressing harder afterwards changes nothing, so let go of the extra weight. The peak is the fullest note. It is not a thump."),
         text("Keep the beat here, and change only the loudness. Skilled players often move a little faster in the middle of a phrase and slower at its end. That can come later."),
-        text("Stop right away for pain, numbness, tingling or growing stiffness. Rest your hands in your lap. If it comes back another day, see a doctor."),
+        text("Stop right away for pain, numbness, tingling or growing stiffness, and rest your hands in your lap. If pain, numbness or tingling doesn't go away soon, or comes back, ask a doctor without waiting long."),
         text("The app checks the notes in exercise 1, and the notes and beat in exercises 2 and 3. It does not judge the rise and fall. Play each exercise your own way first. Then press Listen to hear one way to shape it. It is not the only one. After a run, press Hear my run. It plays back your own notes as loud or soft as you played them. Listen as if someone else were playing. Is the shape there?"),
         text("1. Right hand, thumb on middle C (C4). Play the first C softest. Make each note a little louder, up to the G in bar 2, the fullest. Then make each note a little softer, back down to C. Go at your own pace. Aim for 60 beats a minute."),
         drill("Up the hill and down", 3, 60, "r:w | r:w | r:w",
@@ -1157,7 +1157,7 @@ unit("P8", "pianoTechnique", 9, "Shaping a phrase",
         technique_intro(4, "Grow to the peak, then fade, and the touch lesson The tune on top"),
         text("The right hand has the phrase. The left hand stays softer than the tune’s softest note. When the tune grows, the left hand may grow a little too, but it stays below."),
         text("Between two phrases, only the right hand breathes. Let its last note end a little early and lift. The left hand plays on."),
-        text("Keep your shoulders low and your wrists loose. Stop right away for pain, numbness, tingling or growing stiffness. Rest your hands in your lap. If it comes back another day, see a doctor."),
+        text("Keep your shoulders low and your wrists loose. Stop right away for pain, numbness, tingling or growing stiffness, and rest your hands in your lap. If pain, numbness or tingling doesn't go away soon, or comes back, ask a doctor without waiting long."),
         text("The app checks the notes in exercise 1, and the notes and beat in exercises 2 and 3. Play each exercise your own way first. Then press Listen to hear one way to shape it. It is not the only one. After a run, Details may show Balance, right minus left. Above zero means the right hand was louder on average. It is one number for the whole run, so it cannot show the shape or the breath. It also depends on your piano, so compare it only with your own runs. For the shape, press Hear my run."),
         text("Right thumb on middle C (C4), left little finger on the C below (C3), one finger on each white key up to G."),
         text("1. You know this tune from the first lesson. The left hand holds two soft notes in each bar and keeps them down while the right hand breathes. Go at your own pace. Aim for 60 beats a minute."),

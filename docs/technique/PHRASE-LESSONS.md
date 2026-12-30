@@ -87,7 +87,7 @@ Ode to Joy, bars 1–8, right hand, in time at 70% (70 beats a minute). The fing
 >
 > Keep the beat here, and change only the loudness. Skilled players often move a little faster in the middle of a phrase and slower at its end. That can come later.
 >
-> Stop right away for pain, numbness, tingling or growing stiffness. Rest your hands in your lap. If it comes back another day, see a doctor.
+> Stop right away for pain, numbness, tingling or growing stiffness, and rest your hands in your lap. If pain, numbness or tingling doesn't go away soon, or comes back, ask a doctor without waiting long.
 >
 > The app checks the notes in exercise 1, and the notes and beat in exercises 2 and 3. It does not judge the rise and fall. Play each exercise your own way first. Then press Listen to hear one way to shape it. It is not the only one. After a run, press Hear my run. It plays back your own notes as loud or soft as you played them. Listen as if someone else were playing. Is the shape there?
 >
@@ -133,7 +133,7 @@ Ode to Joy, bars 1–8, right hand, in time at 70% (70 beats a minute). The fing
 >
 > Between two phrases, only the right hand breathes. Let its last note end a little early and lift. The left hand plays on.
 >
-> Keep your shoulders low and your wrists loose. Stop right away for pain, numbness, tingling or growing stiffness. Rest your hands in your lap. If it comes back another day, see a doctor.
+> Keep your shoulders low and your wrists loose. Stop right away for pain, numbness, tingling or growing stiffness, and rest your hands in your lap. If pain, numbness or tingling doesn't go away soon, or comes back, ask a doctor without waiting long.
 >
 > The app checks the notes in exercise 1, and the notes and beat in exercises 2 and 3. Play each exercise your own way first. Then press Listen to hear one way to shape it. It is not the only one. After a run, Details may show Balance, right minus left. Above zero means the right hand was louder on average. It is one number for the whole run, so it cannot show the shape or the breath. It also depends on your piano, so compare it only with your own runs. For the shape, press Hear my run.
 >
@@ -230,7 +230,7 @@ Read from the code on 29 December 2026:
 | Listen to the sound rather than think of the fingers (all) | Measured, mixed | Opened | [Hohagen and Immerz 2024](https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2024.1290596/full), a review of 15 studies with 401 people: no kind of attention came out best throughout. One of the 15 is the piano study F13 (Duke, Cash and Allen 2011), where less-skilled players were more even when they thought of the sound. [Wulf and Mornell 2008](https://musicperformanceresearch.org/wp-content/uploads/2020/11/Wulf-and-Mornell-Vol.-2-1-25.pdf) recommend it, but their evidence is from sport and other movement |
 | Hear my run, to judge the shape yourself (S2, S3) | Measured, and weak | Opened | [Nusseck and others 2025](https://www.frontiersin.org/articles/10.3389/fpsyg.2025.1568021/full): 25 advanced piano students. Those who heard their own playing rated their second try better, but professional pianists heard no clear difference. This page described it wrongly before |
 | Hear a model (Listen plays the shape) | Measured, partly | Opened | Bae 2026: with a model, players improved more in dynamics, tone, timing and articulation than with a story, but not more than with the structure on paper, and not clearly in phrasing. It was tested only at once. Some gave up their own phrasing. In Meissner and Timmers 2020, 8 of 10 pupils found a model helpful. [A dissertation with junior high players](https://repository.arizona.edu/handle/10150/289182) stays not opened |
-| Stop for pain, numbness or tingling (S2, S3) | Taught | Opened | [BAPAM's 2020 factsheet for pianists](https://www.bapam.org.uk/wp-content/uploads/2020/03/TheHealthyPianist_BAPAMFactsheet.pdf): stop at once for pain; numbness, pins and needles or pain may need early medical advice. That is a little stricter than the app's sentence, see below |
+| Stop for pain, numbness or tingling (S2, S3) | Taught | Opened | [BAPAM's 2020 factsheet for pianists](https://www.bapam.org.uk/wp-content/uploads/2020/03/TheHealthyPianist_BAPAMFactsheet.pdf): stop at once for pain; numbness, pins and needles or pain may need early medical advice. The app's sentence was changed to follow it, see below |
 | Speeds, minutes, levels, the order of the exercises | Ours | Opened, does not settle it | The [ABRSM syllabus 2025 and 2026](https://www.abrsm.org/sites/default/files/2024-06/Piano%202025%20&%202026%20Prac%20syllabus%2020240524_access.pdf) marks every piece in every grade on pitch, time, tone, shape and performance, and a pass needs some musical shape or detail. So the subject belongs at levels 3 and 4. It sets no exercise, speed or order |
 
 **On pictures of loudness:** a [small study of pictures of the sound in piano lessons](https://discovery-pp.ucl.ac.uk/10087930/7/782-2843-1-PB.pdf) (extract, not opened) had three pairs of teacher and student, who differed on whether they liked seeing or hearing. No study was found that tests a picture of loudness against none.
@@ -257,7 +257,7 @@ Read from the code on 29 December 2026:
 
 The sentence "Play each exercise your own way first …" came with the shaped Listen (part 3), because some players in Bae 2026 gave up their own phrasing.
 
-**Left as it is, for the coordination chat:** the sentence on pain is the same in every lesson of the app ("If it comes back another day, see a doctor"). The factsheet would not wait for a second time with numbness or tingling. If it is changed, it should change everywhere.
+**Changed on 30 December, in every lesson that has it (P7, P8, P9):** the sentence on pain. Before: "If it comes back another day, see a doctor." The factsheet would not wait for a second time with numbness or tingling, so the sentence now says to ask a doctor soon when it doesn't go away.
 
 ## 5. Open
 
