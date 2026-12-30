@@ -225,7 +225,9 @@ final class LeadTests: XCTestCase {
         var next = try Desk(plan("ode-to-joy"), progress: d.s.state, ticks: d.ticks, today: "day 2")
         XCTAssertEqual(next.turn?.ask.kind, .stayed); XCTAssertEqual(next.turn?.ask.bars, 0...3)
         XCTAssertEqual(Set(next.turn!.help.values), [.music])
+        XCTAssertEqual(next.s.heading, "From last time \u{00B7} Bars 1–4")
         next.go(); next.read()
+        XCTAssertEqual(next.s.heading, "Lesson 2 \u{00B7} Bars 5–8")
         XCTAssertEqual(next.turn?.ask.bars, 7...7, "Then lesson 2, with its new bar")
     }
 

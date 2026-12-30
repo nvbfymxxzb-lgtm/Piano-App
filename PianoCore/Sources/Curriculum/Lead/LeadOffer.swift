@@ -51,3 +51,18 @@ public struct LeadOffer: Hashable, Sendable {
         return plan.lessons.filter { progress.isDone($0, in: plan, settled: settled) }.count
     }
 }
+
+extension LeadSession {
+    /// What stands over the lesson's screen: "Lesson 4 · Bars 13–16". While a new day looks back it is not in that lesson
+    /// yet, so the bars that are asked for: "From last time · Bars 9–12".
+    public var heading: String { bars.map { "\(shortHeading) \u{00B7} \(words.capital($0))" } ?? shortHeading }
+    /// The same for a narrow window, without the bars: the line under it names those being played.
+    public var shortHeading: String { isAlone ? lesson.title : isBack ? "From last time" : "Lesson \(lesson.number)" }
+
+    private var isBack: Bool { state.isLookingBack || isBackOnly }
+    private var bars: String? {
+        if isAlone { return nil }
+        if isBack { if case .turn(let t) = now { return words.bars(t.ask.bars) }; return nil }
+        return lesson.isWhole ? "The whole song" : words.bars(lesson.bars)
+    }
+}

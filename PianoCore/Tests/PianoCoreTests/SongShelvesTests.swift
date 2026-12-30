@@ -140,6 +140,7 @@ final class SongShelvesTests: XCTestCase {
         XCTAssertEqual(five.first { $0.style == .classical }?.level, 5)
         XCTAssertEqual(five.first { $0.style == .jazz }?.level, 4, "levels 4 and 6 are as near; the easier one wins")
         XCTAssertEqual(five.first { $0.style == .folk }?.level, 3)
+        XCTAssertEqual(five.first { $0.style == .pop }?.level, 4, "pop and film has levels 2 to 4")
         XCTAssertEqual(SongShelves.suggestions(songs: songs, progress: placed(at: 5))?.line, "New to you, near your level, one of each kind")
     }
 
@@ -159,10 +160,10 @@ final class SongShelvesTests: XCTestCase {
     func testEverySongIsOnExactlyOneShelf() {
         let library = ContentPack.ranked(pack.songs + [imported(level: 2), imported(level: 5)])
         let shelves = SongShelves.shelves(songs: library, level: 1)
-        XCTAssertEqual(shelves.map(\.title), ["Classical", "Rock & blues", "Ragtime & jazz", "Folk & hymns", "Your own songs"])
+        XCTAssertEqual(shelves.map(\.title), ["Classical", "Pop & film", "Rock & blues", "Ragtime & jazz", "Folk & hymns", "Your own songs"])
         XCTAssertEqual(shelves.flatMap(\.songs).map(\.id).sorted(), library.map(\.id).sorted())
         for shelf in shelves { XCTAssertEqual(shelf.songs.map(\.level), shelf.songs.map(\.level).sorted()) }
-        XCTAssertEqual(SongShelves.shelves(songs: songs, level: 1).count, 4, "no empty Imported shelf")
+        XCTAssertEqual(SongShelves.shelves(songs: songs, level: 1).count, 5, "no empty Imported shelf")
     }
 
     func testAShelfOpensAtTheLearnersLevel() {

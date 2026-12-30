@@ -115,7 +115,7 @@ public struct SongProvenance: Codable, Hashable, Sendable {
 
 /// The kind of music a bundled piece is, for the song list's style filter.
 public enum SongStyle: String, Codable, CaseIterable, Hashable, Sendable {
-    case classical, folk, jazz, rock
+    case classical, folk, jazz, pop, rock
 
     /// The filter's name for it.
     public var title: String {
@@ -123,6 +123,7 @@ public enum SongStyle: String, Codable, CaseIterable, Hashable, Sendable {
         case .classical: return "Classical"
         case .folk: return "Folk & hymns"
         case .jazz: return "Ragtime & jazz"
+        case .pop: return "Pop & film"
         case .rock: return "Rock & blues"
         }
     }

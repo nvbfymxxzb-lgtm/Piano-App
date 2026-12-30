@@ -37,7 +37,7 @@
         },
         {
           "type": "text",
-          "text": "If the result shows gaps, try this: hold each note until you feel the next key reach the bottom, and only then let go. If it shows long overlaps, lift each finger a little sooner."
+          "text": "If the result shows gaps, hold each key until the next note sounds, then let it go. If it shows long overlaps, let go a little sooner. Play it again and listen: no gap, and no blur."
         },
         {
           "type": "text",
@@ -116,7 +116,7 @@
         },
         {
           "type": "text",
-          "text": "The clean way is called legato pedaling. Play the new chord, and at that moment, or a split second after, lift the pedal and press it straight down again. The foot goes up as the hands go down."
+          "text": "The clean way is called legato pedaling. Keep your heel on the floor. Play the new chord, and as it sounds, or a split second after, let the pedal come all the way up and press it straight down again. The foot goes up as the hands go down. Listen: the old chord should be gone."
         },
         {
           "type": "text",
@@ -181,7 +181,7 @@
           "type": "checklist",
           "items": [
             "Practise slowly: say the new finger number out loud before you play the repeat.",
-            "Keep the wrist level. The change comes from the fingers and a small sideways move of the hand.",
+            "Keep your wrist loose. The change comes from the fingers and a small sideways move of the hand.",
             "On a silent change, the key must not come up: listen for an unbroken note.",
             "If a change feels awkward, ask a teacher. The app's finger numbers are drafts."
           ]
@@ -224,8 +224,8 @@
           "type": "checklist",
           "items": [
             "Work on two to four bars at a time.",
-            "Learn each hand alone before putting them together.",
-            "Choose a tempo slow enough to play with no mistakes, then raise it in small steps.",
+            "Where a passage is hard, learn each hand alone first. Then put them together early, one or two bars at a time.",
+            "Start slowly enough to play the right notes with ease. Then raise the speed in small steps, or take turns: a slow try, then a short, faster one.",
             "When a spot keeps going wrong, shrink the loop to the two or three notes around it.",
             "Stop after a good run. End a session on something that worked.",
             "Come back the next day: what you can still play tomorrow is what you have learned."
@@ -233,7 +233,7 @@
         },
         {
           "type": "text",
-          "text": "The steps the app gives you for each song follow this pattern. You can skip any step, but the slow steps are where the learning happens."
+          "text": "The steps the app gives you for each song follow this pattern. You can skip any step, but give the slow ones a fair try: they are where you get to know the notes."
         }
       ]
     }

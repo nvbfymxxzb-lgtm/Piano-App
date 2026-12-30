@@ -15,7 +15,7 @@ struct WholeLessonView: View {
         NavigationStack {
             VStack(spacing: 0) {
                 if let s = model.session, showsPlace {
-                    WholePlace(line: s.placeLine, rows: s.rows, here: s.here, skips: skips, open: { showsParts = true }, skip: { model.skipPart() }).equatable()
+                    WholePlace(line: s.placeLine, short: s.shortPlaceLine, rows: s.rows, here: s.here, skips: skips, open: { showsParts = true }, skip: { model.skipPart() }).equatable()
                 }
                 page.id(model.screen)
             }
@@ -57,13 +57,15 @@ struct WholeLessonView: View {
 /// "The song · about 9 minutes left", with a short bar for each part. The whole line opens the list of the parts.
 struct WholePlace: View, Equatable {
     let line: String
+    /// The same in fewer words, where the window is narrow.
+    let short: String
     let rows: [WholeRow]
     let here: WholePart?
     let skips: Bool
     let open: () -> Void
     let skip: () -> Void
 
-    static func == (a: WholePlace, b: WholePlace) -> Bool { a.line == b.line && a.rows == b.rows && a.here == b.here && a.skips == b.skips }
+    static func == (a: WholePlace, b: WholePlace) -> Bool { a.line == b.line && a.short == b.short && a.rows == b.rows && a.here == b.here && a.skips == b.skips }
 
     var body: some View {
         HStack(spacing: 14) {
@@ -76,7 +78,11 @@ struct WholePlace: View, Equatable {
                         }
                     }
                     .accessibilityHidden(true)
-                    Text(line).font(.subheadline.weight(.semibold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+                    ViewThatFits(in: .horizontal) {
+                        Text(line).lineLimit(1)
+                        Text(short).lineLimit(1).minimumScaleFactor(0.6)
+                    }
+                    .font(.subheadline.weight(.semibold)).monospacedDigit()
                     Image(systemName: "chevron.down").font(.caption.weight(.bold)).accessibilityHidden(true)
                 }
                 .foregroundStyle(Color.readableSecondary)
