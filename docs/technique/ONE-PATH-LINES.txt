@@ -7,8 +7,7 @@ How to read this
 - Some lessons have several lines below. Only one shows at a time: the first thing you have not tried yet.
   Once you have tried them all, the line names the next lesson you have not finished.
 - The lines below are those of someone who takes the lessons in this order. Lessons you have finished are passed over.
-- Each touch lesson and each warm-up gets one line that says which lesson it comes from.
-- "Being made" marks warm-ups that another chat is building. Their titles may still change.
+- Each touch lesson and each warm-up gets one line that says which lesson it comes from. A tap opens that lesson.
 - The names between --- and --- are for us. They are not shown in the app.
 
 AT THE END OF EACH LESSON
@@ -250,20 +249,25 @@ UNDER EACH WARM-UP
 12. Two octaves, both hands the same way
     This comes from the lesson “Both hands the same way”
 
-13. Two octaves, one hand, two keys a beat (being made)
+13. Two octaves, one hand, two keys a beat
     This comes from the lesson “Two octaves with one hand”
 
-14. Opposite directions, two keys a beat (being made)
+14. Opposite directions, two keys a beat
     This comes from the lesson “A scale in opposite directions”
 
-15. Two octaves, both hands, two keys a beat (being made)
+15. Two octaves, both hands, two keys a beat
     This comes from the lesson “Both hands the same way”
 
-16. Both hands in G, A minor and D minor (being made)
+16. Both hands in G, A minor and D minor
     This comes from the lesson “Both hands the same way”
 
-17. An arpeggio over two octaves, one hand (being made)
+17. An arpeggio over two octaves, one hand
     This comes from the lesson “An arpeggio, one hand at a time”
 
-18. Two octaves, one hand, a little faster (being made)
+18. Two octaves, one hand, a little faster
     This comes from the lesson “Even first, then a little faster”
+
+ONE BUTTON
+
+On a lesson opened from the list of the warm-ups, at the top left:
+    Back to the warm-ups

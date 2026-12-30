@@ -87,16 +87,9 @@ public struct OnePath: Sendable {
         ]),
     ]
 
-    /// Named in the table and being made on other branches, with their draft titles. The path passes over them until they
-    /// are there; the tests fail when one of them has come and still stands here.
-    public static let coming: [Stop: String] = [
-        .warmUp(13): "Two octaves, one hand, two keys a beat",
-        .warmUp(14): "Opposite directions, two keys a beat",
-        .warmUp(15): "Two octaves, both hands, two keys a beat",
-        .warmUp(16): "Both hands in G, A minor and D minor",
-        .warmUp(17): "An arpeggio over two octaves, one hand",
-        .warmUp(18): "Two octaves, one hand, a little faster",
-    ]
+    /// Named in the table and still being made on another branch, with their draft titles: none now. The path passes over
+    /// them until they are there; the tests fail when one of them has come and still stands here.
+    public static let coming: [Stop: String] = [:]
 
     public static var comingWarmUps: [Int] { coming.keys.compactMap { if case .warmUp(let n) = $0 { return n } else { return nil } }.sorted() }
 

@@ -1,6 +1,6 @@
 # One path through lessons, touch lessons, warm-ups and songs
 
-**State, 30 December 2026: the table, its tests, the words and the two lines on lessons and touch lessons are written.** The line under each warm-up is still to come. The app's part has not been compiled yet: the one cloud build comes last. The owner said yes to change 2 of `TEACHING-CHECK.md`. Every line waits for the owner's reading: `ONE-PATH-LINES.txt`. The order is a draft; no teacher has checked it.
+**State, 30 December 2026: the table, its tests, the words and all three lines are written.** Checked by automated tests only; not tried on an iPad. The owner said yes to change 2 of `TEACHING-CHECK.md`. Every line waits for the owner's reading: `ONE-PATH-LINES.txt`. The order is a draft; no teacher has checked it.
 
 ## What it does
 
@@ -16,9 +16,9 @@ No new page and no locks. No lesson is moved or renamed. Nothing new is saved: "
 - `OnePathTests`: everything named exists; every lesson at the piano has one place; every touch lesson and warm-up comes from one lesson; no dead ends and no circles; what a lesson builds on comes before it; songs fit the level of their stage and use what the lesson teaches; nothing is saved.
 - `swift run pianotool path` prints every line; `-coming` adds what is still being made.
 
-## Lessons and warm-ups still being made
+## What is not made yet
 
-Warm-ups 13 to 18 already have their places. The path passes over them until they are in the app. **When they are merged, take them out of `OnePath.coming`;** a test fails until that is done. If warm-up 13 to 18 get other numbers than in `SCALE-LESSONS.md`, part 7, change the numbers here.
+Nothing now: every lesson and warm-up in the table is in the app. A place can be given to one before it is there (`OnePath.coming`, with its draft title). The path passes over them until they are in the app. **When they are merged, take them out of `OnePath.coming`;** a test fails until that is done.
 
 ## What differs from the table in the report, and why
 
@@ -40,4 +40,4 @@ The order is one sensible order, not the only one: exam boards differ. No line s
 1. **The end of a lesson:** under "Finish lesson", in blue, as all that can be tapped. A tap first keeps the answers, as that button does, so that a lesson with everything answered counts as finished. It never replaces saved answers with fewer. The next lesson takes the place of this one, and Back leads to the list as before.
 2. **A warm-up** opens today's lesson, which begins with it, as a tap in the list of the warm-ups does. Five minutes have no warm-up, so that one lesson then lasts ten; the length the learner chose stays for the next.
 3. **A touch lesson:** under its card, at the beginning and at the end, never while notes are played. It is not shown in today's lesson, which goes on by itself, nor when the touch lesson was opened from the lesson it comes from (Back leads there).
-4. **Still to build:** the line under each row of the list of the warm-ups.
+4. **A warm-up:** under its row in the list of the warm-ups. The lesson opens over the whole screen, and "Back to the warm-ups" leads back. Today's lesson waits under the list; if anything was done meanwhile, it is put together again when the list closes. A warm-up tapped in that lesson's own last line is played in the lesson that waits.

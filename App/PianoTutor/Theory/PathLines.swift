@@ -8,6 +8,15 @@ extension AppModel {
     var path: OnePath { OnePath(pack: pack, touch: TouchLessons.pack?.lessons ?? []) }
 }
 
+/// Set where a lesson is opened from the list of the warm-ups: today's lesson is under it, and plays the warm-up itself.
+private struct OpenWarmUpKey: EnvironmentKey { static var defaultValue: ((WarmUpRung) -> Void)? { nil } }
+extension EnvironmentValues {
+    var openWarmUp: ((WarmUpRung) -> Void)? {
+        get { self[OpenWarmUpKey.self] }
+        set { self[OpenWarmUpKey.self] = newValue }
+    }
+}
+
 /// The line itself. It takes as many rows as it needs, in a narrow window and with large text.
 struct PathLine: View {
     let text: String
@@ -35,6 +44,7 @@ struct PathLine: View {
 /// At the end of a lesson: the first thing on the path the learner has not tried yet. Nothing for a lesson of music theory.
 struct PathNextLine: View {
     @EnvironmentObject private var app: AppModel
+    @Environment(\.openWarmUp) private var openWarmUp
     let lesson: Lesson
     /// Keeps the answers of the lesson, before the line leads away from it.
     let keep: () -> Void
@@ -73,7 +83,9 @@ struct PathNextLine: View {
         keep()
         switch stop {
         case .lesson(let id): if let next = app.pack.lesson(id) { goOn(next) }
-        case .warmUp(let n): warmUp = WarmUpRung.all.first { $0.number == n }
+        case .warmUp(let n):
+            guard let rung = WarmUpRung.all.first(where: { $0.number == n }) else { return }
+            if let openWarmUp { openWarmUp(rung) } else { warmUp = rung }
         case .touch, .song: opened = stop
         }
     }
