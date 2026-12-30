@@ -129,7 +129,7 @@ final class ScaleLessonTests: XCTestCase {
             XCTAssertTrue(both.allSatisfy { $0.midi - $1.midi == 12 })
         }
         // "115% (about 69 beats a minute)": the speeds the learner is told, and the speed control's own steps of five.
-        let said = try NSRegularExpression(pattern: #"([0-9]+)% \((?:about )?([0-9]+)"#)
+        let said = try NSRegularExpression(pattern: #"([0-9]+)% (?:first )?\((?:about )?([0-9]+)"#)
         var count = 0
         for id in ids {
             let all = try drills(id)

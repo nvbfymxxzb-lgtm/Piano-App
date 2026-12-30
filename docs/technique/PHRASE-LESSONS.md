@@ -30,7 +30,7 @@ The notes below use the app's own notation (`TinyNotation.swift`): `/` is the fi
 
 *Find the start, the peak and the end before you play.*
 
-> Level 3 · Draft, not reviewed by a piano teacher. Try this after the touch lesson Joined notes.
+> Level 3 · Draft, not reviewed by a piano teacher. Try this after the touch lesson “Joined notes”.
 >
 > A phrase is a musical sentence, often short enough to sing in one breath. Often it leads to one note, the peak, and then comes to rest. A long curve over the notes often shows a phrase.
 >
@@ -79,7 +79,7 @@ Ode to Joy, bars 1–8, right hand, in time at 70% (70 beats a minute). The fing
 
 *Make one hand rise to the peak and settle again.*
 
-> Level 3 · Draft, not reviewed by a piano teacher. Try this after Where a phrase begins, peaks and ends, and the touch lesson Louder and softer.
+> Level 3 · Draft, not reviewed by a piano teacher. Try this after “Where a phrase begins, peaks and ends” and the touch lesson “Louder and softer”.
 >
 > Now make the shape heard. This is one common shape, not a rule for every phrase. Start softly. Make each note a little louder until you reach the peak. Then make each note a little softer until the phrase comes to rest.
 >
@@ -127,7 +127,7 @@ Ode to Joy, bars 1–8, right hand, in time at 70% (70 beats a minute). The fing
 
 *Keep the shape while the left hand stays soft, and breathe between phrases.*
 
-> Level 4 · Draft, not reviewed by a piano teacher. Try this after Grow to the peak, then fade, and the touch lesson The tune on top.
+> Level 4 · Draft, not reviewed by a piano teacher. Try this after “Grow to the peak, then fade” and the touch lesson “The tune on top”.
 >
 > The right hand has the phrase. The left hand stays softer than the tune’s softest note. When the tune grows, the left hand may grow a little too, but it stays below.
 >

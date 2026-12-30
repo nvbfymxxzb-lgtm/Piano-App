@@ -231,14 +231,14 @@ Song links: Greensleeves (A minor, with both G and G♯); Toccata in D minor (op
 >
 > The app checks the notes and the beat. The details of a result also show "Evenness of timing". Lower is more even. Compare it only with your own tries at the same speed.
 >
-> **1.** Right hand, from middle C up to D and back. Start at 75% (60 beats a minute). Aim for 80, two keys to a beat.
+> **1.** Right hand, from middle C up to D and back. Set the speed to 75% first (60 beats a minute). Aim for 80, two keys to a beat.
 
 ```
 Nine keys and a rest: C major, 4/4, 80 beats a minute, in time, 4 bars
 Right: C4:e/1 D4/2 E4/3 F4/1 G4/2 A4/3 B4/4 C5/1 | D5:h/2 r:h | D5:e/2 C5/1 B4/4 A4/3 G4/2 F4/1 E4/3 D4/2 | C4:h/1 r:h
 ```
 
-> **2.** Left hand, from the C below middle C up to D and back. Start at 85% (about 60). Aim for 72.
+> **2.** Left hand, from the C below middle C up to D and back. Set the speed to 85% first (about 60). Aim for 72.
 
 ```
 Nine keys and a rest, lower down: C major, 4/4, 72 beats a minute, in time, 4 bars

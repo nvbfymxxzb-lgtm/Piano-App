@@ -137,6 +137,17 @@ final class PhraseLessonTests: XCTestCase {
     }
 
     /// The owner reads the lessons in docs/technique/PHRASE-LESSONS.md, part 1: it must say what the app says, word for word.
+    /// Every lesson named in the first line stands in quotation marks, and is there.
+    func testTheFirstLineQuotesTheLessonsItNames() throws {
+        let titles = Set(try Self.pack.lessons.map(\.title) + TouchPack.load().lessons.map(\.title))
+        for id in ids {
+            let line = try XCTUnwrap(Self.pack.lesson(id)?.blocks.first?.text)
+            let quoted = line.components(separatedBy: "“").dropFirst().compactMap { $0.components(separatedBy: "”").first }
+            XCTAssertFalse(quoted.isEmpty, line)
+            for t in quoted { XCTAssertTrue(titles.contains(t), t) }
+        }
+    }
+
     func testThePageTheOwnerReadsIsExact() throws {
         let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../../docs/technique/PHRASE-LESSONS.md").standardized
         let page = try String(contentsOf: file, encoding: .utf8)
