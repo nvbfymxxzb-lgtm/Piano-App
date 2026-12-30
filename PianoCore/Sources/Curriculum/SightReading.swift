@@ -9,12 +9,20 @@ import PracticeEngine
 ///
 /// The shape is the one sight-reading books use: bars 1–4 end on a half close, bars 5–6 repeat bars 1–2 (spotting a
 /// repeat is half of reading), and bars 7–8 close on the home note. The left hand plays the chords I, IV and V.
+/// Today's lesson reads four bars instead (`docs/WHOLE-LESSON.md`): out from the home note and back to it. Four bars are
+/// what the Royal Conservatory's reading tests ask at Levels 1 to 4 (2022 syllabus, pp. 20, 26, 32 and 39).
 public enum SightReading {
     public struct Piece: Sendable {
         public var entry: SongEntry
         public var level: Int
         public var keyName: String
         public var time: String
+        /// The same for the same notes in the same rhythm, on every device: how bars that were read before are known again.
+        var mark: Int {
+            var h: UInt64 = 0xcbf29ce484222325
+            for n in entry.score.notes { for v in [n.midi, n.measureIndex, Int(n.onset.n), Int(n.onset.d)] { h = (h ^ UInt64(v)) &* 0x100000001b3 } }
+            return Int(h >> 32)
+        }
     }
 
     /// Sight-reading sits a little below what the learner plays: one level under the hardest song with a finished step,
@@ -73,9 +81,10 @@ public enum SightReading {
     }
 
     /// The piece for `day` (a `PracticeLog.dayKey`) at `level` (1–4). `variant` > 0 gives another piece the same day.
-    public static func piece(day: String, level requested: Int, variant: Int = 0) -> Piece? {
+    /// `short`: the four bars of today's lesson, never the opening of the day's eight.
+    public static func piece(day: String, level requested: Int, variant: Int = 0, short: Bool = false) -> Piece? {
         let level = min(max(requested, 1), 4)
-        var rng = Random(seed: "sight|\(day)|\(level)|\(variant)")
+        var rng = Random(seed: "sight|\(day)|\(level)|\(variant)" + (short ? "|short" : ""))
         let key = rng.pick(keys(level: level))
         let beats = level >= 2 && rng.chance(0.35) ? 3 : 4
         let type: ScaleType = key.minor ? .naturalMinor : .major
@@ -88,21 +97,25 @@ public enum SightReading {
         let fingered = level <= 3
         let maxLeap = level <= 2 ? 2 : (level == 3 ? 3 : 4)
 
-        // Harmony: I, then IV or V, I or IV, V (half close); I, bar 2's chord again, V, I.
-        let two = rng.chance(0.5) ? 3 : 4
-        let three = two == 4 ? 0 : rng.pick([0, 3])
-        let harmony = [0, two, three, 4, 0, two, 4, 0]
+        // Harmony: I, then IV or V, I or IV, V (half close); I, bar 2's chord again, V, I. In four bars: I, IV or I, V, I.
+        let harmony: [Int]
+        if short { harmony = [0, rng.pick([3, 3, 0]), 4, 0] } else {
+            let two = rng.chance(0.5) ? 3 : 4
+            let three = two == 4 ? 0 : rng.pick([0, 3])
+            harmony = [0, two, three, 4, 0, two, 4, 0]
+        }
+        let end = harmony.count - 1
         func tones(_ root: Int) -> [Int] { [root % 7, (root + 2) % 7, (root + 4) % 7] }
 
         // The melody as scale-degree indexes (0 = home note) with note-length tokens, bar by bar.
         var bars: [[(degree: Int, length: String)]] = []
         var previous = rng.pick([0, 2, 4].filter { $0 <= top })
-        for bar in 0..<8 {
+        for bar in 0...end {
             if bar == 4 || bar == 5 { bars.append(bars[bar - 4]); previous = bars[bar].last!.degree; continue }
             let rhythm: [String]
             switch bar {
+            case end: rhythm = [beats == 3 ? "h." : "w"]
             case 3: rhythm = beats == 3 ? ["q", "h"] : ["q", "q", "h"]
-            case 7: rhythm = [beats == 3 ? "h." : "w"]
             default: rhythm = rng.pick(rhythms(level: level, beats: beats))
             }
             let chordTones = tones(harmony[bar]).flatMap { [$0, $0 + 7] }.filter { $0 <= top }
@@ -111,12 +124,12 @@ public enum SightReading {
             for (i, length) in rhythm.enumerated() {
                 var d: Int
                 let last = i == rhythm.count - 1
-                if bar == 7 {
+                if bar == end {
                     d = 0
                 } else if bar == 3 && last {
                     // Half close: rest on the second or fifth degree.
                     d = [1, 4].filter { $0 <= top }.min { abs($0 - previous) < abs($1 - previous) }!
-                } else if bar == 6 && last {
+                } else if bar == end - 1 && last {
                     d = 1    // the step down to the home note
                 } else if at.truncatingRemainder(dividingBy: 2) == 0 || at == 0 {
                     // Strong beats: a note of the chord, near the last note.
@@ -170,7 +183,7 @@ public enum SightReading {
         let source = SongSource(title: "Sight-reading", composer: "Made by the app", keyFifths: key.fifths, minor: key.minor,
                                 time: beats == 3 ? "3/4" : "4/4", tempo: tempo, rh: rh, lh: lh)
         guard let score = try? TinyNotation.parse(source) else { return nil }
-        let entry = SongEntry(id: "sight-\(day)-\(level)-\(variant)", origin: .bundled, level: level, score: score,
+        let entry = SongEntry(id: "sight-\(day)-\(level)-\(variant)" + (short ? "-short" : ""), origin: .bundled, level: level, score: score,
                               intent: MusicalIntent(melody: .right, touch: .legato, dynamics: .even))
         return Piece(entry: entry, level: level, keyName: Theory.keyName(fifths: key.fifths, minor: key.minor),
                      time: beats == 3 ? "3/4" : "4/4")

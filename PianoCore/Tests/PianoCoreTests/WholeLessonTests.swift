@@ -146,6 +146,7 @@ final class WholeLessonTests: XCTestCase {
         for (n, d) in t.days.enumerated() {
             let parts = Set(d.entries.compactMap(\.moment.part))
             XCTAssertEqual(parts.contains(.minute), n % 3 == 2, "lesson \(n + 1)")
+            XCTAssertTrue(parts.contains(.reading), "lesson \(n + 1)")
             if n % 3 == 2 { XCTAssertFalse(parts.contains(.known)) }
         }
     }
@@ -166,19 +167,173 @@ final class WholeLessonTests: XCTestCase {
         XCTAssertGreaterThan(seen, 2)
     }
 
+    // MARK: The minute of reading
+
+    /// Plays the new bars through the grader: right, or with one wrong key in the second bar.
+    private func read(_ s: inout WholeLessonSession, right: Bool, file: StaticString = #filePath, at at: UInt = #line) {
+        guard case .reading(let p) = s.now.now else { return XCTFail("no new bars: \(s.now)", file: file, line: at) }
+        let line = p.entry.score.timeline(passage: p.entry.score.wholePassage, tempoPercent: 100), wrong = line.attacks.firstIndex { $0.measureIndex == 1 }
+        let events = renumber(line.attacks.enumerated().map { i, a in PerformanceEvent(seq: 0, type: .noteOn, pitch: !right && i == wrong ? a.midi + 1 : a.midi, velocity: 70, timeUs: a.timeUs) })
+        let r = WholeTrial.grade(LeadAsk(.route, 0...3, .both, .rhythm, 100), line, events)
+        XCTAssertEqual(r.mistakeCount == 0, right, file: file, line: at)
+        s.played(r, timeline: line, seconds: s.now.seconds, progress: AppProgress())
+    }
+    private func bars(_ s: WholeLessonSession) -> [ScoreNote]? { if case .reading(let p) = s.now.now { return p.entry.score.notes }; return nil }
+
+    /// Three weeks at each length: new bars every day, and never the same twice.
+    func testEveryLessonHasNewBars() {
+        for l in [WholeLearner.ordinary, .ten, .five] {
+            let t = WholeTrial(l, songs: songs, days: 21, plans: Self.plans)
+            XCTAssertEqual(t.faults, [])
+            XCTAssertEqual(t.days.filter { !$0.isRead && !$0.isFull }.map(\.number), [], l.rawValue)
+            XCTAssertGreaterThan(t.days.filter(\.isRead).count, 18, l.rawValue)
+            let pieces = t.days.compactMap { d in d.entries.lazy.compactMap { if case .reading(let p) = $0.moment.now { return p.entry.score.notes.map { "\($0.midi) \($0.measureIndex) \($0.onset)" } }; return nil }.first }
+            XCTAssertEqual(Set(pieces).count, pieces.count, l.rawValue)
+        }
+    }
+
+    /// Without a slip once is enough; after a slip the same bars come once more, and then it is over either way.
+    func testTheNewBarsComeOnceOrTwice() throws {
+        var s = open()
+        s.go(to: .reading)
+        XCTAssertFalse(s.hasRead)
+        XCTAssertEqual(s.now.intro, "Now a minute of reading.")
+        read(&s, right: true)
+        XCTAssertEqual(s.here, .minute); XCTAssertTrue(s.hasRead); XCTAssertEqual(s.now.over, "Read once through, without a slip.")
+        for second in [true, false] {
+            s = open(); s.go(to: .reading)
+            let first = bars(s)
+            read(&s, right: false)
+            XCTAssertEqual(s.here, .reading); XCTAssertTrue(s.hasRead); XCTAssertEqual(bars(s), first)
+            XCTAssertEqual(s.now.why, "It went, with one slip."); XCTAssertTrue(s.now.line.hasPrefix("The same four bars once more"))
+            // Closed here and opened again: the same second go.
+            let again = open(progress: { var p = AppProgress(); p.markSightReadingDone(day: s.today); return p }(), saved: s.saved)
+            XCTAssertEqual(again.now.line, s.now.line); XCTAssertEqual(bars(again), first)
+            read(&s, right: second)
+            XCTAssertEqual(s.here, .minute)
+            XCTAssertEqual(s.now.over, second ? "Read twice through, the second time without a slip." : "Read twice through: that is all reading asks for.")
+            // Asked for by hand, there are others.
+            s.go(to: .reading)
+            XCTAssertNotNil(bars(s)); XCTAssertNotEqual(bars(s), first); XCTAssertTrue(s.now.line.hasPrefix("Four new bars"))
+        }
+    }
+
+    /// Half a year at level 1, where chance alone would bring the same bars again: never the same twice, and little is kept.
+    func testNewBarsAreNeverOnesReadBefore() throws {
+        var saved = WholeLessonProgress(), marks: [Int] = [], byChance: [Int] = []
+        for day in 1...180 {
+            var s = open(.five, song: "ode-to-joy", saved: saved, day: day)
+            s.go(to: .reading)
+            guard case .reading(let p) = s.now.now else { return XCTFail("day \(day)") }
+            XCTAssertEqual(p.level, 1)
+            marks.append(p.mark); byChance.append(try XCTUnwrap(SightReading.piece(day: s.today, level: 1, short: true)).mark)
+            read(&s, right: day % 3 > 0)
+            if s.here == .reading { XCTAssertEqual(bars(s), p.entry.score.notes); read(&s, right: true) }
+            saved = s.saved
+        }
+        XCTAssertEqual(Set(marks).count, 180); XCTAssertLessThan(Set(byChance).count, 180)
+        XCTAssertEqual(saved.seen, marks)
+        XCTAssertEqual(try JSONDecoder().decode(WholeLessonProgress.self, from: JSONEncoder().encode(saved)), saved)
+    }
+
+    /// A go that was broken off counts for nothing, and it can be passed over like any part.
+    func testTheNewBarsCanWaitOrBeSkipped() {
+        var s = open()
+        s.go(to: .reading)
+        guard case .reading(let p) = s.now.now else { return XCTFail() }
+        let line = p.entry.score.timeline(passage: p.entry.score.wholePassage, tempoPercent: 100)
+        var r = WholeTrial.grade(LeadAsk(.route, 0...3, .both, .rhythm, 100), line, [])
+        r.result = .interrupted
+        s.played(r, timeline: line, seconds: 9, progress: AppProgress())
+        XCTAssertEqual(s.here, .reading); XCTAssertFalse(s.hasRead); XCTAssertEqual(s.now.why, "That time does not count. The same again, when you are ready.")
+        s.skip()
+        XCTAssertEqual(s.here, .minute); XCTAssertFalse(s.hasRead)
+        // Left between the two goes by the list of the parts: read, and not asked again after the song.
+        s = open(); s.go(to: .reading); read(&s, right: false); s.go(to: .song)
+        XCTAssertTrue(s.hasRead)
+        s.skipPart()
+        XCTAssertEqual(s.here, .minute)
+    }
+
+    /// Read on the Songs page today: the lesson does not ask again, and the song has the minute.
+    func testWhoHasReadTodayIsNotAskedAgain() {
+        for (length, minutes) in [(SessionPlan.Length.twenty, [2, 17, 1]), (.ten, [1, 9]), (.five, [5])] {
+            var p = AppProgress()
+            p.markSightReadingDone(day: PracticeLog.dayKey(Self.day1, calendar: WholeTrial.calendar))
+            var s = open(length, progress: p)
+            XCTAssertEqual(s.rows.map(\.minutes), minutes)
+            while !s.isEnd { XCTAssertNotEqual(s.here, .reading); s.skipPart() }
+            XCTAssertTrue(open(length, progress: p, day: 2).rows.contains { $0.part == .reading }, "the next day it comes again")
+        }
+        // One more lesson on the same day.
+        var s = open(); s.go(to: .reading); read(&s, right: true)
+        while !s.isEnd { s.skipPart() }
+        XCTAssertFalse(open(saved: s.saved, another: true).rows.contains { $0.part == .reading })
+    }
+
+    /// Looked over, counted in and played, four bars take a minute at most, also twice; eight bars twice would not.
+    func testAMinuteOfReadingIsAMinute() throws {
+        for level in 1...4 {
+            var longest = 0.0, eight = 0.0
+            for n in 0..<200 {
+                func time(_ short: Bool) throws -> Double { let s = try XCTUnwrap(SightReading.piece(day: "d\(n)", level: level, short: short)).entry.score; return WholeLessonSession.seconds(WholeLessonSession.seconds(s, 0...(s.measures.count - 1)), waits: false) }
+                longest = max(longest, try time(true)); eight = max(eight, try time(false))
+            }
+            XCTAssertLessThanOrEqual(WholeLessonSession.look + longest, WholeLessonSession.readingTime(.five))
+            XCTAssertLessThanOrEqual(WholeLessonSession.look + 2 * longest, WholeLessonSession.mostMinute)
+            XCTAssertGreaterThan(WholeLessonSession.look + 2 * eight, WholeLessonSession.mostMinute)
+        }
+    }
+
+    /// A lesson saved half-way before there was a part for reading (30 December 2026): it goes on where it stood, and what
+    /// was begun after the song, or was over, is not held up by the new part.
+    func testALessonSavedUnderTheOldPlanGoesOn() throws {
+        let day = PracticeLog.dayKey(Self.day1, calendar: WholeTrial.calendar), rungs = #""rung":"fiveKeys","rungs":{"fiveKeys":{"days":["\#(day)"],"came":1,"hasLooked":true}}"#
+        func old(_ minutes: Int, _ rest: String) throws -> WholeLessonProgress {
+            try JSONDecoder().decode(WholeLessonProgress.self, from: Data(#"{"day":"\#(day)","minutes":\#(minutes),"song":"ode-to-joy","seconds":200,\#(rungs),\#(rest)}"#.utf8))
+        }
+        func check(_ minutes: Int, _ rest: String, _ here: WholePart?, reads: Bool, _ name: String) throws {
+            let saved = try old(minutes, rest), length = try XCTUnwrap(SessionPlan.Length(rawValue: minutes))
+            var p = AppProgress(); p.wholeLesson = saved
+            let offer = WholeOffer.make(songs: songs, progress: p, now: Self.day1, calendar: WholeTrial.calendar)
+            var s = open(length, saved: saved)
+            XCTAssertEqual(s.here, here, name); XCTAssertEqual(s.goal?.id, "ode-to-joy", name)
+            XCTAssertEqual(offer.isDone, here == nil, name)
+            XCTAssertEqual(s.saved.seconds, 200, name); XCTAssertEqual(s.saved.rungs["fiveKeys"]?.days, [day], name)
+            var seen = false
+            while !s.isEnd { seen = seen || s.here == .reading; s.skipPart() }
+            XCTAssertEqual(seen, reads, name)
+            // Read back once it is taken up, it is not taken up again.
+            let kept = open(length, saved: s.saved)
+            XCTAssertTrue(kept.isEnd, name)
+        }
+        try check(20, #""ended":["warmUp","stayed"],"partSeconds":60"#, .song, reads: true, "in the song")
+        try check(5, #""ended":["stayed"],"partSeconds":60"#, .song, reads: true, "in the song of five minutes")
+        try check(20, #""ended":["warmUp","stayed","song"],"minute":"rhythm","lastMinute":"rhythm","partSeconds":20,"goes":1"#, .minute, reads: false, "in the rhythm")
+        try check(20, #""ended":["warmUp","stayed","song"],"minute":"reading","lastMinute":"reading","partSeconds":20"#, .reading, reads: true, "in the reading")
+        try check(20, #""ended":["warmUp","stayed","song","minute","known"],"minute":"ear","lastMinute":"ear""#, nil, reads: false, "over")
+        try check(5, #""ended":["stayed","song"]"#, nil, reads: false, "five minutes over")
+        try check(10, #""ended":["warmUp","stayed","song","known"],"tens":1"#, nil, reads: false, "ten minutes over")
+        try check(10, #""ended":["warmUp","stayed","song"],"tens":3,"hasMinute":true,"minute":"ear","lastMinute":"ear""#, .minute, reads: false, "in the ear of ten minutes")
+        // The turn after reading was rhythm, and is.
+        var s = open(saved: try old(20, #""ended":[],"lastMinute":"reading""#), day: 2)
+        s.go(to: .minute)
+        guard case .rhythm = s.now.now else { return XCTFail("\(s.now)") }
+    }
+
     // MARK: What the screens use
 
     /// The rows start the lesson anywhere, and any part can be opened again.
     func testAnyPartCanBeOpened() {
         let date = Date(timeIntervalSince1970: 1_798_000_000)
         var s = WholeLessonSession(length: .twenty, songs: songs, progress: AppProgress(), saved: WholeLessonProgress(), now: date, plans: { Self.plans.of($0) })
-        XCTAssertEqual(s.rows.map(\.part), [.warmUp, .song, .minute])
+        XCTAssertEqual(s.rows.map(\.part), [.warmUp, .song, .reading, .minute])
         XCTAssertEqual(s.minutesLeft, 20)
         XCTAssertEqual(s.shortPlaceLine, "Warm-up · about 20 min")
         s.go(to: .minute)
         XCTAssertEqual(s.shortPlaceLine, "Something else · about 1 min")
         XCTAssertEqual(s.here, .minute)
-        XCTAssertEqual(s.rows.map(\.isOver), [true, true, false])
+        XCTAssertEqual(s.rows.map(\.isOver), [true, true, true, false])
         XCTAssertEqual(s.minutesLeft, 1)
         s.go(to: .song)
         guard case .lead = s.now.now else { return XCTFail() }
@@ -211,10 +366,10 @@ final class WholeLessonTests: XCTestCase {
 
     /// The same as the page shows it: a first day has nothing to look back on and nothing known.
     func testTheFirstDaysListAddsUp() {
-        for (length, minutes) in [(SessionPlan.Length.twenty, [2, 17, 1]), (.ten, [1, 9]), (.five, [5])] { XCTAssertEqual(open(length).rows.map(\.minutes), minutes) }
+        for (length, minutes) in [(SessionPlan.Length.twenty, [2, 16, 1, 1]), (.ten, [1, 8, 1]), (.five, [4, 1])] { XCTAssertEqual(open(length).rows.map(\.minutes), minutes) }
         // Every third lesson of ten minutes.
         var saved = WholeLessonProgress(); saved.tens = 2
-        XCTAssertEqual(open(.ten, saved: saved).rows.map(\.minutes), [1, 8, 1])
+        XCTAssertEqual(open(.ten, saved: saved).rows.map(\.minutes), [1, 7, 1, 1])
     }
 
     /// Over the look back stand its own bars, not those of the lesson that comes after it.
@@ -361,7 +516,7 @@ final class WholeLessonTests: XCTestCase {
 
     func testTheMinutesAddUp() {
         for l in SessionPlan.Length.allCases { XCTAssertEqual(WholePart.allCases.reduce(0) { $0 + l.minutes($1) }, l.rawValue) }
-        XCTAssertEqual(SessionPlan.Length.five.parts, [.stayed, .song])
+        XCTAssertEqual(SessionPlan.Length.five.parts, [.stayed, .song, .reading])
         XCTAssertFalse(SessionPlan.Length.ten.parts.contains(.minute))
     }
 
@@ -373,7 +528,7 @@ final class WholeLessonTests: XCTestCase {
         let first = WholeTrial(.ordinary, songs: songs, days: 1, plans: Self.plans)
         XCTAssertEqual(first.faults, [])
         let parts = Set(first.days[0].entries.compactMap(\.moment.part))
-        XCTAssertEqual(parts, [.warmUp, .song, .minute])
+        XCTAssertEqual(parts, [.warmUp, .song, .reading, .minute])
     }
 
     func testWithoutAPianoItWaitsAndCountsNoTime() {
@@ -491,7 +646,7 @@ final class WholeLessonTests: XCTestCase {
         XCTAssertGreaterThan(t.sentences, 400)
     }
     func testAWeekAndAHalfOfTheOthersWhoSlip() { weeks([.right, .weakLeft, .oneBar, .uneven, .late, .worse], days: 10) }
-    func testAWeekAndAHalfOfOtherHabits() { weeks([.ten, .five, .mixed, .seldom, .skips, .leaves, .long], days: 10) }
+    func testAWeekAndAHalfOfOtherHabits() { weeks([.ten, .five, .mixed, .seldom, .skips, .leaves, .long, .reads], days: 10) }
 
     // MARK: The sentences
 
@@ -524,6 +679,9 @@ final class WholeLessonTests: XCTestCase {
         changed("No slips.", "There were two slips.")
         changed("lesson 1:", "lesson 2:")
         changed("Now a minute of rhythm.", "Now a minute of reading.")
+        changed("Four new bars", "Eight new bars")
+        changed("The same four bars once more, slowly.", "The same four bars once more, slowly. No slips.")
+        changed("Read twice through: that", "Read once through: that")
         changed("both hands, in time", "left hand, in time")
         changed("Nothing is marked.", "Every note is marked.")
         changed("went from memory", "went perfectly from memory")

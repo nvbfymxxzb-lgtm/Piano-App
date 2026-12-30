@@ -6,7 +6,7 @@ import PracticeEngine
 // (docs/WHOLE-LESSON.md, "How it is checked"): for the tests and `pianotool whole-lesson`, never for the app.
 
 public enum WholeLearner: String, CaseIterable, Sendable {
-    case ordinary, right, weakLeft, oneBar, uneven, late, worse, ten, five, mixed, seldom, skips, leaves, chords, finished, long
+    case ordinary, right, weakLeft, oneBar, uneven, late, worse, ten, five, mixed, seldom, skips, leaves, chords, finished, long, reads
 
     public var words: String {
         switch self {
@@ -26,6 +26,7 @@ public enum WholeLearner: String, CaseIterable, Sendable {
         case .chords: return "a song made from chords"
         case .finished: return "every song's lessons are done"
         case .long: return "slips by lot, begins with the longest song"
+        case .reads: return "slips by lot, 20, 5 and 10 minutes by turns, and has read on the Songs page every other day"
         }
     }
     var player: LeadLearner.Kind {
@@ -43,7 +44,7 @@ public enum WholeLearner: String, CaseIterable, Sendable {
         switch self {
         case .ten: return .ten
         case .five: return .five
-        case .mixed: return [.twenty, .five, .ten][n % 3]
+        case .mixed, .reads: return [.twenty, .five, .ten][n % 3]
         default: return .twenty
         }
     }
@@ -57,6 +58,10 @@ public struct WholeTrial {
         public var length: SessionPlan.Length
         public var goal: String?
         var hasMinute = false
+        /// Eight bars of the Songs page were read before the lesson.
+        var hasRead = false
+        /// A rhythm was left to ask when it began.
+        var hasRhythm = false
         public var entries: [WholeEntry] = []
         public var end: WholeMoment?
         /// What was shown while no piano was connected.
@@ -64,6 +69,10 @@ public struct WholeTrial {
         /// The lead's own turns, for its checker.
         var lead: [LeadEntry] = []
         public var seconds: Double { entries.last.map { $0.at + $0.took } ?? 0 }
+        /// Once the song was over there was no minute left.
+        var isFull: Bool { entries.last { $0.moment.part == .song }.map { Double(length.rawValue) * 60 - $0.at - $0.took < WholeLessonSession.leastMinute } ?? false }
+        /// New bars were played in it.
+        public var isRead: Bool { entries.contains { if case .reading = $0.moment.now, case .played(_, _, true) = $0.did { return true }; return false } }
         /// Steps ticked, by the entry that ticked them.
         public var ticks: [Int: String] = [:]
         /// Whether this lesson could look back, had something new, was begun with something known: before it began.
@@ -134,13 +143,15 @@ public struct WholeTrial {
             func open(_ asked: String?) -> WholeLessonSession {
                 WholeLessonSession(length: learner.length(n), song: asked, songs: all, progress: progress, saved: saved, now: date, calendar: WholeTrial.calendar, plans: { plans.of($0) })
             }
+            let hasRead = learner == .reads && n % 2 == 1
+            if hasRead { progress.markSightReadingDone(day: today) }
             // Today's card is worked out without any song's lessons: it has to name the song the lesson then has.
             progress.wholeLesson = saved
             let offer = WholeOffer.make(songs: all, progress: progress, now: date, calendar: WholeTrial.calendar)
             var day = Day(number: number, length: learner.length(n), before: saved)
             for s in all { if let p = progress.songs[s.id] { day.settled[s.id] = p.settled(in: s) } }
             var s = open(n == 0 ? first : nil), steps = 0, hasLeft = false, skipped = 0, before: [WholeEntry] = [], leadBefore: [LeadEntry] = []
-            day.goal = s.goal?.id; day.hasMinute = s.saved.hasMinute
+            day.goal = s.goal?.id; day.hasMinute = s.saved.hasMinute; day.hasRead = hasRead; day.hasRhythm = progress.rhythm.next() != nil
             func fault(_ text: String) { faults.append("\(learner.rawValue) day \(n + 1): \(text)") }
 
             if n > 0 || first == nil, offer.songId != s.goal?.id { fault("the card says \(offer.songId ?? "nothing"), the lesson \(s.goal?.id ?? "nothing")") }
@@ -158,6 +169,7 @@ public struct WholeTrial {
             func keep() {
                 saved = s.saved; progress.ear = s.ear
                 if let lead = s.lead, let id = s.goal?.id { progress.lead[id] = lead.state }
+                if s.hasRead { progress.markSightReadingDone(day: today) }
             }
             keep()
             while !s.isEnd {
@@ -172,6 +184,8 @@ public struct WholeTrial {
                 let rows = s.rows, listed = rows.reduce(0) { $0 + $1.minutes }
                 if !rows.contains(where: { $0.part == m.part && !$0.isOver }) { fault("the part at work is not in the list") }
                 if !(1...learner.length(n).rawValue).contains(s.minutesLeft) { fault("\(s.minutesLeft) minutes left") }
+                if let song = rows.first(where: { $0.part == .song }), rows.contains(where: { $0.part != .song && $0.minutes * 2 > song.minutes }) { fault("the song has no clear lead: \(rows.map(\.minutes))") }
+                if rows.contains(where: { $0.part == .reading }) == hasRead { fault(hasRead ? "asked to read twice in a day" : "no reading in the list") }
                 if rows.contains(where: { $0.part == .song || $0.part == .known }) ? listed != s.length.rawValue : listed > s.length.rawValue { fault("the list adds up to \(listed) minutes") }
                 // One thing in every lesson, a different one each day.
                 if learner == .skips, skipped < 2, steps > n % 9 {
@@ -218,9 +232,8 @@ public struct WholeTrial {
                 case .ear: s.heard(learner.player == .right || (steps + n) % 3 != 0, seconds: m.seconds)
                 case .reading(let p):
                     let bars = 0...(p.entry.score.measures.count - 1)
-                    let (r, line, took) = go(p.entry, LeadAsk(.route, bars, .both, .rhythm, 100), step: nil, saves: false)
-                    progress.markSightReadingDone(day: today)
-                    s.played(r, timeline: line, seconds: took + 15, progress: progress)
+                    let (r, line, _) = go(p.entry, LeadAsk(.route, bars, .both, .rhythm, 100), step: nil, saves: false)
+                    s.played(r, timeline: line, seconds: m.seconds, progress: progress)
                 case .touch: s.went(seconds: 200, met: true)
                 case .ownWarmUp, .known: s.went(seconds: m.seconds)
                 case .connect, .end: break
@@ -287,7 +300,7 @@ public struct WholeTrial {
 
     private mutating func check(_ plans: Plans) {
         var rungs: [String: Int] = [:], rungDays: [String: Int] = [:], lastRung: String?, runningRung = 0
-        var minutes: [WholeMinute] = []
+        var minutes: [(kind: WholeMinute, hasRhythm: Bool)] = []
         var idle: [String: Int] = [:]
         for d in days {
             func fault(_ s: String) { faults.append("\(learner.rawValue) day \(d.number): \(s)") }
@@ -323,21 +336,26 @@ public struct WholeTrial {
                     // Only what has gone.
                     if let s = songs.first(where: { $0.id == p.songId }), WholeLessonSession.known(s, progress.songs[s.id] ?? SongProgress(songId: s.id), seconds: .infinity) == nil { fault("\(s.title) is not known") }
                     if d.entries[..<i].contains(where: { if $0.did == .went, case .known(let q) = $0.moment.now { return q.songId == p.songId }; return false }) { fault("the same known song twice in a day") }
-                case .rhythm: if begins { minutes.append(.rhythm) }
-                case .ear: if begins { minutes.append(.ear) }
-                case .reading: if begins { minutes.append(.reading) }
+                case .rhythm: if begins { minutes.append((.rhythm, d.hasRhythm)) }
+                case .ear: if begins { minutes.append((.ear, d.hasRhythm)) }
                 case .passage(let item):
                     if let id = item.step?.id, d.settled[d.goal ?? ""]?.contains(id) == true { fault("\(id) is asked though it is done") }
                 default: break
                 }
             }
+            // New bars in every lesson, whatever its length, and for a minute at most. Left out only where they were read
+            // that day already, were passed over, or the song's own first turn left no time.
+            let reading = d.entries.filter { $0.moment.part == .reading }, read = reading.filter { if case .played(_, _, true) = $0.did { return true }; return false }
+            if d.hasRead ? !reading.isEmpty : read.isEmpty && learner != .skips && !d.isFull { fault(d.hasRead ? "asked to read twice in a day" : "nothing to read") }
+            if reading.reduce(0, { $0 + $1.took }) > WholeLessonSession.mostMinute { fault("the minute of reading takes \(Int(reading.reduce(0) { $0 + $1.took })) seconds") }
+            if read.count > 2 { fault("the same bars \(read.count) times") }
             if let g = d.goal, song != nil {
                 idle[g] = d.ticks.isEmpty ? (idle[g] ?? 0) + 1 : 0
                 if idle[g]! > 9 { fault("\(g) goes on for \(idle[g]!) lessons and brings nothing") }
             }
         }
-        // By turns: never twice running, unless the others have nothing.
-        for (a, b) in zip(minutes, minutes.dropFirst()) where a == b { faults.append("\(learner.rawValue): \(a.rawValue) twice running") }
+        // By turns: never twice running, unless every rhythm is done and only the ear is left.
+        for (a, b) in zip(minutes, minutes.dropFirst()) where a.kind == b.kind && b.hasRhythm { faults.append("\(learner.rawValue): \(a.kind.rawValue) twice running") }
         // The lead's own sentences, song by song, and the lesson's.
         for id in Set(days.compactMap(\.goal)) {
             guard let s = songs.first(where: { $0.id == id }), let plan = plans.of(s) else { continue }

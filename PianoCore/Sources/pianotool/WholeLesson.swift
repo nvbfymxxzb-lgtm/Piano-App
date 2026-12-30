@@ -8,8 +8,10 @@ enum WholeLesson {
     /// `whole-lesson [learner] [song-id] [-days=n]` prints the lessons; without a learner every one is counted and every
     /// song asked for once. `whole-lesson rungs` prints the warm-ups. `whole-lesson speed`: how long
     /// today's card and the making of a lesson take on this computer. `-part=2/4`: a part of the count, to run side by side.
+    /// `whole-lesson reading [folder]`: the new bars of a week at each reading level, and their files for the browser test.
     static func run(_ args: [String], songs: [SongEntry]) -> Bool {
         if args.contains("rungs") { return rungs(songs) }
+        if let at = args.firstIndex(of: "reading") { return reading(args.dropFirst(at + 1).first) }
         if args.contains("speed") { return speed(songs) }
         let days = args.first { $0.hasPrefix("-days=") }.flatMap { Int($0.dropFirst(6)) }
         let song = songs.first { args.contains($0.id) }?.id, plans = WholeTrial.Plans()
@@ -38,6 +40,30 @@ enum WholeLesson {
         let faults = trials.reduce(0) { $0 + $1.1.faults.count }
         print("\n\(trials.count) learners, \(trials.reduce(0) { $0 + $1.1.days.count }) lessons, \(trials.reduce(0) { $0 + $1.1.sentences }) sentences read, \(faults) broken rules")
         return faults == 0
+    }
+
+    private static func reading(_ folder: String?) -> Bool {
+        if let folder { try? FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true) }
+        for level in 1...4 {
+            print("\nReading level \(level), \(level == 4 ? "for songs of level 5 and up" : "for songs of level \(level + 1)")")
+            for day in 1...7 {
+                guard let p = SightReading.piece(day: "2027-01-0\(day)", level: level, short: true) else { return false }
+                func line(_ h: Hand) -> String {
+                    (0..<p.entry.score.measures.count).map { bar in
+                        let own = Dictionary(grouping: p.entry.score.notes.filter { $0.isAttack && $0.hand == h && $0.measureIndex == bar }) { $0.onset.doubleValue }
+                        return own.keys.sorted().map { at in own[at]!.sorted { $0.midi < $1.midi }.map { "\($0.pitch)" }.joined(separator: "+") }.joined(separator: " ")
+                    }.joined(separator: " | ")
+                }
+                print("  \(p.keyName), \(p.time)\n     \(line(.right))\n     \(line(.left))")
+                guard let folder else { continue }
+                do {
+                    try Data(p.entry.notation(chordNames: false, fingering: true).utf8).write(to: URL(fileURLWithPath: "\(folder)/\(p.entry.id).musicxml"))
+                    let keys = p.entry.score.timeline(passage: p.entry.score.wholePassage).attacks.map(\.matchKey)
+                    try JSONEncoder().encode(Set(keys).sorted()).write(to: URL(fileURLWithPath: "\(folder)/\(p.entry.id).keys.json"))
+                } catch { print("\(error)"); return false }
+            }
+        }
+        return true
     }
 
     /// The card is worked out on the main thread, each time the Songs page is drawn; the lesson beside it, once.
@@ -74,6 +100,7 @@ enum WholeLesson {
         case .warmUp: return "WARM UP"
         case .stayed: return "WHAT STAYED"
         case .song: return "THE SONG"
+        case .reading: return "READING"
         case .minute: return "A MINUTE OF SOMETHING ELSE"
         case .known: return "SOMETHING YOU KNOW"
         }
