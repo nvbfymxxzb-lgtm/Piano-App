@@ -58,6 +58,8 @@ public struct LessonBlock: Codable, Hashable, Sendable {
     /// and melody to the learner, e.g. a short bass against a joined tune.
     public var patternLevel: Int?
     public var patternIntent: MusicalIntent?
+    /// For the Listen button alone: how loud each moment of a hand is, "right" and "left". Nil: as every song.
+    public var loudness: [String: [Int]]?
 
     /// A phrase block's own measures as a song to practise, or nil for a block that plays a song's measures.
     public var inlineSong: SongEntry? {
