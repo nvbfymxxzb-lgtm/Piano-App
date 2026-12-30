@@ -24,13 +24,15 @@ p8.1 to p8.3, p9.1 to p9.5 and warm-ups 13 to 18 already have their places. The 
 
 - **"Legato: joining the notes" comes after "C major and the thumb crossing".** Its first exercise asks for the C major scale. A test found this.
 - **"Moving to a new position" comes before the thumb.** Ode to Joy, level 1, needs the move and not the thumb.
-- **Broken chords come with the other chords,** not after the pedal: three exam boards ask for them early (`TEACHING-CHECK.md`, change 5).
+- **Broken chords stay with the pedal, as in the table the owner approved.** Three exam boards ask for them earlier (`TEACHING-CHECK.md`, change 5). The owner decides that separately; it is one line to move.
 - **The first reading lessons and chord symbols (P0, P5) have places,** so that no lesson at the piano is left out.
 - **"The scale with every key" comes from "Choosing fingers",** whose third rule is long fingers on black keys. That is what the warm-up plays.
 - **Musette, Arabesque and Für Elise are not used,** because their levels change on another branch.
 - **Only the first warm-up of a lesson is on the path.** The others name their lesson but are not asked for, so that no lesson has a long chain behind it.
 
-Two songs were chosen by their notes, since neither the lesson nor the skill list links them: *Habanera* (the left hand leaps in 26 of its 60 bars) and *Prelude in C* (broken chords almost all the way, shared between the hands; it does not cover two octaves with one hand as p7.6 does). No song in the app marks two-note slurs or short notes, so p7.2 and p7.5 have no song.
+One song was chosen by its notes, since neither the lesson nor the skill list links them: *Habanera* (the left hand leaps in 26 of its 60 bars). No song is marked for two-note slurs, short notes or an arpeggio over two octaves with one hand, so p7.2, p7.5 and p7.6 have none.
+
+The order is one sensible order, not the only one: exam boards differ. No line says otherwise.
 
 ## The screens, still to build
 

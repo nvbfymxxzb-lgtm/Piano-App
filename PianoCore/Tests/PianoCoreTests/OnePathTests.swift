@@ -93,10 +93,10 @@ final class OnePathTests: XCTestCase {
         XCTAssertEqual(tops, tops.sorted(), "a later stage has easier songs")
     }
 
-    /// A song belongs to its lesson: the lesson links to it, or both have a skill in common. Two were chosen by their
+    /// A song belongs to its lesson: the lesson links to it, or both have a skill in common. One was chosen by its
     /// notes (docs/technique/ONE-PATH.md).
     func testEverySongUsesWhatItsLessonTeaches() throws {
-        let byNotes: Set = ["prelude-in-c", "bizet-habanera"]
+        let byNotes: Set = ["bizet-habanera"]
         for step in table {
             guard let id = step.song, let lesson = Self.pack.lesson(step.lesson), !byNotes.contains(id) else { continue }
             let song = try XCTUnwrap(Self.pack.songs.first { $0.id == id }, id)

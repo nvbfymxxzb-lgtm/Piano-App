@@ -73,7 +73,7 @@ Choosing fingers
     Next on this path: the warm-up “The scale with every key”
     Next on this path: the lesson “Triad shapes”
 
---- Chords, together and broken ---
+--- Chords ---
 
 Triad shapes
     Next on this path: the song “Gravel Road”
@@ -96,13 +96,10 @@ Reading chord symbols
     Next on this path: the lesson “Left-hand patterns”
 
 Left-hand patterns
+    Next on this path: the song “Auld Lang Syne”
     Next on this path: the lesson “Left-hand patterns to play”
 
 Left-hand patterns to play
-    Next on this path: the lesson “Broken chords and arpeggios”
-
-Broken chords and arpeggios
-    Next on this path: the song “Auld Lang Syne”
     Next on this path: the lesson “The four-chord song in any key”
 
 The four-chord song in any key
@@ -137,7 +134,7 @@ Alberti, stride and boogie
     Next on this path: the song “Neon Pinwheel Boogie”
     Next on this path: the lesson “The right pedal”
 
---- Pedal and wide broken chords ---
+--- Pedal and broken chords ---
 
 The right pedal
     Next on this path: the touch lesson “The pedal”
@@ -146,11 +143,14 @@ The right pedal
 
 Changing fingers on a repeated note
     Next on this path: the song “Old French Song”
+    Next on this path: the lesson “Broken chords and arpeggios”
+
+Broken chords and arpeggios
+    Next on this path: the song “Prelude in C (opening)”
     Next on this path: the lesson “An arpeggio, one hand at a time”
 
 An arpeggio, one hand at a time
     Next on this path: the warm-up “An arpeggio over two octaves, one hand”
-    Next on this path: the song “Prelude in C (opening)”
     Next on this path: the lesson “Two octaves with one hand”
 
 --- Further and faster ---

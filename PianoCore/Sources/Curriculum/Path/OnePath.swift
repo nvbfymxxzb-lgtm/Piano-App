@@ -50,15 +50,14 @@ public struct OnePath: Sendable {
             // Its third rule, long fingers on black keys, is what the warm-up plays.
             Step("p2.5", warmUps: [10]),
         ]),
-        Stage(name: "Chords, together and broken", levels: 2...3, steps: [
+        Stage(name: "Chords", levels: 2...3, steps: [
             Step("p3.1", song: "gravel-road"),
             Step("p6.3", touch: [.together], song: "tidewater-lantern"),
             Step("p3.2", warmUps: [6], song: "three-keys-to-the-beach"),
             Step("p3.3"),
             Step("p5.1"),
-            Step("p5.2"),
+            Step("p5.2", song: "auld-lang-syne"),
             Step("p5.4"),
-            Step("p3.4", song: "auld-lang-syne"),
             Step("p5.3"),
         ]),
         Stage(name: "Two different hands", levels: 2...3, steps: [
@@ -70,10 +69,11 @@ public struct OnePath: Sendable {
             Step("p8.3", song: "morning-prayer"),
             Step("p5.5", song: "neon-pinwheel-boogie"),
         ]),
-        Stage(name: "Pedal and wide broken chords", levels: 3...4, steps: [
+        Stage(name: "Pedal and broken chords", levels: 3...4, steps: [
             Step("p4.3", touch: [.pedal], song: "gymnopedie-1"),
             Step("p4.5", song: "old-french-song"),
-            Step("p7.6", warmUps: [17], song: "prelude-in-c"),
+            Step("p3.4", song: "prelude-in-c"),
+            Step("p7.6", warmUps: [17]),
         ]),
         Stage(name: "Further and faster", levels: 4...4, steps: [
             Step("p9.2", warmUps: [9, 13]),
