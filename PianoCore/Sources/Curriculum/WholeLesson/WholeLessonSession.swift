@@ -117,7 +117,8 @@ public struct WholeEntry: Sendable {
 /// sound or clock here. The app saves each run by its usual rules, then says how it went and hands over the progress as
 /// it is now; after every call it saves `saved`, `lead?.state` with `lead?.teachDone`, and `ear`.
 public struct WholeLessonSession: Sendable {
-    public let length: SessionPlan.Length
+    /// Longer than the learner chose (`saved.minutes`) only for a warm-up opened by hand in five minutes.
+    public private(set) var length: SessionPlan.Length
     public let today: String
     public private(set) var saved: WholeLessonProgress
     public private(set) var lead: LeadSession?
@@ -866,7 +867,8 @@ public struct WholeLessonSession: Sendable {
         _ = openWarmUp(why: "")
     }
     /// The learner opens a warm-up from the list: it is the one for now.
-    public mutating func open(_ r: WarmUpRung) { leaveReading(); saved.open(r); isOpen = false; go(to: .warmUp) }
+    /// Five minutes have no warm-up, so this lesson then lasts ten; the length chosen stays for the next.
+    public mutating func open(_ r: WarmUpRung) { if !has(.warmUp) { length = .ten }; leaveReading(); saved.open(r); isOpen = false; go(to: .warmUp) }
 
     /// The learner begins at a part, or goes back to one. Those before it are passed over; each can be opened again.
     public mutating func go(to part: WholePart) {

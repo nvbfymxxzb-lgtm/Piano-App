@@ -38,6 +38,6 @@ The order is one sensible order, not the only one: exam boards differ. No line s
 `App/PianoTutor/Theory/PathLines.swift` draws the lines and opens what they name. What a line says is worked out when its page opens or is come back to, never during a run.
 
 1. **The end of a lesson:** under "Finish lesson", in blue, as all that can be tapped. A tap first keeps the answers, as that button does, so that a lesson with everything answered counts as finished. It never replaces saved answers with fewer. The next lesson takes the place of this one, and Back leads to the list as before.
-2. **A warm-up** opens today's lesson, which begins with it, as a tap in the list of the warm-ups does. A lesson of five minutes has no warm-up, so the line makes it ten.
+2. **A warm-up** opens today's lesson, which begins with it, as a tap in the list of the warm-ups does. Five minutes have no warm-up, so that one lesson then lasts ten; the length the learner chose stays for the next.
 3. **A touch lesson:** under its card, at the beginning and at the end, never while notes are played. It is not shown in today's lesson, which goes on by itself, nor when the touch lesson was opened from the lesson it comes from (Back leads there).
 4. **Still to build:** the line under each row of the list of the warm-ups.

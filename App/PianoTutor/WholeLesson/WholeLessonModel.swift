@@ -45,16 +45,15 @@ final class WholeLessonModel: ObservableObject {
     var isBegun: Bool { (session?.saved.seconds ?? 0) > 0 && session?.isEnd == false }
     /// The day's lesson was over before this one was opened.
     var isDoneAlready: Bool { session.map { $0.isEnd && $0.log.isEmpty } ?? false }
-    var length: SessionPlan.Length { session?.length ?? app.progress.wholeLesson.minutes.flatMap(SessionPlan.Length.init) ?? .ten }
+    /// The length the learner chose.
+    var length: SessionPlan.Length { (session?.saved.minutes ?? app.progress.wholeLesson.minutes).flatMap(SessionPlan.Length.init) ?? .ten }
 
     // MARK: Making it
 
     /// The song's lessons may have to be made, which takes a moment on a long song: never on the main thread.
     func make(length: SessionPlan.Length? = nil, song: String? = nil, another: Bool = false, thenStarts: Bool = false, warmUp: WarmUpRung? = nil) {
         making?.cancel()
-        // Five minutes have no warm-up: asked for one, the lesson is the next longer.
-        let asked = length ?? self.length, length = warmUp != nil && asked == .five ? .ten : asked
-        let songs = app.songs, progress = app.progress, connected = canPlay
+        let length = length ?? self.length, songs = app.songs, progress = app.progress, connected = canPlay
         let size = progress.settings.handSize, touch = TouchLessons.pack != nil, from = Clock.nowUs
         making = Task { @MainActor [weak self] in
             let made = LeadPlans.all(handSize: size)

@@ -37,6 +37,36 @@ final class WholeLessonTests: XCTestCase {
         return out
     }
 
+    /// Five minutes have no warm-up. One opened by hand is played all the same: this lesson then lasts ten minutes, and the
+    /// length the learner chose stays the one for the next.
+    func testAWarmUpOpenedByHandInAFiveMinuteLesson() throws {
+        let rung = try XCTUnwrap(WarmUpRung.all.first { $0.number == 4 })
+        var s = open(.five, song: "ode-to-joy")
+        s.open(rung)
+        XCTAssertEqual(s.here, .warmUp)
+        guard case .warmUp(let w) = s.now.now else { return XCTFail("\(s.now)") }
+        XCTAssertEqual(w.rung, rung)
+        XCTAssertEqual(s.length, .ten)
+        XCTAssertEqual(s.rows.map(\.minutes).reduce(0, +), 10)
+        XCTAssertEqual(s.saved.minutes, 5)
+        // Played, it goes on to the song; left there and opened again today, it goes on or is over, and stays at five.
+        for _ in 0..<12 where s.here == .warmUp { try play(&s, right: true) }
+        XCTAssertNotEqual(s.here, .warmUp)
+        XCTAssertFalse(s.isEnd)
+        s.stop()
+        let again = open(.five, saved: s.saved)
+        XCTAssertNotEqual(again.here, .warmUp)
+        XCTAssertEqual(again.saved.minutes, 5)
+        // The next day is a lesson of five minutes, as chosen.
+        let next = open(.five, saved: s.saved, day: 2)
+        XCTAssertEqual(next.length, .five)
+        XCTAssertFalse(next.rows.contains { $0.part == .warmUp })
+        // Another length stays as it is.
+        var twenty = open(.twenty, song: "ode-to-joy")
+        twenty.open(rung)
+        XCTAssertEqual(twenty.length, .twenty); XCTAssertEqual(twenty.here, .warmUp)
+    }
+
     func testTwelveWarmUpsAndTwoOfThemTouchLessons() {
         XCTAssertEqual(WarmUpRung.all.map(\.number), Array(1...12))
         XCTAssertEqual(WarmUpRung.all.filter { $0.touchLesson != nil }.map(\.number), [2, 8])
