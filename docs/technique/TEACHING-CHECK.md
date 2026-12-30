@@ -4,13 +4,13 @@ First checked 29 December 2026; the sources were read on 30 December, after the 
 
 ## The half-page
 
-**Mostly yes, and now for most ideas I can show the page.** Of the 35 ideas the app teaches, **26 rest on a source I opened**; the day before it was 7. Four exam boards, one university course, a musicians' health charity and about a dozen studies and reviews were read.
+**Mostly yes, and now for most ideas I can show the page.** Of the 35 ideas the app teaches, **26 rest on a source I opened**; the day before it was 7. In 19 of them the source supports us, in 5 partly, and in 2 it speaks against us. Of the 26, 17 rest on a study or a review of studies; the other 9 on what exam boards, a university or experts teach. Four exam boards, one university course, a musicians' health charity and about a dozen studies and reviews were read.
 
 **What holds up well:** the order of scales and chords, reading a little every day, stopping at pain, warming up gently, a louder tune, starting the thumb early, the arm helping the fingers, and coming back on another day.
 
 **Where the sources disagree with us:**
 
-- **Going faster in steady small steps is not shown to be the best way.** In one study the way of raising the speed made no difference; in another, slow and fast tries in turn needed fewer attempts. The lesson words are already changed. The app's own speed steps still only go up little by little.
+- **Going faster in steady small steps is not shown to be the best way.** In one study the way of raising the speed made no difference; in another, slow and fast tries in turn needed fewer attempts. (I know both only through summaries.) The lesson words are already changed. The app's own speed steps still only go up little by little.
 - **The "bump" after the thumb is not a known pattern.** The one study of it I found, with 33 advanced students, measured no such thing.
 - **"Think of the sound, not the fingers" is less certain than we said.** A review of 15 studies found no clear winner. The piano studies lean our way.
 - **Broken chords over an octave or more come much too late.** Three British boards ask for them in Grade 1 or 2. We have no warm-up of them at all.
@@ -24,7 +24,7 @@ First checked 29 December 2026; the sources were read on 30 December, after the 
 
 ## The ten changes, best first
 
-"Just practise" comes before all ten. No study says these exact lessons work; only playing will show it. Size: **small** = words or a link; **medium** = one job with tests; **large** = several jobs. **Since the first version** the order changed in one place: broken chords and chords rose from 7 to 5, because every board read asks for them early. Nothing was dropped.
+"Just practise" comes before all ten. No study says these exact lessons work; only playing will show it. Size: **small** = words or a link; **medium** = one job with tests; **large** = several jobs. **Since the first version** the order changed in one place: broken chords and chords rose from 7 to 5, because all three British boards ask for broken chords in Grade 1 or 2. Nothing was dropped.
 
 | | Change | Why: the evidence | Size | Now |
 |---|---|---|---|---|
