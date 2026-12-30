@@ -18,8 +18,8 @@ final class HandCueSentencesTests: XCTestCase {
         var names: [String: String] = [:]
         for n in song.score.notes { names[n.id] = n.pitch.name }
         let guide = HandGuide.Prepared(attacks: attacks)
-        let places = HandPlaces(attacks: attacks, names: names, guide: guide, level: song.level, preferFlats: song.score.prefersFlats)
-        return (HandCaptions(attacks: attacks, places: places, guide: guide, names: names, level: song.level, preferFlats: song.score.prefersFlats,
+        let places = HandPlaces(attacks: attacks, names: names, guide: guide, level: song.hintLevel, preferFlats: song.score.prefersFlats)
+        return (HandCaptions(attacks: attacks, places: places, guide: guide, names: names, level: song.hintLevel, preferFlats: song.score.prefersFlats,
                              barStartsUs: timeline.measureStartsUs), attacks, song.score)
     }
 

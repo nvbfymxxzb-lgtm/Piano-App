@@ -97,7 +97,7 @@ final class PracticeViewModel: ObservableObject {
         guard !harmonyHintsPending else { return }
         harmonyHintsPending = true
         let generation = harmonyHintsGeneration
-        let score = song.score, chordNames = song.chordNames, level = song.level
+        let score = song.score, chordNames = song.chordNames, level = song.hintLevel
         let handSize = app.progress.settings.handSize
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             let made = HarmonyHints.make(score: score, chordNames: chordNames, handSize: handSize, level: level)
@@ -1650,7 +1650,7 @@ final class PracticeViewModel: ObservableObject {
     /// of Listen stay up long enough to be read, those of Wait for me change with every step.
     private func captionsPrepared() -> HandCaptions {
         let handSize = app.progress.settings.handSize, names = spelledNames, numbers = notationFingers()
-        let level = song.level, flats = score.prefersFlats, inTime = mode == .rhythm || phase == .demo
+        let level = song.hintLevel, flats = score.prefersFlats, inTime = mode == .rhythm || phase == .demo
         // Worked out from the drawn hands of the same key, so the words say what the picture shows and nothing is
         // worked out twice.
         return prep.captions(for: prepKey, inTime: inTime, buildGuide: {

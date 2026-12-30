@@ -239,6 +239,19 @@ final class ContentTests: XCTestCase {
         for s in songs { XCTAssertLessThanOrEqual(abs(s.difficulty.estimatedLevel - s.level), 1, "\(s.id): estimated \(s.difficulty.estimatedLevel), assigned \(s.level)") }
     }
 
+    /// The complete pieces RCM's Piano Syllabus 2022 lists, with its level (pages in docs/SONGS.md). Our numbers are our
+    /// own, but a piece RCM puts higher is never lower here.
+    func testLevelsKeepTheOrderOfThePublishedSyllabus() throws {
+        let rcm = ["morning-prayer": 3, "minuet-in-g-complete": 3, "musette-in-d": 3, "burgmuller-arabesque": 3, "old-french-song": 4,
+                   "fur-elise-complete": 7, "the-easy-winners": 9, "solace": 10, "clair-de-lune": 10]
+        var ours: [String: Int] = [:]
+        for id in rcm.keys { ours[id] = try XCTUnwrap(pack.songs.first { $0.id == id }, id).level }
+        for (a, x) in rcm { for (b, y) in rcm where x < y { XCTAssertLessThanOrEqual(ours[a]!, ours[b]!, "\(a) and \(b)") } }
+        XCTAssertEqual(ours["musette-in-d"], 4)
+        XCTAssertEqual(ours["burgmuller-arabesque"], 4)
+        XCTAssertEqual(ours["fur-elise-complete"], 6)
+    }
+
     func testLessonsTheAppLinksToExist() {
         // The app links to these lessons by id (song pages, starting-point check). Renaming one must fail here, not in the app.
         for id in ["m3.2", "m4.2", "m4.4", "p2.1", "p3.1", "p3.2", "p3.4", "p4.3", "p4.4", "p5.1", "b1.1", "b1.2", "b1.3", "m1.2"] { XCTAssertNotNil(pack.lesson(id), id) }

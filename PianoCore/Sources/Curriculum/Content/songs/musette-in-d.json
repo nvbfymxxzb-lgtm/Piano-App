@@ -1,6 +1,7 @@
 {
   "id": "musette-in-d",
-  "level": 5,
+  "level": 4,
+  "levelAnchor": "The app's own estimate, set beside Minuet in G (complete), from the same notebook and on the same RCM list. RCM Piano Syllabus 2022: Level 3 (p. 30). LCME Piano Syllabus 2026: Grade 2 (p. 20). Not level 3 here: its measured difficulty (50.6) is above every level 3 piece in the app, because of the leaps and quick notes.",
   "about": "A musette from the Anna Magdalena Bach Notebook (BWV Anh. 126): a lively dance in D major in two-four time. A musette imitates a bagpipe, so the left hand keeps leaping between a low note and the same note an octave higher for much of the piece, while the right hand plays a bright tune. Keep the octave leaps light and even.",
   "skillIds": [
     "p.handIndependence",

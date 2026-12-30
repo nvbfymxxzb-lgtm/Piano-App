@@ -118,7 +118,7 @@ final class JazzyPiecesTests: XCTestCase {
         for piece in pieces {
             let song = try song(piece.id)
             XCTAssertTrue(song.score.notes.allSatisfy { $0.finger != nil }, piece.id)
-            let tips = FingeringTips.all(score: song.score, level: song.level).values.flatMap { $0 }.map(\.text)
+            let tips = FingeringTips.all(score: song.score, level: song.hintLevel).values.flatMap { $0 }.map(\.text)
             for (hand, most) in [("Right", piece.rightMoves), ("Left", piece.leftMoves)] {
                 let moves = tips.filter { $0.hasPrefix("\(hand) hand: ") && !$0.contains("chord") }
                 XCTAssertLessThanOrEqual(moves.count, most, "\(piece.id): \(moves)")

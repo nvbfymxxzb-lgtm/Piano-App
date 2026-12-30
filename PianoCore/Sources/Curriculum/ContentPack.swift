@@ -95,6 +95,7 @@ public struct ContentPack: Sendable {
                                             pedalTasks: tasks, intent: file.intent ?? .unknown,
                                             provenance: file.provenance, rights: file.rights, noteElementIndex: noteElements,
                                             style: file.style))
+                pack.songs[pack.songs.count - 1].ownHintLevel = file.hintLevel
             } catch { pack.problems.append(ContentProblem(file: url.lastPathComponent, message: "\(error)")) }
         }
         pack.songs = ContentPack.ranked(pack.songs)
@@ -157,6 +158,7 @@ public struct ContentPack: Sendable {
             if !seen.insert("song:" + song.id).inserted { problems.append(ContentProblem(file: song.id, message: "duplicate song id")) }
             for id in song.skillIds where !skillIds.contains(id) { problems.append(ContentProblem(file: song.id, message: "unknown skill \(id)")) }
             if !(1...6).contains(song.level) { problems.append(ContentProblem(file: song.id, message: "level must be 1–6")) }
+            if !(1...6).contains(song.hintLevel) { problems.append(ContentProblem(file: song.id, message: "hint level must be 1–6")) }
             if song.origin == .bundled && song.style == nil { problems.append(ContentProblem(file: song.id, message: "no style for the song list's filter")) }
             // A song is shown as checked only with a sign-off; a review state that claims more is a content error.
             if song.origin == .bundled && song.reviewState != .draft && song.provenance?.isChecked != true {

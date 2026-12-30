@@ -127,14 +127,44 @@ final class CaptionTests: XCTestCase {
             + CaptionSweep.pieces("Songs from chords", CaptionSweep.fromChords))
     }
 
+    /// Für Elise (complete) went from level 5 to 6 on 30 December 2026, and level 6 says fewer moves. The owner is learning
+    /// it, so every line and hint stays word for word what level 5 gives; every other song goes by its own level.
+    func testFurEliseKeepsItsLinesAtItsNewLevel() throws {
+        for s in pack.songs where s.id != "fur-elise-complete" {
+            XCTAssertNil(s.ownHintLevel, s.id)
+            XCTAssertEqual(s.hintLevel, s.level, s.id)
+        }
+        let now = try song("fur-elise-complete")
+        XCTAssertEqual(now.level, 6); XCTAssertEqual(now.hintLevel, 5)
+        var before = now, bare = now
+        before.ownHintLevel = nil; before.level = 5
+        bare.ownHintLevel = nil
+        func lines(_ s: SongEntry, _ size: HandSize) -> [String] {
+            let audit = CaptionAudit(piece: s, size: size)
+            return [HandSelection.both, .left, .right].flatMap { hand in
+                [nil, 100, 60].flatMap { tempo in
+                    audit.shown(.init(measures: audit.whole, hand: hand, tempoPercent: tempo)).hands.flatMap { $0.moments.map(\.line) }
+                }
+            }
+        }
+        for size in [HandSize.average, .smaller] {
+            let kept = lines(now, size)
+            XCTAssertGreaterThan(kept.count, 5_000)
+            XCTAssertEqual(kept, lines(before, size))
+        }
+        XCTAssertNotEqual(lines(now, .average), lines(bare, .average), "Level 6 would say it differently, or the hint level is not needed any more")
+        func hints(_ s: SongEntry) -> [Int: HarmonyHint] { HarmonyHints.make(score: s.score, chordNames: s.chordNames, level: s.hintLevel) }
+        XCTAssertEqual(hints(now), hints(before))
+    }
+
     // MARK: At the edges
 
     func captions(_ id: String, _ hand: HandSelection = .both, inTime: Bool = false, tempo: Int = 100) throws -> (HandCaptions, [Int64], PassageTimeline) {
         let piece = try song(id), score = piece.score, t = score.timeline(passage: score.wholePassage, tempoPercent: tempo)
         let attacks = t.attacks(for: hand), guide = HandGuide.Prepared(attacks: attacks)
         let names = Dictionary(score.notes.map { ($0.id, $0.pitch.name) }, uniquingKeysWith: { a, _ in a })
-        let places = HandPlaces(attacks: attacks, names: names, guide: guide, level: piece.level, preferFlats: score.prefersFlats)
-        return (HandCaptions(attacks: attacks, places: places, guide: guide, names: names, level: piece.level, preferFlats: score.prefersFlats,
+        let places = HandPlaces(attacks: attacks, names: names, guide: guide, level: piece.hintLevel, preferFlats: score.prefersFlats)
+        return (HandCaptions(attacks: attacks, places: places, guide: guide, names: names, level: piece.hintLevel, preferFlats: score.prefersFlats,
                              barStartsUs: t.measureStartsUs, inTime: inTime), ExpectedAttack.groupedByTime(attacks).map(\.key), t)
     }
 

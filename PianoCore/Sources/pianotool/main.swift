@@ -172,7 +172,7 @@ case "positions":
     guard args.count > 1, let song = pack.songs.first(where: { $0.id == args[1] }) else { print("usage: pianotool positions <song-id>"); exit(2) }
     let attacks = song.score.timeline(passage: song.score.wholePassage).attacks
     let prepared = HandGuide.Prepared(attacks: attacks)
-    let tips = FingeringTips.all(score: song.score, level: song.level)
+    let tips = FingeringTips.all(score: song.score, level: song.hintLevel)
     for m in song.score.measures {
         let mine = attacks.filter { $0.measureIndex == m.index }
         guard let start = mine.map(\.timeUs).min() else { continue }
