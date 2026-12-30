@@ -17,7 +17,7 @@
       "blocks": [
         {
           "type": "text",
-          "text": "A scale has eight notes but you have five fingers, so the thumb has to pass under. Going up in the right hand, the thumb passes under after finger 3. The fingering is 1 2 3, then 1 2 3 4 5. That pass keeps the hand moving along the keys. It is not the same as picking the hand up and putting it down in a new place. The practice screen says \"Move your hand\" only for that second kind."
+          "text": "A scale has eight notes but you have five fingers, so the thumb has to pass under. Going up in the right hand, the thumb passes under after finger 3. The fingering is 1 2 3, then 1 2 3 4 5. That crossing is part of the scale. The practice screen says \"Move your hand\" only when you pick your hand up and put it down in a new place."
         },
         {
           "type": "scale",
@@ -28,7 +28,7 @@
         },
         {
           "type": "text",
-          "text": "Keep the hand level as the thumb passes under. Move the thumb early, while finger 2 and 3 are playing, so it is already waiting over its key. Do not twist the wrist or lift the elbow to make room."
+          "text": "Start moving your thumb early, while fingers 2 and 3 are playing, and let your forearm travel sideways with it. Don't twist your wrist or lift your elbow. Teachers differ here: some pass the thumb under the hand, others shift the whole hand across, above all in fast scales. Use the way that feels comfortable. The finger numbers are the same."
         },
         {
           "type": "text",
@@ -369,7 +369,7 @@
         },
         {
           "type": "text",
-          "text": "1. Same notes, same fingers. Choose a fingering and keep it every time you play the passage. That is how the hand learns it. When a passage comes back, the app gives it the same fingers as the first time wherever they fit."
+          "text": "1. Same notes, same fingers. Choose a fingering that fits your hand comfortably, then keep it every time you play the passage. That is how the hand learns it. When a passage comes back, the app gives it the same fingers as the first time wherever they fit."
         },
         {
           "type": "text",
