@@ -474,6 +474,41 @@ final class LeadTests: XCTestCase {
         XCTAssertTrue(back.s.state.isFirstTry(LeadAsk(.route, 0...3, .right, .wait, 100)))
     }
 
+    /// Two lines right, then one with a slip whose time runs out before its end: the next one does not say "Two lines at
+    /// the first try".
+    func testALessonLeftWithASlipIsNoSmoothOne() throws {
+        for slip in [false, true] {
+            let plan = try plan("ode-to-joy"); var progress = LeadProgress(), ticks: Set<String> = []
+            for n in 1...2 {
+                var d = try Desk(plan, lesson: n, progress: progress, ticks: ticks)
+                while d.end == nil { d.go() }
+                progress = d.s.state; ticks = d.ticks
+            }
+            XCTAssertEqual(progress.smooth, 2)
+            var left = try Desk(plan, lesson: 3, progress: progress, ticks: ticks)
+            left.go(slips: slip ? [left.turn?.ask.bars.lowerBound ?? 8] : [], passed: true)
+            let next = try Desk(plan, lesson: 4, progress: left.s.state, ticks: left.ticks)
+            XCTAssertEqual(next.s.state.smooth, slip ? 0 : 2)
+            XCTAssertEqual(next.why.contains("Two lines at the first try"), !slip && plan.lessons[3].canStartTogether, next.why)
+        }
+    }
+
+    /// "The rest went well" is true when the bars that slipped were left for tomorrow at a lesson's end, and only then.
+    func testTheCheckerReadsWhatWaitsAtALessonsEnd() throws {
+        let plan = try plan("ode-to-joy"), lesson = plan.lessons[0]
+        func fault(_ line: String) -> [String] {
+            let ask = LeadAsk(.route, 0...3, .both, .wait, 100), next = LeadAsk(.route, 0...3, .both, .rhythm, 60)
+            var r = LeadResult(passed: true); r.slips = [1: 1]
+            let end = LeadEnd(reason: .lesson, lesson: lesson, isDone: false, lines: [line], next: nil)
+            func turn(_ a: LeadAsk, _ why: String) -> LeadTurn { LeadTurn(ask: a, demos: [], help: [:], step: nil, line: "Bars 1–4 with \(a.mode == .rhythm ? "the beat, at 60% speed" : "both hands, as slowly as you like").", why: why) }
+            let day = [LeadEntry(now: .end(end), lesson: 1, did: .went, places: [:]), LeadEntry(now: .turn(turn(ask, "")), lesson: 2, did: .played, result: r, places: [:]),
+                       LeadEntry(now: .turn(turn(next, "The rest went well, so on we go.")), lesson: 2, did: .played, result: LeadResult(passed: true), places: [:])]
+            return LeadCheck(plan).faults([day]).filter { $0.contains("The rest") }
+        }
+        for line in ["Bar 2 waits for tomorrow.", "Bars 1 and 2 wait for tomorrow.", "The beat of bar 2 waits for tomorrow.", "Bar 4, and the beat of bars 1 and 2, wait for tomorrow."] { XCTAssertEqual(fault(line), [], line) }
+        XCTAssertFalse(fault("Bar 4 waits for tomorrow.").isEmpty)
+    }
+
     func testWhatWasTriedIsKeptShort() throws {
         var p = LeadProgress()
         for hand in [HandSelection.left, .right, .both] { p.note(tried: LeadAsk(.route, 0...3, hand, .wait, 100)) }

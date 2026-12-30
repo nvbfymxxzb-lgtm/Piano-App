@@ -200,6 +200,8 @@ public struct LeadSession: Sendable {
     }
 
     private mutating func startLesson() {
+        // One left without its end, when the time was up: its slips count all the same.
+        if state.hadSlip { state.smooth = 0 }
         state.lesson = lesson.id; state.item = nil; state.ahead = []
         state.right = []; state.clean = []; state.places = [:]; state.hadSlip = false
         clearTurn()

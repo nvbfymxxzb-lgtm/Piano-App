@@ -183,6 +183,12 @@ public struct LeadCheck {
                 if case .end(let end) = e.now, end.lines.contains(where: { Context.match($0, "(.+) bars wait for tomorrow\\.") != nil }) {
                     for l in LeadCheck.played(Array((today + [now])[..<i])) { if let p = l.ask.place { out.formUnion(p[0]...p[1]) } }
                 }
+                // "Bars 17 and 18 wait for tomorrow.", at a lesson's end.
+                if case .end(let end) = e.now {
+                    for m in end.lines.compactMap({ Context.match($0, "(.+?),? waits? for tomorrow\\.") }) {
+                        for part in m[0].components(separatedBy: ", and the beat of ") { out.formUnion(check.bars(part.replacingOccurrences(of: "The beat of ", with: "")) ?? []) }
+                    }
+                }
                 switch e.now { case .turn(let t): why = t.why; case .card(_, let w), .find(_, let w), .memory(_, let w): why = w; case .end(let e): why = e.why }
                 for s in why.components(separatedBy: ". ") { if let m = Context.match(s.hasSuffix(".") ? s : s + ".", "(?:On we go: )?(.+) can wait for tomorrow(?:: ten goes are enough)?\\.") ?? Context.match(s.hasSuffix(".") ? s : s + ".", "That is enough of (.+?)(?: by .+|(?: for today))\\."), let b = check.bars(m[0]) { out.formUnion(b) }
                     if let m = Context.match(s.hasSuffix(".") ? s : s + ".", "(.+) came without a slip after all\\."), let b = check.bars(m[0]) { out.subtract(b) } }

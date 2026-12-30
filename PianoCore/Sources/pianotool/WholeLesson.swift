@@ -14,7 +14,10 @@ enum WholeLesson {
         let days = args.first { $0.hasPrefix("-days=") }.flatMap { Int($0.dropFirst(6)) }
         let song = songs.first { args.contains($0.id) }?.id, plans = WholeTrial.Plans()
         if let learner = WholeLearner.allCases.first(where: { args.contains($0.rawValue) }) {
-            let t = WholeTrial(learner, songs: songs, song: song, days: days ?? 7, plans: plans)
+            // As the count plays it, when it names a learner, a song and a broken rule: `-counted`.
+            let place = args.contains("-counted") ? songs.firstIndex { $0.id == song } : nil
+            let t = place.map { WholeTrial(learner, songs: songs, song: song, days: days ?? 6, seed: UInt64($0 + 11), plans: plans) }
+                ?? WholeTrial(learner, songs: songs, song: song, days: days ?? 7, plans: plans)
             show(t)
             for f in t.faults { print("BROKEN \(f)") }
             return t.faults.isEmpty
@@ -30,9 +33,13 @@ enum WholeLesson {
         }
         for (n, l) in WholeLearner.allCases.enumerated() where isMine(n) { add(l.rawValue, WholeTrial(l, songs: songs, days: days ?? 28, plans: plans)) }
         var each: [WholeTrial] = []
+        // `-every`: every song with each of the four; without it one of them, by its place among the songs.
+        let four: [WholeLearner] = [.ordinary, .weakLeft, .mixed, .uneven]
         for (n, s) in songs.enumerated() where isMine(n) {
-            let t = WholeTrial([.ordinary, .weakLeft, .mixed, .uneven][n / max(1, part.last ?? 1) % 4], songs: songs, song: s.id, days: 6, seed: UInt64(n + 11), plans: plans)
-            each.append(t); add(s.id, t, false)
+            for l in args.contains("-every") ? four : [four[n % 4]] {
+                let t = WholeTrial(l, songs: songs, song: s.id, days: 6, seed: UInt64(n + 11), plans: plans)
+                each.append(t); add(s.id, t, false)
+            }
         }
         print(line("each song", each))
         let faults = trials.reduce(0) { $0 + $1.1.faults.count }
