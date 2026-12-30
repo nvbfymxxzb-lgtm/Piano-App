@@ -81,8 +81,8 @@ public struct CaptionAudit {
         let score = piece.score, timeline = timeline(p)
         let attacks = timeline.attacks(for: p.hand)
         let guide = HandGuide.Prepared(attacks: attacks, handSize: size, chordNumbers: numbers)
-        let places = HandPlaces(attacks: attacks, handSize: size, names: names, guide: guide, level: piece.level, preferFlats: score.prefersFlats)
-        let captions = HandCaptions(attacks: attacks, places: places, guide: guide, names: names, level: piece.level,
+        let places = HandPlaces(attacks: attacks, handSize: size, names: names, guide: guide, level: piece.hintLevel, preferFlats: score.prefersFlats)
+        let captions = HandCaptions(attacks: attacks, places: places, guide: guide, names: names, level: piece.hintLevel,
                                     preferFlats: score.prefersFlats, barStartsUs: timeline.measureStartsUs, inTime: p.tempoPercent != nil)
         var out = Shown(groups: ExpectedAttack.groupedByTime(attacks))
         let starts = timeline.measureStartsUs

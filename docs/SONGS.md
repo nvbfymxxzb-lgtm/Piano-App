@@ -1,6 +1,8 @@
 # Songs
 
-73 songs, levels 1–6. Levels follow the app's difficulty score and are kept within one step of it. The arrangements, fingerings and levels are teacher-unchecked drafts.
+73 songs, levels 1–6. The arrangements, fingerings and levels are teacher-unchecked drafts.
+
+**What the levels mean.** They are the app's own estimate, not a teacher's and not an exam grade: 1 is a first piece and 6 is the hardest the app has, and each stays within one step of the difficulty the app measures from the notes. The numbers are not those of the Royal Conservatory of Music (RCM), but the order should agree. Among the complete pieces that could be looked up, RCM Level 3 falls at our 3 or 4, RCM Level 4 at our 4, and everything from RCM Level 7 up is our 6. So our level 6 is very mixed: *Clair de Lune* (RCM 10) is much harder than *Für Elise* (RCM 7). See "Levels beside the exam boards' lists" below.
 
 Where they are made: starter arrangements in `tools/build_songs.py`, beginner classics and Hatikvah in `tools/beginner_classics.py`, the easy-piano pieces of December 2026 in `tools/new_classics.py`, originals in `tools/original_rock.py`, `tools/original_jazz.py`, `tools/original_jazz_chords.py` and `tools/original_modern.py`, converted pieces by `tools/midi_to_musicxml.py` from the files in `tools/sources/mutopia/` (sources in its `SOURCES.md`). Each song's JSON carries its full provenance and rights note.
 
@@ -49,6 +51,7 @@ The song list's style filter reads each song's `style` (classical, pop & film, r
 | 3 | Three Keys to the Beach | Original (bossa nova) | Original |
 | 3 | Toccata in D minor (opening) | Bach, BWV 565; Bach-Gesellschaft edition, 1867 (Mutopia) | Easy arrangement from a printed edition |
 | 3 | Velvet Hour | Original (jazz ballad, seventh chords) | Original |
+| 4 | Arabesque | Burgmüller | Converted |
 | 4 | Ashes in the Orchard | Original (dark, heavy ballad) | Original |
 | 4 | Canon in D | Pachelbel; adapted from the Mutopia edition (CC BY 4.0) | Easy arrangement from an edition |
 | 4 | Dust and Diesel | Original (blues-rock, 12/8) | Original |
@@ -58,6 +61,7 @@ The song list's style filter reads each song's `style` (classical, pop & film, r
 | 4 | Last Stool at the Counter | Original (late-night blues, 12/8) | Original |
 | 4 | March of the Wooden Soldiers | Tchaikovsky | Converted |
 | 4 | Minuet in G (complete) | Petzold (BWV Anh. 114) | Converted |
+| 4 | Musette in D | Anna Magdalena Bach Notebook, attributed to J. S. Bach (BWV Anh. 126) | Converted |
 | 4 | Old French Song | Tchaikovsky | Converted |
 | 4 | Prelude in C (opening) | Bach | Starter arrangement |
 | 4 | Rhapsody in Blue, highlights (easier) | Gershwin; 1927 piano solo edition, in C | Easy arrangement from a printed edition |
@@ -65,15 +69,13 @@ The song list's style filter reads each song's `style` (classical, pop & film, r
 | 4 | Steel Horizon | Original (hard rock) | Original |
 | 4 | Sunday Shoes on the Step | Original (soul blues, 6/8) | Original |
 | 4 | The Umbrella Did It | Original (cool minor-key groove) | Original |
-| 5 | Arabesque | Burgmüller | Converted |
-| 5 | Für Elise (complete) | Beethoven | Converted |
 | 5 | Für Elise (theme) | Beethoven | Starter arrangement |
 | 5 | Iron Hooves | Original (metal gallop) | Original |
-| 5 | Musette in D | Anna Magdalena Bach Notebook, attributed to J. S. Bach (BWV Anh. 126) | Converted |
 | 5 | Rhapsody in Blue, highlights (fuller) | Gershwin; 1927 piano solo edition, in C | Arrangement from a printed edition |
 | 5 | Simplified Moonlight Sonata | Beethoven; the owner's own simplified arrangement, in D minor | Easy arrangement from a printed edition |
 | 5 | Träumerei | Schumann | Converted |
 | 6 | Clair de Lune | Debussy | Converted |
+| 6 | Für Elise (complete) | Beethoven | Converted |
 | 6 | Glückes genug | Schumann | Converted |
 | 6 | Maple Leaf Rag | Joplin | Converted |
 | 6 | Rondo alla Turca (Turkish March) | Mozart | Converted |
@@ -81,6 +83,29 @@ The song list's style filter reads each song's `style` (classical, pop & film, r
 | 6 | The Easy Winners | Joplin | Converted |
 | 6 | The Entertainer | Joplin | Converted |
 | 6 | Uneven Ground | Original (progressive rock, 7/8) | Original |
+
+## Levels beside the exam boards' lists
+
+Looked up on 30 December 2026, for the complete, unsimplified pieces only; a shortened, simplified or original piece cannot be compared this way. Every level below was read on the page named, by the number printed on it.
+
+| Song | Ours | RCM 2022 | LCME 2026 | ABRSM 2025–26 | Trinity 2023 |
+|---|---|---|---|---|---|
+| Morning Prayer | 3 | 3 (p. 36) | – | – | – |
+| Minuet in G (complete) | 4 | 3 (p. 30) | 2 (p. 49) | – | – |
+| Musette in D | 4 (was 5) | 3 (p. 30) | 2 (p. 20) | – | – |
+| Arabesque | 4 (was 5) | 3, as a study (p. 31) | 2 (p. 20) | – | – |
+| Old French Song | 4 | 4 (p. 43) | – | – | – |
+| Für Elise (complete) | 6 (was 5) | 7 (p. 60) | 6 (p. 51) | – | – |
+| The Easy Winners | 6 | 9 (p. 79) | – | – | – |
+| Solace | 6 | 10 (p. 90) | – | – | – |
+| Clair de Lune | 6 | 10 (p. 96) | 8 (p. 52) | – | 8 (web page) |
+| Rondo alla Turca | 6 | only inside the whole sonata, at the ARCT diploma (p. 101) | 8 (p. 52) | 8 (p. 42) | – |
+| Maple Leaf Rag | 6 | – | – | 8 (p. 43) | – |
+
+- Found in none of the four on their own: March of the Wooden Soldiers, Träumerei, Glückes genug and The Entertainer. LCME names the two best-known rags too, but in other books' versions or as pieces to accompany, which are not ours. RCM has the whole of *Kinderszenen*, with Träumerei and Glückes genug in it, at its Licentiate diploma (p. 113).
+- The grades of different boards are not the same size: LCME's Grade 2 and RCM's Level 3 hold the same pieces.
+- The three moves changed no note, finger number, step or hard part. *Für Elise (complete)* also keeps the hand lines it had at level 5 (`hintLevel` in its file): at level 6 the app names fewer hand moves, and the owner is learning this piece. The reason for each is in the song's `levelAnchor` (`tools/build_songs.py`).
+- Sources: Royal Conservatory of Music (RCM), *Piano Syllabus, 2022 Edition* ([PDF](https://rcmusic-kentico-cdn.s3.ca-central-1.amazonaws.com/rcm/media/main/about%20us/rcm%20publishing/piano-syllabus-2022-edition.pdf)); London College of Music (LCME), *Piano Syllabus 2026* ([PDF](https://lcme.uwl.ac.uk/media/sgsbiyh2/lcme-piano-syllabus-2026.pdf); the file's own page count is two higher); ABRSM, *Practical Grades, Piano 2025 & 2026* ([PDF](https://www.abrsm.org/sites/default/files/2024-06/Piano%202025%20&%202026%20Prac%20syllabus%2020240524_access.pdf); its 2027–28 lists name none of these pieces); Trinity College London, [lists from 2023](https://www.trinitycollege.com/qualifications/music/grade-exams/piano/piano-grade-8), web pages without page numbers.
 
 ## Converted pieces
 

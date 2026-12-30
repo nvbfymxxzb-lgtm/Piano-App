@@ -1,6 +1,8 @@
 {
   "id": "fur-elise-complete",
-  "level": 5,
+  "level": 6,
+  "levelAnchor": "The app's own estimate, set among the other long pieces of level 6. RCM Piano Syllabus 2022: Level 7 (p. 60), four levels above Musette in D and Arabesque. LCME Piano Syllabus 2026: Grade 6 (p. 51). The theme alone is easier; the middle part and the stormy section are what put the whole piece here.",
+  "hintLevel": 5,
   "about": "Beethoven's Bagatelle in A minor (WoO 59), the whole piece: the famous theme, a brighter middle part in F major with quick runs, the theme again, a stormy section over a repeated low A, and the theme once more to end. Learn it a section at a time. If you know the theme, the short \"Für Elise (theme)\" is the same opening.",
   "skillIds": [
     "p.handIndependence",

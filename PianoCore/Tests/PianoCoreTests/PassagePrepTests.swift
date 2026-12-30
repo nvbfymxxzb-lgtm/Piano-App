@@ -29,7 +29,7 @@ final class PassagePrepTests: XCTestCase {
         func freshPlaces(_ key: PassagePrepKey, guide: HandGuide.Prepared) -> HandPlaces {
             let names = song.score.notes.reduce(into: [String: String]()) { $0[$1.id] = MIDINote.name($1.midi) }
             return HandPlaces(attacks: timeline(key).attacks(for: key.hand), handSize: key.handSize, names: names,
-                              guide: guide, level: song.level, preferFlats: song.score.prefersFlats)
+                              guide: guide, level: song.hintLevel, preferFlats: song.score.prefersFlats)
         }
 
         mutating func guide(_ key: PassagePrepKey) -> HandGuide.Prepared {
@@ -40,7 +40,7 @@ final class PassagePrepTests: XCTestCase {
         func freshCaptions(_ key: PassagePrepKey, inTime: Bool, guide: HandGuide.Prepared) -> HandCaptions {
             let t = timeline(key), names = song.score.notes.reduce(into: [String: String]()) { $0[$1.id] = MIDINote.name($1.midi) }
             return HandCaptions(attacks: t.attacks(for: key.hand), places: freshPlaces(key, guide: guide), guide: guide, names: names,
-                                level: song.level, preferFlats: song.score.prefersFlats, barStartsUs: t.measureStartsUs, inTime: inTime)
+                                level: song.hintLevel, preferFlats: song.score.prefersFlats, barStartsUs: t.measureStartsUs, inTime: inTime)
         }
 
         mutating func captions(_ key: PassagePrepKey, inTime: Bool = false) -> HandCaptions {

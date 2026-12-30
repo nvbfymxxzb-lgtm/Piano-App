@@ -24,8 +24,8 @@ final class HandPlacesTests: XCTestCase {
         for n in song.score.notes { names[n.id] = n.pitch.name }
         // At the song's level, as the practice screen works them out (`HandPlaces.Rules`).
         let guide = HandGuide.Prepared(attacks: attacks)
-        let places = HandPlaces(attacks: attacks, names: names, guide: guide, level: song.level)
-        let captions = HandCaptions(attacks: attacks, places: places, guide: guide, names: names, level: song.level, barStartsUs: timeline.measureStartsUs)
+        let places = HandPlaces(attacks: attacks, names: names, guide: guide, level: song.hintLevel)
+        let captions = HandCaptions(attacks: attacks, places: places, guide: guide, names: names, level: song.hintLevel, barStartsUs: timeline.measureStartsUs)
         let bar = Dictionary(attacks.map { ($0.id, $0.measureIndex) }, uniquingKeysWith: { a, _ in a })
         let changes = captions.changes.sorted { $0.place.timeUs < $1.place.timeUs }.map {
             "bar \(song.score.measures[bar[$0.place.attackId]!].number): \($0.sentence)"

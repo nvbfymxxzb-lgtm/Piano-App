@@ -612,7 +612,10 @@ CONVERTED = [
                   "The two grace notes (a low A in the left hand before bars 5 and 13) are left out.",
                   "Accidentals are spelled by the key signature, so a few may be spelled differently from the printed edition.",
                   "Phrasing, dynamics, the ritardandos and pedal marks are not included."]),
-    dict(id="burgmuller-arabesque", midi="arabesque.mid", title="Arabesque", composer="Friedrich Burgmüller", level=5, skip=[10, 27],
+    dict(id="burgmuller-arabesque", midi="arabesque.mid", title="Arabesque", composer="Friedrich Burgmüller", level=4, skip=[10, 27],
+         anchor="The app's own estimate, set beside Minuet in G (complete), which RCM also has at Level 3. RCM Piano Syllabus 2022: "
+                "Level 3, as a study (p. 31). LCME Piano Syllabus 2026: Grade 2 (p. 20). Not level 3 here: its measured "
+                "difficulty (61.9) is above every level 3 piece in the app, because of the quick runs in each hand.",
          about="\"L'Arabesque\", the second of Burgmüller's 25 Easy Studies (Op. 100 No. 2): a quick study in A minor in two-four "
                "time. Short runs of sixteenth notes come first in the right hand over light chords, then in the left hand under "
                "long notes. Learn each run slowly, a hand at a time, and keep the chords short.",
@@ -648,7 +651,10 @@ CONVERTED = [
                   "The grace note before bar 8 and the ornament signs are left out.",
                   "Accidentals are spelled by the key signature. Phrasing and articulation are not included."]),
     dict(id="musette-in-d", midi="musette-in-d.mid", title="Musette in D",
-         composer="Anna Magdalena Bach Notebook, attributed to J. S. Bach", level=5, da_capo=(1, 8),
+         composer="Anna Magdalena Bach Notebook, attributed to J. S. Bach", level=4, da_capo=(1, 8),
+         anchor="The app's own estimate, set beside Minuet in G (complete), from the same notebook and on the same RCM list. RCM "
+                "Piano Syllabus 2022: Level 3 (p. 30). LCME Piano Syllabus 2026: Grade 2 (p. 20). Not level 3 here: its "
+                "measured difficulty (50.6) is above every level 3 piece in the app, because of the leaps and quick notes.",
          about="A musette from the Anna Magdalena Bach Notebook (BWV Anh. 126): a lively dance in D major in two-four time. A "
                "musette imitates a bagpipe, so the left hand keeps leaping between a low note and the same note an octave "
                "higher for much of the piece, while the right hand plays a bright tune. Keep the octave leaps light and even.",
@@ -670,7 +676,11 @@ CONVERTED = [
 ]
 # Added 6 December 2026: the owner checked Mutopia id 931 (its page says Public Domain).
 CONVERTED.append(
-    dict(id="fur-elise-complete", midi="fur-elise.mid", title="Für Elise (complete)", composer="Ludwig van Beethoven", level=5,
+    dict(id="fur-elise-complete", midi="fur-elise.mid", title="Für Elise (complete)", composer="Ludwig van Beethoven", level=6,
+         hint_level=5,   # the hand lines stay as they were at level 5 (the owner: leave Für Elise as it is)
+         anchor="The app's own estimate, set among the other long pieces of level 6. RCM Piano Syllabus 2022: Level 7 (p. 60), "
+                "four levels above Musette in D and Arabesque. LCME Piano Syllabus 2026: Grade 6 (p. 51). The theme alone "
+                "is easier; the middle part and the stormy section are what put the whole piece here.",
          pickup=12,
          # The file plays each repeat's two endings one after the other. The first ending of the opening section is a
          # quarter note that completes the measure the pickup began, so it is cut out by time (units: a quarter is 24);
@@ -770,7 +780,9 @@ for spec in CONVERTED:
     changes = spec["changes"] + [
         "Suggested finger numbers are an unchecked draft made by a program. They are not the printed edition's fingering, and no musician has checked them."
     ]
-    SONGS.append(dict(id=spec["id"], level=spec["level"], about=spec["about"], skillIds=spec["skills"], reviewState="draft",
+    SONGS.append(dict(id=spec["id"], level=spec["level"], **({"levelAnchor": spec["anchor"]} if "anchor" in spec else {}),
+                      **({"hintLevel": spec["hint_level"]} if "hint_level" in spec else {}),
+                      about=spec["about"], skillIds=spec["skills"], reviewState="draft",
                       rights=spec["rights"], intent=spec["intent"],
                       provenance=dict(melodySource=spec["source"], referenceEdition=spec["edition"], measureMap=spec["measure_map"],
                                       arrangementChanges=changes, checks=checks, signedOffBy=None, signedOffOn=None),

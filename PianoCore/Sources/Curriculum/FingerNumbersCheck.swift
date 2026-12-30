@@ -47,7 +47,7 @@ public struct FingerNumbersCheck {
         let score = piece.score
         suggested = ChordFingers.suggested(for: score, size: size)
         page = FingerNumbersCheck.printed(piece, size: size)
-        tips = FingeringTips.all(score: score, handSize: size, level: piece.level)
+        tips = FingeringTips.all(score: score, handSize: size, level: piece.hintLevel)
         names = Dictionary(score.notes.map { ($0.id, $0.pitch.name) }, uniquingKeysWith: { a, _ in a })
         timeline = score.timeline(passage: score.wholePassage)
     }
@@ -60,8 +60,8 @@ public struct FingerNumbersCheck {
         if let kept { timeline = timeline.keeping(noteIds: kept) }
         let attacks = timeline.attacks(for: selection)
         let guide = HandGuide.Prepared(attacks: attacks, handSize: size, chordNumbers: suggested)
-        let places = HandPlaces(attacks: attacks, handSize: size, guide: guide, level: piece.level)
-        let captions = HandCaptions(attacks: attacks, places: places, guide: guide, level: piece.level, barStartsUs: timeline.measureStartsUs)
+        let places = HandPlaces(attacks: attacks, handSize: size, guide: guide, level: piece.hintLevel)
+        let captions = HandCaptions(attacks: attacks, places: places, guide: guide, level: piece.hintLevel, barStartsUs: timeline.measureStartsUs)
         let groups = DueNow.groups(attacks)
         var counts: [Int: Int] = [:]
         var out: [Row] = []

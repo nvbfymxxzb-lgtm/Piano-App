@@ -69,8 +69,8 @@ enum AnalyseFile {
         }
         for size in HandSize.allCases {
             part("bar hints (\(size.rawValue) hand)")
-            _ = HarmonyHints.make(score: score, chordNames: song.chordNames, handSize: size, level: song.level)
-            _ = FingeringTips.all(score: score, handSize: size, level: song.level)
+            _ = HarmonyHints.make(score: score, chordNames: song.chordNames, handSize: size, level: song.hintLevel)
+            _ = FingeringTips.all(score: score, handSize: size, level: song.hintLevel)
             part("chord fingers (\(size.rawValue) hand)")
             let chordNumbers = ChordFingers.suggested(for: score, size: size)
             let t = score.timeline(passage: score.wholePassage, tempoPercent: 100)
@@ -79,9 +79,9 @@ enum AnalyseFile {
                 part("hand guide (\(size.rawValue) hand, \(hand.rawValue))")
                 let guide = HandGuide.Prepared(attacks: attacks, handSize: size)
                 part("hand places (\(size.rawValue) hand, \(hand.rawValue))")
-                let places = HandPlaces(attacks: attacks, handSize: size, names: spelled, guide: guide, level: song.level, preferFlats: score.prefersFlats)
+                let places = HandPlaces(attacks: attacks, handSize: size, names: spelled, guide: guide, level: song.hintLevel, preferFlats: score.prefersFlats)
                 let captions = [false, true].map { inTime in
-                    HandCaptions(attacks: attacks, places: places, guide: guide, names: spelled, level: song.level,
+                    HandCaptions(attacks: attacks, places: places, guide: guide, names: spelled, level: song.hintLevel,
                                  preferFlats: score.prefersFlats, barStartsUs: t.measureStartsUs, inTime: inTime)
                 }
                 _ = captions.flatMap(\.changes)

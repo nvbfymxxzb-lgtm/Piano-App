@@ -1,6 +1,7 @@
 {
   "id": "burgmuller-arabesque",
-  "level": 5,
+  "level": 4,
+  "levelAnchor": "The app's own estimate, set beside Minuet in G (complete), which RCM also has at Level 3. RCM Piano Syllabus 2022: Level 3, as a study (p. 31). LCME Piano Syllabus 2026: Grade 2 (p. 20). Not level 3 here: its measured difficulty (61.9) is above every level 3 piece in the app, because of the quick runs in each hand.",
   "about": "\"L'Arabesque\", the second of Burgmüller's 25 Easy Studies (Op. 100 No. 2): a quick study in A minor in two-four time. Short runs of sixteenth notes come first in the right hand over light chords, then in the left hand under long notes. Learn each run slowly, a hand at a time, and keep the chords short.",
   "skillIds": [
     "p.handIndependence",

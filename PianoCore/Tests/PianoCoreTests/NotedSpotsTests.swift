@@ -29,8 +29,8 @@ final class NotedSpotsTests: XCTestCase {
             names = Dictionary(score.notes.map { ($0.id, $0.pitch) }, uniquingKeysWith: { a, _ in a }).mapValues(\.name)
             numbers = ChordFingers.suggested(for: score, size: size)
             guide = HandGuide.Prepared(attacks: attacks, handSize: size, chordNumbers: numbers)
-            let places = HandPlaces(attacks: attacks, handSize: size, names: names, guide: guide, level: song.level, preferFlats: score.prefersFlats)
-            captions = HandCaptions(attacks: attacks, places: places, guide: guide, names: names, level: song.level, preferFlats: score.prefersFlats,
+            let places = HandPlaces(attacks: attacks, handSize: size, names: names, guide: guide, level: song.hintLevel, preferFlats: score.prefersFlats)
+            captions = HandCaptions(attacks: attacks, places: places, guide: guide, names: names, level: song.hintLevel, preferFlats: score.prefersFlats,
                                     barStartsUs: t.measureStartsUs, inTime: inTime != nil)
         }
 
