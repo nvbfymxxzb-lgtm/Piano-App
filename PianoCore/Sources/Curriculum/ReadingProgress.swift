@@ -23,6 +23,9 @@ public struct ReadingProgress: Codable, Hashable, Sendable {
 
     public init() {}
 
+    /// Some new bars have been counted.
+    public var hasBegun: Bool { step != nil }
+
     enum CodingKeys: String, CodingKey { case step, clean, hard, moved, was, marks }
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)

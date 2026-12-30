@@ -52,6 +52,7 @@ final class ReadingStepsTests: XCTestCase {
         for variant in 0..<4 { r.record(try XCTUnwrap(SightReading.piece(day: days[0], step: 2, variant: variant)), report(0), day: days[0], most: 6) }
         XCTAssertEqual(r.clean, [days[0]]); XCTAssertEqual(r.step(on: days[1], most: 6), 2)
         let old = try XCTUnwrap(SightReading.piece(day: days[0], step: 2)), kept = r
+        XCTAssertTrue(r.hasBegun); XCTAssertFalse(ReadingProgress().hasBegun)
         r.record(old, report(0), day: days[1], most: 6); r.record(old, report(9), day: days[1], most: 6)
         XCTAssertEqual(r, kept)
         r.record(try XCTUnwrap(SightReading.piece(day: days[1], step: 2)), report(0, result: .interrupted), day: days[1], most: 6)
