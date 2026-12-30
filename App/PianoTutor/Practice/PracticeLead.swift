@@ -39,6 +39,8 @@ struct LeadLook: Equatable {
     var stage: LeadStage
     /// "Lesson 1 · Bars 1–4", and under it whose turn it is about: "Bar 4 · Left hand".
     var title = "", under = ""
+    /// "Lesson 1", where a narrow window has no room for the bars twice.
+    var shortTitle = ""
     /// What to do, and why, before and between runs.
     var line = "", why = ""
     /// Under "My turn" and "Your turn".
@@ -264,7 +266,7 @@ extension PracticeViewModel {
         guard let lead else { return }
         let plan = lead.plan, lesson = lead.lesson
         var look = LeadLook(stage: stage)
-        look.title = lesson.isWhole ? "Lesson \(lesson.number) · The whole song" : "Lesson \(lesson.number) · \(capital(plan.bars(lesson.bars)))"
+        look.title = lead.heading; look.shortTitle = lead.shortHeading
         look.under = song.title
         look.ownHints = lead.state.ownHints
         look.isHeard = leadRun.isHeard
@@ -308,7 +310,6 @@ extension PracticeViewModel {
         guard let lead, let turn = wholeTurn, let whole else { return }
         if !whole.happened.isEmpty { look.why = look.why.isEmpty || whole.happened.count + look.why.count > 110 ? whole.happened : "\(whole.happened) \(look.why)" }
         guard lead.isAlone, let t = leadTurn else { return }
-        look.title = lead.lesson.title
         look.under = "\(turn.isSaved ? capital(lead.plan.bars(t.ask.bars)) : turn.song.title) \u{00B7} \(words(t.ask.hand))"
         look.skipsThis = t.ask.kind != .free || stage == .stopped
         look.skipsLesson = nil; look.canSlow = false

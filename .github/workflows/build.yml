@@ -119,7 +119,7 @@ jobs:
     # What the limit covers, in minutes (the build of 25 December 2026 with "Teach me this song"; stalls from the 23rd and 24th):
     #   app 2, screenshots and scripted runs 95, main's app 7, speed check 22, the rest 1:   about 127
     #   since then "The app leads" (series 79) and the touch lessons (series 80, eight pictures, up to 8) came on top,
-    #   and today's lesson as one (series 81, eight pictures, up to 8) for the twelve pictures of the old plan (2)
+    #   and today's lesson as one (series 81, ten pictures, up to 10) for the twelve pictures of the old plan (2)
     #   a second look at the speed, when a measure is over its limit:                        17 more, 144
     # and on builds of main the core tests and crash probes (tools/ci/mac_core_tests.sh):
     #   passing first time: 23 more, 167            three stalls of Apple's test runner: 35 more, 179
@@ -584,6 +584,8 @@ jobs:
           # and the picture; no pedal heard; a whole lesson, then two bars of the song; the hint's button after a clean run.
           lead 80h-touch-large-text-narrow touch:pedal touch-slip-result-2 -uiNarrow
           lead 81h-lesson-large-text-narrow whole:20 whole-right-warmup -uiNarrow
+          lead 81i-lesson-stayed-large-text-narrow whole:20@3 whole-right-stayed-1-at.stayed -uiNarrow
+          lead 81j-lesson-open-large-text-narrow whole:10 whole-right-open -uiNarrow
           xcrun simctl ui "$DEVICE" content_size large || true
           lead 80a-touch-listen-sideways-11in touch:joined touch-good-listen $SIDE
           lead 80b-touch-play-sideways-11in touch:together touch-good-play $SIDE
@@ -682,6 +684,8 @@ jobs:
           shoot 74k-large-text-line-start-narrow practice:ode-to-joy -uiHandGuide full -uiHandHints sentences -uiNarrow
           # The same window while a run waits: the whole message, and nothing moved from 74k.
           shoot 78-large-text-narrow-playing practice:ode-to-joy -uiHandGuide full -uiHandHints sentences -uiNarrow -uiHoldPlaying
+          # The longest song title, in the same window.
+          shoot 78d-large-text-long-title-narrow practice:grieg-mountain-king -uiNarrow
           xcrun simctl ui "$DEVICE" content_size large || true
           # Greensleeves: the short notes of a beat joined by one beam.
           shoot 78c-greensleeves practice:greensleeves

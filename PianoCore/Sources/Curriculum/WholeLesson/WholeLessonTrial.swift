@@ -169,8 +169,10 @@ public struct WholeTrial {
                 case .rhythm, .ear, .touch, .connect: if s.turn != nil { fault("two screens for one thing") }
                 default: if s.turn == nil { fault("no screen for \(WholeTrial.name(m))") }
                 }
-                if !s.rows.contains(where: { $0.part == m.part && !$0.isOver }) { fault("the part at work is not in the list") }
+                let rows = s.rows, listed = rows.reduce(0) { $0 + $1.minutes }
+                if !rows.contains(where: { $0.part == m.part && !$0.isOver }) { fault("the part at work is not in the list") }
                 if !(1...learner.length(n).rawValue).contains(s.minutesLeft) { fault("\(s.minutesLeft) minutes left") }
+                if rows.contains(where: { $0.part == .song || $0.part == .known }) ? listed != s.length.rawValue : listed > s.length.rawValue { fault("the list adds up to \(listed) minutes") }
                 // One thing in every lesson, a different one each day.
                 if learner == .skips, skipped < 2, steps > n % 9 {
                     skipped += 1

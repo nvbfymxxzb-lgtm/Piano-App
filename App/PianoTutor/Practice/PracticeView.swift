@@ -249,7 +249,8 @@ struct PracticeView: View {
         .navigationBarTitleDisplayMode(.inline)
         // The top bar from its own Equatable view, so it is built again only when the passage changes, not on every
         // update of this screen during a run (speed budget).
-        .background(PracticeTopBar(title: (model.leadLook?.title ?? model.song.title).barsTogether, passage: (model.leadLook?.under ?? passageAndKey).barsTogether,
+        .background(PracticeTopBar(title: ((narrow ? model.leadLook?.shortTitle : model.leadLook?.title) ?? model.song.title).barsTogether,
+                                   passage: (model.leadLook?.under ?? passageAndKey).barsTogether, narrow: narrow,
                                    tools: (model.leadLook != nil ? !narrow : toolsUp) && model.byHeart == nil
                                        ? PracticeTools(model: model, app: app, inTopBar: true, loops: model.leadLook == nil) : nil,
                                    flag: SpotFlagButton(model: model, app: app, words: flagWords && model.leadLook == nil)).equatable())
@@ -576,6 +577,8 @@ struct NotationErrorOverlay: View {
 private struct PracticeTopBar: View, Equatable {
     let title: String
     let passage: String
+    /// A long name may take two smaller lines, within the bar's own height.
+    let narrow: Bool
     /// Hints, Hands and Loop, where the window is wide enough for them up here (UX plan 8.1a); nil otherwise.
     let tools: PracticeTools?
     /// "Something's off": beside the pill before, during and after a run (docs/SOMETHING-OFF.md).
@@ -585,13 +588,9 @@ private struct PracticeTopBar: View, Equatable {
         Color.clear
             .toolbar {
                 ToolbarItem(placement: .principal) {
-                    VStack(spacing: 0) {
-                        // Smaller rather than cut off, where the flag leaves it less room in a narrow window.
-                        Text(title).font(.headline).lineLimit(1).minimumScaleFactor(0.7)
-                        Text(passage).font(.caption).foregroundStyle(Color.readableSecondary).lineLimit(1).minimumScaleFactor(0.6)
-                    }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isHeader)
+                    names
+                        .accessibilityElement(children: .combine)
+                        .accessibilityAddTraits(.isHeader)
                 }
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     if let tools { tools.equatable() }
@@ -599,6 +598,24 @@ private struct PracticeTopBar: View, Equatable {
                     ConnectionBadge()
                 }
             }
+    }
+
+    /// In a narrow window a long name takes two small lines. The line under it stays one line, smaller where it has to be:
+    /// the bar gives the two together no more height than a line each.
+    private var names: some View {
+        VStack(spacing: 0) {
+            if narrow {
+                ViewThatFits(in: .horizontal) {
+                    Text(title).font(.headline).lineLimit(1)
+                    Text(title).font(.subheadline.weight(.semibold)).lineLimit(1)
+                    Text(title).font(.caption.weight(.semibold)).lineLimit(1)
+                    Text(title).font(.caption.weight(.semibold)).multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(0.7).frame(height: 31)
+                }
+            } else {
+                Text(title).font(.headline).lineLimit(1).minimumScaleFactor(0.7)
+            }
+            Text(passage).font(.caption).foregroundStyle(Color.readableSecondary).lineLimit(1).minimumScaleFactor(0.6)
+        }
     }
 }
 
@@ -897,7 +914,7 @@ struct ResultPanel: View {
             case .proceed: return "You passed this passage."
             }
         }
-        return ResultCardText.line(headline: headline, message: message)
+        return ResultCardText.line(headline: headline, message: message).barsTogether
     }
     private var isDisconnect: Bool { model.suggestion?.action == .checkConnection }
     /// A run worth a small celebration (UX plan 8.4): no mistakes, a hands-free goal reached, or a step or the song finished.

@@ -35,7 +35,11 @@ struct WholeOpening: View {
             }
         }
         .navigationTitle("Today\u{2019}s lesson")
-        .toolbar { ToolbarItem(placement: .topBarTrailing) { ConnectionBadge() } }
+        .toolbar {
+            // Smaller rather than cut off, in a narrow window.
+            ToolbarItem(placement: .principal) { Text("Today\u{2019}s lesson").font(.headline).lineLimit(1).minimumScaleFactor(0.7).accessibilityAddTraits(.isHeader) }
+            ToolbarItem(placement: .topBarTrailing) { ConnectionBadge() }
+        }
         .sheet(isPresented: $showsWarmUps) { if let s = session { WarmUpList(session: s) { model.open($0) } } }
     }
 

@@ -77,6 +77,7 @@ a9ccc713a8888577d8200fac319640bd21bcffdc claude/safe-progress-one-word
 b342587b0ff1677c7bd174b08192638ba8e204b4 claude/sharp-bell-51cgkn
 b4bfc8187019514e1b1fcbc3752a96a7be58479f claude/shorter-status
 d1594261edb05ec3765b51ffca2881a2b48a1ad1 claude/small-repairs
+546bb65d48e9b9f26df89135c7285b68929ebbcb claude/small-screen-repairs
 dd9ba8c845867e72d836557a1452800ecf1fec4e claude/something-off
 751c0eecf5bb25085cf329d97a08224cdd87cd15 claude/songs-page-designs
 301159d4314c675ab37bdfeb6112dd60616cbd38 claude/songs-shelves

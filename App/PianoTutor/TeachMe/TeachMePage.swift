@@ -20,7 +20,7 @@ struct TeachMeSection: View {
                                 line: lead.map(count) ?? "Short lessons, one part at a time",
                                 info: SettingInfo(title: "Teach me this song", lines: TeachMePage.about))
                 // A line's room is there from the start, so that little moves when the words come.
-                Text(plan?.headline?.full ?? plan?.lessons.first?.summary ?? " ").font(.body)
+                Text((plan?.headline?.full ?? plan?.lessons.first?.summary ?? " ").barsTogether).font(.body)
                     .fixedSize(horizontal: false, vertical: true)
                     .listRowSeparator(.hidden)
                     // On a row, not on the section: a list gives a section's modifiers to each of its rows.
@@ -131,7 +131,7 @@ struct TeachMePage: View {
         VStack(alignment: .leading, spacing: 14) {
             Text(lead.lessons.count == 1 ? "\(song.title), in one lesson" : "\(song.title), in \(lead.lessons.count) lessons")
                 .font(.serifTitle(.largeTitle)).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
-            Text(plan.intro).font(.title3).fixedSize(horizontal: false, vertical: true)
+            Text(plan.intro.barsTogether).font(.title3).fixedSize(horizontal: false, vertical: true)
             ForEach(plan.map, id: \.full) { line in
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
                     Text("•").accessibilityHidden(true)
@@ -159,8 +159,8 @@ struct TeachMePage: View {
 
     /// "Left hand:" in the hand's colour, as on the practice screen.
     private func mapLine(_ line: TeachLine) -> Text {
-        guard let hand = line.hand, let name = line.handName else { return Text(line.text) }
-        return Text(name).fontWeight(.semibold).foregroundColor(hand.teachColor) + Text(" \(line.text)")
+        guard let hand = line.hand, let name = line.handName else { return Text(line.text.barsTogether) }
+        return Text(name).fontWeight(.semibold).foregroundColor(hand.teachColor) + Text(" \(line.text.barsTogether)")
     }
 
     private func lessons(_ lead: LeadPlan, next: String?) -> some View {
@@ -285,7 +285,7 @@ struct TeachLookBackView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                Text(title).font(.serifTitle(.title))
+                Text(title.barsTogether).font(.serifTitle(.title))
                     .fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
                 TeachTurnView(step: step, names: song.barNames) { done = true }
                 Button { finish() } label: { Text(done ? "Back to the lessons" : "Skip").font(.title3.weight(.bold)).padding(.horizontal, 8).frame(minHeight: 50) }
