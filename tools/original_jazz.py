@@ -195,7 +195,9 @@ PIECES = [
                   "Chords are F major 7, D minor 7, G minor 7, C7, D7, A minor 7 and B flat major 7.",
                   "Left hand: the root on beat one, then the third, fifth and seventh held together on beats two and three."],
          rh=_LAMP_RH, lh=_LAMP_LH),
-    dict(id="late-bus-swing", level=3, title="Late Bus Swing", key=-1, time="12/8", tempo=80,
+    dict(id="late-bus-swing", level=4, title="Late Bus Swing", key=-1, time="12/8", tempo=80,
+         anchor="The app's own measure, not an exam list (an original piece is on none): it measures 49.8, higher than most of level 4 and than all the rest of level 3.",
+         hint_level=3,   # its fingers, hand lines and hard parts stay as they were at that level
          genre="a swing blues",
          about=("An original twelve-bar blues in F with a swing feel. Swing is written out in twelve-eight: each beat is a "
                 "long note and a short one. The left hand walks one note per beat through each chord, the way a jazz bass "
@@ -207,7 +209,9 @@ PIECES = [
                   "Left hand walks up and down each chord, one note per beat, ending on a three-note F7.",
                   "Right hand plays a two-bar riff from the F blues scale, with rests between its phrases, and ends on an F7 chord."],
          rh=_LATE_RH, lh=_LATE_LH),
-    dict(id="velvet-hour", level=3, title="Velvet Hour", key=0, time="4/4", tempo=66,
+    dict(id="velvet-hour", level=2, title="Velvet Hour", key=0, time="4/4", tempo=66,
+         anchor="The app's own measure, not an exam list (an original piece is on none): it measures 19.1, the lowest of level 3 before it moved.",
+         hint_level=3,   # its hard parts stay as they were at that level
          genre="a jazz ballad",
          about=("An original slow jazz ballad in C. The left hand holds four-note seventh chords (C major 7, A minor 7, "
                 "D minor 7, G7 and others) while the right hand sings a long-note tune over them. A good piece for learning "
@@ -263,7 +267,7 @@ def add(song):
     for spec in PIECES:
         song(spec["id"], spec["level"], spec["title"], "Original",
              spec["about"], spec["skills"], spec["key"], spec["time"], spec["tempo"],
-             spec["rh"], spec["lh"], minor=spec.get("minor", False), rights=RIGHTS)
+             spec["rh"], spec["lh"], minor=spec.get("minor", False), rights=RIGHTS, anchor=spec.get("anchor"), hint_level=spec.get("hint_level"))
         INTENT[spec["id"]] = spec["intent"]
         PROVENANCE[spec["id"]] = {
             "melodySource": (f"Original composition written for this app, in the style of {spec['genre']}. "

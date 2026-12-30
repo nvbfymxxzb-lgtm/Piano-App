@@ -139,7 +139,8 @@ public struct SongFile: Codable, Hashable, Identifiable, Sendable {
     public var style: SongStyle?
     /// Where the level comes from, such as a published syllabus grade. Nil means the level is the author's estimate.
     public var levelAnchor: String?
-    /// The level the hand lines are worded for, when it is not `level` (`SongEntry.hintLevel`). Nil for nearly every song.
+    /// The level the hand lines, the hard parts and the drafted fingers (`tools/build_songs.py`) are made for, when it is
+    /// not `level` (`SongEntry.hintLevel`). Nil for nearly every song.
     public var hintLevel: Int?
     public var about: String
     public var skillIds: [String]
@@ -179,10 +180,10 @@ public struct SongEntry: Identifiable, Sendable {
     public var composer: String
     public var level: Int
     public var levelIsEstimated: Bool
-    /// The song file's own level for the hand lines. Nil: they go by `level`.
+    /// The song file's own level for the hand lines and hard parts. Nil: they go by `level`.
     public internal(set) var ownHintLevel: Int?
-    /// The level that decides which hand changes are said as moves (`HandPlaces.Rules`). Für Elise (complete) went from
-    /// level 5 to 6 on 30 December 2026 and keeps the lines it had.
+    /// The level that decides which hand changes are said as moves (`HandPlaces.Rules`) and which hard parts are picked
+    /// (`HardParts.plan`). A few songs whose level moved on 30 December 2026 keep what they had.
     public var hintLevel: Int { ownHintLevel ?? level }
     public var about: String
     public var skillIds: [String]

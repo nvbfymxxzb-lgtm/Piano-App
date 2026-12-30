@@ -1,6 +1,6 @@
 {
   "id": "fur-elise",
-  "level": 5,
+  "level": 4,
   "about": "Fast alternating notes in the right hand and broken chords that pass from the left hand up into the right. Learn the hand-over between left and right slowly.",
   "skillIds": [
     "p.brokenChords",
@@ -10,6 +10,7 @@
   ],
   "reviewState": "draft",
   "rights": "Composition by Beethoven (died 1827), public domain. Opening theme written out from memory for this app; on 16 December 2026 an automated comparison with the app's Für Elise (complete), converted from the Breitkopf & Härtel edition of 1888 (Mutopia id 931), found the same notes, apart from the length of the last note, which ends the excerpt. Not yet checked by a musician against a printed edition.",
+  "levelAnchor": "The app's own measure, not an exam list (a shortened piece is on none): it measures 52.5, below Arabesque (61.9), which is level 4.",
   "style": "classical",
   "intent": {
     "melody": "right"

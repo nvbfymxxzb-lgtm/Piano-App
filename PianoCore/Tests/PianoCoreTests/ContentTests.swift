@@ -252,6 +252,17 @@ final class ContentTests: XCTestCase {
         XCTAssertEqual(ours["fur-elise-complete"], 6)
     }
 
+    /// Five songs on no exam list moved on 30 December 2026 by the app's own measure (docs/SONGS.md), and each says so.
+    func testLevelsMovedByTheAppsOwnMeasure() throws {
+        for (id, level) in ["late-bus-swing": 4, "fur-elise": 4, "uneven-ground": 5, "iron-hooves": 4, "velvet-hour": 2] {
+            let song = try XCTUnwrap(pack.songs.first { $0.id == id }, id)
+            XCTAssertEqual(song.level, level, id)
+            let file = try XCTUnwrap(ContentPack.bundledURL).appendingPathComponent("songs/\(id).json")
+            let anchor = try JSONDecoder().decode(SongFile.self, from: Data(contentsOf: file)).levelAnchor
+            XCTAssertTrue(anchor?.hasPrefix("The app's own measure, not an exam list") == true, id)
+        }
+    }
+
     func testLessonsTheAppLinksToExist() {
         // The app links to these lessons by id (song pages, starting-point check). Renaming one must fail here, not in the app.
         for id in ["m3.2", "m4.2", "m4.4", "p2.1", "p3.1", "p3.2", "p3.4", "p4.3", "p4.4", "p5.1", "b1.1", "b1.2", "b1.3", "m1.2"] { XCTAssertNotNil(pack.lesson(id), id) }

@@ -14,7 +14,7 @@ RIGHTS_TRAD = "Traditional tune, public domain. Arrangement written for this app
 SONGS = []
 
 def song(id, level, title, composer, about, skills, key, time, tempo, rh, lh, minor=False, pickup=False, rh2=None, lh2=None,
-         rights=RIGHTS_TRAD, anchor=None, phrases=None, pedal_each_measure=False, pedal=None, tempos=None):
+         rights=RIGHTS_TRAD, anchor=None, hint_level=None, phrases=None, pedal_each_measure=False, pedal=None, tempos=None):
     src = dict(title=title, composer=composer, keyFifths=key, minor=minor, time=time, tempo=tempo, pickup=pickup,
                rh=" ".join(rh.split()), lh=" ".join(lh.split()))
     if tempos: src["tempos"] = [list(t) for t in tempos]   # speed changes: (measure index, quarter notes a minute)
@@ -22,6 +22,8 @@ def song(id, level, title, composer, about, skills, key, time, tempo, rh, lh, mi
     if lh2: src["lh2"] = " ".join(lh2.split())
     d = dict(id=id, level=level, about=about, skillIds=skills, reviewState="draft", rights=rights, source=src)
     if anchor: d["levelAnchor"] = anchor
+    # The level the finger draft, hand lines and hard parts are made for, when a moved level must change none of them.
+    if hint_level: d["hintLevel"] = hint_level
     if phrases: d["phrases"] = phrases
     if pedal_each_measure:
         # The harmony changes on every downbeat: a pedal change belongs there. A pickup has no change of its own.
@@ -152,7 +154,7 @@ song("gymnopedie-1", 4, "Gymnopédie No. 1 (opening)", "Erik Satie",
      rights="Composition by Satie (died 1925), public domain in most countries: check your own. First 12 bars written out from memory for this app.",
      pedal_each_measure=True)
 
-song("fur-elise", 5, "Für Elise (theme)", "Ludwig van Beethoven",
+song("fur-elise", 4, "Für Elise (theme)", "Ludwig van Beethoven",
      "Fast alternating notes in the right hand and broken chords that pass from the left hand up into the right. Learn the hand-over between left and right slowly.",
      ["p.brokenChords", "p.handIndependence", "m.minorKeys", "p.pedal"], 0, "3/8", 60,
      """E5:s D#5 | E5:s D#5 E5 B4 D5 C5 | A4:e r:s C4:s E4 A4 | B4:e r:s E4:s G#4 B4 | C5:e r:s E4:s E5 D#5 |
@@ -163,7 +165,8 @@ song("fur-elise", 5, "Für Elise (theme)", "Ludwig van Beethoven",
      rights=("Composition by Beethoven (died 1827), public domain. Opening theme written out from memory for this app; on 16 December "
              "2026 an automated comparison with the app's Für Elise (complete), converted from the Breitkopf & Härtel edition of 1888 "
              "(Mutopia id 931), found the same notes, apart from the length of the last note, which ends the excerpt. Not yet checked by "
-             "a musician against a printed edition."))
+             "a musician against a printed edition."),
+     anchor="The app's own measure, not an exam list (a shortened piece is on none): it measures 52.5, below Arabesque (61.9), which is level 4.")
 
 # Review T9: what each arrangement intends, where the notes alone cannot say. Draft judgements for a teacher to review;
 # a field left out is unknown, and unknown intent is never graded or corrected.
@@ -829,7 +832,7 @@ for s in SONGS:
             direction = 1 if key.startswith("rh") else -1
             others = [s["source"][k] for k in (("rh", "rh2") if key.startswith("rh") else ("lh", "lh2"))
                       if k != key and k in s["source"]]
-            s["source"][key] = draft_fingerings.draft(s["source"][key], direction, s["level"], others)
+            s["source"][key] = draft_fingerings.draft(s["source"][key], direction, s.get("hintLevel", s["level"]), others)
             overrides = FINGER_OVERRIDES.get(s["id"], {}).get(key)
             if overrides:
                 s["source"][key] = draft_fingerings.replace_fingers(s["source"][key], overrides)
