@@ -589,6 +589,7 @@ jobs:
           lead 81h-lesson-large-text-narrow whole:20 whole-right-warmup -uiNarrow
           lead 81i-lesson-stayed-large-text-narrow whole:20@3 whole-right-stayed-1-at.stayed -uiNarrow
           lead 81j-lesson-open-large-text-narrow whole:10 whole-right-open -uiNarrow
+          lead 81k-lesson-reading-large-text-narrow whole:10 whole-right-reading-1-at.reading -uiNarrow
           xcrun simctl ui "$DEVICE" content_size large || true
           lead 80a-touch-listen-sideways-11in touch:joined touch-good-listen $SIDE
           lead 80b-touch-play-sideways-11in touch:together touch-good-play $SIDE
@@ -599,6 +600,7 @@ jobs:
           shoot 80g-theory-touch-sideways-11in theory:touch $SIDE
           # Today's lesson as one (docs/WHOLE-LESSON.md), series 81, really played from its opening page: a warm-up, the word
           # between two parts, the song after a slip, the look back on the third day, the minute of something else, and the end.
+          # The minute of reading: its bars, the same bars once more after a slip, and the word after them; the five-minute page.
           lead 81a-lesson-open-sideways-11in whole:20 whole-right-open $SIDE
           lead 81b-lesson-warm-up-sideways-11in whole:20 whole-right-warmup $SIDE
           lead 81c-lesson-between-sideways-11in whole:20 whole-right-between $SIDE
@@ -606,6 +608,10 @@ jobs:
           lead 81e-lesson-stayed-sideways-11in whole:20@3 whole-right-stayed-1-at.stayed $SIDE
           lead 81f-lesson-minute-sideways-11in whole:20 whole-right-minute-1-at.minute $SIDE
           lead 81g-lesson-end-sideways-11in whole:20 whole-right-end-1-at.song-to.minute $SIDE
+          lead 81l-lesson-reading-sideways-11in whole:20 whole-right-reading-1-at.reading $SIDE
+          lead 81m-lesson-reading-again-sideways-11in whole:20 whole-left-reading-2-at.reading $SIDE
+          lead 81n-lesson-after-reading-sideways-11in whole:20 whole-right-between-1-at.reading $SIDE
+          lead 81o-lesson-open-five-upright whole:5@3 whole-good-open
           tap 31-tap-in-time tap-in-time
           tap 32-tap-one-late tap-one-late
           tap 33-tap-disconnect tap-disconnect-half
@@ -905,6 +911,10 @@ jobs:
             "whole-right-between":   {"leaks": [], "sameSaved": True, "songsSaved": 0, "rungDays": {"fiveKeys": 1}},
             "whole-slip-song-2-at.song": {"late": False, "leaks": [], "sameSaved": True},
             "whole-right-stayed-1-at.stayed": {"leaks": [], "sameSaved": True},
+            # New bars to read: opened, nothing is ticked yet; read once, the day's reading is, and no song is saved.
+            "whole-right-reading-1-at.reading": {"leaks": [], "sameSaved": True, "songsSaved": 0, "read": False},
+            "whole-left-reading-2-at.reading": {"late": False, "leaks": [], "sameSaved": True, "songsSaved": 0, "read": True},
+            "whole-right-between-1-at.reading": {"late": False, "leaks": [], "sameSaved": True, "songsSaved": 0, "read": True},
             "whole-right-minute-1-at.minute": {"leaks": [], "sameSaved": True, "songsSaved": 0},
             "whole-right-end-1-at.song-to.minute": {"late": False, "leaks": [], "sameSaved": True, "songsSaved": 1, "ticks": ["p0.lh"]},
             "tap-in-time":           {"result": "pass", "headline": "Every tap in time."},

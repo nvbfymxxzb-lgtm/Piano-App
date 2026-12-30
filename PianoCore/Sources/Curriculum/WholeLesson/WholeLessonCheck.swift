@@ -45,6 +45,12 @@ public struct WholeLessonCheck {
             func went(_ e: WholeEntry) -> Bool { if case .warmUp(let w) = e.moment.now, w.rung.id == rung, w.fromMemory, case .played(true, _, true) = e.did { return true }; return false }
             return before.filter { $0.entries.contains(where: went) }.count + (past.contains(where: went) ? 1 : 0)
         }
+        var isReading: SongEntry? { if case .reading(let p) = moment.now { return p.entry }; return nil }
+        /// How often the bars to read stood there and were played, up to now without a break.
+        var reads: Int {
+            past.reversed().prefix { if case .reading = $0.moment.now { return true }; return false }
+                .filter { if case .played(_, _, true) = $0.did { return true }; return false }.count
+        }
         var slips: Int? { if case .played(_, let n, true)? = last?.did { return n }; return nil }
         var passed: Bool? { if case .played(let p, _, true)? = last?.did { return p }; return nil }
         /// The passage and hands asked at a moment outside the lead.
@@ -228,6 +234,7 @@ public struct WholeLessonCheck {
             case .warmUp(let w): return w.fromMemory
             case .review(let r), .spot(let r): return r.step.mode == .rhythm
             case .passage(let i): return i.step?.mode == .rhythm
+            case .reading: return true
             default: return false
             }
         }),
@@ -281,6 +288,29 @@ public struct WholeLessonCheck {
         }),
         (#"Now without help\."#, { f, _ in if case .passage(let i) = f.moment.now { return i.unassisted }; return false }),
 
+        // Reading: four bars that no earlier moment has had on the stand and played, in the key their music is in
+        (#"Now a minute of reading\."#, { f, _ in f.isReading != nil && f.moment.part == .reading }),
+        (#"Four new bars, in <K>\."#, { f, g in
+            guard let p = f.isReading, p.score.measures.count == 4, let m = p.score.measures.first, let t = tonic(g[0]) else { return false }
+            // The last note of the right hand and the lowest of the left are the home note; a minor key has its flat third.
+            let right = p.score.notes.filter { $0.hand == .right }, left = p.score.notes.filter { $0.hand == .left && $0.measureIndex == 3 }
+            guard right.last(where: { $0.isAttack })?.midi ?? -1 >= 0, right.max(by: { place($0) < place($1) })!.midi % 12 == t, left.min(by: { $0.midi < $1.midi })!.midi % 12 == t else { return false }
+            guard g[0].hasSuffix("minor") == m.minor else { return false }
+            return !(f.before.flatMap(\.entries) + f.past).contains { e in
+                guard case .reading(let q) = e.moment.now, case .played(_, _, true) = e.did else { return false }
+                return q.entry.score.notes.map(\.midi) == p.score.notes.map(\.midi) && q.entry.score.notes.map(\.onset) == p.score.notes.map(\.onset)
+            }
+        }),
+        (#"Look them over first, then play them slowly\."#, { f, _ in f.isReading != nil && f.reads == 0 }),
+        (#"After a slip, keep going\."#, { f, _ in f.isReading != nil }),
+        (#"The same four bars once more, slowly\."#, { f, _ in
+            guard let p = f.isReading, case .reading(let q)? = f.last?.moment.now, case .played(let passed, let slips, true)? = f.last?.did else { return false }
+            return p.score.measures.count == 4 && p.score.notes == q.entry.score.notes && !(passed && slips == 0) && f.reads == 1
+        }),
+        (#"Read once through, without a slip\."#, { f, _ in f.reads == 1 && f.slips == 0 && f.passed == true }),
+        (#"Read twice through, the second time without a slip\."#, { f, _ in f.reads == 2 && f.slips == 0 && f.passed == true }),
+        (#"Read (once|twice) through: that is all reading asks for\."#, { f, g in f.reads == (g[0] == "once" ? 1 : 2) && !(f.slips == 0 && f.passed == true) }),
+
         // The minute
         (#"Now a minute of rhythm\."#, { f, _ in if case .rhythm = f.moment.now { return true }; return false }),
         (#"<X>: tap it on any key, at <N> beats a minute\. (.+)"#.replacingOccurrences(of: "<X>", with: "([^:]+)"), { f, g in
@@ -307,12 +337,6 @@ public struct WholeLessonCheck {
         (#"Those were not the notes\."#, { f, _ in f.last?.did == .heard(false) }),
         (#"Now another\."#, { f, _ in if case .ear(let l, let i) = f.moment.now, case .ear(let m, let j)? = f.last?.moment.now { return (l, i) != (m, j) }; return false }),
         (#"Listen once more\."#, { f, _ in if case .ear(let l, let i) = f.moment.now, case .ear(let m, let j)? = f.last?.moment.now { return (l, i) == (m, j) }; return false }),
-        (#"Now a minute of reading\."#, { f, _ in if case .reading = f.moment.now { return true }; return false }),
-        (#"Eight bars you have not seen, in <K>\. Once through, slowly, and keep going\."#, { f, g in
-            guard case .reading(let p) = f.moment.now, p.entry.score.measures.count == 8 else { return false }
-            return p.keyName == g[0] && !(f.before.flatMap(\.entries) + f.past).contains { if case .reading(let q) = $0.moment.now { return q.entry.score == p.entry.score }; return false }
-        }),
-        (#"Read once through: that is all reading asks for\."#, { f, _ in if case .reading? = f.last?.moment.now { return true }; return false }),
 
         // Something known
         (#"To end with, something you know\."#, { f, _ in if case .known = f.moment.now { return true }; return false }),

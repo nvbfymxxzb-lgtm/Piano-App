@@ -11,6 +11,7 @@ extension WholePart {
         case .warmUp: return "Warm-up"
         case .stayed: return "What stayed"
         case .song: return "The song"
+        case .reading: return "Reading"
         case .minute: return "A minute of something else"
         case .known: return "Something you know"
         }
@@ -102,9 +103,11 @@ public struct WholeOffer: Hashable, Sendable {
     public var isDone: Bool
 
     public static func make(songs: [SongEntry], progress: AppProgress, now: Date, calendar: Calendar = .autoupdatingCurrent) -> WholeOffer {
-        let saved = progress.wholeLesson, today = PracticeLog.dayKey(now, calendar: calendar)
+        let today = PracticeLog.dayKey(now, calendar: calendar)
+        var saved = progress.wholeLesson
+        saved.takeUp(today: today)
         let length = saved.minutes.flatMap(SessionPlan.Length.init) ?? .ten
-        let isToday = saved.day == today, isDone = isToday && length.parts.allSatisfy { saved.ended.contains($0) || saved.hasMinute && $0 == .known || !saved.hasMinute && length == .ten && $0 == .minute }
+        let isToday = saved.day == today, isDone = isToday && WholePart.allCases.allSatisfy { length.minutes($0, withMinute: saved.hasMinute) == 0 || saved.ended.contains($0) }
         let song = WholeLessonSession.likelyGoal(songs: songs, progress: progress, today: today, saved: isToday && !isDone ? saved.song : nil)
         let isBegun = isToday && !isDone && saved.seconds > 0
         let name = song.map(\.title)

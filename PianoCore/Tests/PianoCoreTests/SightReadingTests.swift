@@ -44,6 +44,39 @@ final class SightReadingTests: XCTestCase {
         }
     }
 
+    /// The four bars of today's lesson: whole bars, out from the home note and back, every note with a finger up to level 3.
+    func testTheShortPieces() throws {
+        for level in 1...4 {
+            var had: Set<Int> = [], fourBarsOfEight = 0
+            for day in days {
+                let p = try XCTUnwrap(SightReading.piece(day: day, level: level, short: true), "\(day) L\(level)"), s = p.entry.score
+                XCTAssertEqual(s.measures.count, 4); XCTAssertTrue(s.warnings.isEmpty, "\(s.warnings)")
+                let first = try XCTUnwrap(s.measures.first), tonic = first.minor ? Theory.minorTonic(fifths: first.keyFifths) : Theory.majorTonic(fifths: first.keyFifths)
+                let rh = s.notes.filter { $0.hand == .right }, last = rh.filter { $0.measureIndex == 3 }
+                XCTAssertEqual(last.count, 1); XCTAssertEqual(last[0].midi % 12, tonic.pitchClass, "\(day) L\(level)")
+                for bar in 0..<4 { for h in [Hand.right, .left] { XCTAssertTrue(s.notes.contains { $0.measureIndex == bar && $0.hand == h && $0.onset.n == 0 }, "\(day) L\(level) bar \(bar + 1)") } }
+                if level <= 3 { XCTAssertLessThanOrEqual(rh.map(\.midi).max()! - rh.map(\.midi).min()!, 7); XCTAssertTrue(rh.allSatisfy { $0.finger != nil }) }
+                for row in FingerNumbersCheck(piece: p.entry).rows() { XCTAssertFalse(row.differs, "\(day) L\(level) bar \(row.bar)") }
+                had.insert(p.mark)
+                // Whoever plays the day's eight bars too meets other ones.
+                let eight = try XCTUnwrap(SightReading.piece(day: day, level: level)).entry.score.notes.filter { $0.measureIndex < 4 && $0.hand == .right }
+                if eight.map(\.midi) == rh.map(\.midi) { fourBarsOfEight += 1 }
+            }
+            XCTAssertEqual(fourBarsOfEight, 0, "level \(level)")
+            // By chance the same bars come again now and then at level 1; the lesson passes over those (`WholeLessonTests`).
+            XCTAssertGreaterThan(had.count, days.count - 5, "level \(level)")
+        }
+    }
+
+    /// The eight bars of the Songs page are the ones they were before the short pieces came.
+    func testTheEightBarsAreAsTheyWere() {
+        var h: UInt64 = 0xcbf29ce484222325
+        for level in 1...4 { for day in days.prefix(60) { for variant in 0...1 {
+            for n in SightReading.piece(day: day, level: level, variant: variant)?.entry.score.notes ?? [] { for v in [n.midi, n.measureIndex, Int(n.onset.n), Int(n.onset.d), n.finger ?? 0] { h = (h ^ UInt64(v)) &* 0x100000001b3 } }
+        } } }
+        XCTAssertEqual(h, 15633596691521087485)
+    }
+
     func testLevelsGrowHarder() {
         func mean(_ level: Int) -> Double {
             let notes = days.prefix(40).compactMap { SightReading.piece(day: $0, level: level)?.entry.score.notes.count }
