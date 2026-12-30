@@ -1,6 +1,6 @@
 # The next scale lessons (draft)
 
-**Status: a draft for the owner, 29 December 2026. Nothing is built.** Five new lessons that go on where the scale lessons stop, and six more warm-ups that go on after number 12 (part 7). No piano teacher has checked them and nobody has played them. The exercises were tried with the app's own tools on Linux only (part 5).
+**Status: a draft for the owner, 29 December 2026, checked against more sources on 30 December. Nothing is built.** Five new lessons that go on where the scale lessons stop, and six more warm-ups that go on after number 12 (part 7). No piano teacher has checked them and nobody has played them. The exercises were tried with the app's own tools on Linux only (part 5).
 
 In short:
 
@@ -114,7 +114,9 @@ Left:  C3:e/5 D3/4 E3/3 F3/2 G3/1 A3/3 B3/2 C4/1 | D4:e/4 E4/3 F4/2 G4/1 A4/3 B4
 >
 > **Easier.** Away from the app's check, play only the way up and stop on the top C.
 >
-> **Harder.** Away from the app's check, start on G. The fingers stay the same, and F becomes F♯.
+> **Harder.** Set exercises 2 and 4 to 110% (66 beats a minute).
+>
+> **Another key.** Away from the app's check, start on G. The fingers stay the same, and F becomes F♯. It is no harder than C. The black key may even make the crossing easier.
 
 Song links: Rhapsody in Blue, highlights (easier): "The big run up at the start is C major, with these fingers." The Swan: "In bar 4 the right hand climbs the G major scale."
 
@@ -289,45 +291,65 @@ The path's four keys, C, G, A minor and D minor, are the keys of 43 songs. That 
 
 **Nobody seems to have tested it properly.** Neither the earlier research round (`technique/LESSON-SHEETS.md`, F14) nor a new search on 29 December found an experiment in which one group practised scales and another did not, and both were then judged on pieces.
 
-What there is, **all from search summaries; none of these papers could be opened here:**
+What there is:
 
-- **Practice makes scales more even.** 19 pianists were tested twice. Those who practised more in between became more even (Jabusch and others, 2009). It is a link, not an experiment. A slide summary of the same work reports that *what* they practised, or how they practised scales, did not go together with the result.
-- **Skill carries over best to the same movements.** In an experiment by Palmer and Meyer (2000), practised pianists carried a tune over to new ones. The least experienced children did so only when both the notes' pattern and the movements stayed the same.
-- **The join between octaves is where it wobbles,** and where listeners notice least (van Vugt and others, 2012; trained pianists, fast scales).
+- **Total practice went with evenness. For scale practice no link was found.** 19 trained pianists played the C major scale over two octaves, and again about 27 months later (Jabusch and others, 2009, [opened](https://tu-dresden.de/gsw/phil/ikm/muwi/ressourcen/dateien/lehrveranstaltungen/ws_2010-11-ss_2015/ss_2015/slides/hans_christian_jabusch_2.pdf?lang=en)). As a group they were no more even the second time. Those who had practised more in all, of anything, had become more even. No link was found with how much they practised scales, how much of their time went to technical exercises, or whether they practised scales in different rhythms. Three limits, all named by the authors: it was a small group; they remembered their own habits; and it is about experts keeping a skill. How a learner gains it was not studied. It is a link, not an experiment.
+- **An even scale is not the same as playing well.** The same authors say so.
+- **Skill carries over best to the same movements.** In an experiment by Palmer and Meyer (2000), practised pianists carried a tune over to new ones. The least experienced children did so only when both the notes' pattern and the movements stayed the same. *Not opened:* a search summary.
+- **The join between octaves is where it wobbles,** and where listeners notice least (van Vugt and others, 2012; trained pianists, fast scales). *Not opened:* a search summary.
 
-**What the draft makes of it** (our reading, not a finding): keep scales short, choose the song's key, use the song's fingers, and end with bars of the song. The lessons promise no more than that. The stronger reason for scales is tradition: the syllabus read here asks for them at every level around this one, and so do the others by their summaries.
+**What the draft makes of it** (our reading, not a finding): keep scales short, choose the song's key, use the song's fingers, end with bars of the song, and give up the scales, not the song, on a short day. The study that could be opened supports being modest about scales. The lessons promise no more than that. The stronger reason for scales is tradition: all four exam boards read here ask for them at every level around this one.
 
 ### Each piece of advice, its source and how sure it is
 
-Three grades: **Measured** = measured in studies. **Taught** = widely taught, little measured. **Ours** = our own choice. *Opened* means the page was read here. *Summary only* means a search summary or an earlier note, and does not count as checked. A "Measured" with "summary only" is provisional.
+Three grades: **Measured** = measured in studies. **Taught** = widely taught, little measured. **Ours** = our own choice. *Opened* means the page itself was read here, on 29 or 30 December. *Summary only* means a search summary or an earlier note, and does not count as checked. A "Measured" with "summary only" is provisional.
 
 | Advice | Grade | Source |
 |---|---|---|
-| Opposite directions first, then two octaves with one hand, then both hands the same way | **Taught** | RCM pages 14, 19 and 31, *opened* |
-| The usual fingers | **Taught** | The app's two scale tables; Bellingham chart, *summary only* |
+| Opposite directions first, then two octaves with one hand, then both hands the same way | **Taught**, but not by all | RCM pages 14, 19 and 31 and Trinity pages 31 and 33, *opened*, go this way. ABRSM and LCME, *opened*, ask for opposite directions and both hands the same way in C in the same grade. All but Trinity ask for two octaves with one hand before both |
+| The usual fingers | **Taught** | LCME's booklet, pages 5, 6, 7, 10 to 12 and 23, *opened*: the same fingers as every scale in the lessons. ABRSM and Trinity, *opened*, allow any fingers that work |
 | Pass the thumb early, let the forearm travel, don't twist | **Taught**, and disputed for fast scales | `LESSON-SHEETS.md` F19, *summary only* |
-| The join between octaves needs attention | **Measured**, but with trained pianists and fast scales | van Vugt and others, 2012, *summary only* |
+| The join between octaves needs attention | **Measured**, but with trained pianists and fast scales | van Vugt and others, 2012, *summary only*. That crossings are the main difficulty of scales is also **taught** (Jabusch, page 75, *opened*) |
 | Practise just the middle of the scale | **Ours** | – |
-| Third fingers as signposts | **Taught**; no page opened. That they meet is a fact of the fingering, checked for C, G, D, A minor and D minor | The app's scale table |
+| G is no harder than C, and a black key may help the crossing | **Taught** | Jabusch, page 75, who quotes the teacher Neuhaus, *opened*. ABRSM and LCME ask for two octaves in other keys before C, *opened* |
+| Third fingers as signposts | **Taught**; no page opened gives the tip. That they meet is a fact of the fingering, checked for C, G, D, A minor and D minor | The app's scale table; the same in LCME's printed fingers, *opened* |
 | Listen to the sound, not the fingers | **Measured** | Duke and others, 2011: helped less skilled pianists, no gain for four experts, *summary only* |
-| Each hand alone once, then both | **Taught** | RCM asks for one hand before both, *opened*. One old study favours both hands early, *second-hand* |
-| A minor and D minor, harmonic form | **Taught** | RCM pages 19 and 25, *opened* |
-| Even before fast | **Taught** | No page opened |
+| Each hand alone once, then both | **Taught** | ABRSM and RCM ask for a scale with one hand first and with both later; LCME does so for most, *opened*. One old study favours both hands early, *second-hand* |
+| A minor and D minor, harmonic form | **Taught** | The first two minor scales of ABRSM and LCME (Grade 1), and among the first of RCM (Level 1), *opened*. ABRSM, LCME and Trinity let the player choose the form |
+| Even before fast | **Taught** | ABRSM and LCME, *opened*: even notes are asked from the first grade, and the speed goes up grade by grade |
 | Short fast tries with rests, mixed with slow ones | **Taught**; few studies, mixed results | `LESSON-SHEETS.md` F12, *second-hand* |
 | Three even tries, up 5%, down two steps | **Ours** | – |
-| The speeds 60, 72 and 80 | **Ours** | Held against RCM's 69 and 80, *opened* |
+| The speeds 60, 66, 72 and 80 | **Ours** | Held against all four boards, *opened* (part 4) |
 | Scales in the song's key, then bars of the song | **Ours** | Leans on Palmer and Meyer, 2000, *summary only* |
-| How the five minutes are divided; no scales on a short day | **Ours** | – |
+| How the five minutes are divided; no scales on a short day | **Ours** | Leans on Jabusch and others, 2009, *opened*: all practice counted, not the share given to exercises |
 | Stop for pain | **Taught**, with some study | `LESSON-SHEETS.md` F4, *summary only* |
+
+**Count:** 8 of the 17 rest on an opened source: the order, the fingers, G beside C, each hand alone, the two minor scales, even before fast, the speeds, and the five minutes. The last two are still our own choice, held against an opened source. No row graded **Measured** has had its study opened.
 
 ## 4. What exam boards and universities ask
 
 | Source | What it asks around this level | How it was read |
 |---|---|---|
-| Royal Conservatory (RCM), [Piano Syllabus, 2022 edition](https://rcmusic-kentico-cdn.s3.ca-central-1.amazonaws.com/rcm/media/main/about%20us/rcm%20publishing/piano-syllabus-2022-edition.pdf), pages 14 to 38 | **See the next table** | Opened, tables read |
-| ABRSM, 2025 and 2026 | Our earlier notes say: C hands together over one octave at Grade 1; G, F, A minor and D minor together over two octaves at Grade 2; more keys at Grade 3 | **Not read.** The site is blocked here. Second-hand, and the second-hand sources disagree about Grade 3 |
-| Trinity, from 2023 | The scale lists are in a separate book | **Not read.** The site is blocked here |
-| Universities, class piano and piano proficiency | Two octaves, hands together, major and harmonic minor, is the common end point (San José State, Cameron, Mesa, Utah). Georgia's first class: two octaves, hands separately. Speeds given range from about 80 keys a minute to over 300 | **Not read.** Search summaries only |
+| Royal Conservatory (RCM), [Piano Syllabus, 2022 edition](https://rcmusic-kentico-cdn.s3.ca-central-1.amazonaws.com/rcm/media/main/about%20us/rcm%20publishing/piano-syllabus-2022-edition.pdf), pages 14 to 38 | See the last table | Opened, tables read |
+| ABRSM, [2027 and 2028](https://www.abrsm.org/sites/default/files/2026-06/Piano%20Practical%20Grades%20Qualification%20Specification%202027%20&%202028.pdf) and [2025 and 2026](https://www.abrsm.org/sites/default/files/2024-06/Piano%202025%20&%202026%20Prac%20syllabus%2020240524_access.pdf), pages 13, 14 and 20 to 29 | See the next table | Opened, both. The scale tables and speeds are the same in the two, compared line by line |
+| Trinity, [Piano Syllabus](https://www.trinitycollege.com/resource?id=9079), pages 29 to 37 | See the next table | Opened, tables read. The lists and speeds are in the syllabus after all; only the written-out notes are in a separate book |
+| London College of Music (LCME), [Piano Syllabus 2026](https://lcme.uwl.ac.uk/media/sgsbiyh2/lcme-piano-syllabus-2026.pdf) and [technical work booklet](https://lcme.uwl.ac.uk/media/41tdqqrc/lcme-piano-technical-work.pdf) | See the next table | Opened, both. The booklet prints notes and fingers |
+| Universities, class piano and piano proficiency | Two octaves, hands together, major and harmonic minor, is the common end point (San José State, Cameron, Mesa, Utah). Florida asks for it in the first class, for major scales that start on white keys; Georgia's first class has hands separately. Speeds given range from about 80 keys a minute to over 300 | **Not read.** Search summaries only. Mesa's site turns automated visits away. Florida's course pages were refused, and its overview was no longer at its address |
+
+Three boards side by side. All speeds are for two keys a beat, everything is from memory, and joined up to here:
+
+| | ABRSM | Trinity (a choice of two sets) | LCME |
+|---|---|---|---|
+| Grade 1, one hand | G, F, A minor, D minor, **two** octaves | F and E minor, or G and D minor, one octave | D, A minor, D minor, **two** octaves |
+| Grade 1, both hands | C the same way and C in opposite directions, one octave | C in opposite directions, or a chromatic one, one octave | C and G the same way, C in opposite directions, one octave |
+| Grade 1, speed | 60 | 70 at least | 69 |
+| Grade 2, one hand | D, A, E minor, G minor, two octaves | – | F, two octaves (and those below) |
+| Grade 2, both hands | G, F, A minor, D minor the same way, C in opposite directions, two octaves | B flat and B minor, or D and G minor, two octaves; C in opposite directions | G, D, A, A minor, E minor, D minor the same way, C and G in opposite directions, two octaves |
+| Grade 2, speed | 66 | 80 at least | 72 |
+| Grade 3, speed | 80 | 90 at least | 84 |
+| Arpeggios over two octaves, one hand | Grade 2, 63 | Grade 2, 60 | Grade 2, 60 |
+
+LCME's Step 2, before Grade 1, already has C, G, D and A minor over one octave with both hands (syllabus, page 13).
 
 The RCM's own steps (all from memory, joined; a speed counts as the least expected):
 
@@ -339,9 +361,16 @@ The RCM's own steps (all from memory, joined; a speed counts as the least expect
 | 3 | – | D, F, B flat, B minor, D minor, G minor, two octaves | 80, two keys a beat |
 | 4 | – | D, A, B flat, E flat, B minor, G minor, C minor, two octaves | 92, two keys a beat |
 
-**What the draft takes from it:** opposite directions first, then two octaves with one hand, then both hands the same way. The app's warm-ups already go in the same order. The draft's speeds for one hand (60, then 72, then 80, two keys a beat) stay near the RCM's levels 1 and 2. That is modest for a level 3 to 4 player, on purpose. With both hands the same way the draft asks for one key a beat at 72, well below the RCM's level 3. The app's levels are not the RCM's levels.
+**What the draft takes from it:**
 
-**Fingers.** They are the ones usually printed. They equal the app's own scale table (`Theory.scaleFingering`) and the separate one in `tools/test_scale_runs.py`. For C major over two octaves, a search summary quotes the Bellingham Music Teachers Association's chart with the same 15 fingers in each hand. No printed scale book was opened.
+- **The order.** All but Trinity ask for two octaves with one hand first, then with both. On opposite directions the boards differ: RCM and Trinity put them before both hands the same way, ABRSM and LCME ask for both in the same grade. So the draft's order is a usual one, not the only one. The app's warm-ups go the same way.
+- **One hand.** The draft's 60 is ABRSM's Grade 1. Its 72 is LCME's Grade 2. Its 80 is ABRSM's Grade 3. That is modest for a level 3 to 4 player, on purpose.
+- **Both hands the same way.** The draft asks for 72 keys a minute. That is well below every board: the lowest is ABRSM's 120 (one octave, Grade 1) and 132 (two octaves, Grade 2). Theirs is a goal for the end of a grade, and ours is a first meeting. Warm-up 15 carries on from there. The draft keeps 72 and asks a teacher (part 10).
+- **C over two octaves.** LCME asks for it only in Grade 4, after G, D and A minor. ABRSM has it in Grade 2, in opposite directions only, after G, F and A minor. C is regarded as the most difficult scale for crossing, because it has no black keys (Jabusch, page 75, quoting Neuhaus). The draft still begins in C, because the learner knows its notes, warm-up 9 has it, and RCM's Level 1 has it too. But G is no longer called "harder" in p9.2.
+
+The app's levels are not the boards' grades.
+
+**Fingers.** They equal the app's own scale table (`Theory.scaleFingering`), the separate one in `tools/test_scale_runs.py`, and the fingers printed in LCME's booklet: C over two octaves (page 23), G (pages 5 and 10), A minor (pages 6 and 11), D minor (pages 6 and 12), C and G in opposite directions (pages 7 and 12). They were compared by eye.
 
 ## 5. What the app can check, and what was tested
 
@@ -398,7 +427,7 @@ Six more would carry on, with the places and fingers of the lessons. Each change
 | **17** | An arpeggio over two octaves, one hand | A broken chord, C | 60, one key a beat | 60 | p7.6 |
 | **18** | Two octaves, one hand, a little faster | 13 again, quicker, C | 66 | 132 | p9.5 |
 
-For comparison, the RCM's lowest speeds are 138 keys a minute for one hand (Level 1) and 160 for both hands (Level 3). Number 18 comes close to the first. For both hands there is still a long way to go, and that is all right for a two-minute warm-up.
+For comparison, the lowest speeds the four boards give for two octaves are 120 keys a minute with one hand (ABRSM, Grade 1) and 132 with both (ABRSM, Grade 2). Number 18, at 132, is past the first. For both hands, number 15 stops at 88, and that is all right for a two-minute warm-up. For arpeggios three boards ask for 120 to 126 keys a minute; number 17 begins at half of that.
 
 **What the learner reads** (one sentence each, in the form of today's twelve):
 
@@ -413,17 +442,17 @@ For comparison, the RCM's lowest speeds are 138 keys a minute for one hand (Leve
 
 **Tested** in the scratch copy, as in part 5: 13 (both hands), 14 (C and G), 15, 16 (G, A minor, D minor) and 18 (right hand) load, their fingers match the scale table, and a perfect player passes at their speeds. The notes of 17 are in the app already, as p7.6. The browser, the hints and the drawn hands were not looked at for 13 to 18.
 
-**The song's key.** Numbers 9 and 12 already come in the song's own key where it sits well. 13, 15 and 16 can do the same. 17 stays in C until the left hand's arpeggio fingers for other keys have a source: the app has them for few keys.
+**The song's key.** Numbers 9 and 12 already come in the song's own key where it sits well. 13, 15 and 16 can do the same. 17 stays in C for now. The fingers for more keys now have a source: LCME's booklet prints arpeggios over two octaves in C and A minor (page 14), F and D minor (page 20) and G, D and E minor (page 21). Its C and A minor are the fingers of p7.6. So 17 could also come in A minor, and in the others once their fingers are put into the app and checked.
 
-**And after 18?** Let the last ones come round again, about four beats faster each time, up to 80 with two keys a beat. That needs a little more building than new warm-ups. It is an idea for later.
+**And after 18?** Let the last ones come round again, about four beats faster each time, with two keys a beat: up to 80 with one hand and 66 with both. Those are ABRSM's speeds for Grade 3 and Grade 2. That needs a little more building than new warm-ups. It is an idea for later.
 
-**How sure is this?** That warm-ups should go on growing, and in this order, is **taught** (RCM, *opened*). The speeds, the steps and two days as enough are **ours**. No study was found that warming up improves playing.
+**How sure is this?** That warm-ups should go on growing, and in about this order, is **taught**: RCM, ABRSM and LCME, *opened*, go from one hand to both and get quicker, and three boards bring arpeggios over two octaves in at the same grade as both hands. The speeds, the steps and two days as enough are **ours**. No study was found that warming up improves playing.
 
 **What building means.** They are added at the end of the list, so saved warm-ups stay as they are (they are saved by name, not number). The words "twelve" and "of 12" stand in several places, on the screens too. The code that writes the notes knows whole beats only and must learn half beats. The checker of sentences and the made-up learners need the new ones too. This touches the Today's lesson files, so it is a job of its own, after the lessons.
 
 ## 8. The step that comes too early in p2.1
 
-"C major and the thumb crossing" (p2.1) asks for both hands the same way, right after each hand alone. The warm-ups and the RCM go in opposite directions first. The last exercise of p2.1 cannot be moved, because saved answers hang on it. Three small things bridge it, and no item moves:
+"C major and the thumb crossing" (p2.1) asks for both hands the same way, right after each hand alone. The warm-ups, RCM and Trinity go in opposite directions first. ABRSM and LCME ask for both in the same grade, so the step in p2.1 is steep rather than wrong. The last exercise of p2.1 cannot be moved, because saved answers hang on it. Three small things bridge it, and no item moves:
 
 1. **p9.1 opens with it:** "Did both hands together feel tangled in your first scale lesson? Start here. That exercise can wait."
 2. **p9.3 closes it:** "Now go back. Try the last exercise of 'C major and the thumb crossing' again."
@@ -443,10 +472,10 @@ For the owner:
 2. A unit of their own at the end (recommended), or at the end of "Scales and fingering", where p2.1 to p2.5 are?
 3. Warm-ups 13 to 18 as a second job after the lessons (recommended), or not?
 
-The websites still needed are in the coordination chat's one request to the owner. ABRSM and Trinity come first: the keys and speeds might shift a little.
+Still not opened: van Vugt and others (2012), because PubMed Central asks automated visitors to pass a robot check; Palmer and Meyer (2000), because McGill's old address is gone and its list now points to the publisher; and the universities' own pages (part 4).
 
 For a piano teacher:
-1. Is opposite directions before two octaves the right order for an adult at this level?
-2. Are 72 and 80 sensible aims, and is one key a beat too easy for both hands together?
-3. Is D minor the right second minor key, or E minor?
+1. Is opposite directions first the right order for an adult at this level? The exam boards differ.
+2. Are 72 and 80 sensible aims? Is one key a beat at 72 too slow for both hands together? Every exam board read here asks for more.
+3. Is C the right first scale over two octaves, or would G be kinder to the thumb?
 4. Are the steps from warm-up 13 to 18 small enough?
