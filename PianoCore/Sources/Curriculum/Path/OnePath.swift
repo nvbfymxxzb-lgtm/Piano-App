@@ -129,12 +129,14 @@ public struct OnePath: Sendable {
     }
 
     /// Where a lesson's line leads: to what belongs to it and has not been tried yet (touch, warm-up, song), and then to
-    /// the next lesson. Nil after the last one, and for a lesson that is not on the path (music theory).
+    /// the next lesson that is not finished: one further on, or else the first one left out before. Nil when every other
+    /// lesson is finished, and for a lesson that is not on the path (music theory). For a lesson, tried means finished.
     public func next(after lesson: String, tried: (Stop) -> Bool = { _ in false }) -> Stop? {
         guard let i = steps.firstIndex(where: { $0.lesson == lesson }) else { return nil }
         let s = steps[i]
         let own = s.touch.map(Stop.touch) + s.warmUps.prefix(1).map(Stop.warmUp) + (s.song.map { [Stop.song($0)] } ?? [])
-        return own.first { !tried($0) } ?? (i + 1 < steps.count ? .lesson(steps[i + 1].lesson) : nil)
+        let others = (steps[(i + 1)...] + steps[..<i]).map { Stop.lesson($0.lesson) }
+        return own.first { !tried($0) } ?? others.first { !tried($0) }
     }
 
     /// The lesson a touch lesson comes from.
@@ -153,7 +155,7 @@ public struct OnePath: Sendable {
         guard let stop = next(after: lesson, tried: tried) else { return OnePath.end }
         return "Next on this path: \(name(of: stop))"
     }
-    /// After the last lesson. It opens nothing.
+    /// When every other lesson is finished. It opens nothing.
     public static let end = "This path ends here. Keep playing the songs you like."
 
     /// The line on a touch lesson and under a warm-up.
@@ -172,11 +174,11 @@ public struct OnePath: Sendable {
 }
 
 extension AppProgress {
-    /// Whether something on the path has been tried, for the line's sake. It is no grade, and it is worked out from what is
+    /// Whether something on the path has been tried (a lesson: finished), for the line's sake. It is no grade, and it is worked out from what is
     /// saved anyway. A warm-up the learner skipped, or that was too easy from the start, is not asked for again.
     public func hasTried(_ stop: OnePath.Stop) -> Bool {
         switch stop {
-        case .lesson: return false
+        case .lesson(let id): return lessons[id]?.completed == true
         case .touch(let kind): return (touch["touch.\(kind.rawValue)"]?.times ?? 0) > 0
         case .song(let id): return songs[id]?.lastPracticed != nil
         case .warmUp(let n):

@@ -1,11 +1,12 @@
 ONE PATH: EVERY LINE THE LEARNER WILL READ
 
-A draft for the owner, 30 December 2026. Nothing of it is on a screen yet. No teacher has checked the order.
+A draft for the owner, 30 December 2026. Nothing of it is in the app you have. No teacher has checked the order.
 
 How to read this
 - Each lesson at the piano gets one quiet line at its end. A tap opens the place it names.
 - Some lessons have several lines below. Only one shows at a time: the first thing you have not tried yet.
-  Once you have tried them all, the line names the next lesson.
+  Once you have tried them all, the line names the next lesson you have not finished.
+- The lines below are those of someone who takes the lessons in this order. Lessons you have finished are passed over.
 - Each touch lesson and each warm-up gets one line that says which lesson it comes from.
 - "Being made" marks lessons and warm-ups that other chats are building. Their titles may still change.
 - The names between --- and --- are for us. They are not shown in the app.

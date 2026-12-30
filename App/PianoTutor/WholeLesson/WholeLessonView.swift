@@ -9,7 +9,13 @@ struct WholeLessonView: View {
     @StateObject private var model: WholeLessonModel
     @State private var showsParts = false
 
-    init(app: AppModel) { _model = StateObject(wrappedValue: WholeLessonModel(app: app)) }
+    /// The lesson begins with this one, as when it is tapped in the list of the warm-ups.
+    private let warmUp: WarmUpRung?
+
+    init(app: AppModel, warmUp: WarmUpRung? = nil) {
+        self.warmUp = warmUp
+        _model = StateObject(wrappedValue: WholeLessonModel(app: app))
+    }
 
     var body: some View {
         NavigationStack {
@@ -24,7 +30,7 @@ struct WholeLessonView: View {
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button(isEnd ? "Done" : "Leave") { dismiss() } } }
         }
         .onAppear {
-            if model.session == nil { model.make() }
+            if model.session == nil { model.make(warmUp: warmUp) }
             model.scripted()
         }
         .onDisappear { model.close() }

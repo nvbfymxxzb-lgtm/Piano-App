@@ -1,14 +1,14 @@
 # One path through lessons, touch lessons, warm-ups and songs
 
-**State, 30 December 2026: the table, its tests and the words are ready. The screens are not built.** The owner said yes to change 2 of `TEACHING-CHECK.md`. Every line waits for the owner's reading: `ONE-PATH-LINES.txt`. The order is a draft; no teacher has checked it.
+**State, 30 December 2026: the table, its tests, the words and the two lines on lessons and touch lessons are written.** The line under each warm-up is still to come. The app's part has not been compiled yet: the one cloud build comes last. The owner said yes to change 2 of `TEACHING-CHECK.md`. Every line waits for the owner's reading: `ONE-PATH-LINES.txt`. The order is a draft; no teacher has checked it.
 
 ## What it does
 
-- **At the end of each lesson at the piano,** one quiet line: "Next on this path: the lesson “A minor”". It names the first thing that belongs to the lesson and has not been tried yet, in this order: touch lesson, warm-up, song. When all have been tried, it names the next lesson.
+- **At the end of each lesson at the piano,** one quiet line: "Next on this path: the lesson “A minor”". It names the first thing that belongs to the lesson and has not been tried yet, in this order: touch lesson, warm-up, song. When all have been tried, it names the next lesson that is not finished: one further on, or else the first one left out before. Nobody is sent back through lessons they have finished.
 - **On each touch lesson and under each warm-up,** one line: "This comes from the lesson “Legato: joining the notes”".
-- **Each opens its place with one tap.** After the last lesson the line opens nothing: "This path ends here. Keep playing the songs you like."
+- **Each opens its place with one tap.** When every other lesson is finished, the line opens nothing: "This path ends here. Keep playing the songs you like."
 
-No new page and no locks. No lesson is moved or renamed. Nothing new is saved: "tried" is worked out from what is saved anyway (a touch lesson finished once; a warm-up that has come, been skipped, or was too easy from the start; a song practised once). Music theory lessons are not on the path and get no line.
+No new page and no locks. No lesson is moved or renamed. Nothing new is saved: "tried" is worked out from what is saved anyway (a touch lesson finished once; a warm-up that has come, been skipped, or was too easy from the start; a song practised once; a lesson finished). Music theory lessons are not on the path and get no line.
 
 ## Where it is
 
@@ -34,9 +34,11 @@ One song was chosen by its notes, since neither the lesson nor the skill list li
 
 The order is one sensible order, not the only one: exam boards differ. No line says otherwise.
 
-## The screens, still to build
+## The screens
 
-1. The line at the end of a lesson: `App/PianoTutor/Theory/TheoryView.swift`. Text button, not the page's filled one.
-2. The line on a touch lesson: `App/PianoTutor/Touch/`.
-3. The line under a row in "All twelve warm-ups": the `WholeLesson` screens.
-4. A line reads what is saved once, when the page opens. Nothing is worked out during a run.
+`App/PianoTutor/Theory/PathLines.swift` draws the lines and opens what they name. What a line says is worked out when its page opens or is come back to, never during a run.
+
+1. **The end of a lesson:** under "Finish lesson", in blue, as all that can be tapped. A tap first keeps the answers, as that button does, so that a lesson with everything answered counts as finished. It never replaces saved answers with fewer. The next lesson takes the place of this one, and Back leads to the list as before.
+2. **A warm-up** opens today's lesson, which begins with it, as a tap in the list of the warm-ups does. A lesson of five minutes has no warm-up, so the line makes it ten.
+3. **A touch lesson:** under its card, at the beginning and at the end, never while notes are played. It is not shown in today's lesson, which goes on by itself, nor when the touch lesson was opened from the lesson it comes from (Back leads there).
+4. **Still to build:** the line under each row of the list of the warm-ups.

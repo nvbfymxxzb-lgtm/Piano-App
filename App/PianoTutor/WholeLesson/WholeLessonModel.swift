@@ -50,9 +50,11 @@ final class WholeLessonModel: ObservableObject {
     // MARK: Making it
 
     /// The song's lessons may have to be made, which takes a moment on a long song: never on the main thread.
-    func make(length: SessionPlan.Length? = nil, song: String? = nil, another: Bool = false, thenStarts: Bool = false) {
+    func make(length: SessionPlan.Length? = nil, song: String? = nil, another: Bool = false, thenStarts: Bool = false, warmUp: WarmUpRung? = nil) {
         making?.cancel()
-        let length = length ?? self.length, songs = app.songs, progress = app.progress, connected = canPlay
+        // Five minutes have no warm-up: asked for one, the lesson is the next longer.
+        let asked = length ?? self.length, length = warmUp != nil && asked == .five ? .ten : asked
+        let songs = app.songs, progress = app.progress, connected = canPlay
         let size = progress.settings.handSize, touch = TouchLessons.pack != nil, from = Clock.nowUs
         making = Task { @MainActor [weak self] in
             let made = LeadPlans.all(handSize: size)
@@ -77,6 +79,7 @@ final class WholeLessonModel: ObservableObject {
             self.session = s
             self.connected()
             if thenStarts { self.start() }
+            if let warmUp { self.open(warmUp) }
         }
     }
 

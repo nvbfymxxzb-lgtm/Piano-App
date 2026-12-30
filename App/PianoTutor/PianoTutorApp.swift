@@ -45,6 +45,8 @@ enum LaunchScreen {
         guard let i = args.firstIndex(of: "-uiScreen"), i + 1 < args.count else { return nil }
         return args[i + 1]
     }
+    /// `-uiScreen lesson:<id>@end` opens a lesson at its end.
+    static var lessonEnd: Bool { requested.map { $0.hasPrefix("lesson:") && $0.hasSuffix("@end") } ?? false }
     static var landscape: Bool { ProcessInfo.processInfo.arguments.contains("-uiLandscape") }
     /// Draws the screen in a one-third iPad width, the layout Split View uses. The simulator cannot open Split View itself.
     static var narrow: Bool { ProcessInfo.processInfo.arguments.contains("-uiNarrow") }
@@ -243,7 +245,7 @@ struct DirectScreen: View {
                     NavigationStack { HardPartLaunchScreen(song: song, partNumber: Int(rest[0]) ?? 1, stageName: rest.count > 1 ? rest[1] : nil) }
                 }
             case "lesson":
-                if let lesson = app.pack.lesson(id) { NavigationStack { LessonView(lesson: lesson) } }
+                if let lesson = app.pack.lesson(id.replacingOccurrences(of: "@end", with: "")) { NavigationStack { LessonView(lesson: lesson) } }
             case "theory": TheoryView()
             // progress:checks opens "Saved checks", progress:misses the same filtered to checks that did not pass,
             // progress:practise the coach's "Practise this now" passage.

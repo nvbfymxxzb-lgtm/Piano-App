@@ -58,7 +58,7 @@ final class OnePathTests: XCTestCase {
         }
     }
 
-    /// Following the lines, and trying each thing they name, goes through every lesson once and ends at the last.
+    /// Following the lines, trying each thing they name and finishing each lesson, goes through every lesson once and then ends.
     func testNoDeadEndsAndNoCircles() {
         for path in [Self.path, Self.whole] {
             var seen: [String] = [], tried: Set<Stop> = [], at = path.steps[0].lesson, goes = 0
@@ -66,7 +66,7 @@ final class OnePathTests: XCTestCase {
                 goes += 1
                 if seen.last != at { XCTAssertFalse(seen.contains(at), "a circle at \(at)"); seen.append(at) }
                 switch path.next(after: at, tried: tried.contains) {
-                case .lesson(let next)?: at = next
+                case .lesson(let next)?: tried.insert(.lesson(at)); at = next
                 // A touch lesson, a warm-up or a song: the learner comes back to the lesson, and its line goes on.
                 case let stop?: XCTAssertTrue(tried.insert(stop).inserted, "\(stop) is asked for twice")
                 case nil: break walk
@@ -74,6 +74,12 @@ final class OnePathTests: XCTestCase {
             }
             XCTAssertEqual(seen, path.steps.map(\.lesson))
             XCTAssertNil(path.next(after: at, tried: tried.contains))
+            // From wherever a learner begins, what was left out before comes too.
+            for start in path.steps.map(\.lesson) {
+                var done: Set<Stop> = [], at = start
+                while case .lesson(let next)? = path.next(after: at, tried: { if case .lesson = $0 { return done.contains($0) } else { return true } }) { done.insert(.lesson(at)); at = next }
+                XCTAssertEqual(done.count, path.steps.count - 1, start)
+            }
         }
         XCTAssertEqual(Self.path.steps.count, technique.count)
     }
@@ -154,6 +160,26 @@ final class OnePathTests: XCTestCase {
         XCTAssertEqual(next("p2.1"), .warmUp(4))
         progress.wholeLesson.firstRung = 6
         XCTAssertEqual(next("p2.1"), .lesson("p4.1"))
+    }
+
+    /// Nobody is sent back through lessons they have finished.
+    func testTheLinePassesOverFinishedLessons() {
+        var progress = AppProgress()
+        let p = Self.path, all = p.steps.map(\.lesson)
+        func finish(_ ids: [String]) { for id in ids { progress.lessons[id, default: LessonProgress()].completed = true } }
+        func line(_ id: String) -> String? { p.line(after: id, tried: progress.hasTried) }
+        // Opened and not finished is not finished.
+        progress.lessons["p1.1", default: LessonProgress()].lastOpened = Date(timeIntervalSince1970: 0)
+        XCTAssertEqual(line("p4.4"), "Next on this path: the lesson “Sitting and hand shape”")
+        finish(["p1.1", "p1.2"])
+        XCTAssertEqual(line("p4.4"), "Next on this path: the lesson “Landmark notes”")
+        // Everything further on is finished: the first one left out before.
+        finish(all.filter { !["b1.1", "p3.3"].contains($0) })
+        XCTAssertEqual(line("p5.1"), "Next on this path: the lesson “Landmark notes”")
+        finish(["b1.1"])
+        XCTAssertEqual(line("p5.1"), "Next on this path: the lesson “Changing chords smoothly”")
+        finish(["p3.3"])
+        XCTAssertEqual(line("p5.1"), OnePath.end)
     }
 
     /// Asking changes nothing that is saved.
