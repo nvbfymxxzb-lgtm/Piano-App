@@ -442,15 +442,15 @@ For comparison, the lowest speeds the four boards give for two octaves are 120 k
 
 **Notes and fingers.** 13, 15 and 18 are the notes of p9.2 and p9.5. 14 is p9.1, exercises 2 and 3, with two keys a beat in G too. 16 is p9.3, exercise 3, begun on G, A or D, with the usual fingers of those keys. 17 is p7.6, exercises 1 and 2.
 
-**Tested** in the scratch copy, as in part 5: 13 (both hands), 14 (C and G), 15, 16 (G, A minor, D minor) and 18 (right hand) load, their fingers match the scale table, and a perfect player passes at their speeds. The notes of 17 are in the app already, as p7.6. The browser, the hints and the drawn hands were not looked at for 13 to 18.
+**Tested** (automated): every key of 13 to 18 has the notes and fingers above and passes the app's own rule for how far a hand reaches; a perfect player passes at their speeds; a made-up learner reaches number 18; every sentence is read back against the notes. The hints and the drawn hands were looked at for one or more keys of each, not for all; the browser draws every note of every key. Not tried on a real iPad or a real piano.
 
-**The song's key.** Numbers 9 and 12 already come in the song's own key where it sits well. 13, 15 and 16 can do the same. 17 stays in C for now. The fingers for more keys now have a source: LCME's booklet prints arpeggios over two octaves in C and A minor (page 14), F and D minor (page 20) and G, D and E minor (page 21). Its C and A minor are the fingers of p7.6. So 17 could also come in A minor, and in the others once their fingers are put into the app and checked.
+**The song's key.** Like 9 and 12, numbers 13, 15 and 18 come in the song's own key where it sits well. 14 comes in C, then G. 16 comes in G, A minor and D minor, the song's own of these first. 17 stays in C for now. The fingers for more keys now have a source: LCME's booklet prints arpeggios over two octaves in C and A minor (page 14), F and D minor (page 20) and G, D and E minor (page 21). Its C and A minor are the fingers of p7.6. So 17 could also come in A minor, and in the others once their fingers are put into the app and checked.
 
 **And after 18?** Let the last ones come round again, about four beats faster each time, with two keys a beat: up to 80 with one hand and 66 with both. Those are ABRSM's speeds for Grade 3 and Grade 2. That needs a little more building than new warm-ups. It is an idea for later.
 
 **How sure is this?** That warm-ups should go on growing, and in about this order, is **taught**: RCM, ABRSM and LCME, *opened*, go from one hand to both and get quicker, and three boards bring arpeggios over two octaves in at the same grade as both hands. The speeds, the steps and two days as enough are **ours**. No study was found that warming up improves playing.
 
-**What building means.** They are added at the end of the list, so saved warm-ups stay as they are (they are saved by name, not number). The words "twelve" and "of 12" stand in several places, on the screens too. The code that writes the notes knows whole beats only and must learn half beats. The checker of sentences and the made-up learners need the new ones too. This touches the Today's lesson files, so it is a job of its own, after the lessons.
+**How they are built** (branch `claude/more-warm-ups`). At the end of the list in `WarmUpRung.swift`, so saved warm-ups stay as they are: they are saved by name, not number. Someone who had finished all twelve gets number 13 next. The screens count the warm-ups instead of saying "twelve". Tests: `MoreWarmUpsTests`.
 
 ## 8. The step that comes too early in p2.1
 
@@ -464,10 +464,10 @@ In the same text one more sentence is clearer now: "You may hear a bump at the c
 
 ## 9. How it is built
 
-- A new unit, P9, with the new ids p9.1 to p9.5. It comes last, after P8 (shaping a phrase). No existing lesson or item is changed or moved. Adding them at the end of "Scales and fingering" would be just as safe for saved answers, because they are kept by lesson id. But that unit comes before the chords, so the app would then suggest level 4 scales early. The price of a unit of its own: scales are in two places on the Theory page.
+- A new unit, P9, with the new ids p9.1 to p9.5. It comes last, after P8 (shaping a phrase). No existing item is moved; only words changed, in p2.1 (part 8) and in the sentence on pain. Adding them at the end of "Scales and fingering" would be just as safe for saved answers, because they are kept by lesson id. But that unit comes before the chords, so the app would then suggest level 4 scales early. The price of a unit of its own: scales are in two places on the Theory page.
 - `tools/build_lessons.py` only, plus `ScaleLessonTests`. The exercises are the app's ordinary lesson exercises, with "joined" and "even" switched on so that the details show those numbers.
 - Warm-ups 13 to 18 are a second job, with its own tests (part 7).
-- No picture of P9 is taken by the cloud build yet.
+- The cloud build takes a picture of p9.1 and p9.5 (06h and 06i).
 
 ## 10. Open questions
 
