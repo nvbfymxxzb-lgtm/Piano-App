@@ -67,10 +67,10 @@ final class WholeLessonTests: XCTestCase {
         XCTAssertEqual(twenty.length, .twenty); XCTAssertEqual(twenty.here, .warmUp)
     }
 
-    func testTwelveWarmUpsAndTwoOfThemTouchLessons() {
-        XCTAssertEqual(WarmUpRung.all.map(\.number), Array(1...12))
+    func testEighteenWarmUpsAndTwoOfThemTouchLessons() {
+        XCTAssertEqual(WarmUpRung.all.map(\.number), Array(1...18))
         XCTAssertEqual(WarmUpRung.all.filter { $0.touchLesson != nil }.map(\.number), [2, 8])
-        XCTAssertEqual(Set(WarmUpRung.all.map(\.title)).count, 12)
+        XCTAssertEqual(Set(WarmUpRung.all.map(\.title)).count, 18)
         for r in WarmUpRung.all { XCTAssertEqual(r.entry(in: r.key(for: nil)) == nil, r.touchLesson != nil, r.title); XCTAssertTrue((40...80).contains(r.bpm)) }
         XCTAssertGreaterThan(pieces().count, 30)
     }
@@ -94,6 +94,9 @@ final class WholeLessonTests: XCTestCase {
                 }
                 for (a, b) in zip(struck, struck.dropFirst()) where a.count == 1 && b.count == 1 {
                     XCTAssertNotEqual(a[0].finger, b[0].finger, "\(name): one finger for \(a[0].pitch) and \(b[0].pitch)")
+                    // Where the arpeggio changes place the whole hand moves over (lesson p7.6): the span table is for a hand that stays.
+                    if r.kind == .arpeggio, h == .right ? (Set([a[0].finger!, b[0].finger!]) == [1, 3] && abs(a[0].midi - b[0].midi) == 5)
+                        : (Set([a[0].finger!, b[0].finger!]) == [1, 4] && abs(a[0].midi - b[0].midi) == 4) { continue }
                     XCTAssertTrue(FingeringRules.withinReach(finger: a[0].finger!, midi: a[0].midi, finger: b[0].finger!, midi: b[0].midi, hand: h), "\(name): \(a[0].pitch) to \(b[0].pitch)")
                 }
             }
@@ -106,7 +109,7 @@ final class WholeLessonTests: XCTestCase {
         let five = WarmUpRung.all[0], g = try XCTUnwrap(songs.first { WarmUpKey.of($0) == WarmUpKey(NoteName(.g), .major) })
         XCTAssertEqual(five.key(for: g).name, "G major")
         XCTAssertEqual(five.key(for: nil).name, "C major")
-        for s in songs { for r in WarmUpRung.all where r.touchLesson == nil && ![.fiveAndChord, .threeScales].contains(r.kind) { let k = r.key(for: s); XCTAssertTrue(k == WarmUpKey.of(s) || k.name == "C major", "\(s.id) \(r.number)") } }
+        for s in songs { for r in WarmUpRung.all where r.touchLesson == nil && ![.fiveAndChord, .threeScales, .oppositeFlowing, .togetherKeys].contains(r.kind) { let k = r.key(for: s); XCTAssertTrue(k == WarmUpKey.of(s) || k.name == "C major", "\(s.id) \(r.number)") } }
         // Three goes on to a new key; seven has three scales, one a day.
         let three = WarmUpRung.all[2]
         XCTAssertNotEqual(three.key(for: g), three.key(for: g, had: [three.key(for: g).name]))
@@ -414,7 +417,7 @@ final class WholeLessonTests: XCTestCase {
         let song = try XCTUnwrap(s.lead)
         XCTAssertEqual(song.heading, "Lesson \(song.lesson.number) \u{00B7} \(TeachWords.capital(song.plan.bars(song.lesson.bars)))")
         XCTAssertEqual(song.shortHeading, "Lesson \(song.lesson.number)")
-        XCTAssertEqual(open().turn?.session.heading, "Warm-up 1 of 12")
+        XCTAssertEqual(open().turn?.session.heading, "Warm-up 1 of 18")
     }
 
     /// A warm-up asked for from memory can have the music back, and is asked for from memory again after it.
@@ -710,7 +713,8 @@ final class WholeLessonTests: XCTestCase {
             XCTAssertTrue(found, "nothing said “\(from)”")
             XCTAssertFalse(check.faults(days).faults.isEmpty, "“\(to)” went unnoticed")
         }
-        changed("number 1 of 12", "number 2 of 12")
+        changed("number 1 of 18", "number 2 of 18")
+        changed("number 1 of 18", "number 1 of 12")
         changed("in C major", "in G major")
         changed("60 beats a minute", "90 beats a minute")
         changed("on another day", "today")

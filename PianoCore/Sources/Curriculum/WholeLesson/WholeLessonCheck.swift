@@ -117,6 +117,10 @@ public struct WholeLessonCheck {
         /// First the right hand alone, then the left alone.
         var isEach: Bool { (right.last?.tick ?? .infinity) < (left.first?.tick ?? -1) }
         var isTogether: Bool { !right.isEmpty && right.map(\.tick) == left.map(\.tick) }
+        /// Two keys to a beat, one after the other, the whole way: an eighth of a bar of four beats from each to the next.
+        var isTwoABeat: Bool { [right, left].allSatisfy { n in n.count > 1 && zip(n, n.dropFirst()).allSatisfy { abs(eighths($1.tick) - eighths($0.tick) - 1) < 0.001 } } }
+        /// `place` keeps the order of the notes; inside the bar it counts in quarters of its true distance.
+        private func eighths(_ tick: Double) -> Double { let bar = tick.rounded(.down); return bar * 8 + (tick - bar) * 32 }
         /// Semitones from the first key, up or down.
         func line(_ h: Hand) -> [Int] { let n = hands[h] ?? []; return n.map { $0.keys[0] - n[0].keys[0] } }
     }
@@ -159,10 +163,10 @@ public struct WholeLessonCheck {
     /// <T> a title, <N> a number, <K> a key, <B> bars, <H> hands and speed (two groups).
     private static let sentences: [(String, (Facts, [String]) -> Bool)] = [
         // Warm up
-        (#"To warm up, number <N> of 12: ([^.]+)\."#, { f, g in
+        (#"To warm up, number <N> of <N>: ([^.]+)\."#, { f, g in
             let r: WarmUpRung?
             switch f.moment.now { case .warmUp(let w): r = w.rung; case .touch(let t): r = t; default: r = nil }
-            return r.map { Int(g[0]) == $0.number && g[1].lowercased() == $0.title.lowercased() } ?? false
+            return r.map { Int(g[0]) == $0.number && Int(g[1]) == WarmUpRung.all.count && g[2].lowercased() == $0.title.lowercased() } ?? false
         }),
         (#"To warm up, the key of <T>\."#, { f, g in if case .ownWarmUp = f.moment.now { return f.isGoal(g[0]) }; return false }),
         (#"The <K> scale, then the song's chords, for yourself\. Nothing is marked\."#, { f, g in
@@ -190,6 +194,24 @@ public struct WholeLessonCheck {
                 s.line(.right) == there(up) && s.line(.left) == there(up.reversed().map { $0 - 12 * n })
             } }
         }),
+        (#"The <K> scale over two octaves, (two keys to a beat|a little faster): first the right hand, then the left\."#, { f, g in
+            guard let w = f.isWarmUp, let before = WarmUpRung.of("twoOctavesFlowing") else { return false }
+            // Faster than the warm-up that brought two keys to a beat.
+            guard g[1] == "two keys to a beat" || w.rung.number > before.number && w.piece.score.barSeconds(0) < 240 / Double(before.bpm) - 0.1 else { return false }
+            return warm(f, g[0]) { s in s.isEach && s.isTwoABeat && scale(g[0], octaves: 2).contains { up in s.line(.right) == there(up) && s.line(.left) == there(up) } }
+        }),
+        (#"The <K> scale, both hands, two keys to a beat: away from each other, and back\."#, { f, g in
+            warm(f, g[0]) { s in s.isTogether && s.isTwoABeat && scale(g[0], octaves: 1).contains { up in s.line(.right) == there(up) && s.line(.left) == there(up.reversed().map { $0 - 12 }) } }
+        }),
+        (#"The <K> scale over two octaves, both hands the same way, two keys to a beat\."#, { f, g in
+            warm(f, g[0]) { s in s.isTogether && s.isTwoABeat && scale(g[0], octaves: 2).contains { up in s.line(.right) == there(up) && s.line(.left) == there(up) } }
+        }),
+        (#"The <K> chord, one key at a time over two octaves, up and down: first the right hand, then the left\."#, { f, g in
+            warm(f, g[0]) { s in
+                let t = g[0].hasSuffix("major") ? 4 : 3, up = [0, t, 7, 12, 12 + t, 19, 24]
+                return s.isEach && (s.right + s.left).allSatisfy { $0.keys.count == 1 } && s.line(.right) == there(up) && s.line(.left) == there(up)
+            }
+        }),
         (#"The <K> scale over two octaves, both hands the same way\."#, { f, g in
             warm(f, g[0]) { s in s.isTogether && scale(g[0], octaves: 2).contains { up in s.line(.right) == there(up) && s.line(.left) == there(up) } }
         }),
@@ -215,7 +237,7 @@ public struct WholeLessonCheck {
         (#"Once more with the music\."#, { f, _ in f.isWarmUp?.fromMemory == false && f.lastWarmUp?.rung == f.isWarmUp?.rung && f.passed == false }),
         (#"The notes came right from memory last time\. Now with the beat\."#, { f, _ in f.isWarmUp.map { w in w.fromMemory && f.before.contains { $0.entries.contains { isSure($0, w.rung.id) } } } ?? false }),
         (#"The notes are sure\. The beat can come later\."#, { f, _ in f.lastWarmUp.map { isSure(f, $0.rung) } ?? false }),
-        (#"Warm-up ([0-9]+): the notes are sure\. The beat can come later\."#, { f, g in Int(g[0]).map { $0 > 0 && $0 < 13 && isSure(f, WarmUpRung.all[$0 - 1]) } ?? false }),
+        (#"Warm-up ([0-9]+): the notes are sure\. The beat can come later\."#, { f, g in Int(g[0]).map { (1...WarmUpRung.count).contains($0) && isSure(f, WarmUpRung.all[$0 - 1]) } ?? false }),
         (#"That warm-up is done\."#, { f, _ in f.lastWarmUp.map { f.days($0.rung.id) == $0.rung.days } ?? false }),
         (#"Once more from memory on another day, and it is done\."#, { f, _ in f.lastWarmUp.map { f.days($0.rung.id) == $0.rung.days - 1 } ?? false }),
         (#"From memory on <N> more days, and it is done\."#, { f, g in f.lastWarmUp.map { f.days($0.rung.id) + (number(g[0]) ?? 99) == $0.rung.days } ?? false }),

@@ -149,7 +149,7 @@ enum WholeLesson {
         }
     }
 
-    /// The twelve warm-ups with their notes and fingers, in each key they come in.
+    /// The warm-ups that grow, with their notes and fingers, in each key they come in.
     static func rungs(_ songs: [SongEntry]) -> Bool {
         for r in WarmUpRung.all {
             print("\n\(r.number). \(r.title)\(r.touchLesson.map { " (the touch lesson “\($0)”)" } ?? ", \(r.bpm) beats a minute, \(r.days) days from memory")")

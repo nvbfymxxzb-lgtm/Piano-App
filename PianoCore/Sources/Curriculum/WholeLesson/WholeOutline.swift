@@ -156,7 +156,7 @@ extension WholeLessonSession {
         func step(_ s: SongEntry, _ x: LearningStep) -> String? { s.steps.first { $0.id == x.id }?.id }
         switch m.now {
         case .warmUp(let w):
-            return alone(w.piece, .route, all(w.piece), .both, w.fromMemory ? .rhythm : .wait, help: w.fromMemory ? .music : .all, title: "Warm-up \(w.rung.number) of 12", memory: w.fromMemory)
+            return alone(w.piece, .route, all(w.piece), .both, w.fromMemory ? .rhythm : .wait, help: w.fromMemory ? .music : .all, title: "Warm-up \(w.rung.number) of \(WarmUpRung.count)", memory: w.fromMemory)
         case .ownWarmUp(let s): return alone(s, .free, all(s), title: "Warm-up")
         case .review(let v):
             return alone(v.song, .stayed, v.step.firstMeasure...v.step.lastMeasure, v.step.hand, v.step.mode, v.step.tempoPercent, help: .music, step: step(v.song, v.step), title: v.song.title, saved: true, unassisted: true)

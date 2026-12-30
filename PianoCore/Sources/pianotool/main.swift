@@ -10,6 +10,7 @@ import TheoryKit
 //   pianotool rank                 list bundled songs in learning order with their difficulty
 //   pianotool export-xml <folder>  write each bundled song as MusicXML, as the practice screen draws it
 //   pianotool export-xml <folder> <lesson-id>  the same for a lesson's own exercises (p7.5#1, p7.5#2, …)
+//   pianotool export-xml <folder> rungs        the same for the warm-ups that grow (rung13#1, in every key they come in)
 //   pianotool hand-svg <file.svg>  draw the suggested hands over a keyboard, as the app does
 //   pianotool hand-svg-song <file.svg> <song-id> <first bar> [last bar]  the hands a song's bars show, one row per change
 //                                  (`warmup:<song-id>` for that song's warm-up, `p7.6#1` for a lesson's first exercise)
@@ -56,7 +57,15 @@ if args.first == "touch" { exit(try Touch.run(Array(args.dropFirst()), pack: pac
 func exercises(_ lesson: Lesson) -> [SongEntry] {
     lesson.blocks.compactMap(\.inlineSong).enumerated().map { i, song in var s = song; s.id = "\(lesson.id)#\(i + 1)"; return s }
 }
-func exercise(_ id: String) -> SongEntry? { pack.lesson(String(id.prefix { $0 != "#" })).flatMap { exercises($0).first { $0.id == id } } }
+/// The warm-ups that grow, in every key they come in without a song and in a song's: `rung13#1` is the first one of warm-up 13.
+func rungs() -> [SongEntry] {
+    WarmUpRung.all.flatMap { r -> [SongEntry] in
+        var had: Set<String> = []
+        let keys = ([nil] + pack.songs.map { Optional($0) }).flatMap(r.keysOffered).filter { had.insert($0.name).inserted }
+        return keys.compactMap(r.entry(in:)).enumerated().map { i, e in var e = e; e.id = "rung\(r.number)#\(i + 1)"; return e }
+    }
+}
+func exercise(_ id: String) -> SongEntry? { id.hasPrefix("rung") ? rungs().first { $0.id == id } : pack.lesson(String(id.prefix { $0 != "#" })).flatMap { exercises($0).first { $0.id == id } } }
 
 func describe(_ song: SongEntry) -> String {
     let level = song.levelIsEstimated ? "L\(song.level) (estimated)" : "L\(song.level)"
@@ -71,7 +80,7 @@ case "export-xml":
     guard args.count > 1 else { print("usage: pianotool export-xml <folder>"); exit(2) }
     let folder = URL(fileURLWithPath: args[1])
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-    let pieces = args.count > 2 ? pack.lesson(args[2]).map(exercises) ?? [] : pack.songs
+    let pieces = args.count > 2 ? (args[2] == "rungs" ? rungs() : pack.lesson(args[2]).map(exercises) ?? []) : pack.songs
     for s in pieces {
         // What the practice screen draws: finger numbers, with the suggested ones on chords, and chord names off and on.
         let plain = s.notation(chordNames: false, fingering: true), named = s.notation(chordNames: true, fingering: true)
