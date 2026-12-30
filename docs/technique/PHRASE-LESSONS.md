@@ -100,7 +100,7 @@ Ode to Joy, bars 1–8, right hand, in time at 70% (70 beats a minute). The fing
 
 > **2.** Left hand, little finger on the C below middle C (C3). The same shape: softest on C, fullest on G. Here your thumb plays the G, so let it sound full without a bump. Play in time at 60 beats a minute.
 
-`The same hill in the left hand`, left hand, 4/4, 60, in time:
+`The same hill`, left hand, 4/4, 60, in time:
 ```
 (C3:q/5 D3/4 E3/3 F3/2 | G3:q/1 F3/2 E3/3 D3/4 | C3:w/5)
 ```

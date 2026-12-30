@@ -30,6 +30,8 @@ final class PhraseLessonTests: XCTestCase {
     }
 
     func testTheNineExercises() throws {
+        // The app says the hand after the name: "Play The same hill, left hand".
+        for song in Self.pack.lessons.filter({ $0.id.hasPrefix("p8.") }).flatMap({ $0.blocks.compactMap(\.inlineSong) }) { XCTAssertFalse(song.title.contains(" hand"), song.title) }
         let tempos: [[Double]] = [[60, 63, 70], [60, 60, 72], [60, 63, 66]]
         let hands: [[HandSelection]] = [[.right, .right, .right], [.right, .left, .right], [.both, .both, .both]]
         for (i, id) in ids.enumerated() {
