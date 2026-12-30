@@ -115,7 +115,7 @@ public struct WholeEntry: Sendable {
 
 /// Today's lesson as one: the lesson decides, the screen obeys (as `LeadSession` and `ByHeartSession` do). No screen,
 /// sound or clock here. The app saves each run by its usual rules, then says how it went and hands over the progress as
-/// it is now; after every call it saves `saved`, `lead?.state` with `lead?.teachDone`, and `ear`.
+/// it is now; after every call it saves `saved`, `lead?.state` with `lead?.teachDone`, `ear` and `reading`.
 public struct WholeLessonSession: Sendable {
     /// Longer than the learner chose (`saved.minutes`) only for a warm-up opened by hand in five minutes.
     public private(set) var length: SessionPlan.Length
@@ -123,6 +123,8 @@ public struct WholeLessonSession: Sendable {
     public private(set) var saved: WholeLessonProgress
     public private(set) var lead: LeadSession?
     public private(set) var ear: EarProgress
+    /// How hard the new bars are by now, for the app to keep beside `ear`.
+    public private(set) var reading: ReadingProgress
     public private(set) var log: [WholeEntry] = []
     /// The song of the lesson; nil when every song's lessons are done.
     public let goal: SongEntry?
@@ -183,7 +185,7 @@ public struct WholeLessonSession: Sendable {
         if saved.firstRung == nil { saved.firstRung = WholeLessonSession.firstRung(songs: songs, progress: progress) }
         var ear = progress.ear
         ear.begin(day: today)
-        self.saved = saved; self.progress = progress; self.ear = ear
+        self.saved = saved; self.progress = progress; self.ear = ear; reading = progress.reading
         before = goal.map { WholeLessonSession.reached($0, progress) } ?? []
         if let goal, plan == nil { items = SessionPlan.make(length: length, goal: goal, songs: songs, progress: progress, now: date).items.filter { $0.kind == .focus || $0.kind == .check } }
         isOpen = saved.partSeconds > 0
@@ -235,10 +237,11 @@ public struct WholeLessonSession: Sendable {
         guard let x = number(a), let y = number(b) else { return nil }
         return y - x
     }
-    /// Where the warm-ups begin: five keys, or later for someone who already plays songs of level 3 and up.
+    /// Where the warm-ups begin: five keys, or later for someone at level 3 and up (`SongShelves.level`). Decided once, before the
+    /// first lesson.
     static func firstRung(songs: [SongEntry], progress: AppProgress) -> Int {
-        let played = songs.filter { $0.origin == .bundled && !(progress.songs[$0.id]?.completedSteps.isEmpty ?? true) }.map(\.level).max() ?? progress.placement?.startLevel ?? 1
-        return played >= 4 ? 7 : played == 3 ? 4 : 1
+        let level = SongShelves.level(songs: songs, progress: progress)
+        return level >= 4 ? 7 : level == 3 ? 4 : 1
     }
 
     // MARK: What is on the screen
@@ -612,8 +615,8 @@ public struct WholeLessonSession: Sendable {
 
     /// The bars for now: none that were read before. The same until they are read.
     private var newBars: SightReading.Piece? {
-        let level = SightReading.level(progress: progress, songs: songs)
-        let some = (0..<20).lazy.compactMap { SightReading.piece(day: today, level: level, variant: saved.reads + $0, short: true) }
+        let step = reading.step(on: today, most: SightReading.hardestStep(progress: progress, songs: songs))
+        let some = (0..<20).lazy.compactMap { SightReading.piece(day: today, step: step, variant: saved.reads + $0, short: true) }
         return some.first { !saved.seen.contains($0.mark) } ?? some.first
     }
 
@@ -642,6 +645,7 @@ public struct WholeLessonSession: Sendable {
     private mutating func afterReading(_ r: AttemptReport) {
         guard r.result.isGraded else { return again("That time does not count. The same again, when you are ready.") }
         saved.goes += 1
+        if case .reading(let p) = place.now { reading.record(p, r, day: today, most: SightReading.hardestStep(progress: progress, songs: songs)) }
         let isClean = r.result == .pass && r.mistakeCount == 0, isSecond = saved.goes > 1
         if !isClean, !isSecond, openReading(why: WholeWords.went(r)), minuteFits { return }
         say(isClean ? (isSecond ? "Read twice through, the second time without a slip." : "Read once through, without a slip.")

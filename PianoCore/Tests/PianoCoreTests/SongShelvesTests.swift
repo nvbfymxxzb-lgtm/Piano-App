@@ -55,13 +55,90 @@ final class SongShelvesTests: XCTestCase {
         XCTAssertEqual(SongShelves.level(songs: [], progress: AppProgress()), 1)
     }
 
-    func testLevelIsTheSavedStartingPointElseTheHighestPlayed() {
+    /// The owner's case (30 December 2026: "my level is not level 6"): four songs of level 3 finished, and the complete
+    /// Für Elise begun, many of its steps done and never played whole.
+    func testAHardSongBegunIsNotTheLevel() throws {
         var progress = AppProgress()
-        start(songs.first { $0.level == 2 }!, in: &progress)
-        start(songs.first { $0.level == 4 }!, in: &progress)
+        for song in songs.filter({ $0.level == 3 }).prefix(4) { finish(song, in: &progress) }
+        let hard = try XCTUnwrap(songs.first { $0.id == "fur-elise-complete" })
+        XCTAssertEqual(hard.level, 6)
+        var p = SongProgress(songId: hard.id)
+        p.completedSteps = Set(hard.steps.filter { ![.wholeSlow, .wholeFull, .perform].contains($0.kind) }.map(\.id))
+        XCTAssertGreaterThan(p.completedSteps.count, 20)
+        progress.songs[hard.id] = p
+        XCTAssertEqual(SongShelves.level(songs: songs, progress: progress), 3)
+        XCTAssertLessThanOrEqual(SightReading.level(progress: progress, songs: songs), 2)
+        XCTAssertFalse(picks(progress).isEmpty)
+        XCTAssertFalse(picks(progress).contains { $0.level == 6 }, "\(picks(progress).map(\.id))")
+        let next = try XCTUnwrap(songs.first { $0.level == 4 }), plan = HardParts.plan(for: next)
+        XCTAssertTrue(HardParts.offerBeforeStarting(next, plan: plan, progress: progress, songs: songs))
+    }
+
+    /// Only what passed for the whole song, both hands, with the beat, at 70% or faster.
+    func testWhatCountsAsAWholeSong() throws {
+        func level(_ song: SongEntry, _ steps: Set<String>, review: Bool = false, in all: [SongEntry]? = nil) -> Int {
+            var progress = AppProgress(), p = SongProgress(songId: song.id)
+            p.completedSteps = steps
+            if review { p.recordFullRun(passed: true, now: now) }
+            progress.songs[song.id] = p
+            return SongShelves.level(songs: all ?? songs, progress: progress)
+        }
+        for song in [3, 4, 5, 6].compactMap({ n in songs.first { $0.level == n && $0.phrases.count > 2 } }) {
+            for id in ["whole.70", "whole.100", "perform"] { XCTAssertEqual(level(song, [id]), song.level, "\(song.id) \(id)") }
+            XCTAssertEqual(level(song, [], review: true), song.level, "a full-speed run without a step")
+            for s in song.steps where s.firstMeasure > 0 || s.lastMeasure < song.score.measures.count - 1 {
+                // A phrase with both hands and the beat says level 2, whatever the song; one hand or no beat says nothing.
+                XCTAssertEqual(level(song, [s.id]), s.hand == .both && s.mode == .rhythm ? 2 : 1, "\(song.id) \(s.id)")
+            }
+            XCTAssertEqual(level(song, ["listen"]), 1)
+        }
+        // Where one step plays all of a short song, it counts by its speed; one hand of a song does not.
+        let short = try XCTUnwrap(songs.first { s in s.steps.contains { $0.id == "j1" && $0.firstMeasure == 0 && $0.lastMeasure == s.score.measures.count - 1 } })
+        let mine = SongEntry(id: "imported-short", origin: .imported, level: 4, score: short.score)
+        XCTAssertEqual(level(mine, ["j1"], in: songs + [mine]), 4); XCTAssertEqual(level(mine, ["mix"], in: songs + [mine]), 2)
+        var one = short.score
+        one.notes = one.notes.filter { $0.hand == .right }
+        let right = SongEntry(id: "imported-right", origin: .imported, level: 4, score: one)
+        XCTAssertEqual(level(right, Set(right.steps.map(\.id)), in: songs + [right]), 1)
+    }
+
+    /// The saved starting point is the least it can be; a harder song played whole says more.
+    func testTheSavedStartingPointIsTheLeast() {
+        var progress = placed(at: 3)
+        start(songs.last!, steps: 8, in: &progress)
+        XCTAssertEqual(SongShelves.level(songs: songs, progress: progress), 3)
+        finish(songs.first { $0.level == 1 }!, in: &progress)
+        XCTAssertEqual(SongShelves.level(songs: songs, progress: progress), 3)
+        finish(songs.first { $0.level == 4 }!, in: &progress)
         XCTAssertEqual(SongShelves.level(songs: songs, progress: progress), 4)
-        progress.placement = PlacementProfile(adjustment: 1, savedAt: now)
-        XCTAssertEqual(SongShelves.level(songs: songs, progress: progress), 2)
+    }
+
+    /// Playing more never makes the level lower.
+    func testTheLevelNeverGoesDown() {
+        var progress = AppProgress(), last = 1
+        for song in songs.filter({ [6, 1, 2, 4].contains($0.level) }).shuffledTheSameWay().prefix(24) {
+            for step in song.steps {
+                var p = progress.songs[song.id] ?? SongProgress(songId: song.id)
+                p.completedSteps.insert(step.id); progress.songs[song.id] = p
+                let level = SongShelves.level(songs: songs, progress: progress)
+                XCTAssertGreaterThanOrEqual(level, last, "\(song.id) \(step.id)")
+                last = level
+            }
+        }
+        XCTAssertEqual(last, 6)
+    }
+
+    /// Every song of a level finished moves on to the next, but not to the last: that takes a whole song there. The
+    /// next pieces go up all the same.
+    func testLevelFiveFinishedIsNotLevelSix() {
+        for saved in [false, true] {
+            var progress = saved ? placed(at: 5) : AppProgress()
+            for song in songs where song.level == 5 { finish(song, in: &progress) }
+            XCTAssertEqual(SongShelves.level(songs: songs, progress: progress), 5)
+            let next = picks(progress)
+            XCTAssertEqual(next.first { $0.style == .classical }?.level, 6)
+            XCTAssertEqual(SongShelves.suggestions(songs: songs, progress: progress)?.line, "New to you, near your level, one of each kind")
+        }
     }
 
     func testListeningToAHardPieceDoesNotRaiseTheLevel() {
@@ -149,7 +226,7 @@ final class SongShelvesTests: XCTestCase {
         let library = ContentPack.ranked(pack.songs + [mine])
         XCTAssertFalse(picks(placed(at: 4), songs: library).contains { $0.origin == .imported })
         var progress = AppProgress()
-        start(mine, in: &progress)
+        finish(mine, in: &progress)
         XCTAssertEqual(SongShelves.level(songs: library, progress: progress), 4)
         // A library of nothing but imports suggests nothing.
         XCTAssertNil(SongShelves.suggestions(songs: [mine], progress: AppProgress()))
@@ -270,4 +347,9 @@ final class SongShelvesTests: XCTestCase {
         XCTAssertEqual(start.title, pack.lesson(start.lessonId)?.title)
         XCTAssertNil(SongShelves.startHere(choice: choice, lesson: nil), "the card itself is the lesson")
     }
+}
+
+private extension Array {
+    /// Mixed, and the same each time.
+    func shuffledTheSameWay() -> [Element] { indices.sorted { ($0 * 37 % 101, $0) < ($1 * 37 % 101, $1) }.map { self[$0] } }
 }

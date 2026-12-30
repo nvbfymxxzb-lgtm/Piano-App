@@ -15,6 +15,8 @@ public enum SightReading {
     public struct Piece: Sendable {
         public var entry: SongEntry
         public var level: Int
+        /// Where it stands among the small steps, 1 to `SightReading.steps`.
+        public var step: Int
         public var keyName: String
         public var time: String
         /// The same for the same notes in the same rhythm, on every device: how bars that were read before are known again.
@@ -25,12 +27,36 @@ public enum SightReading {
         }
     }
 
-    /// Sight-reading sits a little below what the learner plays: one level under the hardest song with a finished step,
-    /// or the placement's starting level, from 1 to 4.
+    /// Sight-reading sits a little below what the learner plays: one level under their own (`SongShelves.level`), from 1 to 4.
     public static func level(progress: AppProgress, songs: [SongEntry]) -> Int {
-        let played = songs.filter { $0.origin != .chords && !(progress.songs[$0.id]?.completedSteps.isEmpty ?? true) }.map(\.level).max()
-        let base = played.map { $0 - 1 } ?? (progress.placement?.startLevel ?? 1)
-        return min(max(base, 1), 4)
+        min(max(SongShelves.level(songs: songs, progress: progress) - 1, 1), 4)
+    }
+
+    // MARK: Small steps
+
+    /// The steps from the easiest bars to the hardest: the four levels, with two more between levels 2 and 3, where new
+    /// keys, dotted notes and chords of three notes came all at once. 1: level 1. 2: level 2. 3: its bars, also in D major,
+    /// A minor and E minor. 4: with dotted quarters and runs of eighths. 5: level 3, with chords. 6: level 4.
+    public static let steps = 6
+    /// The reading level a step belongs to; the two between belong to level 2.
+    static func level(ofStep step: Int) -> Int { [1, 2, 2, 2, 3, 4][min(max(step, 1), steps) - 1] }
+    /// The hardest step for the learner's own level: the whole of the reading level below it.
+    public static func hardestStep(progress: AppProgress, songs: [SongEntry]) -> Int { [1, 2, 5, 6][level(progress: progress, songs: songs) - 1] }
+    /// The step to read at today.
+    public static func step(progress: AppProgress, songs: [SongEntry], day: String) -> Int {
+        progress.reading.step(on: day, most: hardestStep(progress: progress, songs: songs))
+    }
+
+    /// What a piece is made of: the keys, the rhythms, and the left hand with the leaps, each of a level.
+    private struct Mix { var keys: Int, rhythm: Int, level: Int, tempo: Int, name: String }
+    private static func mix(_ step: Int) -> Mix {
+        switch step {
+        case 3: return Mix(keys: 3, rhythm: 2, level: 2, tempo: 66, name: "2k")
+        case 4: return Mix(keys: 3, rhythm: 3, level: 2, tempo: 66, name: "2d")
+        default:
+            let l = level(ofStep: step)
+            return Mix(keys: l, rhythm: l, level: l, tempo: [60, 66, 72, 80][l - 1], name: "\(l)")
+        }
     }
 
     /// The keys used at each level as (sharps or flats, minor).
@@ -82,10 +108,14 @@ public enum SightReading {
 
     /// The piece for `day` (a `PracticeLog.dayKey`) at `level` (1–4). `variant` > 0 gives another piece the same day.
     /// `short`: the four bars of today's lesson, never the opening of the day's eight.
-    public static func piece(day: String, level requested: Int, variant: Int = 0, short: Bool = false) -> Piece? {
-        let level = min(max(requested, 1), 4)
-        var rng = Random(seed: "sight|\(day)|\(level)|\(variant)" + (short ? "|short" : ""))
-        let key = rng.pick(keys(level: level))
+    public static func piece(day: String, level: Int, variant: Int = 0, short: Bool = false) -> Piece? {
+        piece(day: day, step: [1, 2, 5, 6][min(max(level, 1), 4) - 1], variant: variant, short: short)
+    }
+    /// The same at one of the small steps.
+    public static func piece(day: String, step requested: Int, variant: Int = 0, short: Bool = false) -> Piece? {
+        let step = min(max(requested, 1), steps), mix = mix(step), level = mix.level
+        var rng = Random(seed: "sight|\(day)|\(mix.name)|\(variant)" + (short ? "|short" : ""))
+        let key = rng.pick(keys(level: mix.keys))
         let beats = level >= 2 && rng.chance(0.35) ? 3 : 4
         let type: ScaleType = key.minor ? .naturalMinor : .major
         let tonic = key.minor ? Theory.minorTonic(fifths: key.fifths) : Theory.majorTonic(fifths: key.fifths)
@@ -116,7 +146,7 @@ public enum SightReading {
             switch bar {
             case end: rhythm = [beats == 3 ? "h." : "w"]
             case 3: rhythm = beats == 3 ? ["q", "h"] : ["q", "q", "h"]
-            default: rhythm = rng.pick(rhythms(level: level, beats: beats))
+            default: rhythm = rng.pick(rhythms(level: mix.rhythm, beats: beats))
             }
             let chordTones = tones(harmony[bar]).flatMap { [$0, $0 + 7] }.filter { $0 <= top }
             var notes: [(Int, String)] = []
@@ -179,13 +209,12 @@ public enum SightReading {
             }
         }.joined(separator: " | ")
 
-        let tempo = [1: 60, 2: 66, 3: 72, 4: 80][level]!
         let source = SongSource(title: "Sight-reading", composer: "Made by the app", keyFifths: key.fifths, minor: key.minor,
-                                time: beats == 3 ? "3/4" : "4/4", tempo: tempo, rh: rh, lh: lh)
+                                time: beats == 3 ? "3/4" : "4/4", tempo: mix.tempo, rh: rh, lh: lh)
         guard let score = try? TinyNotation.parse(source) else { return nil }
-        let entry = SongEntry(id: "sight-\(day)-\(level)-\(variant)" + (short ? "-short" : ""), origin: .bundled, level: level, score: score,
+        let entry = SongEntry(id: "sight-\(day)-\(mix.name)-\(variant)" + (short ? "-short" : ""), origin: .bundled, level: level, score: score,
                               intent: MusicalIntent(melody: .right, touch: .legato, dynamics: .even))
-        return Piece(entry: entry, level: level, keyName: Theory.keyName(fifths: key.fifths, minor: key.minor),
+        return Piece(entry: entry, level: level, step: step, keyName: Theory.keyName(fifths: key.fifths, minor: key.minor),
                      time: beats == 3 ? "3/4" : "4/4")
     }
 }

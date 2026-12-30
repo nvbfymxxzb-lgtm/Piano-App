@@ -571,11 +571,25 @@ final class WholeLessonTests: XCTestCase {
     func testSomeoneWhoPlaysLaterSongsBeginsLater() throws {
         var p = AppProgress()
         XCTAssertEqual(WholeLessonSession.firstRung(songs: songs, progress: p), 1)
-        for (level, rung) in [(3, 4), (5, 7)] {
+        for (level, before, rung) in [(3, 1, 4), (5, 4, 7)] {
             let s = try XCTUnwrap(songs.first { $0.level == level && $0.origin == .bundled })
             p.songs[s.id] = SongProgress(songId: s.id); p.songs[s.id]!.completedSteps = [s.steps[1].id]
+            XCTAssertEqual(WholeLessonSession.firstRung(songs: songs, progress: p), before, "a song only begun")
+            p.songs[s.id]!.completedSteps = ["whole.70"]
             XCTAssertEqual(WholeLessonSession.firstRung(songs: songs, progress: p), rung)
         }
+    }
+
+    /// Decided once: whoever has begun keeps their place in the warm-ups, whatever their level is or comes to be.
+    func testTheWarmUpsAreDecidedOnce() throws {
+        var p = AppProgress()
+        p.placement = PlacementProfile(adjustment: 4)
+        for kept in [1, 4, 7] {
+            var saved = WholeLessonProgress()
+            saved.firstRung = kept
+            for progress in [p, AppProgress()] { XCTAssertEqual(open(progress: progress, saved: saved).saved.firstRung, kept) }
+        }
+        XCTAssertEqual(open(progress: p).saved.firstRung, 7)
     }
 
     // MARK: Special cases

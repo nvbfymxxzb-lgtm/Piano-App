@@ -8,7 +8,7 @@ enum WholeLesson {
     /// `whole-lesson [learner] [song-id] [-days=n]` prints the lessons; without a learner every one is counted and every
     /// song asked for once. `whole-lesson rungs` prints the warm-ups. `whole-lesson speed`: how long
     /// today's card and the making of a lesson take on this computer. `-part=2/4`: a part of the count, to run side by side.
-    /// `whole-lesson reading [folder]`: the new bars of a week at each reading level, and their files for the browser test.
+    /// `whole-lesson reading [folder]`: the new bars of a week at each step of reading, and their files for the browser test.
     static func run(_ args: [String], songs: [SongEntry]) -> Bool {
         if args.contains("rungs") { return rungs(songs) }
         if let at = args.firstIndex(of: "reading") { return reading(args.dropFirst(at + 1).first) }
@@ -51,10 +51,10 @@ enum WholeLesson {
 
     private static func reading(_ folder: String?) -> Bool {
         if let folder { try? FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true) }
-        for level in 1...4 {
-            print("\nReading level \(level), \(level == 4 ? "for songs of level 5 and up" : "for songs of level \(level + 1)")")
+        for step in 1...SightReading.steps {
+            print("\nStep \(step) of \(SightReading.steps), " + ["reading level 1", "reading level 2", "reading level 2, with new keys", "reading level 2, with new keys and dotted notes", "reading level 3, with chords", "reading level 4"][step - 1])
             for day in 1...7 {
-                guard let p = SightReading.piece(day: "2027-01-0\(day)", level: level, short: true) else { return false }
+                guard let p = SightReading.piece(day: "2027-01-0\(day)", step: step, short: true) else { return false }
                 func line(_ h: Hand) -> String {
                     (0..<p.entry.score.measures.count).map { bar in
                         let own = Dictionary(grouping: p.entry.score.notes.filter { $0.isAttack && $0.hand == h && $0.measureIndex == bar }) { $0.onset.doubleValue }

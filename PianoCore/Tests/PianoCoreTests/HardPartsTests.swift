@@ -38,7 +38,7 @@ final class HardPartsTests: XCTestCase {
             XCTAssertFalse(plan.parts.isEmpty, at)
             XCTAssertEqual(plan.parts.last?.kind, .join, "\(at): joining comes last")
             XCTAssertTrue(plan.parts.contains { $0.kind == .passage }, "\(at): the hardest bars are always there")
-            XCTAssertLessThanOrEqual(plan.parts.count - 1, HardParts.maxParts(level: song.level), at)
+            XCTAssertLessThanOrEqual(plan.parts.count - 1, HardParts.maxParts(level: song.hintLevel), at)   // Velvet Hour, level 2, keeps the four it had at 3
             XCTAssertLessThanOrEqual(plan.minutes, 30, "\(at): short enough to do before the song")
             XCTAssertEqual(Set(plan.parts.map(\.id)).count, plan.parts.count, "\(at): ids are unique")
             let stageIds = plan.stages.map(\.id)
@@ -118,6 +118,24 @@ final class HardPartsTests: XCTestCase {
     /// Worked out the same way every time: the same notes give the same parts, words and stages.
     func testThePicksAreTheSameEveryTime() {
         for song in pack.songs.prefix(12) { XCTAssertEqual(HardParts.plan(for: song), Self.plans[song.id], song.id) }
+    }
+
+    /// The songs whose level moved on 30 December 2026, and their old level: every part and every stage is what the old
+    /// level gives. `testThePicksMatchTheLock` holds all the songs to the picks from before the move.
+    func testSongsWhoseLevelMovedKeepTheirHardParts() throws {
+        let was = ["musette-in-d": 5, "burgmuller-arabesque": 5, "fur-elise-complete": 5,
+                   "late-bus-swing": 3, "fur-elise": 5, "uneven-ground": 6, "iron-hooves": 5, "velvet-hour": 3]
+        for (id, level) in was {
+            let now = try XCTUnwrap(pack.songs.first { $0.id == id }, id)
+            XCTAssertNotEqual(now.level, level, id)
+            var before = now
+            before.ownHintLevel = nil; before.level = level
+            for size in [HandSize.average, .smaller] {
+                XCTAssertEqual(HardParts.plan(for: now, handSize: size), HardParts.plan(for: before, handSize: size), id)
+            }
+        }
+        let locked = try String(contentsOf: Self.lockURL, encoding: .utf8).split(separator: "\n").filter { !$0.hasPrefix(" ") }.map(String.init)
+        XCTAssertEqual(Set(locked), Set(pack.songs.map(\.id)), "the lock holds every song")
     }
 
     // MARK: The lock
@@ -409,7 +427,7 @@ final class HardPartsTests: XCTestCase {
         var odeProgress = SongProgress(songId: easy.id)
         odeProgress.completedSteps = ["listen"]
         progress.songs[easy.id] = odeProgress
-        XCTAssertEqual(HardParts.playerLevel(progress: progress, songs: pack.songs), easy.level)
+        XCTAssertEqual(SongShelves.level(songs: pack.songs, progress: progress), easy.level)
         XCTAssertTrue(HardParts.offerBeforeStarting(hard, plan: plan, progress: progress, songs: pack.songs))
         // Not for a song at or below the player's level.
         XCTAssertFalse(HardParts.offerBeforeStarting(easy, plan: Self.plans[easy.id]!, progress: AppProgress(), songs: pack.songs))

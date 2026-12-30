@@ -25,6 +25,7 @@ The song list's style filter reads each song's `style` (classical, pop & film, r
 | 2 | Penny Rag | Original (easy ragtime, 2/4) | Original |
 | 2 | Piston Row | Original (palm-muted rock) | Original |
 | 2 | Tidewater Lantern | Original (power-chord ballad) | Original |
+| 2 | Velvet Hour | Original (jazz ballad, seventh chords) | Original |
 | 3 | Cold Iron Signal | Original (metal) | Original |
 | 3 | Corner Shop Sunshine | Original (upbeat pop) | Original |
 | 3 | Count of Five | Original (cool jazz, 5/4) | Original |
@@ -35,7 +36,6 @@ The song list's style filter reads each song's `style` (classical, pop & film, r
 | 3 | Greensleeves | Traditional | Starter arrangement |
 | 3 | In the Hall of the Mountain King (theme) | Grieg | Beginner classic |
 | 3 | Lamplight Waltz | Original (jazz waltz) | Original |
-| 3 | Late Bus Swing | Original (swing blues, 12/8) | Original |
 | 3 | Lullaby (Wiegenlied) | Brahms | Starter arrangement |
 | 3 | Mars, the Bringer of War (opening) | Holst | Beginner classic |
 | 3 | Minuet in G (first half) | Petzold | Starter arrangement |
@@ -50,15 +50,17 @@ The song list's style filter reads each song's `style` (classical, pop & film, r
 | 3 | The Swan (Le Cygne) | Saint-Saëns; Durand & Schoenewerk edition, 1887 | Easy arrangement from a printed edition |
 | 3 | Three Keys to the Beach | Original (bossa nova) | Original |
 | 3 | Toccata in D minor (opening) | Bach, BWV 565; Bach-Gesellschaft edition, 1867 (Mutopia) | Easy arrangement from a printed edition |
-| 3 | Velvet Hour | Original (jazz ballad, seventh chords) | Original |
 | 4 | Arabesque | Burgmüller | Converted |
 | 4 | Ashes in the Orchard | Original (dark, heavy ballad) | Original |
 | 4 | Canon in D | Pachelbel; adapted from the Mutopia edition (CC BY 4.0) | Easy arrangement from an edition |
 | 4 | Dust and Diesel | Original (blues-rock, 12/8) | Original |
+| 4 | Für Elise (theme) | Beethoven | Starter arrangement |
 | 4 | Habanera (Carmen) | Bizet; Vivace Music easy arrangement | Copied from an easy edition |
 | 4 | Gymnopédie No. 1 (opening) | Satie | Starter arrangement |
+| 4 | Iron Hooves | Original (metal gallop) | Original |
 | 4 | Moonlight Sonata (opening) | Beethoven; CC0 transcription (pianomi.app), in A minor | Easy arrangement from a printed edition |
 | 4 | Last Stool at the Counter | Original (late-night blues, 12/8) | Original |
+| 4 | Late Bus Swing | Original (swing blues, 12/8) | Original |
 | 4 | March of the Wooden Soldiers | Tchaikovsky | Converted |
 | 4 | Minuet in G (complete) | Petzold (BWV Anh. 114) | Converted |
 | 4 | Musette in D | Anna Magdalena Bach Notebook, attributed to J. S. Bach (BWV Anh. 126) | Converted |
@@ -69,11 +71,10 @@ The song list's style filter reads each song's `style` (classical, pop & film, r
 | 4 | Steel Horizon | Original (hard rock) | Original |
 | 4 | Sunday Shoes on the Step | Original (soul blues, 6/8) | Original |
 | 4 | The Umbrella Did It | Original (cool minor-key groove) | Original |
-| 5 | Für Elise (theme) | Beethoven | Starter arrangement |
-| 5 | Iron Hooves | Original (metal gallop) | Original |
 | 5 | Rhapsody in Blue, highlights (fuller) | Gershwin; 1927 piano solo edition, in C | Arrangement from a printed edition |
 | 5 | Simplified Moonlight Sonata | Beethoven; the owner's own simplified arrangement, in D minor | Easy arrangement from a printed edition |
 | 5 | Träumerei | Schumann | Converted |
+| 5 | Uneven Ground | Original (progressive rock, 7/8) | Original |
 | 6 | Clair de Lune | Debussy | Converted |
 | 6 | Für Elise (complete) | Beethoven | Converted |
 | 6 | Glückes genug | Schumann | Converted |
@@ -82,7 +83,6 @@ The song list's style filter reads each song's `style` (classical, pop & film, r
 | 6 | Solace | Joplin | Converted |
 | 6 | The Easy Winners | Joplin | Converted |
 | 6 | The Entertainer | Joplin | Converted |
-| 6 | Uneven Ground | Original (progressive rock, 7/8) | Original |
 
 ## Levels beside the exam boards' lists
 
@@ -106,6 +106,22 @@ Looked up on 30 December 2026, for the complete, unsimplified pieces only; a sho
 - The grades of different boards are not the same size: LCME's Grade 2 and RCM's Level 3 hold the same pieces.
 - The three moves changed no note, finger number, step or hard part. *Für Elise (complete)* also keeps the hand lines it had at level 5 (`hintLevel` in its file): at level 6 the app names fewer hand moves, and the owner is learning this piece. The reason for each is in the song's `levelAnchor` (`tools/build_songs.py`).
 - Sources: Royal Conservatory of Music (RCM), *Piano Syllabus, 2022 Edition* ([PDF](https://rcmusic-kentico-cdn.s3.ca-central-1.amazonaws.com/rcm/media/main/about%20us/rcm%20publishing/piano-syllabus-2022-edition.pdf)); London College of Music (LCME), *Piano Syllabus 2026* ([PDF](https://lcme.uwl.ac.uk/media/sgsbiyh2/lcme-piano-syllabus-2026.pdf); the file's own page count is two higher); ABRSM, *Practical Grades, Piano 2025 & 2026* ([PDF](https://www.abrsm.org/sites/default/files/2024-06/Piano%202025%20&%202026%20Prac%20syllabus%2020240524_access.pdf); its 2027–28 lists name none of these pieces); Trinity College London, [lists from 2023](https://www.trinitycollege.com/qualifications/music/grade-exams/piano/piano-grade-8), web pages without page numbers.
+
+## Levels moved by the app's own measure
+
+Moved on 30 December 2026, with the owner's yes. **These five rest on the app's own difficulty measure alone, not on an exam board's list:** four are original pieces and one is a shortened one, so no list has them. No teacher has checked them. The measure goes from 0 to 100, worked out from the notes.
+
+| Song | Was | Now | Measures | Why |
+|---|---|---|---|---|
+| Late Bus Swing | 3 | 4 | 49.8 | Higher than all the rest of level 3, and than most of level 4 |
+| Für Elise (theme) | 5 | 4 | 52.5 | Below Arabesque (61.9), which is level 4 |
+| Uneven Ground | 6 | 5 | 55.3 | The lowest of level 6; the next was 73.8 |
+| Iron Hooves | 5 | 4 | 43.6 | The lowest of level 5, by far |
+| Velvet Hour | 3 | 2 | 19.1 | The lowest of level 3 |
+
+- *Moonlight Sonata (opening)* measures 66.3, above every level 5 song, and stays at level 4: the measure may count its steady broken chords as harder than they are.
+- No note, finger number, step, hard part or hand line changed. Where the new level would have changed one, the song's file names the old level as its `hintLevel`: Late Bus Swing (fingers and hard parts), Uneven Ground (hand lines) and Velvet Hour (hard parts).
+- What does follow the new level: the "about N min" of the lessons, by a minute or so, and Velvet Hour's own key warm-up, now the right hand alone at 60 beats a minute, as for every song below level 3 (before: both hands at 72).
 
 ## Converted pieces
 

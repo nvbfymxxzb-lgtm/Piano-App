@@ -1,9 +1,9 @@
 # Finished branches the clean-up button may delete: the commit each stood at when it was checked (30 December 2026), and its name.
 # Every one was completely in main. A branch that is not listed here is never touched.
-3b54ed5678b39e0dbf978094ededd64849e1df54 claude/daily-reading
+b1034f819af9780cab3ec25a19ccef8819367d0f claude/daily-reading
 ffdc8c8b0ef103f79ba916b6f3790d74b63341cb claude/more-warm-ups
 ad48fae60afeb4a9d80a7dbc321b6cdddc7adc8d claude/next-scales
 2150f355a76ea9f07f8fc25e8c1cdee335f8649f claude/one-path
 155f03b363e13bf13d9f9bc0445fef4879fea7e0 claude/phrase-shaping
-e561d8ea80fd64069d0b81fed000c36dd1783eb8 claude/song-levels
+8f6c90c35f042c9e96094daaf43aad3cd288c0e8 claude/song-levels
 6fc8d1ad637495af07ed7ba66147caa43e5c2f88 claude/teaching-vs-research

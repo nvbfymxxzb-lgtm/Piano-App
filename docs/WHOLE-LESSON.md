@@ -41,7 +41,7 @@ Part 3 of `docs/TEACHING-PLAN.md` (the owner said yes on 27 December 2026). Toda
 - **Warm up:** `WarmUpRung`, below.
 - **What stayed?** The song's own look back (`LeadSession`: bars left for today, then the last line, without help). With none, the review the practice plan would give (`SessionPlan`, `PassageReview`). One look back, not two.
 - **The song:** `LeadSession` as it is. The lesson only decides when to stop.
-- **Reading:** four bars made for the day (`SightReading`, `short`), at the reading level: one below the hardest song with a step done, 1 to 4. Hands shown, no dots, with the beat. Never bars that were read in a lesson before. It comes after the song.
+- **Reading:** four bars made for the day (`SightReading`, `short`), at the step of reading the learner has come to ("Reading grows by itself"), never above the reading level: one below your level (`docs/GRADING.md`), 1 to 4. Hands shown, no dots, with the beat. Never bars that were read in a lesson before. It comes after the song.
 - **A minute:** rhythm (`RhythmProgress.next`) and ear (`EarMelody` at the level and place `EarProgress` keeps) by turns, one a lesson. A kind with nothing left to ask is left out.
 - **Something you know:** a song or lines that went well, for yourself; the one not heard here for longest comes first, one that is due for review before others.
 
@@ -83,7 +83,7 @@ Files: `PianoCore/Sources/Curriculum/WholeLesson/` (`WarmUpRung`, `WholeLessonPr
 - **Which song:** the one asked for; else the one played last that still has a lesson; else the Today card's suggestion.
 - **A song makes way** for two weeks after four lessons running that brought nothing new at all (no tick, no joined stretch, no lesson gone through), or eight without a tick. Choosing it by hand brings it back at once.
 - **A warm-up makes way** for the next after five lessons, and comes back when the others have had their turn. Three goes a day at most. Two goes from memory that do not go bring the music back.
-- **Where the warm-ups begin:** number 1; number 4 for someone who has ticked a step of a level 3 song, 7 from level 4. The earlier ones stay in the list.
+- **Where the warm-ups begin:** number 1; number 4 for someone at level 3 (your level, `docs/GRADING.md`), 7 from level 4. It is decided once, before the first lesson: whoever has begun keeps their place. The earlier ones stay in the list.
 - **Keys:** the song's own for 1, 3, 6, 7, 9 and 12 where it sits well (five keys: thumb and little finger on white keys; chords: white keys only; two octaves: scales that begin with the thumb in the right hand and the little finger in the left), else C major. 3 goes on to a new key the second day. 7 has three days, one for each scale. 4, 5, 10 and 11 stay in C.
 - **The song's part ends after fifteen minutes of its own** when `LeadSession` says so, even where nothing known is there yet to fill the rest: a first lesson of "20 minutes" is about 17.
 - **A spot at work may run on** for up to 45 seconds, taken from the piece at the end.
@@ -136,14 +136,34 @@ A draft: automated tests, made-up learners and scripted lessons in the simulator
 
 **The count** (`pianotool whole-lesson`, simulated): 17 kinds of made-up learners for 28 lessons each, and every song asked for once by each of four (`-every`): 309 runs, 2,228 lessons, 51,277 sentences read back, no broken rule. A first count, with one learner to a song, had missed a lesson that forgot its slips when its time was up; `WholeLessonTests` now plays the two runs that showed it. The seventeenth reads on the Songs page every other day. The learners of 20, 10 and 5 minutes had new bars in all 28 lessons. **What the minute costs the song,** in steps ticked over 28 lessons, before and after: 20 minutes 164 and 164; 10 minutes, eight songs together, 867 and 802 (7 of 100 fewer); 5 minutes, the same eight, 538 and 455 (15 of 100 fewer).
 
-**The reading levels, against the Royal Conservatory's reading tests** (2022 syllabus, opened 30 December 2026). The steps are unchanged.
+**The reading levels, against the Royal Conservatory's reading tests** (2022 syllabus, opened 30 December 2026). The four levels are unchanged.
 
 | Songs of level | Reads at | Our bars | The test at that level |
 |---|---|---|---|
 | 3 | 2 | both hands, C, G or F major, up to pairs of eighths, right hand in five keys with its fingers, left hand two notes a bar | both hands, C, G, D or F major, A or D minor, up to eighths (p. 32) |
 | 4 | 3 | also D major, A and E minor, dotted quarters, chords of three notes in the left hand | the same keys and E minor, 3/4 too, up to eighths (p. 39) |
 
-So the bars suit a level 3 player, a little on the easy side in their keys. **They do not grow slowly everywhere:** from reading level 2 to 3 chords, dotted notes and three new keys come at once, and at 4 the right hand leaves its five keys, without finger numbers. And the level follows the hardest song with one step done, even if that step was only listening: one step of a level 5 song takes a level 3 player from reading level 2 to 4 overnight. A proposal, not built: up one level at a time, after a few clean readings.
+So the bars suit a level 3 player, a little on the easy side in their keys. At reading level 4 the right hand leaves its five keys, without finger numbers.
+
+**Reading grows by itself** (`ReadingProgress`, `SightReading.steps`; 30 December 2026, the owner's yes to "one small step at a time"). From reading level 2 to 3 chords, dotted notes and three new keys came all at once; now there are two steps between, so that each brings one new thing:
+
+| Step | Reading level | New at this step |
+|---|---|---|
+| 1 | 1 | C and G major, quarters and halves |
+| 2 | 2 | F major, 3/4, pairs of eighths, two notes a bar in the left hand |
+| 3 | 2 | D major, A minor, E minor |
+| 4 | 2 | dotted quarters, runs of eighths |
+| 5 | 3 | chords of three notes; a little faster (72, not 66) |
+| 6 | 4 | wider leaps, no finger numbers, B♭ and A major, D minor; 80 beats a minute |
+
+- **Up one step** after three different days with new bars read without a slip and in time, at that step. The days need not follow each other. A few slips (1 to 4) hold nothing back and bring nothing.
+- **Down one step** after two readings running with five slips or more; the clean days begin again too.
+- **Never above one below your level:** with your level 1 or 2 step 1, level 3 step 2, level 4 step 5, level 5 and up step 6. When your level rises, reading does not jump: it goes on from where it is, and clean days gathered at the top step count.
+- **Only the first time through new bars counts,** in the lesson or in the Songs page's eight bars. The second try after a slip, and the same bars opened again, do not. A run that was broken off does not.
+- **The day keeps its step,** so the bars on the screen never change after the run that moved it.
+- **Who has read nothing since this came** begins at the top step their level allows, which is what they had before.
+- The three days, the two readings and the five slips are guesses, not research. Notes that come off the beat are not slips, as everywhere in the app: they keep a reading from being clean, and never make it easier.
+- Saved in one optional entry (`AppProgress.reading`); Reset clears it with the sight-reading days.
 
 ### Not covered by the build
 

@@ -127,18 +127,19 @@ final class CaptionTests: XCTestCase {
             + CaptionSweep.pieces("Songs from chords", CaptionSweep.fromChords))
     }
 
-    /// Für Elise (complete) went from level 5 to 6 on 30 December 2026, and level 6 says fewer moves. The owner is learning
-    /// it, so every line and hint stays word for word what level 5 gives; every other song goes by its own level.
-    func testFurEliseKeepsItsLinesAtItsNewLevel() throws {
-        for s in pack.songs where s.id != "fur-elise-complete" {
+    /// The songs whose level moved on 30 December 2026 and whose old level still decides how they are taught: the level now,
+    /// and the level kept. The other moved songs come out the same without it.
+    static let kept: [String: (level: Int, hint: Int)] = [
+        "fur-elise-complete": (6, 5), "late-bus-swing": (4, 3), "uneven-ground": (5, 6), "velvet-hour": (2, 3),
+    ]
+
+    /// A moved level changes no line and no hint: every one is word for word what the old level gives. Every other song goes
+    /// by its own level. (The finger numbers are kept by `FingeringLockTests`, the hard parts by `HardPartsTests`.)
+    func testSongsWhoseLevelMovedKeepTheirLines() throws {
+        for s in pack.songs where Self.kept[s.id] == nil {
             XCTAssertNil(s.ownHintLevel, s.id)
             XCTAssertEqual(s.hintLevel, s.level, s.id)
         }
-        let now = try song("fur-elise-complete")
-        XCTAssertEqual(now.level, 6); XCTAssertEqual(now.hintLevel, 5)
-        var before = now, bare = now
-        before.ownHintLevel = nil; before.level = 5
-        bare.ownHintLevel = nil
         func lines(_ s: SongEntry, _ size: HandSize) -> [String] {
             let audit = CaptionAudit(piece: s, size: size)
             return [HandSelection.both, .left, .right].flatMap { hand in
@@ -147,14 +148,24 @@ final class CaptionTests: XCTestCase {
                 }
             }
         }
-        for size in [HandSize.average, .smaller] {
-            let kept = lines(now, size)
-            XCTAssertGreaterThan(kept.count, 5_000)
-            XCTAssertEqual(kept, lines(before, size))
-        }
-        XCTAssertNotEqual(lines(now, .average), lines(bare, .average), "Level 6 would say it differently, or the hint level is not needed any more")
         func hints(_ s: SongEntry) -> [Int: HarmonyHint] { HarmonyHints.make(score: s.score, chordNames: s.chordNames, level: s.hintLevel) }
-        XCTAssertEqual(hints(now), hints(before))
+        for (id, want) in Self.kept {
+            let now = try song(id)
+            XCTAssertEqual(now.level, want.level, id); XCTAssertEqual(now.hintLevel, want.hint, id)
+            var before = now, bare = now
+            before.ownHintLevel = nil; before.level = want.hint
+            bare.ownHintLevel = nil
+            for size in [HandSize.average, .smaller] {
+                let kept = lines(now, size)
+                XCTAssertGreaterThan(kept.count, 500, id)
+                XCTAssertEqual(kept, lines(before, size), id)
+            }
+// These two would be told differently; the others keep their level for the fingers and hard parts.
+            if ["fur-elise-complete", "uneven-ground"].contains(id) {
+                XCTAssertNotEqual(lines(now, .average), lines(bare, .average), "\(id): the hint level is not needed any more for the lines")
+            }
+            XCTAssertEqual(hints(now), hints(before), id)
+        }
     }
 
     // MARK: At the edges

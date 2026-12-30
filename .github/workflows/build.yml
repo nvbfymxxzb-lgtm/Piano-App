@@ -917,9 +917,9 @@ jobs:
             "whole-slip-song-2-at.song": {"late": False, "leaks": [], "sameSaved": True},
             "whole-right-stayed-1-at.stayed": {"leaks": [], "sameSaved": True},
             # New bars to read: opened, nothing is ticked yet; read once, the day's reading is, and no song is saved.
-            "whole-right-reading-1-at.reading": {"leaks": [], "sameSaved": True, "songsSaved": 0, "read": False},
-            "whole-left-reading-2-at.reading": {"late": False, "leaks": [], "sameSaved": True, "songsSaved": 0, "read": True},
-            "whole-right-between-1-at.reading": {"late": False, "leaks": [], "sameSaved": True, "songsSaved": 0, "read": True},
+            "whole-right-reading-1-at.reading": {"leaks": [], "sameSaved": True, "songsSaved": 0, "read": False, "readingKept": False},
+            "whole-left-reading-2-at.reading": {"late": False, "leaks": [], "sameSaved": True, "songsSaved": 0, "read": True, "readingKept": True},
+            "whole-right-between-1-at.reading": {"late": False, "leaks": [], "sameSaved": True, "songsSaved": 0, "read": True, "readingKept": True},
             "whole-right-minute-1-at.minute": {"leaks": [], "sameSaved": True, "songsSaved": 0},
             "whole-right-end-1-at.song-to.minute": {"late": False, "leaks": [], "sameSaved": True, "songsSaved": 1, "ticks": ["p0.lh"]},
             "tap-in-time":           {"result": "pass", "headline": "Every tap in time."},

@@ -39,7 +39,7 @@ final class PublicAPITests: XCTestCase {
         }
         var hardProgress = AppProgress()
         hardProgress.markHardPartsOffered(songId: song.id)
-        _ = (hardProgress.hardPartsDone, hardProgress.hardPartsOffered, HardParts.playerLevel(progress: hardProgress, songs: pack.songs),
+        _ = (hardProgress.hardPartsDone, hardProgress.hardPartsOffered, SongShelves.level(songs: pack.songs, progress: hardProgress),
              HardParts.offerBeforeStarting(song, plan: hard, progress: hardProgress, songs: pack.songs))
 
         var progress = AppProgress()

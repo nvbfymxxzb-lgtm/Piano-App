@@ -52,7 +52,7 @@ def add(song):
         song(spec["id"], spec["level"], spec["title"], "Original",
              spec["about"], spec["skills"], spec["key"], spec["time"], spec["tempo"],
              spec["rh"], spec["lh"], minor=spec.get("minor", False),
-             rights=RIGHTS)
+             rights=RIGHTS, anchor=spec.get("anchor"), hint_level=spec.get("hint_level"))
         intent[spec["id"]] = spec["intent"]
         _register(spec["id"], spec["genre"], spec["changes"])
 
@@ -674,7 +674,8 @@ PIECES = [
                   "Left hand plays a broken chord in eighths, staying inside an octave.",
                   "Right hand sings in half notes and quarters."],
          rh=_EMBER_RH, lh=_EMBER_LH, harmony=_EMBER_H),
-    dict(id="iron-hooves", level=5, title="Iron Hooves", key=-1, minor=True, time="4/4", tempo=120,
+    dict(id="iron-hooves", level=4, title="Iron Hooves", key=-1, minor=True, time="4/4", tempo=120,
+         anchor="The app's own measure, not an exam list (an original piece is on none): it measures 43.6, the lowest of level 5 before it moved.",
          genre="metal",
          about=_about("metal",
                       "A gallop rhythm: the left hand plays long-short-short on one note, and the right hand plays a melody over it."),
@@ -699,7 +700,9 @@ PIECES = [
                D4:q F4:e G4 A4:q F4 | Bb4:h F4:q D4 | G4:q E4:e F4 G4:q E4 | F4:q E4 D4:h |
                D4:q A4:e G4 F4:q D4 | F4:q Bb4:e A4 F4:q D4 | E4:q G4 E4 C#4 | D4:w""",
          lh=f"{_SIGNAL_INTRO_LH} | {_SIGNAL_INTRO_LH} | {_SIGNAL_HEAVY_LH}"),
-    dict(id="uneven-ground", level=6, title="Uneven Ground", key=2, minor=True, time="7/8", tempo=126,
+    dict(id="uneven-ground", level=5, title="Uneven Ground", key=2, minor=True, time="7/8", tempo=126,
+         anchor="The app's own measure, not an exam list (an original piece is on none): it measures 55.3, the lowest of level 6 before it moved.",
+         hint_level=6,   # its hand lines stay as they were at that level
          genre="progressive rock",
          about=_about("progressive rock",
                       "It is in seven-eight time. The left hand keeps an uneven riff going, and the second half of the right hand answers in sixteenths."),
