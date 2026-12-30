@@ -143,6 +143,8 @@ case "lead":
                  learners: named.isEmpty ? (all ? LeadLearner.Kind.allCases : [.right]) : named, days: days, printing: !all) { exit(1) }
 case "whole-lesson":
     if !WholeLesson.run(Array(args.dropFirst()), songs: pack.songs) { exit(1) }
+case "path":
+    try Path.run(Array(args.dropFirst()), pack: pack)
 case "hand-svg":
     guard args.count > 1 else { print("usage: pianotool hand-svg <file.svg> [white key width] [key height]"); exit(2) }
     let svg = HandPreview.svg(whiteWidth: args.count > 2 ? Double(args[2]) ?? 32 : 32, keyHeight: args.count > 3 ? Double(args[3]) ?? 112 : 112)
