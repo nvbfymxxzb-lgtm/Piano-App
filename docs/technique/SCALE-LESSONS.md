@@ -1,6 +1,8 @@
 # The next scale lessons (draft)
 
-**Status: a draft for the owner, 29 December 2026, checked against more sources on 30 December. Nothing is built.** Five new lessons that go on where the scale lessons stop, and six more warm-ups that go on after number 12 (part 7). No piano teacher has checked them and nobody has played them. The exercises were tried with the app's own tools on Linux only (part 5).
+**Status, 30 December 2026: the five lessons are built as unit P9 (p9.1 to p9.5) and are still drafts.** The owner said yes to building all five, as a unit of their own at the end, and to six more warm-ups after number 12 (part 7), which are built on a branch of their own. The owner reads the wording before anything is merged. No piano teacher has checked them and nobody has played them. The checks are automated (part 5).
+
+Part 1 is what the app says; `ScaleLessonTests` compares the words. Change them in `tools/build_lessons.py` and here together.
 
 In short:
 
@@ -12,7 +14,7 @@ In short:
 | p9.4 | Two minor scales | 4 | 10 | A minor and D minor, harmonic form |
 | p9.5 | Even first, then a little faster | 4 | 10 | A speed to aim for, and five minutes a day |
 
-**Recommendation:** build all five, in this order, as a new unit "Scales, the next step". If five are too many, leave out p9.4: the other four are the path from one octave to two octaves with both hands.
+**Decided by the owner:** all five, in this order, as the unit "Scales, the next step".
 
 ## 1. The learner's text
 
@@ -374,7 +376,7 @@ The app's levels are not the boards' grades.
 
 ## 5. What the app can check, and what was tested
 
-The exercises were put into a scratch copy of the app's content, not into this branch, and run through the app's own code (Linux, 29 December 2026):
+The exercises are run through the app's own code (`ScaleLessonTests`, Linux):
 
 | Test | Result |
 |---|---|
@@ -386,7 +388,7 @@ The exercises were put into a scratch copy of the app's content, not into this b
 | Drawn hands (two exercises looked at) | Right shapes, also at the wide step of A minor |
 | The music in a browser, five iPad sizes | Every note found, every line whole. The test also reports failures about stored zoom hints. Merged lesson p7.6 gives the same two kinds, because lesson exercises have no stored hints |
 
-Not run: the whole test suite, the app itself, the simulator, a real piano.
+Not tried on a real iPad or a real piano.
 
 **No limit of the player stands in the way.** Two octaves, both hands together and three octaves between the outer keys all work, in 2 to 8 bars.
 
@@ -456,21 +458,18 @@ For comparison, the lowest speeds the four boards give for two octaves are 120 k
 
 1. **p9.1 opens with it:** "Did both hands together feel tangled in your first scale lesson? Start here. That exercise can wait."
 2. **p9.3 closes it:** "Now go back. Try the last exercise of 'C major and the thumb crossing' again."
-3. **One or two sentences at the end of the text just before that exercise in p2.1:** "Both hands together is harder. If it tangles, leave it for now and play warm-up 5, C major in opposite directions." This changes words only. It helps a beginner most, because p9.1 comes much later in the list. It goes into this build, after the older lessons' new words (`claude/older-lesson-words`) are merged.
+3. **Two sentences at the end of the text just before that exercise in p2.1:** "Both hands together is harder. If it tangles, leave it for now and play warm-up 5, C major in opposite directions." This changes words only. It helps a beginner most, because p9.1 comes much later in the list.
 
-## 9. Building it, after the owner's yes
+In the same text one more sentence is clearer now: "You may hear a bump at the crossing: the note after the thumb comes late or loud." (before: "A common pattern is a bump at the crossing: …").
 
-- A new unit, P9, with the new ids p9.1 to p9.5. It comes after P8, which the phrase lessons use. No existing lesson or item is changed or moved. Adding them at the end of "Scales and fingering" would be just as safe for saved answers, because they are kept by lesson id. But that unit comes before the chords, so the app would then suggest level 4 scales early. The price of a unit of its own: scales are in two places on the Theory page.
-- `tools/build_lessons.py` only, plus tests like `TechniqueLessonTests`. The exercises are the app's ordinary lesson exercises, with "joined" and "even" switched on so that the details show those numbers.
+## 9. How it is built
+
+- A new unit, P9, with the new ids p9.1 to p9.5. It comes last, after P8 (shaping a phrase). No existing lesson or item is changed or moved. Adding them at the end of "Scales and fingering" would be just as safe for saved answers, because they are kept by lesson id. But that unit comes before the chords, so the app would then suggest level 4 scales early. The price of a unit of its own: scales are in two places on the Theory page.
+- `tools/build_lessons.py` only, plus `ScaleLessonTests`. The exercises are the app's ordinary lesson exercises, with "joined" and "even" switched on so that the details show those numbers.
 - Warm-ups 13 to 18 are a second job, with its own tests (part 7).
-- Pictures of one or two lessons for the owner need a line in `build.yml`, which another chat holds now.
+- No picture of P9 is taken by the cloud build yet.
 
 ## 10. Open questions
-
-For the owner:
-1. All five lessons, or four without the minor scales?
-2. A unit of their own at the end (recommended), or at the end of "Scales and fingering", where p2.1 to p2.5 are?
-3. Warm-ups 13 to 18 as a second job after the lessons (recommended), or not?
 
 Still not opened: van Vugt and others (2012), because PubMed Central asks automated visitors to pass a robot check; Palmer and Meyer (2000), because McGill's old address is gone and its list now points to the publisher; and the universities' own pages (part 4).
 

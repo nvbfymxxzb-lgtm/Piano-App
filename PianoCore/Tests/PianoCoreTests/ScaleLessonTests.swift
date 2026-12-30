@@ -146,6 +146,25 @@ final class ScaleLessonTests: XCTestCase {
         XCTAssertEqual(count, 6)
     }
 
+    /// The owner reads the lessons in docs/technique/SCALE-LESSONS.md, part 1: every sentence of the app stands there.
+    func testThePageTheOwnerReadsSaysTheSame() throws {
+        let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../../docs/technique/SCALE-LESSONS.md").standardized
+        let part = try XCTUnwrap(String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n## 2. ").first)
+        func plain(_ s: String) -> String { s.filter { !"*“”\"’'>".contains($0) }.split(whereSeparator: \.isWhitespace).joined(separator: " ") }
+        for id in ids {
+            let l = try XCTUnwrap(Self.pack.lesson(id)), section = plain(try XCTUnwrap(part.components(separatedBy: "\n### ").first { $0.hasPrefix(id) }))
+            XCTAssertTrue(section.contains(l.title) && section.contains(plain(l.summary)), id)
+            for t in try texts(id).dropFirst() {
+                let own = plain(t.components(separatedBy: "Stop right away for pain").first ?? t)
+                XCTAssertTrue(own.isEmpty || section.contains(own), "\(id): \(t)")
+            }
+            for d in try drills(id) {
+                XCTAssertTrue(section.contains(plain(d.song.title)), d.song.title)
+                for h in [d.block.notation?.rh, d.block.notation?.lh] { if let h, h.contains("/") { XCTAssertTrue(section.contains(plain(h)), d.song.title) } }
+            }
+        }
+    }
+
     /// The first scales begin where the warm-ups begin them, and with the same fingers.
     func testTheLessonsAndTheWarmUpsAgree() throws {
         let c = WarmUpKey(NoteName(.c), .major)
