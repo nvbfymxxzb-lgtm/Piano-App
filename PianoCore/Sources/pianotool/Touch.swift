@@ -48,6 +48,7 @@ enum Touch {
             var found = false
             for r in bundle.recordings {
                 guard let trace = try? bundle.trace(r), trace.header.scoreSnapshot?.title == TouchTest.title else { continue }
+                if let refusal = TouchTest.refusal(trace) { print(refusal) }
                 let tries = TouchTest.read(trace, pack: touch)
                 guard !tries.isEmpty else { continue }
                 found = true

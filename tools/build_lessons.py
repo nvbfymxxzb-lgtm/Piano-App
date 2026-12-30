@@ -395,7 +395,7 @@ unit("P2", "pianoTechnique", 3, "Scales and fingering", "Even scales with the st
         play_scale("Play C major, right hand, up and down. Go slowly; the music waits for you.", "C", "major", "right"),
         scale("C", "major", "left", "C major, left hand."),
         play_scale("Now the left hand.", "C", "major", "left"),
-        text("After each scale the app shows how even your notes were in timing and in loudness. A common pattern is a bump at the crossing: the note after the thumb comes late or loud. If you see that, practise just the three notes around the crossing."),
+        text("After each scale the app shows how even your notes were in timing and in loudness. You may hear a bump at the crossing: the note after the thumb comes late or loud. If you see that, practise just the three notes around the crossing. Both hands together is harder. If it tangles, leave it for now and play warm-up 5, C major in opposite directions."),
         play_scale("Play C major hands together.", "C", "major", "both"),
     ], sources=["Standard scale fingering as printed in common scale manuals; check against your own reference."]),
     lesson("p2.2", "G, D and F major", "The same shape with one or two black keys, and one new fingering.", 10, ["p.scales", "m.majorKeys"], [
@@ -908,13 +908,14 @@ unit("P6", "pianoTechnique", 2, "Hand positions and moving the hand",
 
 # New work goes at the end. Existing answers refer to a lesson ID and a block index.
 # Sheets N1, N2, N5, N3, N6, N4. The suggestions for extra tries are not extra tasks.
-def drill(title, level, tempo, lh, rh=None, *, hand="both", mode="rhythm", time="4/4", fifths=0, intent=None):
+def drill(title, level, tempo, lh, rh=None, *, hand="both", mode="rhythm", time="4/4", fifths=0, intent=None, loud=None):
     block = pattern(title, lh, rh, hand=hand, time=time, tempo=tempo, mode=mode)
     block["notation"].update(keyFifths=fifths, composer="Original exercise written for this lesson")
     block["patternLevel"] = level
     # No whole-piece legato, balance or dynamics target. The learner listens for these.
     # {"touch": "mixed"}: only slurred notes are joined, and a slur's last note may end early.
     block["patternIntent"] = intent or {}
+    if loud: block["loudness"] = loud
     return block
 
 def technique_intro(level, after):
@@ -927,7 +928,8 @@ C_POSITION = "Put your right thumb on middle C (C4) and your left little finger 
 CHECKS = "The app checks the notes in exercise 1 and the notes and beat in exercises 2 and 3. Try each three times if comfortable."
 # For lessons whose second exercise is also at the learner's own pace.
 PAIR_CHECKS = "The app checks the notes in exercises 1 and 2, and the notes and beat in exercise 3. Try each three times if comfortable. Slower tries of exercise 3 are good practice. To get a tick, play it at 100% speed or faster."
-STOP = "Stop right away for pain, numbness, tingling or growing stiffness. Rest your hands in your lap. If it comes back another day, see a doctor."
+# After BAPAM's factsheet for pianists: stop at once for pain; numbness, pins and needles or pain may need early medical advice.
+STOP = "Stop right away for pain, numbness, tingling or growing stiffness, and rest your hands in your lap. If pain, numbness or tingling stays or comes back, ask a doctor soon."
 
 unit("P7", "pianoTechnique", 8, "Independent hands, leaps, slurs and speed",
      "Give each hand its own job, prepare a leap, build speed, shape a slur and play arpeggios.", [
@@ -1073,6 +1075,280 @@ unit("P7", "pianoTechnique", 8, "Independent hands, leaps, slurs and speed",
         text("Easier, away from the app’s check. Cross only once, at about 48 beats a minute. With your right hand play C4 E4 G4 C5, then G4 E4 C4. The fingers are 1 2 3 1, then 3 2 1. Hold the last C for two beats."),
         text("Harder. Set exercise 3 to 115% (about 72 beats a minute). Or, away from the app’s check, play any of the three with two notes to each beat at 63."),
     ], sources=TECHNIQUE_SOURCES),
+])
+
+# "Shaping a phrase": the wording with its sources and grades is docs/technique/PHRASE-LESSONS.md, the same word for word
+# (PhraseLessonTests). Only slurred notes are joined, the loudness changes on purpose, and in p8.3 the right hand has the tune.
+SHAPED = {"touch": "mixed", "dynamics": "shaped"}
+SHAPED_TUNE = {**SHAPED, "melody": "right"}
+# For the Listen button only: one loudness (of 127) for each moment a hand plays. Our own choice, not from a source.
+HILL = [46, 56, 67, 78, 90, 76, 66, 56, 46]
+
+def shaped_phrase(song_id, first, last, hand, tempo, loud):
+    return {**phrase(song_id, first, last, hand, "rhythm", tempo), "loudness": loud}
+
+unit("P8", "pianoTechnique", 9, "Shaping a phrase",
+     "Find where a phrase leads, let it grow and fade, and keep the left hand under it.", [
+    # Jones and Friberg 2023; Meissner and Timmers 2019 and 2020 (docs/technique/PHRASE-LESSONS.md, part 4).
+    lesson("p8.1", "Where a phrase begins, peaks and ends",
+           "Find the start, the peak and the end before you play.", 8, ["p.dynamics", "p.legato"], [
+        technique_intro(3, "the touch lesson Joined notes"),
+        text("A phrase is a musical sentence, often short enough to sing in one breath. Often it leads to one note, the peak, and then comes to rest. A long curve over the notes often shows a phrase."),
+        text("Put your right thumb on middle C (C4) and one finger on each white key up to G. The thumb is 1 and the little finger is 5. All three exercises stay there."),
+        text("The app checks the notes in exercise 1, and the notes and beat in exercises 2 and 3. It does not check your breath or your peak. Play each exercise your own way first. Then press Listen to hear one way to shape it. It is not the only one."),
+        text("1. One phrase. To find the peak, look first for a high note. Here it is the G in bar 2. Hum the tune, or hear it in your head. Then play, and think ahead to that G from the first note on. Go at your own pace. Aim for 60 beats a minute."),
+        drill("One phrase", 3, 60, "r:w | r:w | r:w | r:w",
+              "(C4:q/1 D4/2 E4/3 F4/4 | G4:h/5 F4:q/4 E4/3 | D4:q/2 F4/4 E4/3 D4/2 | C4:w/1)", hand="right", mode="wait", intent=SHAPED,
+              loud={"right": [50, 58, 66, 75, 84, 72, 67, 62, 58, 54, 50, 46]}),
+        text("To find where a phrase ends, ask where you would breathe. Often that is a long note."),
+        choice("Look at exercise 2 below. Where does its first phrase end?",
+               ["On the G in bar 1", "On the long D in bar 2", "On the C in bar 4"], 1,
+               "The curve ends on the long D, and a rest follows. The G is the peak. The C ends the second phrase."),
+        text("2. Two phrases, like a question and an answer. The first stops on D and sounds unfinished. The second comes home to C. Lift your hand in each rest, as if you took a breath. Play in time at 63 beats a minute."),
+        drill("A question and an answer", 3, 63, "r:w | r:w | r:w | r:w",
+              "(E4:q/3 F4/4 G4/5 E4/3 | D4:h./2) r:q | (D4:q/2 E4/3 F4/4 D4/2 | C4:h./1) r:q", hand="right", intent=SHAPED,
+              loud={"right": [62, 72, 84, 70, 56, 58, 66, 76, 62, 48]}),
+        text("3. Now a real tune: Ode to Joy, bars 1 to 8, right hand, at 70 beats a minute. No curves are drawn here. Hum it first. Where do you breathe? Which note does each phrase lead to? If there are several high notes, lead to one, then to another, and keep the one you like. Players can choose different peaks, and you may choose too. Then play it with your answer in mind."),
+        shaped_phrase("ode-to-joy", 0, 7, "right", 70,
+                      {"right": [58, 62, 70, 80, 82, 74, 68, 62, 56, 56, 60, 64, 60, 54, 50,
+                                 58, 62, 70, 80, 82, 74, 68, 62, 56, 56, 60, 64, 58, 52, 46]}),
+        text("One good answer for Ode to Joy: breathe after the long D in bar 4, and finish on the long C in bar 8. Each phrase leads to its two high G’s. Did you choose something else? Play both and keep the one you like."),
+        text("Does each phrase sound like one breath? If it sounds like single notes, hum it again and think of the peak while you play the first note. If two phrases run together, let the last note end a little sooner. The next phrase still starts on the beat."),
+        text("Easier, away from the app’s check. Play only bars 1 and 2 of exercise 2. Stop on D and listen: does it sound finished?"),
+        text("Harder, away from the app’s check. Open Amazing Grace. Play the right hand from the first note to the long D in bars 7 and 8. Here the peak is at the very end. Where would you breathe on the way?"),
+    ], sources=[
+        "Exercises 1 and 2 are original music written for this app.",
+        "High notes are often the loud ones: G. Jones and A. Friberg, 2023, with 20 pianists.",
+        "The speeds, and how loud Listen plays each note, are our own choice.",
+    ]),
+
+    # Jones and Friberg 2023; KTH's phrase rule; Demos and others 2016; Goebl 2001; Nusseck and others 2025 (docs/technique/PHRASE-LESSONS.md, part 4).
+    lesson("p8.2", "Grow to the peak, then fade",
+           "Make one hand rise to the peak and settle again.", 8, ["p.dynamics", "p.legato"], [
+        technique_intro(3, "Where a phrase begins, peaks and ends, and the touch lesson Louder and softer"),
+        text("Now make the shape heard. This is one common shape, not a rule for every phrase. Start softly. Make each note a little louder until you reach the peak. Then make each note a little softer until the phrase comes to rest."),
+        text("A key that goes down faster sounds louder. Pressing harder afterwards changes nothing, so let go of the extra weight. The peak is the fullest note. It is not a thump."),
+        text("Keep the beat here, and change only the loudness. Skilled players often move a little faster in the middle of a phrase and slower at its end. That can come later."),
+        text(STOP),
+        text("The app checks the notes in exercise 1, and the notes and beat in exercises 2 and 3. It does not judge the rise and fall. Play each exercise your own way first. Then press Listen to hear one way to shape it. It is not the only one. After a run, press Hear my run. It plays back your own notes as loud or soft as you played them. Listen as if someone else were playing. Is the shape there?"),
+        text("1. Right hand, thumb on middle C (C4). Play the first C softest. Make each note a little louder, up to the G in bar 2, the fullest. Then make each note a little softer, back down to C. Go at your own pace. Aim for 60 beats a minute."),
+        drill("Up the hill and down", 3, 60, "r:w | r:w | r:w",
+              "(C4:q/1 D4/2 E4/3 F4/4 | G4:q/5 F4/4 E4/3 D4/2 | C4:w/1)", hand="right", mode="wait", intent=SHAPED,
+              loud={"right": HILL}),
+        text("2. Left hand, little finger on the C below middle C (C3). The same shape: softest on C, fullest on G. Here your thumb plays the G, so let it sound full without a bump. Play in time at 60 beats a minute."),
+        drill("The same hill in the left hand", 3, 60,
+              "(C3:q/5 D3/4 E3/3 F3/2 | G3:q/1 F3/2 E3/3 D3/4 | C3:w/5)", hand="left", intent=SHAPED,
+              loud={"left": HILL}),
+        text("3. Right hand, thumb on G4 and little finger on D5. The peak comes late, on the D in bar 3. The tune dips twice on the way up. Keep growing through the dips. Then only two notes are left to fade. Play in time at 72 beats a minute."),
+        drill("A late peak", 3, 72, "r:h. | r:h. | r:h. | r:h.",
+              "(G4:h/1 B4:q/3 | A4:h/2 C5:q/4 | D5:h/5 B4:q/3 | G4:h./1)", hand="right", time="3/4", fifths=1, intent=SHAPED,
+              loud={"right": [46, 56, 64, 76, 92, 70, 50]}),
+        text("Can you hear one hill, or several bumps? If it sounds flat, start much softer than you think you need. If the peak jumps out, make the notes before it louder. If the last note pops out, let the finger sink slowly into the key. A long note fades by itself, so after the peak start the next note softer, too."),
+        text("Easier, away from the app’s check. Split the hill. Play C to G and only grow. Stop. Then play G to C and only fade."),
+        text("Harder. Set exercise 3 to 115% (about 83 beats a minute). Or, away from the app’s check, move the peak: lead to the C in bar 2 instead, and fade from there. Which one do you like better?"),
+    ], sources=[
+        "Original music written for this app.",
+        "Growing and fading, and a soft last note: Jones and Friberg, 2023, and the music group at KTH in Stockholm. The beat: A. Demos and others, 2016, with one pianist and one cellist.",
+        "The speeds, and how loud Listen plays each note, are our own choice.",
+    ]),
+
+    # Goebl 2001; Nusseck and others 2025 (docs/technique/PHRASE-LESSONS.md, part 4).
+    lesson("p8.3", "A shaped tune over a soft left hand",
+           "Keep the shape while the left hand stays soft, and breathe between phrases.", 9, ["p.dynamics", "p.handIndependence"], [
+        technique_intro(4, "Grow to the peak, then fade, and the touch lesson The tune on top"),
+        text("The right hand has the phrase. The left hand stays softer than the tune’s softest note. When the tune grows, the left hand may grow a little too, but it stays below."),
+        text("Between two phrases, only the right hand breathes. Let its last note end a little early and lift. The left hand plays on."),
+        text("Keep your shoulders low and your wrists loose. " + STOP),
+        text("The app checks the notes in exercise 1, and the notes and beat in exercises 2 and 3. Play each exercise your own way first. Then press Listen to hear one way to shape it. It is not the only one. After a run, Details may show Balance, right minus left. Above zero means the right hand was louder on average. It is one number for the whole run, so it cannot show the shape or the breath. It also depends on your piano, so compare it only with your own runs. For the shape, press Hear my run."),
+        text("Right thumb on middle C (C4), left little finger on the C below (C3), one finger on each white key up to G."),
+        text("1. You know this tune from the first lesson. The left hand holds two soft notes in each bar and keeps them down while the right hand breathes. Go at your own pace. Aim for 60 beats a minute."),
+        drill("Breathe over held notes", 4, 60,
+              "[C3/5 G3/1]:w | [D3/4 G3/1]:w | [D3/4 G3/1]:w | [C3/5 G3/1]:w",
+              "(E4:q/3 F4/4 G4/5 E4/3 | D4:h./2) r:q | (D4:q/2 E4/3 F4/4 D4/2 | C4:h./1) r:q", mode="wait", intent=SHAPED_TUNE,
+              loud={"right": [68, 78, 90, 76, 62, 64, 72, 82, 70, 58], "left": [46, 48, 48, 44]}),
+        text("2. One long phrase over a moving left hand. The tune dips and climbs. Lead it to the G in bar 3. The left thumb plays every second note, so keep it very light. Play in time at 63 beats a minute."),
+        drill("One long line", 4, 63,
+              "(C3:q/5 G3/1 E3/3 G3/1 | D3/4 G3/1 F3/2 G3/1 | C3/5 G3/1 D3/4 G3/1 | C3:w/5)",
+              "(E4:h/3 C4/1 | F4:h/4 D4/2 | G4:h/5 F4:q/4 D4/2 | C4:w/1)", intent=SHAPED_TUNE,
+              loud={"right": [62, 66, 72, 78, 90, 76, 66, 58],
+                    "left": [46, 38, 44, 38, 48, 40, 48, 40, 50, 40, 46, 38, 42]}),
+        text("3. Auld Lang Syne, from the first note to bar 8, both hands, at 66 beats a minute. Your hands move here, so play the right hand alone first. The first phrase grows all the way to the long D in bar 4. Breathe before the next D. The second phrase starts near the top and fades to the long F in bar 8. The last D belongs to the next phrase, so play it softly."),
+        shaped_phrase("auld-lang-syne", 0, 8, "both", 75,
+                      {"right": [56, 60, 61, 64, 70, 72, 72, 76, 80, 80, 80, 86, 92, 98, 90,
+                                 88, 84, 83, 79, 77, 74, 73, 72, 70, 66, 64, 61, 58, 56],
+                       "left": [46, 42, 44, 42, 47, 43, 45, 43, 49, 44, 46, 44, 52, 46, 48, 46,
+                                50, 45, 47, 45, 48, 43, 45, 43, 46, 42, 44, 42, 44, 42, 42]}),
+        text("Can you hear the tune at its softest? If not, play the tune a little louder, or the left hand softer. Does the left hand swell or stop when the right hand breathes? Play the left hand alone once, evenly, then add the tune. If the breath makes the next note late, shorten the last note and don’t wait."),
+        text("Easier, away from the app’s check. In exercise 1 let the left hand play only its lowest note, C or D. The app expects both notes."),
+        text("Harder. Set exercise 2 to 115% (about 72 beats a minute). Or play the Lullaby, right hand first. Its phrase that begins with the two quick C’s at the end of bar 8 reaches its peak on the very next note. Can you still make it come to rest gently in bar 12?"),
+    ], sources=[
+        "Exercises 1 and 2 are original music written for this app.",
+        "The tune louder than the rest: W. Goebl, 2001, with 22 pianists.",
+        "The speeds, and how loud Listen plays each note, are our own choice.",
+    ]),
+])
+
+# The next step in scales: docs/technique/SCALE-LESSONS.md has every source and how sure it is.
+SCALE_SOURCES = ["Scale notes and fingers: the usual ones, compared with a printed exam booklet and with the app's own scale table (docs/technique/SCALE-LESSONS.md).",
+                 "The speeds, the order and the number of tries are suggestions."]
+
+def scale_drill(title, level, tempo, lh, rh=None, *, hand="both", mode="rhythm", fifths=0, minor=False):
+    """A scale written out, joined and even, so that the details of a result show how even it was."""
+    block = drill(title, level, tempo, lh, rh, hand=hand, mode=mode, fifths=fifths, intent={"touch": "legato", "dynamics": "even"})
+    if minor: block["notation"]["minor"] = True
+    return block
+
+unit("P9", "pianoTechnique", 10, "Scales, the next step", "Both hands, two octaves, two minor scales, and a little speed.", [
+    lesson("p9.1", "A scale in opposite directions", "Both hands use the same fingers at the same time, away from each other and back.", 8, ["p.scales"], [
+        technique_intro(3, "“C major and the thumb crossing” and “G, D and F major”"),
+        text("Did both hands together feel tangled in your first scale lesson? Start here. That exercise can wait."),
+        text("When your hands move apart, they mirror each other. Both thumbs play together, then both second fingers, and so on."),
+        text("Put your right thumb on middle C and your left thumb on the C below. Both hands play 1 2 3, then 1 2 3 4 5."),
+        text("After finger 3, pass both thumbs under. Your right thumb goes to F, your left thumb to G. On the way back, finger 3 goes over the thumb in both hands."),
+        text("Keep your shoulders low and your wrists loose. " + STOP),
+        text("The app checks the notes in exercises 1 and 2, and the notes and beat in exercise 3. Listen for the two hands sounding as one yourself."),
+        text("1. C major, one key to a beat. Go at your own pace. Aim for 60 beats a minute."),
+        scale_drill("C major, away and back", 3, 60,
+                    "C3:q/1 B2/2 A2/3 G2/1 | F2:q/2 E2/3 D2/4 C2/5 | D2:q/4 E2/3 F2/2 G2/1 | A2:q/3 B2/2 C3:h/1",
+                    "C4:q/1 D4/2 E4/3 F4/1 | G4:q/2 A4/3 B4/4 C5/5 | B4:q/4 A4/3 G4/2 F4/1 | E4:q/3 D4/2 C4:h/1",
+                    hand="both", mode="wait"),
+        text("2. G major. Put your right thumb on the G above middle C and your left thumb on the G below. The fingers stay the same. F♯ is the only black key. Your left hand meets it first, with finger 2. Your right hand meets it near the top, with finger 4."),
+        scale_drill("G major, away and back", 3, 60,
+                    "G3:q/1 F#3/2 E3/3 D3/1 | C3:q/2 B2/3 A2/4 G2/5 | A2:q/4 B2/3 C3/2 D3/1 | E3:q/3 F#3/2 G3:h/1",
+                    "G4:q/1 A4/2 B4/3 C5/1 | D5:q/2 E5/3 F#5/4 G5/5 | F#5:q/4 E5/3 D5/2 C5/1 | B4:q/3 A4/2 G4:h/1",
+                    hand="both", mode="wait", fifths=1),
+        text("3. C major again, now two keys to a beat, at 60 beats a minute. Start at 65% if you like."),
+        scale_drill("C major, two notes to a beat", 3, 60,
+                    "C3:e/1 B2/2 A2/3 G2/1 F2/2 E2/3 D2/4 C2/5 | D2:e/4 E2/3 F2/2 G2/1 A2/3 B2/2 C3:q/1",
+                    "C4:e/1 D4/2 E4/3 F4/1 G4/2 A4/3 B4/4 C5/5 | B4:e/4 A4/3 G4/2 F4/1 E4/3 D4/2 C4:q/1",
+                    hand="both"),
+        text("Listen. Do your hands land as one sound? If one comes early, play only the first four keys and back."),
+        text("Easier. Play each hand alone once. Then play both, one key to a beat."),
+        text("Harder. Set exercise 3 to 115% (about 69 beats a minute). Or open warm-up 11, “Two octaves in opposite directions”."),
+    ], sources=SCALE_SOURCES),
+    lesson("p9.2", "Two octaves with one hand", "Carry a scale past the first octave without a bump in the middle.", 10, ["p.scales"], [
+        technique_intro(3, "“A scale in opposite directions”"),
+        text("In one octave, your right hand ends on finger 5. To go on, your thumb takes that key instead, and the pattern starts again."),
+        text("The right hand plays 1 2 3, 1 2 3 4, 1 2 3, 1 2 3 4 5."),
+        text("The left hand starts 5 4 3 2 1. Then finger 3 goes over the thumb, then finger 4, then finger 3 again."),
+        text("Let your forearm travel sideways with your hand. Start early. Don’t twist your wrist. " + STOP),
+        text("The app checks the notes in exercises 1 and 3, and the notes and beat in exercises 2 and 4. It does not judge the crossing separately. Listen for that yourself."),
+        text("1. Right hand, just the middle. Start with finger 2 on the G above middle C. Finger 4 plays B, then your thumb passes under to C. On the way back, finger 4 goes over the thumb to B. Go at your own pace. Aim for 60 beats a minute."),
+        scale_drill("The middle of the scale, right hand", 3, 60,
+                    "r:w | r:w | r:w | r:w",
+                    "G4:q/2 A4/3 B4/4 C5/1 | D5:q/2 E5/3 D5/2 C5/1 | B4:q/4 A4/3 G4/2 A4/3 | B4:q/4 C5:h./1",
+                    hand="right", mode="wait"),
+        text("2. Right hand, the whole scale, from middle C. Play two keys to a beat, at 60 beats a minute. Start at 65% if you like."),
+        scale_drill("C major over two octaves, right hand", 3, 60,
+                    "r:w | r:w | r:w | r:w",
+                    "C4:e/1 D4/2 E4/3 F4/1 G4/2 A4/3 B4/4 C5/1 | D5:e/2 E5/3 F5/1 G5/2 A5/3 B5/4 C6/5 B5/4 | A5:e/3 G5/2 F5/1 E5/3 D5/2 C5/1 B4/4 A4/3 | G4:e/2 F4/1 E4/3 D4/2 C4:h/1",
+                    hand="right"),
+        text("3. Left hand, just the middle. Start with finger 3 on the A below middle C. Your thumb plays middle C, then finger 4 goes over it to D. Go at your own pace. Aim for 60."),
+        scale_drill("The middle of the scale, left hand", 3, 60,
+                    "A3:q/3 B3/2 C4/1 D4/4 | E4:q/3 F4/2 E4/3 D4/4 | C4:q/1 B3/2 A3/3 B3/2 | C4:w/1",
+                    hand="left", mode="wait"),
+        text("4. Left hand, the whole scale, from the C below middle C. Two keys to a beat, at 60 again."),
+        scale_drill("C major over two octaves, left hand", 3, 60,
+                    "C3:e/5 D3/4 E3/3 F3/2 G3/1 A3/3 B3/2 C4/1 | D4:e/4 E4/3 F4/2 G4/1 A4/3 B4/2 C5/1 B4/2 | A4:e/3 G4/1 F4/2 E4/3 D4/4 C4/1 B3/2 A3/3 | G3:e/1 F3/2 E3/3 D3/4 C3:h/5",
+                    hand="left"),
+        text("Listen. Is the middle as even and as quiet as the rest? If it bumps, go back to exercise 1 or 3 for a few tries."),
+        text("Easier. Away from the app’s check, play only the way up and stop on the top C."),
+        text("Harder. Set exercises 2 and 4 to 110% (66 beats a minute)."),
+        text("Another key. Away from the app’s check, start on G. The fingers stay the same, and F becomes F♯. It is no harder than C. The black key may even make the crossing easier."),
+        song("gershwin-rhapsody-highlights-easier", "The big run up at the start is C major, with these fingers."),
+        song("saint-saens-the-swan", "In bar 4 the right hand climbs the G major scale."),
+    ], sources=SCALE_SOURCES),
+    lesson("p9.3", "Both hands the same way", "Play a scale with both hands an octave apart, and know where your fingers meet.", 10, ["p.scales"], [
+        technique_intro(4, "“Two octaves with one hand”"),
+        text("This is harder than opposite directions, because your thumbs now pass at different moments."),
+        text("Here is a signpost. In C major both third fingers play together, on E and on A. Look for those two keys and let the others fit between them."),
+        text(STOP),
+        text("The app checks the notes in exercises 1 and 2, and the notes and beat in exercise 3. Listen for the hands landing together yourself."),
+        text("1. From one signpost to the next. Put your right third finger on the A above middle C and your left third finger on the A below. Play up to E and back. Both thumbs meet on C. Go at your own pace. Aim for 60 beats a minute."),
+        scale_drill("From third finger to third finger", 4, 60,
+                    "A3:q/3 B3/2 C4/1 D4/4 | E4:q/3 D4/4 C4/1 B3/2 | A3:w/3",
+                    "A4:q/3 B4/4 C5/1 D5/2 | E5:q/3 D5/2 C5/1 B4/4 | A4:w/3",
+                    hand="both", mode="wait"),
+        text("2. G major over one octave. Start with your right thumb on the G above middle C and your left little finger on the G below. The third fingers meet on B and on E. Go at your own pace. Aim for 60."),
+        scale_drill("G major, both hands the same way", 4, 60,
+                    "G3:q/5 A3/4 B3/3 C4/2 | D4:q/1 E4/3 F#4/2 G4/1 | F#4:q/2 E4/3 D4/1 C4/2 | B3:q/3 A3/4 G3:h/5",
+                    "G4:q/1 A4/2 B4/3 C5/1 | D5:q/2 E5/3 F#5/4 G5/5 | F#5:q/4 E5/3 D5/2 C5/1 | B4:q/3 A4/2 G4:h/1",
+                    hand="both", mode="wait", fifths=1),
+        text("3. C major over two octaves, one key to a beat, at 72 beats a minute. Start with your right thumb on middle C and your left little finger on the C below."),
+        scale_drill("C major over two octaves, both hands", 4, 72,
+                    "C3:q/5 D3/4 E3/3 F3/2 | G3:q/1 A3/3 B3/2 C4/1 | D4:q/4 E4/3 F4/2 G4/1 | A4:q/3 B4/2 C5/1 B4/2 | A4:q/3 G4/1 F4/2 E4/3 | D4:q/4 C4/1 B3/2 A3/3 | G3:q/1 F3/2 E3/3 D3/4 | C3:w/5",
+                    "C4:q/1 D4/2 E4/3 F4/1 | G4:q/2 A4/3 B4/4 C5/1 | D5:q/2 E5/3 F5/1 G5/2 | A5:q/3 B5/4 C6/5 B5/4 | A5:q/3 G5/2 F5/1 E5/3 | D5:q/2 C5/1 B4/4 A4/3 | G4:q/2 F4/1 E4/3 D4/2 | C4:w/1",
+                    hand="both"),
+        text("Listen. Do you hear one sound on each beat, or two close together? If two, play the signposts alone first: E, A, E, A."),
+        text("Easier. Play each hand alone once, then both hands slowly. Or stay with exercise 1 today."),
+        text("Harder. Set exercise 3 to 115% (about 83 beats a minute). Or, away from the app’s check, try D major over one octave. The fingers stay the same, and the third fingers meet on F♯ and B."),
+        text("Now go back. Try the last exercise of “C major and the thumb crossing” again. It is the same skill over one octave."),
+        song("minuet-in-g-complete", "In bars 29 and 30 the right hand climbs the G major scale from D."),
+    ], sources=SCALE_SOURCES),
+    lesson("p9.4", "Two minor scales", "A minor and D minor, with the wide step near the top.", 10, ["p.scales"], [
+        technique_intro(4, "“A minor” and “Both hands the same way”"),
+        text("Many songs in this app are in A minor or D minor. Both scales use the fingers of C major."),
+        text("The seventh note is raised by a half step. That is G♯ in A minor and C♯ in D minor. It leaves a wide step just before it."),
+        text("The right hand takes the wide step with fingers 3 and 4. The left hand takes it with 3 and 2. Let your hand open a little, and don’t twist it. " + STOP),
+        text("The app checks the notes in exercises 1, 3 and 4, and the notes and beat in exercise 2."),
+        text("1. A minor, left hand. Start with your little finger on the A below middle C. Go at your own pace. Aim for 60 beats a minute."),
+        scale_drill("A minor, left hand", 4, 60,
+                    "A3:q/5 B3/4 C4/3 D4/2 | E4:q/1 F4/3 G#4/2 A4/1 | G#4:q/2 F4/3 E4/1 D4/2 | C4:q/3 B3/4 A3:h/5",
+                    hand="left", mode="wait", minor=True),
+        text("2. A minor, both hands, at 60. Your right thumb starts on the A above middle C. The third fingers meet on C and on F."),
+        scale_drill("A minor, both hands the same way", 4, 60,
+                    "A3:q/5 B3/4 C4/3 D4/2 | E4:q/1 F4/3 G#4/2 A4/1 | G#4:q/2 F4/3 E4/1 D4/2 | C4:q/3 B3/4 A3:h/5",
+                    "A4:q/1 B4/2 C5/3 D5/1 | E5:q/2 F5/3 G#5/4 A5/5 | G#5:q/4 F5/3 E5/2 D5/1 | C5:q/3 B4/2 A4:h/1",
+                    hand="both", minor=True),
+        text("3. D minor, right hand. Start with your thumb on the D next to middle C. Finger 3 plays B♭, and finger 4 plays C♯. Go at your own pace. Aim for 60."),
+        scale_drill("D minor, right hand", 4, 60,
+                    "r:w | r:w | r:w | r:w",
+                    "D4:q/1 E4/2 F4/3 G4/1 | A4:q/2 Bb4/3 C#5/4 D5/5 | C#5:q/4 Bb4/3 A4/2 G4/1 | F4:q/3 E4/2 D4:h/1",
+                    hand="right", mode="wait", fifths=-1, minor=True),
+        text("4. D minor, left hand. Start with your little finger on the D below middle C. Finger 3 plays B♭, and finger 2 plays C♯. Go at your own pace. Aim for 60."),
+        scale_drill("D minor, left hand", 4, 60,
+                    "D3:q/5 E3/4 F3/3 G3/2 | A3:q/1 Bb3/3 C#4/2 D4/1 | C#4:q/2 Bb3/3 A3/1 G3/2 | F3:q/3 E3/4 D3:h/5",
+                    hand="left", mode="wait", fifths=-1, minor=True),
+        text("Listen. Does the wide step sound as smooth as the small ones? If it jumps out, play just those two keys a few times, softly."),
+        text("Easier. Play only the top four keys, up and down."),
+        text("Harder. Away from the app’s check, play D minor with both hands. The third fingers meet on F and on B♭."),
+        song("greensleeves", "A minor, with both G and G♯."),
+        song("bach-toccata-d-minor", "Near the start the right hand comes down the D minor scale, from A to C♯."),
+    ], sources=SCALE_SOURCES),
+    lesson("p9.5", "Even first, then a little faster", "Raise the speed only while the sound stays even.", 10, ["p.scales"], [
+        technique_intro(4, "“Both hands the same way” and “Getting faster, with slow tries and short fast bursts”"),
+        text("First even, then faster."),
+        text("In exercises 1 and 2, play nine keys and then rest. The rest is part of the exercise. Let your arm go loose in it."),
+        text("Start slowly. After three even tries in a row, go up one step (5%). If you hear a bump, miss twice or feel stiff, go down two steps. Finish with one easy try. " + STOP),
+        text("The app checks the notes and the beat. The details of a result also show “Evenness of timing”. Lower is more even. Compare it only with your own tries at the same speed."),
+        text("1. Right hand, from middle C up to D and back. Start at 75% (60 beats a minute). Aim for 80, two keys to a beat."),
+        scale_drill("Nine keys and rest, right hand", 4, 80,
+                    "r:w | r:w | r:w | r:w",
+                    "C4:e/1 D4/2 E4/3 F4/1 G4/2 A4/3 B4/4 C5/1 | D5:h/2 r:h | D5:e/2 C5/1 B4/4 A4/3 G4/2 F4/1 E4/3 D4/2 | C4:h/1 r:h",
+                    hand="right"),
+        text("2. Left hand, from the C below middle C up to D and back. Start at 85% (about 60). Aim for 72."),
+        scale_drill("Nine keys and rest, left hand", 4, 72,
+                    "C3:e/5 D3/4 E3/3 F3/2 G3/1 A3/3 B3/2 C4/1 | D4:h/4 r:h | D4:e/4 C4/1 B3/2 A3/3 G3/1 F3/2 E3/3 D3/4 | C3:h/5 r:h",
+                    hand="left"),
+        text("3. Right hand, C major over two octaves. Aim for 72."),
+        scale_drill("A little faster, right hand", 4, 72,
+                    "r:w | r:w | r:w | r:w",
+                    "C4:e/1 D4/2 E4/3 F4/1 G4/2 A4/3 B4/4 C5/1 | D5:e/2 E5/3 F5/1 G5/2 A5/3 B5/4 C6/5 B5/4 | A5:e/3 G5/2 F5/1 E5/3 D5/2 C5/1 B4/4 A4/3 | G4:e/2 F4/1 E4/3 D4/2 C4:h/1",
+                    hand="right"),
+        text("4. Left hand, the same. Aim for 72."),
+        scale_drill("A little faster, left hand", 4, 72,
+                    "C3:e/5 D3/4 E3/3 F3/2 G3/1 A3/3 B3/2 C4/1 | D4:e/4 E4/3 F4/2 G4/1 A4/3 B4/2 C5/1 B4/2 | A4:e/3 G4/1 F4/2 E4/3 D4/4 C4/1 B3/2 A3/3 | G3:e/1 F3/2 E3/3 D3/4 C3:h/5",
+                    hand="left"),
+        text("Listen. Can you hear where your thumb passes? The best try is the one where you can’t."),
+        text("Easier. Stay at 60. An even scale at 60 is a good place to stop for this week."),
+        text("Harder. Set exercises 3 and 4 to 110% (about 80 beats a minute)."),
+        text("Five minutes of scales."),
+        text("1. One minute: a scale you know, slowly. Listen."),
+        text("2. Two minutes: this week’s new thing."),
+        text("3. One minute: one scale a little faster."),
+        text("4. One minute: a few bars of a song in the same key."),
+        text("Pick the scale from your song. If your song is in G, play G. On those days you can skip the warm-up in Today’s lesson. When time is short, leave the scales out and play the song."),
+    ], sources=SCALE_SOURCES),
 ])
 
 os.makedirs(os.path.join(ROOT, "lessons"), exist_ok=True)

@@ -206,6 +206,9 @@ public struct ContentPack: Sendable {
                             problems.append(ContentProblem(file: place, message: "phrase needs [first, last] measures inside \(song.id)")); continue
                         }
                         if block.phraseMode == nil { problems.append(ContentProblem(file: place, message: "phrase needs a mode")) }
+                        if block.loudness != nil, ListenLoudness.written(block.loudness, score: song.score, first: m[0], last: m[1]).isEmpty {
+                            problems.append(ContentProblem(file: place, message: "loudness needs one number for each moment of a hand"))
+                        }
                     }
                 }
             }

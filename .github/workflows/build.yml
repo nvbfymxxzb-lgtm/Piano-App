@@ -219,8 +219,12 @@ jobs:
           shoot 06c-lesson-getting-faster lesson:p7.4
           shoot 06d-lesson-two-note-slur lesson:p7.5
           shoot 06e-lesson-arpeggio lesson:p7.6
+          shoot 06f-lesson-grow-and-fade lesson:p8.2
+          shoot 06g-lesson-shaped-tune lesson:p8.3
+          shoot 06h-lesson-opposite-directions lesson:p9.1
+          shoot 06i-lesson-even-then-faster lesson:p9.5
           # The end of a lesson, with the path's line (docs/technique/ONE-PATH.md).
-          shoot 06f-lesson-end lesson:p4.1@end
+          shoot 06j-lesson-end lesson:p4.1@end
           shoot 07-lesson-scales lesson:p2.1
           shoot 08-lesson-theory lesson:m4.2
           shoot 09-progress progress -uiSampleProgress
@@ -585,7 +589,7 @@ jobs:
           # The touch lessons (docs/TOUCH-LESSONS.md), series 80, really played too: listening; the notes with their dots; one gap,
           # and the picture; no pedal heard; a whole lesson, then two bars of the song; the hint's button after a clean run.
           lead 80h-touch-large-text-narrow touch:pedal touch-slip-result-2 -uiNarrow
-          shoot 06g-lesson-end-large-text-narrow lesson:p4.1@end -uiNarrow
+          shoot 06k-lesson-end-large-text-narrow lesson:p4.1@end -uiNarrow
           lead 81h-lesson-large-text-narrow whole:20 whole-right-warmup -uiNarrow
           lead 81i-lesson-stayed-large-text-narrow whole:20@3 whole-right-stayed-1-at.stayed -uiNarrow
           lead 81j-lesson-open-large-text-narrow whole:10 whole-right-open -uiNarrow

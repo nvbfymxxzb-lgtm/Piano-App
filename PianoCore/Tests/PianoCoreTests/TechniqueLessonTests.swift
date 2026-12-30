@@ -84,10 +84,10 @@ final class TechniqueLessonTests: XCTestCase {
     }
 
     /// Each pair has its own curve, over exactly its two notes, and no other exercise has one.
-    func testTheCurvesCoverThePairs() throws {
+    func testTheCurvesCoverThePairs() throws {   // P8's long curves: PhraseLessonTests
         let pairs = [["E4 D4", "F4 E4", "G4 F4", "D4 C4"], ["G3 F3", "F3 E3", "E3 D3", "D3 C3"],
                      ["E4 D4", "F4 E4", "G4 F4", "E4 D4", "C4 E4", "F4 E4", "D4 C4"]]
-        for lesson in Self.pack.lessons {
+        for lesson in Self.pack.lessons where !lesson.id.hasPrefix("p8.") {
             for (j, song) in lesson.blocks.compactMap(\.inlineSong).enumerated() {
                 let wanted = lesson.id == "p7.5" ? pairs[j] : []
                 XCTAssertEqual(curves(song.score.notes), wanted, song.title)

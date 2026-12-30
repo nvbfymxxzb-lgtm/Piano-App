@@ -1,0 +1,840 @@
+{
+  "id": "P9",
+  "track": "pianoTechnique",
+  "order": 10,
+  "title": "Scales, the next step",
+  "summary": "Both hands, two octaves, two minor scales, and a little speed.",
+  "lessons": [
+    {
+      "id": "p9.1",
+      "title": "A scale in opposite directions",
+      "summary": "Both hands use the same fingers at the same time, away from each other and back.",
+      "minutes": 8,
+      "skillIds": [
+        "p.scales"
+      ],
+      "reviewState": "draft",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Level 3 · Draft, not reviewed by a piano teacher. Try this after “C major and the thumb crossing” and “G, D and F major”."
+        },
+        {
+          "type": "text",
+          "text": "Did both hands together feel tangled in your first scale lesson? Start here. That exercise can wait."
+        },
+        {
+          "type": "text",
+          "text": "When your hands move apart, they mirror each other. Both thumbs play together, then both second fingers, and so on."
+        },
+        {
+          "type": "text",
+          "text": "Put your right thumb on middle C and your left thumb on the C below. Both hands play 1 2 3, then 1 2 3 4 5."
+        },
+        {
+          "type": "text",
+          "text": "After finger 3, pass both thumbs under. Your right thumb goes to F, your left thumb to G. On the way back, finger 3 goes over the thumb in both hands."
+        },
+        {
+          "type": "text",
+          "text": "Keep your shoulders low and your wrists loose. Stop right away for pain, numbness, tingling or growing stiffness, and rest your hands in your lap. If pain, numbness or tingling stays or comes back, ask a doctor soon."
+        },
+        {
+          "type": "text",
+          "text": "The app checks the notes in exercises 1 and 2, and the notes and beat in exercise 3. Listen for the two hands sounding as one yourself."
+        },
+        {
+          "type": "text",
+          "text": "1. C major, one key to a beat. Go at your own pace. Aim for 60 beats a minute."
+        },
+        {
+          "type": "phrase",
+          "measures": [
+            0,
+            3
+          ],
+          "phraseMode": "wait",
+          "hand": "both",
+          "notation": {
+            "title": "C major, away and back",
+            "composer": "Original exercise written for this lesson",
+            "keyFifths": 0,
+            "minor": false,
+            "time": "4/4",
+            "tempo": 60,
+            "pickup": false,
+            "rh": "C4:q/1 D4/2 E4/3 F4/1 | G4:q/2 A4/3 B4/4 C5/5 | B4:q/4 A4/3 G4/2 F4/1 | E4:q/3 D4/2 C4:h/1",
+            "lh": "C3:q/1 B2/2 A2/3 G2/1 | F2:q/2 E2/3 D2/4 C2/5 | D2:q/4 E2/3 F2/2 G2/1 | A2:q/3 B2/2 C3:h/1"
+          },
+          "patternLevel": 3,
+          "patternIntent": {
+            "touch": "legato",
+            "dynamics": "even"
+          }
+        },
+        {
+          "type": "text",
+          "text": "2. G major. Put your right thumb on the G above middle C and your left thumb on the G below. The fingers stay the same. F♯ is the only black key. Your left hand meets it first, with finger 2. Your right hand meets it near the top, with finger 4."
+        },
+        {
+          "type": "phrase",
+          "measures": [
+            0,
+            3
+          ],
+          "phraseMode": "wait",
+          "hand": "both",
+          "notation": {
+            "title": "G major, away and back",
+            "composer": "Original exercise written for this lesson",
+            "keyFifths": 1,
+            "minor": false,
+            "time": "4/4",
+            "tempo": 60,
+            "pickup": false,
+            "rh": "G4:q/1 A4/2 B4/3 C5/1 | D5:q/2 E5/3 F#5/4 G5/5 | F#5:q/4 E5/3 D5/2 C5/1 | B4:q/3 A4/2 G4:h/1",
+            "lh": "G3:q/1 F#3/2 E3/3 D3/1 | C3:q/2 B2/3 A2/4 G2/5 | A2:q/4 B2/3 C3/2 D3/1 | E3:q/3 F#3/2 G3:h/1"
+          },
+          "patternLevel": 3,
+          "patternIntent": {
+            "touch": "legato",
+            "dynamics": "even"
+          }
+        },
+        {
+          "type": "text",
+          "text": "3. C major again, now two keys to a beat, at 60 beats a minute. Start at 65% if you like."
+        },
+        {
+          "type": "phrase",
+          "measures": [
+            0,
+            1
+          ],
+          "phraseMode": "rhythm",
+          "hand": "both",
+          "notation": {
+            "title": "C major, two notes to a beat",
+            "composer": "Original exercise written for this lesson",
+            "keyFifths": 0,
+            "minor": false,
+            "time": "4/4",
+            "tempo": 60,
+            "pickup": false,
+            "rh": "C4:e/1 D4/2 E4/3 F4/1 G4/2 A4/3 B4/4 C5/5 | B4:e/4 A4/3 G4/2 F4/1 E4/3 D4/2 C4:q/1",
+            "lh": "C3:e/1 B2/2 A2/3 G2/1 F2/2 E2/3 D2/4 C2/5 | D2:e/4 E2/3 F2/2 G2/1 A2/3 B2/2 C3:q/1"
+          },
+          "patternLevel": 3,
+          "patternIntent": {
+            "touch": "legato",
+            "dynamics": "even"
+          }
+        },
+        {
+          "type": "text",
+          "text": "Listen. Do your hands land as one sound? If one comes early, play only the first four keys and back."
+        },
+        {
+          "type": "text",
+          "text": "Easier. Play each hand alone once. Then play both, one key to a beat."
+        },
+        {
+          "type": "text",
+          "text": "Harder. Set exercise 3 to 115% (about 69 beats a minute). Or open warm-up 11, “Two octaves in opposite directions”."
+        }
+      ],
+      "sources": [
+        "Scale notes and fingers: the usual ones, compared with a printed exam booklet and with the app's own scale table (docs/technique/SCALE-LESSONS.md).",
+        "The speeds, the order and the number of tries are suggestions."
+      ]
+    },
+    {
+      "id": "p9.2",
+      "title": "Two octaves with one hand",
+      "summary": "Carry a scale past the first octave without a bump in the middle.",
+      "minutes": 10,
+      "skillIds": [
+        "p.scales"
+      ],
+      "reviewState": "draft",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Level 3 · Draft, not reviewed by a piano teacher. Try this after “A scale in opposite directions”."
+        },
+        {
+          "type": "text",
+          "text": "In one octave, your right hand ends on finger 5. To go on, your thumb takes that key instead, and the pattern starts again."
+        },
+        {
+          "type": "text",
+          "text": "The right hand plays 1 2 3, 1 2 3 4, 1 2 3, 1 2 3 4 5."
+        },
+        {
+          "type": "text",
+          "text": "The left hand starts 5 4 3 2 1. Then finger 3 goes over the thumb, then finger 4, then finger 3 again."
+        },
+        {
+          "type": "text",
+          "text": "Let your forearm travel sideways with your hand. Start early. Don’t twist your wrist. Stop right away for pain, numbness, tingling or growing stiffness, and rest your hands in your lap. If pain, numbness or tingling stays or comes back, ask a doctor soon."
+        },
+        {
+          "type": "text",
+          "text": "The app checks the notes in exercises 1 and 3, and the notes and beat in exercises 2 and 4. It does not judge the crossing separately. Listen for that yourself."
+        },
+        {
+          "type": "text",
+          "text": "1. Right hand, just the middle. Start with finger 2 on the G above middle C. Finger 4 plays B, then your thumb passes under to C. On the way back, finger 4 goes over the thumb to B. Go at your own pace. Aim for 60 beats a minute."
+        },
+        {
+          "type": "phrase",
+          "measures": [
+            0,
+            3
+          ],
+          "phraseMode": "wait",
+          "hand": "right",
+          "notation": {
+            "title": "The middle of the scale, right hand",
+            "composer": "Original exercise written for this lesson",
+            "keyFifths": 0,
+            "minor": false,
+            "time": "4/4",
+            "tempo": 60,
+            "pickup": false,
+            "rh": "G4:q/2 A4/3 B4/4 C5/1 | D5:q/2 E5/3 D5/2 C5/1 | B4:q/4 A4/3 G4/2 A4/3 | B4:q/4 C5:h./1",
+            "lh": "r:w | r:w | r:w | r:w"
+          },
+          "patternLevel": 3,
+          "patternIntent": {
+            "touch": "legato",
+            "dynamics": "even"
+          }
+        },
+        {
+          "type": "text",
+          "text": "2. Right hand, the whole scale, from middle C. Play two keys to a beat, at 60 beats a minute. Start at 65% if you like."
+        },
+        {
+          "type": "phrase",
+          "measures": [
+            0,
+            3
+          ],
+          "phraseMode": "rhythm",
+          "hand": "right",
+          "notation": {
+            "title": "C major over two octaves, right hand",
+            "composer": "Original exercise written for this lesson",
+            "keyFifths": 0,
+            "minor": false,
+            "time": "4/4",
+            "tempo": 60,
+            "pickup": false,
+            "rh": "C4:e/1 D4/2 E4/3 F4/1 G4/2 A4/3 B4/4 C5/1 | D5:e/2 E5/3 F5/1 G5/2 A5/3 B5/4 C6/5 B5/4 | A5:e/3 G5/2 F5/1 E5/3 D5/2 C5/1 B4/4 A4/3 | G4:e/2 F4/1 E4/3 D4/2 C4:h/1",
+            "lh": "r:w | r:w | r:w | r:w"
+          },
+          "patternLevel": 3,
+          "patternIntent": {
+            "touch": "legato",
+            "dynamics": "even"
+          }
+        },
+        {
+          "type": "text",
+          "text": "3. Left hand, just the middle. Start with finger 3 on the A below middle C. Your thumb plays middle C, then finger 4 goes over it to D. Go at your own pace. Aim for 60."
+        },
+        {
+          "type": "phrase",
+          "measures": [
+            0,
+            3
+          ],
+          "phraseMode": "wait",
+          "hand": "left",
+          "notation": {
+            "title": "The middle of the scale, left hand",
+            "composer": "Original exercise written for this lesson",
+            "keyFifths": 0,
+            "minor": false,
+            "time": "4/4",
+            "tempo": 60,
+            "pickup": false,
+            "rh": "r:w | r:w | r:w | r:w",
+            "lh": "A3:q/3 B3/2 C4/1 D4/4 | E4:q/3 F4/2 E4/3 D4/4 | C4:q/1 B3/2 A3/3 B3/2 | C4:w/1"
+          },
+          "patternLevel": 3,
+          "patternIntent": {
+            "touch": "legato",
+            "dynamics": "even"
+          }
+        },
+        {
+          "type": "text",
+          "text": "4. Left hand, the whole scale, from the C below middle C. Two keys to a beat, at 60 again."
+        },
+        {
+          "type": "phrase",
+          "measures": [
+            0,
+            3
+          ],
+          "phraseMode": "rhythm",
+          "hand": "left",
+          "notation": {
+            "title": "C major over two octaves, left hand",
+            "composer": "Original exercise written for this lesson",
+            "keyFifths": 0,
+            "minor": false,
+            "time": "4/4",
+            "tempo": 60,
+            "pickup": false,
+            "rh": "r:w | r:w | r:w | r:w",
+            "lh": "C3:e/5 D3/4 E3/3 F3/2 G3/1 A3/3 B3/2 C4/1 | D4:e/4 E4/3 F4/2 G4/1 A4/3 B4/2 C5/1 B4/2 | A4:e/3 G4/1 F4/2 E4/3 D4/4 C4/1 B3/2 A3/3 | G3:e/1 F3/2 E3/3 D3/4 C3:h/5"
+          },
+          "patternLevel": 3,
+          "patternIntent": {
+            "touch": "legato",
+            "dynamics": "even"
+          }
+        },
+        {
+          "type": "text",
+          "text": "Listen. Is the middle as even and as quiet as the rest? If it bumps, go back to exercise 1 or 3 for a few tries."
+        },
+        {
+          "type": "text",
+          "text": "Easier. Away from the app’s check, play only the way up and stop on the top C."
+        },
+        {
+          "type": "text",
+          "text": "Harder. Set exercises 2 and 4 to 110% (66 beats a minute)."
+        },
+        {
+          "type": "text",
+          "text": "Another key. Away from the app’s check, start on G. The fingers stay the same, and F becomes F♯. It is no harder than C. The black key may even make the crossing easier."
+        },
+        {
+          "type": "songLink",
+          "songId": "gershwin-rhapsody-highlights-easier",
+          "text": "The big run up at the start is C major, with these fingers."
+        },
+        {
+          "type": "songLink",
+          "songId": "saint-saens-the-swan",
+          "text": "In bar 4 the right hand climbs the G major scale."
+        }
+      ],
+      "sources": [
+        "Scale notes and fingers: the usual ones, compared with a printed exam booklet and with the app's own scale table (docs/technique/SCALE-LESSONS.md).",
+        "The speeds, the order and the number of tries are suggestions."
+      ]
+    },
+    {
+      "id": "p9.3",
+      "title": "Both hands the same way",
+      "summary": "Play a scale with both hands an octave apart, and know where your fingers meet.",
+      "minutes": 10,
+      "skillIds": [
+        "p.scales"
+      ],
+      "reviewState": "draft",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Level 4 · Draft, not reviewed by a piano teacher. Try this after “Two octaves with one hand”."
+        },
+        {
+          "type": "text",
+          "text": "This is harder than opposite directions, because your thumbs now pass at different moments."
+        },
+        {
+          "type": "text",
+          "text": "Here is a signpost. In C major both third fingers play together, on E and on A. Look for those two keys and let the others fit between them."
+        },
+        {
+          "type": "text",
+          "text": "Stop right away for pain, numbness, tingling or growing stiffness, and rest your hands in your lap. If pain, numbness or tingling stays or comes back, ask a doctor soon."
+        },
+        {
+          "type": "text",
+          "text": "The app checks the notes in exercises 1 and 2, and the notes and beat in exercise 3. Listen for the hands landing together yourself."
+        },
+        {
+          "type": "text",
+          "text": "1. From one signpost to the next. Put your right third finger on the A above middle C and your left third finger on the A below. Play up to E and back. Both thumbs meet on C. Go at your own pace. Aim for 60 beats a minute."
+        },
+        {
+          "type": "phrase",
+          "measures": [
+            0,
+            2
+          ],
+          "phraseMode": "wait",
+          "hand": "both",
+          "notation": {
+            "title": "From third finger to third finger",
+            "composer": "Original exercise written for this lesson",
+            "keyFifths": 0,
+            "minor": false,
+            "time": "4/4",
+            "tempo": 60,
+            "pickup": false,
+            "rh": "A4:q/3 B4/4 C5/1 D5/2 | E5:q/3 D5/2 C5/1 B4/4 | A4:w/3",
+            "lh": "A3:q/3 B3/2 C4/1 D4/4 | E4:q/3 D4/4 C4/1 B3/2 | A3:w/3"
+          },
+          "patternLevel": 4,
+          "patternIntent": {
+            "touch": "legato",
+            "dynamics": "even"
+          }
+        },
+        {
+          "type": "text",
+          "text": "2. G major over one octave. Start with your right thumb on the G above middle C and your left little finger on the G below. The third fingers meet on B and on E. Go at your own pace. Aim for 60."
+        },
+        {
+          "type": "phrase",
+          "measures": [
+            0,
+            3
+          ],
+          "phraseMode": "wait",
+          "hand": "both",
+          "notation": {
+            "title": "G major, both hands the same way",
+            "composer": "Original exercise written for this lesson",
+            "keyFifths": 1,
+            "minor": false,
+            "time": "4/4",
+            "tempo": 60,
+            "pickup": false,
+            "rh": "G4:q/1 A4/2 B4/3 C5/1 | D5:q/2 E5/3 F#5/4 G5/5 | F#5:q/4 E5/3 D5/2 C5/1 | B4:q/3 A4/2 G4:h/1",
+            "lh": "G3:q/5 A3/4 B3/3 C4/2 | D4:q/1 E4/3 F#4/2 G4/1 | F#4:q/2 E4/3 D4/1 C4/2 | B3:q/3 A3/4 G3:h/5"
+          },
+          "patternLevel": 4,
+          "patternIntent": {
+            "touch": "legato",
+            "dynamics": "even"
+          }
+        },
+        {
+          "type": "text",
+          "text": "3. C major over two octaves, one key to a beat, at 72 beats a minute. Start with your right thumb on middle C and your left little finger on the C below."
+        },
+        {
+          "type": "phrase",
+          "measures": [
+            0,
+            7
+          ],
+          "phraseMode": "rhythm",
+          "hand": "both",
+          "notation": {
+            "title": "C major over two octaves, both hands",
+            "composer": "Original exercise written for this lesson",
+            "keyFifths": 0,
+            "minor": false,
+            "time": "4/4",
+            "tempo": 72,
+            "pickup": false,
+            "rh": "C4:q/1 D4/2 E4/3 F4/1 | G4:q/2 A4/3 B4/4 C5/1 | D5:q/2 E5/3 F5/1 G5/2 | A5:q/3 B5/4 C6/5 B5/4 | A5:q/3 G5/2 F5/1 E5/3 | D5:q/2 C5/1 B4/4 A4/3 | G4:q/2 F4/1 E4/3 D4/2 | C4:w/1",
+            "lh": "C3:q/5 D3/4 E3/3 F3/2 | G3:q/1 A3/3 B3/2 C4/1 | D4:q/4 E4/3 F4/2 G4/1 | A4:q/3 B4/2 C5/1 B4/2 | A4:q/3 G4/1 F4/2 E4/3 | D4:q/4 C4/1 B3/2 A3/3 | G3:q/1 F3/2 E3/3 D3/4 | C3:w/5"
+          },
+          "patternLevel": 4,
+          "patternIntent": {
+            "touch": "legato",
+            "dynamics": "even"
+          }
+        },
+        {
+          "type": "text",
+          "text": "Listen. Do you hear one sound on each beat, or two close together? If two, play the signposts alone first: E, A, E, A."
+        },
+        {
+          "type": "text",
+          "text": "Easier. Play each hand alone once, then both hands slowly. Or stay with exercise 1 today."
+        },
+        {
+          "type": "text",
+          "text": "Harder. Set exercise 3 to 115% (about 83 beats a minute). Or, away from the app’s check, try D major over one octave. The fingers stay the same, and the third fingers meet on F♯ and B."
+        },
+        {
+          "type": "text",
+          "text": "Now go back. Try the last exercise of “C major and the thumb crossing” again. It is the same skill over one octave."
+        },
+        {
+          "type": "songLink",
+          "songId": "minuet-in-g-complete",
+          "text": "In bars 29 and 30 the right hand climbs the G major scale from D."
+        }
+      ],
+      "sources": [
+        "Scale notes and fingers: the usual ones, compared with a printed exam booklet and with the app's own scale table (docs/technique/SCALE-LESSONS.md).",
+        "The speeds, the order and the number of tries are suggestions."
+      ]
+    },
+    {
+      "id": "p9.4",
+      "title": "Two minor scales",
+      "summary": "A minor and D minor, with the wide step near the top.",
+      "minutes": 10,
+      "skillIds": [
+        "p.scales"
+      ],
+      "reviewState": "draft",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Level 4 · Draft, not reviewed by a piano teacher. Try this after “A minor” and “Both hands the same way”."
+        },
+        {
+          "type": "text",
+          "text": "Many songs in this app are in A minor or D minor. Both scales use the fingers of C major."
+        },
+        {
+          "type": "text",
+          "text": "The seventh note is raised by a half step. That is G♯ in A minor and C♯ in D minor. It leaves a wide step just before it."
+        },
+        {
+          "type": "text",
+          "text": "The right hand takes the wide step with fingers 3 and 4. The left hand takes it with 3 and 2. Let your hand open a little, and don’t twist it. Stop right away for pain, numbness, tingling or growing stiffness, and rest your hands in your lap. If pain, numbness or tingling stays or comes back, ask a doctor soon."
+        },
+        {
+          "type": "text",
+          "text": "The app checks the notes in exercises 1, 3 and 4, and the notes and beat in exercise 2."
+        },
+        {
+          "type": "text",
+          "text": "1. A minor, left hand. Start with your little finger on the A below middle C. Go at your own pace. Aim for 60 beats a minute."
+        },
+        {
+          "type": "phrase",
+          "measures": [
+            0,
+            3
+          ],
+          "phraseMode": "wait",
+          "hand": "left",
+          "notation": {
+            "title": "A minor, left hand",
+            "composer": "Original exercise written for this lesson",
+            "keyFifths": 0,
+            "minor": true,
+            "time": "4/4",
+            "tempo": 60,
+            "pickup": false,
+            "rh": "r:w | r:w | r:w | r:w",
+            "lh": "A3:q/5 B3/4 C4/3 D4/2 | E4:q/1 F4/3 G#4/2 A4/1 | G#4:q/2 F4/3 E4/1 D4/2 | C4:q/3 B3/4 A3:h/5"
+          },
+          "patternLevel": 4,
+          "patternIntent": {
+            "touch": "legato",
+            "dynamics": "even"
+          }
+        },
+        {
+          "type": "text",
+          "text": "2. A minor, both hands, at 60. Your right thumb starts on the A above middle C. The third fingers meet on C and on F."
+        },
+        {
+          "type": "phrase",
+          "measures": [
+            0,
+            3
+          ],
+          "phraseMode": "rhythm",
+          "hand": "both",
+          "notation": {
+            "title": "A minor, both hands the same way",
+            "composer": "Original exercise written for this lesson",
+            "keyFifths": 0,
+            "minor": true,
+            "time": "4/4",
+            "tempo": 60,
+            "pickup": false,
+            "rh": "A4:q/1 B4/2 C5/3 D5/1 | E5:q/2 F5/3 G#5/4 A5/5 | G#5:q/4 F5/3 E5/2 D5/1 | C5:q/3 B4/2 A4:h/1",
+            "lh": "A3:q/5 B3/4 C4/3 D4/2 | E4:q/1 F4/3 G#4/2 A4/1 | G#4:q/2 F4/3 E4/1 D4/2 | C4:q/3 B3/4 A3:h/5"
+          },
+          "patternLevel": 4,
+          "patternIntent": {
+            "touch": "legato",
+            "dynamics": "even"
+          }
+        },
+        {
+          "type": "text",
+          "text": "3. D minor, right hand. Start with your thumb on the D next to middle C. Finger 3 plays B♭, and finger 4 plays C♯. Go at your own pace. Aim for 60."
+        },
+        {
+          "type": "phrase",
+          "measures": [
+            0,
+            3
+          ],
+          "phraseMode": "wait",
+          "hand": "right",
+          "notation": {
+            "title": "D minor, right hand",
+            "composer": "Original exercise written for this lesson",
+            "keyFifths": -1,
+            "minor": true,
+            "time": "4/4",
+            "tempo": 60,
+            "pickup": false,
+            "rh": "D4:q/1 E4/2 F4/3 G4/1 | A4:q/2 Bb4/3 C#5/4 D5/5 | C#5:q/4 Bb4/3 A4/2 G4/1 | F4:q/3 E4/2 D4:h/1",
+            "lh": "r:w | r:w | r:w | r:w"
+          },
+          "patternLevel": 4,
+          "patternIntent": {
+            "touch": "legato",
+            "dynamics": "even"
+          }
+        },
+        {
+          "type": "text",
+          "text": "4. D minor, left hand. Start with your little finger on the D below middle C. Finger 3 plays B♭, and finger 2 plays C♯. Go at your own pace. Aim for 60."
+        },
+        {
+          "type": "phrase",
+          "measures": [
+            0,
+            3
+          ],
+          "phraseMode": "wait",
+          "hand": "left",
+          "notation": {
+            "title": "D minor, left hand",
+            "composer": "Original exercise written for this lesson",
+            "keyFifths": -1,
+            "minor": true,
+            "time": "4/4",
+            "tempo": 60,
+            "pickup": false,
+            "rh": "r:w | r:w | r:w | r:w",
+            "lh": "D3:q/5 E3/4 F3/3 G3/2 | A3:q/1 Bb3/3 C#4/2 D4/1 | C#4:q/2 Bb3/3 A3/1 G3/2 | F3:q/3 E3/4 D3:h/5"
+          },
+          "patternLevel": 4,
+          "patternIntent": {
+            "touch": "legato",
+            "dynamics": "even"
+          }
+        },
+        {
+          "type": "text",
+          "text": "Listen. Does the wide step sound as smooth as the small ones? If it jumps out, play just those two keys a few times, softly."
+        },
+        {
+          "type": "text",
+          "text": "Easier. Play only the top four keys, up and down."
+        },
+        {
+          "type": "text",
+          "text": "Harder. Away from the app’s check, play D minor with both hands. The third fingers meet on F and on B♭."
+        },
+        {
+          "type": "songLink",
+          "songId": "greensleeves",
+          "text": "A minor, with both G and G♯."
+        },
+        {
+          "type": "songLink",
+          "songId": "bach-toccata-d-minor",
+          "text": "Near the start the right hand comes down the D minor scale, from A to C♯."
+        }
+      ],
+      "sources": [
+        "Scale notes and fingers: the usual ones, compared with a printed exam booklet and with the app's own scale table (docs/technique/SCALE-LESSONS.md).",
+        "The speeds, the order and the number of tries are suggestions."
+      ]
+    },
+    {
+      "id": "p9.5",
+      "title": "Even first, then a little faster",
+      "summary": "Raise the speed only while the sound stays even.",
+      "minutes": 10,
+      "skillIds": [
+        "p.scales"
+      ],
+      "reviewState": "draft",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Level 4 · Draft, not reviewed by a piano teacher. Try this after “Both hands the same way” and “Getting faster, with slow tries and short fast bursts”."
+        },
+        {
+          "type": "text",
+          "text": "First even, then faster."
+        },
+        {
+          "type": "text",
+          "text": "In exercises 1 and 2, play nine keys and then rest. The rest is part of the exercise. Let your arm go loose in it."
+        },
+        {
+          "type": "text",
+          "text": "Start slowly. After three even tries in a row, go up one step (5%). If you hear a bump, miss twice or feel stiff, go down two steps. Finish with one easy try. Stop right away for pain, numbness, tingling or growing stiffness, and rest your hands in your lap. If pain, numbness or tingling stays or comes back, ask a doctor soon."
+        },
+        {
+          "type": "text",
+          "text": "The app checks the notes and the beat. The details of a result also show “Evenness of timing”. Lower is more even. Compare it only with your own tries at the same speed."
+        },
+        {
+          "type": "text",
+          "text": "1. Right hand, from middle C up to D and back. Start at 75% (60 beats a minute). Aim for 80, two keys to a beat."
+        },
+        {
+          "type": "phrase",
+          "measures": [
+            0,
+            3
+          ],
+          "phraseMode": "rhythm",
+          "hand": "right",
+          "notation": {
+            "title": "Nine keys and rest, right hand",
+            "composer": "Original exercise written for this lesson",
+            "keyFifths": 0,
+            "minor": false,
+            "time": "4/4",
+            "tempo": 80,
+            "pickup": false,
+            "rh": "C4:e/1 D4/2 E4/3 F4/1 G4/2 A4/3 B4/4 C5/1 | D5:h/2 r:h | D5:e/2 C5/1 B4/4 A4/3 G4/2 F4/1 E4/3 D4/2 | C4:h/1 r:h",
+            "lh": "r:w | r:w | r:w | r:w"
+          },
+          "patternLevel": 4,
+          "patternIntent": {
+            "touch": "legato",
+            "dynamics": "even"
+          }
+        },
+        {
+          "type": "text",
+          "text": "2. Left hand, from the C below middle C up to D and back. Start at 85% (about 60). Aim for 72."
+        },
+        {
+          "type": "phrase",
+          "measures": [
+            0,
+            3
+          ],
+          "phraseMode": "rhythm",
+          "hand": "left",
+          "notation": {
+            "title": "Nine keys and rest, left hand",
+            "composer": "Original exercise written for this lesson",
+            "keyFifths": 0,
+            "minor": false,
+            "time": "4/4",
+            "tempo": 72,
+            "pickup": false,
+            "rh": "r:w | r:w | r:w | r:w",
+            "lh": "C3:e/5 D3/4 E3/3 F3/2 G3/1 A3/3 B3/2 C4/1 | D4:h/4 r:h | D4:e/4 C4/1 B3/2 A3/3 G3/1 F3/2 E3/3 D3/4 | C3:h/5 r:h"
+          },
+          "patternLevel": 4,
+          "patternIntent": {
+            "touch": "legato",
+            "dynamics": "even"
+          }
+        },
+        {
+          "type": "text",
+          "text": "3. Right hand, C major over two octaves. Aim for 72."
+        },
+        {
+          "type": "phrase",
+          "measures": [
+            0,
+            3
+          ],
+          "phraseMode": "rhythm",
+          "hand": "right",
+          "notation": {
+            "title": "A little faster, right hand",
+            "composer": "Original exercise written for this lesson",
+            "keyFifths": 0,
+            "minor": false,
+            "time": "4/4",
+            "tempo": 72,
+            "pickup": false,
+            "rh": "C4:e/1 D4/2 E4/3 F4/1 G4/2 A4/3 B4/4 C5/1 | D5:e/2 E5/3 F5/1 G5/2 A5/3 B5/4 C6/5 B5/4 | A5:e/3 G5/2 F5/1 E5/3 D5/2 C5/1 B4/4 A4/3 | G4:e/2 F4/1 E4/3 D4/2 C4:h/1",
+            "lh": "r:w | r:w | r:w | r:w"
+          },
+          "patternLevel": 4,
+          "patternIntent": {
+            "touch": "legato",
+            "dynamics": "even"
+          }
+        },
+        {
+          "type": "text",
+          "text": "4. Left hand, the same. Aim for 72."
+        },
+        {
+          "type": "phrase",
+          "measures": [
+            0,
+            3
+          ],
+          "phraseMode": "rhythm",
+          "hand": "left",
+          "notation": {
+            "title": "A little faster, left hand",
+            "composer": "Original exercise written for this lesson",
+            "keyFifths": 0,
+            "minor": false,
+            "time": "4/4",
+            "tempo": 72,
+            "pickup": false,
+            "rh": "r:w | r:w | r:w | r:w",
+            "lh": "C3:e/5 D3/4 E3/3 F3/2 G3/1 A3/3 B3/2 C4/1 | D4:e/4 E4/3 F4/2 G4/1 A4/3 B4/2 C5/1 B4/2 | A4:e/3 G4/1 F4/2 E4/3 D4/4 C4/1 B3/2 A3/3 | G3:e/1 F3/2 E3/3 D3/4 C3:h/5"
+          },
+          "patternLevel": 4,
+          "patternIntent": {
+            "touch": "legato",
+            "dynamics": "even"
+          }
+        },
+        {
+          "type": "text",
+          "text": "Listen. Can you hear where your thumb passes? The best try is the one where you can’t."
+        },
+        {
+          "type": "text",
+          "text": "Easier. Stay at 60. An even scale at 60 is a good place to stop for this week."
+        },
+        {
+          "type": "text",
+          "text": "Harder. Set exercises 3 and 4 to 110% (about 80 beats a minute)."
+        },
+        {
+          "type": "text",
+          "text": "Five minutes of scales."
+        },
+        {
+          "type": "text",
+          "text": "1. One minute: a scale you know, slowly. Listen."
+        },
+        {
+          "type": "text",
+          "text": "2. Two minutes: this week’s new thing."
+        },
+        {
+          "type": "text",
+          "text": "3. One minute: one scale a little faster."
+        },
+        {
+          "type": "text",
+          "text": "4. One minute: a few bars of a song in the same key."
+        },
+        {
+          "type": "text",
+          "text": "Pick the scale from your song. If your song is in G, play G. On those days you can skip the warm-up in Today’s lesson. When time is short, leave the scales out and play the song."
+        }
+      ],
+      "sources": [
+        "Scale notes and fingers: the usual ones, compared with a printed exam booklet and with the app's own scale table (docs/technique/SCALE-LESSONS.md).",
+        "The speeds, the order and the number of tries are suggestions."
+      ]
+    }
+  ]
+}
