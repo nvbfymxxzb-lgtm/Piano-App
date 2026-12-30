@@ -82,7 +82,7 @@ public struct OnePath: Sendable {
             Step("p9.4"),
             Step("p7.3", song: "bizet-habanera"),
             Step("p7.5"),
-            Step("p7.4"),
+            Step("p7.4", song: "burgmuller-arabesque"),
             Step("p9.5", warmUps: [18], song: "minuet-in-g-complete"),
         ]),
     ]

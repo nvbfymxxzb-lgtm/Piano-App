@@ -27,10 +27,9 @@ p8.1 to p8.3, p9.1 to p9.5 and warm-ups 13 to 18 already have their places. The 
 - **Broken chords stay with the pedal, as in the table the owner approved.** Three exam boards ask for them earlier (`TEACHING-CHECK.md`, change 5). The owner decides that separately; it is one line to move.
 - **The first reading lessons and chord symbols (P0, P5) have places,** so that no lesson at the piano is left out.
 - **"The scale with every key" comes from "Choosing fingers",** whose third rule is long fingers on black keys. That is what the warm-up plays.
-- **Musette, Arabesque and Für Elise are not used,** because their levels change on another branch.
 - **Only the first warm-up of a lesson is on the path.** The others name their lesson but are not asked for, so that no lesson has a long chain behind it.
 
-One song was chosen by its notes, since neither the lesson nor the skill list links them: *Habanera* (the left hand leaps in 26 of its 60 bars). No song is marked for two-note slurs, short notes or an arpeggio over two octaves with one hand, so p7.2, p7.5 and p7.6 have none.
+Two songs were chosen by their notes, since neither the lesson nor the skill list links them: *Habanera* for the leaps (the left hand leaps in 26 of its 60 bars) and *Arabesque*, level 4 since 30 December, for "Getting faster" (short runs of sixteenths in 19 of its 31 bars). *Musette in D*, now level 4 too, is not used: its left hand jumps octaves, which a hand can hold without moving, so it does not practise the leap of p7.3. No song is marked for two-note slurs, short notes or an arpeggio over two octaves with one hand, so p7.2, p7.5 and p7.6 have none.
 
 The order is one sensible order, not the only one: exam boards differ. No line says otherwise.
 
