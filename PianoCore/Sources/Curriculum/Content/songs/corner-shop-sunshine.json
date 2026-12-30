@@ -1,0 +1,104 @@
+{
+  "id": "corner-shop-sunshine",
+  "level": 3,
+  "about": "An original piece in the style of upbeat pop. A bouncing bass and an easy tune that skips past the third beat. In the chorus the left hand plays its chords between the beats. Clap the tune's rhythm first, then practise the chorus left hand slowly: low note, chord, low note, chord. It does not copy an existing song.",
+  "skillIds": [
+    "m.rhythm",
+    "p.handIndependence",
+    "p.blockChords",
+    "m.majorKeys"
+  ],
+  "reviewState": "draft",
+  "rights": "Original composition written for this app. In the style of a genre only: no existing song, riff or title is copied.",
+  "phrases": [
+    [
+      0,
+      3
+    ],
+    [
+      4,
+      7
+    ],
+    [
+      8,
+      11
+    ],
+    [
+      12,
+      15
+    ],
+    [
+      16,
+      19
+    ],
+    [
+      20,
+      23
+    ],
+    [
+      24,
+      27
+    ],
+    [
+      28,
+      31
+    ],
+    [
+      32,
+      35
+    ],
+    [
+      36,
+      39
+    ],
+    [
+      40,
+      43
+    ],
+    [
+      44,
+      47
+    ]
+  ],
+  "style": "pop",
+  "intent": {
+    "melody": "right",
+    "touch": "mixed",
+    "dynamics": "even"
+  },
+  "provenance": {
+    "melodySource": "Original composition written for this app, in the style of upbeat pop. It does not quote or paraphrase any existing song, riff or title.",
+    "referenceEdition": null,
+    "measureMap": null,
+    "arrangementChanges": [
+      "48 bars in F major: a four-bar way in, verse, chorus, half a verse, chorus, a four-bar bridge, a fuller last chorus and an ending.",
+      "The left hand bounces through the three notes of each chord in the verse; in the chorus it plays the low note on each beat and two notes above it between the beats.",
+      "In the last chorus the right hand adds a second note on some beats.",
+      "Mended before it went into the app (29 December 2026): the tune in bar 7 begins on B flat, not A, which rubbed against the low B flat alone.",
+      "Suggested finger numbers are an unchecked draft. Chords have none."
+    ],
+    "checks": {
+      "pitches": "pending",
+      "rhythm": "pending",
+      "bass": "pending",
+      "accidentals": "pending",
+      "repeats": "pending",
+      "ties": "pending",
+      "phrases": "pending",
+      "physicalSpans": "pending"
+    },
+    "signedOffBy": null,
+    "signedOffOn": null
+  },
+  "source": {
+    "title": "Corner Shop Sunshine",
+    "composer": "Original",
+    "keyFifths": -1,
+    "minor": false,
+    "time": "4/4",
+    "tempo": 110,
+    "pickup": false,
+    "rh": "r:q A4:e/1 C5/3 D5:q/4 C5/3 | A4:h/1 r | r:q A4:e/1 C5/3 D5:q/4 C5/3 | G4:h/1 r | A4:q/5 G4:e/4 F4:q/3 G4:e/4 D4:q/1 | F4:h/3 r | Bb4:q/5 G4:e/4 F4:q/3 G4:e/4 A4:q/5 | G4:h/4 r | A4:q/5 G4:e/4 F4:q/3 G4:e/4 D4:q/1 | F4:q./2 G4:e/3 A4:q/4 r | Bb4:q/5 A4:e/4 G4:q/3 F4:e/2 D4:q/1 | G4:h./3 r:q | D5:e/3 D5:q/3 C5:e/2 D5:q/3 F5/5 | E5:q./4 D5:e/3 C5:h/2 | C5:e/2 C5:q/2 A4:e/1 C5:q/2 E5/4 | D5:q./3 C5:e/2 A4:q/1 r | D5:e/2 D5:q/2 C5:e/1 D5:q/2 F5/4 | G5:q./5 E5:e/3 C5:q/1 r:e C5/1 | A5:q./5 G5:e/4 F5:h/3 | r:q A4:e/1 C5/2 D5:q/3 F5/5 | A4:q/5 G4:e/4 F4:q/3 G4:e/4 D4:q/1 | F4:q./2 G4:e/3 A4:q/4 r | Bb4:q/5 A4:e/4 G4:q/3 F4:e/2 D4:q/1 | G4:h./3 r:q | D5:e/3 D5:q/3 C5:e/2 D5:q/3 F5/5 | E5:q./4 D5:e/3 C5:h/2 | C5:e/2 C5:q/2 A4:e/1 C5:q/2 E5/4 | D5:q./3 C5:e/2 A4:q/1 r | D5:e/2 D5:q/2 C5:e/1 D5:q/2 F5/4 | G5:q./5 E5:e/3 C5:q/1 r:e C5/1 | A5:q./5 G5:e/4 F5:h/3 | r:q A4:e/1 C5/2 D5:q/3 F5/5 | Bb4:q./2 C5:e/3 D5:h/4 | A4:h./1 r:q | D5:q./1 E5:e/2 F5:h/3 | G5:h./4 r:q | D5:e/2 D5:q/2 C5:e/1 D5:q/2 [Bb4 F5] | E5:q./4 D5:e/3 C5:h/2 | C5:e/2 C5:q/2 A4:e/1 C5:q/2 [A4 E5] | D5:q./3 C5:e/2 A4:q/1 r | D5:e/2 D5:q/2 C5:e/1 D5:q/2 [Bb4 F5] | [C5 G5]:q. E5:e/3 C5:q/1 r:e C5/1 | [C5 A5]:q. G5:e/4 F5:h/3 | r:q A4:e/1 C5/2 D5:q/3 F5/5 | r:q A4:e/1 C5/3 D5:q/4 C5/3 | G4:h/1 r | A4:q/5 G4:e/4 F4:q/3 G4:e/4 D4:q/1 | F4:q/3 r [A4 C5 F5] r",
+    "lh": "F2:q./5 A2:e/3 C3:q/1 F2/5 | D3:q./5 A3:e/1 F3:q/3 A3/1 | Bb2:q./5 F3:e/1 D3:q/3 F3/1 | C3:q./5 G3:e/1 E3:q/3 G3/1 | F2:q./5 A2:e/3 C3:q/1 F2/5 | D3:q./5 A3:e/1 F3:q/3 A3/1 | Bb2:q./5 F3:e/1 D3:q/3 F3/1 | C3:q./5 G3:e/1 E3:q/3 G3/1 | F2:q./5 A2:e/3 C3:q/1 F2/5 | D3:q./5 A3:e/1 F3:q/3 A3/1 | Bb2:q./5 F3:e/1 D3:q/3 F3/1 | C3:q./5 G3:e/1 E3:q/3 G3/1 | Bb2:e/5 [D3 F3] Bb2/5 [D3 F3] Bb2/5 [D3 F3] Bb2/5 [D3 F3] | C3:e/5 [E3 G3] C3/5 [E3 G3] C3/5 [E3 G3] C3/5 [E3 G3] | A2:e/5 [C3 E3] A2/5 [C3 E3] A2/5 [C3 E3] A2/5 [C3 E3] | D3:e/5 [F3 A3] D3/5 [F3 A3] D3/5 [F3 A3] D3/5 [F3 A3] | Bb2:e/5 [D3 F3] Bb2/5 [D3 F3] Bb2/5 [D3 F3] Bb2/5 [D3 F3] | C3:e/5 [E3 G3] C3/5 [E3 G3] C3/5 [E3 G3] C3/5 [E3 G3] | F3:e/5 [A3 C4] F3/5 [A3 C4] F3/5 [A3 C4] F3/5 [A3 C4] | F3:e/5 [A3 C4] F3/5 [A3 C4] F3:q/5 r | F2:q./5 A2:e/3 C3:q/1 F2/5 | D3:q./5 A3:e/1 F3:q/3 A3/1 | Bb2:q./5 F3:e/1 D3:q/3 F3/1 | C3:q./5 G3:e/1 E3:q/3 G3/1 | Bb2:e/5 [D3 F3] Bb2/5 [D3 F3] Bb2/5 [D3 F3] Bb2/5 [D3 F3] | C3:e/5 [E3 G3] C3/5 [E3 G3] C3/5 [E3 G3] C3/5 [E3 G3] | A2:e/5 [C3 E3] A2/5 [C3 E3] A2/5 [C3 E3] A2/5 [C3 E3] | D3:e/5 [F3 A3] D3/5 [F3 A3] D3/5 [F3 A3] D3/5 [F3 A3] | Bb2:e/5 [D3 F3] Bb2/5 [D3 F3] Bb2/5 [D3 F3] Bb2/5 [D3 F3] | C3:e/5 [E3 G3] C3/5 [E3 G3] C3/5 [E3 G3] C3/5 [E3 G3] | F3:e/5 [A3 C4] F3/5 [A3 C4] F3/5 [A3 C4] F3/5 [A3 C4] | F3:e/5 [A3 C4] F3/5 [A3 C4] F3:q/5 r | [G2 D3]:h [G2 D3] | [D3 A3]:h [D3 A3] | [Bb2 F3]:h [Bb2 F3] | [C3 G3]:q [C3 G3] [C3 G3] [C3 G3] | Bb2:e/5 [D3 F3] Bb2/5 [D3 F3] Bb2/5 [D3 F3] Bb2/5 [D3 F3] | C3:e/5 [E3 G3] C3/5 [E3 G3] C3/5 [E3 G3] C3/5 [E3 G3] | A2:e/5 [C3 E3] A2/5 [C3 E3] A2/5 [C3 E3] A2/5 [C3 E3] | D3:e/5 [F3 A3] D3/5 [F3 A3] D3/5 [F3 A3] D3/5 [F3 A3] | Bb2:e/5 [D3 F3] Bb2/5 [D3 F3] Bb2/5 [D3 F3] Bb2/5 [D3 F3] | C3:e/5 [E3 G3] C3/5 [E3 G3] C3/5 [E3 G3] C3/5 [E3 G3] | F3:e/5 [A3 C4] F3/5 [A3 C4] F3/5 [A3 C4] F3/5 [A3 C4] | F3:e/5 [A3 C4] F3/5 [A3 C4] F3:q/5 r | Bb2:q./5 F3:e/1 D3:q/3 F3/1 | C3:q./5 G3:e/1 E3:q/3 G3/1 | F2:q./5 A2:e/3 C3:q/1 F2/5 | F2:q/5 r [F2 C3] r"
+  }
+}

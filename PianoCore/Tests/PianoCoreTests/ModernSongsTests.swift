@@ -20,7 +20,8 @@ final class ModernSongsTests: XCTestCase {
     }
 
     /// The pieces that are in the app: the same as READY in tools/original_modern.py. The others are written and saved.
-    let ready: Set = ["letters-on-the-stairs", "ashes-in-the-orchard"]
+    let ready: Set = ["letters-on-the-stairs", "ashes-in-the-orchard", "every-window-singing", "ten-thousand-torches",
+                      "snow-on-the-observatory", "corner-shop-sunshine"]
 
     var pieces: [Piece] { written.filter { ready.contains($0.id) } }
 
@@ -60,7 +61,7 @@ final class ModernSongsTests: XCTestCase {
         for piece in pieces {
             let song = try song(piece.id)
             XCTAssertEqual(song.level, piece.level, piece.id)
-            XCTAssertEqual(song.style, .rock, piece.id)
+            XCTAssertEqual(song.style, .pop, piece.id)
             XCTAssertEqual(song.score.composer, "Original", piece.id)
             XCTAssertTrue(song.about.contains("An original piece in the style of \(piece.genre)"), song.about)
             XCTAssertTrue(song.about.contains("does not copy an existing song"), piece.id)
