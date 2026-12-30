@@ -10,16 +10,17 @@ extension SessionPlan.Length {
         case (.twenty, .warmUp), (.twenty, .stayed): return 2
         case (.twenty, .song): return 10
         case (.twenty, .minute): return 1
-        case (.twenty, .known): return 5
+        case (.twenty, .known): return 4
+        case (_, .reading): return 1
         case (.ten, .warmUp), (.ten, .stayed), (.ten, .known): return 1
-        case (.ten, .song): return 7
+        case (.ten, .song): return 6
         case (.ten, .minute): return 0
         case (.five, .stayed): return 1
-        case (.five, .song): return 4
+        case (.five, .song): return 3
         case (.five, _): return 0
         }
     }
-    /// Every third 10-minute lesson has the minute of rhythm, ear or reading in place of the known piece.
+    /// Every third 10-minute lesson has the minute of rhythm or ear in place of the known piece.
     func minutes(_ part: WholePart, withMinute: Bool) -> Int {
         guard withMinute, self == .ten else { return minutes(part) }
         return part == .minute ? 1 : part == .known ? 0 : minutes(part)
@@ -148,6 +149,8 @@ public struct WholeLessonSession: Sendable {
     /// The weakest bars after a look back: two minutes at most.
     static let spotTime = 120.0
     static let leastKnown = 20.0, leastMinute = 40.0
+    /// Looking four new bars over before the first key, a guess; and what a minute may come to.
+    static let look = 20.0, mostMinute = 65.0
 
     /// `song`: the learner's choice; nil for the app's. `plans`: the song's lessons (the app keeps them made).
     /// `touchLessons`: the touch lessons can be opened as warm-ups. `another`: one more lesson on a day that has had one.
@@ -164,7 +167,9 @@ public struct WholeLessonSession: Sendable {
             if isNew { saved.rung = nil; saved.lesson = nil }
             if length == .ten { saved.tens += 1 }
             saved.hasMinute = length == .ten && saved.tens % 3 == 0
-        }
+            saved.hasReading = true; saved.isReading = false
+            if isNew { saved.reads = 0 }
+        } else { saved.takeUp(today: today) }
         // The song of a lesson left today goes on, unless another is chosen.
         let asked = song ?? (isNew || another ? nil : saved.song)
         if let song { saved.resting[song] = nil; saved.still[song] = nil }
@@ -271,6 +276,7 @@ public struct WholeLessonSession: Sendable {
             guard let goal else { return nil }
             guard let l = nextLead else { return plan == nil && !items.isEmpty ? goal.title : isOver ? goal.title : nil }
             return l.isBackOnly ? goal.title : "\(goal.title), lesson \(l.lesson.number)"
+        case .reading: return saved.isReading || isReadingDue ? "Four new bars" : nil
         case .minute: return nextMinute().map { $0 == .ear ? "Playing by ear" : $0.rawValue.prefix(1).uppercased() + $0.rawValue.dropFirst() }
         case .known: return (isOver ? songs.first { saved.known[$0.id] == today } : pieces().first.flatMap { p in songs.first { $0.id == p.songId } })?.title
         }
@@ -293,9 +299,13 @@ public struct WholeLessonSession: Sendable {
     public var asked: WholeMoment { place }
     var partSeconds: Double { saved.partSeconds }
     private func has(_ part: WholePart) -> Bool { length.minutes(part, withMinute: saved.hasMinute) > 0 }
+    /// Kept free for the new bars. In five minutes only for going through them once, 42 seconds at the slowest: the second
+    /// go comes when the song leaves time for it.
+    static func readingTime(_ l: SessionPlan.Length) -> Double { l == .five ? 42 : 60 }
     /// What the parts after the song still need.
     private var reserve: Double {
-        (has(.minute) && !saved.ended.contains(.minute) && nextMinute() != nil ? 60 : 0) + (has(.known) && !saved.ended.contains(.known) && !pieces().isEmpty ? budget(.known) : 0)
+        (has(.reading) && !saved.ended.contains(.reading) && isReadingDue ? WholeLessonSession.readingTime(length) : 0)
+            + (has(.minute) && !saved.ended.contains(.minute) && nextMinute() != nil ? 60 : 0) + (has(.known) && !saved.ended.contains(.known) && !pieces().isEmpty ? budget(.known) : 0)
     }
 
     /// About how long these bars take. Waiting for the keys takes longer than the music; the beat is counted in.
@@ -325,7 +335,8 @@ public struct WholeLessonSession: Sendable {
         case .ear(let level, let index):
             let s = EarMelody.levels[level][index].score
             return 10 + 2 * WholeLessonSession.seconds(s, 0...(s.measures.count - 1))
-        case .reading(let p): return 15 + WholeLessonSession.seconds(p.entry.score, 0...(p.entry.score.measures.count - 1))
+        // The first time with a look at them before.
+        case .reading(let p): return (saved.goes == 0 ? WholeLessonSession.look : 0) + WholeLessonSession.seconds(WholeLessonSession.seconds(p.entry.score, 0...(p.entry.score.measures.count - 1)), waits: false)
         case .known(let p): return songs.first { $0.id == p.songId }.map { WholeLessonSession.seconds(WholeLessonSession.seconds($0.score, p.bars), waits: true) } ?? 0
         }
     }
@@ -341,6 +352,7 @@ public struct WholeLessonSession: Sendable {
     }
     private mutating func close(_ part: WholePart) {
         if part == .song { count() }
+        if part == .reading { wasRead() }
         saved.ended.insert(part); saved.partSeconds = 0; saved.goes = 0; isOpen = false
     }
     /// This part is over: on to the next.
@@ -359,6 +371,7 @@ public struct WholeLessonSession: Sendable {
         case .warmUp: return openWarmUp(why: nil)
         case .stayed: return openStayed()
         case .song: return openSong()
+        case .reading: return openReading(why: "")
         case .minute: return openMinute(why: "")
         case .known: return openKnown()
         }
@@ -589,6 +602,52 @@ public struct WholeLessonSession: Sendable {
         if s.days >= WholeLessonSession.mostStill || s.unticked >= WholeLessonSession.mostUnticked { saved.still[goal.id] = nil; saved.resting[goal.id] = today }
     }
 
+    // MARK: A minute of reading
+
+    /// Nothing was read at sight today, here or from the Songs page: it is asked once a day.
+    private var isReadingDue: Bool { saved.reads == 0 && !progress.sightReadingDays.contains(today) }
+    /// Today's new bars were played: the day is ticked, as after the eight bars of the Songs page.
+    public var hasRead: Bool { saved.reads > 0 || place.part == .reading && saved.goes > 0 }
+
+    /// The bars for now: none that were read before. The same until they are read.
+    private var newBars: SightReading.Piece? {
+        let level = SightReading.level(progress: progress, songs: songs)
+        let some = (0..<20).lazy.compactMap { SightReading.piece(day: today, level: level, variant: saved.reads + $0, short: true) }
+        return some.first { !saved.seen.contains($0.mark) } ?? some.first
+    }
+
+    /// Four bars never seen before, once slowly, and once more after a slip if the minute allows.
+    private mutating func openReading(why: String) -> Bool {
+        guard saved.isReading || isReadingDue, saved.goes > 0 || left >= WholeLessonSession.leastMinute,
+              let p = newBars else { return false }
+        show(.reading, .reading(p), intro: "Now a minute of reading.",
+             line: saved.goes == 0 ? "Four new bars, in \(p.keyName). Look them over first, then play them slowly. After a slip, keep going."
+                 : "The same four bars once more, slowly. After a slip, keep going.", why: why)
+        saved.isReading = true; isOpen = true
+        return true
+    }
+
+    /// Away from it by the list of the parts, between its two goes: it has been read.
+    private mutating func leaveReading() {
+        guard place.part == .reading, saved.goes > 0 else { return }
+        wasRead(); saved.goes = 0; saved.ended.insert(.reading)
+    }
+    private mutating func wasRead() {
+        guard saved.goes > 0, case .reading(let p) = place.now else { return }
+        saved.seen = saved.seen.suffix(WholeLessonProgress.mostSeen - 1) + [p.mark]
+        saved.reads += 1
+    }
+
+    private mutating func afterReading(_ r: AttemptReport) {
+        guard r.result.isGraded else { return again("That time does not count. The same again, when you are ready.") }
+        saved.goes += 1
+        let isClean = r.result == .pass && r.mistakeCount == 0, isSecond = saved.goes > 1
+        if !isClean, !isSecond, openReading(why: WholeWords.went(r)), minuteFits { return }
+        say(isClean ? (isSecond ? "Read twice through, the second time without a slip." : "Read once through, without a slip.")
+            : "Read \(isSecond ? "twice" : "once") through: that is all reading asks for.")
+        next(after: .reading)
+    }
+
     // MARK: A minute of something else
 
     /// The kinds with something left to ask, beginning after the last one.
@@ -600,7 +659,6 @@ public struct WholeLessonSession: Sendable {
             // All four clean at full speed: nothing left to ask.
             case .rhythm: return progress.rhythm.next() != nil
             case .ear: return true
-            case .reading: return !progress.sightReadingDays.contains(today)
             }
         }
     }
@@ -615,15 +673,12 @@ public struct WholeLessonSession: Sendable {
             let m = EarMelody.levels[ear.level][ear.index]
             show(.minute, .ear(level: ear.level, index: ear.index), intro: "Now a minute of playing by ear.",
                  line: "Listen to \(TeachWords.number(m.notes.count)) notes, then play them with your right hand. The first is \(m.names[0]).", why: why)
-        case .reading:
-            guard let p = SightReading.piece(day: today, level: SightReading.level(progress: progress, songs: songs)) else { return false }
-            show(.minute, .reading(p), intro: "Now a minute of reading.", line: "Eight bars you have not seen, in \(p.keyName). Once through, slowly, and keep going.", why: why)
         }
         // It has had its turn, whatever comes of it.
         saved.minute = kind; saved.lastMinute = kind; isOpen = true
         return true
     }
-    private var minuteFits: Bool { saved.partSeconds + place.seconds <= 65 && place.seconds <= left }
+    private var minuteFits: Bool { saved.partSeconds + place.seconds <= WholeLessonSession.mostMinute && place.seconds <= left }
 
     // MARK: Something you know
 
@@ -710,7 +765,7 @@ public struct WholeLessonSession: Sendable {
             saved.goes += 1
             let best = RhythmProgress.Best(onTime: report.onTimeCount, taps: report.scoredCount, mistakes: report.mistakeCount)
             if best.clean || saved.goes >= WholeLessonSession.mostGoes || !openMinute(why: best.line + ". Once more.") || !minuteFits { say(best.line + "."); next(after: .minute) }
-        case .reading: say("Read once through: that is all reading asks for."); next(after: .minute)
+        case .reading: afterReading(report)
         default: break
         }
     }
@@ -811,13 +866,16 @@ public struct WholeLessonSession: Sendable {
         _ = openWarmUp(why: "")
     }
     /// The learner opens a warm-up from the list: it is the one for now.
-    public mutating func open(_ r: WarmUpRung) { saved.open(r); isOpen = false; go(to: .warmUp) }
+    public mutating func open(_ r: WarmUpRung) { leaveReading(); saved.open(r); isOpen = false; go(to: .warmUp) }
 
     /// The learner begins at a part, or goes back to one. Those before it are passed over; each can be opened again.
     public mutating func go(to part: WholePart) {
         guard has(part) else { return }
+        leaveReading()
         for p in WholePart.allCases.prefix(while: { $0 != part }) { saved.ended.insert(p) }
         if part == .minute, saved.ended.contains(part) { saved.minute = nil }
+        // Asked for by hand: other new bars, also on a day that has had some.
+        if part == .reading { saved.isReading = true }
         saved.ended.remove(part); saved.partSeconds = 0; saved.goes = 0; isOpen = false
         over = ""; intro = ""; place.part = nil
         if !open(part) { close(part); advance() }

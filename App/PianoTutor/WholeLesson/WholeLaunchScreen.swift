@@ -28,8 +28,9 @@ struct WholeLaunchScreen: View {
 }
 
 /// Plays a whole lesson through the same path as a real piano, by the buttons a learner has: `whole-<who>-<stop>`, with
-/// `-2` for the second time there. Who: `right`, every note right; `slip`, a wrong key in bar 3 twice.
-/// Stop: open, warmup, memory, between, stayed, song, minute, end. Then a tap in the list of the parts: `-at.<part>` begins
+/// `-2` for the second time there. Who: `right`, every note right; `slip`, a wrong key in bar 3 twice;
+/// `left`, one in bar 4, also in time.
+/// Stop: open, warmup, memory, between, stayed, song, reading, minute, end. Then a tap in the list of the parts: `-at.<part>` begins
 /// there, `-to.<part>` goes there after the first run of the song (`whole-right-end-1-at.song-to.minute`).
 /// After 130 seconds it writes where it stands ("late"), so that the log says why.
 /// Used only by the cloud build, which checks what was asked and saved.
@@ -89,6 +90,7 @@ final class WholeRobot {
             case "memory": return (name, part == .warmUp && turn.isFromMemory && playing)
             case "stayed": return (name, part == .stayed && waits)
             case "song": return (name, part == .song && waits)
+            case "reading": return (name, part == .reading && waits)
             case "minute": return (name, part == .minute && waits)
             default: return (name, false)
             }
@@ -139,6 +141,7 @@ final class WholeRobot {
         out["sameSaved"] = p.wholeLesson == s?.saved
         out["ticks"] = s?.goal.map { p.songs[$0.id]?.completedSteps.sorted() ?? [] } ?? []
         out["songsSaved"] = p.songs.count
+        out["read"] = s.map { p.sightReadingDays.contains($0.today) } ?? false
         out["rungDays"] = p.wholeLesson.rungs.mapValues { $0.days.count }
         m.app.writeAutoPlayResult(out)
     }
