@@ -102,7 +102,8 @@ public struct WholeOffer: Hashable, Sendable {
     public var review: String?
     public var isDone: Bool
 
-    public static func make(songs: [SongEntry], progress: AppProgress, now: Date, calendar: Calendar = .autoupdatingCurrent) -> WholeOffer {
+    /// `touchLessons`: they can be opened as warm-ups, as in the app.
+    public static func make(songs: [SongEntry], progress: AppProgress, now: Date, calendar: Calendar = .autoupdatingCurrent, touchLessons: Bool = true) -> WholeOffer {
         let today = PracticeLog.dayKey(now, calendar: calendar)
         var saved = progress.wholeLesson
         saved.takeUp(today: today)
@@ -120,7 +121,20 @@ public struct WholeOffer: Hashable, Sendable {
             button = "One more lesson \u{00B7} \(length.rawValue) min"
         } else {
             let isNew = song.map { progress.songs[$0.id]?.completedSteps.isEmpty ?? true && progress.lead[$0.id]?.day == nil } ?? false
-            line = name == nil ? "A warm-up, a look back, and songs you know." : isNew ? "Warm up, then the first lesson of a new song." : "Warm up, see what stayed, then on with the song."
+            // Only what this lesson has: five minutes have no warm-up, and every third lesson of ten no song you know.
+            let hasMinute = isToday ? saved.hasMinute : length == .ten && (saved.tens + 1) % 3 == 0
+            func has(_ p: WholePart) -> Bool { length.minutes(p, withMinute: hasMinute) > 0 }
+            if name == nil {
+                let warms = has(.warmUp) && (isToday && saved.rung != nil || saved.nextRung(touch: touchLessons) != nil)
+                let reads = !(isToday && saved.reads > 0) && !progress.sightReadingDays.contains(today)
+                let parts = [warms ? "a warm-up" : nil, "a look back", has(.known) ? "songs you know" : reads ? "four new bars" : nil].compactMap { $0 }
+                let all = parts.count == 3 ? "\(parts[0]), \(parts[1]), and \(parts[2])." : parts.joined(separator: " and ") + "."
+                line = all.prefix(1).uppercased() + all.dropFirst()
+            } else if isNew {
+                line = has(.warmUp) ? "Warm up, then the first lesson of a new song." : "The first lesson of a new song."
+            } else {
+                line = has(.warmUp) ? "Warm up, see what stayed, then on with the song." : "See what stayed, then on with the song."
+            }
             button = "Open lesson \u{00B7} \(length.rawValue) min"
         }
         return WholeOffer(songId: song?.id, minutes: length.rawValue, line: line, button: button,

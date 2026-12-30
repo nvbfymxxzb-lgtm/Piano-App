@@ -426,6 +426,26 @@ public struct WholeLessonCheck {
         (#"About <N> minutes?\."#, { f, g in number(g[0]).map { abs(Double($0) * 60 - f.day.seconds) <= 31 } ?? false }),
     ]
 
+    // MARK: The card
+
+    /// How the card names the parts of a lesson.
+    private static let onTheCard: [(String, WholePart)] = [
+        ("warm-up", .warmUp), ("warm up", .warmUp), ("see what stayed", .stayed), ("a look back", .stayed), ("on with the song", .song), ("the first lesson of a new song", .song),
+        ("four new bars", .reading), ("songs you know", .known),
+    ]
+    /// What is wrong with the card's line: a part it names is not in that lesson's list, or it says something else.
+    static func untrue(_ c: WholeTrial.Day.Card) -> String? {
+        var rest = c.line.lowercased(), named: [WholePart] = []
+        for (words, part) in onTheCard where rest.contains(words) { rest = rest.replacingOccurrences(of: words, with: ""); named.append(part) }
+        let left = rest.split { !$0.isLetter }.filter { !["a", "and", "then"].contains($0) }
+        if named.isEmpty || !left.isEmpty { return "not known" }
+        let none = named.filter { p in !c.rows.contains { $0.part == p } }
+        if !none.isEmpty { return "not in the list: \(none.map(\.title).joined(separator: ", "))" }
+        if named.contains(.song), c.line.lowercased().contains("a new song") == c.isBegun { return c.isBegun ? "the song is not new" : "the song is new" }
+        if named.contains(.song), !c.isBegun, let what = c.rows.first(where: { $0.part == .song })?.what, what.contains(", lesson "), !what.hasSuffix(", lesson 1") { return "it is not the first lesson" }
+        return nil
+    }
+
     // MARK: Reading
 
     /// What is left of a text when every true sentence at its start has been taken off.
@@ -466,6 +486,10 @@ public struct WholeLessonCheck {
                 for one in plain.components(separatedBy: ". ") where one.split(separator: " ").count > 22 { out.append("day \(d.number): a long sentence, “\(one)”") }
             }
             for (i, e) in d.entries.enumerated() { for s in [e.moment.over, e.moment.intro, e.moment.line, e.moment.why] { read(s, i, e.moment) } }
+            for c in d.cards {
+                count += 1
+                if let f = WholeLessonCheck.untrue(c) { out.append("day \(d.number): the card for \(c.minutes) minutes, “\(c.line)”: \(f)") }
+            }
             for m in d.waits { for s in [m.line, m.why] { read(s, 1, m) } }
             guard let end = d.end, case .end(let e) = end.now else { continue }
             for s in [end.over, end.line, e.time] + e.lines { read(s, d.entries.count, end) }
