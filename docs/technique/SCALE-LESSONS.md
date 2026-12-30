@@ -22,7 +22,7 @@ Notes: `C4:q/1` is middle C, one beat, finger 1; `e` is half a beat, `h` two bea
 
 "Own pace" waits for the right notes. "In time" also checks the beat, and ticks at 100% speed or faster. Every lesson begins with the usual line: "Level 3 · Draft, not reviewed by a piano teacher. Try this after …"
 
-Every lesson also has the usual stop line, word for word as in the other lessons: "Stop right away for pain, numbness, tingling or growing stiffness, and rest your hands in your lap. If pain, numbness or tingling doesn't go away soon, or comes back, ask a doctor without waiting long."
+Every lesson also has the usual stop line, word for word as in the other lessons: "Stop right away for pain, numbness, tingling or growing stiffness, and rest your hands in your lap. If pain, numbness or tingling stays or comes back, ask a doctor soon."
 
 ### p9.1 A scale in opposite directions
 
