@@ -9,7 +9,7 @@ public struct TimeAtPiano: Hashable, Sendable {
     /// After more than this, the last page of a lesson says that hands need a rest.
     public static let long = 1200.0
     /// The one sentence, on the last page only.
-    public static let restLine = "More than twenty minutes at the piano. Rest your hands for about five before you play more."
+    public static let restLine = "More than twenty minutes at the piano without a break. Rest your hands for about five before you play more."
 
     private var from: Date?, last: Date?
     public init() {}

@@ -72,6 +72,12 @@ enum LaunchScreen {
     /// Opens the practice screen's hand, mode and speed panel (narrow and large-text layouts), or the list of warm-ups on
     /// the lesson's opening page, for a screenshot.
     static var openChoices: Bool { ProcessInfo.processInfo.arguments.contains("-uiOpenChoices") }
+    /// `-uiWarmUpRow <id>`: the list of warm-ups scrolls to this one, for its picture.
+    static var warmUpRow: String? {
+        let args = ProcessInfo.processInfo.arguments
+        guard let i = args.firstIndex(of: "-uiWarmUpRow"), i + 1 < args.count else { return nil }
+        return args[i + 1]
+    }
     /// `-uiLongAtPiano`: the learner has played for more than twenty minutes when the app opens, for the last page's picture.
     static var longAtPiano: Bool { ProcessInfo.processInfo.arguments.contains("-uiLongAtPiano") }
     static var sampleProgress: Bool { ProcessInfo.processInfo.arguments.contains("-uiSampleProgress") }

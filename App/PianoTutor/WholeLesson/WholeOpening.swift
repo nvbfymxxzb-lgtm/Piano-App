@@ -147,20 +147,28 @@ struct WarmUpList: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: Space.m) {
-                    CardRows(WarmUpRung.all) { rung in
-                        VStack(alignment: .leading, spacing: 0) {
-                            row(rung)
-                            // Under the title, past the number.
-                            if let from = from[rung.id] { PathLine(text: from.line) { opened = from.lesson }.font(.subheadline).padding(.leading, 28 + Space.l) }
+            ScrollViewReader { reader in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: Space.m) {
+                        CardRows(WarmUpRung.all) { rung in
+                            VStack(alignment: .leading, spacing: 0) {
+                                row(rung)
+                                // Under the title, past the number.
+                                if let from = from[rung.id] { PathLine(text: from.line) { opened = from.lesson }.font(.subheadline).padding(.leading, 28 + Space.l) }
+                            }
+                            .id(rung.id)
                         }
+                            .padding(.horizontal, 20).padding(.vertical, Space.xs)
+                            .pageCard(padding: 0)
+                        CardFootnote("A draft: the order and the speeds are our choice. Not checked by a teacher.")
                     }
-                        .padding(.horizontal, 20).padding(.vertical, Space.xs)
-                        .pageCard(padding: 0)
-                    CardFootnote("A draft: the order and the speeds are our choice. Not checked by a teacher.")
+                    .padding(Space.l)
                 }
-                .padding(Space.l)
+                // Only for the cloud build's picture of one row.
+                .onAppear {
+                    guard let id = LaunchScreen.warmUpRow else { return }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1) { reader.scrollTo(id, anchor: .center) }
+                }
             }
             .background(Color.paper)
             .navigationTitle("Warm-ups")

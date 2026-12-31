@@ -27,7 +27,7 @@ final class TimeAtPianoTests: XCTestCase {
     }
 
     func testTheLineStandsByItselfOnTheLastPageOnly() throws {
-        XCTAssertEqual(TimeAtPiano.restLine, "More than twenty minutes at the piano. Rest your hands for about five before you play more.")
+        XCTAssertEqual(TimeAtPiano.restLine, "More than twenty minutes at the piano without a break. Rest your hands for about five before you play more.")
         let ode = try XCTUnwrap(LeadPlan.make(try XCTUnwrap(Self.pack.songs.first { $0.id == "ode-to-joy" })))
         for isLong in [false, true] {
             var s = try XCTUnwrap(LeadSession(plan: ode, progress: LeadProgress(), done: [], today: "day 1"))

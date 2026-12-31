@@ -100,7 +100,7 @@ public struct LeadCheck {
                 out += e.lines.filter { !isEnd($0, e) || isAmbiguous($0) }
                 if e.lines.count + (e.why.isEmpty ? 0 : 1) > 3 { out.append("more than three lines at the end") }
                 if waiting.count > 1 { out.append("said twice that something waits: \(waiting)") }
-                if let r = e.rest, r != "More than twenty minutes at the piano. Rest your hands for about five before you play more." { out.append(r) }
+                if let r = e.rest, r != "More than twenty minutes at the piano without a break. Rest your hands for about five before you play more." { out.append(r) }
                 return out
             }
         }
