@@ -72,6 +72,8 @@ enum LaunchScreen {
     /// Opens the practice screen's hand, mode and speed panel (narrow and large-text layouts), or the list of warm-ups on
     /// the lesson's opening page, for a screenshot.
     static var openChoices: Bool { ProcessInfo.processInfo.arguments.contains("-uiOpenChoices") }
+    /// `-uiLongAtPiano`: the learner has played for more than twenty minutes when the app opens, for the last page's picture.
+    static var longAtPiano: Bool { ProcessInfo.processInfo.arguments.contains("-uiLongAtPiano") }
     static var sampleProgress: Bool { ProcessInfo.processInfo.arguments.contains("-uiSampleProgress") }
 
     /// `-uiAutoPlay <script>` plays a scripted performance into the practice screen through the same path real MIDI uses.

@@ -160,6 +160,8 @@ extension PracticeViewModel {
     /// does. False: what comes is on another screen, and this one is over.
     private func leadDoes(_ own: (inout LeadSession) -> Void, _ today: (inout WholeLessonSession) -> Void, moves: Bool = false, played: Bool = false) -> Bool {
         guard let whole, let was = wholeTurn, moves || was.session.isAlone == false else {
+            // The end of today's lesson says it for the song's part inside it.
+            lead?.needsRest = whole == nil && app.needsRest
             if lead != nil { own(&lead!) }
             return true
         }
@@ -249,7 +251,7 @@ extension PracticeViewModel {
             guideTheEye(t)
             if t.demos.isEmpty { say(whole?.happened ?? "", t.why, t.line); leadYourTurn(isFirst: true) } else { leadShow(.mine); leadMyTurn(says: true) }
         }
-        if let look = leadLook, case .end(let end)? = look.over { say(end.title + ".", end.why, end.lines.joined(separator: " ")) }
+        if let look = leadLook, case .end(let end)? = look.over { say(end.title + ".", end.why, (end.lines + [end.rest ?? ""]).joined(separator: " ")) }
     }
 
     /// The pattern's boxes over these bars, where Teach me has some.

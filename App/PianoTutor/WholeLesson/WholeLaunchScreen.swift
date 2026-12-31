@@ -140,6 +140,7 @@ final class WholeRobot {
         out["parts"] = s?.rows.map { "\($0.part.rawValue): \($0.what)" } ?? []
         out["over"] = s?.saved.ended.map(\.rawValue).sorted() ?? []
         out["madeInMs"] = m.madeInMs
+        if case .end(let e) = m.stage { out["rest"] = e.rest ?? "" }
         out["sameSaved"] = p.wholeLesson == s?.saved
         out["ticks"] = s?.goal.map { p.songs[$0.id]?.completedSteps.sorted() ?? [] } ?? []
         out["songsSaved"] = p.songs.count

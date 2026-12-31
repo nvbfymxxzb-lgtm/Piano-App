@@ -377,6 +377,7 @@ struct LeadEndCard: View {
                 Text("Next, lesson \(next.number): \(next.title)\(next.title.hasSuffix(".") ? "" : ".") \(end.nextLine)".barsTogether)
                     .font(.subheadline).foregroundStyle(Color.readableSecondary).fixedSize(horizontal: false, vertical: true).padding(.top, 2)
             }
+            if let rest = end.rest { Text(rest).font(.subheadline).foregroundStyle(Color.readableSecondary).fixedSize(horizontal: false, vertical: true).padding(.top, 2) }
         }
     }
 

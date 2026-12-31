@@ -216,6 +216,7 @@ final class LeadRobot {
         m.app.writeAutoPlayResult([
             "script": script, "stage": "\(look.stage)", "title": look.title, "under": look.under, "line": look.line, "why": look.why,
             "asked": asked, "cells": look.cells.map { "\($0.bars): \($0.words)" }, "lookedWhileHidden": hidden, "leaks": leaks.sorted(),
+            "rest": { if case .end(let e)? = look.over { return e.rest ?? "" }; return "" }(), "bestPercent": saved.bestFullTempoPercent, "recordings": m.app.traceStore.files(songId: m.song.id).count,
             "completedSteps": saved.completedSteps.sorted(), "attempts": saved.attempts, "songsSaved": m.app.progress.songs.count,
             "teachDone": (m.app.progress.teachMe[m.song.id]?.done ?? []).sorted(), "left": (lead?.left ?? []).map { "\($0.bars.lowerBound + 1)-\($0.bars.upperBound + 1)" },
             "lesson": m.lead?.lesson.number ?? 0, "resultCard": m.showSummary])

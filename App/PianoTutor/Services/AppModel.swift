@@ -47,6 +47,10 @@ final class AppModel: ObservableObject {
     var practiceHandler: ((MIDIDecoder.Message, Int64) -> Void)?
     var practiceConnectionHandler: ((Bool) -> Void)?
     private var active = ActiveNotes()
+    /// How long the learner has been playing without a pause: in memory only (`TimeAtPiano`).
+    private var atPiano = TimeAtPiano()
+    /// Said once, on the last page of a lesson.
+    var needsRest: Bool { atPiano.needsRest(at: Date()) }
     /// Read between takes only. This also sees a pedal pressed before opening practice.
     var readyForCountIn: Bool { active.held.isEmpty && !active.pedalDown }
     private var saveScheduled = false
@@ -85,6 +89,7 @@ final class AppModel: ObservableObject {
             progress = sample.progress
         }
         UIApplication.shared.isIdleTimerDisabled = isPianoConnected   // didSet does not run inside init
+        if LaunchScreen.longAtPiano { for minutes in stride(from: 24.0, through: 0, by: -4) { atPiano.played(at: Date().addingTimeInterval(-60 * minutes)) } }
         if let guide = LaunchScreen.handGuide {
             progress.settings.handGuide = guide
         }
@@ -120,6 +125,7 @@ final class AppModel: ObservableObject {
     func receive(_ message: MIDIDecoder.Message, timeUs: Int64) {
         active.apply(PerformanceEvent(seq: 0, type: message.type, pitch: message.pitch, velocity: message.velocity, pedalValue: message.pedalValue, timeUs: timeUs))
         if held.notes != active.held { held.notes = active.held }
+        if message.type == .noteOn { atPiano.played(at: Date()) }
         practiceHandler?(message, timeUs)
     }
 

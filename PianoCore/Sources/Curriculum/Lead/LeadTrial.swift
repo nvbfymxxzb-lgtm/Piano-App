@@ -115,6 +115,7 @@ public struct LeadTrial {
         // Days running that brought nothing new.
         var last: Set<String> = [], idle = 0
         for n in 0..<mostDays {
+            var clock = Double(n) * 86_400, atPiano = TimeAtPiano()
             let today = "day \(n + 1)"
             guard var s = LeadSession(plan: plan, progress: progress, done: done, teachDone: teachDone, today: today) else { break }
             // All done; or every lesson has been gone through, and a round of those left (three days at least) brought nothing new.
@@ -154,6 +155,9 @@ public struct LeadTrial {
                         if s.state.seconds > 180 { faults.append("\(today): still looking back after three minutes (\(t.line))") }
                         day.lookBack = s.state.seconds + took
                     }
+                    clock += took + LeadTrial.between
+                    atPiano.played(at: Date(timeIntervalSince1970: clock))
+                    s.needsRest = atPiano.needsRest(at: Date(timeIntervalSince1970: clock))
                     s.played(report, timeline: line, seconds: took, ticked: done)
                     if t.ask.isOnlyATry { faults += LeadTrial.kept(was, s.state, t.ask).map { "\(today): \($0) (\(t.line))" } }
                 case .end(let e):

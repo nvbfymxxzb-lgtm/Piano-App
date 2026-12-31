@@ -95,6 +95,7 @@ final class WholeLessonModel: ObservableObject {
     func does(_ change: (inout WholeLessonSession) -> Void, on turn: WholeTurn, played: Bool) -> WholeTurn? {
         guard !isMoving, var s = session else { return nil }
         let part = s.here, count = s.log.count
+        s.needsRest = app.needsRest
         change(&s)
         // Without a piano the lesson waits where it is.
         if !canPlay, s.here == part, s.log.count == count { asksForPiano = true; return turn }
@@ -113,6 +114,7 @@ final class WholeLessonModel: ObservableObject {
     private func act(isPlayed: Bool = false, after pause: Double = 0, _ change: (inout WholeLessonSession) -> Void) {
         guard !isMoving, var s = session else { return }
         let part = s.here
+        s.needsRest = app.needsRest
         change(&s)
         session = s
         save()

@@ -56,6 +56,8 @@ public struct WholeEnd: Hashable, Sendable {
     public var lines: [String]
     /// "About 19 minutes."
     public var time: String
+    /// After a long time at the piano (`TimeAtPiano`), a line of its own below the others.
+    public var rest: String?
 }
 
 /// What is on the screen.
@@ -261,6 +263,8 @@ public struct WholeLessonSession: Sendable {
         let l = lead?.lesson ?? LeadSession(plan: plan, progress: progress.lead[goal.id] ?? LeadProgress(), done: progress.songs[goal.id]?.completedSteps ?? [], today: today)?.lesson
         return l?.bars
     }
+    /// The learner has been at the piano for long (`TimeAtPiano`): said on the last page. The app knows the time.
+    public var needsRest = false
     public mutating func connected(_ on: Bool) { isConnected = on }
 
     /// What a part has in it today, in a few words; nil when there is nothing.
@@ -935,7 +939,7 @@ public struct WholeLessonSession: Sendable {
         if let goal, saved.resting[goal.id] == today { lines.append("\(goal.title) can rest for two weeks.") }
         if lines.isEmpty { lines.append(goal == nil ? "The lessons of every song are done. Songs that are due come back here." : "The lesson keeps its place.") }
         let minutes = Int((saved.seconds / 60).rounded())
-        place = WholeMoment(part: nil, now: .end(WholeEnd(lines: lines, time: minutes < 1 ? "Less than a minute." : "About \(TeachWords.number(minutes)) minute\(minutes == 1 ? "" : "s").")), over: over, line: "That is today's lesson.")
+        place = WholeMoment(part: nil, now: .end(WholeEnd(lines: lines, time: minutes < 1 ? "Less than a minute." : "About \(TeachWords.number(minutes)) minute\(minutes == 1 ? "" : "s").", rest: needsRest ? TimeAtPiano.restLine : nil)), over: over, line: "That is today's lesson.")
         over = ""; intro = ""
     }
 }

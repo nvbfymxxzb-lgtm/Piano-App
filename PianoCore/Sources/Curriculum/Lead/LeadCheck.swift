@@ -96,8 +96,12 @@ public struct LeadCheck {
             case .turn(let t): return (isAsked(t.line, t) && !isAmbiguous(t.line) ? [] : [t.line]) + said(t.why).filter { !isTrue($0) || isAmbiguous($0) }
             case .end(let e):
                 let all = said(e.why) + e.lines, waiting = all.filter { $0.contains("tomorrow") || $0.contains("another day") }
-                return said(e.why).filter { !isTrue($0) || isAmbiguous($0) } + e.lines.filter { !isEnd($0, e) || isAmbiguous($0) }
-                    + (e.lines.count + (e.why.isEmpty ? 0 : 1) > 3 ? ["more than three lines at the end"] : []) + (waiting.count > 1 ? ["said twice that something waits: \(waiting)"] : [])
+                var out = said(e.why).filter { !isTrue($0) || isAmbiguous($0) }
+                out += e.lines.filter { !isEnd($0, e) || isAmbiguous($0) }
+                if e.lines.count + (e.why.isEmpty ? 0 : 1) > 3 { out.append("more than three lines at the end") }
+                if waiting.count > 1 { out.append("said twice that something waits: \(waiting)") }
+                if let r = e.rest, r != "More than twenty minutes at the piano. Rest your hands for about five before you play more." { out.append(r) }
+                return out
             }
         }
         /// "Right" is only ever the hand.

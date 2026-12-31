@@ -71,6 +71,8 @@ public struct LeadEnd: Hashable, Sendable {
     /// The lesson "Go on" opens, and what comes in it.
     public var next: LeadLesson?
     public var nextLine = ""
+    /// After a long time at the piano (`TimeAtPiano`), a line of its own below the others.
+    public var rest: String?
 
     /// The end card's heading.
     public var title: String {
@@ -130,6 +132,9 @@ public struct LeadSession: Sendable {
     }
     /// "Bar 4 came without a slip after all.", said after how the turn went.
     private var afterAllWords = ""
+    /// The learner has been at the piano for long: said at a lesson's end. The app knows the time, and says so before a turn
+    /// is handed in. Inside today's lesson it stays false, because the end of that one says it.
+    public var needsRest = false
     /// Every lesson is done: only what waits is played again.
     private(set) var isBackOnly = false
 
@@ -1096,7 +1101,7 @@ public struct LeadSession: Sendable {
         if lines.contains(where: { $0.contains("not checked") }) { why = "" }
         let isOther = next?.id != lesson.id || reason != .lesson
         now = .end(LeadEnd(reason: reason, lesson: lesson, isDone: isDone, isAll: plan.lessons.allSatisfy { state.isDone($0, in: plan, settled: settled) }, why: why, lines: Array(lines.prefix(why.isEmpty ? 3 : 2)), next: isOther ? next : nil,
-                           nextLine: isOther ? next.map { state.about($0, in: plan, settled: settled) } ?? "" : ""))
+                           nextLine: isOther ? next.map { state.about($0, in: plan, settled: settled) } ?? "" : "", rest: needsRest ? TimeAtPiano.restLine : nil))
         why = ""
     }
 

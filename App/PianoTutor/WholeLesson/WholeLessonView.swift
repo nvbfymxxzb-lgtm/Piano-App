@@ -214,6 +214,7 @@ struct WholeEndPage: View {
                     if !model.happened.isEmpty, !end.lines.contains(model.happened) { line(model.happened) }
                     ForEach(end.lines, id: \.self) { line($0) }
                     Text(end.time).font(.body).foregroundStyle(Color.readableSecondary)
+                    if let rest = end.rest { Text(rest).font(.body).foregroundStyle(Color.readableSecondary).fixedSize(horizontal: false, vertical: true).padding(.top, 4) }
                 }
                 Divider()
                 if let felt = model.reflection {
