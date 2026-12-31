@@ -86,6 +86,7 @@ Read this file and `docs/STATUS.md` first. Together they are enough to start; op
 | `docs/GRADING.md` | Exact meanings of pass, error-free, later check, task credit, went back. |
 | `docs/FINGERING.md` | How finger numbers and chord fingers are chosen, the sources, the tests, and the guide's open hypotheses. |
 | `docs/technique/TEACHING-CHECK.md` | What research and exam boards say about each idea the app teaches, with how each source was read. **Read before writing advice for the learner.** |
+| `docs/technique/RESEARCH-ADDITIONS.md` | Four additions from that research, in the words the owner approved: warm-up 6b, the line about resting, "How to practise" first, the one faster try. Built; "As built" says what is different. |
 | `docs/TEACHER-AUDIT.md` | Automated fingering review, song by song, and the open fingering questions. |
 | `docs/PIANO-SESSION.md` | The owner's checklist for the real piano. |
 | `docs/PLAY-FROM-CHORDS.md` | Songs made from their chords: what the app does, how it works, the rules, the decisions. |

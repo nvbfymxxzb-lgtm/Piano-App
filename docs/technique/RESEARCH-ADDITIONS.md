@@ -1,6 +1,6 @@
-# Four small additions from the research (draft)
+# Four small additions from the research
 
-**Status, 30 December 2026: a draft to read. Nothing is built.** The owner said yes to the four ideas and wants to see the words first. No piano teacher has checked them, and nobody has played them.
+**Status, 30 December 2026: all four are built, in the words below.** The owner read this page and said yes to all four "with that wording". Checked by automated tests and made-up learners only: no piano teacher has checked them, and nobody has played them. "As built", at the end, says what is different from this page.
 
 How to read it: the indented lines with a bar beside them, and the columns called "What the app says" and "New", are the app's own words. The research was gathered in [`TEACHING-CHECK.md`](TEACHING-CHECK.md). Every page quoted below was opened, except where it says otherwise.
 
@@ -13,7 +13,7 @@ How to read it: the indented lines with a bar beside them, and the columns calle
 | 3 | "How to practise" comes first in its group | In the list of lessons | Nothing. A finished lesson stays finished |
 | 4 | One faster try at a hard bar | At most once in a lesson, only when the bar has just come right twice | Nothing. A slip in it does not count |
 
-**Four questions** are at the end, each with what I would choose.
+**Four questions** were at the end. All four are answered.
 
 ---
 
@@ -223,18 +223,37 @@ One study for, one that found no difference. That is enough for a small try, not
 
 ---
 
-## Four questions
+## Four questions, answered
 
-1. **Is "6b" all right as the name of the new warm-up?** I would take it.
-2. **Rest after twenty minutes, or after thirty?** I would take twenty. The sentence comes only at the end of a lesson, so with thirty it might come only after forty.
-3. **"How to practise": first in "Touch, balance and pedal", or first in "Setting up"?** I would take "Setting up".
-4. **The faster try: 60% to 80%, and 70% to full speed?** I would take these, and change them when you have tried them at the piano.
+1. **The name of the new warm-up:** 6b.
+2. **Rest after twenty minutes, or after thirty:** twenty. The sentence comes only at the end of a lesson, so with thirty it might come only after forty.
+3. **Where "How to practise" stands:** first in "Setting up".
+4. **The faster try:** 60% to 80%, and 70% to full speed. To change when it has been tried at the piano.
+
+---
+
+## As built
+
+**Words that are not on this page**
+- The line under "Setting up" in the list of lessons now begins with practising: "How to practise, how to sit, how to hold your hands, and how to find your way around the keys."
+- Warm-up 6b has the same two labels as every warm-up: "Number 6b: one chord, one key at a time" in the list of today's parts, and "Warm-up 6b" over it. Neither says "of 18".
+
+**What is different, or was not said here**
+- "How to practise" is the first lesson of "Setting up". That is the second group under "At the piano": "Reading and rhythm basics" stands before it. The group it left now has four lessons, so its small line says "Lesson 1 of 4".
+- The time at the piano is counted by the keys: from the first key after a pause of five minutes. Five minutes of reading without a key begin it again. Closing the app does too.
+- When a lesson of a song is part of Today's lesson, only the last page of Today's lesson speaks of resting.
+- **The faster try is not saved as a run of the song.** Its minutes count as playing. Nothing else is kept: no run, tick, review, skill, recording, or best speed, and nothing the learner's level is worked out from. A test plays one and compares everything saved (`FasterTryTests`).
+- It is one of the ten goes a spot has in a lesson, but "Bar 4 took three tries" does not count it.
+- "Skip this" passes over it, and then the same bar comes at its usual speed. "Slower" is not offered for it.
+- In Today's lesson it comes only when there is time for it and for the calm turn after it.
+
+**Not checked:** all of it on a real iPad and at a real piano; the words by a teacher; whether 80% and full speed are the right steps; whether the sentence about resting comes at a good moment.
 
 ---
 
 ## For the builder
 
-Not for the owner. Read in the code at 0a02971; nothing here has been tried.
+Not for the owner. Written before it was built, from the code at 0a02971, and kept as it was.
 
 **1. Warm-up 6b**
 - `WarmUpRung.Kind`: add `brokenChord` at the end. Saved progress is by name (`rungs`, `rung`), so nothing moves.

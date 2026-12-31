@@ -333,6 +333,8 @@ The hypotheses about Eliyahu HaNavi, Adon Olam, Hevenu Shalom and Shalom Aleiche
 - **Statistical check** against the PIG dataset of pianists' fingerings.
 - **Arpeggio fingerings.** Lesson P3.4 shows the two-octave arpeggio fingering from the corrected guide's strings: C major both hands, G major, F major and A minor right hand (the same fingers as C), and D major left hand (5 3 2 1 3 2 1, the group with a black middle note). Then, marked "when you are ready", the black-key groups: E♭ major both hands (2 1 2 4 1 2 4 and 2 1 4 2 1 4 2, the pattern for E♭, A♭, D♭ major and C♯, F♯, G♯ minor), B♭ major both hands, B♭ minor in words, and the two all-black triads (F♯ major, E♭ minor), where the thumb has to take the black root. Strings copied from the guide's Part 3.3 table.
 
+**Warm-up 6b, a chord one key at a time over one octave** (30 December 2026): right hand 1 2 3 5 3 2 1, left hand 5 4 2 1 2 4 5, in every key it comes in (C, F, G major, A, D, E minor; all on white keys). London College of Music's early grades give these fingers for C major and A minor; for the other four keys they are our choice.
+
 ## Changing a fingering
 
 1. Change the rules in `tools/draft_fingerings.py`, or put a fixed fingering for one song in `FINGER_OVERRIDES` in `tools/build_songs.py` (a converted piece: its `finger_overrides`; 0 there leaves the note without a written finger, for the app's chord rule).
