@@ -180,6 +180,14 @@ final class FasterTryTests: XCTestCase {
                 default: break
                 }
             }
+            // The time of the day never comes between the try and the calm turn after it.
+            for day in t.days {
+                for (i, e) in day.entries.enumerated() {
+                    guard case .lead(.turn(let x)) = e.moment.now, x.ask.isOnlyATry, case .played(_, _, true) = e.did else { continue }
+                    guard i + 1 < day.entries.count, case .lead(.turn(let next)) = day.entries[i + 1].moment.now else { XCTFail("\(learner), day \(day.number): nothing after the faster try"); continue }
+                    XCTAssertTrue(next.ask.first <= x.ask.first && next.ask.last >= x.ask.last && next.ask.hand == x.ask.hand && next.ask.percent < x.ask.percent, "\(learner), day \(day.number): \(next.line)")
+                }
+            }
             XCTAssertEqual(t.kept.songs.values.reduce(0) { $0 + $1.gradedRuns }, runs, "\(learner)")
         }
         XCTAssertGreaterThan(tries, 0)
