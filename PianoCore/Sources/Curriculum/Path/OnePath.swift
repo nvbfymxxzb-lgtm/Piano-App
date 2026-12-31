@@ -8,7 +8,7 @@ public struct OnePath: Sendable {
     public enum Stop: Hashable, Sendable {
         case lesson(String), touch(TouchLesson.Kind), song(String)
         /// By `WarmUpRung.number`.
-        case warmUp(Int)
+        case warmUp(WarmUpRung.Number)
     }
 
     /// A lesson and what belongs to it.
@@ -16,9 +16,9 @@ public struct OnePath: Sendable {
         public let lesson: String
         public let touch: [TouchLesson.Kind]
         /// The first is on the path; the others only say that they come from this lesson.
-        public let warmUps: [Int]
+        public let warmUps: [WarmUpRung.Number]
         public let song: String?
-        init(_ lesson: String, touch: [TouchLesson.Kind] = [], warmUps: [Int] = [], song: String? = nil) {
+        init(_ lesson: String, touch: [TouchLesson.Kind] = [], warmUps: [WarmUpRung.Number] = [], song: String? = nil) {
             self.lesson = lesson; self.touch = touch; self.warmUps = warmUps; self.song = song
         }
     }
@@ -53,7 +53,7 @@ public struct OnePath: Sendable {
         Stage(name: "Chords", levels: 2...3, steps: [
             Step("p3.1", song: "gravel-road"),
             Step("p6.3", touch: [.together], song: "tidewater-lantern"),
-            Step("p3.2", warmUps: [6], song: "three-keys-to-the-beach"),
+            Step("p3.2", warmUps: [6, .sixB], song: "three-keys-to-the-beach"),
             Step("p3.3"),
             Step("p5.1"),
             Step("p5.2", song: "auld-lang-syne"),
@@ -91,7 +91,7 @@ public struct OnePath: Sendable {
     /// them until they are there; the tests fail when one of them has come and still stands here.
     public static let coming: [Stop: String] = [:]
 
-    public static var comingWarmUps: [Int] { coming.keys.compactMap { if case .warmUp(let n) = $0 { return n } else { return nil } }.sorted() }
+    public static var comingWarmUps: [WarmUpRung.Number] { coming.keys.compactMap { if case .warmUp(let n) = $0 { return n } else { return nil } }.sorted() }
 
     // MARK: This app's path
 
@@ -168,7 +168,7 @@ extension AppProgress {
         case .song(let id): return songs[id]?.lastPracticed != nil
         case .warmUp(let n):
             guard let r = WarmUpRung.all.first(where: { $0.number == n }) else { return true }
-            if n < (wholeLesson.firstRung ?? 1) || wholeLesson.isDone(r) { return true }
+            if n < WarmUpRung.Number(wholeLesson.firstRung ?? 1) || wholeLesson.isDone(r) { return true }
             guard let p = wholeLesson.rungs[r.id] else { return false }
             return p.isSkipped || p.came > 0 || p.hasLooked || !p.days.isEmpty || !p.sure.isEmpty
         }

@@ -36,8 +36,8 @@ final class ScaleLessonTests: XCTestCase {
         let old = try XCTUnwrap(Self.pack.lesson("p2.1")).blocks
         XCTAssertEqual(old.map(\.type), [.text, .scale, .text, .text, .exercise, .scale, .exercise, .text, .exercise])
         XCTAssertTrue(old[7].text?.hasSuffix("leave it for now and play warm-up 5, C major in opposite directions.") == true)
-        XCTAssertEqual(WarmUpRung.all[4].title, "C major in opposite directions")
-        XCTAssertEqual(WarmUpRung.all[10].title, "Two octaves in opposite directions")
+        XCTAssertEqual(WarmUpRung.all.first { $0.number == 5 }?.title, "C major in opposite directions")
+        XCTAssertEqual(WarmUpRung.all.first { $0.number == 11 }?.title, "Two octaves in opposite directions")
     }
 
     func testEveryExerciseAtItsSpeedPlayedAsWritten() throws {
@@ -176,10 +176,10 @@ final class ScaleLessonTests: XCTestCase {
     /// The first scales begin where the warm-ups begin them, and with the same fingers.
     func testTheLessonsAndTheWarmUpsAgree() throws {
         let c = WarmUpKey(NoteName(.c), .major)
-        for (number, id, n) in [(5, "p9.1", 1), (12, "p9.3", 3)] {
-            let warm = try XCTUnwrap(WarmUpRung.all[number - 1].entry(in: c)), own = try drills(id)[n - 1].song
+        for (number, id, n) in [(5, "p9.1", 1), (12, "p9.3", 3)] as [(WarmUpRung.Number, String, Int)] {
+            let warm = try XCTUnwrap(WarmUpRung.all.first { $0.number == number }?.entry(in: c)), own = try drills(id)[n - 1].song
             for h in [Hand.right, .left] { XCTAssertEqual(line(warm, h).map { [$0.midi, $0.finger ?? 0] }, line(own, h).map { [$0.midi, $0.finger ?? 0] }, "\(number)") }
         }
-        XCTAssertEqual(try drills("p9.3")[2].song.score.baseTempo, WarmUpRung.all[11].bpm)
+        XCTAssertEqual(try drills("p9.3")[2].song.score.baseTempo, WarmUpRung.all.first { $0.number == 12 }?.bpm)
     }
 }

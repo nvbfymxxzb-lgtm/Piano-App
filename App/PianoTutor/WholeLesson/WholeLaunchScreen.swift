@@ -31,12 +31,13 @@ struct WholeLaunchScreen: View {
 /// `-2` for the second time there. Who: `right`, every note right; `slip`, a wrong key in bar 3 twice;
 /// `left`, one in bar 4, also in time.
 /// Stop: open, warmup, memory, between, stayed, song, reading, minute, end. Then a tap in the list of the parts: `-at.<part>` begins
-/// there, `-to.<part>` goes there after the first run of the song (`whole-right-end-1-at.song-to.minute`).
+/// there, `-to.<part>` goes there after the first run of the song (`whole-right-end-1-at.song-to.minute`), and
+/// `-rung.<id>` takes that warm-up from the list of them all.
 /// After 130 seconds it writes where it stands ("late"), so that the log says why.
 /// Used only by the cloud build, which checks what was asked and saved.
 final class WholeRobot {
     private weak var model: WholeLessonModel?
-    private let script: String, who: String, stop: String, nth: Int, begins: WholePart?, jump: WholePart?, from = Date()
+    private let script: String, who: String, stop: String, nth: Int, begins: WholePart?, jump: WholePart?, rung: WarmUpRung?, from = Date()
     private var player: LeadRobot?, screen = -1, ticks = 0, met = 0, metOn = "", hasJumped = false, rhythms = 0
     private var seen: [String] = [], leaks: Set<String> = []
 
@@ -48,6 +49,7 @@ final class WholeRobot {
         nth = bits.count > 3 ? Int(bits[3]) ?? 1 : 1
         func part(_ word: String) -> WholePart? { bits.dropFirst(4).first { $0.hasPrefix(word) }.flatMap { WholePart(rawValue: String($0.dropFirst(word.count))) } }
         begins = part("at."); jump = part("to.")
+        rung = bits.first { $0.hasPrefix("rung.") }.flatMap { b in WarmUpRung.all.first { $0.id == b.dropFirst(5) } }
     }
 
     func tick() {
@@ -99,7 +101,7 @@ final class WholeRobot {
 
     private func act(_ m: WholeLessonModel) {
         switch m.stage {
-        case .opening: if ticks > 5, m.session != nil { if let begins { m.go(to: begins) } else { m.start() } }
+        case .opening: if ticks > 5, m.session != nil { if let rung { m.open(rung) } else if let begins { m.go(to: begins) } else { m.start() } }
         case .between: if ticks == 6 { m.goOn() }
         case .practice(let turn):
             guard let v = m.practice, v.wholeTurn != nil else { return }

@@ -84,7 +84,7 @@ struct WholeOpening: View {
             }
             SideBySideOrUnder(spacing: Space.l, lineSpacing: Space.xs) {
                 changeSong
-                Button { showsWarmUps = true } label: { Label("All \(WarmUpRung.count) warm-ups", systemImage: "list.number").font(.headline).frame(minHeight: 44) }
+                Button { showsWarmUps = true } label: { Label("All the warm-ups", systemImage: "list.number").font(.headline).frame(minHeight: 44) }
                     .buttonStyle(.plain).foregroundStyle(Color.brand).disabled(session == nil)
             }
         }
@@ -192,11 +192,18 @@ struct WarmUpList: View {
         return session.saved.nextRung(touch: true) == r ? "Next" : ""
     }
 
+    /// Its number in a circle. The system has a picture for each whole number, and none for 6b.
+    @ViewBuilder private func mark(_ r: WarmUpRung, done: Bool) -> some View {
+        if done { Image(systemName: "checkmark.circle.fill") }
+        else if r.number == .sixB { Image(systemName: "circle").overlay { Text("\(r.number)").font(.caption2.weight(.medium)).fixedSize() } }
+        else { Image(systemName: "\(r.number).circle") }
+    }
+
     private func row(_ r: WarmUpRung) -> some View {
         let state = said(r), done = session.saved.isDone(r)
         return Button { dismiss(); open(r) } label: {
             HStack(spacing: Space.l) {
-                Image(systemName: done ? "checkmark.circle.fill" : "\(r.number).circle").font(.title2).foregroundStyle(done ? Color.correct : Color.brand).accessibilityHidden(true)
+                mark(r, done: done).font(.title2).foregroundStyle(done ? Color.correct : Color.brand).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(r.title).font(.headline).foregroundStyle(Color.ink)
                     if !state.isEmpty { Text(state).foregroundStyle(Color.readableSecondary) }
@@ -208,7 +215,7 @@ struct WarmUpList: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Warm-up \(r.number) of \(WarmUpRung.count): \(r.title)")
+        .accessibilityLabel("Warm-up \(r.number.ofAll): \(r.title)")
         .accessibilityValue(state)
         .accessibilityHint("Begins the lesson with it.")
         .accessibilityAddTraits(.isButton)

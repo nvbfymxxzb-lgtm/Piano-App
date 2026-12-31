@@ -67,10 +67,12 @@ final class WholeLessonTests: XCTestCase {
         XCTAssertEqual(twenty.length, .twenty); XCTAssertEqual(twenty.here, .warmUp)
     }
 
-    func testEighteenWarmUpsAndTwoOfThemTouchLessons() {
-        XCTAssertEqual(WarmUpRung.all.map(\.number), Array(1...18))
+    func testEighteenWarmUpsAndSixBAndTwoOfThemTouchLessons() {
+        let labels = WarmUpRung.all.map { "\($0.number)" }
+        XCTAssertEqual(labels.joined(separator: " "), "1 2 3 4 5 6 6b 7 8 9 10 11 12 13 14 15 16 17 18")
+        XCTAssertEqual(WarmUpRung.count, 18)
         XCTAssertEqual(WarmUpRung.all.filter { $0.touchLesson != nil }.map(\.number), [2, 8])
-        XCTAssertEqual(Set(WarmUpRung.all.map(\.title)).count, 18)
+        XCTAssertEqual(Set(WarmUpRung.all.map(\.title)).count, 19)
         for r in WarmUpRung.all { XCTAssertEqual(r.entry(in: r.key(for: nil)) == nil, r.touchLesson != nil, r.title); XCTAssertTrue((40...80).contains(r.bpm)) }
         XCTAssertGreaterThan(pieces().count, 30)
     }
@@ -113,7 +115,7 @@ final class WholeLessonTests: XCTestCase {
         // Three goes on to a new key; seven has three scales, one a day.
         let three = WarmUpRung.all[2]
         XCTAssertNotEqual(three.key(for: g), three.key(for: g, had: [three.key(for: g).name]))
-        let seven = WarmUpRung.all[6]
+        let seven = WarmUpRung.all[7]
         XCTAssertEqual(seven.keysOffered(nil).map(\.name), ["G major", "F major", "A minor"])
     }
 
@@ -146,7 +148,7 @@ final class WholeLessonTests: XCTestCase {
     }
 
     func testAWarmUpThatWillNotGoMakesWayAndComesBack() throws {
-        var saved = WholeLessonProgress(), came: [Int] = []
+        var saved = WholeLessonProgress(), came: [WarmUpRung.Number] = []
         for day in 1...12 {
             var s = open(saved: saved, day: day)
             guard case .warmUp(let w) = s.now.now else { return XCTFail() }
@@ -549,11 +551,11 @@ final class WholeLessonTests: XCTestCase {
         guard case .warmUp(let w) = s.now.now else { return XCTFail() }
         XCTAssertEqual(w.rung.number, 3)
         // The last one can be opened on the first day, and a skipped one again.
-        for n in [11, 0] {
+        for n in [12, 1] {
             var saved = s.saved
-            saved.open(WarmUpRung.all[n])
+            saved.open(try! XCTUnwrap(WarmUpRung.all.first { $0.number == WarmUpRung.Number(n) }))
             guard case .warmUp(let x) = open(saved: saved).now.now else { return XCTFail() }
-            XCTAssertEqual(x.rung.number, n + 1)
+            XCTAssertEqual(x.rung.number, WarmUpRung.Number(n))
         }
     }
 

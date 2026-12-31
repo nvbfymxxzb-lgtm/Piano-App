@@ -166,7 +166,9 @@ public struct WholeLessonProgress: Codable, Hashable, Sendable {
     /// their turn. Nil when all are done or skipped. `touch`: the two touch lessons can be opened.
     public func nextRung(touch: Bool = false) -> WarmUpRung? {
         WarmUpRung.all.filter { r in
-            !isDone(r) && rungs[r.id]?.isSkipped != true && r.number >= (firstRung ?? 1) && (touch || r.touchLesson == nil)
+            !isDone(r) && rungs[r.id]?.isSkipped != true && r.number >= WarmUpRung.Number(firstRung ?? 1) && (touch || r.touchLesson == nil)
+                // The arpeggio is the harder form of it: whoever has done that one meets it only from the list.
+                && !(r.kind == .brokenChord && isDone(WarmUpRung(kind: .arpeggio)))
         }.min { a, b in
             let x = (rungs[a.id]?.came ?? 0) / WholeLessonProgress.mostCame, y = (rungs[b.id]?.came ?? 0) / WholeLessonProgress.mostCame
             return (x, a.number) < (y, b.number)
