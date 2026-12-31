@@ -90,7 +90,7 @@ struct LeadRun {
 
 /// The lesson (docs/THE-APP-LEADS.md). `LeadSession` decides what comes; this plays the app's turns, waits for the
 /// learner's first key, hands each run back, and shows less on the keys where a bar is known. A run is an ordinary run of
-/// this screen, graded, saved and ticked as always.
+/// this screen, graded, saved and ticked as always; only of the one faster try nothing but the minutes is kept (`finishTry`).
 extension PracticeViewModel {
     var leadTurn: LeadTurn? { if case .turn(let t)? = lead?.now { return t }; return nil }
     var leadStage: LeadStage? { leadLook?.stage }
@@ -160,6 +160,8 @@ extension PracticeViewModel {
     /// does. False: what comes is on another screen, and this one is over.
     private func leadDoes(_ own: (inout LeadSession) -> Void, _ today: (inout WholeLessonSession) -> Void, moves: Bool = false, played: Bool = false) -> Bool {
         guard let whole, let was = wholeTurn, moves || was.session.isAlone == false else {
+            // The end of today's lesson says it for the song's part inside it.
+            lead?.needsRest = whole == nil && app.needsRest
             if lead != nil { own(&lead!) }
             return true
         }
@@ -249,7 +251,7 @@ extension PracticeViewModel {
             guideTheEye(t)
             if t.demos.isEmpty { say(whole?.happened ?? "", t.why, t.line); leadYourTurn(isFirst: true) } else { leadShow(.mine); leadMyTurn(says: true) }
         }
-        if let look = leadLook, case .end(let end)? = look.over { say(end.title + ".", end.why, end.lines.joined(separator: " ")) }
+        if let look = leadLook, case .end(let end)? = look.over { say(end.title + ".", end.why, (end.lines + [end.rest ?? ""]).joined(separator: " ")) }
     }
 
     /// The pattern's boxes over these bars, where Teach me has some.
@@ -296,7 +298,7 @@ extension PracticeViewModel {
             let isRoute = [.route, .again].contains(ask.kind)
             look.skipsThis = !isRoute && ask.kind != .free || stage == .stopped && ask.kind != .free
             look.skipsLesson = isRoute || stage == .stopped ? know : nil
-            look.canSlow = ask.isGraded && (ask.mode == .rhythm ? ask.percent > 40 : stage != .yours && (t.demos.last?.percent ?? 70) > 30)
+            look.canSlow = ask.isGraded && !ask.isOnlyATry && (ask.mode == .rhythm ? ask.percent > 40 : stage != .yours && (t.demos.last?.percent ?? 70) > 30)
             look.canShowDots = ask.isGraded && !look.ownHints && t.help.values.contains { $0 != .all }
             if ask.kind == .free { look.goesOn = "Go on" }
         }

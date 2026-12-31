@@ -24,7 +24,7 @@ Nothing now: every lesson and warm-up in the table is in the app. A place can be
 
 - **"Legato: joining the notes" comes after "C major and the thumb crossing".** Its first exercise asks for the C major scale. A test found this.
 - **"Moving to a new position" comes before the thumb.** Ode to Joy, level 1, needs the move and not the thumb.
-- **Broken chords stay with the pedal, as in the table the owner approved.** Three exam boards ask for them earlier (`TEACHING-CHECK.md`, change 5). The owner decides that separately; it is one line to move.
+- **Broken chords stay with the pedal, as in the table the owner approved.** Three exam boards ask for them earlier (`TEACHING-CHECK.md`, change 5). The owner decided on 30 December: that lesson stays here, and a short form, warm-up 6b, comes early, from the lesson "Inversions" (`RESEARCH-ADDITIONS.md`).
 - **The first reading lessons and chord symbols (P0, P5) have places,** so that no lesson at the piano is left out.
 - **"The scale with every key" comes from "Choosing fingers",** whose third rule is long fingers on black keys. That is what the warm-up plays.
 - **Only the first warm-up of a lesson is on the path.** The others name their lesson but are not asked for, so that no lesson has a long chain behind it.

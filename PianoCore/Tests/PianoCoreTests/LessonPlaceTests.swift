@@ -27,6 +27,31 @@ final class LessonPlaceTests: XCTestCase {
         XCTAssertEqual(try place("p2.3").line, "Lesson 4 of 5 in Scales and fingering")
     }
 
+    /// "How to practise" stands first in "Setting up", as on the path. It keeps the id it had in "Touch, balance and pedal".
+    func testHowToPractiseComesFirstInSettingUp() throws {
+        XCTAssertEqual(try place("p4.4").line, "Lesson 1 of 3 in Setting up")
+        XCTAssertEqual(Self.pack.units.first { $0.id == "P1" }?.lessons.map(\.id), ["p4.4", "p1.1", "p1.2"])
+        XCTAssertEqual(Self.pack.units.first { $0.id == "P4" }?.lessons.map(\.id), ["p4.1", "p4.2", "p4.3", "p4.5"])
+        XCTAssertEqual(try place("p4.1").line, "Lesson 1 of 4 in Touch, balance and pedal")
+        XCTAssertEqual(Self.pack.prerequisitesWorthNaming(for: try XCTUnwrap(Self.pack.lesson("p4.4"))), [])
+        XCTAssertEqual(Self.pack.lesson("p4.4")?.blocks.map(\.type), [.text, .checklist, .text], "answers are saved by the block's place")
+    }
+
+    /// Finished before it moved and before its list had a seventh point: it stays finished, and "Next" goes past it.
+    func testALessonFinishedBeforeItMovedStaysFinished() throws {
+        let old = #"{"lessons": {"p4.4": {"completed": true, "bestScore": 1, "checklistsDone": [1]}, "p4.1": {"completed": true, "bestScore": 1}}}"#
+        var p = try JSONDecoder().decode(AppProgress.self, from: Data(old.utf8))
+        let pack = Self.pack, lesson = try XCTUnwrap(pack.lesson("p4.4"))
+        func next() -> String? { pack.nextLesson(in: .pianoTechnique) { p.lessons[$0]?.completed == true }?.id }
+        XCTAssertEqual(p.lessons["p4.4"]?.completed, true)
+        XCTAssertTrue(LessonScoring.evaluate(lesson, results: [:], checklistsDone: p.lessons["p4.4"]?.checklistsDone ?? []).isComplete)
+        XCTAssertTrue(p.hasTried(.lesson("p4.4")))
+        for id in ["b1.1", "b1.2", "b1.3"] { p.lessons[id] = p.lessons["p4.1"] }
+        XCTAssertEqual(next(), "p1.1")
+        p.lessons["p4.4"] = nil
+        XCTAssertEqual(next(), "p4.4", "not finished: the mark can move to it")
+    }
+
     func testEveryLessonHasAPlaceAndEachUnitCountsOneToItsSize() throws {
         let pack = Self.pack
         XCTAssertFalse(pack.units.isEmpty)

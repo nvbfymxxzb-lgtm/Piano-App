@@ -56,6 +56,8 @@ public struct WholeEnd: Hashable, Sendable {
     public var lines: [String]
     /// "About 19 minutes."
     public var time: String
+    /// After a long time at the piano (`TimeAtPiano`), a line of its own below the others.
+    public var rest: String?
 }
 
 /// What is on the screen.
@@ -261,6 +263,8 @@ public struct WholeLessonSession: Sendable {
         let l = lead?.lesson ?? LeadSession(plan: plan, progress: progress.lead[goal.id] ?? LeadProgress(), done: progress.songs[goal.id]?.completedSteps ?? [], today: today)?.lesson
         return l?.bars
     }
+    /// The learner has been at the piano for long (`TimeAtPiano`): said on the last page. The app knows the time.
+    public var needsRest = false
     public mutating func connected(_ on: Bool) { isConnected = on }
 
     /// What a part has in it today, in a few words; nil when there is nothing.
@@ -269,7 +273,7 @@ public struct WholeLessonSession: Sendable {
         switch part {
         case .warmUp:
             guard let r = WarmUpRung.of(saved.rung) ?? saved.nextRung(touch: hasTouch) else { return goal.map { "The key of \($0.title)" } }
-            return "Number \(r.number) of \(WarmUpRung.count): \(TeachWords.small(r.title))"
+            return "Number \(r.number.ofAll): \(TeachWords.small(r.title))"
         case .stayed:
             if let s = log.lazy.compactMap({ e -> String? in if case .review(let v) = e.moment.now { return v.song.title }; return nil }).first { return s }
             if isOver { return log.contains { $0.moment.part == .stayed } ? goal?.title : nil }
@@ -393,7 +397,7 @@ public struct WholeLessonSession: Sendable {
         }
         var r = saved.rungs[rung.id] ?? WholeLessonProgress.Rung()
         if saved.goes == 0, !isOpen { r.came += 1; saved.rungs[rung.id] = r; isOpen = true }
-        let intro = "To warm up, number \(rung.number) of \(WarmUpRung.count): \(TeachWords.small(rung.title))."
+        let intro = "To warm up, number \(rung.number.ofAll): \(TeachWords.small(rung.title))."
         if rung.touchLesson != nil { show(.warmUp, .touch(rung), intro: intro, line: rung.what(in: rung.key(for: goal))); return true }
         // The same key all day, also when it has just gone in it.
         let key = rung.key(for: goal, had: r.days.contains(today) || r.sure.contains(today) ? Array(r.keys.dropLast()) : r.keys)
@@ -564,6 +568,7 @@ public struct WholeLessonSession: Sendable {
 
     /// After anything in the song's lessons, also while they look back.
     private mutating func afterLead(from part: WholePart) {
+        leaveOutFaster()
         guard let lead, let goal else { return next(after: part) }
         isOpen = true
         keepLesson()
@@ -580,8 +585,17 @@ public struct WholeLessonSession: Sendable {
         var limit = total - reserve
         // A spot is not left between two tries, if the last part can spare it.
         if case .turn(let t) = lead.now, t.ask.place != nil, has(.known), limit < total { limit += min(WholeLessonSession.grace, budget(.known) / 2) }
-        if case .end = lead.now {} else if saved.seconds + time > limit { return timeIsUp(goal) }
+        // After the faster try the bar comes once more at its usual speed, whatever the clock says.
+        let wasFaster = lead.log.last.map { e in if e.did == .played, case .turn(let t) = e.now { return t.ask.isOnlyATry }; return false } ?? false
+        if case .end = lead.now {} else if saved.seconds + time > limit, !wasFaster { return timeIsUp(goal) }
         showLead()
+    }
+
+    /// The faster try comes only where there is time for it and for the calm turn after it.
+    private mutating func leaveOutFaster() {
+        guard let lead, let goal, case .turn(let t) = lead.now, t.ask.isOnlyATry else { return }
+        let after = lead.state.ahead.dropFirst().first.map { WholeLessonSession.seconds(WholeLessonSession.seconds(goal.score, $0.bars, percent: $0.percent), waits: false) } ?? 0
+        if saved.seconds + seconds(.lead(lead.now)) + after > total - reserve { self.lead?.leaveOutFaster() }
     }
 
     private mutating func timeIsUp(_ goal: SongEntry) {
@@ -925,7 +939,7 @@ public struct WholeLessonSession: Sendable {
         if let goal, saved.resting[goal.id] == today { lines.append("\(goal.title) can rest for two weeks.") }
         if lines.isEmpty { lines.append(goal == nil ? "The lessons of every song are done. Songs that are due come back here." : "The lesson keeps its place.") }
         let minutes = Int((saved.seconds / 60).rounded())
-        place = WholeMoment(part: nil, now: .end(WholeEnd(lines: lines, time: minutes < 1 ? "Less than a minute." : "About \(TeachWords.number(minutes)) minute\(minutes == 1 ? "" : "s").")), over: over, line: "That is today's lesson.")
+        place = WholeMoment(part: nil, now: .end(WholeEnd(lines: lines, time: minutes < 1 ? "Less than a minute." : "About \(TeachWords.number(minutes)) minute\(minutes == 1 ? "" : "s").", rest: needsRest ? TimeAtPiano.restLine : nil)), over: over, line: "That is today's lesson.")
         over = ""; intro = ""
     }
 }

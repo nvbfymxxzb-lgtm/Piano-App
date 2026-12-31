@@ -211,6 +211,8 @@ jobs:
           shoot 03-song-detail song:ode-to-joy -uiSampleProgress
           shoot 04-practice practice:minuet-in-g -uiLandscape
           shoot 05-theory theory
+          # "How to practise" is the first lesson of "Setting up".
+          WAIT=12 shoot 05b-theory-setting-up theory:P1
           # The Theory page as cards (UX plan 7.5): at one-third width, and on the owner's 11-inch iPad held sideways.
           shoot 05b-theory-narrow theory -uiNarrow
           shoot 05c-theory-sideways-11in theory -uiPreviewSize 1180x820
@@ -578,6 +580,10 @@ jobs:
           lead 79wd-minuet-both-hands-sideways-11in $MINUET lead-right-both $SIDE
           lead 79we-minuet-end-sideways-11in $MINUET lead-right-end $SIDE
           lead 79x-chord-song lead:own lead-right-wait
+          # The one faster try of a lesson, and the lesson's end after more than twenty minutes at the piano.
+          lead 79zb-faster-try-sideways-11in $ODE lead-fast-faster $SIDE
+          lead 79zc-faster-try-narrow $ODE lead-fast-faster -uiNarrow
+          lead 79zd-end-rest-your-hands-sideways-11in $ODE lead-fast $SIDE -uiLongAtPiano
           # Upright, a narrow window, large text; and no piano connected: My turn has played, and Skip works.
           lead 79y-playing $ODE lead-right-run
           lead 79ya-less-help-narrow $ODE lead-slip-less -uiNarrow
@@ -591,6 +597,7 @@ jobs:
           lead 80h-touch-large-text-narrow touch:pedal touch-slip-result-2 -uiNarrow
           shoot 06k-lesson-end-large-text-narrow lesson:p4.1@end -uiNarrow
           lead 81h-lesson-large-text-narrow whole:20 whole-right-warmup -uiNarrow
+          lead 81q-lesson-end-rest-large-text-narrow whole:20 whole-right-end-1-at.minute -uiNarrow -uiLongAtPiano
           lead 81i-lesson-stayed-large-text-narrow whole:20@3 whole-right-stayed-1-at.stayed -uiNarrow
           lead 81j-lesson-open-large-text-narrow whole:10 whole-right-open -uiNarrow
           lead 81k-lesson-reading-large-text-narrow whole:10 whole-right-reading-1-at.reading -uiNarrow
@@ -616,6 +623,11 @@ jobs:
           lead 81m-lesson-reading-again-sideways-11in whole:20 whole-left-reading-2-at.reading $SIDE
           lead 81n-lesson-after-reading-sideways-11in whole:20 whole-right-between-1-at.reading $SIDE
           lead 81o-lesson-open-five-upright whole:5@3 whole-good-open
+          # Warm-up 6b, taken from the list; and the last page after more than twenty minutes at the piano.
+          lead 81r-lesson-warm-up-6b-sideways-11in whole:20 whole-right-warmup-1-rung.brokenChord $SIDE
+          lead 81s-lesson-warm-up-6b-upright whole:20 whole-right-warmup-1-rung.brokenChord
+          lead 81t-lesson-end-rest-upright whole:20 whole-right-end-1-at.minute -uiLongAtPiano
+          lead 81u-lesson-end-rest-sideways-11in whole:20 whole-right-end-1-at.minute $SIDE -uiLongAtPiano
           WAIT=12 shoot 81p-warm-ups-list-upright whole:20 -uiOpenChoices
           tap 31-tap-in-time tap-in-time
           tap 32-tap-one-late tap-one-late
@@ -897,6 +909,12 @@ jobs:
                                                                                  "spot 3-3 both wait 100", "spot 3-3 both wait 100", "around 2-4 both wait 100", "route 1-4 both rhythm 60", "free 1-4 both wait 100"],
                                       "completedSteps": ["p0.both.60", "p0.both.wait", "p0.lh", "p0.rh"], "attempts": 8, "songsSaved": 1, "left": [], "leaks": [], "resultCard": False},
             "lead-left":             {"stage": "end", "lesson": 1, "songsSaved": 1, "left": ["4-4"], "leaks": [], "resultCard": False},
+            # The faster try leaves nothing behind: one run fewer saved than turns played, no recording of it, no tick.
+            "lead-fast-faster":      {"stage": "wait", "line": "Only bar 4, faster, at 80% speed.", "why": "Twice in a row without a slip. Now once faster, just to feel it. A slip here does not count.", "leaks": [], "resultCard": False},
+            "lead-fast":             {"stage": "end", "lesson": 1, "asked": ["route 1-4 left wait 100", "route 1-4 right wait 100", "route 1-4 both wait 100", "route 1-4 both rhythm 60", "spot 4-4 both rhythm 60", "spot 4-4 both rhythm 60",
+                                                                                 "faster 4-4 both rhythm 80", "around 3-4 both rhythm 60", "again 1-4 both rhythm 60", "free 1-4 both wait 100"],
+                                      "completedSteps": ["p0.both.60", "p0.both.wait", "p0.lh", "p0.rh"], "attempts": 8, "bestPercent": 0, "songsSaved": 1, "left": [], "leaks": [], "resultCard": False,
+                                      "rest": "More than twenty minutes at the piano. Rest your hands for about five before you play more."},
             "lead-again":            {"lesson": 1, "songsSaved": 1, "attempts": 2, "completedSteps": ["p0.lh", "p0.rh"], "resultCard": False},
             # The touch lessons, played through the piano's own path. Opening one saves no song; only a whole lesson is saved.
             "touch-good-listen":     {"now": "listen", "lesson": "joined", "finished": 0, "songsSaved": 0},
@@ -922,6 +940,8 @@ jobs:
             "whole-right-between-1-at.reading": {"late": False, "leaks": [], "sameSaved": True, "songsSaved": 0, "read": True, "readingKept": True},
             "whole-right-minute-1-at.minute": {"leaks": [], "sameSaved": True, "songsSaved": 0},
             "whole-right-end-1-at.song-to.minute": {"late": False, "leaks": [], "sameSaved": True, "songsSaved": 1, "ticks": ["p0.lh"]},
+            "whole-right-warmup-1-rung.brokenChord": {"leaks": [], "sameSaved": True, "songsSaved": 0},
+            "whole-right-end-1-at.minute": {"late": False, "leaks": [], "sameSaved": True, "songsSaved": 0, "rest": "More than twenty minutes at the piano. Rest your hands for about five before you play more."},
             "tap-in-time":           {"result": "pass", "headline": "Every tap in time."},
             "tap-one-late":          {"result": "pass", "headline": "Passed, with some taps early, late or missing."},
             "tap-disconnect-half":   {"result": "interrupted", "graded": False, "headline": "interrupted"},

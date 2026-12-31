@@ -163,10 +163,10 @@ public struct WholeLessonCheck {
     /// <T> a title, <N> a number, <K> a key, <B> bars, <H> hands and speed (two groups).
     private static let sentences: [(String, (Facts, [String]) -> Bool)] = [
         // Warm up
-        (#"To warm up, number <N> of <N>: ([^.]+)\."#, { f, g in
+        (#"To warm up, number ([0-9]+b?)(?: of <N>)?: ([^.]+)\."#, { f, g in
             let r: WarmUpRung?
             switch f.moment.now { case .warmUp(let w): r = w.rung; case .touch(let t): r = t; default: r = nil }
-            return r.map { Int(g[0]) == $0.number && Int(g[1]) == WarmUpRung.all.count && g[2].lowercased() == $0.title.lowercased() } ?? false
+            return r.map { g[0] == "\($0.number)" && g[1] == (g[0] == "6b" ? "" : "18") && g[2].lowercased() == $0.title.lowercased() } ?? false
         }),
         (#"To warm up, the key of <T>\."#, { f, g in if case .ownWarmUp = f.moment.now { return f.isGoal(g[0]) }; return false }),
         (#"The <K> scale, then the song's chords, for yourself\. Nothing is marked\."#, { f, g in
@@ -206,9 +206,9 @@ public struct WholeLessonCheck {
         (#"The <K> scale over two octaves, both hands the same way, two keys to a beat\."#, { f, g in
             warm(f, g[0]) { s in s.isTogether && s.isTwoABeat && scale(g[0], octaves: 2).contains { up in s.line(.right) == there(up) && s.line(.left) == there(up) } }
         }),
-        (#"The <K> chord, one key at a time over two octaves, up and down: first the right hand, then the left\."#, { f, g in
+        (#"The <K> chord, one key at a time over (one octave|two octaves), up and down: first the right hand, then the left\."#, { f, g in
             warm(f, g[0]) { s in
-                let t = g[0].hasSuffix("major") ? 4 : 3, up = [0, t, 7, 12, 12 + t, 19, 24]
+                let t = g[0].hasSuffix("major") ? 4 : 3, up = g[1] == "one octave" ? [0, t, 7, 12] : [0, t, 7, 12, 12 + t, 19, 24]
                 return s.isEach && (s.right + s.left).allSatisfy { $0.keys.count == 1 } && s.line(.right) == there(up) && s.line(.left) == there(up)
             }
         }),
@@ -237,7 +237,7 @@ public struct WholeLessonCheck {
         (#"Once more with the music\."#, { f, _ in f.isWarmUp?.fromMemory == false && f.lastWarmUp?.rung == f.isWarmUp?.rung && f.passed == false }),
         (#"The notes came right from memory last time\. Now with the beat\."#, { f, _ in f.isWarmUp.map { w in w.fromMemory && f.before.contains { $0.entries.contains { isSure($0, w.rung.id) } } } ?? false }),
         (#"The notes are sure\. The beat can come later\."#, { f, _ in f.lastWarmUp.map { isSure(f, $0.rung) } ?? false }),
-        (#"Warm-up ([0-9]+): the notes are sure\. The beat can come later\."#, { f, g in Int(g[0]).map { (1...WarmUpRung.count).contains($0) && isSure(f, WarmUpRung.all[$0 - 1]) } ?? false }),
+        (#"Warm-up ([0-9]+b?): the notes are sure\. The beat can come later\."#, { f, g in WarmUpRung.all.first { "\($0.number)" == g[0] }.map { isSure(f, $0) } ?? false }),
         (#"That warm-up is done\."#, { f, _ in f.lastWarmUp.map { f.days($0.rung.id) == $0.rung.days } ?? false }),
         (#"Once more from memory on another day, and it is done\."#, { f, _ in f.lastWarmUp.map { f.days($0.rung.id) == $0.rung.days - 1 } ?? false }),
         (#"From memory on <N> more days, and it is done\."#, { f, g in f.lastWarmUp.map { f.days($0.rung.id) + (number(g[0]) ?? 99) == $0.rung.days } ?? false }),
@@ -390,9 +390,9 @@ public struct WholeLessonCheck {
 
         // The end
         (#"That is today's lesson\."#, { f, _ in if case .end = f.moment.now { return true }; return false }),
-        (#"Warm-up ([0-9]+) went from memory(|, and is done)\."#, { f, g in
+        (#"Warm-up ([0-9]+b?) went from memory(|, and is done)\."#, { f, g in
             f.past.contains { e in
-                guard case .warmUp(let w) = e.moment.now, w.fromMemory, case .played(true, _, true) = e.did, w.rung.number == Int(g[0]) else { return false }
+                guard case .warmUp(let w) = e.moment.now, w.fromMemory, case .played(true, _, true) = e.did, "\(w.rung.number)" == g[0] else { return false }
                 return (f.days(w.rung.id) >= w.rung.days) == !g[1].isEmpty
             }
         }),
@@ -493,6 +493,9 @@ public struct WholeLessonCheck {
             for m in d.waits { for s in [m.line, m.why] { read(s, 1, m) } }
             guard let end = d.end, case .end(let e) = end.now else { continue }
             for s in [end.over, end.line, e.time] + e.lines { read(s, d.entries.count, end) }
+            // The one line about resting: in these words, after more than twenty minutes at the piano, and never without them.
+            if let r = e.rest, r != "More than twenty minutes at the piano. Rest your hands for about five before you play more." { out.append("day \(d.number): “\(r)”") }
+            if (e.rest != nil) != (d.atPiano > 1200) { out.append("day \(d.number): \(e.rest == nil ? "no word" : "a word") about resting after \(Int(d.atPiano)) seconds at the piano") }
             if e.lines.count > 4 { out.append("day \(d.number): \(e.lines.count) lines at the end: \(e.lines.joined(separator: " "))") }
             // What was promised for next time.
             let said = d.entries.map(\.moment.over) + [end.over]

@@ -80,7 +80,7 @@ extension WholeLessonSession {
             case .song?: done.append(.focus)
             default: done.append(.check)
             }
-            if e.moment.part == .song, case .lead(.turn(let t)) = e.moment.now, t.ask.isGraded, case .played(let passed, _, true) = e.did { last = (t.ask, passed) }
+            if e.moment.part == .song, case .lead(.turn(let t)) = e.moment.now, t.ask.isGraded, !t.ask.isOnlyATry, case .played(let passed, _, true) = e.did { last = (t.ask, passed) }
         }
         guard !done.isEmpty else { return nil }
         let kinds = [SessionPlan.Kind.review, .warmUp, .focus].filter(done.contains)
@@ -170,7 +170,7 @@ extension WholeLessonSession {
         func step(_ s: SongEntry, _ x: LearningStep) -> String? { s.steps.first { $0.id == x.id }?.id }
         switch m.now {
         case .warmUp(let w):
-            return alone(w.piece, .route, all(w.piece), .both, w.fromMemory ? .rhythm : .wait, help: w.fromMemory ? .music : .all, title: "Warm-up \(w.rung.number) of \(WarmUpRung.count)", memory: w.fromMemory)
+            return alone(w.piece, .route, all(w.piece), .both, w.fromMemory ? .rhythm : .wait, help: w.fromMemory ? .music : .all, title: "Warm-up \(w.rung.number.ofAll)", memory: w.fromMemory)
         case .ownWarmUp(let s): return alone(s, .free, all(s), title: "Warm-up")
         case .review(let v):
             return alone(v.song, .stayed, v.step.firstMeasure...v.step.lastMeasure, v.step.hand, v.step.mode, v.step.tempoPercent, help: .music, step: step(v.song, v.step), title: v.song.title, saved: true, unassisted: true)

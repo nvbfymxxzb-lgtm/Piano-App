@@ -2473,9 +2473,25 @@ final class PracticeViewModel: ObservableObject {
         completeObservation(done, timeline: t)
     }
 
+    /// The one faster try of a lesson: its slips and its speed do not count, so nothing of it is kept but the minutes. No run
+    /// of the song, no step, review, skill, advice or recording (docs/GRADING.md).
+    private func finishTry(_ result: AttemptReport, timeline t: PassageTimeline) {
+        pendingResult = nil
+        phase = .finished
+        heardRun = nil
+        technique = nil; cue = nil; suggestion = nil
+        feedback = ""
+        let seconds = Date().timeIntervalSince(attemptBegan)
+        app.progress.recordTry(seconds: seconds)
+        refreshKeyboard()
+        refreshDoneSteps()
+        _ = continueLead(after: result, timeline: t, seconds: seconds)
+    }
+
     private func completeObservation(_ done: AttemptLifecycle.Completed, timeline t: PassageTimeline) {
         let result = done.report, spec = done.spec
         app.keepNotes()
+        if leadTurn?.ask.isOnlyATry == true { return finishTry(result, timeline: t) }
         updatePitchTarget(result, spec)
         updateTransitionOffer(result, spec: spec, timeline: t)
         pendingResult = nil

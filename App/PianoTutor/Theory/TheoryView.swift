@@ -51,10 +51,11 @@ struct TheoryView: View {
                 // At most two columns: a wide iPad held sideways keeps two wider cards rather than three narrow ones.
                 .frame(maxWidth: 1000)
                 .frame(maxWidth: .infinity)
-                // For the cloud build's picture only.
+                // For the cloud build's pictures only: `theory:touch`, or a group of lessons, `theory:P1`.
                 .task {
-                    guard LaunchScreen.requested == "theory:touch" else { return }
-                    try? await Task.sleep(for: .seconds(1)); scroll.scrollTo("touch", anchor: .center)
+                    guard let page = LaunchScreen.requested, page.hasPrefix("theory:") else { return }
+                    let card = String(page.dropFirst(7))
+                    try? await Task.sleep(for: .seconds(1)); scroll.scrollTo(card, anchor: card == "touch" ? .center : .top)
                 }
             } }
             .background(CardStyle.page)

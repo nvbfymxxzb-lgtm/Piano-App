@@ -61,7 +61,7 @@ Each has a test (`WholeLessonTests`).
 
 ### Warm-ups that grow
 
-Eighteen, in the order of the plan. Made by code from scales and five-key patterns, in the song's key where it can be. Numbers 13 to 18 (added on 30 December) are two octaves with two keys to a beat, both hands in G, A minor and D minor, and an arpeggio; where they come from and how sure each is: `docs/technique/SCALE-LESSONS.md`, part 7. Progress is saved by each one's name, so new ones go at the end only, and the screens count them instead of naming a number. Any can be skipped and any can be opened; none is locked. 2 (short and light) and 8 (louder and softer) are touch lessons (`docs/TOUCH-LESSONS.md`), on their own screens.
+Eighteen, in the order of the plan. Made by code from scales and five-key patterns, in the song's key where it can be. Numbers 13 to 18 (added on 30 December) are two octaves with two keys to a beat, both hands in G, A minor and D minor, and an arpeggio; where they come from and how sure each is: `docs/technique/SCALE-LESSONS.md`, part 7. Progress is saved by each one's name, so new ones go at the end only, and the screens count them instead of naming a number. Any can be skipped and any can be opened; none is locked. **6b** (one chord, one key at a time, over one octave) came later on 30 December and stands between 6 and 7, so that no number moves: its number is its own (`WarmUpRung.Number`), its place in the saved names is the end. Who is past 6 gets it the next time a new one is due; it does not come by itself after 17, its harder form, or for those who began at 7 (`docs/technique/RESEARCH-ADDITIONS.md`). 2 (short and light) and 8 (louder and softer) are touch lessons (`docs/TOUCH-LESSONS.md`), on their own screens.
 
 ### What is saved
 
@@ -92,7 +92,7 @@ Files: `PianoCore/Sources/Curriculum/WholeLesson/` (`WarmUpRung`, `WholeLessonPr
 - **A warm-up is also done when the notes are sure and the beat is not:** right from memory on its days, after four honest tries at the beat. The app says just that ("The notes are sure. The beat can come later.") and never that it was in time; the list says "The notes are sure" beside it, not "Done, in time".
 - **After a look back with slips** (a whole song or a passage) its weakest bar or two come back before the song goes on: three goes at most, two minutes at most.
 - **A known piece** counts as heard also when it was played for oneself at the end of its own lesson, so it does not come twice in a day.
-- **At the end:** four true lines at most, from what was heard.
+- **At the end:** four true lines at most, from what was heard. Below them, after more than twenty minutes at the piano without a pause of five, one more: "More than twenty minutes at the piano. Rest your hands for about five before you play more." (`TimeAtPiano`, in memory only; 30 December 2026.) Only here: the song's own lesson inside this one does not say it.
 
 ### The count (28 December 2026)
 
@@ -109,7 +109,7 @@ The order of the warm-ups, their speeds (60 to 80 beats a minute, a key a beat; 
 Files: `App/PianoTutor/WholeLesson/` (`WholeLessonModel` holds the lesson, saves after every step and moves between screens; `WholeLessonView` the frame, the line at the top, the card between two parts, the end; `WholeOpening` the first page and the list of warm-ups; `WholeLaunchScreen` the scripted lessons), `WholeOutline.swift` in the core (what the screens and today's card say). `AppProgress.wholeLesson` keeps the place.
 
 - **No screen decides anything.** Songs, warm-ups, looks back, reading and known pieces are played on The app leads' own screen (`PracticeView` with `whole:`), rhythm, ear and touch lessons on theirs. While one of those screens is a part of the lesson, its own choices (speed, input, "try again") are put away.
-- **Before it starts:** the song, one large button, 5, 10 or 20 minutes, Change song, All 18 warm-ups, and the parts with their minutes. A tap on a part begins there.
+- **Before it starts:** the song, one large button, 5, 10 or 20 minutes, Change song, All the warm-ups, and the parts with their minutes. A tap on a part begins there.
 - **The title** names what is on the screen: "Lesson 4 · Bars 13–16", and during a look back "From last time · Bars 9–12". In a narrow window it is "Lesson 4", and the bars stand under it.
 - **At the top, one quiet line:** the part and about how many minutes are left, with a short bar for each part. A tap opens the parts, to go to any.
 - **Skip and Stop:** "Skip this" and "Stop" on the playing screen; "Skip this part" beside the line on the others; "Leave" always. Left at any moment, the lesson goes on there the same day.
@@ -135,6 +135,8 @@ A draft: automated tests, made-up learners and scripted lessons in the simulator
 - **Repaired on the way:** the lesson's own reading was not ticked for the day, so the Songs page still asked for it; and in every third 10-minute lesson today's card said "done" while the last minute was still open.
 
 **The count** (`pianotool whole-lesson`, simulated): 17 kinds of made-up learners for 28 lessons each, and every song asked for once by each of four (`-every`): 309 runs, 2,228 lessons, 51,277 sentences read back, no broken rule. A first count, with one learner to a song, had missed a lesson that forgot its slips when its time was up; `WholeLessonTests` now plays the two runs that showed it. The seventeenth reads on the Songs page every other day. The learners of 20, 10 and 5 minutes had new bars in all 28 lessons. **What the minute costs the song,** in steps ticked over 28 lessons, before and after: 20 minutes 164 and 164; 10 minutes, eight songs together, 867 and 802 (7 of 100 fewer); 5 minutes, the same eight, 538 and 455 (15 of 100 fewer).
+
+Again on 31 December with warm-up 6b, the line about resting and the faster try: 309 runs, 2,228 lessons, 69,109 sentences read back, no broken rule.
 
 **The reading levels, against the Royal Conservatory's reading tests** (2022 syllabus, opened 30 December 2026). The four levels are unchanged.
 

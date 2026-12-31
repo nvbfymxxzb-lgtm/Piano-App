@@ -57,7 +57,7 @@ class Rules(unittest.TestCase):
 
     def test_the_list(self):
         listed = c.read_list(c.LIST.read_text())
-        self.assertEqual(len(listed), 7)
+        self.assertEqual(len(listed), 8)
         self.assertFalse(set(listed) & c.KEEP)
         for bad in [f"{A} main", f"{A} ci-screenshots", f"{A[:7]} claude/x", f"{A} claude/x y", f"{A} claude/*", f"{A} claude/modern-songs-listen",
                     f"{A} other/x", f"{A} claude/x\n{B} claude/x"]:

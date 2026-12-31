@@ -28,7 +28,7 @@ The owner's words: "teach it to me … breaks it down … a little bit more hand
 - **No new grading, player, keyboard or music view.** Every time through is an ordinary run on the practice screen, graded and saved like any other; one that is no step's is saved without a step, as in Just play.
 - **An ordinary run is not slowed** (`docs/UX-PLAN.md`, "Speed budget"). With no lesson open there is no extra work for a note; in a lesson, a bar's help is looked up, never worked out, while playing.
 - **The music is drawn once in a lesson.** The practice screen stays open from the first turn to the last, and cards lie over it. (The Entertainer takes over three seconds to draw. Teach me today opens and closes a screen for every step.)
-- "Bar", never "measure". Plain words, short sentences. No points, streaks or timers. It says somewhere that it goes by rules and is not a teacher.
+- "Bar", never "measure". Plain words, short sentences. No points, streaks or timers (that hands need a rest after twenty minutes is said once, on the last page, with no time shown). It says somewhere that it goes by rules and is not a teacher.
 
 ### One lesson
 
@@ -69,6 +69,7 @@ A *slip* is a missed, wrong or extra note. A *place* is one bar, or two side by 
 | Slips in more places | Less at once: the hand with more slips, or half the line; then the whole |
 
 - The spot's own goes follow the same table: a slip there starts its "twice in a row" again, and counts towards the third time.
+- **One faster try** (30 December 2026, `docs/technique/RESEARCH-ADDITIONS.md`, part 4): a bar or two that have just come right twice in a row with the beat come once at a faster beat, 60% → 80% or 70% → full speed, before they come with the bars beside them at the usual speed. At most once in a lesson; only where nothing easier was needed, not on a bar from last time, and never without the calm turn after it. It is only a try: a slip in it does not count, a clean one ticks nothing, and only its minutes are saved.
 - **Never the same request four times running,** and at most ten goes at one spot in a lesson.
 - In a stretch of more than eight bars, at most the two worst places get a spot.
 - These rules are a start. The made-up learners below will show where one feels wrong: change it, and say so in "As built".
@@ -185,6 +186,7 @@ Touch lessons and Today's lesson (Parts 2 and 3 of the plan), By heart inside a 
 - What the keys show less is taken from `PracticeHands`, not from the grader: the grades of a run are the same with and without dots.
 - Bars the app cannot check (Clair de Lune 17–20) are "played, not checked": the lesson goes on and says so.
 - A turn that is one note (or one chord) for that hand cannot be played with a slip: the right key that starts it ends it too, and a key pressed before it is no mistake.
+- The faster try (`LeadAsk.Kind.faster`, `isOnlyATry`) is the one graded turn that is not a run of the song: the app takes a way of its own for it (`PracticeViewModel.finishTry`), and `LeadTrial` checks that it leaves nothing behind in the lesson either.
 - A lesson never ticks "Listen". Once a song is started, Listen is not what comes next (`SongProgress.nextStep`), as in the practice plan.
 - The scripted lessons in `build.yml` and `LeadTests.testWhatTheScriptedLessonsAsk` hold the same lists.
 - "First try" is said only when nothing played before had all of those bars in it, with those hands and at least that beat, on any day and in any lesson (`LeadProgress.tried`). A line played once more before it is joined says "No slips, and on the beat." A song begun before 30 December 2026 did not keep this, so nothing in it is called a first try. Until then the app forgot what it had tried when it left a lesson, and said "First try" of bars played the day before; `LeadCheck` looked only inside one lesson and mostly missed it.

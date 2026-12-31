@@ -355,7 +355,21 @@ UNITS.append({
     ]
 })
 
-unit("P1", "pianoTechnique", 1, "Setting up", "How to sit, how to hold your hands, and how to find your way around the keys.", [
+# The path begins with "How to practise" too. It keeps the id it had in P4: progress is saved by id.
+unit("P1", "pianoTechnique", 1, "Setting up", "How to practise, how to sit, how to hold your hands, and how to find your way around the keys.", [
+    lesson("p4.4", "How to practise", "A few bars at a time, slowly, and stopping while it is still going well.", 6, ["p.practice"], [
+        text("Most progress comes from playing a small passage correctly several times, not from playing a whole piece through with the same mistakes."),
+        checklist([
+            "Work on two to four bars at a time.",
+            "Where a passage is hard, learn each hand alone first. Then put them together early, one or two bars at a time.",
+            "Start slowly enough to play the right notes with ease. Then raise the speed in small steps, or take turns: a slow try, then a short, faster one.",
+            "When a spot keeps going wrong, play only the two or three notes around it.",
+            "Stop after a good run. End a session on something that worked.",
+            "Come back the next day: what you can still play tomorrow is what you have learned.",
+            "Rest your hands for about five minutes after every twenty to thirty minutes of playing. Stop at once if anything hurts.",
+        ]),
+        text("The steps the app gives you for each song follow this pattern. You can skip any step, but give the slow ones a fair try: they are where you get to know the notes."),
+    ]),
     lesson("p1.1", "Sitting and hand shape", "A comfortable position you can keep without strain.", 6, ["p.posture"], [
         text("Good technique starts before you play a note. The aim is simple: nothing should feel tight or held. Stop right away for pain, numbness, tingling or growing stiffness, and rest your hands in your lap."),
         text(HEARS),
@@ -667,18 +681,6 @@ unit("P4", "pianoTechnique", 5, "Touch, balance and pedal", "Joining notes, keep
         song("traumerei", "Träumerei's slow, joined-up melody is the place to try a silent change."),
         song("fur-elise-complete", "Für Elise (complete) changes fingers on repeated notes in its quicker passages."),
     ], sources=["Fingering guide (owner's research, corrected): planned finger substitution before Träumerei, a hypothesis to check with a teacher."]),
-    lesson("p4.4", "How to practise", "Short loops, slow tempo, and stopping while it is still going well.", 6, ["p.practice"], [
-        text("Most progress comes from playing a small passage correctly several times, not from playing a whole piece through with the same mistakes."),
-        checklist([
-            "Work on two to four bars at a time.",
-            "Where a passage is hard, learn each hand alone first. Then put them together early, one or two bars at a time.",
-            "Start slowly enough to play the right notes with ease. Then raise the speed in small steps, or take turns: a slow try, then a short, faster one.",
-            "When a spot keeps going wrong, shrink the loop to the two or three notes around it.",
-            "Stop after a good run. End a session on something that worked.",
-            "Come back the next day: what you can still play tomorrow is what you have learned.",
-        ]),
-        text("The steps the app gives you for each song follow this pattern. You can skip any step, but give the slow ones a fair try: they are where you get to know the notes."),
-    ]),
 ])
 
 # ---------------------------------------------------------------- Music theory

@@ -101,6 +101,8 @@ public struct LeadTrial {
     public let plan: LeadPlan
     /// Turns that asked more after one that did not go that day, and those of them that passed: none, by the rule.
     public private(set) var harder = 0, harderPassed = 0
+    /// Faster tries that came.
+    public private(set) var faster = 0
     /// Lessons gone through at least once.
     public private(set) var ended = 0
 
@@ -113,6 +115,7 @@ public struct LeadTrial {
         // Days running that brought nothing new.
         var last: Set<String> = [], idle = 0
         for n in 0..<mostDays {
+            var clock = Double(n) * 86_400, atPiano = TimeAtPiano()
             let today = "day \(n + 1)"
             guard var s = LeadSession(plan: plan, progress: progress, done: done, teachDone: teachDone, today: today) else { break }
             // All done; or every lesson has been gone through, and a round of those left (three days at least) brought nothing new.
@@ -139,6 +142,8 @@ public struct LeadTrial {
                     let events = learner.play(t.ask, line, seconds: s.state.seconds)
                     let report = LeadTrial.grade(t.ask, line, events)
                     goes += 1
+                    if t.ask.isOnlyATry, t.step != nil { faults.append("\(today): the faster try has a step") }
+                    let was = s.state
                     // The tick the app gives: the step's own task, passed.
                     let spec = AttemptSpec(songId: song.id, firstMeasure: t.ask.first, lastMeasure: t.ask.last, hand: t.ask.hand, mode: t.ask.mode, tempoPercent: t.ask.percent, helpLevel: "", noteNamesShown: t.showsNames)
                     if let id = t.step {
@@ -150,7 +155,11 @@ public struct LeadTrial {
                         if s.state.seconds > 180 { faults.append("\(today): still looking back after three minutes (\(t.line))") }
                         day.lookBack = s.state.seconds + took
                     }
+                    clock += took + LeadTrial.between
+                    atPiano.played(at: Date(timeIntervalSince1970: clock))
+                    s.needsRest = atPiano.needsRest(at: Date(timeIntervalSince1970: clock))
                     s.played(report, timeline: line, seconds: took, ticked: done)
+                    if t.ask.isOnlyATry { faults += LeadTrial.kept(was, s.state, t.ask).map { "\(today): \($0) (\(t.line))" } }
                 case .end(let e):
                     lessons += e.reason == .lesson ? 1 : 0
                     if e.reason == .long || lessons >= lessonsADay || e.next == nil || s.state.seconds > 600 { break playing }
@@ -184,6 +193,17 @@ public struct LeadTrial {
     }
 
     static let mostIdle = 3
+    /// Seconds to read a line and find the keys, on top of the playing.
+    static let between = 4.0
+
+    /// What a faster try changed that it must not: all but its go, the minutes, what comes next, and that it was tried.
+    static func kept(_ was: LeadProgress, _ now: LeadProgress, _ ask: LeadAsk) -> [String] {
+        var a = was, b = now
+        for bar in ask.bars { b.places["\(bar)"]?.goes = a.places["\(bar)"]?.goes ?? 0; b.places["\(bar)"]?.faster = a.places["\(bar)"]?.faster }
+        a.ahead.removeFirst(); a.tried = nil; b.tried = nil; a.seconds = 0; b.seconds = 0
+        // Where there is no more time at all the lesson ends for today with what was to come still there.
+        return a == b ? [] : ["the faster try left something behind"]
+    }
 
     private static func grade(_ ask: LeadAsk, _ line: PassageTimeline, _ events: [PerformanceEvent]) -> AttemptReport {
         guard ask.mode == .wait else { return RhythmEvaluator.evaluate(timeline: line, hand: ask.hand, events: events, tolerances: Tolerances()) }
@@ -253,6 +273,21 @@ public struct LeadTrial {
                 if let f = gone.first(where: { t.ask.asksMore(than: $0) || t.ask.kind == .route && t.ask.isSame(as: $0) }) { harder += 1; if r.passed { harderPassed += 1 }; if isStrict { fault("\(t.line) comes after \(plan.bars(f.bars)) (\(f.hand.rawValue), \(f.percent)%) did not go") } }
                 if r.passed { gone.removeAll(where: t.ask.covers) }
                 else if !(t.ask.kind == .beat && t.why.contains("Now the beat")) { gone.append(t.ask) }
+            }
+            // The faster try: once in a lesson, after the same bars twice in a row at a slower beat, nothing easier before it, and the
+            // same bars at their usual speed after it.
+            var tries = 0, eased: Set<Int> = []
+            for (i, e) in day.entries.enumerated() {
+                if case .end(let end) = e.now, end.reason == .lesson { tries = 0; eased = [] }
+                guard case .turn(let t) = e.now, e.did == .played, e.result?.counts == true else { continue }
+                if [.hand, .oneBar, .slower, .noBeat, .chord].contains(t.ask.kind) { eased.formUnion(t.ask.place.map { Array($0[0]...$0[1]) } ?? []) }
+                guard t.ask.isOnlyATry else { continue }
+                tries += 1; faster += 1
+                if tries > 1 { fault("a second faster try in one lesson") }
+                if t.ask.bars.contains(where: eased.contains) { fault("faster at \(plan.bars(t.ask.bars)), which needed something easier") }
+                let before = day.entries[..<i].compactMap { x -> (LeadAsk, LeadResult)? in if x.did == .played, case .turn(let u) = x.now, let r = x.result, r.counts { return (u.ask, r) }; return nil }.suffix(2)
+                if before.count < 2 || !before.allSatisfy({ $0.1.isRight && $0.0.kind == .spot && $0.0.bars == t.ask.bars && LeadSession.fasterFrom[$0.0.percent] == t.ask.percent }) { fault("faster without the bar twice in a row before it") }
+                guard let slow = before.last?.0, let next = day.entries.dropFirst(i + 1).first, case .turn(let u) = next.now, u.ask.covers(slow), u.ask.percent == slow.percent else { fault("the faster try is not followed by the same bars at their usual speed"); continue }
             }
             var running = 0, last: LeadAsk?, slipped: Set<Int> = [], goes: [Int: Int] = [:], lesson = 0
             if let l = day.before.left.first { _ = l; slipped.formUnion(day.before.left.flatMap { Array($0.bars) }) }

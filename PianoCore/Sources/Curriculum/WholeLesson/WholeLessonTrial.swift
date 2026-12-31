@@ -56,6 +56,9 @@ public struct WholeTrial {
     public struct Day {
         public var number: Int
         public var length: SessionPlan.Length
+        /// Seconds from the first turn to the last, with time to read between them.
+        public var atPiano = 0.0
+        var began: Double?
         public var goal: String?
         var hasMinute = false
         /// Eight bars of the Songs page were read before the lesson.
@@ -181,8 +184,18 @@ public struct WholeTrial {
                 let report = WholeTrial.grade(ask, line, p.play(ask, line, seconds: s.saved.seconds))
                 players[song.id] = p
                 let took = WholeLessonSession.seconds(Double(line.totalUs) / 1_000_000, waits: ask.mode == .wait)
-                if saves { WholeTrial.save(&progress, song: song, step: step, ask: ask, report: report, seconds: took, now: date) }
+                if ask.isOnlyATry { progress.recordTry(seconds: took, now: date) }
+                else if saves { WholeTrial.save(&progress, song: song, step: step, ask: ask, report: report, seconds: took, now: date) }
                 return (report, line, took)
+            }
+            // The clock of the day: it runs on between two turns, and when the lesson is left and opened again.
+            var sitting = TimeAtPiano(), clock = 0.0
+            func passed(_ seconds: Double) {
+                clock += seconds + LeadTrial.between
+                sitting.played(at: date.addingTimeInterval(clock))
+                day.atPiano = clock - (day.began ?? clock)
+                day.began = day.began ?? clock
+                s.needsRest = sitting.needsRest(at: date.addingTimeInterval(clock))
             }
             func keep() {
                 saved = s.saved; progress.ear = s.ear; progress.reading = s.reading
@@ -220,6 +233,7 @@ public struct WholeTrial {
                     if s.saved != was { fault("time runs without a piano") }
                     s.connected(true)
                 }
+                passed(m.seconds)
                 switch m.now {
                 case .warmUp(let w):
                     let bars = 0...(w.piece.score.measures.count - 1)

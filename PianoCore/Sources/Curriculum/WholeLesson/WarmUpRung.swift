@@ -23,22 +23,36 @@ public struct WarmUpKey: Hashable, Sendable {
     }
 }
 
-/// The warm-ups that grow (docs/WHOLE-LESSON.md): eighteen, in the order music schools use, made here from scales, chords
+/// The warm-ups that grow (docs/WHOLE-LESSON.md): eighteen and 6b, in the order music schools use, made here from scales, chords
 /// and five-key patterns. Notes, fingers, words and speeds are drafts of our own: no teacher has checked them.
 public struct WarmUpRung: Identifiable, Hashable, Sendable {
     public enum Kind: String, Codable, CaseIterable, Hashable, Sendable {
         case fiveKeys, short, fiveAndChord, scale, opposite, chordPlaces, threeScales, louder, twoOctaves, everyKey, twoOpposite, twoTogether
         // From 13 on (docs/technique/SCALE-LESSONS.md, part 7). Progress is saved by these names: add at the end only.
         case twoOctavesFlowing, oppositeFlowing, togetherFlowing, togetherKeys, arpeggio, twoOctavesFaster
+        /// 6b, the short form of the arpeggio (docs/technique/RESEARCH-ADDITIONS.md).
+        case brokenChord
+    }
+    /// What the learner reads beside it: 1 to 18, and 6b, which came later and stands between 6 and 7. So the others kept
+    /// their numbers, and `WholeLessonProgress.firstRung`, which is saved as a number, its meaning.
+    public struct Number: Hashable, Comparable, Sendable, ExpressibleByIntegerLiteral, CustomStringConvertible {
+        let main: Int, letter: String
+        public init(_ main: Int, _ letter: String = "") { self.main = main; self.letter = letter }
+        public init(integerLiteral n: Int) { self.init(n) }
+        public static let sixB = Number(6, "b")
+        public var description: String { "\(main)\(letter)" }
+        /// "3 of 18"; "6b" by itself, because the last one is still number 18.
+        public var ofAll: String { letter.isEmpty ? "\(main) of \(WarmUpRung.count)" : description }
+        public static func < (a: Number, b: Number) -> Bool { (a.main, a.letter) < (b.main, b.letter) }
     }
     public let kind: Kind
     public var id: String { kind.rawValue }
-    /// 1 to `count`.
-    public var number: Int { Kind.allCases.firstIndex(of: kind)! + 1 }
+    public var number: Number { kind == .brokenChord ? .sixB : Number(Kind.allCases.firstIndex(of: kind)! + 1) }
 
-    public static let all: [WarmUpRung] = Kind.allCases.map(WarmUpRung.init)
-    /// How many there are, for every "number 3 of …".
-    public static var count: Int { all.count }
+    /// In the order they come: by their numbers, not by the order of their saved names.
+    public static let all: [WarmUpRung] = Kind.allCases.map(WarmUpRung.init).sorted { $0.number < $1.number }
+    /// The last number, for every "number 3 of …".
+    public static let count = 18
     public static func of(_ id: String?) -> WarmUpRung? { all.first { $0.id == id } }
 
     /// Two of them are touch lessons (docs/TOUCH-LESSONS.md): the name of the lesson (`TouchLesson.Kind`).
@@ -63,6 +77,7 @@ public struct WarmUpRung: Identifiable, Hashable, Sendable {
         case .togetherFlowing: return "Two octaves, both hands, two keys a beat"
         case .togetherKeys: return "Both hands in G, A minor and D minor"
         case .arpeggio: return "An arpeggio over two octaves, one hand"
+        case .brokenChord: return "One chord, one key at a time"
         case .twoOctavesFaster: return "Two octaves, one hand, a little faster"
         }
     }
@@ -84,6 +99,7 @@ public struct WarmUpRung: Identifiable, Hashable, Sendable {
         case .oppositeFlowing: return "The \(key.name) scale, both hands, two keys to a beat: away from each other, and back."
         case .togetherFlowing: return "The \(key.name) scale over two octaves, both hands the same way, two keys to a beat."
         case .arpeggio: return "The \(key.name) chord, one key at a time over two octaves, up and down: \(each)."
+        case .brokenChord: return "The \(key.name) chord, one key at a time over one octave, up and down: \(each)."
         case .twoOctavesFaster: return "The \(key.name) scale over two octaves, a little faster: \(each)."
         case .short, .louder: return "The touch lesson “\(title)”."
         }
@@ -94,7 +110,7 @@ public struct WarmUpRung: Identifiable, Hashable, Sendable {
         switch kind {
         case .togetherFlowing: return 44
         case .twoOctavesFlowing, .oppositeFlowing: return 52
-        case .fiveKeys, .fiveAndChord, .opposite, .chordPlaces, .short, .louder, .arpeggio: return 60
+        case .fiveKeys, .fiveAndChord, .opposite, .chordPlaces, .short, .louder, .arpeggio, .brokenChord: return 60
         case .scale, .threeScales, .twoOctavesFaster: return 66
         case .twoOpposite, .twoTogether: return 72
         case .twoOctaves, .everyKey, .togetherKeys: return 80
@@ -114,7 +130,7 @@ public struct WarmUpRung: Identifiable, Hashable, Sendable {
         switch kind {
         case .fiveKeys, .fiveAndChord: return key.tonic.alter == 0 && key.tonic.up(letters: 4, semitones: 7).alter == 0
         // All white keys: in its other places the thumb and the little finger take the other notes of the chord too.
-        case .chordPlaces: return key.tonic.alter == 0 && key.tonic.up(letters: 2, semitones: key.isMinor ? 3 : 4).alter == 0 && key.tonic.up(letters: 4, semitones: 7).alter == 0
+        case .chordPlaces, .brokenChord: return key.tonic.alter == 0 && key.tonic.up(letters: 2, semitones: key.isMinor ? 3 : 4).alter == 0 && key.tonic.up(letters: 4, semitones: 7).alter == 0
         case .twoOctaves, .twoTogether, .twoOctavesFlowing, .togetherFlowing, .twoOctavesFaster:
             guard key.tonic.alter == 0, let r = Theory.scaleFingering(tonic: key.tonic, type: key.type, hand: .right), let l = Theory.scaleFingering(tonic: key.tonic, type: key.type, hand: .left) else { return false }
             return r[0] == 1 && l[0] == 5
@@ -168,6 +184,11 @@ public struct WarmUpRung: Identifiable, Hashable, Sendable {
             let s = Theory.scalePitches(key.tonic, key.type, from: hand == .right ? 60 : 36, octaves: 2)
             return there(line([0, 2, 4, 7, 9, 11, 14].map { s[$0] }, hand == .right ? [1, 2, 3, 1, 2, 3, 5] : [5, 4, 2, 1, 4, 2, 1]))
         }
+        /// The same over one octave, with the fingers the London College gives for C major and A minor.
+        func broken(_ hand: Hand) -> [Struck] {
+            let s = Theory.scalePitches(key.tonic, key.type, from: hand == .right ? 60 : 48)
+            return there(line([0, 2, 4, 7].map { s[$0] }, hand == .right ? [1, 2, 3, 5] : [5, 4, 2, 1]))
+        }
         /// Away from the middle: the right hand up from C4, the left hand down from C3.
         func away(octaves: Int) -> (right: [Struck], left: [Struck]) {
             let right = scale(.right, octaves: octaves)
@@ -206,6 +227,7 @@ public struct WarmUpRung: Identifiable, Hashable, Sendable {
         case .twoOctaves, .twoOctavesFlowing, .twoOctavesFaster: right = scale(.right, octaves: 2); left = scale(.left, octaves: 2)
         case .everyKey: right = every(.right); left = every(.left)
         case .arpeggio: right = arpeggio(.right); left = arpeggio(.left)
+        case .brokenChord: right = broken(.right); left = broken(.left)
         case .opposite, .twoOpposite, .oppositeFlowing: (right, left) = away(octaves: kind == .twoOpposite ? 2 : 1); isEach = false
         case .twoTogether, .togetherFlowing, .togetherKeys: right = scale(.right, octaves: 2); left = scale(.left, octaves: 2); isEach = false
         }

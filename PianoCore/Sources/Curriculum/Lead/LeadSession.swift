@@ -71,6 +71,8 @@ public struct LeadEnd: Hashable, Sendable {
     /// The lesson "Go on" opens, and what comes in it.
     public var next: LeadLesson?
     public var nextLine = ""
+    /// After a long time at the piano (`TimeAtPiano`), a line of its own below the others.
+    public var rest: String?
 
     /// The end card's heading.
     public var title: String {
@@ -130,6 +132,9 @@ public struct LeadSession: Sendable {
     }
     /// "Bar 4 came without a slip after all.", said after how the turn went.
     private var afterAllWords = ""
+    /// The learner has been at the piano for long: said at a lesson's end. The app knows the time, and says so before a turn
+    /// is handed in. Inside today's lesson it stays false, because the end of that one says it.
+    public var needsRest = false
     /// Every lesson is done: only what waits is played again.
     private(set) var isBackOnly = false
 
@@ -143,6 +148,8 @@ public struct LeadSession: Sendable {
     /// A new day looks back for about three minutes: no turn of it begins after this.
     static let mostLookedBack = 2
     static let lookBackSeconds = 150.0
+    /// The faster try leaves out the middle: a drafted choice (docs/technique/RESEARCH-ADDITIONS.md, part 4).
+    static let fasterFrom = [60: 80, 70: 100]
     /// A bar, or a line's beat, opens a day this often; after that it is met only in the turns it belongs to.
     static let mostOpened = 2
 
@@ -203,7 +210,7 @@ public struct LeadSession: Sendable {
         // One left without its end, when the time was up: its slips count all the same.
         if state.hadSlip { state.smooth = 0 }
         state.lesson = lesson.id; state.item = nil; state.ahead = []
-        state.right = []; state.clean = []; state.places = [:]; state.hadSlip = false
+        state.right = []; state.clean = []; state.places = [:]; state.hadSlip = false; state.hadFaster = false; state.eased = []
         clearTurn()
         state.failing = nil; state.begun = nil
         state.isRepeat = state.isDone(lesson, in: plan, settled: settled)
@@ -377,7 +384,7 @@ public struct LeadSession: Sendable {
     }
 
     private func step(_ ask: LeadAsk) -> String? {
-        guard ask.isGraded else { return nil }
+        guard ask.isGraded, !ask.isOnlyATry else { return nil }
         if let item, let own = item.songStep, item.bars == ask.bars, item.hand == ask.hand, item.mode == ask.mode, item.percent == ask.percent { return own }
         return plan.step(ask, settled: settled)
     }
@@ -388,7 +395,9 @@ public struct LeadSession: Sendable {
             for hand in [Hand.right, .left] where ask.hand == .both || TeachMaker.select(hand) == ask.hand {
                 guard plan.plays(TeachMaker.select(hand), bar) else { continue }
                 let s = LeadSpot(bar, hand)
-                out[s] = ask.dots ? .all : ask.kind == .stayed ? .music : state[plan.taught(s)].help(for: ask)
+                let mark = state[plan.taught(s)]
+                // The faster try has the help of the turn before it.
+                out[s] = ask.dots ? .all : ask.kind == .stayed ? .music : ask.kind == .faster ? mark.shown : mark.help(for: ask)
             }
         }
         return out
@@ -414,7 +423,7 @@ public struct LeadSession: Sendable {
             return one(ask.mode == .wait ? 50 : slower)
         case .hand, .oneBar: return one(ask.mode == .wait ? 50 : slower)
         case .noBeat: return one(50)
-        case .slower, .join, .steady, .tap: return one(ask.percent)
+        case .faster, .slower, .join, .steady, .tap: return one(ask.percent)
         case .lessHand, .half: return one(ask.mode == .wait ? 70 : ask.percent)
         case .free: return state.unchecked.contains(lesson.id) ? one(70) : []
         case .again, .around, .stayed, .chord: return []
@@ -471,6 +480,7 @@ public struct LeadSession: Sendable {
         note(.skipped)
         switch now {
         case .card(let i, _), .find(let i, _), .memory(let i, _): why = ""; advance(from: i.id)
+        case .turn(let t) where t.ask.isOnlyATry: leaveOutFaster(why: "")
         case .turn(let t):
             why = ""
             // What the learner passes over is not held against them.
@@ -496,6 +506,8 @@ public struct LeadSession: Sendable {
     /// The same turn with a slower beat first; where the music waits, the app's turn once more, slower.
     public mutating func slower() {
         guard case .turn(var t) = now else { return }
+        // Slower than the faster try is its usual speed, which comes next anyway.
+        if t.ask.isOnlyATry { return leaveOutFaster(why: "") }
         let p = max(LeadSession.slowest, t.ask.percent - LeadSession.slowerBy)
         if t.ask.mode == .rhythm, t.ask.isGraded, p < t.ask.percent {
             state.ahead.insert(LeadAsk(.steady, t.ask.bars, t.ask.hand, .rhythm, p, place: t.ask.spot), at: 0)
@@ -538,6 +550,7 @@ public struct LeadSession: Sendable {
         done = ticked; settled = plan.needs.settled(ticked)
         // Stopped, cut off or gone back: the same turn waits. It counts for nothing.
         guard r.counts else { why = "That time does not count. The same again, when you are ready."; return show(ask) }
+        if ask.isOnlyATry { return afterFaster(ask, r) }
         guard r.isGraded else {
             state.ahead.removeFirst()
             guard !lesson.isWhole, !state.isLookingBack else { why = "The app cannot check these notes, so on we go."; return goOn() }
@@ -824,7 +837,13 @@ public struct LeadSession: Sendable {
                 state.ahead.removeFirst()
                 if goes(p) >= LeadSession.mostGoes { state.ahead.removeAll { $0.spot == p } }
                 if ask.kind == .left { cameBack(p, ask.hand, isBeat: false) }
-                why = twice ? "Twice in a row without a slip." : "No slips."
+                why = twice ? LeadSession.twice : "No slips."
+                if twice, let f = faster(ask, p) {
+                    state.hadFaster = true
+                    why += " Now once faster, just to feel it. A slip here does not count."
+                    state.ahead.insert(f, at: 0)
+                    return goOn()
+                }
                 sayWhatFollows(p)
                 return goOn()
             }
@@ -835,6 +854,39 @@ public struct LeadSession: Sendable {
         slipped(p, r)
         why = r.isOffBeat ? "Every note was there, but not yet on the beat." : anotherSlip(p, r)
         stuck(ask, p, isBeat: r.isOffBeat)
+    }
+
+    private static let twice = "Twice in a row without a slip."
+
+    /// The bar once at a faster beat, when it has just come twice in a row and will come again at its usual speed. Once in a
+    /// lesson, and only where the slow tries went well: nothing easier was needed, and it is no bar from last time.
+    private func faster(_ ask: LeadAsk, _ p: ClosedRange<Int>) -> LeadAsk? {
+        guard !state.hadFaster, ask.kind == .spot, ask.mode == .rhythm, let percent = LeadSession.fasterFrom[ask.percent], p.count <= 2, slips(p) < 3, state.eased.isDisjoint(with: p),
+              !state.isLookingBack, goes(p) < LeadSession.mostGoes - 2, state.seconds <= LeadSession.longSeconds,
+              // It ends on the calm version: what comes next has all of these bars, with this hand and at this speed.
+              let next = state.ahead.first, next.kind == .around || next.kind == .again, next.covers(ask), next.percent == ask.percent, !state.held.contains(where: next.isPast) else { return nil }
+        var f = LeadAsk(.faster, p, ask.hand, .rhythm, percent, place: p)
+        f.dots = ask.dots
+        return f
+    }
+
+    /// Whatever came of it, it was only a try: no slip, no tick, nothing for tomorrow, and the keys show what they showed.
+    private mutating func afterFaster(_ ask: LeadAsk, _ r: LeadResult) {
+        change(ask.bars) { $0.goes += 1; $0.faster = ($0.faster ?? 0) + 1 }
+        // Nothing is called a first try after it that it already had.
+        state.note(tried: ask)
+        state.ahead.removeFirst()
+        why = r.isRight ? "No slips, and faster." : r.isOffBeat ? "Every note was there." : "That was only a try."
+        follows = state.ahead.first.map { "Now at \($0.percent == 100 ? "full" : "\($0.percent)%") speed again." } ?? ""
+        goOn()
+    }
+
+    /// Straight on to the same bars at their usual speed: the learner passes over the try, or today has no time for it.
+    mutating func leaveOutFaster(why said: String? = nil) {
+        guard case .turn(let t) = now, t.ask.isOnlyATry, state.ahead.first?.isOnlyATry == true else { return }
+        state.ahead.removeFirst()
+        why = said ?? LeadSession.twice; follows = ""
+        goOn()
     }
 
     /// After a slip at a spot: once more, or something easier, or tomorrow.
@@ -910,7 +962,7 @@ public struct LeadSession: Sendable {
         else if spot.mode == .rhythm, !had.contains(.slower), spot.percent > LeadSession.slowest { out = LeadAsk(.slower, p, spot.hand, .rhythm, max(LeadSession.slowest, spot.percent - LeadSession.slowerBy), place: p) }
         else if spot.mode == .rhythm, !had.contains(.noBeat) { out = LeadAsk(.noBeat, p, spot.hand, .wait, 100, place: p) }
         else if !had.contains(.chord), let h = (weak.map { [$0] } ?? playing).first(where: { plan.chords($0, p) != nil }) { out = LeadAsk(.chord, p, TeachMaker.select(h), .wait, 100, place: p) }
-        if let out { change(p) { $0.tried.append(out.kind) } }
+        if let out { change(p) { $0.tried.append(out.kind) }; state.eased.formUnion(p) }
         return out
     }
 
@@ -1049,7 +1101,7 @@ public struct LeadSession: Sendable {
         if lines.contains(where: { $0.contains("not checked") }) { why = "" }
         let isOther = next?.id != lesson.id || reason != .lesson
         now = .end(LeadEnd(reason: reason, lesson: lesson, isDone: isDone, isAll: plan.lessons.allSatisfy { state.isDone($0, in: plan, settled: settled) }, why: why, lines: Array(lines.prefix(why.isEmpty ? 3 : 2)), next: isOther ? next : nil,
-                           nextLine: isOther ? next.map { state.about($0, in: plan, settled: settled) } ?? "" : ""))
+                           nextLine: isOther ? next.map { state.about($0, in: plan, settled: settled) } ?? "" : "", rest: needsRest ? TimeAtPiano.restLine : nil))
         why = ""
     }
 
@@ -1074,8 +1126,8 @@ public struct LeadSession: Sendable {
         if !beats.isEmpty { waits += keys.isEmpty ? "The beat of \(words.bars(beats))" : ", and the beat of \(words.bars(beats)),"  }
         if !waits.isEmpty { out.append("\(waits) \((keys.isEmpty ? true : words.isOne(keys) && bars <= 3) && (keys.isEmpty || beats.isEmpty) ? "waits" : "wait") for tomorrow.") }
         if reason == .long { out.append("About fifteen minutes of playing: a good place to stop. The lesson keeps its place.") }
-        let hard = state.places.filter { $0.value.isRight }.compactMap { k, v in Int(k).map { ($0, v) } }.max { ($0.1.goes, -$0.0) < ($1.1.goes, -$1.0) }
-        if let hard, hard.1.goes > 2 { out.append("\(words.capital(words.bars([hard.0]))) took \(TeachWords.number(hard.1.goes)) tries, and then came twice in a row without a slip.") }
+        let hard = state.places.filter { $0.value.isRight }.compactMap { k, v in Int(k).map { ($0, v) } }.max { ($0.1.tries, -$0.0) < ($1.1.tries, -$1.0) }
+        if let hard, hard.1.tries > 2 { out.append("\(words.capital(words.bars([hard.0]))) took \(TeachWords.number(hard.1.tries)) tries, and then came twice in a row without a slip.") }
         if out.isEmpty { if reason == .back { out.append("Nothing waits any more.") } else if !isDone { out.append("This lesson goes on next time.") } }
         return out
     }
