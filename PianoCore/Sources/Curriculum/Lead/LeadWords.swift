@@ -38,6 +38,7 @@ struct LeadWords: Sendable {
             if rights > 0 { return "\(capital(hand + bars(r))) once more." }
             return "Only \(hand)\(bars(r)), until \(isOne(Array(r)) ? "it comes" : "they come") twice in a row without a slip."
         case .once: return "Only \(hand)\(bars(r)), once without a slip."
+        case .faster: return "Only \(hand)\(bars(r)), faster, at \(ask.percent == 100 ? "full" : "\(ask.percent)%") speed."
         case .left:
             if rights > 0 { return "\(capital(hand + bars(r))) once more." }
             return "\(capital(hand + bars(r))), waiting since last time."

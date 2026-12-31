@@ -72,6 +72,11 @@ public struct LeadCheck {
         var ask: LeadAsk? { turn?.ask }
         /// The graded turns of today, last one last; those of this lesson.
         var played: [(ask: LeadAsk, r: LeadResult, item: String?, lesson: Int)] { LeadCheck.played(today) }
+        /// The faster try, when it is what was played just now.
+        var fast: (ask: LeadAsk, r: LeadResult)? {
+            guard let e = today.last(where: { $0.did == .played }), case .turn(let t) = e.now, t.ask.kind == .faster, let r = e.result else { return nil }
+            return (t.ask, r)
+        }
         var here: [(ask: LeadAsk, r: LeadResult, item: String?, lesson: Int)] { played.filter { $0.lesson == now.lesson } }
         var last: (ask: LeadAsk, r: LeadResult, item: String?, lesson: Int)? { played.last }
         var item: LeadItem? {
@@ -125,6 +130,11 @@ public struct LeadCheck {
                 return check.same(b, r ?? a.bars) && said == a.hand
             }
             let isBeat = a.mode == .rhythm
+            // Once in a lesson, at a place that came twice in a row at the slower speed just before.
+            if let m = Context.match(line, "Only (.+), faster, at (.+) speed\\.") {
+                guard a.kind == .faster, isBeat, m[1] == (a.percent == 100 ? "full" : "\(a.percent)%"), fits(m[0]), let l = last, l.ask.percent < a.percent else { return false }
+                return l.ask.mode == .rhythm && l.ask.bars == a.bars && l.ask.hand == a.hand && played.suffix(2).allSatisfy { $0.r.isRight && $0.ask.isSame(as: l.ask) }
+            }
             let speed = a.percent == 100 ? "full" : "\(a.percent)%"
             if line == "The whole song, for the music." { return a.bars.count == plan.score.measures.count && a.percent == 100 && isBeat && item?.songStep == "perform" }
             if let m = Context.match(line, "(.+) with (both hands|the left hand|the right hand), as slowly as you like\\.") { return !isBeat && hand(m[1]) == a.hand && (check.bars(m[0]).map { check.same($0, a.bars) } ?? false) }
@@ -206,14 +216,24 @@ public struct LeadCheck {
                     && (l.mode == .wait || x.ask.mode == .rhythm && x.ask.percent >= l.percent)
             }
         }
-        var isLastFirst: Bool { let all = LeadCheck.played(before) + played; return !all.isEmpty && isFirstTry(all.count - 1, of: all) }
+        var isLastFirst: Bool { let all = LeadCheck.played(before, withTries: true) + LeadCheck.played(today, withTries: true); return !all.isEmpty && isFirstTry(all.count - 1, of: all) }
         /// Turns of this lesson with a slip there.
         func times(_ b: Set<Int>) -> Int { b.map { bar in here.filter { $0.r.slips[bar] != nil || $0.r.isOffBeat && $0.ask.bars.contains(bar) }.count }.max() ?? 0 }
 
         func isTrue(_ s: String) -> Bool {
             func set(_ t: String) -> Set<Int>? { check.bars(t) }
             let a = ask, r = last?.r
+            // After the faster try: how that one went, and back to the speed before it.
+            if let f = fast {
+                switch s {
+                case "No slips, and faster.": return f.r.isRight && last.map { $0.ask.percent < f.ask.percent } == true
+                case "Every note was there.": return f.r.isOffBeat
+                case "That was only a try.": return !f.r.isRight && !f.r.isOffBeat
+                default: if Context.match(s, "Now at (.+) speed again\\.") == nil { return false }
+                }
+            }
             switch s {
+            case "Now once faster, just to feel it.", "A slip here does not count.": return a?.kind == .faster
             case "First try, no slips.", "Straight through, no slips.":
                 guard let last, last.r.isRight, last.ask.mode == .wait else { return false }
                 return s != "First try, no slips." || isLastFirst
@@ -301,7 +321,10 @@ public struct LeadCheck {
             if let m = Context.match(s, "Slips in (.+)\\.") { return last.map { l in set(m[0]).map { slipped($0, l.r, l.ask, all: false) } ?? false } ?? false }
             if let m = Context.match(s, "First (.+)\\.") { return set(m[0]).map { b in a.map { check.same(b, $0.bars) } ?? false } ?? false }
             if let m = Context.match(s, "(.+) had a slip too\\.") { return set(m[0]).map { b in b.contains { b in played.contains { $0.r.slips[b] != nil } } || times(b) > 0 || here.contains { slipped(b, $0.r, $0.ask, all: false) } } ?? false }
-            if let m = Context.match(s, "Another slip in (.+)\\.") { return last.map { l in set(m[0]).map { b in slipped(b, l.r, l.ask, all: false) && (l.ask.kind == .left || times(b) >= 2 || here.filter { slipped(b, $0.r, $0.ask, all: false) }.count >= 2) } ?? false } ?? false }
+            if let m = Context.match(s, "Another slip in (.+)\\.") {
+                // Said on the first card of the next lesson too: then the slips were in the one before.
+                return last.map { l in set(m[0]).map { b in slipped(b, l.r, l.ask, all: false) && (l.ask.kind == .left || times(b) >= 2 || played.filter { $0.lesson == l.lesson && slipped(b, $0.r, $0.ask, all: false) }.count >= 2) } ?? false } ?? false
+            }
             if let m = Context.match(s, "(The third time in (.+)|Not there yet), so something easier: (.+)\\.") {
                 guard let a, let last, !last.r.isRight else { return false }
                 if !m[1].isEmpty { guard let b = set(m[1]), a.bars.overlaps((b.min() ?? 0)...(b.max() ?? 0)), here.filter({ x in x.r.isOffBeat && x.ask.bars.contains(where: b.contains) || !x.r.slips.isEmpty && slipped(b, x.r, x.ask, all: false) }).count >= 3 else { return false } }
@@ -319,7 +342,7 @@ public struct LeadCheck {
                 guard let a, let b = set(m[0]), check.same(b, a.bars) else { return false }
                 return m[1] == "with both hands" ? a.hand == .both : m[1] == "together" ? a.bars.count == 2 : m[1] == "as it is" ? a.mode == .wait : a.mode == .rhythm && m[2] == (a.percent == 100 ? "full" : "\(a.percent)%")
             }
-            if let m = Context.match(s, "Now at (.+) speed again\\.") { return a.map { $0.mode == .rhythm && m[0] == ($0.percent == 100 ? "full" : "\($0.percent)%") } ?? false }
+            if let m = Context.match(s, "Now at (.+) speed again\\.") { return a.map { x in x.mode == .rhythm && m[0] == (x.percent == 100 ? "full" : "\(x.percent)%") && (fast.map { f in f.ask.percent > x.percent && x.bars.lowerBound <= f.ask.first && x.bars.upperBound >= f.ask.last } ?? true) } ?? false }
             if s == "Now the same keys as they are written." { return a?.kind == .spot || a?.kind == .left }
             if let m = Context.match(s, "Every note was there, but the first note of (.+) came late\\.") {
                 guard let r, r.isOffBeat, let b = set(m[0]) else { return false }
@@ -327,7 +350,8 @@ public struct LeadCheck {
             }
             if let m = Context.match(s, "That is enough of (.+) for (today|now)\\.") { return set(m[0]).map { b in last.map { $0.ask.bars.contains(where: b.contains) } == true && here.suffix(8).contains { $0.ask.bars.contains(where: b.contains) && !$0.r.isRight } } ?? false }
             if let m = Context.match(s, "On we go: (.+) can wait for tomorrow\\.") { return set(m[0]).map { b in last.map { !$0.r.passed && $0.r.slips.keys.allSatisfy(b.contains) } ?? false } ?? false }
-            if let m = Context.match(s, "(.+) can wait for tomorrow: ten goes are enough\\.") { return set(m[0]).map { b in here.filter { x in x.ask.place.map { !b.isDisjoint(with: $0[0]...$0[1]) } ?? false }.count >= 10 } ?? false }
+            // The faster try was one of the ten.
+            if let m = Context.match(s, "(.+) can wait for tomorrow: ten goes are enough\\.") { return set(m[0]).map { b in LeadCheck.played(today, withTries: true).filter { $0.lesson == now.lesson }.filter { x in x.ask.place.map { !b.isDisjoint(with: $0[0]...$0[1]) } ?? false }.count >= 10 } ?? false }
             if let m = Context.match(s, "(.+) can wait for tomorrow\\.") { return set(m[0]).map { b in last.map { !$0.r.isRight && $0.ask.bars.contains(where: b.contains) } ?? false } ?? false }
             if let m = Context.match(s, "(.+) came without a slip after all\\.") { return last.map { l in set(m[0]).map { b in l.ask.bars.contains(b.min()!) && l.ask.bars.contains(b.max()!) && b.allSatisfy { l.r.slips[$0] == nil } } ?? false } ?? false }
             // A bar that opened two days: from now on only with its neighbours.
@@ -362,8 +386,8 @@ public struct LeadCheck {
                 let h: HandSelection = m[1].hasPrefix("left") ? .left : m[1].hasPrefix("right") ? .right : .both
                 if m[1].isEmpty != check.oneHand { return false }
                 // Lessons can go over more than one day.
-                let every = LeadCheck.played(before) + played
-                let all = every.indices.filter { n in { $0.lesson == now.lesson && check.same(b, $0.ask.bars) && $0.ask.hand == h && ($0.ask.mode == .wait) == m[3].isEmpty && (m[3].isEmpty || m[3] == ($0.ask.percent == 100 ? "full" : "\($0.ask.percent)%")) }(every[n]) }
+                let every = LeadCheck.played(before, withTries: true) + LeadCheck.played(today, withTries: true)
+                let all = every.indices.filter { n in { $0.ask.kind != .faster && $0.lesson == now.lesson && check.same(b, $0.ask.bars) && $0.ask.hand == h && ($0.ask.mode == .wait) == m[3].isEmpty && (m[3].isEmpty || m[3] == ($0.ask.percent == 100 ? "full" : "\($0.ask.percent)%")) }(every[n]) }
                 return all.contains { every[$0].r.passed } && (m[4].isEmpty || all.contains { every[$0].r.isRight && isFirstTry($0, of: every) })
             }
             if let m = Context.match(s, "(.+) took (.+) tries, and then came twice in a row without a slip\\.") {
@@ -378,7 +402,7 @@ public struct LeadCheck {
             if s == "Nothing waits any more." { return e.reason == .back }
             if s == "This lesson goes on next time." { return !e.isDone }
             // Left today, or on a day before and not come to since.
-            let old = Set(LeadCheck.played(before).suffix(400).filter { !$0.r.isRight }.flatMap { Array($0.ask.bars) })
+            let old = Set(LeadCheck.played(before).suffix(1000).filter { !$0.r.isRight }.flatMap { Array($0.ask.bars) })
             let open = waits.union(self.open).union(old)
             /// Whole turns, or whole lines of a long one: never a part of a line.
             func isWhole(_ said: Set<Int>) -> Bool {
@@ -420,10 +444,11 @@ public struct LeadCheck {
         }
     }
 
-    static func played(_ entries: [LeadEntry]) -> [(ask: LeadAsk, r: LeadResult, item: String?, lesson: Int)] {
+    /// `withTries`: also the faster try, which counts for nothing but was played.
+    static func played(_ entries: [LeadEntry], withTries: Bool = false) -> [(ask: LeadAsk, r: LeadResult, item: String?, lesson: Int)] {
         entries.compactMap { e in
             guard e.did == .played, case .turn(let t) = e.now, let r = e.result else { return nil }
-            return (t.ask, r, e.item, e.lesson)
+            return t.ask.kind == .faster && !withTries ? nil : (t.ask, r, e.item, e.lesson)
         }
     }
 }

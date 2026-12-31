@@ -72,7 +72,8 @@ struct LeadLaunchScreen: View {
 extension PracticeViewModel {
     /// `lead-right`: every note right. `lead-slip`: a wrong key in bar 3 the first two times it is played in Wait for me.
     /// `lead-left`: a wrong note in bar 4 every time, so that it is left for tomorrow. `lead-again`: what comes after the
-    /// app was closed and opened again. Then where to stop and which time: `lead-slip-spot-1`; without it, the lesson's end.
+    /// app was closed and opened again. `lead-fast`: bar 4 wrong the first time with the beat, then right, so that the one
+    /// faster try comes. Then where to stop and which time: `lead-slip-spot-1`; without it, the lesson's end.
     /// Used only by the cloud build, which checks what each lesson asked and saved.
     func autoPlayLead(_ script: String) { LeadRobot(self, script).tick() }
 
@@ -91,6 +92,7 @@ extension PracticeViewModel {
             if !look.cells.isEmpty { out.insert("less") }
             if let t = leadTurn {
                 if t.ask.place != nil { out.insert("spot") }
+                if t.ask.isOnlyATry { out.insert("faster") }
                 if [.hand, .oneBar, .slower, .noBeat, .chord, .lessHand, .half].contains(t.ask.kind) { out.insert("easier") }
             }
         case .yours:
@@ -109,7 +111,7 @@ extension PracticeViewModel {
 final class LeadRobot {
     private weak var model: PracticeViewModel?
     private let script: String, who: String, stop: String, nth: Int
-    private var token = -1, turns = -1, stage: LeadStage?, ticks = 0, pressed = 0, slipped = false, slips = 0, met = 0, metIn = -1
+    private var token = -1, turns = -1, stage: LeadStage?, ticks = 0, pressed = 0, slipped = false, slips = 0, beatSlips = 0, met = 0, metIn = -1
     private var asked: [String] = [], leaks: Set<String> = [], hidden = false
 
     init(_ model: PracticeViewModel, _ script: String) {
@@ -119,8 +121,9 @@ final class LeadRobot {
         stop = bits.count > 2 ? bits[2] : who == "again" ? "any" : "end"
         nth = bits.count > 3 ? Int(bits[3]) ?? 1 : 1
         slips = who == "slip" ? 2 : who == "left" ? 999 : 0
+        beatSlips = who == "left" ? 999 : who == "fast" ? 1 : 0
     }
-    private var badBar: Int { who == "left" ? 3 : 2 }
+    private var badBar: Int { who == "left" || who == "fast" ? 3 : 2 }
 
     /// One look and one move, for the scripted whole lesson (`WholeRobot`), which says itself where to stop.
     func play() {
@@ -189,7 +192,9 @@ final class LeadRobot {
                 }
             } else if pressed == 0, m.phase.isRunning {
                 pressed = 1
-                m.autoPlayRound(wrongIn: who == "left" && m.hand != .right ? badBar : nil)
+                let slips = beatSlips > 0 && m.hand != .right
+                if slips { beatSlips -= 1 }
+                m.autoPlayRound(wrongIn: slips ? badBar : nil)
             }
         case .free: if ticks >= 6, ticks % 6 == 0 { m.leadGoOn() }
         case .stopped, .end: break

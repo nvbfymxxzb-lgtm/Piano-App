@@ -10,6 +10,8 @@ public struct LeadAsk: Codable, Hashable, Sendable {
         /// A bar's first slip, in a turn that passed: that bar once. From the second slip on: only that bar until it comes
         /// twice in a row, then with a bar on each side.
         case once, spot, around
+        /// A place that has just come twice in a row, once at a faster beat: only a try (`isOnlyATry`).
+        case faster
         /// Something easier for a place that slips again and again: one hand, one bar of two, slower, without the beat, the
         /// shape as a chord.
         case hand, oneBar, slower, noBeat, chord
@@ -45,6 +47,10 @@ public struct LeadAsk: Codable, Hashable, Sendable {
     }
     /// Graded as a run. A tapped rhythm, a chord and playing for oneself are not.
     public var isGraded: Bool { switch kind { case .tap, .chord, .free: return false; default: return true } }
+
+    /// Its slips do not count, and neither does its speed: nothing of it is kept for the song but the minutes. Not a run,
+    /// not a step, not a review, and so nothing for the learner's level (docs/GRADING.md).
+    public var isOnlyATry: Bool { kind == .faster }
 
     /// Asks for more than that one in bars they share: longer, both hands, the beat, or faster. The same is not more.
     func asksMore(than o: LeadAsk) -> Bool {
@@ -110,6 +116,10 @@ public struct LeadProgress: Codable, Hashable, Sendable {
     var isFast = false
     /// A lesson already done was opened again: all of it is asked.
     var isRepeat = false
+    /// The one faster try of this lesson has had its turn.
+    var hadFaster = false
+    /// Bars that needed something easier in this lesson, also where that was the other hand or is long done: no faster try there.
+    var eased: Set<Int> = []
     /// A turn of this lesson was not right.
     var hadSlip = false
     /// A new day began with what stayed, and the lesson itself has not come yet.
@@ -129,6 +139,10 @@ public struct LeadProgress: Codable, Hashable, Sendable {
         var rightHand = 0, leftHand = 0
         /// It came right twice in a row.
         var isRight = false
+        /// Those of its goes that were only a faster try. Nil in what was saved before there was one.
+        var faster: Int?
+        /// Its goes without that.
+        var tries: Int { goes - (faster ?? 0) }
     }
     /// A bar left for another day, and how it was asked.
     public struct Left: Codable, Hashable, Sendable {
@@ -145,7 +159,7 @@ public struct LeadProgress: Codable, Hashable, Sendable {
     public init() {}
 
     enum CodingKeys: String, CodingKey {
-        case lesson, item, ahead, rights, tries, running, didLess, didBeat, places, right, clean, left, help, ownHints, skipped, passed, stretches, smooth, isFast, isRepeat, hadSlip, isLookingBack, before, last, day, seconds, opened, failing, held, unchecked, begun, tried
+        case lesson, item, ahead, rights, tries, running, didLess, didBeat, places, right, clean, left, help, ownHints, skipped, passed, stretches, smooth, isFast, isRepeat, hadSlip, isLookingBack, before, last, day, seconds, opened, failing, held, unchecked, hadFaster, eased, begun, tried
     }
     /// A damaged part loses only itself.
     public init(from decoder: Decoder) throws {
@@ -161,6 +175,7 @@ public struct LeadProgress: Codable, Hashable, Sendable {
         help = read(.help, [:]); ownHints = read(.ownHints, false)
         skipped = read(.skipped, []); passed = read(.passed, []); stretches = read(.stretches, [])
         smooth = read(.smooth, 0); isFast = read(.isFast, false); isRepeat = read(.isRepeat, false)
+        hadFaster = read(.hadFaster, false); eased = read(.eased, [])
         hadSlip = read(.hadSlip, false); isLookingBack = read(.isLookingBack, false)
         begun = read(.begun, nil); opened = read(.opened, [:]); failing = read(.failing, nil); unchecked = read(.unchecked, [])
         held = (read(.held, []) as [Lossy<LeadAsk>]).compactMap(\.value)
@@ -173,8 +188,9 @@ public struct LeadProgress: Codable, Hashable, Sendable {
         try c.encodeIfPresent(item, forKey: .item)
         if !ahead.isEmpty { try c.encode(ahead, forKey: .ahead) }
         for (n, key) in [(rights, CodingKeys.rights), (tries, .tries), (running, .running), (smooth, .smooth)] where n != 0 { try c.encode(n, forKey: key) }
-        for (on, key) in [(didLess, CodingKeys.didLess), (didBeat, .didBeat), (ownHints, .ownHints), (isFast, .isFast), (isRepeat, .isRepeat), (hadSlip, .hadSlip), (isLookingBack, .isLookingBack)] where on { try c.encode(true, forKey: key) }
+        for (on, key) in [(didLess, CodingKeys.didLess), (didBeat, .didBeat), (ownHints, .ownHints), (isFast, .isFast), (isRepeat, .isRepeat), (hadSlip, .hadSlip), (hadFaster, .hadFaster), (isLookingBack, .isLookingBack)] where on { try c.encode(true, forKey: key) }
         if !places.isEmpty { try c.encode(places, forKey: .places) }
+        if !eased.isEmpty { try c.encode(eased.sorted(), forKey: .eased) }
         if !right.isEmpty { try c.encode(right, forKey: .right) }
         if !clean.isEmpty { try c.encode(clean, forKey: .clean) }
         if !left.isEmpty { try c.encode(left, forKey: .left) }

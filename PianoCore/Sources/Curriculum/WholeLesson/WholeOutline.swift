@@ -80,7 +80,7 @@ extension WholeLessonSession {
             case .song?: done.append(.focus)
             default: done.append(.check)
             }
-            if e.moment.part == .song, case .lead(.turn(let t)) = e.moment.now, t.ask.isGraded, case .played(let passed, _, true) = e.did { last = (t.ask, passed) }
+            if e.moment.part == .song, case .lead(.turn(let t)) = e.moment.now, t.ask.isGraded, !t.ask.isOnlyATry, case .played(let passed, _, true) = e.did { last = (t.ask, passed) }
         }
         guard !done.isEmpty else { return nil }
         let kinds = [SessionPlan.Kind.review, .warmUp, .focus].filter(done.contains)

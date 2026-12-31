@@ -181,7 +181,8 @@ public struct WholeTrial {
                 let report = WholeTrial.grade(ask, line, p.play(ask, line, seconds: s.saved.seconds))
                 players[song.id] = p
                 let took = WholeLessonSession.seconds(Double(line.totalUs) / 1_000_000, waits: ask.mode == .wait)
-                if saves { WholeTrial.save(&progress, song: song, step: step, ask: ask, report: report, seconds: took, now: date) }
+                if ask.isOnlyATry { progress.recordTry(seconds: took, now: date) }
+                else if saves { WholeTrial.save(&progress, song: song, step: step, ask: ask, report: report, seconds: took, now: date) }
                 return (report, line, took)
             }
             func keep() {

@@ -340,7 +340,7 @@ final class LeadTests: XCTestCase {
 
     /// What the cloud build's scripted lessons (`-uiAutoPlay lead-…`) are asked: build.yml checks the app against the same.
     func testWhatTheScriptedLessonsAsk() throws {
-        func asked(_ slips: (LeadTurn, Int) -> Bool, bar: Int) throws -> (asked: [String], ticks: [String], left: [String]) {
+        func asked(_ slips: (LeadTurn, Int) -> Bool, bar: Int, fails: Bool = false) throws -> (asked: [String], ticks: [String], left: [String]) {
             var d = try Desk(plan("ode-to-joy")), out: [String] = [], n = 0
             while d.end == nil {
                 if let t = d.turn {
@@ -348,7 +348,7 @@ final class LeadTests: XCTestCase {
                     if t.ask.isGraded {
                         let slips = t.ask.hand != .right && t.ask.bars.contains(bar) && slips(t, n)
                         if slips { n += 1 }
-                        d.go(slips: slips ? [bar] : [], passed: !slips || t.ask.bars.count > 1); continue
+                        d.go(slips: slips ? [bar] : [], passed: !slips || t.ask.bars.count > 1 && !fails); continue
                     }
                 }
                 d.s.went(seconds: 5)
@@ -361,7 +361,10 @@ final class LeadTests: XCTestCase {
         let begins = ["route 1-4 left wait 100"], then = ["route 1-4 right wait 100", "route 1-4 both wait 100", "route 1-4 both rhythm 60", "free 1-4 both wait 100"]
         func spot(_ b: Int) -> [String] { ["once \(b)-\(b) left wait 100", "spot \(b)-\(b) left wait 100", "spot \(b)-\(b) left wait 100"] }
         XCTAssertEqual(right.asked, begins + then); XCTAssertEqual(slip.asked, begins + ["once 3-3 left wait 100"] + then[..<2] + ["spot 3-3 both wait 100", "spot 3-3 both wait 100", "around 2-4 both wait 100"] + then[2...]); XCTAssertEqual(left.asked, begins + spot(4) + then)
-        for r in [right, slip, left] { XCTAssertEqual(r.ticks, ["p0.both.60", "p0.both.wait", "p0.lh", "p0.rh"]) }
+        // Bar 4 wrong the first time with the beat: the turn did not go, and after two in a row comes the faster try.
+        let fast = try asked({ t, n in t.ask.mode == .rhythm && n < 1 }, bar: 3, fails: true)
+        XCTAssertEqual(fast.asked, begins + then[..<3] + ["spot 4-4 both rhythm 60", "spot 4-4 both rhythm 60", "faster 4-4 both rhythm 80", "around 3-4 both rhythm 60", "again 1-4 both rhythm 60", "free 1-4 both wait 100"])
+        for r in [right, slip, left, fast] { XCTAssertEqual(r.ticks, ["p0.both.60", "p0.both.wait", "p0.lh", "p0.rh"]) }
         XCTAssertEqual(right.left, []); XCTAssertEqual(slip.left, []); XCTAssertEqual(left.left, ["4-4"])
     }
 

@@ -90,7 +90,7 @@ struct LeadRun {
 
 /// The lesson (docs/THE-APP-LEADS.md). `LeadSession` decides what comes; this plays the app's turns, waits for the
 /// learner's first key, hands each run back, and shows less on the keys where a bar is known. A run is an ordinary run of
-/// this screen, graded, saved and ticked as always.
+/// this screen, graded, saved and ticked as always; only of the one faster try nothing but the minutes is kept (`finishTry`).
 extension PracticeViewModel {
     var leadTurn: LeadTurn? { if case .turn(let t)? = lead?.now { return t }; return nil }
     var leadStage: LeadStage? { leadLook?.stage }
@@ -296,7 +296,7 @@ extension PracticeViewModel {
             let isRoute = [.route, .again].contains(ask.kind)
             look.skipsThis = !isRoute && ask.kind != .free || stage == .stopped && ask.kind != .free
             look.skipsLesson = isRoute || stage == .stopped ? know : nil
-            look.canSlow = ask.isGraded && (ask.mode == .rhythm ? ask.percent > 40 : stage != .yours && (t.demos.last?.percent ?? 70) > 30)
+            look.canSlow = ask.isGraded && !ask.isOnlyATry && (ask.mode == .rhythm ? ask.percent > 40 : stage != .yours && (t.demos.last?.percent ?? 70) > 30)
             look.canShowDots = ask.isGraded && !look.ownHints && t.help.values.contains { $0 != .all }
             if ask.kind == .free { look.goesOn = "Go on" }
         }

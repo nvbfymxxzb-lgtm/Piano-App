@@ -104,4 +104,10 @@ extension AppProgress {
         practiceSeconds += seconds
         practiceLog.add(seconds: seconds, gradedRun: gradedRun, now: now, calendar: calendar)
     }
+
+    /// The one faster try of a lesson (`LeadAsk.isOnlyATry`): its minutes were played, and nothing else of it is kept. No run
+    /// of the song, no step, no review, no skill; so it cannot reach the learner's level (`SongShelves.level`).
+    public mutating func recordTry(seconds: Double, now: Date = Date(), calendar: Calendar = .autoupdatingCurrent) {
+        recordPracticeTime(seconds: seconds, gradedRun: false, now: now, calendar: calendar)
+    }
 }
