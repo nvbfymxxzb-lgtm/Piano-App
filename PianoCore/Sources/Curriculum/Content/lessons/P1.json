@@ -3,8 +3,40 @@
   "track": "pianoTechnique",
   "order": 1,
   "title": "Setting up",
-  "summary": "How to sit, how to hold your hands, and how to find your way around the keys.",
+  "summary": "How to practise, how to sit, how to hold your hands, and how to find your way around the keys.",
   "lessons": [
+    {
+      "id": "p4.4",
+      "title": "How to practise",
+      "summary": "A few bars at a time, slowly, and stopping while it is still going well.",
+      "minutes": 6,
+      "skillIds": [
+        "p.practice"
+      ],
+      "reviewState": "draft",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Most progress comes from playing a small passage correctly several times, not from playing a whole piece through with the same mistakes."
+        },
+        {
+          "type": "checklist",
+          "items": [
+            "Work on two to four bars at a time.",
+            "Where a passage is hard, learn each hand alone first. Then put them together early, one or two bars at a time.",
+            "Start slowly enough to play the right notes with ease. Then raise the speed in small steps, or take turns: a slow try, then a short, faster one.",
+            "When a spot keeps going wrong, play only the two or three notes around it.",
+            "Stop after a good run. End a session on something that worked.",
+            "Come back the next day: what you can still play tomorrow is what you have learned.",
+            "Rest your hands for about five minutes after every twenty to thirty minutes of playing. Stop at once if anything hurts."
+          ]
+        },
+        {
+          "type": "text",
+          "text": "The steps the app gives you for each song follow this pattern. You can skip any step, but give the slow ones a fair try: they are where you get to know the notes."
+        }
+      ]
+    },
     {
       "id": "p1.1",
       "title": "Sitting and hand shape",

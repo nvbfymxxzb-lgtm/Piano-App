@@ -211,6 +211,8 @@ jobs:
           shoot 03-song-detail song:ode-to-joy -uiSampleProgress
           shoot 04-practice practice:minuet-in-g -uiLandscape
           shoot 05-theory theory
+          # "How to practise" is the first lesson of "Setting up".
+          WAIT=12 shoot 05b-theory-setting-up theory:P1
           # The Theory page as cards (UX plan 7.5): at one-third width, and on the owner's 11-inch iPad held sideways.
           shoot 05b-theory-narrow theory -uiNarrow
           shoot 05c-theory-sideways-11in theory -uiPreviewSize 1180x820
