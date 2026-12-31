@@ -494,7 +494,7 @@ public struct WholeLessonCheck {
             guard let end = d.end, case .end(let e) = end.now else { continue }
             for s in [end.over, end.line, e.time] + e.lines { read(s, d.entries.count, end) }
             // The one line about resting: in these words, after more than twenty minutes at the piano, and never without them.
-            if let r = e.rest, r != "More than twenty minutes at the piano. Rest your hands for about five before you play more." { out.append("day \(d.number): “\(r)”") }
+            if let r = e.rest, r != "More than twenty minutes at the piano without a break. Rest your hands for about five before you play more." { out.append("day \(d.number): “\(r)”") }
             if (e.rest != nil) != (d.atPiano > 1200) { out.append("day \(d.number): \(e.rest == nil ? "no word" : "a word") about resting after \(Int(d.atPiano)) seconds at the piano") }
             if e.lines.count > 4 { out.append("day \(d.number): \(e.lines.count) lines at the end: \(e.lines.joined(separator: " "))") }
             // What was promised for next time.

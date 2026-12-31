@@ -5,6 +5,6 @@ ffdc8c8b0ef103f79ba916b6f3790d74b63341cb claude/more-warm-ups
 ad48fae60afeb4a9d80a7dbc321b6cdddc7adc8d claude/next-scales
 2150f355a76ea9f07f8fc25e8c1cdee335f8649f claude/one-path
 155f03b363e13bf13d9f9bc0445fef4879fea7e0 claude/phrase-shaping
-de1ad43f1f6c50403faa6fb206a83c921f754baa claude/research-additions
+f47e474a54d7aa77d6bafdb40d123b3e72ac434a claude/research-additions
 8f6c90c35f042c9e96094daaf43aad3cd288c0e8 claude/song-levels
 6fc8d1ad637495af07ed7ba66147caa43e5c2f88 claude/teaching-vs-research

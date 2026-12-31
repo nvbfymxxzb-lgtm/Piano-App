@@ -92,7 +92,7 @@ Files: `PianoCore/Sources/Curriculum/WholeLesson/` (`WarmUpRung`, `WholeLessonPr
 - **A warm-up is also done when the notes are sure and the beat is not:** right from memory on its days, after four honest tries at the beat. The app says just that ("The notes are sure. The beat can come later.") and never that it was in time; the list says "The notes are sure" beside it, not "Done, in time".
 - **After a look back with slips** (a whole song or a passage) its weakest bar or two come back before the song goes on: three goes at most, two minutes at most.
 - **A known piece** counts as heard also when it was played for oneself at the end of its own lesson, so it does not come twice in a day.
-- **At the end:** four true lines at most, from what was heard. Below them, after more than twenty minutes at the piano without a pause of five, one more: "More than twenty minutes at the piano. Rest your hands for about five before you play more." (`TimeAtPiano`, in memory only; 30 December 2026.) Only here: the song's own lesson inside this one does not say it.
+- **At the end:** four true lines at most, from what was heard. Below them, after more than twenty minutes at the piano without a pause of five, one more: "More than twenty minutes at the piano without a break. Rest your hands for about five before you play more." (`TimeAtPiano`, in memory only; 30 December 2026.) Only here: the song's own lesson inside this one does not say it.
 
 ### The count (28 December 2026)
 

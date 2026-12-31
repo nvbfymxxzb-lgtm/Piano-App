@@ -109,7 +109,9 @@ It never comes while you play. Nothing pops up, no clock is shown, and nothing i
 
 On the last page, as a quiet line below the others:
 
-> More than twenty minutes at the piano. Rest your hands for about five before you play more.
+> More than twenty minutes at the piano without a break. Rest your hands for about five before you play more.
+
+("Without a break" came in on 31 December, with the owner's yes. The lesson's own time stands right above this line. After a second lesson it can say "About ten minutes.", and without those words the two looked like a contradiction.)
 
 In the lesson "How to practise", as one more point in its list:
 
