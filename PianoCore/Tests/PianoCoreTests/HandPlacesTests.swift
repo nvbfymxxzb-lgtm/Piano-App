@@ -139,12 +139,12 @@ final class HandPlacesTests: XCTestCase {
         let times = s.attacks.map(\.timeUs)
         let k = try XCTUnwrap(times.firstIndex(of: move.timeUs))
         func say(_ i: Int) -> [String] { s.captions.lines(atUs: times[i], nextAtUs: times[i + 1]).map(\.sentence) }
-        XCTAssertEqual(say(k - 2), ["Right hand: stay, thumb (1) on C."])
-        XCTAssertEqual(say(k - 1), ["Right hand: stay. Then move 3 white keys to the left."])
+        XCTAssertEqual(say(k - 2), ["Right hand: stay."])
+        XCTAssertEqual(say(k - 1), ["Right hand: stay. Then 3 white keys to the left, thumb (1) on G."])
         XCTAssertEqual(say(k), ["Right hand: move 3 white keys to the left, thumb (1) on G."])
         // One note on G, and straight back: the way back is its own change, then the hand stays.
         XCTAssertEqual(say(k + 1), ["Right hand: move 3 white keys to the right, finger 3 on E."])
-        XCTAssertEqual(say(k + 2), ["Right hand: stay, finger 3 on E."])
+        XCTAssertEqual(say(k + 2), ["Right hand: stay."])
         // "Then" only for the passage's very next notes: with the left hand's notes between, not yet.
         let both = try song("ode-to-joy")
         for line in both.captions.lines(atUs: times[k - 3], nextAtUs: times[k - 2]) { XCTAssertNil(line.then) }
@@ -169,7 +169,7 @@ final class HandPlacesTests: XCTestCase {
         XCTAssertEqual(right.last?.announced, true)
         let captions = HandCaptions(attacks: line, places: places, guide: guide, level: 1)
         XCTAssertEqual(captions.changes.map(\.sentence), ["Right hand: move 2 white keys to the right, thumb (1) on E."])
-        XCTAssertEqual(captions.lines(atUs: line[3].timeUs, nextAtUs: line[4].timeUs).map(\.sentence), ["Right hand: stay. Then move 2 white keys to the right."])
+        XCTAssertEqual(captions.lines(atUs: line[3].timeUs, nextAtUs: line[4].timeUs).map(\.sentence), ["Right hand: stay. Then 2 white keys to the right, thumb (1) on E."])
     }
 
     func testDistanceWords() {
@@ -196,7 +196,7 @@ final class HandPlacesTests: XCTestCase {
         XCTAssertEqual(places.map(\.change), [.start, .thumbUnder(after: 3), .move(whiteKeys: nil, direction: 1)])
         XCTAssertEqual(places.map(\.thumbName), ["C", "F", "F♯"])
         let captions = HandCaptions(attacks: line, places: all, guide: guide)
-        XCTAssertEqual(captions.lines(atUs: line[2].timeUs, nextAtUs: line[3].timeUs).map(\.sentence), ["Right hand: stay. Then pass the thumb (1) under."])
+        XCTAssertEqual(captions.lines(atUs: line[2].timeUs, nextAtUs: line[3].timeUs).map(\.sentence), ["Right hand: stay. Then pass the thumb (1) under to F."])
         XCTAssertEqual(captions.changes.map(\.sentence), ["Right hand: pass the thumb (1) under to F.", "Right hand: move to the right, thumb (1) on F♯."])
     }
 

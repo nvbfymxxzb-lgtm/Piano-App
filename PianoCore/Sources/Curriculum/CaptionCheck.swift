@@ -68,6 +68,9 @@ public struct CaptionCheck {
         case quick = "quick moves, where there are none"
         case brief = "in time: up for less than a second"
         case symbols = "the short symbols say something else than the sentence"
+        case slip = "after a wrong key, a hand that stays is not told the finger and the key that are due"
+        case why = "a reason for a move that the notes do not show"
+        case arrow = "an arrow in the music where the hand's line tells of no such move, or a move without its arrow"
     }
 
     public struct Finding: Sendable {
@@ -101,6 +104,8 @@ public struct CaptionCheck {
         var now: Clause
         var names: [Named]
         var then: Clause?
+        /// The finger and key it goes to, behind "Then".
+        var thenName: Named?
         /// "Start with finger 3 on E."
         var start: Named?
         /// A stride that names a finger of one side, "(chord: …)": whether that is the higher one.
@@ -147,10 +152,17 @@ public struct CaptionCheck {
         if let r = s.range(of: ". Then ") {
             guard s[..<r.lowerBound] == "stay" else { return nil }
             let rest = s[r.upperBound...]
-            if let m = dropping("move ", rest), let w = way(m) { return Line(now: .stay, names: [], then: .move(whiteKeys: w.0, direction: w.1)) }
-            if rest == "pass the thumb (1) under" { return Line(now: .stay, names: [], then: .under("")) }
-            if let c = dropping("cross finger ", rest), let f = c.first?.wholeNumberValue, c.dropFirst() == " over the thumb" { return Line(now: .stay, names: [], then: .over(f, "")) }
             if rest == "jump between \(sides)" { return Line(now: .stay, names: [], then: .stride) }
+            if let next = read(rest, hand: hand), next.names.count == 1 {
+                switch next.now {
+                case .under, .over: return Line(now: .stay, names: [], then: next.now, thenName: next.names[0])
+                default: return nil
+                }
+            }
+            let parts = rest.split(separator: ",", maxSplits: 1)
+            if parts.count == 2, let w = way(parts[0]), let n = named(parts[1].dropFirst()) {
+                return Line(now: .stay, names: [], then: .move(whiteKeys: w.0, direction: w.1), thenName: n)
+            }
             return nil
         }
         if let r = s.range(of: ". Start with ") {
@@ -203,7 +215,8 @@ public struct CaptionCheck {
         }
         guard let now = line.now else { return line.sentence.isEmpty }
         guard let words = read(line.sentence.dropFirst(line.lead.count + 1).dropLast(), hand: line.hand) else { return false }
-        return words.now == clause(now, now.named) && words.start?.finger == now.startsWith?.finger && words.start?.key == now.startsWith?.name && words.then == line.then.map { clause($0, []) }
+        return words.now == clause(now, now.named) && words.start?.finger == now.startsWith?.finger && words.start?.key == now.startsWith?.name && words.then == line.then.map { clause($0, $0.named) }
+            && (line.then == nil || line.then?.verb.isStride == true || words.thenName?.finger == line.then?.named.first?.finger && words.thenName?.key == line.then?.named.first?.name)
             && (now.verb == .keys || words.names.map(\.finger) == now.named.map(\.finger) && words.names.map(\.key) == now.named.map(\.name))
     }
 
@@ -462,6 +475,44 @@ public struct CaptionCheck {
         }
     }
 
+    /// Whether the notes show the reason `why` gives for the hand's change to the notes at `steps[at]`. Like the lines, it
+    /// is read from its words. `steps`: the moments at which the hand plays.
+    static func isTrue(_ why: String, of hand: Hand, _ steps: [Moment], at s: Int) -> Bool {
+        guard s > 0, s < steps.count else { return false }
+        let side = hand == .right ? "right" : "left", now = steps[s].notes, last = steps[s - 1].notes
+        // A third of a second's silence or so, or a note held for a second.
+        let gap = steps[s].timeUs - (last.map(\.endUs).max() ?? 0) >= 300_000 || steps[s].timeUs - steps[s - 1].timeUs >= 1_000_000
+        func isOne(_ k: Int) -> Int? { steps.indices.contains(k) && steps[k].notes.count == 1 ? steps[k].notes[0].midi : nil }
+        func goes(_ k: Int, _ direction: Int) -> Bool {
+            guard let a = isOne(k - 1), let b = isOne(k) else { return false }
+            return (b - a) * direction >= 1 && (b - a) * direction <= 4
+        }
+        switch why {
+        case "Too far for the \(side) hand to reach: look early, go early.":
+            // Further from the notes just played than a hand opens at ease, or from those of the same place before them.
+            let widest = FingeringRules.spans(1, 5)!.maxComf
+            var held = last.map(\.midi)
+            for k in steps[..<(s - 1)].reversed() {
+                let all = held + k.notes.map(\.midi)
+                guard all.max()! - all.min()! <= widest, k.thumb == steps[s - 1].thumb else { break }
+                held = all
+            }
+            return now.contains { max($0.midi, held.max()!) - min($0.midi, held.min()!) > widest }
+                && now.allSatisfy { n in last.allSatisfy { abs($0.midi - n.midi) >= 7 } }
+        case "There is time here: lift the \(side) hand and set it down.":
+            return gap && steps[s].line.contains(": move ") && !steps[max(0, s - 8)..<s].contains { $0.notes.contains { $0.endUs > steps[s].timeUs + 20_000 } }
+        case "The run goes on: the thumb gives the \(side) hand new fingers.":
+            let way = hand == .right ? 1 : -1
+            guard !gap, goes(s, way), now[0].finger == 1, let f = last[0].finger, f != 1 else { return false }
+            // More notes that way than the fingers that are left.
+            return (s...(s + 5 - f)).allSatisfy { goes($0, way) }
+        case "The run goes on past the \(side) thumb: a finger steps over.":
+            let way = hand == .right ? -1 : 1
+            return !gap && goes(s, way) && last[0].finger == 1 && now[0].finger != 1 && (goes(s - 1, way) || goes(s + 1, way))
+        default: return false
+        }
+    }
+
     /// Every line of one hand through a passage, in order: the last one after the last note, with nothing left to play.
     /// `inTime`: the lines of a run with the beat, where a line holds for a whole place of the hand. `wentBackTo`: the
     /// moment the learner went back to; the hand's next notes are its first ones again.
@@ -561,7 +612,11 @@ public struct CaptionCheck {
             if case .stay = line.now, plays { out.stays += 1 }
             if let then = line.then {
                 let next = s + 1
-                if next < index.count, index[next] == i + 1, c.isTrue(then, at: next) {
+                // The finger it names plays that key there, and goes that far.
+                let lands = line.thenName.map { n in next < index.count && c.steps[next].notes.contains { $0.finger == n.finger && $0.name == n.key } } ?? (then == .stride)
+                var far = true
+                if case let .move(n?, d) = then, lands, next > 0, next < index.count, index[next] == i + 1 { far = c.goesThatFar(line.thenName!.finger, n, d, at: next) }
+                if next > 0, next < index.count, index[next] == i + 1, lands, far, c.isTrue(then, at: next) {
                     if case .move(_?, _) = then { out.distances += 1 }
                 } else { add(.then) }
             }

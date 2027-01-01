@@ -128,11 +128,13 @@ public struct NotedSpot: Codable, Hashable, Sendable, Identifiable {
         public var hidden: Bool
         /// By heart: the notes after them were hidden, so no line said "Then".
         public var nextHidden: Bool
+        /// A wrong key had been pressed for these notes, so a hand that stays was told its finger. Nil in older notes.
+        public var slipped: Bool?
         public var passage: Passage
 
         enum CodingKeys: String, CodingKey {
             case kind = "k", bar = "b", atUs = "t", inBar = "o", notes = "n", lines = "l", drawn = "d", agoMs = "g"
-            case wentBackToUs = "w", hidden = "x", nextHidden = "y", passage = "p"
+            case wentBackToUs = "w", hidden = "x", nextHidden = "y", slipped = "s", passage = "p"
         }
     }
 
@@ -226,13 +228,14 @@ public struct RecentMoments: Sendable {
         public var wentBackToUs: Int64?
         public var hidden: Bool
         public var nextHidden: Bool
+        public var slipped: Bool
         /// When it came up, on the app's clock.
         public var cameUpUs: Int64
 
         public init(kind: NotedSpot.Moment.Kind, due: [ExpectedAttack], lines: [HandCueLine], hands: PracticeHands, passage: NotedSpot.Passage,
-                    wentBackToUs: Int64? = nil, hidden: Bool = false, nextHidden: Bool = false, cameUpUs: Int64) {
+                    wentBackToUs: Int64? = nil, hidden: Bool = false, nextHidden: Bool = false, slipped: Bool = false, cameUpUs: Int64) {
             self.kind = kind; self.due = due; self.lines = lines; self.hands = hands; self.passage = passage
-            self.wentBackToUs = wentBackToUs; self.hidden = hidden; self.nextHidden = nextHidden; self.cameUpUs = cameUpUs
+            self.wentBackToUs = wentBackToUs; self.hidden = hidden; self.nextHidden = nextHidden; self.slipped = slipped; self.cameUpUs = cameUpUs
         }
 
         func looksLike(_ o: Shown) -> Bool {
@@ -240,7 +243,7 @@ public struct RecentMoments: Sendable {
             var passage = passage
             if kind == .beforeStart, !passage.inTime { passage.tempoPercent = o.passage.tempoPercent }
             return kind == o.kind && due.first?.id == o.due.first?.id && due.count == o.due.count && passage == o.passage && hidden == o.hidden
-                && nextHidden == o.nextHidden && wentBackToUs == o.wentBackToUs && lines == o.lines && hands == o.hands
+                && nextHidden == o.nextHidden && slipped == o.slipped && wentBackToUs == o.wentBackToUs && lines == o.lines && hands == o.hands
         }
     }
 
@@ -273,7 +276,7 @@ public struct RecentMoments: Sendable {
                 notes: NotedSpot.notes(s.due, hands: s.hands, names: names, chordNumbers: chordNumbers),
                 lines: s.lines.map { .init(hand: $0.hand, text: $0.sentence) },
                 drawn: s.hands.parts.map { .init(hand: $0.hand, tips: $0.tips) },
-                agoMs: Int(max(0, now - s.cameUpUs) / 1000), wentBackToUs: s.wentBackToUs, hidden: s.hidden, nextHidden: s.nextHidden,
+                agoMs: Int(max(0, now - s.cameUpUs) / 1000), wentBackToUs: s.wentBackToUs, hidden: s.hidden, nextHidden: s.nextHidden, slipped: s.slipped ? true : nil,
                 passage: s.passage)
         }
     }
@@ -597,7 +600,7 @@ public final class NotedCheck {
         let (shown, captions, guide) = ready
         guard let i = m.kind == .beforeStart ? shown.groups.indices.first : shown.groups.firstIndex(where: { $0.key == m.atUs }) else { return nil }
         let at = shown.groups[i].key, next = i + 1 < shown.groups.count && !m.nextHidden ? shown.groups[i + 1].key : nil
-        let lines = m.kind == .beforeStart ? captions.startLines : captions.lines(atUs: at, nextAtUs: next, wentBackTo: m.wentBackToUs)
+        let lines = m.kind == .beforeStart ? captions.startLines : captions.lines(atUs: at, nextAtUs: next, wentBackTo: m.wentBackToUs, slipped: m.slipped == true)
         let full = PracticeHands(shapes: guide.shapes(atUs: at), due: shown.groups[i].value, cues: lines, chordNumbers: numbers)
         // In a lesson a hand's line and picture may be left out, or the picture have no keys: today's app is asked for the same.
         let lesson = spot.place?.lesson != nil

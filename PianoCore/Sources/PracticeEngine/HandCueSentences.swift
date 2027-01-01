@@ -11,11 +11,11 @@ import MusicModel
 ///
 /// - where the hand is: "Left hand: thumb (1) on D, little finger (5) on G."
 /// - where the player puts it down: "Right hand: thumb (1) on C, little finger (5) on G. Start with finger 3 on E."
-/// - while it stays: "Left hand: stay, thumb (1) on D."
+/// - while it stays: "Left hand: stay."; after a wrong key, with what is due: "Left hand: stay, thumb (1) on D."
 /// - a move: "Right hand: move 3 white keys to the right, thumb (1) on C.", or only its way: "move to the right, …"
-/// - what comes on the very next notes: "Right hand: stay. Then move 3 white keys to the left."
+/// - what comes on the very next notes, and where to: "Right hand: stay. Then 3 white keys to the left, thumb (1) on G."
 /// - the thumb passing under, a finger crossing over: "Right hand: pass the thumb (1) under to F.", "Right hand: cross
-///   finger 2 over the thumb to F♯."; a note early: "Then pass the thumb (1) under.", "Then cross finger 2 over the thumb."
+///   finger 2 over the thumb to F♯."; a note early: "Then pass the thumb (1) under to F.", "Then cross finger 2 over the thumb to F♯."
 /// - a stride, while it lasts: "Left hand: jump between bass and chord, little finger (5) on G."; in time, one line for both
 ///   sides: "(chord: thumb (1) on C)."
 /// - notes without finger numbers: "Right hand: play C, E and G."
@@ -31,38 +31,37 @@ extension HandCueLine {
         return thenRest.map { "\(lead) \(rest) Then \($0)" } ?? "\(lead) \(rest)"
     }
 
-    /// `names`: false behind "Then", which says how the hand will go; the keys are named when it is time.
+    /// `coming`: behind "Then". A move leaves out the word "move", or its key would not fit the line; a stride its key,
+    /// which changes from side to side.
     /// Put together in one text, as a long piece has a thousand of these to make before Start.
-    static func words(_ say: HandSay, hand: Hand, names: Bool = true) -> String {
+    static func words(_ say: HandSay, hand: Hand, coming: Bool = false) -> String {
         var out = ""
         out.reserveCapacity(72)
         switch say.verb {
         case .position:
-            if names, !say.named.isEmpty { addNamed(say.named, to: &out) } else { out += "stay" }
+            if !say.named.isEmpty { addNamed(say.named, to: &out) } else { out += "stay" }
         case .stay:
             out += "stay"
-            if names { addNamed(say.named, more: true, to: &out) }
+            addNamed(say.named, more: true, to: &out)
         case let .move(whiteKeys, direction):
-            out += "move "
+            if !coming { out += "move " }
             addDistance(whiteKeys, direction, to: &out)
             // With a distance the little finger is "finger 5", or the line would not fit (65 characters).
-            if whiteKeys != nil, names, let n = say.named.first, n.finger == 5 {
+            if whiteKeys != nil || coming, let n = say.named.first, n.finger == 5 {
                 out += ", finger 5 on "
                 out += n.name
             } else {
-                if names { addNamed(say.named, more: true, to: &out) }
+                addNamed(say.named, more: true, to: &out)
             }
         case .thumbUnder:
-            out += "pass the thumb (1) under"
-            if names { out += " to \(say.named[0].name)" }
+            out += "pass the thumb (1) under to \(say.named[0].name)"
         case let .crossOver(finger):
-            out += "cross finger \(finger) over the thumb"
-            if names { out += " to \(say.named[0].name)" }
+            out += "cross finger \(finger) over the thumb to \(say.named[0].name)"
         case let .jumps(steadyIsHigh):
             let sides = hand == .left ? ("bass", "chord") : ("low", "high")
             out += "jump between \(sides.0) and \(sides.1)"
-            if names, steadyIsHigh == nil { addNamed(say.named, more: true, to: &out) }
-            if names, let steadyIsHigh, !say.named.isEmpty {
+            if !coming, steadyIsHigh == nil { addNamed(say.named, more: true, to: &out) }
+            if !coming, let steadyIsHigh, !say.named.isEmpty {
                 out += " (\(steadyIsHigh ? sides.1 : sides.0): "
                 addNamed(say.named, to: &out)
                 out += ")"

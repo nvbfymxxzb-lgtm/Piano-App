@@ -113,6 +113,8 @@ jobs:
         run: node tools/notation-test/by-heart.js notation-xml notation-xml/own-songs
       - name: Fade the bars outside the passage in the browser
         run: node tools/notation-test/faded-bars.js notation-xml notation-xml/own-songs
+      - name: Put up the arrows for the hands' next moves in the browser
+        run: node tools/notation-test/move-arrows.js notation-xml
 
   ipad-app:
     name: iPad app build and screenshots
@@ -697,6 +699,20 @@ jobs:
           WAIT=14 shoot 55h-large-text-hand-sentences-next practice:minuet-in-g -uiLandscape -uiHandHints sentences -uiAutoPlay wait-hand-move
           xcrun simctl ui "$DEVICE" content_size large || true
           shoot 55i-settings-hand-hints settings:hands
+          # Hints that help before the move (docs/CAPTION-AUDIT.md, Part 10): the dashed arrow in the music, "Then" with its
+          # finger and key and the dashed ring there, the reason in the message line, "stay." alone, and after a wrong key with
+          # its finger. The same moments in main's app are the 86…-before pictures, taken after the speed check.
+          shoot 86-hints-start practice:minuet-in-g -uiHandHints sentences
+          WAIT=14 shoot 86a-hints-after practice:minuet-in-g -uiHandHints sentences -uiAutoPlay wait-hand-move
+          WAIT=14 shoot 86b-hints-sideways-11in-after practice:minuet-in-g -uiPreviewSize 1180x820 -uiHandHints sentences -uiHandGuide full -uiAutoPlay wait-hand-move
+          WAIT=14 shoot 86c-hints-short-sideways-11in-after practice:canon-in-d -uiPreviewSize 1180x820 -uiHandHints short -uiAutoPlay wait-hand-move
+          WAIT=14 shoot 86e-hints-fur-elise-after practice:fur-elise -uiHandHints sentences -uiHandGuide full -uiAutoPlay wait-hand-move
+          WAIT=14 shoot 86f-hints-stay practice:ode-to-joy -uiHandHints sentences -uiHandGuide full -uiAutoPlay wait-hold-5
+          WAIT=14 shoot 86g-hints-slip practice:ode-to-joy -uiHandHints sentences -uiHandGuide full -uiAutoPlay wait-slip-5
+          WAIT=14 shoot 86h-hints-slip-sideways-11in practice:ode-to-joy -uiPreviewSize 1180x820 -uiHandHints sentences -uiAutoPlay wait-slip-5
+          xcrun simctl ui "$DEVICE" content_size accessibility-large || true
+          WAIT=14 shoot 86d-large-text-hints-narrow-after practice:minuet-in-g -uiNarrow -uiHandHints sentences -uiAutoPlay wait-hand-move
+          xcrun simctl ui "$DEVICE" content_size large || true
           # The owner's clip (docs/CAPTION-AUDIT.md): Für Elise, complete, bars 60 and 61, right hand, Wait for me. At each of
           # its four moments the line, the dots and the drawn hand say the same. Upright; the second one also sideways on the
           # 11-inch iPad, as short symbols and with large text. Then a stride in time, too quick to say each change.
@@ -1105,6 +1121,30 @@ jobs:
           else
             exit "$status"
           fi
+      - name: The hints before this change, in main's app
+        # Pictures 86…-before, beside the 86…-after ones above. Only on this branch, and never a reason to fail.
+        if: always() && github.ref == 'refs/heads/claude/better-hints'
+        continue-on-error: true
+        run: |
+          REF_ID=org.example.pianotutor.speedreference
+          REF_APP=$(find ../speed-reference/build/Build/Products -name "PianoTutor.app" -maxdepth 3 | head -1)
+          DEVICE=$(xcrun simctl list devices booted -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for r in d for x in d[r] if x.get('state') == 'Booted'))")
+          xcrun simctl install "$DEVICE" "$REF_APP"
+          before() {
+            name=$1; screen=$2; shift 2
+            xcrun simctl terminate "$DEVICE" "$REF_ID" || true
+            xcrun simctl launch "$DEVICE" "$REF_ID" -uiScreen "$screen" "$@" -uiAutoPlay wait-hand-move
+            sleep 14
+            xcrun simctl io "$DEVICE" screenshot "screenshots/$name.png"
+            sips -Z 1400 -s format jpeg -s formatOptions 70 "screenshots/$name.png" --out "screenshots/$name.jpg" >/dev/null && rm "screenshots/$name.png"
+          }
+          before 86a-hints-before practice:minuet-in-g -uiHandHints sentences
+          before 86b-hints-sideways-11in-before practice:minuet-in-g -uiPreviewSize 1180x820 -uiHandHints sentences -uiHandGuide full
+          before 86c-hints-short-sideways-11in-before practice:canon-in-d -uiPreviewSize 1180x820 -uiHandHints short
+          before 86e-hints-fur-elise-before practice:fur-elise -uiHandHints sentences -uiHandGuide full
+          xcrun simctl ui "$DEVICE" content_size accessibility-large || true
+          before 86d-large-text-hints-narrow-before practice:minuet-in-g -uiNarrow -uiHandHints sentences
+          xcrun simctl ui "$DEVICE" content_size large || true
       - name: Upload screenshots
         if: always()
         uses: actions/upload-artifact@v4

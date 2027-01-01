@@ -3,7 +3,8 @@
   "use strict";
   // The app's named colours (App/PianoTutor/Services/Theme.swift, UX plan 8.2): Now for the note to play, Correct,
   // Wrong, Timing for early and late (4.8 : 1 on white; the old orange was 3.1 : 1). Set once; nothing changes per note.
-  var COLORS = { current: "#1f64b5", correct: "#2e7d32", wrong: "#c62828", missed: "#c62828", late: "#b35a00", early: "#b35a00", slip: "#c62828", plain: "#000000", dropped: "#a8a8a8" };
+  var COLORS = { current: "#1f64b5", correct: "#2e7d32", wrong: "#c62828", missed: "#c62828", late: "#b35a00", early: "#b35a00", slip: "#c62828", plain: "#000000", dropped: "#a8a8a8",
+                 left: "#692854", right: "#005f5b" };   // the hands' own colours
   var BAR_NUMBER = "#767676";
   var osmd = null;
   var noteMap = {};      // key -> [svg elements]
@@ -21,6 +22,9 @@
   var ink = null;       // measure index -> the drawn shapes that are its music; found only when a bar is first hidden
   var covered = {};     // measure index -> true: bars learned by heart, their notes off the page
   var hereBox = null;   // the soft edge around the bar being played, by heart only
+  var moves = [];       // each hand's next move, as the app last said: {key, right (the hand), way}
+  var moveBoxes = [];   // their arrows
+  var taken = {};       // measure index -> what is drawn in it and beside it, for finding an arrow a free place
   var drawGen = null;   // the app's number for the drawing being made, sent back with every word about it
 
   function post(message) {
@@ -522,6 +526,102 @@
     el._ptMark = badge;
   }
 
+  // --- A hand's next move: an arrow beside its note, well before it is time ---
+
+  // Every drawn piece of bar m and its neighbours, in #score's coordinates, with how bad it is to draw over it: words,
+  // numbers and heads worst, stems and beams less, the empty inside of a slur's box little, staff lines hardly. Worked out
+  // once for a bar, when a move first goes there: the drawing does not change.
+  function takenIn(m) {
+    if (taken[m]) { return taken[m]; }
+    if (!shapes) { findShapes(); }
+    var out = [], origin = document.getElementById("score").getBoundingClientRect();
+    for (var i = 0; i < shapes.length; i++) {
+      var bars = shapes[i].bars, near = false;
+      for (var b = 0; b < bars.length && !near; b++) { near = Math.abs(bars[b] - m) <= 1 && lineOfMeasure[bars[b]] === lineOfMeasure[m]; }
+      if (!near) { continue; }
+      var el = shapes[i].el, tag = el.tagName.toLowerCase(), slur = /vf-(stavetie|curve)/.test(el.getAttribute("class") || "");
+      var parts = tag === "g" ? el.querySelectorAll("path, text, rect") : [el];
+      for (var p = 0; p < parts.length; p++) {
+        var r = parts[p].getBoundingClientRect();
+        if (r.width === 0 && r.height === 0) { continue; }
+        var text = parts[p].tagName.toLowerCase() === "text";
+        var bad = slur ? 1 : !shapes[i].music && r.height < 3 ? 0.1 : text || parts[p].closest(".vf-notehead, .vf-modifiers") ? 12 : 6;
+        out.push({ x0: r.left - origin.left, x1: r.right - origin.left, y0: r.top - origin.top, y1: r.bottom - origin.top, bad: bad,
+                   digit: text && /^[1-5]$/.test(parts[p].textContent.trim()) });
+      }
+    }
+    return (taken[m] = out);
+  }
+
+  // Where an arrow of this size goes for the note `el` of bar m: as near as it can to the note's finger number, or to the
+  // note, over nothing that is drawn, and never outside what is drawn on its line, which is all the window may show.
+  function freePlace(el, m, right, w, h, unit, other) {
+    var origin = document.getElementById("score").getBoundingClientRect(), r = el.getBoundingClientRect();
+    var all = takenIn(m).concat(other || []), line = lines[lineOfMeasure[m]], top = line ? line.top - origin.top - window.scrollY : 0;
+    var bottom = line ? line.bottom - origin.top - window.scrollY : Infinity;
+    var head = { x0: r.left - origin.left, x1: r.right - origin.left, y0: r.top - origin.top, y1: r.bottom - origin.top };
+    var x = (head.x0 + head.x1) / 2, number = null, far = 6 * unit, i;
+    for (i = 0; i < all.length; i++) {
+      var a = all[i], d = Math.abs((a.y0 + a.y1) / 2 - (head.y0 + head.y1) / 2);
+      if (a.digit && Math.abs((a.x0 + a.x1) / 2 - x) < 1.3 * unit && d < far) { far = d; number = a; }
+    }
+    var by = number || head, best = null, gap = 3;
+    function tryAt(x0, y0, cost) {
+      if (x0 < 2 || y0 < Math.max(2, top) || y0 + h > bottom) { return; }
+      for (var k = 0; k < all.length; k++) {
+        var o = all[k], ox = Math.min(o.x1, x0 + w + 1) - Math.max(o.x0, x0 - 1), oy = Math.min(o.y1, y0 + h + 1) - Math.max(o.y0, y0 - 1);
+        if (ox > 0 && oy > 0) { cost += o.bad * Math.max(ox * oy / unit, 1); }
+      }
+      if (!best || cost < best.cost) { best = { x: x0, y: y0, cost: cost }; }
+    }
+    // Left of the number first, where the eye comes from; then above it for the right hand, below for the left; then the right.
+    var mid = (by.y0 + by.y1 - h) / 2, over = by.y0 - h - gap, under = by.y1 + gap, centre = (by.x0 + by.x1 - w) / 2;
+    tryAt(by.x0 - w - gap, mid, 0);
+    tryAt(centre, right ? over : under, 0.5);
+    tryAt(by.x1 + gap, mid, 1);
+    tryAt(centre, right ? under : over, 1.5);
+    for (i = 1; i <= 12; i++) {
+      var s = i * unit / 3;
+      tryAt(by.x0 - w - gap, mid - s, 1 + i / 3); tryAt(by.x0 - w - gap, mid + s, 1 + i / 3);
+      tryAt(centre, over - s, 1.5 + i / 3); tryAt(centre, under + s, 1.5 + i / 3);
+      tryAt(by.x0 - w - gap - s, mid, 1.5 + i / 3); tryAt(by.x0 - w - s, over, 1.5 + i / 3);
+    }
+    // A crowded bar: anywhere round the note itself, the nearer the better.
+    if (best && best.cost < 6) { return best; }
+    for (var dx = -5; dx <= 5; dx++) {
+      for (var dy = -14; dy <= 14; dy++) {
+        var cx = dx * unit / 2, cy = dy * unit / 2;
+        tryAt((head.x0 + head.x1 - w) / 2 + cx, (head.y0 + head.y1 - h) / 2 + cy, 2 + Math.hypot(cx, cy) / unit);
+      }
+    }
+    return best;
+  }
+
+  function placeMoves() {
+    for (var i = 0; i < moveBoxes.length; i++) { moveBoxes[i].remove(); }
+    moveBoxes = [];
+    var others = [];   // the arrows already placed
+    for (var j = 0; j < moves.length; j++) {
+      var m = parseInt(moves[j].key, 10), el = (noteMap[moves[j].key] || [])[0];
+      // An arrow in a bar hidden by heart would show where its notes are.
+      if (!el || covered[m]) { continue; }
+      var unit = 10 * (osmd.zoom || 1), h = Math.round(Math.max(14, 1.5 * unit)), w = Math.round(1.45 * h);
+      var at = freePlace(el, m, moves[j].right, w, h, unit, others);
+      if (!at) { continue; }
+      others.push({ x0: at.x - 2, x1: at.x + w + 2, y0: at.y - 2, y1: at.y + h + 2, bad: 12 });
+      var ink = moves[j].right ? COLORS.right : COLORS.left, mid = h / 2, tip = w - 5, tail = 5, wing = h * 0.24;
+      var box = document.createElement("div");
+      box.className = "pt-move";
+      box.style.left = at.x + "px"; box.style.top = at.y + "px";
+      box.innerHTML = '<svg width="' + w + '" height="' + h + '"><rect x="0.75" y="0.75" width="' + (w - 1.5) + '" height="' + (h - 1.5) + '" rx="' + (h / 2 - 0.75) +
+        '" fill="#fff" stroke="' + ink + '" stroke-width="1.5" stroke-dasharray="4 2.5"/><path d="M' + tail + " " + mid + "H" + tip + "M" + (tip - wing) + " " + (mid - wing) +
+        "L" + tip + " " + mid + "L" + (tip - wing) + " " + (mid + wing) + '" fill="none" stroke="' + ink + '" stroke-width="' + Math.max(1.8, h * 0.13).toFixed(1) +
+        '" stroke-linecap="round" stroke-linejoin="round"' + (moves[j].way < 0 ? ' transform="rotate(180 ' + w / 2 + " " + mid + ')"' : "") + "/></svg>";
+      document.getElementById("score").appendChild(box);
+      moveBoxes.push(box);
+    }
+  }
+
   function onlyDropped(el) {
     var keys = el._ptKeys || [];
     for (var i = 0; i < keys.length; i++) { if (!dropped[keys[i]]) { return false; } }
@@ -768,7 +868,7 @@
       document.body.classList.toggle("pt-centered", !!exampleFloor);
       marked = {}; current = []; dimmed = []; outlined = []; dropped = {};
       lines = []; lineOfMeasure = []; measureBoxes = []; noteMap = {};
-      shapes = null; ink = null; covered = {}; hereBox = null;
+      shapes = null; ink = null; covered = {}; hereBox = null; moves = []; moveBoxes = []; taken = {};
       // The practice screen can ask again before a long piece has finished drawing (it opens, then measures its
       // size). The older load then stops: it draws nothing more and reports nothing, so only the newest drawing counts.
       var seq = ++loadSeq;
@@ -870,6 +970,14 @@
         repaint(keys[i]);
       }
     },
+    // Each hand's next move: an arrow beside its note, the way the hand goes on the keys (`way` +1: to the right). `keys`,
+    // `rights` (the right hand's) and `ways` go together. The music does not move, and nothing is redrawn.
+    setMoves: function (keys, rights, ways) {
+      moves = (keys || []).map(function (k, i) { return { key: k, right: !!rights[i], way: ways[i] }; });
+      placeMoves();
+    },
+    // For the browser test.
+    moveBoxes: function () { return moveBoxes; },
     // Notes an easier version leaves out: grey and lighter, with no badge (they are not graded). The app calls this
     // once after each load. clearMarks leaves them grey.
     setDropped: function (keys) {
@@ -944,6 +1052,7 @@
       // Badges leave a hidden bar and come back with it.
       var keys = Object.keys(marked).concat(current);
       for (i = 0; i < keys.length; i++) { if (isChanged[parseInt(keys[i], 10)]) { repaint(keys[i]); } }
+      if (moves.length) { placeMoves(); }
     },
     // Learn it by heart: a soft edge around the bar being played, so the learner sees where they are when its notes are
     // hidden, and its line in view. As tall as everything on that line, so its shape says nothing. -1: none.

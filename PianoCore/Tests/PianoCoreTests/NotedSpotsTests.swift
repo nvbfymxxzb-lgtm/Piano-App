@@ -34,13 +34,13 @@ final class NotedSpotsTests: XCTestCase {
                                     barStartsUs: t.measureStartsUs, inTime: inTime != nil)
         }
 
-        mutating func show(_ i: Int?, wentBackTo: Int64? = nil, nextHidden: Bool = false, bare: Set<Hand> = [], gone: Set<Hand> = []) {
+        mutating func show(_ i: Int?, wentBackTo: Int64? = nil, nextHidden: Bool = false, slipped: Bool = false, bare: Set<Hand> = [], gone: Set<Hand> = []) {
             now += 400_000
             let g = groups[i ?? 0], next = (i ?? 0) + 1 < groups.count && !nextHidden ? groups[(i ?? 0) + 1].timeUs : nil
-            let lines = i == nil ? captions.startLines : captions.lines(atUs: g.timeUs, nextAtUs: next, wentBackTo: wentBackTo)
+            let lines = i == nil ? captions.startLines : captions.lines(atUs: g.timeUs, nextAtUs: next, wentBackTo: wentBackTo, slipped: slipped)
             let hands = PracticeHands(shapes: guide.shapes(atUs: g.timeUs), due: g.attacks, cues: lines, chordNumbers: numbers).showing(bare: bare, gone: gone)
             recent.add(.init(kind: i == nil ? .beforeStart : .playing, due: g.attacks, lines: hands.cues, hands: hands, passage: passage,
-                             wentBackToUs: wentBackTo, nextHidden: nextHidden, cameUpUs: now))
+                             wentBackToUs: wentBackTo, nextHidden: nextHidden, slipped: slipped, cameUpUs: now))
         }
 
         func note(words: String = "", at date: Date, easier: String? = nil) -> NotedSpot {
@@ -228,7 +228,7 @@ final class NotedSpotsTests: XCTestCase {
                 guard desk.groups.count > 4 else { continue }
                 desk.show(nil)
                 let middle = desk.groups.count / 2
-                for i in middle..<min(middle + 5, desk.groups.count) { desk.show(i) }
+                for i in middle..<min(middle + 5, desk.groups.count) { desk.show(i); if inTime == nil { desk.show(i, slipped: true) } }
                 desk.recent.startOver()
                 for i in (middle - 1)...middle { desk.show(i, wentBackTo: desk.groups[middle - 1].timeUs) }
                 desk.show(middle + 1, wentBackTo: desk.groups[middle - 1].timeUs, nextHidden: true)

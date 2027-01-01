@@ -26,7 +26,15 @@ enum Captions {
         let hand: HandSelection = args.contains("right") ? .right : args.contains("left") ? .left : .both
         let shown = CaptionAudit(piece: song, size: size).shown(.init(measures: first...last, hand: hand, tempoPercent: tempo))
         print("\(song.title), level \(song.level), bars \(bars[first].number)–\(bars[last].number)" + (tempo.map { ", in time at \($0)%" } ?? ""))
+        var said = HandWhy.Said(), arrows: [HandMove] = []
         for i in 0...shown.groups.count {
+            if i < shown.groups.count {
+                for a in shown.arrows[i] where !arrows.contains(a) {
+                    print("  arrow \(a.direction < 0 ? "←" : "→") in the music, \(a.hand == .left ? "left" : "right") hand, at \(a.matchKey)")
+                }
+                arrows = shown.arrows[i]
+                if tempo == nil, let why = said.say(shown.whys[i]) { print("  message: \(why.words)") }
+            }
             for h in shown.hands {
                 let m = h.moments[i], side = h.hand == .left ? "L" : "R"
                 if i < shown.groups.count {
@@ -52,7 +60,8 @@ enum Captions {
                 + CaptionSweep.pieces("Songs from chords, every way", CaptionSweep.fromChords)
         }
         for (kind, c) in CaptionSweep.run(jobs) {
-            print("\(kind): \(c.played) moments, \(c.faulty) with a fault; the hand has to move at \(c.changes); true distances \(c.distances); “stay” at \(c.stays) of \(c.couldStay)")
+            print("\(kind): \(c.played) moments, \(c.faulty) with a fault; the hand has to move at \(c.changes); true distances \(c.distances); “stay” at \(c.stays) of \(c.couldStay)"
+                  + (c.whys > 0 ? "; reasons \(c.whys)" : ""))
             for f in CaptionCheck.Fault.allCases {
                 guard let n = c.faults[f] else { continue }
                 print(String(format: "%8d  ", n) + f.rawValue)

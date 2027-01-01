@@ -23,6 +23,8 @@ public struct HandSay: Equatable, Hashable, Sendable {
         /// In time: the hand stays less than a second in one place after another.
         case quickMoves
 
+        public var isStride: Bool { if case .jumps = self { return true }; return false }
+
         /// Said as a change of the hand's place, not as where the hand is.
         var isChange: Bool {
             switch self {
@@ -69,8 +71,8 @@ public struct HandCueLine: Equatable, Hashable, Sendable {
     public let now: HandSay?
     /// What the hand does on the very next notes. Only on a line that says "stay".
     public let then: HandSay?
-    /// The words, made once when the passage is prepared: "stay, thumb (1) on C.", and behind "Then" "move 3 white keys
-    /// to the left." (`HandCueSentences.swift`).
+    /// The words, made once when the passage is prepared: "stay.", and behind "Then" "3 white keys to the left, thumb (1)
+    /// on G." (`HandCueSentences.swift`).
     public let rest: String
     /// "Start with finger 3 on E.", after the position of the whole hand; `startRestShort`, where there is little room:
     /// "Start with finger 3."
@@ -87,11 +89,68 @@ public struct HandCueLine: Equatable, Hashable, Sendable {
         self.handGoesAhead = handGoesAhead
         rest = now.map { HandCueLine.words($0, hand: place.hand) } ?? ""
         startRest = now?.startsWith.map { "Start with \(HandCueLine.fingerWords($0.finger ?? 0)) on \($0.name)." }
-        thenRest = then.map { HandCueLine.words($0, hand: place.hand, names: false) }
+        thenRest = then.map { HandCueLine.words($0, hand: place.hand, coming: true) }
     }
 
     public var hand: Hand { place.hand }
     public var isEmpty: Bool { now == nil }
+    /// "stay." and no more: nothing to do but play on, drawn paler than a line that asks for something.
+    public var isQuiet: Bool { now?.verb == .stay && now?.named.isEmpty == true && then == nil }
+    /// The finger and the key the hand goes to on the very next notes, for the dashed mark on that key.
+    public var comingKey: HandSay.Named? { marksComing ? then?.named.first.flatMap { $0.finger == nil ? nil : $0 } : nil }
+    /// False where a lesson leaves the keys without marks.
+    public private(set) var marksComing = true
+    public var withoutMark: HandCueLine { var line = self; line.marksComing = false; return line }
+}
+
+/// A change of a hand's place, for the small arrow beside its note in the music: seen well before it is time, where the
+/// eyes are.
+public struct HandMove: Equatable, Hashable, Sendable {
+    public let hand: Hand
+    public let timeUs: Int64
+    /// The note the hand goes to, as the music page knows it (`ExpectedAttack.matchKey`), and its bar.
+    public let matchKey: String
+    public let measureIndex: Int
+    /// +1 to the right on the keys (higher), -1 to the left.
+    public let direction: Int
+}
+
+/// Why a hand changes its place, where the notes show it; nil where they do not. Said once, so that the next song's
+/// move makes sense too. The reasons and when each may be said are those of `docs/technique/MOVING-ALONG.md`, part 1.
+public struct HandWhy: Equatable, Hashable, Sendable {
+    public enum Kind: Hashable, Sendable, CaseIterable {
+        /// A fifth or more away, and no finger reaches it from here.
+        case leap
+        /// A rest or a long note comes just before.
+        case time
+        /// Joined notes run on one way, more of them than there are fingers left.
+        case thumbUnder
+        case crossOver
+    }
+    public let kind: Kind
+    public let hand: Hand
+
+    public var words: String {
+        let side = hand == .right ? "right" : "left"
+        switch kind {
+        case .leap: return "Too far for the \(side) hand to reach: look early, go early."
+        case .time: return "There is time here: lift the \(side) hand and set it down."
+        case .thumbUnder: return "The run goes on: the thumb gives the \(side) hand new fingers."
+        case .crossOver: return "The run goes on past the \(side) thumb: a finger steps over."
+        }
+    }
+
+    /// Which reasons have been said: each kind once while the screen is open, and again after a slip on such a move.
+    public struct Said: Sendable {
+        private var kinds: Set<Kind> = []
+        public init() {}
+        public mutating func say(_ whys: [HandWhy]) -> HandWhy? {
+            guard let new = whys.first(where: { !kinds.contains($0.kind) }) else { return nil }
+            kinds.insert(new.kind)
+            return new
+        }
+        public mutating func slipped(on whys: [HandWhy]) { for why in whys { kinds.remove(why.kind) } }
+    }
 }
 
 /// Every line of a passage, worked out once when it is prepared; during a run a line is only looked up.
@@ -128,9 +187,20 @@ public struct HandCaptions: Sendable {
     /// first. `nextAtUs`: when the notes after them start; nil when there are none, or they must not be given away (a
     /// bar hidden in Learn it by heart): then no line says "Then", or tells of those notes. `wentBackTo`: where the
     /// learner last went back to, if they did: until a hand has played from there, its position is said in full.
-    public func lines(atUs time: Int64, nextAtUs: Int64?, wentBackTo: Int64? = nil) -> [HandCueLine] {
-        hands.map { $0.line(atUs: time, showsNext: nextAtUs != nil, wentBackTo: wentBackTo) }
+    /// `slipped`: a wrong key was pressed for these notes: a hand that stays is told its finger and key again.
+    public func lines(atUs time: Int64, nextAtUs: Int64?, wentBackTo: Int64? = nil, slipped: Bool = false) -> [HandCueLine] {
+        hands.map { $0.line(atUs: time, showsNext: nextAtUs != nil, wentBackTo: wentBackTo, slipped: slipped) }
     }
+
+    /// Why a hand is about to change its place, at the moments whose line says "Then", left hand first. None in time: there is
+    /// no time to read one; and none where the next notes are hidden (`nextAtUs` nil).
+    public func whys(atUs time: Int64, nextAtUs: Int64?) -> [HandWhy] { nextAtUs == nil ? [] : hands.compactMap { $0.why(before: time) } }
+    /// The same for the change on the notes at `time` themselves.
+    public func whys(onUs time: Int64) -> [HandWhy] { hands.compactMap { $0.why(on: time) } }
+
+    /// Each hand's next change of place, on the notes at `time` or later: at most one for each hand. Changes that come
+    /// less than a second after the one before are left out in time, as their lines are.
+    public func nextMoves(atUs time: Int64) -> [HandMove] { hands.compactMap { $0.nextMove(atUs: time) } }
 
     /// Whether the note `id` begins a change of place that is said here in just these words (`HandCueLine.sentence`).
     public func says(_ sentence: String, onNote id: String) -> Bool {
@@ -325,6 +395,8 @@ private struct HandLines: Sendable {
     /// The different lines, and which one shows at each moment.
     private var pool: [HandCueLine] = []
     private var at: [Int] = []
+    private var moves: [HandMove] = []
+    private var moveTimes: [Int64] = []
     let end: HandCueLine
 
     private var times: [Int64] { notes.times }
@@ -351,6 +423,7 @@ private struct HandLines: Sendable {
             fillOpenings()
         }
         if inTime { fillInTime() } else { fillWaiting() }
+        fillMoves()
     }
 
     // MARK: Reading the hand's stays
@@ -706,7 +779,7 @@ private struct HandLines: Sendable {
                 now = plays ? jump : Say(jump.verb)
             } else {
                 then = self.then(after: k, at: i)
-                now = Say(.stay, then == nil ? stayName(k, plays: plays, ahead: ahead) : nil)
+                now = Say(.stay)   // which finger and key: on the key and in the music, and here after a slip
             }
             // The words are made only when the line is a new one.
             let place = steps[k].place
@@ -720,19 +793,84 @@ private struct HandLines: Sendable {
         self.at = at
     }
 
-    /// The finger a staying hand is told: the lowest that plays. While only the other hand plays, its thumb: the picture is
-    /// then a hand at rest from the thumb, or already where the hand goes next (`ahead`: no finger).
-    private func stayName(_ s: Int, plays: Bool, ahead: Bool) -> Key? {
-        if plays { return steps[s].fingers.first }
-        let stay = stays[steps[s].stay]
-        guard !ahead, let thumb = stay[1] ?? stay.restingThumb, thumb.midi == places[steps[s].place].thumbMidi else { return nil }
-        return thumb
+    // MARK: The arrows in the music, and the reasons
+
+    private func way(_ s: Int) -> Int? {
+        switch openings[s]?.verb {
+        case let .move(_, direction): return direction
+        case .thumbUnder: return hand == .right ? 1 : -1
+        case .crossOver: return hand == .right ? -1 : 1
+        default: return nil
+        }
+    }
+
+    private mutating func fillMoves() {
+        var moves: [HandMove] = [], before = Int64.min / 2
+        for s in steps.indices where s > 0 && !steps[s].isEntry {
+            guard let direction = way(s), let key = openings[s]?.low, key.note >= 0 else { continue }
+            defer { before = steps[s].timeUs }
+            if inTime, steps[s].timeUs - before < HandLines.readableUs { continue }
+            let note = notes.attacks[key.note]
+            moves.append(HandMove(hand: hand, timeUs: steps[s].timeUs, matchKey: note.matchKey, measureIndex: note.measureIndex, direction: direction))
+        }
+        self.moves = moves
+        moveTimes = moves.map(\.timeUs)
+    }
+
+    func nextMove(atUs time: Int64) -> HandMove? {
+        let i = HandPlaces.firstIndex(moveTimes, after: time - 1)
+        return i < moves.count ? moves[i] : nil
+    }
+
+    func why(before time: Int64) -> HandWhy? {
+        let i = HandPlaces.firstIndex(times, after: time) - 1
+        guard i >= 0, times[i] == time, pool[at[i]].then != nil else { return nil }
+        return why(lastStep(at: i) + 1)
+    }
+
+    func why(on time: Int64) -> HandWhy? {
+        let i = HandPlaces.firstIndex(times, after: time) - 1
+        guard i >= 0, times[i] == time else { return nil }
+        let s = lastStep(at: i)
+        return steps[s].index == i ? why(s) : nil
+    }
+
+    /// The reason for the change at step `s`, read from the notes alone.
+    private func why(_ s: Int) -> HandWhy? {
+        guard !inTime, steps.indices.contains(s), s > 0, !steps[s].isEntry, let direction = way(s), let verb = openings[s]?.verb else { return nil }
+        let last = steps[s - 1], now = steps[s]
+        let rest = now.timeUs - last.endUs >= HandLines.restUs, long = now.timeUs - last.timeUs >= HandLines.readableUs
+        /// The single note of step `k` lies a step or a third from the one before, this way.
+        func runs(_ k: Int) -> Bool {
+            guard k > 0, k < steps.count, steps[k].bare.isEmpty, steps[k - 1].bare.isEmpty, steps[k].fingers.count == 1, steps[k - 1].fingers.count == 1 else { return false }
+            return (1...4).contains((steps[k].fingers[0].midi - steps[k - 1].fingers[0].midi) * direction)
+        }
+        switch verb {
+        case .crossOver:
+            return !rest && !long && runs(s) && (runs(s - 1) || runs(s + 1)) ? HandWhy(kind: .crossOver, hand: hand) : nil
+        case .thumbUnder:
+            guard !rest, !long, runs(s) else { return nil }
+            var k = s
+            while runs(k + 1) { k += 1 }
+            return k - s + 1 > 5 - last.fingers[0].finger ? HandWhy(kind: .thumbUnder, hand: hand) : nil
+        default:
+            let old = stays[last.stay], keys = (1...5).compactMap { old[$0]?.midi }
+            // Out of reach: further past the keys the hand has than it opens at ease, thumb to little finger.
+            let widest = HandLines.reach[1 * 6 + 5]
+            if let low = keys.min(), let high = keys.max(), now.fingers.contains(where: { direction > 0 ? $0.midi - low > widest : high - $0.midi > widest }),
+               now.fingers.allSatisfy({ n in last.fingers.allSatisfy { abs($0.midi - n.midi) >= 7 } }) { return HandWhy(kind: .leap, hand: hand) }
+            // A key held on from before keeps the hand down.
+            let held = steps[max(0, s - 12)..<s].contains { $0.endUs > now.timeUs + 20_000 }
+            return (rest || long) && !held ? HandWhy(kind: .time, hand: hand) : nil
+        }
     }
 
     // MARK: In time
 
     /// The shortest time a line may show.
     private static let readableUs: Int64 = 1_000_000
+    /// A silence long enough to lift the hand in, at the written speed. Ours: a draft.
+    private static let restUs: Int64 = 300_000
 
     /// How long a line for the moments `a..<b` shows, whichever is shorter: played on the beat, where the notes due now
     /// change as soon as the ones before are played, and listening, where they change with the music.
@@ -929,7 +1067,7 @@ private struct HandLines: Sendable {
         return HandCueLine(place: place, now: notes.made(named.count == 0 ? keys(s + 1) : Say(.position, ends: named), bare: steps[s + 1].bare), handGoesAhead: ahead)
     }
 
-    func line(atUs time: Int64, showsNext: Bool, wentBackTo: Int64?) -> HandCueLine {
+    func line(atUs time: Int64, showsNext: Bool, wentBackTo: Int64?, slipped: Bool) -> HandCueLine {
         let i = max(0, HandPlaces.firstIndex(times, after: time) - 1)
         if let back = wentBackTo {
             // What the hand played last, before the notes due now.
@@ -937,9 +1075,13 @@ private struct HandLines: Sendable {
             if last < 0 || steps[last].timeUs < back { return arriving(at: i, showsNext: showsNext, begins: i == 0 || times[i - 1] < back) }
         }
         let line = pool[at[i]]
+        // After a slip, what is due now comes before what comes next.
+        if slipped, !inTime, line.now?.verb == .stay {
+            let s = lastStep(at: i)
+            if steps[s].index == i, let finger = steps[s].fingers.first { return HandCueLine(place: line.place, now: notes.made(Say(.stay, finger))) }
+        }
         guard !showsNext, line.then != nil || line.handGoesAhead else { return line }
-        let s = lastStep(at: i)
-        return HandCueLine(place: line.place, now: line.then == nil ? line.now : notes.made(Say(.stay, stayName(s, plays: steps[s].index == i, ahead: false))))
+        return HandCueLine(place: line.place, now: line.then == nil ? line.now : HandSay(verb: .stay))
     }
 
     /// Each change of place said as one, on its own notes; with `id`, only those on that note.

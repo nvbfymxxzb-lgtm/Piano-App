@@ -35,8 +35,8 @@ final class HandCueSentencesTests: XCTestCase {
         XCTAssertEqual(c.startLines.map(\.sentence), ["Left hand: thumb (1) on D, little finger (5) on G.",
                                                       "Right hand: thumb (1) on G, little finger (5) on D."])
         let then = try thens("minuet-in-g")
-        for line in ["Left hand: stay. Then move 1 white key to the left.", "Right hand: stay. Then move to the right.",
-                     "Right hand: stay. Then move 3 white keys to the left.", "Right hand: stay. Then cross finger 2 over the thumb."] {
+        for line in ["Left hand: stay. Then 1 white key to the left, finger 3 on A.", "Right hand: stay. Then to the right, finger 4 on E.",
+                     "Right hand: stay. Then 3 white keys to the left, thumb (1) on G.", "Right hand: stay. Then cross finger 2 over the thumb to F♯."] {
             XCTAssertTrue(then.contains(line), line + "\n" + then.sorted().joined(separator: "\n"))
         }
         // The changes themselves, bar by bar: `HandPlacesTests`.
@@ -51,7 +51,7 @@ final class HandCueSentencesTests: XCTestCase {
         // The left hand plays chords only (suggested fingers): its span is the C chord's, thumb on G.
         XCTAssertEqual(c.startLines.map(\.sentence), ["Left hand: thumb (1) on G, little finger (5) on C.",
                                                       "Right hand: thumb (1) on C, little finger (5) on G. Start with finger 3 on E."])
-        XCTAssertTrue(try thens("ode-to-joy").contains("Right hand: stay. Then move 3 white keys to the left."))
+        XCTAssertTrue(try thens("ode-to-joy").contains("Right hand: stay. Then 3 white keys to the left, thumb (1) on G."))
     }
 
     func testFurEliseOctaveSpanAndTheMoveDown() throws {
@@ -64,7 +64,7 @@ final class HandCueSentencesTests: XCTestCase {
         let now = try captions("the-entertainer").0.changes.map(\.sentence)
         XCTAssertTrue(now.contains("Right hand: pass the thumb (1) under to E."), now.joined(separator: "\n"))
         XCTAssertTrue(now.contains("Left hand: move an octave to the left, thumb (1) on G."), now.joined(separator: "\n"))
-        XCTAssertTrue(try thens("the-entertainer").contains("Right hand: stay. Then pass the thumb (1) under."))
+        XCTAssertTrue(try thens("the-entertainer").contains("Right hand: stay. Then pass the thumb (1) under to E."))
     }
 
     /// A warm-up (the song page's "Warm up in A minor" for Für Elise): the scale's thumb passing under, then the chords.
@@ -84,11 +84,14 @@ final class HandCueSentencesTests: XCTestCase {
         func line(_ i: Int) throws -> HandCueLine { try XCTUnwrap(c.lines(atUs: attacks[i].timeUs, nextAtUs: attacks[i + 1].timeUs).first) }
         // Its parts, as the screen draws them: the hand in its colour, what is said now, and what comes behind "Then".
         XCTAssertEqual(try line(k - 2).lead, "Right hand:")
-        XCTAssertEqual(try line(k - 2).rest, "stay, thumb (1) on C.")
+        XCTAssertEqual(try line(k - 2).rest, "stay.")
+        XCTAssertTrue(try line(k - 2).isQuiet)
+        XCTAssertFalse(try line(k - 1).isQuiet)
         XCTAssertNil(try line(k - 2).thenRest)
         XCTAssertEqual(try line(k - 1).rest, "stay.")
-        XCTAssertEqual(try line(k - 1).thenRest, "move 3 white keys to the left.")
-        XCTAssertEqual(try line(k - 1).sentence, "Right hand: stay. Then move 3 white keys to the left.")
+        XCTAssertEqual(try line(k - 1).thenRest, "3 white keys to the left, thumb (1) on G.")
+        XCTAssertEqual(try line(k - 1).sentence, "Right hand: stay. Then 3 white keys to the left, thumb (1) on G.")
+        XCTAssertEqual(try line(k - 1).comingKey?.midi, 55)
         XCTAssertEqual(try line(k).sentence, "Right hand: move 3 white keys to the left, thumb (1) on G.")
     }
 

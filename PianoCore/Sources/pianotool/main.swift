@@ -91,6 +91,12 @@ case "export-xml":
         let keys = s.score.timeline(passage: s.score.wholePassage).attacks.map { $0.matchKey }
         try JSONEncoder().encode(Array(Set(keys)).sorted()).write(to: folder.appendingPathComponent("\(s.id).keys.json"))
         try JSONEncoder().encode(Array(Set(keys)).sorted()).write(to: folder.appendingPathComponent("\(s.id)-chords.keys.json"))
+        // Each pair of arrows the music shows for the hands' next moves, in order, for tools/notation-test/move-arrows.js.
+        struct Arrow: Encodable, Equatable { let key: String; let right: Bool; let way: Int }
+        let shown = CaptionAudit(piece: s).shown(.init(measures: 0...(s.score.measures.count - 1)))
+        var arrows: [[Arrow]] = []
+        for now in shown.arrows.map({ $0.map { Arrow(key: $0.matchKey, right: $0.hand == .right, way: $0.direction) } }) where now != arrows.last { arrows.append(now) }
+        for name in [s.id, s.id + "-chords"] { try JSONEncoder().encode(arrows).write(to: folder.appendingPathComponent("\(name).moves.json")) }
         // Easier versions: the notes each step greys out, so the browser test can check they are all found and greyed.
         if let easier = EasierVersions.make(for: s) {
             let grey = Dictionary(uniqueKeysWithValues: easier.steps.map { ($0.id, $0.part.droppedMatchKeys) })

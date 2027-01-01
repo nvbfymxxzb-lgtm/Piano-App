@@ -27,6 +27,10 @@
   /* A correct note: a small light tick, no disc, so the finger number under it stays readable (UX plan 5.4). */
   .pt-mark.pt-ok { width: 12px; height: 12px; line-height: 12px; font: 600 11px -apple-system, system-ui, sans-serif;
     color: #2e7d32; background: transparent; border: none; }
+  /* A hand's next move, beside the finger number of the note it goes to: an arrow in the hand's colour, dashed as it is not
+     yet time (notation.js, setMoves). */
+  .pt-move { position: absolute; z-index: 2; pointer-events: none; }
+  .pt-move svg { display: block; overflow: visible; }
 </style>
 </head>
 <body>

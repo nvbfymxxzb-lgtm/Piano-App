@@ -140,6 +140,17 @@ struct DrawnKeyboard: View, Equatable {
                 }
             }
         }
+        // The key a hand goes to on the very next notes, while its line says "Then": dashed, as it is not yet time.
+        for cue in frame.cues where inspecting == nil {
+            guard let next = cue.comingKey, notes.contains(next.midi), marks[next.midi] == nil,
+                  !plan.keys.contains(where: { $0.midi == next.midi }) else { continue }
+            let black = HandShape.centre(of: next.midi).rounded() == HandShape.centre(of: next.midi)
+            let d = min(w * 0.78, 26), y = black ? plan.blackHeight - d * 0.7 : h * 0.75
+            let circle = Path(ellipseIn: CGRect(x: x(next.midi) - d / 2, y: y - d / 2, width: d, height: d))
+            context.fill(circle, with: .color(.white))
+            context.stroke(circle, with: .color(HandsLayer.colour(cue.hand)), style: StrokeStyle(lineWidth: 1.8, dash: [4, 2.5]))
+            draw("\(next.finger ?? 0)", in: &context, at: CGPoint(x: x(next.midi), y: y), size: d * 0.66, color: HandsLayer.colour(cue.hand))
+        }
         // Wrong notes can be underneath a hand. Keep the cross visible above it.
         for (note, mark) in marks where (mark == .wrong || mark == .correct) && notes.contains(note) &&
             !plan.keys.contains(where: { $0.midi == note }) {

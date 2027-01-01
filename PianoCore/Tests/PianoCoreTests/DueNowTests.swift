@@ -205,7 +205,7 @@ final class DueNowTests: XCTestCase {
         }
     }
 
-    /// The hand lines: on the notes before a move, "stay. Then move …"; when those notes are due, the same move as now.
+    /// The hand lines: on the notes before a move, "stay. Then …"; when those notes are due, the same move as now.
     /// Never a move for notes already played.
     func testMoveCueReadsAsThenThenNow() throws {
         var seen = 0
