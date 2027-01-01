@@ -562,8 +562,8 @@ public enum HandHintStyle: String, Codable, CaseIterable, Hashable, Sendable {
 
     public var explanation: String {
         switch self {
-        case .sentences: return "One sentence per hand, in larger type: \"Left hand: thumb (1) on D, little finger (5) on G.\" When it moves on the notes after: \"Right hand: stay. Then move 3 white keys to the right.\" Fingers are numbered 1 to 5 from the thumb."
-        case .short: return "Symbols in one line, for when you know them: the hand (L or R), finger numbers in circles and the key, an arrow and the distance for a move, \"Then\" before what comes on the next notes."
+        case .sentences: return "One sentence per hand, in larger type: \"Left hand: thumb (1) on D, little finger (5) on G.\" When it moves on the notes after: \"Right hand: stay. Then 3 white keys to the right, thumb (1) on C.\" After a wrong key, a hand that stays is told its finger. In the music a small dashed arrow marks each hand's next move. Fingers are numbered 1 to 5 from the thumb."
+        case .short: return "Symbols in one line, for when you know them: the hand (L or R), finger numbers in circles and the key, an arrow and the distance for a move, \"Then\" before what comes on the next notes. In the music a small dashed arrow marks each hand's next move."
         }
     }
 
@@ -1272,6 +1272,9 @@ public enum PracticePreset: String, Sendable, CaseIterable {
     case guide = "Guide me"
     /// Not "Let me play" as it was: that read like Just play, which keeps the hints and the keyboard.
     case play = "Score only"
+
+    /// What the menu says. The name itself is saved with things the learner noted, so it stays.
+    public var title: String { self == .custom ? "As in Settings" : rawValue }
 
     public func applying(to saved: AppSettings) -> AppSettings {
         guard self != .custom else { return saved }

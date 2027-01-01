@@ -37,7 +37,7 @@ struct PracticeView: View {
                     inspectHands = true
                 } label: {
                     Label("Hand positions", systemImage: "hand.raised")
-                        .font(.footnote.weight(.semibold))
+                        .font(.subheadline.weight(.semibold))
                 }
                 .disabled(model.fromMemory || model.isBusy && model.phase != .paused && !(model.mode == .wait && model.phase == .playing))
                 Spacer()
@@ -52,7 +52,7 @@ struct PracticeView: View {
             }
         } else {
             KeyboardView(lowest: range.lowerBound, highest: range.upperBound, marks: model.keyMarks,
-                         labels: model.keyLabels, keyHands: model.keyHands, handCues: model.handCues)
+                         labels: model.keyLabels, keyHands: model.keyHands, keyFingers: model.keyFingers, handCues: model.handCues)
                 .frame(height: height)
                 .padding(.horizontal, 6)
         }
@@ -116,7 +116,7 @@ struct PracticeView: View {
     }
     /// The hint strip leaves out its finger symbols for a hand's place or move when the full sentences under the music
     /// already say it (UX plan 8.1b); a chord's fingers, which the sentences do not give, stay.
-    private var hintHidesHandMoves: Bool { handHints == .sentences && model.cueLines > 0 }
+    private var hintHidesHandMoves: Bool { model.cueLines > 0 }
     private let showsSteps: Bool
     /// The step strip: only when the screen was opened on one of the song's own steps (not free practice,
     /// a lesson exercise, or a step made up for the screen such as Today's focus).
@@ -252,7 +252,7 @@ struct PracticeView: View {
         // The top bar from its own Equatable view, so it is built again only when the passage changes, not on every
         // update of this screen during a run (speed budget).
         .background(PracticeTopBar(title: ((narrow ? model.leadLook?.shortTitle : model.leadLook?.title) ?? model.song.title).barsTogether,
-                                   passage: (model.leadLook?.under ?? passageAndKey).barsTogether, narrow: narrow,
+                                   passage: (model.leadLook.map { narrow ? $0.under : $0.underWide } ?? passageAndKey).barsTogether, narrow: narrow,
                                    tools: (model.leadLook != nil ? !narrow : toolsUp) && model.byHeart == nil
                                        ? PracticeTools(model: model, app: app, inTopBar: true, loops: model.leadLook == nil) : nil,
                                    flag: SpotFlagButton(model: model, app: app, words: flagWords && model.leadLook == nil)).equatable())
@@ -2308,9 +2308,9 @@ struct PracticeTools: View, Equatable {
 
     private func hintsMenu(_ words: Words) -> some View {
         Menu {
-            Picker("Practice help", selection: Binding(get: { preset }, set: { model.selectPreset($0) })) {
+            Picker("Hints", selection: Binding(get: { preset }, set: { model.selectPreset($0) })) {
                 ForEach(PracticePreset.allCases, id: \.self) { value in
-                    Text(value.rawValue).tag(value)
+                    Text(value.title).tag(value)
                 }
             }
             switch preset {
@@ -2318,7 +2318,7 @@ struct PracticeTools: View, Equatable {
             case .guide: Text("Finger numbers and hand moves.")
             case .play: Text("More room for the score: no keyboard and no hints.")
             case .custom:
-                Picker("Help while finding notes",
+                Picker("Hints",
                        selection: Binding(get: { helpLevel }, set: { model.hintsChosen(); app.progress.settings.helpLevel = $0 })) {
                     ForEach(HelpLevel.allCases, id: \.self) { level in
                         Text(level.title).tag(level)
@@ -2341,28 +2341,29 @@ struct PracticeTools: View, Equatable {
             }
         } label: {
             // "Hints: Some", not "Some help": as a button title, "Some help" read like a request for help.
-            face(preset == .custom ? (words == .full ? "Hints: \(helpLevel.shortTitle)" : "Hints") : preset.rawValue, "lightbulb", words)
+            face(preset == .custom ? (words == .full ? "Hints: \(helpLevel.shortTitle)" : "Hints") : preset.title, "lightbulb", words)
         }
         .modifier(ToolButtonLook(inTopBar: inTopBar))
         .disabled(isBusy)
-        .accessibilityLabel("Practice help, \(preset.rawValue)")
-        .accessibilityHint("Switch guidance for this screen or restore My settings.")
+        .accessibilityLabel("Hints, \(preset.title)")
+        .accessibilityHint("Choose the hints for this screen, or those in Settings.")
     }
 
     // The hand guide used to be only in Settings, nine rows down. Same setting, one tap away.
     private func handsMenu(_ words: Words) -> some View {
         Menu {
-            Picker("Hand guide", selection: Binding(get: { handGuide },
-                                                    set: { model.hintsChosen(); app.progress.settings.handGuide = $0 })) {
+            Picker("Hands", selection: Binding(get: { handGuide },
+                                               set: { model.hintsChosen(); app.progress.settings.handGuide = $0 })) {
                 ForEach(HandGuideLevel.allCases, id: \.self) { level in Text(level.practiceTitle).tag(level) }
             }
             Text(handGuide.explanation)
+            if handGuide != .off { Text("A dashed arrow in the music: that hand moves there next.") }
         } label: {
             face(words == .full ? "Hands: \(handGuide.practiceTitle)" : "Hands", "hand.raised", words)
         }
         .modifier(ToolButtonLook(inTopBar: inTopBar))
         .disabled(isBusy)
-        .accessibilityLabel("Hand guide: \(handGuide.practiceTitle)")
+        .accessibilityLabel("Hands: \(handGuide.practiceTitle)")
     }
 
     private func loopButton(_ words: Words) -> some View {
@@ -2925,9 +2926,12 @@ struct HandCueSentence: View {
     private func sentence(_ words: String, type smaller: Font? = nil, whole: Bool = false) -> some View {
         let ink = HandsLayer.textColour(line.hand)
         let type: Font = compact ? .headline : .title3.weight(.semibold)
+        // "stay." asks for nothing: paler and lighter, so a line that stands out is one that asks for something.
+        let quiet = line.now?.verb == .stay && line.now?.named.isEmpty == true
         return HStack(alignment: .firstTextBaseline, spacing: 6) {
             Text(line.isEmpty ? " " : line.lead).font(type.weight(.heavy)).foregroundStyle(ink).fixedSize()
-            Text(words).font(smaller ?? type)
+            Text(words).font(quiet ? type.weight(.regular) : smaller ?? type)
+                .foregroundStyle(quiet ? Color.readableSecondary : Color.ink)
                 .lineLimit(wraps ? (whole ? nil : 2) : 1).minimumScaleFactor(whole ? 1 : 0.7)
             if let then = line.thenRest {
                 ThenMark(font: type.weight(.heavy), ink: ink)
@@ -2979,7 +2983,7 @@ struct HandCueGlyph: View {
             if let now = line.now { symbols(now, ink: ink) }
             if let then = line.then {
                 ThenMark(font: .subheadline.weight(.bold), ink: ink)
-                symbols(then, named: false, ink: ink)
+                symbols(then, ink: ink)
             }
         }
         .lineLimit(1)
@@ -2988,8 +2992,7 @@ struct HandCueGlyph: View {
         .accessibilityLabel(line.sentence)
     }
 
-    /// `named`: false behind "Then", which says how the hand will go; the keys are named when it is time.
-    @ViewBuilder private func symbols(_ say: HandSay, named: Bool = true, ink: Color) -> some View {
+    @ViewBuilder private func symbols(_ say: HandSay, ink: Color) -> some View {
         switch say.verb {
         case .position:
             fingers(say, ink: ink)
@@ -2999,17 +3002,17 @@ struct HandCueGlyph: View {
                 if detail == .full { noteName(first.name) }
             }
         case .stay:
-            word("Stay")
+            word("Stay").foregroundStyle(say.named.isEmpty ? Color.readableSecondary : Color.ink)
             fingers(say, ink: ink)
         case let .move(whiteKeys, direction):
             word("Move")
             arrow(direction < 0 ? "arrow.left" : "arrow.right", ink: ink)
             if detail != .short, let words = HandCueGlyph.distance(whiteKeys) { word(words) }
-            if named { fingers(say, ink: ink) }
+            fingers(say, ink: ink)
         case let .thumbUnder(after):
-            crossing(from: after, to: 1, words: "under", say: named ? say : nil, ink: ink)
+            crossing(from: after, to: 1, words: "under", say: say, ink: ink)
         case let .crossOver(finger):
-            crossing(from: 1, to: finger, words: "over", say: named ? say : nil, ink: ink)
+            crossing(from: 1, to: finger, words: "over", say: say, ink: ink)
         case .jumps:
             // A stride: "Jump" and the steady side's key, true while the hand goes back and forth.
             word("Jump")
@@ -3042,12 +3045,12 @@ struct HandCueGlyph: View {
         }
     }
 
-    @ViewBuilder private func crossing(from: Int, to finger: Int, words: String, say: HandSay?, ink: Color) -> some View {
+    @ViewBuilder private func crossing(from: Int, to finger: Int, words: String, say: HandSay, ink: Color) -> some View {
         FingerDisc(finger: from, ink: ink, size: disc)
         Image(systemName: "arrow.right").font(.system(size: disc * 0.55, weight: .bold)).foregroundStyle(Color.readableSecondary)
         FingerDisc(finger: finger, ink: ink, size: disc)
-        Text(say == nil ? words : words + " to").font(.subheadline)
-        if let key = say?.named.first { noteName(key.name) }
+        Text(words + " to").font(.subheadline)
+        if let key = say.named.first { noteName(key.name) }
     }
 
     private func word(_ text: String) -> some View { Text(text).font(.subheadline.weight(.semibold)) }

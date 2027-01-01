@@ -290,6 +290,7 @@ final class NotationController: NSObject, ObservableObject, WKNavigationDelegate
         if let outlined { queued.append(("window.notation.outline(m);", ["m": outlined])) }
         // Learn it by heart: a hidden bar must not come back with a new drawing.
         if !covered.isEmpty { queued.append(("window.notation.cover(bars, []);", ["bars": covered])) }
+        if !moves.isEmpty { queued.append((Self.movesCall, Self.arguments(moves))) }
         if let here { queued.append(("window.notation.here(m, true);", ["m": here])) }
         if !isDrawing { isDrawing = true }
         // Try again after giving up: "Drawing the music…" again, not the message about the last try.
@@ -406,6 +407,18 @@ final class NotationController: NSObject, ObservableObject, WKNavigationDelegate
     func markBar(_ index: Int?, scroll: Bool) {
         here = index
         call("window.notation.here(m, scroll);", ["m": index ?? -1, "scroll": scroll])
+    }
+    /// A small dashed arrow beside each hand's next move in the music (`HandMove`); none for an empty list. Called only when
+    /// they change.
+    func setMoves(_ new: [HandMove]) {
+        guard new != moves else { return }
+        moves = new
+        call(Self.movesCall, Self.arguments(new))
+    }
+    private var moves: [HandMove] = []
+    private static let movesCall = "window.notation.setMoves(keys, rights, ways);"
+    private static func arguments(_ moves: [HandMove]) -> [String: Any] {
+        ["keys": moves.map(\.matchKey), "rights": moves.map { $0.hand == .right }, "ways": moves.map(\.direction)]
     }
     func scrollToMeasure(_ index: Int) { call("window.notation.scrollToMeasure(m);", ["m": index]) }
 }

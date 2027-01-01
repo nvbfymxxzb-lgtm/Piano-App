@@ -63,29 +63,29 @@ In time, at full speed, half of the captions are gone within 0.6 seconds on leve
 
 A **place** is what the app has today: it begins where the key under the drawn thumb changes. A **stay** is new, and most rules rest on it: notes in a row inside one place that the hand plays without travelling. Each finger has one key, the fingers are in hand order, and no two are further apart than a comfortable stretch (`FingeringRules.spans`, `maxComf`). When a finger needs another key, a new stay begins, also inside the same place: the hand has opened or closed.
 
-Rules 2 to 4 and 8, and the settled lines, were changed on 25 December 2026: the dot and the lit key show the note due now, so a line that names another finger on another key, however true, sends that finger there (found by reading 40 lines by eye).
+Rules 4, 7 and 13 and the settled lines were changed again on 1 January 2027, for the reasons in Part 10. Rules 2 to 4 and 8, and the settled lines, were changed on 25 December 2026: the dot and the lit key show the note due now, so a line that names another finger on another key, however true, sends that finger there (found by reading 40 lines by eye).
 
 1. **Now first.** For a hand that plays now, the line is about the notes due now, from its first word. "Next:" is gone.
 2. **Which fingers it may name.** While the hand has notes due: only fingers that play now, on the keys they play. One note, one finger; a chord, its lowest and highest finger. One exception, where the player puts the hand down (before Start, on a passage's first notes while the music waits, and after going back): both ends of the whole hand, and the finger that begins when that is neither: "thumb (1) on C, little finger (5) on G. Start with finger 3 on E." Where that does not fit, "on E" goes first; in the tightest room (a narrow window with large text) only "Start with finger 3 on E." is left. While the hand waits, and in time, where one line holds for a whole place, also a finger that plays that key later or earlier in the same stay, if the picture shows it there, or a resting thumb in a true five-finger position (the fingers that play lie one white key apart, and they and the picture put the thumb on the same key). Never a key that another finger plays now, never a finger that plays another key now.
 3. **Distances.** Said when a new place begins. Compare the last stay with the new one: "move 3 white keys to the right" only if a finger with a key in both (a resting thumb under rule 2 counts) goes from a white key to a white key exactly that far, and every other finger with a key in both goes the same, within half a key to or from a black one. The finger named plays now, and the distance is true of it too: from the key it had, or from the one the picture just showed it at rest on; if of none, the number is left out. If all go the same way but not equally far, or no finger is in both and the way is clear: "move to the right, thumb (1) on D". But without a number the way is left out when the notes themselves go the other way (Mars, bar 10, D down to D♭ while the hand goes to the right): "finger 2 on D♭." Otherwise the position. White keys and an octave only, and beyond an octave no number: "move far to the right". "4 keys", which counts the black ones too, is dropped.
-4. **"Stay"** only inside a stay, from its second notes on. At a hand's first notes in a passage, after going back, at the start of a new round, or after a rest of a bar or more, the position is said, not "stay". When a new stay begins inside the same place (the hand only opens or closes), the line names the fingers that play: "thumb (1) on A, little finger (5) on C."
+4. **"Stay"** only inside a stay, from its second notes on. At a hand's first notes in a passage, after going back, at the start of a new round, or after a rest of a bar or more, the position is said, not "stay". When a new stay begins inside the same place (the hand only opens or closes), the line names the fingers that play: "thumb (1) on A, little finger (5) on C." Since 1 January 2027 a hand that stays is told only "stay.", drawn paler: its finger and key are in the music and on the lit key. After a wrong key on notes that are due they come back for those notes: "stay, finger 2 on A."
 5. **Thumb under and crossing over** only from one single note to the next: the note before is played by 2, 3 or 4 (for a crossing over, by the thumb), the new one alone in its hand, up to a major third away, the right way, with no rest between. A melody note over a held chord counts as single if the finger it passes is the outer one.
 6. **Small shifts.** The rules by level stay (`HandPlaces.Rules`), but they look at the true distance of rule 3, and a shift that is not called a move is said as a position: "thumb (1) on F, little finger (5) on D." It is never left out and never replaced by what comes next.
-7. **"Then".** Added only to a "stay" line, only when the hand's change is on the very next notes of the passage. It says how the hand will go, not where each finger lands: "Right hand: stay. Then move 3 white keys to the left." / "Then pass the thumb (1) under." / "Then cross finger 2 over the thumb." The keys are named when it is time. "Then" keeps the dashed outline that "Next:" has.
+7. **"Then".** Added only to a "stay" line, only when the hand's change is on the very next notes of the passage. It says how the hand will go and where to, since 1 January 2027 (a stride keeps its key out, as it changes from side to side): "Right hand: stay. Then 3 white keys to the left, thumb (1) on G." / "Then pass the thumb (1) under to F." / "Then cross finger 2 over the thumb to F♯." The word "move" is left out there, or the line would not fit. "Then" keeps the dashed outline that "Next:" has.
 8. **A stride** (level 6: "jump between bass and chord, thumb (1) on C") must be true on both sides: it does not put the thumb on C while the bass is due. In Wait for me it names a finger that plays: "jump between bass and chord, little finger (5) on G.", then "jump between bass and chord, thumb (1) on E." In time one line holds for both sides: "jump between bass and chord (chord: thumb (1) on C)".
 9. **In time, and while listening**, a hand's line changes once for each place of the hand, not for each note, naming both ends of the hand or a finger that plays while it is up, and no wording is up for less than about a second at the speed chosen. So "move …" is used only when there is a second to read it, else the position, which stays true for the whole place; "Then …" the same. Where a hand stays less than a second in one place after another, one steady line says so and points to the finger numbers: "Right hand: quick moves here, follow the finger numbers." (They are on the keys only with drawn hands; otherwise on the music.) Wait for me has no clock and changes with every step.
 10. **Nothing left to play:** the line is empty, its room stays, and the music does not move.
 11. **A hand that does not play now** (the other one does): before its first notes, its position, to get ready; later "stay", with "Then …" under rule 7.
 12. **Notes without finger numbers** (an imported file, a chord wider than a hand): keys, not fingers.
-13. **One answer everywhere.** Full sentences, short symbols, the marks over the keys, VoiceOver, the hint strip's hand line (`FingeringTips`) and the finger number check read one value. The marks over the keys show where the hand is now, and no longer the next place instead of it.
+13. **One answer everywhere.** Full sentences, short symbols, the marks over the keys, VoiceOver, the hint strip's hand line (`FingeringTips`) and the finger number check read one value. The marks over the keys show where the hand is now, and no longer the next place instead of it. The key behind "Then" has a dashed ring with the finger's number, and the arrow in the music points the way the coming line says.
 14. **Fits the line:** 65 characters or fewer, as now, in every song; the finger that begins (rule 2) is a second sentence on top of that.
 
 Settled lines, which the draft already gives and the tests should hold word for word:
 
 - the clip, as in Part 1;
-- the owner's own example of December ("keep your left hand with your first finger on C … now shift your left hand 2 spots to the right with your first finger on E"), as a made-up line C D E C (1 2 3 1), E F G (1 2 3): "stay. Then move 2 white keys to the right." → "move 2 white keys to the right, thumb (1) on E." → "stay, finger 2 on F.";
-- Auld Lang Syne, bars 1 to 2, right hand, G (3), F (1), G (2): "stay. Then move 1 white key to the right." → "move 1 white key to the right, thumb (1) on F." → "stay, finger 2 on G." But at its start, C (1) and then three times F (2), today's "move 2 white keys to the right, thumb (1) on E" on the third F is wrong: finger 2 stays on F and only the thumb closes in. It reads "finger 2 on F.";
-- Ode to Joy, bars 12 and 13, right hand, D (2), G (1), E (3), E (3): "stay. Then move 3 white keys to the left." → "move 3 white keys to the left, thumb (1) on G." → "move 3 white keys to the right, finger 3 on E." → "stay, finger 3 on E."
+- the owner's own example of December ("keep your left hand with your first finger on C … now shift your left hand 2 spots to the right with your first finger on E"), as a made-up line C D E C (1 2 3 1), E F G (1 2 3): "stay. Then 2 white keys to the right, thumb (1) on E." → "move 2 white keys to the right, thumb (1) on E." → "stay.";
+- Auld Lang Syne, bars 1 to 2, right hand, G (3), F (1), G (2): "stay. Then 1 white key to the right, thumb (1) on F." → "move 1 white key to the right, thumb (1) on F." → "stay." But at its start, C (1) and then three times F (2), today's "move 2 white keys to the right, thumb (1) on E" on the third F is wrong: finger 2 stays on F and only the thumb closes in. It reads "finger 2 on F.";
+- Ode to Joy, bars 12 and 13, right hand, D (2), G (1), E (3), E (3): "stay. Then 3 white keys to the left, thumb (1) on G." → "move 3 white keys to the left, thumb (1) on G." → "move 3 white keys to the right, finger 3 on E." → "stay."
 
 ### The other lines near the keys
 
@@ -163,3 +163,74 @@ Automated and simulator checks only. Nobody has checked the captions at the pian
 2. Before each chord, read the line above the keys, then look at the keys with a dot. They should say the same.
 3. Do the same with any song you know, for a few bars.
 4. If a line is wrong, note the bar and what it said, or send a clip like the last one.
+
+## Part 10. Useful, not only true (1 January 2027)
+
+Parts 1 to 9 made every hand line true. This part asks whether the lines help somebody learn, and whether they stand in the right place at the right moment. **All of it is a draft: no teacher has checked it, and nobody has tried it at a piano.** Looked at: every line of all songs of levels 1 to 6 (whole, both hands), and the pictures of the last cloud build.
+
+### What was found, the most useful to mend first
+
+**1. The warning before a move left out the one thing it is for: where to.** "Right hand: stay. Then move to the right." comes at the right moment, one step early, but no warning named the finger or the key, and at levels 1 to 5 about one in three (377 of 1,111) did not say how far either. The learner could only wait and be told. *Rests on:* own judgement, from reading the lines; that pianists look ahead fits what we opened about the eyes (below).
+
+**2. The warning stands where the eyes are not.** The eyes go between the notes and the keys. The hand lines stand between the two, and held sideways the two hands' sentences stand at opposite ends of the screen. Nothing in the music itself showed that a hand will move: only the finger numbers, from which a beginner has to work it out. And one step early is late for somebody who reads ahead. *Rests on:* Cara 2023, opened (22 pianists, one piece by Bartók): more expert players look down less, and moves of the hands make looks at the keys necessary; it does not say how long before a move they look. Qi and Adachi 2022, opened: reports an older study in which good readers' eyes ran up to about 7 notes ahead and poor readers' about 4. Beege 2019, parts opened: studies of words placed near their picture are mixed, with the clearest gain for harder material; reviews that find a gain (Ginns 2006, as told there; Schroeder and Cenkci 2018, a summary only).
+
+**3. Seven lines in ten ask for nothing.** At levels 1 to 5, 11,335 of 16,412 lines were "stay, finger 2 on A." The finger and the key are in the music and on the lit key already, so the line said the same thing a third time, and changed with every note. A line that always flickers teaches the eye to skip it, and then the one that matters is skipped too. *Rests on:* own judgement. Nobody can read two such lines at a time while playing; the one that matters is the one that asks for a change.
+
+**4. It said what to do and never why.** So the next song starts from nothing. *Rests on:* own judgement; the reasons themselves come from `docs/technique/MOVING-ALONG.md`, which says how sure each one is.
+
+**5. Help that never steps back can be leaned on.** *Rests on:* Hsieh 2026, opened (30 people, a piano in virtual reality, tested after ten minutes): with a drawn hand that faded as the playing got right and came back after mistakes, notes were 99% right before and after the help was taken away; with a hand that always showed they fell from 97% to 88%. There was no sure gain in timing. One small study in a headset, not our app. Sigrist 2013 and Winstein 1994, on feedback that is given less often, were read as summaries only.
+
+**6. Said twice.** With the hand hints on Short, the strip of hints repeated the move the hand row was showing. "Good." after each right note took the best line on the screen for nothing. *Rests on:* looking at the pictures.
+
+### What was changed
+
+1. **"Then" says where to:** the finger and the key, and the distance where there is a true one (rule 7). Full size, in the line that was already there.
+2. **The coming move is drawn where the eyes are.** In the music a small dashed arrow, → or ←, in the hand's colour stands beside the finger number of the note the hand moves to: one for each hand, for its next move only, there as soon as the move before is done, so usually bars ahead. On the keys, while the line says "Then", the next key has a dashed ring with the finger's number. Dashes mean "not yet" in all three places. The music never moves for it.
+3. **"stay." and no more, and paler,** so a line that stands out is a line that asks for something. After a wrong key the finger and the key come back for the notes that are due (rule 4): the help steps back while it goes well and returns after a slip.
+4. **The reason, in one short sentence** in the place of "Good.", while the line says "Then", in Wait for me only. It stays for about three seconds, as the next key often comes at once. Each of four kinds is said once while the screen is open, and again after a slip on such a move. Not with the hand guide Off, by heart, or (outside a lesson) with the least help. Where the notes do not show one of the four, nothing is said. **The gap is asked first**, as in `MOVING-ALONG.md`: where there is time, the time is the reason, however far the hand goes.
+   - "There is time here: lift the left hand and set it down." Only after **a gap**, at the written speed: a rest of 0.3 seconds or more; or a wait of a second or more that is a half note or longer, or twice as long as the hand's wait before it, and then only for a move of three white keys or more. A key or two along needs no lifting. Not while the hand holds a key on.
+   - "Too far for the right hand to reach: look early, go early." Only with no such gap, where the last keys and the next ones are further apart than thumb and little finger go (15 semitones, `FingeringRules.spans`), and every finger goes a fifth or more. An octave is in reach of most adult hands, so it is not "too far".
+   - "The run goes on: the thumb gives the right hand new fingers." (more notes that way than fingers left)
+   - "The run goes on past the right thumb: a finger steps over."
+
+   At levels 1 to 5, 377 of the 1,111 lines with "Then" have a reason: time 221, too far 67, a finger over 63, the thumb under 26. Played once each, the 65 songs say 84 between them (`pianotool captions -reasons`, which prints ten examples too).
+5. **The strip of hints leaves the hands' moves to the hand row** with Short too, as it did with Full sentences.
+
+### Before and after, word for word
+
+| Song, bar, hand | Before | After |
+|---|---|---|
+| Minuet in G, 2, right | stay. Then move to the right. | stay. Then to the right, finger 4 on E. |
+| Minuet in G, 4, right | stay. Then move 3 white keys to the left. | stay. Then 3 white keys to the left, thumb (1) on G. |
+| Minuet in G, 6, right | stay. Then cross finger 2 over the thumb. | stay. Then cross finger 2 over the thumb to F♯. *Message:* The run goes on past the right thumb: a finger steps over. |
+| Canon in D, 1, left | stay. Then move 2 white keys to the left. | stay. Then 2 white keys to the left, thumb (1) on B. |
+| October Steps, 10, left | stay. Then move 4 white keys to the left. | stay. Then 4 white keys to the left, finger 2 on D. *Message:* There is time here: lift the left hand and set it down. |
+| Canon in D, 8, right | stay. Then move to the right. | stay. Then to the right, finger 5 on F♯. |
+| Canon in D, 11, right | stay. Then pass the thumb (1) under. | stay. Then pass the thumb (1) under to G. |
+| Für Elise (theme), 2, right | stay. Then move to the left. | stay. Then to the left, thumb (1) on C. |
+| Für Elise (theme), 7, right | stay. Then move 2 white keys to the right. | stay. Then 2 white keys to the right, thumb (1) on E. |
+| anywhere, while a hand stays | stay, finger 2 on A. | stay. (after a wrong key: stay, finger 2 on A.) |
+
+### Settled lines changed on purpose, and why
+
+| The line or rule | Before | Now | Why |
+|---|---|---|---|
+| A hand that stays (rule 4) | stay, finger 2 on A. | stay. | It said a third time what the music and the lit key show, at seven moments in ten. The finger and key come back after a wrong key. At the start, after going back and after a rest of a bar or more the position is said in full, as before. VoiceOver says the finger with each lit key, as it cannot see one. |
+| Behind "Then" (rule 7) | Then move to the right. | Then to the right, finger 4 on E. | A warning without a place to go to cannot be acted on. The word "move" went to make room. |
+| What the keys show (rule 13) | nothing of the next notes | a dashed ring on the next key, a dashed arrow in the music | The same answer in every place, now the next one too; dashes mean "not yet". |
+| After a right note that comes before a move | Good. | the reason, each kind once | The best line on the screen said nothing of use there. |
+
+### How it is checked
+
+`CaptionCheck` reads the finger and key behind "Then" and refuses a warning without them; it checks the lines after a wrong key, the four reasons from their words, and that every arrow belongs to the move the line will tell of and points the same way. Its own test spoils each of these in six songs and wants every one found; each reason said as any of the other three is a fault. `tools/notation-test/move-arrows.js` draws every song at the size of an 11-inch iPad, upright and sideways, and puts up all 15,346 arrows: none touches a number, chord name, note or tie, or the other hand's arrow. (The app draws no slurs.) Where there is no free place the arrow is left out; today that happens nowhere. An arrow planted on a tie is found.
+
+### Left out on purpose
+
+- **Hints that fade by themselves outside a lesson.** The settings keep their meaning, and The app leads already takes the hints away bar by bar as a lesson goes well.
+- **A ghost of the whole hand at its next place.** It would lie over the hand that plays now.
+- **Arrows for a stride** (bass and chord in turn), where there would be one at every note.
+- **An early warning for the small shifts** that the level rules do not call a move.
+
+### What is still a guess
+
+That the dashed arrow explains itself; the Hands menu says what it means in one line. That one step early is the right moment for the words. That "stay." alone is enough for somebody in their first weeks. The limits for "there is time here": the 0.3 seconds, the half note and the three white keys are ours. The size of it all as seen from the bench.

@@ -53,12 +53,12 @@ final class CaptionTests: XCTestCase {
         let lines = try shown(madeUp("C4:q D4 E4 C4 | E4 F4 G4:h", fingers: [1, 2, 3, 1, 1, 2, 3]), "1", "2").map(\.line)
         XCTAssertEqual(lines, [
             "Right hand: thumb (1) on C, finger 3 on E.",
-            "Right hand: stay, finger 2 on D.",
-            "Right hand: stay, finger 3 on E.",
-            "Right hand: stay. Then move 2 white keys to the right.",
+            "Right hand: stay.",
+            "Right hand: stay.",
+            "Right hand: stay. Then 2 white keys to the right, thumb (1) on E.",
             "Right hand: move 2 white keys to the right, thumb (1) on E.",
-            "Right hand: stay, finger 2 on F.",
-            "Right hand: stay, finger 3 on G.",
+            "Right hand: stay.",
+            "Right hand: stay.",
             "",
         ])
     }
@@ -66,10 +66,10 @@ final class CaptionTests: XCTestCase {
     func testAuldLangSyne() throws {
         let piece = try song("auld-lang-syne")
         XCTAssertEqual(Array(try shown(piece, "1", "2").map(\.line).suffix(5)), [
-            "Right hand: stay. Then move 1 white key to the right.",
+            "Right hand: stay. Then 1 white key to the right, thumb (1) on F.",
             "Right hand: move 1 white key to the right, thumb (1) on F.",
-            "Right hand: stay, finger 2 on G.",
-            "Right hand: stay, finger 3 on A.",
+            "Right hand: stay.",
+            "Right hand: stay.",
             "",
         ])
         // C, then three times F with 2: on the third the thumb closes in. It said "move 2 white keys to the right".
@@ -84,10 +84,10 @@ final class CaptionTests: XCTestCase {
         XCTAssertEqual(try shown(song("ode-to-joy"), "12", "13").suffix(6).prefix(4).map(\.line), [
             "Right hand: move 3 white keys to the left, thumb (1) on G.",
             "Right hand: move 3 white keys to the right, finger 3 on E.",
-            "Right hand: stay, finger 3 on E.",
-            "Right hand: stay, finger 4 on F.",
+            "Right hand: stay.",
+            "Right hand: stay.",
         ])
-        XCTAssertEqual(try shown(song("ode-to-joy"), "12", "13")[1].line, "Right hand: stay. Then move 3 white keys to the left.")
+        XCTAssertEqual(try shown(song("ode-to-joy"), "12", "13")[1].line, "Right hand: stay. Then 3 white keys to the left, thumb (1) on G.")
     }
 
     // MARK: Every line of every song
@@ -196,10 +196,10 @@ final class CaptionTests: XCTestCase {
     func testPuttingTheHandDownNamesThePositionInFull() throws {
         let (c, times, t) = try captions("ode-to-joy", .right)
         let back = t.measureStartsUs[2], k = try XCTUnwrap(times.firstIndex { $0 >= back })
-        XCTAssertEqual(c.lines(atUs: times[k], nextAtUs: times[k + 1]).map(\.sentence), ["Right hand: stay, thumb (1) on C."])
+        XCTAssertEqual(c.lines(atUs: times[k], nextAtUs: times[k + 1]).map(\.sentence), ["Right hand: stay."])
         XCTAssertEqual(c.lines(atUs: times[k], nextAtUs: times[k + 1], wentBackTo: back).map(\.sentence),
                        ["Right hand: thumb (1) on C, little finger (5) on G."])
-        XCTAssertEqual(c.lines(atUs: times[k + 1], nextAtUs: times[k + 2], wentBackTo: back).map(\.sentence), ["Right hand: stay, thumb (1) on C."])
+        XCTAssertEqual(c.lines(atUs: times[k + 1], nextAtUs: times[k + 2], wentBackTo: back).map(\.sentence), ["Right hand: stay."])
         let start = "Right hand: thumb (1) on C, little finger (5) on G. Start with finger 3 on E."
         for inTime in [false, true] { XCTAssertEqual(try captions("ode-to-joy", .right, inTime: inTime).0.startLines.map(\.sentence), [start]) }
         XCTAssertEqual(c.lines(atUs: times[0], nextAtUs: times[1]).map(\.sentence), [start])
@@ -317,7 +317,7 @@ final class CaptionTests: XCTestCase {
     func testAWayAgainstTheNotesIsLeftOut() throws {
         let mars = try shown(song("holst-mars"), "8", "12").map { "\($0.words): \($0.line)" }
         let at = try XCTUnwrap(mars.firstIndex { $0.hasPrefix("D♭4/2") })
-        XCTAssertEqual(mars[(at - 1)...at], ["D4/3: Right hand: stay, finger 3 on D.", "D♭4/2: Right hand: finger 2 on D♭."])
+        XCTAssertEqual(mars[(at - 1)...at], ["D4/3: Right hand: stay.", "D♭4/2: Right hand: finger 2 on D♭."])
     }
 
     /// While a hand has notes to play, its line names fingers that play them: the dot and the lit key show those, and
@@ -328,7 +328,9 @@ final class CaptionTests: XCTestCase {
             let piece = try song(id)
             for hand in CaptionAudit(piece: piece).shown(.init(measures: 0...(piece.score.measures.count - 1), hand: .both)).hands {
                 for m in hand.moments.dropFirst() where !m.notes.isEmpty {
-                    for f in 1...5 where m.line.range(of: "(finger \(f)|\\(\(f)\\)) on [A-Gt]", options: .regularExpression) != nil {
+                    // What comes behind "Then" is about the next notes: `CaptionCheck` tests that it plays there.
+                    let now = m.line.components(separatedBy: ". Then ")[0]
+                    for f in 1...5 where now.range(of: "(finger \(f)|\\(\(f)\\)) on [A-Gt]", options: .regularExpression) != nil {
                         XCTAssertTrue(m.notes.contains { $0.finger == f }, "\(id) \(m.bar) \(m.words): \(m.line)")
                     }
                 }
@@ -385,7 +387,9 @@ final class CaptionTests: XCTestCase {
         XCTAssertEqual(right.map(\.words).prefix(4), ["C4/1", "D4/2", "G3/1", "E4/3"])
         XCTAssertTrue(faults(0, "Right hand: stay, thumb (1) on C.").contains(.stayAtStart))
         XCTAssertTrue(faults(1, "Next: move right hand 3 white keys to the left, thumb (1) on G.").contains(.onlyNext))
-        XCTAssertTrue(faults(1, "Right hand: stay. Then move 2 white keys to the left.").contains(.then))
+        XCTAssertTrue(faults(1, "Right hand: stay. Then 2 white keys to the left, thumb (1) on G.").contains(.then))
+        XCTAssertTrue(faults(1, "Right hand: stay. Then 3 white keys to the left, thumb (1) on A.").contains(.then))
+        XCTAssertTrue(faults(1, "Right hand: stay. Then move 3 white keys to the left.").contains(.words))
         XCTAssertTrue(faults(2, "Right hand: move 2 white keys to the left, thumb (1) on G.").contains(.distance))
         XCTAssertTrue(faults(2, "Right hand: move to the right, thumb (1) on G.").contains(.way))
         XCTAssertTrue(faults(2, "Right hand: move far to the left, thumb (1) on G.").contains(.distance))
@@ -418,6 +422,137 @@ final class CaptionTests: XCTestCase {
         XCTAssertEqual(start(0, "Right hand: finger 3 on E, little finger (5) on G. Start with finger 3 on E."), [.start])
         XCTAssertTrue(start(1, whole + " Start with finger 3 on E.").contains(.start))
         XCTAssertFalse(faults(right.count - 1, "Right hand: stay, thumb (1) on C.").isEmpty)
+    }
+
+    /// After a wrong key a hand that stays is told its finger and key again, without what comes next; other lines are as before.
+    func testAfterASlipAStayNamesItsFinger() throws {
+        let (c, times, _) = try captions("ode-to-joy", .right)
+        let move = try XCTUnwrap(times.indices.first { c.lines(atUs: times[$0], nextAtUs: times[$0 + 1])[0].then != nil })
+        func slip(_ i: Int) -> String { c.lines(atUs: times[i], nextAtUs: times[i + 1], slipped: true)[0].sentence }
+        XCTAssertEqual(slip(move), "Right hand: stay, finger 2 on D.")
+        XCTAssertEqual(slip(move - 1), "Right hand: stay, thumb (1) on C.")
+        XCTAssertEqual(slip(move + 1), "Right hand: move 3 white keys to the left, thumb (1) on G.")
+        // With the beat nobody waits for the right key: the line stays.
+        let beat = try captions("ode-to-joy", .right, inTime: true).0
+        for i in times.indices.dropLast() {
+            XCTAssertEqual(beat.lines(atUs: times[i], nextAtUs: times[i + 1], slipped: true), beat.lines(atUs: times[i], nextAtUs: times[i + 1]))
+        }
+    }
+
+    /// The arrow in the music is there well before the move, for one move of each hand, and goes on to the next one after it.
+    func testTheArrowStandsAtTheNextMove() throws {
+        let (c, times, _) = try captions("ode-to-joy", .right)
+        let move = try XCTUnwrap(times.indices.first { c.lines(atUs: times[$0], nextAtUs: times[$0 + 1])[0].then != nil }) + 1
+        for i in 0...move { XCTAssertEqual(c.nextMoves(atUs: times[i]).map(\.timeUs), [times[move]], "moment \(i)") }
+        XCTAssertEqual(c.nextMoves(atUs: times[0]).first?.direction, -1)
+        XCTAssertEqual(c.nextMoves(atUs: times[move + 1]).first?.direction, 1, "back to E")
+        XCTAssertEqual(c.nextMoves(atUs: times.last! + 1), [])
+    }
+
+    /// The four reasons, each where the notes show it, and none where they do not.
+    func testAMoveHasItsReason() throws {
+        func why(_ notes: String, _ fingers: [Int], on i: Int) throws -> String? {
+            let audit = try CaptionAudit(piece: madeUp(notes, fingers: fingers))
+            let (shown, c, _) = audit.prepared(.init(measures: audit.whole))
+            XCTAssertEqual(c.whys(atUs: shown.groups[i - 1].key, nextAtUs: nil), [], "hidden notes are not given away")
+            return c.whys(atUs: shown.groups[i - 1].key, nextAtUs: shown.groups[i].key).first?.words
+        }
+        XCTAssertEqual(try why("C4:q D4 E4 F4 | G4 A4 B4 C5", [1, 2, 3, 1, 2, 3, 4, 5], on: 3), "The run goes on: the thumb gives the right hand new fingers.")
+        XCTAssertNil(try why("C4:q D4 E4 F4 | G4 E4 C4:h", [1, 2, 3, 1, 2, 3, 1], on: 3), "two notes, and two fingers left")
+        XCTAssertEqual(try why("G4:q F4 E4 D4 | C4:w", [3, 2, 1, 3, 2], on: 3), "The run goes on past the right thumb: a finger steps over.")
+        XCTAssertEqual(try why("C4:q D4 E4 C6 | D6 E6 C6:h", [1, 2, 3, 1, 2, 3, 1], on: 3), "Too far for the right hand to reach: look early, go early.")
+        XCTAssertEqual(try why("C4:q D4 E4:h | A4:q B4 C5:h", [1, 2, 3, 1, 2, 3], on: 3), "There is time here: lift the right hand and set it down.")
+        XCTAssertNil(try why("C4:q D4 E4 A4 | B4 C5 A4:h", [1, 2, 3, 1, 2, 3, 1], on: 3), "no gap, and in reach")
+        // (The coordinator's doubts, 1 January.) An octave is in reach of most hands, so it is not too far; where there is
+        // a gap, the gap is the reason, however far the hand goes; and a key along needs no lifting, unless in a rest.
+        XCTAssertNil(try why("C4:q D4 E4 E5 | D5 C5 E5:h", [1, 2, 3, 3, 2, 1, 3], on: 3), "an octave, and no gap")
+        XCTAssertEqual(try why("C4:q D4 E4:h | C6:q D6 E6:h", [1, 2, 3, 1, 2, 3], on: 3), "There is time here: lift the right hand and set it down.")
+        XCTAssertNil(try why("C4:q D4 E4:h | D4:q E4 F4:h", [1, 2, 3, 1, 2, 3], on: 3), "one key along")
+    }
+
+    /// Each kind of reason once, and again after a slip on such a move.
+    func testAReasonIsSaidOnce() {
+        var said = HandWhy.Said()
+        let time = HandWhy(kind: .time, hand: .left), leap = HandWhy(kind: .leap, hand: .right)
+        XCTAssertEqual(said.say([time]), time)
+        XCTAssertNil(said.say([HandWhy(kind: .time, hand: .right)]), "the same kind, in the other hand")
+        XCTAssertEqual(said.say([time, leap]), leap)
+        XCTAssertNil(said.say([time, leap]))
+        said.slipped(on: [leap])
+        XCTAssertEqual(said.say([time, leap]), leap)
+    }
+
+    /// What comes behind "Then", the reasons and the arrows, each spoiled in turn: the checker objects each time.
+    func testTheCheckerFindsEverySpoiledWarning() throws {
+        func changed(_ line: String, _ pattern: String, _ change: (String) -> String) -> String? {
+            guard let r = line.range(of: pattern, options: .regularExpression) else { return nil }
+            return line.replacingCharacters(in: r, with: change(String(line[r])))
+        }
+        let letters = Array("CDEFGAB"), then = "(?<=Then ).*"
+        func inThen(_ line: String, _ pattern: String, _ change: (String) -> String) -> String? {
+            guard let r = line.range(of: then, options: .regularExpression), let new = changed(String(line[r]), pattern, change) else { return nil }
+            return line.replacingCharacters(in: r, with: new)
+        }
+        let ways: [(String, (String) -> String?)] = [
+            ("its finger", { inThen($0, "(thumb \\(1\\)|finger [2-5]) on") { $0 == "finger 3 on" ? "finger 4 on" : "finger 3 on" } }),
+            ("its key", { inThen($0, "(on|to) [A-G]") { String($0.dropLast()) + String(letters[(letters.firstIndex(of: $0.last!)! + 1) % 7]) } }),
+            ("its way", { inThen($0, "to the (left|right)") { $0 == "to the left" ? "to the right" : "to the left" } }),
+            ("its distance", { inThen($0, "[0-9] white keys?") { $0.hasPrefix("1") ? "2 white keys" : "1 white key" } }),
+            ("no key", { changed($0, "(?<=Then [^,]{3,60}), .*") { _ in "." } }),
+        ]
+        var seen: [String: Int] = [:]
+        for id in ["ode-to-joy", "minuet-in-g-complete", "canon-in-d", "morning-prayer", "the-entertainer", "clair-de-lune"] {
+            let audit = CaptionAudit(piece: try song(id))
+            let (shown, captions, _) = audit.prepared(.init(measures: audit.whole))
+            for (h, one) in shown.hands.enumerated() {
+                for (name, spoil) in ways {
+                    for (i, m) in one.moments.enumerated().filter({ $0.element.line.contains("Then") }).prefix(40) {
+                        guard let line = spoil(m.line), line != m.line else { continue }
+                        var wrong = Array(one.moments[max(0, i - 60)..<min(one.moments.count, i + 60)])
+                        let at = i - max(0, i - 60)
+                        wrong[at].line = line
+                        seen[name, default: 0] += 1
+                        XCTAssertTrue(CaptionCheck.check(wrong, hand: one.hand).faults.contains { $0.index == at }, "\(id) bar \(m.bar), \(name): \(line)")
+                    }
+                }
+                func faults(_ s: CaptionAudit.Shown) -> [CaptionCheck.Fault: Int] {
+                    var c = CaptionAudit.Counts()
+                    audit.checkMore(s, captions, h, one.moments, one.lines, inTime: false, id, &c)
+                    return c.faults
+                }
+                XCTAssertEqual(faults(shown), [:], id)
+                // Every reason said as each of the other three: a pass is never a move, and where there is time, the time is
+                // the reason.
+                for kind in HandWhy.Kind.allCases {
+                    func said(_ new: HandWhy) -> (wrong: Int, found: Int) {
+                        var s = shown, n = 0
+                        s.whys = s.whys.map { $0.compactMap { why in
+                            guard why.hand == one.hand, why.kind == kind else { return nil }
+                            n += 1
+                            return new
+                        } }
+                        // (Read by the same hand's check: its own reasons are those that name it.)
+                        return (n, faults(s)[.why] ?? 0)
+                    }
+                    for other in HandWhy.Kind.allCases where other != kind {
+                        let r = said(HandWhy(kind: other, hand: one.hand))
+                        XCTAssertEqual(r.found, r.wrong, "\(id): \(kind) said as \(other)")
+                        seen["reason \(kind)", default: 0] += r.wrong
+                    }
+                }
+                var s = shown
+                s.arrows = s.arrows.map { $0.map { HandMove(hand: $0.hand, timeUs: $0.timeUs, matchKey: $0.matchKey, measureIndex: $0.measureIndex, direction: -$0.direction) } }
+                let arrows = shown.arrows.filter { $0.contains { $0.hand == one.hand } }.count
+                seen["arrow", default: 0] += arrows
+                XCTAssertEqual(faults(s)[.arrow] ?? 0, arrows, "\(id): every arrow the other way")
+                s.arrows = s.arrows.map { _ in [] }
+                XCTAssertEqual(faults(s)[.arrow] ?? 0, arrows, "\(id): no arrows")
+            }
+        }
+        print("spoiled warnings:", seen.sorted { $0.key < $1.key })
+        for (name, _) in ways { XCTAssertGreaterThan(seen[name] ?? 0, 40, name) }
+        for kind in HandWhy.Kind.allCases { XCTAssertGreaterThan(seen["reason \(kind)"] ?? 0, 5, "\(kind)") }
+        XCTAssertFalse(CaptionCheck.isTrue("The notes are far away, so the right hand moves.", of: .right, [], at: 0))
     }
 
     /// Real songs with every line spoiled in turn, in seven ways: a wrong finger, a wrong key, the wrong way, a wrong

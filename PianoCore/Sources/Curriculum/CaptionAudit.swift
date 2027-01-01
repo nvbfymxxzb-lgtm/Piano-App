@@ -21,6 +21,8 @@ public struct CaptionAudit {
     /// The counts of `CaptionCheck` over many passages.
     public struct Counts: Sendable {
         public var played = 0, changes = 0, distances = 0, stays = 0, couldStay = 0
+        /// Moments whose coming move has a reason the notes show.
+        public var whys = 0
         /// Moments at which a hand plays and its line has a fault.
         public var faulty = 0
         public var faults: [CaptionCheck.Fault: Int] = [:]
@@ -31,7 +33,7 @@ public struct CaptionAudit {
 
         public mutating func add(_ o: Counts) {
             played += o.played; changes += o.changes; distances += o.distances; stays += o.stays; couldStay += o.couldStay
-            faulty += o.faulty
+            faulty += o.faulty; whys += o.whys
             faults.merge(o.faults, uniquingKeysWith: +)
             examples += o.examples
         }
@@ -67,6 +69,9 @@ public struct CaptionAudit {
     public struct Shown {
         public var hands: [(hand: Hand, moments: [CaptionCheck.Moment], lines: [HandCueLine])] = []
         public var groups: [(key: Int64, value: [ExpectedAttack])] = []
+        /// At each moment: why a hand is about to move, and each hand's next arrow in the music.
+        public var whys: [[HandWhy]] = [], arrows: [[HandMove]] = []
+        public var hidesNext = false
     }
 
     public func shown(_ p: Passage) -> Shown { prepared(p).shown }
@@ -84,7 +89,9 @@ public struct CaptionAudit {
         let places = HandPlaces(attacks: attacks, handSize: size, names: names, guide: guide, level: piece.hintLevel, preferFlats: score.prefersFlats)
         let captions = HandCaptions(attacks: attacks, places: places, guide: guide, names: names, level: piece.hintLevel,
                                     preferFlats: score.prefersFlats, barStartsUs: timeline.measureStartsUs, inTime: p.tempoPercent != nil)
-        var out = Shown(groups: ExpectedAttack.groupedByTime(attacks))
+        var out = Shown(groups: ExpectedAttack.groupedByTime(attacks), hidesNext: p.hidesNext)
+        out.whys = out.groups.enumerated().map { i, g in captions.whys(atUs: g.key, nextAtUs: p.hidesNext || i + 1 == out.groups.count ? nil : out.groups[i + 1].key) }
+        out.arrows = out.groups.map { captions.nextMoves(atUs: $0.key) }
         let starts = timeline.measureStartsUs
         for (h, start) in captions.startLines.enumerated() {
             var moments: [CaptionCheck.Moment] = [], lines: [HandCueLine] = [], bar = 0
@@ -102,6 +109,7 @@ public struct CaptionAudit {
                 }
                 moments.append(.init(bar: score.measures[due[0].measureIndex].number, timeUs: t, barUs: barUs(bar, timeline),
                                      notes: notes, thumb: part?.thumb, tips: part?.tips, line: line.sentence))
+                moments[moments.count - 1].at = due[0].position.doubleValue
                 lines.append(line)
             }
             let end = captions.endLines[h]
@@ -133,6 +141,8 @@ public struct CaptionAudit {
             early[0].line = captions.startLines[h].sentence
             for f in CaptionCheck.check(early, hand: hand).faults where f.index == 0 { counts.add(f.fault, early[0], title + ", before Start") }
             if inTime { for i in CaptionAudit.brief(moments) { counts.add(.brief, moments[i], title) } }
+            checkMore(shown, captions, h, moments, lines, inTime: inTime, title, &counts)
+            if !inTime { counts.whys += shown.whys.reduce(0) { $0 + $1.filter { $0.hand == hand }.count } }
             guard goingBack else { continue }
             var bar = ""
             for (i, m) in moments.dropLast().enumerated() where i > 0 && m.bar != bar {
@@ -148,6 +158,45 @@ public struct CaptionAudit {
             }
         }
         return counts
+    }
+
+    /// What is said and drawn beside the lines: after a slip, the reasons, the arrows in the music.
+    func checkMore(_ shown: Shown, _ captions: HandCaptions, _ h: Int, _ moments: [CaptionCheck.Moment], _ lines: [HandCueLine],
+                           inTime: Bool, _ title: String, _ counts: inout Counts) {
+        // (`shown` holds what the screen gets: reasons and arrows are read from there.)
+        let hand = shown.hands[h].hand, changes = [": move ", ": pass ", ": cross "]
+        var slips = moments, step = -1
+        let steps = moments.filter { !$0.notes.isEmpty }
+        // From each moment on, the first line that tells of a change.
+        var changeAt = [Int?](repeating: nil, count: moments.count + 1)
+        if !inTime { for i in moments.indices.reversed() {
+            changeAt[i] = !moments[i].notes.isEmpty && changes.contains { moments[i].line.contains($0) } ? i : changeAt[i + 1]
+        } }
+        for (i, m) in moments.dropLast().enumerated() {
+            let next = i + 1 < shown.groups.count && !shown.hidesNext ? shown.groups[i + 1].key : nil
+            if !m.notes.isEmpty { step += 1 }
+            if !inTime {
+                slips[i].line = captions.lines(atUs: m.timeUs, nextAtUs: next, slipped: true)[h].sentence
+                // A hand that plays and stays names its finger then; every other line is as before.
+                let named = slips[i].line.contains(": stay, ")
+                let wants = !m.notes.isEmpty && m.line.contains(": stay") && m.notes.contains { $0.finger != nil }
+                if named != wants || !wants && slips[i].line != m.line { counts.add(.slip, slips[i], title) }
+            }
+            for why in shown.whys[i] where why.hand == hand {
+                if lines[i].then == nil || !CaptionCheck.isTrue(why.words, of: hand, steps, at: step + 1) {
+                    var said = moments[i + 1]
+                    said.line = why.words
+                    counts.add(.why, said, title)
+                }
+            }
+            // The arrow for the next change stands at the first line from here that tells of one, and points the same way.
+            guard !inTime, let to = changeAt[i] else { continue }
+            let arrow = shown.arrows[i].first { $0.hand == hand }
+            let way = moments[to].line.contains("to the right,") ? 1 : moments[to].line.contains("to the left,") ? -1
+                : moments[to].line.contains(": pass ") == (hand == .right) ? 1 : -1
+            if arrow?.timeUs != moments[to].timeUs || arrow?.direction != way { counts.add(.arrow, m, title) }
+        }
+        if !inTime { for f in CaptionCheck.check(slips, hand: hand).faults { counts.add(f.fault, slips[f.index], title + ", after a slip") } }
     }
 
     /// In time: the lines that show for less than a second, on the beat (the notes due now change as soon as the ones

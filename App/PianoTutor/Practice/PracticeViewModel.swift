@@ -126,6 +126,8 @@ final class PracticeViewModel: ObservableObject {
     private var hintMeasure: Int?
     /// The hand of each dotted key (right wins a key both hands play).
     @Published private(set) var keyHands: [Int: Hand] = [:]
+    /// The finger of each dotted key, the one the music shows; empty with the hand guide off.
+    @Published private(set) var keyFingers: [Int: Int] = [:]
     @Published private(set) var keyLabels: [Int: String] = [:]
     @Published var feedback = ""
     @Published private(set) var countInText: String?
@@ -196,6 +198,14 @@ final class PracticeViewModel: ObservableObject {
     /// Where the learner went back to in this run (a tap on an earlier bar): each hand's position is said in full again
     /// until it has played from there.
     private var wentBackTo: Int64?
+    /// Wait for me: a wrong key was pressed for the notes due now, so a hand that stays is told its finger and key.
+    private var slipped = false
+    /// When the notes after those due now start, and whether they are hidden, as last shown (`showDue`).
+    private var dueNext: (atUs: Int64?, hidden: Bool) = (nil, false)
+    /// Which reasons for a move have been said on this screen, and the last one, left up long enough to be read.
+    private var whySaid = HandWhy.Said()
+    private var whyNow: (line: String, at: TimeInterval)?
+    private static let whySeconds: TimeInterval = 3
     /// Pose and key assignments are published together, once per change of notes.
     @Published private(set) var drawnHands = PracticeHands.empty
     /// The prepared hand guide and hand-position hints, built once per passage, speed, hand and hand size
@@ -226,6 +236,7 @@ final class PracticeViewModel: ObservableObject {
     private var expectedNow: Set<Int> = []
     /// Which hand plays each key of the current step, for the dot colours.
     private var expectedHands: [Int: Hand] = [:]
+    private var expectedFingers: [Int: Int] = [:]
     private var litAttacks: Set<String> = []
     /// In time: which notes are due now (`DueNow.Cursor`), built once per run. Wait for me uses `wait.currentGroup`.
     private var dueCursor: DueNow.Cursor?
@@ -649,6 +660,18 @@ final class PracticeViewModel: ObservableObject {
             }
             for (i, group) in session.groups.prefix(count).enumerated() {
                 press(chord: group.pitches, at: 0.3 + Double(i) * 0.25)
+            }
+        case _ where script.hasPrefix("wait-slip-") && Int(script.dropFirst("wait-slip-".count)) != nil:
+            // "wait-slip-5": as "wait-hold-5", and then the key beside the right one: the hand that stays is told its finger.
+            let count = Int(script.dropFirst("wait-slip-".count)) ?? 0
+            mode = .wait; passageChanged()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in
+                guard let self else { return }
+                self.start()
+                let groups = self.wait?.groups ?? []
+                for (i, group) in groups.prefix(count).enumerated() { self.press(chord: group.pitches, at: 0.3 + Double(i) * 0.25) }
+                guard groups.indices.contains(count), let top = groups[count].pitches.max() else { return }
+                self.press(top + 1, at: 0.8 + Double(count) * 0.25, hold: 0.3)
             }
         case _ where script.hasPrefix("wait-hold-") && Int(script.dropFirst("wait-hold-".count)) != nil:
             // Screenshots of the hand lines at one moment ("wait-hold-3"): Wait for me, whatever the step is, that many
@@ -1306,6 +1329,7 @@ final class PracticeViewModel: ObservableObject {
         seq += 1
         events.append(PerformanceEvent(seq: seq, type: .seek, timeUs: jump.timeUs))
         wentBackTo = jump.timeUs
+        slipped = false
         recent.startOver()
         notation.clearMarks()
         litAttacks = []
@@ -1600,11 +1624,18 @@ final class PracticeViewModel: ObservableObject {
         }
         var lines: [HandCueLine]
         if handGuideLevel == .off { lines = [] }
-        else if let time { lines = captionsPrepared().lines(atUs: time, nextAtUs: nextAtUs, wentBackTo: wentBackTo) }
+        else if let time { lines = captionsPrepared().lines(atUs: time, nextAtUs: nextAtUs, wentBackTo: wentBackTo, slipped: slipped) }
         else { lines = captionsPrepared().startLines }
         // In a lesson, the hands of a bar the learner knows show less, or nothing.
         let less = lead == nil ? nil : leadLess(in: (time == nil ? openingNotes() : due).first?.measureIndex)
-        if let less { lines.removeAll { less.gone.contains($0.hand) } }
+        if let less {
+            lines.removeAll { less.gone.contains($0.hand) }
+            lines = lines.map { less.bare.contains($0.hand) ? $0.withoutMark : $0 }
+        }
+        // The arrows in the music: not for a hand whose help is gone in that bar.
+        notation.setMoves(handGuideLevel == .off ? [] : captionsPrepared().nextMoves(atUs: time ?? 0).filter { move in
+            lead == nil || leadLess(in: move.measureIndex)?.gone.contains(move.hand) != true
+        })
         guard handGuideLevel == .full else {
             if !drawnHands.parts.isEmpty { drawnHands = .empty }
             setHandCues(lines)
@@ -1635,13 +1666,14 @@ final class PracticeViewModel: ObservableObject {
         let made = timelineMade ?? (firstMeasure, lastMeasure, tempoPercent)
         recent.add(.init(kind: beforeStart ? .beforeStart : phase == .demo ? .listening : .playing, due: due, lines: handCues, hands: drawnHands,
                          passage: .init(first: made.first, last: made.last, hand: hand, tempoPercent: made.tempo, inTime: mode == .rhythm || phase == .demo),
-                         wentBackToUs: beforeStart ? nil : wentBackTo, hidden: fromMemory, nextHidden: nextHidden, cameUpUs: Clock.nowUs))
+                         wentBackToUs: beforeStart ? nil : wentBackTo, hidden: fromMemory, nextHidden: nextHidden, slipped: slipped, cameUpUs: Clock.nowUs))
     }
 
     /// Learn it by heart, in a hidden bar: no drawn hands and no hint of where they go.
     private func hideHands() {
         if !drawnHands.parts.isEmpty { drawnHands = .empty }
         setHandCues([])
+        notation.setMoves([])
     }
 
     /// Published only when they change: every set redraws the screen's observers, and this runs on every note.
@@ -1689,6 +1721,7 @@ final class PracticeViewModel: ObservableObject {
             nextHidden = nextAtUs != nil && next == nil
             nextAtUs = next
         }
+        dueNext = (nextAtUs, nextHidden)
         // A warm-up from memory: the bars are off the page, and nothing may point at the notes. Listening may.
         if byHeart == nil, fromMemory {
             if let bar = due.first?.measureIndex, bar != dueBar { dueBar = bar; notation.markBar(bar, scroll: scroll) }
@@ -1724,6 +1757,7 @@ final class PracticeViewModel: ObservableObject {
         refreshHandPosition(atUs: nil)
         expectedNow = Set(due.map(\.midi))
         expectedHands = Self.hands(of: due)
+        expectedFingers = fingers(of: due)
         refreshKeyboard()
     }
     /// The keys asked for now.
@@ -1734,10 +1768,10 @@ final class PracticeViewModel: ObservableObject {
     /// A lesson's shapes to find: these keys, whatever the music has. `found`: the ones just found, still down.
     func showKeys(_ keys: [Int], hand: Hand, found: Set<Int> = []) {
         dueBar = nil
-        if !drawnHands.parts.isEmpty { drawnHands = .empty }
-        setHandCues([])
+        hideHands()
         expectedNow = Set(keys)
         expectedHands = Dictionary(uniqueKeysWithValues: expectedNow.map { ($0, hand) })
+        expectedFingers = [:]
         correctHeld = found.intersection(held)
         refreshKeyboard()
     }
@@ -1749,6 +1783,7 @@ final class PracticeViewModel: ObservableObject {
     /// those notes left them.
     private func nothingLeftToPlay() {
         setHandCues([])
+        notation.setMoves([])
         if !drawnHands.cues.isEmpty { drawnHands = drawnHands.withoutCues }
     }
 
@@ -1793,6 +1828,7 @@ final class PracticeViewModel: ObservableObject {
         let stoppedInTail = phase == .observing
         resumeAtUs = nil
         wentBackTo = nil
+        slipped = false
         // Discards the current attempt, including one in its release tail: nothing is saved and no summary appears.
         life.cancel()
         if pendingResult != nil { report = nil; pendingResult = nil }
@@ -2093,6 +2129,8 @@ final class PracticeViewModel: ObservableObject {
         pedalCues = PedalCueBox(showsPedalCue ? PedalCue.cues(groups: wait?.groups ?? [], changes: song.chordChanges, tasks: song.pedalTasks) : [:])
         startUs = Clock.nowUs
         phase = .playing
+        slipped = false
+        whyNow = nil
         feedback = waitLine
         updateWaitCursor()
     }
@@ -2107,6 +2145,7 @@ final class PracticeViewModel: ObservableObject {
             expectedNow = wait.keysToPlay
             setPedalCue(fromMemory ? nil : pedalCues.cue(at: wait.index, pedalDown: app.pedalIsDown))
             expectedHands = Self.hands(of: group.attacks)
+            expectedFingers = fingers(of: group.attacks)
             progressFraction = wait.groups.isEmpty ? 0 : Double(wait.index) / Double(wait.groups.count)
         } else {
             expectedNow = []
@@ -2204,6 +2243,7 @@ final class PracticeViewModel: ObservableObject {
         showDue(due, nextAtUs: cursor.index + 1 < cursor.groups.count ? cursor.groups[cursor.index + 1].timeUs : nil, scroll: scroll)
         expectedNow = Set(due.map(\.midi))
         expectedHands = Self.hands(of: due)
+        expectedFingers = fingers(of: due)
         if let at = cursor.current?.timeUs, t.totalUs > 0 { progressFraction = max(0, Double(at) / Double(t.totalUs)) }
         refreshKeyboard()
     }
@@ -2288,9 +2328,11 @@ final class PracticeViewModel: ObservableObject {
             if let group = groupBefore {
                 notation.mark(group.attacks.filter { $0.midi == pitch }.map { $0.matchKey }, state: "correct")
             }
+            if complete { slipped = false }
+            let why = complete ? whyComing(session) : nil
             if complete, byHeart != nil { if feedback != byHeartRun.line { feedback = byHeartRun.line } }
-            else if complete, lead != nil { let line = session.isFinished ? "" : waitLine; if feedback != line { feedback = line } }
-            else if complete { feedback = (session.isFinished || !helpLevel.describesEachSlip) ? "" : "Good." }
+            else if complete, lead != nil { let line = session.isFinished ? "" : why ?? waitLine; if feedback != line { feedback = line } }
+            else if complete { feedback = (session.isFinished || !helpLevel.describesEachSlip) ? "" : why ?? "Good." }
             // Part of a chord, played right after a wrong key: "Not E. The notes are …" is over.
             else if let line = wrongKeyLine, feedback == line { feedback = waitLine }
             updateWaitCursor()
@@ -2298,6 +2340,7 @@ final class PracticeViewModel: ObservableObject {
         case .wrong(_, let octave):
             wrongHeld.insert(pitch)
             if fromMemory { byHeartWrongKey(session, says: helpLevel.describesEachSlip); break }
+            slippedHere(session)
             if lead != nil { leadWrongKey(session) }
             if !helpLevel.describesEachSlip { feedback = ""; break }
             feedback = session.wrongKeyLine(pitch, octave: octave, dots: leadShowsDots, name: nameNow)
@@ -2309,6 +2352,30 @@ final class PracticeViewModel: ObservableObject {
         case .otherHand, .leftOut, .ignored, .paused, .finished:
             break
         }
+    }
+
+    /// The line after the notes just played: why a hand is about to move, the first time a move of that kind comes on this
+    /// screen and again after a slip on one. It stays up for a few seconds, as the next key often comes at once.
+    private func whyComing(_ session: WaitModeSession) -> String? {
+        guard byHeart == nil, !fromMemory, handGuideLevel != .off, lead != nil || helpLevel.describesEachSlip, let group = session.currentGroup else { return nil }
+        let next = session.groups.indices.contains(session.index + 1) ? session.groups[session.index + 1].timeUs : nil
+        let gone = leadLess(in: group.attacks.first?.measureIndex)?.gone ?? []
+        let now = ProcessInfo.processInfo.systemUptime
+        if let new = whySaid.say(captionsPrepared().whys(atUs: group.timeUs, nextAtUs: next).filter { !gone.contains($0.hand) }) { whyNow = (new.words, now) }
+        if let why = whyNow, now - why.at < Self.whySeconds { return why.line }
+        whyNow = nil
+        return nil
+    }
+
+    /// A wrong key: the hand lines say the finger and key again, and why a hand moves here may be said again.
+    private func slippedHere(_ session: WaitModeSession) {
+        whyNow = nil
+        guard handGuideLevel != .off, lead != nil || helpLevel.describesEachSlip, let group = session.currentGroup else { return }
+        whySaid.slipped(on: captionsPrepared().whys(onUs: group.timeUs))
+        guard !slipped else { return }
+        slipped = true
+        showHandHint(DueNow.view(of: group.attacks), nextAtUs: dueNext.atUs)
+        remember(group.attacks, nextHidden: dueNext.hidden)
     }
 
     private func handleRhythmLive(_ event: PerformanceEvent, pitch: Int) {
@@ -2979,11 +3046,21 @@ final class PracticeViewModel: ObservableObject {
             else if correctHeld.contains(note) { marks[note] = .correct }
             else if marks[note] == nil { marks[note] = .neutral }
         }
-        var hands: [Int: Hand] = [:]
-        for (note, mark) in marks where mark == .expected { hands[note] = expectedHands[note] }
+        var hands: [Int: Hand] = [:], fingers: [Int: Int] = [:]
+        for (note, mark) in marks where mark == .expected { hands[note] = expectedHands[note]; fingers[note] = expectedFingers[note] }
         if keyMarks != marks { keyMarks = marks }
         if keyLabels != labels { keyLabels = labels }
         if keyHands != hands { keyHands = hands }
+        if keyFingers != fingers { keyFingers = fingers }
+    }
+
+    /// The finger numbers the music shows for these notes; none with the hand guide off.
+    private func fingers(of attacks: [ExpectedAttack]) -> [Int: Int] {
+        guard handGuideLevel != .off else { return [:] }
+        let chords = notationFingers()
+        var out: [Int: Int] = [:]
+        for a in attacks { if let f = a.finger ?? chords[a.noteId] { out[a.midi] = f } }
+        return out
     }
 
     private static func hands(of attacks: [ExpectedAttack]) -> [Int: Hand] {

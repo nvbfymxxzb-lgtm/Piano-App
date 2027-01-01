@@ -17,8 +17,11 @@ struct KeyboardView: View {
     var labels: [Int: String] = [:]
     /// The hand that plays each dotted key. A dot with a hand takes that hand's colour and letter.
     var keyHands: [Int: Hand] = [:]
-    /// The hand-position hints (`HandPlaces`): a bracket over the keys each hand covers and a "1" on the thumb's key;
-    /// dashed for the next place, ahead of a change.
+    /// The finger for each dotted key, for VoiceOver only: the hand's line says just "stay." where the key that lights up
+    /// shows the rest.
+    var keyFingers: [Int: Int] = [:]
+    /// The hand-position hints (`HandPlaces`): a bar over the keys each hand covers and a "1" on the thumb's key; while a
+    /// line says "Then", a dashed ring with the finger's number on the key the hand goes to.
     var handCues: [HandCueLine] = []
     var onTap: ((Int) -> Void)? = nil
     private static let blackClasses: Set<Int> = [1, 3, 6, 8, 10]
@@ -62,7 +65,10 @@ struct KeyboardView: View {
                     }
                 }
                 if !handCues.isEmpty {
-                    HandPlaceMarks(cues: handCues, whites: whites, whiteWidth: whiteWidth, keyHeight: height)
+                    HandPlaceMarks(cues: handCues, coming: handCues.compactMap { cue in
+                        // Not on a key that is asked for, or held, now.
+                        cue.comingKey.flatMap { marks[$0.midi] == nil ? HandPlaceMarks.Coming(hand: cue.hand, midi: $0.midi, finger: $0.finger ?? 0) : nil }
+                    }, whites: whites, whiteWidth: whiteWidth, keyHeight: height)
                         .equatable()
                 }
             }
@@ -120,7 +126,7 @@ struct KeyboardView: View {
         var parts: [String] = ["Piano keyboard."]
         if !expected.isEmpty {
             let named = marks.filter { $0.value == .expected || $0.value == .shown }.keys.sorted().map { note in
-                keyHands[note].map { "\(MIDINote.name(note)) (\($0 == .right ? "right" : "left") hand)" } ?? MIDINote.name(note)
+                keyHands[note].map { "\(MIDINote.name(note)) (\($0 == .right ? "right" : "left") hand\(keyFingers[note].map { ", finger \($0)" } ?? ""))" } ?? MIDINote.name(note)
             }
             parts.append("Highlighted: \(named.joined(separator: ", ")).")
         }
@@ -131,11 +137,13 @@ struct KeyboardView: View {
 }
 
 /// The hand-position hints on the keys: over each hand's keys a bar in the hand's colour, and on the thumb's key a
-/// "1" disc, so "thumb (1) on C" can be found on the keyboard at a glance. They show where the hand is now, never the
-/// next place, and nothing for a hand with nothing left to play. Few views, Equatable: redrawn only when a hint changes,
+/// "1" disc, so "thumb (1) on C" can be found on the keyboard at a glance. They show where the hand is now; the key
+/// it goes to on the very next notes has a dashed ring with the finger's number (dashed: not yet). Nothing for a hand with nothing left to play. Few views, Equatable: redrawn only when a hint changes,
 /// not for a key press (speed budget).
 struct HandPlaceMarks: View, Equatable {
+    struct Coming: Equatable { let hand: Hand, midi: Int, finger: Int }
     let cues: [HandCueLine]
+    let coming: [Coming]
     let whites: [Int]
     let whiteWidth: CGFloat
     let keyHeight: CGFloat
@@ -156,7 +164,7 @@ struct HandPlaceMarks: View, Equatable {
     }
 
     static func == (a: HandPlaceMarks, b: HandPlaceMarks) -> Bool {
-        guard a.whites == b.whites, a.whiteWidth == b.whiteWidth, a.keyHeight == b.keyHeight else { return false }
+        guard a.whites == b.whites, a.whiteWidth == b.whiteWidth, a.keyHeight == b.keyHeight, a.coming == b.coming else { return false }
         return drawn(a.cues) == drawn(b.cues)
     }
 
@@ -185,9 +193,25 @@ struct HandPlaceMarks: View, Equatable {
                         .offset(x: centre - size / 2, y: y)
                 }
             }
+            ForEach(coming, id: \.hand) { ring($0) }
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+
+    @ViewBuilder private func ring(_ next: Coming) -> some View {
+        let black = HandPlaceMarks.isBlack(next.midi), ink = HandsLayer.colour(next.hand)
+        // A thumb's "1" on that key already takes the place.
+        if !cues.contains(where: { !$0.isEmpty && $0.place.thumbMidi == next.midi }), let at = x(next.midi, black: black) {
+            let size = min(max(whiteWidth * 0.66, 15), 24)
+            Text("\(next.finger)")
+                .font(.system(size: size * 0.66, weight: .heavy, design: .rounded))
+                .foregroundStyle(ink)
+                .frame(width: size, height: size)
+                .background(Circle().fill(Color.white))
+                .overlay(Circle().strokeBorder(ink, style: StrokeStyle(lineWidth: 1.5, dash: [4, 2])))
+                .offset(x: (black ? at : at + whiteWidth / 2) - size / 2, y: black ? keyHeight * 0.62 - size - 4 : keyHeight * 0.62 + 4)
+        }
     }
 }
 
