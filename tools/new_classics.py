@@ -734,12 +734,13 @@ def _bar_fingers(voice, bars):
 # Canon in D. Left hand: the same fingers each time a pattern comes back: 5 1 for each root and fifth in quarters (2 on
 # the black C#3, and 2 on the first D3, where the hand hops up from 2 on A2), 5 2 1 2 in the flowing eighths, and the
 # eight bass notes at the end as at the start (the draft started each differently from the way it repeated it). Right
-# hand: bars 15 to 17 had 2 and 3 a fifth apart (D4 A4) and 2 on both E4 and C#5; bars 26 to 27 had 3 crossing 2
+# hand: bars 15 to 17 had 2 and 3 a fifth apart (D4 A4) and 2 on both E4 and C#5;
+# bar 17 ends with 4 on C#5, so that the thumb passes onto D5 in bar 18 as in the D major scale (5 before); bars 26 to 27 had 3 crossing 2
 # (F#4 E4) and 4 over 5 (B4 C#5); bar 29 takes the octave with 1 and 5. The scale runs in bars 23, 24 and 40 take the
 # standard D major fingering (tools/test_scale_runs.py).
 FINGER_OVERRIDES[CANON] = {
     "rh": _bar_fingers(" | ".join(rh for rh, _ in _CANON_SECTIONS),
-                       {15: "2 1 2 5", 16: "3 5 4 3", 17: "2 1 2 5", 23: "4 3 2 4 3 2 1 4",
+                       {15: "2 1 2 5", 16: "3 5 4 3", 17: "2 1 2 4", 23: "4 3 2 4 3 2 1 4",
                         24: "3 2 1 3 2 4 3 2", 26: "2 5 4 3 4 3 2 1", 27: "2 1 3 4 5 4 3 2", 29: "1 5 4",
                         40: "1 3 2 3 4 5 2 3 4 1 2 3 1 2"}),
     "lh": _bar_fingers(" | ".join(lh for _, lh in _CANON_SECTIONS), {

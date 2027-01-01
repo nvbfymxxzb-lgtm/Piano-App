@@ -9,6 +9,7 @@ grader expects exactly what a swing player plays.
 
 Call add(song) from build_songs.py. INTENT and PROVENANCE are merged in by that script.
 """
+import re
 from fractions import Fraction
 
 import original_rock as _rock
@@ -194,7 +195,10 @@ PIECES = [
          changes=["Sixteen bars in F major, in three-four time.",
                   "Chords are F major 7, D minor 7, G minor 7, C7, D7, A minor 7 and B flat major 7.",
                   "Left hand: the root on beat one, then the third, fifth and seventh held together on beats two and three."],
-         rh=_LAMP_RH, lh=_LAMP_LH),
+         # Each bar's low note and chord are one seventh chord in root position, never wider than an octave: 5 on the low
+         # note and 3 2 1 on the chord, so the hand stays where it is for the whole bar. (By itself each chord would get
+         # 5 3 1, and the hand would hop up after every low note.)
+         rh=_LAMP_RH, lh=_LAMP_LH, lh_chords=(3, 2, 1)),
     dict(id="late-bus-swing", level=4, title="Late Bus Swing", key=-1, time="12/8", tempo=80,
          anchor="The app's own measure, not an exam list (an original piece is on none): it measures 49.8, higher than most of level 4 and than all the rest of level 3.",
          hint_level=3,   # its fingers, hand lines and hard parts stay as they were at that level
@@ -262,12 +266,18 @@ PIECES = [
 ]
 
 
+def _chord_fingers(voice, fingers):
+    """The voice with these fingers, lowest key first, on every three-note chord held for a half note (`:h`)."""
+    a, b, c = fingers
+    return re.sub(r"\[(\S+) (\S+) (\S+)\]:h(?!\.)", rf"[\1/{a} \2/{b} \3/{c}]:h", voice)
+
+
 def add(song):
     """Append every original ragtime and jazz piece. `song` is build_songs.song."""
     for spec in PIECES:
         song(spec["id"], spec["level"], spec["title"], "Original",
              spec["about"], spec["skills"], spec["key"], spec["time"], spec["tempo"],
-             spec["rh"], spec["lh"], minor=spec.get("minor", False), rights=RIGHTS, anchor=spec.get("anchor"), hint_level=spec.get("hint_level"))
+             spec["rh"], _chord_fingers(spec["lh"], spec["lh_chords"]) if "lh_chords" in spec else spec["lh"], minor=spec.get("minor", False), rights=RIGHTS, anchor=spec.get("anchor"), hint_level=spec.get("hint_level"))
         INTENT[spec["id"]] = spec["intent"]
         PROVENANCE[spec["id"]] = {
             "melodySource": (f"Original composition written for this app, in the style of {spec['genre']}. "
