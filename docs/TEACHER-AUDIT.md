@@ -233,7 +233,7 @@ Left hand: the bass note on 5 and a three-note chord on 5 3 1, the hand bouncing
 
 #### Lamplight Waltz
 
-Left hand: waltz bass, each bass note on 5 and the chord on 5 3 1; the hand moves every bar (14 moves), which is how a waltz bass works. Right hand: two moves, one thumb-under, one finger-2 crossing to F♯, a major third between 3 and 2 in bar 14. Nothing twisted.
+Left hand: waltz bass, each bass note on 5 and the chord on 3 2 1 (since 1 January 2027; 5 3 1 before). Low note and chord are one seventh chord within an octave, so the hand moves between the bars and not inside them. Right hand: two moves, one thumb-under, one finger-2 crossing to F♯, a major third between 3 and 2 in bar 14. Nothing twisted.
 
 #### Late Bus Swing
 
@@ -249,7 +249,7 @@ Like October Steps: four-note left-hand chords, 5 3 2 1 and 5 4 2 1. Right hand:
 
 #### Rooftop Strut
 
-Right hand: short three-note stabs on 1 2 5 and 1 4 5. Left hand: the funk bass E E, E3, D, B, E, G: the octave from E2 to E3 is a move every bar (21 moves in 16 bars), and the thumb passes under to B after 2 in most bars. The thumb is on C♯ in bars 6 and 12. A finger change on a repeated A and B (2 then 5) in bars 5, 11, 15. Open: the octave every bar as a move, or the octave shape 5–1 held open?
+Right hand: short three-note stabs on 1 2 5 and 1 4 5. Left hand: the funk bass E E, E3, D, B, E, G: the octave from E2 to E3 is a move every bar (21 moves in 16 bars), and the thumb passes under to B after 2 in most bars. Bars 6 and 12 have 1 5 3 at the end since 1 January 2027, as the same notes do in bars 5 and 11 (4 3 1 before, with the thumb on C♯). A finger change on a repeated A and B (2 then 5) in bars 5, 11, 15. Open: the octave every bar as a move, or the octave shape 5–1 held open?
 
 ### Converted pieces
 

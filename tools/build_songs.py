@@ -530,6 +530,9 @@ CONVERTED = [
          about="A gentle tune in G minor from Tchaikovsky's Album for the Young (Op. 39), over a steady left hand. It starts with a "
                "short pickup note before the first full bar. Let each phrase sing and breathe.",
          skills=["p.legato", "m.minorKeys", "p.dynamics"],
+         # Bars 18 and 19, left hand: 5 2 1 2, as bar 17 has; bar 19 has its very notes. The draft had 4 on the low G
+         # and on the low C, and then 5 on the higher G.
+         finger_overrides={(2, "5"): {33: 5, 34: 2, 35: 1, 36: 2, 37: 5, 38: 2, 39: 1, 40: 2}},
          intent=dict(melody="right", touch="legato", dynamics="shaped"),
          rights="Composition by Pyotr Ilyich Tchaikovsky (1878, he died in 1893), public domain. Notes taken from the Mutopia Project's "
                 "typeset edition (David McNamara, public domain), which reproduces Schirmer (1904).",
@@ -637,6 +640,9 @@ CONVERTED = [
     dict(id="minuet-in-g-complete", midi="minuet-in-g.mid", title="Minuet in G (complete)", composer="Christian Petzold", level=4,
          # The one grace note (B before measure 8) is a little longer than the converter's length rule in this file.
          grace_ticks={1: [8020]},
+         # Bar 15, right hand, and the note after it: 5 4 3 2, then 3, as in the first-half version of this piece, so that
+         # nobody has to learn the bar twice and the thumb stays off the F sharp. The draft had 4 3 2 1, then 2.
+         finger_overrides={(1, "1"): {59: 5, 60: 4, 61: 3, 62: 2, 63: 3}},
          about="The whole Minuet in G from the Anna Magdalena Bach Notebook (BWV Anh. 114), both halves, as printed in the "
                "Bach-Gesellschaft edition. Two independent lines: the left hand has its own tune rather than chords. The second "
                "half moves to D major and back. If you know the first-half starter version, this is the full piece.",
@@ -799,6 +805,15 @@ FINGER_OVERRIDES = {
     # First Spark, left hand: the lone G and F sit in the same place as the C-G fifth (fingers 5 and 1), so G keeps
     # the thumb and F takes finger 2. The draft gave G finger 2 and F finger 3, a needless move every other bar.
     "first-spark": {"lh": {0: 1, 1: 1, 2: 2, 3: 1, 4: 1, 5: 2, 6: 1, 7: 1, 8: 1}},
+    # Greensleeves, bars 1 to 2, right hand: E5 D5 take 4 3, as in bars 5 to 6, so that B4 G4 have 2 1 without a jump.
+    # The draft had 3 2, and then finger 2 again on B4.
+    "greensleeves": {"rh": {5: 4, 6: 3}},
+    # Rooftop Strut, bars 6 and 12, left hand: E3 A2 C#3 take 1 5 3, as the same notes do in bars 5 and 11, and as the
+    # figure does in every other bar. The draft had 4 3 1, so that finger 3 had to reach out past 4 for the low A.
+    "rooftop-strut": {"lh": {39: 1, 40: 5, 41: 3, 81: 1, 82: 5, 83: 3}},
+    # Lamplight Waltz, bar 13, left hand: 5 on the low B flat as on every other low note, since the chord over it now has
+    # 3 2 1 (tools/original_jazz.py). The draft had 4.
+    "lamplight-waltz": {"lh": {12: 5}},
 }
 FINGER_OVERRIDES.update(new_classics.FINGER_OVERRIDES)
 
