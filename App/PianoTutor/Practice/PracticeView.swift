@@ -2357,6 +2357,7 @@ struct PracticeTools: View, Equatable {
                 ForEach(HandGuideLevel.allCases, id: \.self) { level in Text(level.practiceTitle).tag(level) }
             }
             Text(handGuide.explanation)
+            if handGuide != .off { Text("A dashed arrow in the music: that hand moves there next.") }
         } label: {
             face(words == .full ? "Hands: \(handGuide.practiceTitle)" : "Hands", "hand.raised", words)
         }

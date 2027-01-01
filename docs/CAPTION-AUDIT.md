@@ -233,4 +233,4 @@ Parts 1 to 9 made every hand line true. This part asks whether the lines help so
 
 ### What is still a guess
 
-That the dashed arrow explains itself. That one step early is the right moment for the words. That "stay." alone is enough for somebody in their first weeks. The limits for "there is time here": the 0.3 seconds, the half note and the three white keys are ours. The size of it all as seen from the bench.
+That the dashed arrow explains itself; the Hands menu says what it means in one line. That one step early is the right moment for the words. That "stay." alone is enough for somebody in their first weeks. The limits for "there is time here": the 0.3 seconds, the half note and the three white keys are ours. The size of it all as seen from the bench.
