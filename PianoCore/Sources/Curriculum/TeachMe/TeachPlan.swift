@@ -446,7 +446,7 @@ struct TeachMaker {
         guard let route = moves.route(hand, r), let text = words.line(route) else { return }
         if let trick = card.trick {
             let isList: Bool, isJump: Bool
-            if case .leads = route.pattern { isList = true } else { isList = false }
+            if case .leads = route.pattern { isList = true } else if case .rocks = route.pattern { isList = true } else { isList = false }
             if case .jumps = route.pattern { isJump = true } else { isJump = false }
             // Fingers that stay on their keys are the better help. A list of where the hand goes takes in one change of it.
             let gap = trick.text.contains("between your two fingers"), one = trick.text.contains("the whole hand moves") || trick.text.contains("note stays,")

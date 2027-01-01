@@ -9,7 +9,7 @@ import PracticeEngine
 public struct TeachStop: Hashable, Sendable {
     public var bar: Int
     public var onset: Rational
-    /// Up to here; the bar it ends in and how far into it.
+    /// The bar it ends in.
     public var lastBar: Int
     /// What goes down first, low to high.
     public var landing: [TeachKey]
@@ -20,6 +20,7 @@ public struct TeachStop: Hashable, Sendable {
     public var thumb: TeachKey?
     /// Why there is time to get here, if there is.
     public var time: TeachTime?
+    public var why: TeachWhy?
     /// Keys outside the place for which a finger only crosses over and comes back.
     public var dips: [TeachDip] = []
     /// The key under the thumb, played or not.
@@ -30,6 +31,15 @@ public enum TeachTime: Hashable, Sendable {
     /// The note before it is a long one.
     case long
 }
+/// What the notes themselves give as a reason for a move (`docs/technique/MOVING-ALONG.md`).
+public enum TeachWhy: Hashable, Sendable {
+    /// Three notes or more go on the same way, by steps or thirds, and the pass is among them.
+    case runGoesOn
+    /// From here each finger has one key for as long as the hand stays.
+    case underFingers
+    /// No hand holds the key before and this one.
+    case tooFar
+}
 public struct TeachDip: Hashable, Sendable { public var bar: Int; public var key: TeachKey }
 
 /// The pattern in a hand's moves.
@@ -38,17 +48,22 @@ public enum TeachRoutePattern: Hashable, Sendable {
     case still
     /// The thumb keeps its key and nothing is farther than an octave from it.
     case onePlace(TeachKey)
-    /// Two places, out and home again. `finger`: one that plays in both; where it is at home and away.
-    case home(at: TeachKey, away: TeachKey, out: [Int], back: [Int])
+    /// Two places, out and home again. `isEasy`: in each of them every finger has one key.
+    case home(at: TeachKey, away: TeachKey, out: [Int], back: [Int], isEasy: Bool)
     /// One finger shows the way from shape to shape: how many white keys each time, more to the right, less to the left.
     /// `rounds`: the same `unit` of them so many times; 1: a list, all of it or, where `isPart`, a stretch of it.
-    case leads([TeachKey], steps: [Int], unit: Int, rounds: Int, isPart: Bool)
+    /// `isLow`: it is the low note at the start of each shape, with whichever finger.
+    case leads([TeachKey], steps: [Int], unit: Int, rounds: Int, isPart: Bool, isLow: Bool)
+    /// One finger has two keys, in turn.
+    case rocks(TeachKey, TeachKey)
     /// From a low note to a chord and back, over and over. `thumb`: the thumb's key in every chord, where it is one.
     case jumps(thumb: TeachKey?)
-    /// The same with low notes that travel, under chords whose highest key is always one of these two.
-    case stride(tops: [TeachKey], bars: [Int])
-    /// After each rest the same finger begins.
-    case afterRests([TeachDip])
+    /// The same with low notes that travel, under chords with one key, or two close together, at the top: the thumb's, mostly.
+    case stride(tops: [TeachKey], bars: [Int], isThumb: Bool)
+    /// The same finger begins after a rest, each time in another place. `each`: after every rest there is.
+    case afterRests([TeachDip], each: Bool)
+    /// Bars with the same notes on the same fingers, each so many steps farther on.
+    case again([Int], steps: Int, isWhite: Bool)
     /// Nothing but thumbs passing under, or nothing but one finger crossing over.
     case passes([TeachDip], finger: Int)
     /// The thumb begins each new place.
@@ -132,7 +147,53 @@ struct TeachMovesFinder {
                 out[i - 1].thumb = out[i - 1].thumb ?? back.thumb
             } else { i += 1 }
         }
+        for i in out.indices.dropFirst() { out[i].why = why(out[i], mine, until: i + 1 < out.count ? (out[i + 1].bar, out[i + 1].onset) : nil) }
         return out
+    }
+
+    private func why(_ s: TeachStop, _ mine: [TeachMoment], until: (bar: Int, onset: Rational)?) -> TeachWhy? {
+        guard let i = mine.firstIndex(where: { $0.bar == s.bar && $0.onset == s.onset }), i > 0 else { return nil }
+        switch s.how {
+        case .thumbUnder, .crossOver:
+            func step(_ j: Int) -> Int? {
+                guard j > 0, j < mine.count, mine[j - 1].keys.count == 1, mine[j].keys.count == 1, mine[j].timeUs - mine[j].silentUs < TeachMovesFinder.restUs(score, mine[j].bar) else { return nil }
+                let n = mine[j].keys[0].letter - mine[j - 1].keys[0].letter
+                return (1...2).contains(abs(n)) ? n.signum() : nil
+            }
+            guard let way = step(i), step(i - 1) == way || step(i + 1) == way else { return nil }
+            return .runGoesOn
+        case .moves:
+            let here = mine[i...].prefix { m in until.map { m.bar < $0.bar || m.bar == $0.bar && m.onset < $0.onset } ?? true }.flatMap(\.keys)
+            let to = mine[i].keys, from = mine[i - 1].keys
+            let near = to.flatMap { a in from.map { abs(a.letter - $0.letter) } }.min()!
+            if near >= 4, max(to.last!.midi, from.last!.midi) - min(to[0].midi, from[0].midi) > 12 { return .tooFar }
+            return Set(here.map(\.midi)).count >= 3 && isOneEach(here) ? .underFingers : nil
+        default: return nil
+        }
+    }
+
+    /// In each place the fingers lie side by side in their order, and none goes more than two keys along: nothing there that
+    /// a learner could take for another move.
+    private func isQuiet(_ hand: Hand, _ mine: [TeachMoment], _ stops: [TeachStop]) -> Bool {
+        var at = 0, places: [[TeachKey]] = [[]]
+        for m in mine {
+            if at + 1 < stops.count, m.bar == stops[at + 1].bar, m.onset == stops[at + 1].onset { at += 1; places.append([]) }
+            places[at] += m.keys
+        }
+        return places.allSatisfy { keys in
+            keys.allSatisfy { a in
+                keys.allSatisfy { b in
+                    guard let f = a.finger, let g = b.finger else { return false }
+                    return f == g ? abs(a.letter - b.letter) <= 2 : f > g || (hand == .right ? a.midi < b.midi : a.midi > b.midi)
+                }
+            }
+        }
+    }
+
+    /// Every finger has one key and every key one finger.
+    private func isOneEach(_ keys: [TeachKey]) -> Bool {
+        let own = Dictionary(grouping: keys, by: \.finger), one = Dictionary(grouping: keys, by: \.midi)
+        return own[nil] == nil && own.values.allSatisfy { Set($0.map(\.midi)).count == 1 } && one.values.allSatisfy { Set($0.map(\.finger)).count == 1 }
     }
 
     // MARK: The pattern
@@ -157,8 +218,7 @@ struct TeachMovesFinder {
         guard mine.count >= 3, numbered(hand, r) else { return .none }
         if let j = jumps(hand, r) { return j }
         if stops.count == 1, stops[0].dips.isEmpty {
-            let own = Dictionary(grouping: keys) { $0.finger! }.mapValues { Set($0.map(\.midi)) }, one = Dictionary(grouping: keys, by: \.midi).mapValues { Set($0.map(\.finger)) }
-            if own.values.allSatisfy({ $0.count == 1 }), one.values.allSatisfy({ $0.count == 1 }), own.count >= 2 { return .still }
+            if isOneEach(keys), Set(keys.map(\.midi)).count >= 2 { return .still }
         }
         if stops.count == 1, let t = stops[0].thumb, keys.allSatisfy({ k in k.finger != 1 || k.midi == t.midi }) {
             let far = keys.map { hand == .right ? $0.midi - t.midi : t.midi - $0.midi }
@@ -167,15 +227,18 @@ struct TeachMovesFinder {
         if let l = leads(hand, r) { return l }
         if let t = ragtime(hand, r) { return t }
         if let h = home(hand, stops, mine) { return h }
-        if stops.count == 2 { return .once(1) }
-        if let a = afterRests(stops) { return a }
+        // A finger that crosses over for one key is no change of place, but a list of them all would have to name it.
+        let isPlain = stops.allSatisfy { $0.dips.isEmpty }, isQuiet = self.isQuiet(hand, mine, stops)
+        if isQuiet, stops.count == 2, isPlain { return .once(1) }
+        if let a = again(hand, r) { return a }
+        if let a = afterRests(stops, mine) { return a }
         let ways = stops.dropFirst()
-        let passed = ways.allSatisfy { $0.how.isPass && $0.landing.count == 1 }
+        let passed = isPlain && Set(ways.map(\.bar)).count == ways.count && ways.allSatisfy { $0.how.isPass && $0.landing.count == 1 }
         if passed, (2...4).contains(ways.count), Set(ways.map { $0.landing[0].finger }).count == 1 {
             return .passes(ways.map { TeachDip(bar: $0.bar, key: $0.landing[0]) }, finger: ways.first!.landing[0].finger!)
         }
         // The thumb goes first into each place, the first one apart.
-        if (2...4).contains(ways.count), ways.allSatisfy({ $0.landing.count == 1 && $0.landing[0].finger == 1 }) { return .thumbBegins(ways.map { TeachDip(bar: $0.bar, key: $0.landing[0]) }) }
+        if isPlain, isQuiet, (2...4).contains(ways.count), Set(ways.map(\.bar)).count == ways.count, ways.allSatisfy({ $0.landing.count == 1 && $0.landing[0].finger == 1 }) { return .thumbBegins(ways.map { TeachDip(bar: $0.bar, key: $0.landing[0]) }) }
         // A few changes, and one of them worth knowing: a pass, or else the farthest move there is time for.
         guard stops.count <= 5 else { return .none }
         let single = stops.indices.dropFirst().filter { stops[$0].landing.count == 1 }
@@ -196,33 +259,45 @@ struct TeachMovesFinder {
         return .jumps(thumb: thumbs.count == chords.count && Set(thumbs.map(\.midi)).count == 1 ? thumbs[0] : nil)
     }
 
-    /// The hand goes from shape to shape, and one finger is on a key of its own in each.
+    /// The hand goes from shape to shape, and one finger, or the low note of each, shows the way.
     private func leads(_ hand: Hand, _ r: ClosedRange<Int>) -> TeachRoutePattern? {
-        let bars = finder.playing(hand, r)
+        let bars = finder.playing(hand, r), h = finder.part(hand)
         guard let o = finder.shapes(hand, bars), o.noun != .key else { return nil }
         let shapes = o.cells.map { $0.shape!.keys }
         guard shapes.allSatisfy({ $0.count >= 2 && $0.last!.midi - $0[0].midi <= 12 }) else { return nil }
-        for f in hand == .left ? [5, 1] : [1, 5] {
-            let all = shapes.compactMap { $0.first { $0.finger == f } }
-            guard all.count == shapes.count else { continue }
-            // Where it stays, the other fingers do the moving.
-            let path = all.reduce(into: [TeachKey]()) { if $0.last?.midi != $1.midi { $0.append($1) } }
-            let steps = zip(path, path.dropFirst()).map { $0.whites(to: $1) }
-            guard steps.count >= 2, steps.allSatisfy({ $0 != nil && abs($0!) <= 7 }) else { continue }
-            let s = steps.map { $0! }
-            for unit in [1, 2] where s.count >= max(3, unit * 2) {
-                var n = unit
-                while n < s.count, s[n] == s[n - unit] { n += 1 }
-                let rounds = n / unit
-                // Most of the way goes like that.
-                if rounds >= (unit == 1 ? 3 : 2), rounds * unit * 5 >= s.count * 3, unit == 1 || s[0] != s[1] {
-                    return .leads(Array(path.prefix(rounds * unit + 1)), steps: Array(s.prefix(rounds * unit)), unit: unit, rounds: rounds, isPart: rounds * unit < s.count)
-                }
-            }
-            if s.count <= 3 || s.count <= 5 && s.allSatisfy({ abs($0) == 1 }) { return .leads(path, steps: s, unit: s.count, rounds: 1, isPart: false) }
-            // There and back and there again, after one move of another size.
-            if s.count <= 5, s[3] == s[1], s[1] != s[2] { return .leads(Array(path[1...4]), steps: Array(s[1...3]), unit: 3, rounds: 1, isPart: true) }
+        func compact(_ k: [TeachKey]) -> [TeachKey] { k.reduce(into: []) { if $0.last?.midi != $1.midi { $0.append($1) } } }
+        var found: [(pattern: TeachRoutePattern, worth: Int)] = []
+        let strikes = h.strikes(bars)
+        for f in hand == .left ? [5, 1] : [1, 5] where shapes.allSatisfy({ s in s.contains { $0.finger == f } }) {
+            if let l = lead(compact(strikes.compactMap { s in s.keys.first { $0.finger == f } }), isLow: false) { found.append(l) }
         }
+        // The low notes show it where the finger that has them goes on to the chord.
+        if hand == .left {
+            let lows = o.cells.compactMap { c in h.bars[c.bar].first { $0.onset == c.onset } }.filter { $0.midis.count == 1 }.map { $0.keys[0] }
+            if lows.count == o.cells.count, zip(lows, shapes).allSatisfy({ $0.midi == $1[0].midi }), let l = lead(compact(lows), isLow: true) { found.append((l.pattern, l.worth - 1)) }
+        }
+        return found.reduce(nil as (pattern: TeachRoutePattern, worth: Int)?) { a, b in a.map { $0.worth >= b.worth ? $0 : b } ?? b }?.pattern
+    }
+
+    private func lead(_ path: [TeachKey], isLow: Bool) -> (pattern: TeachRoutePattern, worth: Int)? {
+        let steps = zip(path, path.dropFirst()).map { $0.whites(to: $1) }
+        guard steps.count >= 2, steps.allSatisfy({ $0 != nil && abs($0!) <= 7 }) else { return nil }
+        let s = steps.map { $0! }
+        if s.count >= 3, Set(path.map(\.midi)).count == 2, !isLow { return (.rocks(path[0], path[1]), 8) }
+        for unit in [1, 2] where s.count >= max(3, unit * 2) {
+            var n = unit
+            while n < s.count, s[n] == s[n - unit] { n += 1 }
+            let rounds = n / unit
+            // Most of the way goes like that.
+            if rounds >= (unit == 1 ? 3 : 2), rounds * unit * 5 >= s.count * 3, unit == 1 || s[0] != s[1] {
+                return (.leads(Array(path.prefix(rounds * unit + 1)), steps: Array(s.prefix(rounds * unit)), unit: unit, rounds: rounds, isPart: rounds * unit < s.count, isLow: isLow), 8)
+            }
+        }
+        if s.count <= 3 || s.count <= 5 && s.allSatisfy({ abs($0) == 1 }) {
+            return (.leads(path, steps: s, unit: s.count, rounds: 1, isPart: false, isLow: isLow), s.allSatisfy { abs($0) == 1 } ? 6 : path[0].midi == path.last!.midi ? 5 : 4)
+        }
+        // There and back and there again, after one move of another size.
+        if s.count == 4, s[3] == s[1], s[1] != s[2], path[1].name != path[0].name { return (.leads(Array(path[1...4]), steps: Array(s[1...3]), unit: 3, rounds: 1, isPart: true, isLow: isLow), 3) }
         return nil
     }
 
@@ -236,16 +311,38 @@ struct TeachMovesFinder {
         guard bars.count >= 2, bars.count * 2 >= all.count else { return nil }
         let strikes = h.strikes(bars), tops = strikes.filter { !$0.isBass }.map { $0.keys.last! }, lows = strikes.filter(\.isBass).map { $0.keys[0] }
         let high = tops.reduce(into: [TeachKey]()) { l, k in if !l.contains(where: { $0.midi == k.midi }) { l.append(k) } }
-        guard high.count <= 2, high.allSatisfy({ k in abs(k.letter - high[0].letter) <= 2 }),
+        guard high.count <= 2, strikes.allSatisfy({ $0.isBass || $0.keys.count >= 2 }), high.allSatisfy({ k in abs(k.letter - high[0].letter) <= 2 }),
               lows.map(\.letter).max()! - lows.map(\.letter).min()! >= 4 else { return nil }
-        return .stride(tops: high, bars: bars)
+        return .stride(tops: high, bars: bars, isThumb: strikes.allSatisfy { $0.isBass || $0.keys.last!.finger == 1 })
     }
 
-    private func afterRests(_ stops: [TeachStop]) -> TeachRoutePattern? {
+    /// Bar after bar the same notes on the same fingers, each time as far along: only the place changes.
+    private func again(_ hand: Hand, _ r: ClosedRange<Int>) -> TeachRoutePattern? {
+        let h = finder.part(hand)
+        func far(_ a: Int, _ b: Int) -> Int? {
+            let p = h.bars[a], q = h.bars[b]
+            guard p.count >= 3, p.count == q.count, Set(p.map(\.midis)).count > 1, zip(p, q).allSatisfy({ $0.onset == $1.onset && $0.keys.map(\.finger) == $1.keys.map(\.finger) && !$0.keys.contains { $0.finger == nil } }) else { return nil }
+            let by = Set(zip(p, q).flatMap { zip($0.keys, $1.keys).map { $1.letter - $0.letter } })
+            return by.count == 1 && abs(by.first!) < 7 && by.first! != 0 ? by.first! : nil
+        }
+        var best: ClosedRange<Int>?, steps = 0, a = r.lowerBound
+        while a < r.upperBound {
+            guard let n = far(a, a + 1) else { a += 1; continue }
+            var b = a + 1
+            while b < r.upperBound, far(b, b + 1) == n { b += 1 }
+            if b - a > (best.map { $0.upperBound - $0.lowerBound } ?? 0) { best = a...b; steps = n }
+            a = b
+        }
+        guard let best else { return nil }
+        return .again(Array(best), steps: steps, isWhite: h.strikes(Array(best)).allSatisfy { $0.keys.allSatisfy(\.isWhite) })
+    }
+
+    private func afterRests(_ stops: [TeachStop], _ mine: [TeachMoment]) -> TeachRoutePattern? {
         let after = stops.filter { $0.time == .rest }
         guard (2...4).contains(after.count), after.allSatisfy({ $0.landing.count == 1 }), Set(after.map { $0.landing[0].finger }).count == 1,
               Set(after.map(\.bar)).count == after.count, Set(after.map { $0.landing[0].midi }).count > 1 else { return nil }
-        return .afterRests(after.map { TeachDip(bar: $0.bar, key: $0.landing[0]) })
+        let all = mine.dropFirst().filter { $0.timeUs - $0.silentUs >= TeachMovesFinder.restUs(score, $0.bar) }
+        return .afterRests(after.map { TeachDip(bar: $0.bar, key: $0.landing[0]) }, each: all.count == after.count)
     }
 
     /// Two places in turn, ending where it began, with one finger that plays in both.
@@ -257,7 +354,14 @@ struct TeachMovesFinder {
         let out = stride(from: 1, to: stops.count, by: 2).map { $0 }, back = stride(from: 2, to: stops.count, by: 2).map { $0 }
         // Bars name them, so each has to begin in a bar of its own, and the thumb has to be there in that bar.
         guard Set((out + back).map { stops[$0].bar }).count == out.count + back.count, mine.allSatisfy({ m in m.keys.allSatisfy { $0.finger != 1 || [at.midi, away.midi].contains($0.midi) } }) else { return nil }
-        return .home(at: at, away: away, out: out, back: back)
+        // The thumb comes to each in the bar that is named.
+        guard stops.indices.dropFirst().allSatisfy({ i in mine.contains { m in m.bar == stops[i].bar && m.keys.contains { $0.finger == 1 && $0.midi == (i % 2 == 0 ? at : away).midi } } }) else { return nil }
+        var place = 0, here: [[TeachKey]] = [[]]
+        for m in mine {
+            if place + 1 < stops.count, m.bar == stops[place + 1].bar, m.onset == stops[place + 1].onset { place += 1; here.append([]) }
+            here[place] += m.keys
+        }
+        return .home(at: at, away: away, out: out, back: back, isEasy: here.allSatisfy { isOneEach($0) } && here.contains { Set($0.map(\.midi)).count >= 3 })
     }
 
     /// The outside finger of a new shape goes to the key the finger at the other side of the hand has just struck.
