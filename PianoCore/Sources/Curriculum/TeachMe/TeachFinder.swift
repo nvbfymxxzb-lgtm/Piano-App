@@ -65,6 +65,8 @@ public struct TeachFinding: Hashable, Sendable {
         case pairs(lowFirst: Bool)
         /// `fingers`: thumb and little finger every time; false when the music has no numbers for them.
         case octaves(fingers: Bool)
+        /// One note at a time, always so many steps one way and so many the other, `rounds` times from the start; `rest`: what comes after.
+        case zigzag([TeachKey], first: Int, second: Int, rounds: Int, rest: [TeachKey])
         /// From chord to chord never more than one key changes.
         case oneKeyChanges(changes: Int)
         case bassWalks([String], down: Bool)
@@ -360,6 +362,18 @@ struct TeachFinder: Sendable {
         var out: [(bar: Int, key: TeachKey)] = []
         for b in playing(hand, r) { for s in h.bars[b] { guard s.isSingle else { return nil }; out.append((b, s.keys[0])) } }
         return out.count >= 4 ? out : nil
+    }
+
+    /// "Down three steps, up one, and again": a line of single notes that goes by two moves in turn.
+    func zigzag(_ hand: Hand, _ r: ClosedRange<Int>) -> TeachFinding? {
+        guard let line = line(hand, r)?.map(\.key), line.count >= 5 else { return nil }
+        let steps = zip(line, line.dropFirst()).map { $1.letter - $0.letter }
+        guard steps[0] * steps[1] < 0, abs(steps[0]) != abs(steps[1]), steps.prefix(2).allSatisfy({ abs($0) <= 7 }) else { return nil }
+        var n = 2
+        while n < steps.count, steps[n] == steps[n - 2] { n += 1 }
+        let rounds = n / 2, count = rounds * 2 + 1
+        guard rounds >= 2, count * 5 >= line.count * 3, count <= 13 else { return nil }
+        return TeachFinding(hand: hand, bars: playing(hand, r), what: .zigzag(Array(line.prefix(count)), first: steps[0], second: steps[1], rounds: rounds, rest: Array(line.dropFirst(count))))
     }
 
     func neighbours(_ hand: Hand, _ r: ClosedRange<Int>, exceptions: Int = 2) -> TeachFinding? {

@@ -56,12 +56,14 @@ struct TeachMePage: View {
     @State private var opened: Opened?
     @State private var skipsLookBack = false
     @State private var hearing = false
+    @State private var showsMoves: Bool
 
     enum Opened: Hashable { case lesson(LeadOpening), lookBack(TeachLesson, TeachStep), hardPart(String) }
 
-    /// `unfolded`: this lesson's parts are listed from the start, for a picture.
-    init(song: SongEntry, unfolded: String? = nil) {
+    /// `unfolded`: this lesson's parts are listed from the start, `showsMoves`: how the hands move too, for pictures.
+    init(song: SongEntry, unfolded: String? = nil, showsMoves: Bool = false) {
         self.song = song
+        _showsMoves = State(initialValue: showsMoves)
         _unfolded = State(initialValue: unfolded.map { Set([$0]) } ?? [])
     }
 
@@ -72,6 +74,15 @@ struct TeachMePage: View {
         "Worked out by rules, not by a teacher, and no teacher has checked it."]
 
     var body: some View {
+        ScrollViewReader { page in
+            list.onChange(of: lead == nil) {
+                // For a picture: the page opened at the moves.
+                if showsMoves, lead != nil { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { page.scrollTo("moves", anchor: .top) } }
+            }
+        }
+    }
+
+    private var list: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 if let plan, let lead {
@@ -79,6 +90,7 @@ struct TeachMePage: View {
                     if !skipsLookBack, let last = place.lookBack(today: AppModel.teachToday) { lookBack(last.lesson, last.step) }
                     let offer = app.leadOffer(lead)
                     map(plan, lead, offer)
+                    TeachWholeWay(plan: plan, song: song, isOpen: $showsMoves).id("moves")
                     lessons(lead, next: offer?.lesson.id)
                     CardFootnote("Worked out by the app from the notes. Not checked by a teacher.")
                 } else {
@@ -90,7 +102,7 @@ struct TeachMePage: View {
             .frame(maxWidth: .infinity)
         }
         .background(Color.paper)
-        .navigationTitle("Teach me")
+        .navigationTitle("Teach me this song")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .topBarTrailing) { ConnectionBadge() } }
         .task(id: "\(song.id) \(app.progress.settings.handSize.rawValue)") {

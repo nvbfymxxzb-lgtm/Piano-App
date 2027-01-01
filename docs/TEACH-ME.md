@@ -147,4 +147,36 @@ Reading the cards aloud; asking the app free questions; theory lessons inside a 
 - Songs whose bars cannot be told apart by their numbers have no card, because every sentence names bars.
 - The strip is full while a hand is learned, empty in "From memory", and gone in the slow run in time at the end. A stretch longer than the lesson, or than 12 bars, has none.
 
+## How the hands move
+
+**Built 1 January 2027, a draft.** No teacher has read the sentences and nobody has tried them at a piano. The owner asked for "easier ways to remember a pattern, for example, of like how the left hand moves or how the right hand should be shifting". The lessons named the chords and shapes; now they also say how a hand gets from one to the next.
+
+**What the learner gets**
+
+- On a card, **"The way:"** one or two sentences, and a small picture under them or beside them: "Home is the thumb on D. In bar 2 it goes two keys to the left, to B, and in bar 3 it is home again."
+- In lessons whose hand goes round a few places, **"Find the places"**: one key for each place, in order, the learner says or thinks the finger and the key first. Later the same **from memory**. Both can be skipped.
+- On the page with the lessons, **"How the hands move"**: each hand, the whole song, music that comes back said once. It is folded up until asked for.
+
+**What it can say** (`TeachRoutePattern`): the hand never moves; one place, with one finger crossing over and back; home, away and home again; the keys one finger lands on, in order; back and forth between two; a jump in every bar; a rag's low notes; after each rest the same finger; bars with the same fingers in another place; the same pass several times; the thumb begins each place; only one move; the one move to know. Nothing fits: the card says nothing about it, and the whole song's list says once that there is no simple pattern.
+
+**Where things are.** `TeachPlaces` reads every move from the same code as the lines above the keys and the drawn hand (`HandPlaces`, `HandCaptions`), so a card never says something else than they do. `TeachMoves` finds the places and the pattern in them, `TeachMoveWords` words it, `TeachRoutePicture` has the picture's sizes, `TeachMoveCheck` reads every sentence back from the finger numbers alone. Screens: `TeachWayViews`. Tests: `TeachMovesTests`. Pictures: series 85.
+
+**Rules**
+
+- **A reason only when the notes bear it out.** The reasons are those of `docs/technique/MOVING-ALONG.md`, each with its "say it only when", and the checker tests that condition by itself. None fits: none is given.
+- A rest or a long note before a move is the reason. "Lift the hand and set it down" is not said of a move of one or two keys, except after a rest.
+- "Too far to reach" only where the notes before and after lie more than an octave apart, there is no gap, and the sentence does not say a small number of keys.
+- "The next keys are under your fingers" is true of nearly every move, so it is said once in a song.
+- Three moves are as many as a sentence holds, and the keys come first: "Your thumb lands on E, C, G, D: two keys to the left, four to the right, then three to the left."
+- A card whose title says it already ("One chord all the way", "Five keys, one finger each") has no second sentence that the hand stays.
+- One thing to remember on a card: the trick or the way. Both only where fingers that stay "between your two fingers" help with a list of places.
+- The exercise comes only where the lesson has no chords or shapes to find and has room for two more steps. No lesson was cut in two for it, and the song's own steps, their bars and what they tick are as they were.
+- In the picture a place has its key's name, not a number: a number on a key is a finger here. The arrows, the names and the order show the way without the colour.
+- The picture beside a sentence about one move shows that move and nothing else: the note before a pass and the one it lands on, or one finger before and after. The checker holds its arrow against the number of keys in the sentence.
+- The finger numbers decide. If a song's fingers are changed, the sentences follow by themselves; the tests hold exact words only for songs whose numbers nobody doubts.
+
+**Counted on 1 January:** 73 songs, 3,183 sentences, 0 faults. In 14 lessons the places are an exercise.
+
+**A guess:** which sentence is worth remembering when several are true (the order in `TeachMovesFinder.pattern`), and that one key for each place is enough to keep the way in mind.
+
 **Not checked:** any of it on a real iPad or piano; the words by a teacher; whether the minutes are right.

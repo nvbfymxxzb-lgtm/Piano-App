@@ -270,6 +270,7 @@ struct LeadCard: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(Color.paper, in: RoundedRectangle(cornerRadius: Corner.button, style: .continuous))
         }
+        if let move = card.move { TeachWay(line: move, route: card.route, names: song.barNames) }
         SideBySideOrUnder(spacing: 12, lineSpacing: 12) {
             goOnButton("Go on") { ear.stop(app); model.leadWent() }
             Button { ear.isPlaying ? ear.stop(app) : ear.play(step, strip, of: song, on: app) } label: {
@@ -318,6 +319,7 @@ struct LeadFind: View, Equatable {
                 if !why.isEmpty { Text(why.barsTogether).font(.headline).foregroundStyle(Color.readableSecondary).fixedSize(horizontal: false, vertical: true) }
                 Text(item.teach?.title ?? "Find the keys").font(.serifTitle(.title)).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
                 if !shapes.isEmpty { TeachShapes(shapes: shapes, hand: item.hand == .left ? .left : .right) }
+                if let step = item.teach { TeachWayToFind(step: step) }
             }
             .padding(20)
             .frame(maxWidth: 860, alignment: .leading)

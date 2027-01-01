@@ -7,6 +7,7 @@ import PianoCore
 /// `lead:<song>` opens the lesson the big button opens; `@2` lesson 2, `@2.3` its third part. `@next` opens it on the day
 /// after a made-up learner's first lesson (`@next.weakLeft`: another learner of `LeadLearner`), `@first` shows the song's
 /// page before the first lesson, `@song` its page then, `@ways` the same with "More ways to practise" open, `@lessons` all the lessons with the parts of the first,
+/// `@moves` the same page with "How the hands move" open,
 /// `@songs` the Songs page.
 struct LeadLaunchScreen: View {
     @EnvironmentObject private var app: AppModel
@@ -24,6 +25,7 @@ struct LeadLaunchScreen: View {
                     switch what.first {
                     case "first", "song", "ways": SongDetailView(song: song)
                     case "lessons": TeachMePage(song: song, unfolded: plan.lessons.first?.id)
+                    case "moves": TeachMePage(song: song, showsMoves: true)
                     default: PracticeView(app: app, song: song, lead: opening(plan))
                     }
                 }
