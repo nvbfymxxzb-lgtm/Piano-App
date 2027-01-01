@@ -103,7 +103,7 @@ enum LaunchScreen {
         return HandGuideLevel(rawValue: args[i + 1])
     }
 
-    /// `-uiHandHints short` (or `sentences`) sets Settings' "Hand hints" before the first screen, for the screenshots.
+    /// `-uiHandHints short` (or `sentences`) sets Settings' "The line above the keys" before the first screen, for the screenshots.
     static var handHints: HandHintStyle? {
         let args = ProcessInfo.processInfo.arguments
         guard let i = args.firstIndex(of: "-uiHandHints"), i + 1 < args.count else { return nil }
@@ -265,7 +265,7 @@ struct DirectScreen: View {
                 if let i = Int(id), app.progress.notedSpots.indices.contains(i) {
                     NavigationStack { NotedSpotScreen(spot: app.progress.notedSpots[i].spot) }
                 }
-            // settings:piano, hands, songs, noted, backup and about open the page behind that row; settings:info opens the Hand guide ⓘ.
+            // settings:piano, hands, noted, backup and about open the page behind that row; settings:info opens the ⓘ of Hands, settings:end shows the last line.
             case "settings":
                 NavigationStack {
                     if let page = SettingsMore(rawValue: id) { page.destination } else { SettingsView(launchOption: id.isEmpty ? nil : id) }

@@ -131,7 +131,7 @@ public struct SessionPlan: Hashable, Sendable {
 
     private static func checkStep(_ focus: LearningStep) -> LearningStep {
         LearningStep(id: "plan-check", kind: .trouble, title: "Check without help",
-                     detail: "Play the same passage with the Hand guide and note names hidden.",
+                     detail: "Play the same passage with the finger numbers, drawn hands and note names hidden.",
                      firstMeasure: focus.firstMeasure, lastMeasure: focus.lastMeasure, hand: focus.hand,
                      mode: focus.mode, tempoPercent: focus.tempoPercent)
     }
@@ -223,7 +223,7 @@ public struct SessionRecord: Codable, Hashable, Sendable {
                 return "Next time, try the same passage again."
             }
             if checkPassed == true { return "Next time, try the next practice step." }
-            return "Next time, try the same passage with the Hand guide hidden."
+            return "Next time, try the same passage with the finger numbers and drawn hands hidden."
         }
         switch (reflection, checkPassed) {
         case (.hard, _), (_, .some(false)):

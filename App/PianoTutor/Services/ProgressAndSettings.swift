@@ -354,23 +354,34 @@ struct SettingsView: View {
                     LabeledContent("Piano", value: app.isPianoConnected ? "Connected" : "Not connected")
                 }
             }
-            Section("While you practise") {
-                SettingRow(title: "Help while finding notes", detail: current.helpLevel.shortExplanation,
-                           info: SettingInfo(title: "Help while finding notes",
-                                             choices: HelpLevel.allCases.map { .init(name: $0.title, text: $0.explanation, chosen: $0 == current.helpLevel) },
+            Section {
+                // The practice screen's names and words for the same two settings: one thing, one name.
+                SettingRow(title: "Hints", detail: current.helpLevel.shortExplanation,
+                           info: SettingInfo(title: "Hints",
+                                             choices: HelpLevel.allCases.map { .init(name: $0.shortTitle, text: $0.explanation, chosen: $0 == current.helpLevel) },
                                              note: "Used in Wait for me. In time does not show note names while you play."),
                            stacksWhenNarrow: true) {
-                    Picker("Help while finding notes", selection: settings.helpLevel) {
-                        ForEach(HelpLevel.allCases, id: \.self) { Text($0.title).tag($0) }
+                    Picker("Hints", selection: settings.helpLevel) {
+                        ForEach(HelpLevel.allCases, id: \.self) { Text($0.shortTitle).tag($0) }
                     }
                     .labelsHidden().tint(Color.secondary)
                 }
-                SettingRow(title: "Hand guide", detail: current.handGuide.shortExplanation,
-                           info: SettingInfo(title: "Hand guide",
-                                             choices: HandGuideLevel.allCases.map { .init(name: $0.title, text: $0.explanation, chosen: $0 == current.handGuide) }),
+                SettingRow(title: "Hands", detail: current.handGuide.shortExplanation,
+                           info: SettingInfo(title: "Hands",
+                                             choices: HandGuideLevel.allCases.map { .init(name: $0.practiceTitle, text: $0.explanation, chosen: $0 == current.handGuide) }),
                            openInfoAtLaunch: launchOption == "info", stacksWhenNarrow: true) {
-                    Picker("Hand guide", selection: settings.handGuide) {
-                        ForEach(HandGuideLevel.allCases, id: \.self) { Text($0.title).tag($0) }
+                    Picker("Hands", selection: settings.handGuide) {
+                        ForEach(HandGuideLevel.allCases, id: \.self) { Text($0.practiceTitle).tag($0) }
+                    }
+                    .labelsHidden().tint(Color.secondary)
+                }
+                SettingRow(title: "The line above the keys", detail: current.handHints.shortExplanation,
+                           info: SettingInfo(title: "The line above the keys",
+                                             choices: HandHintStyle.allCases.map { .init(name: $0.title, text: $0.explanation, chosen: $0 == current.handHints) },
+                                             note: "It says where each hand goes, and when to move it. It does not show when Hands is off."),
+                           stacksWhenNarrow: true) {
+                    Picker("The line above the keys", selection: settings.handHints) {
+                        ForEach(HandHintStyle.allCases, id: \.self) { Text($0.title).tag($0) }
                     }
                     .labelsHidden().tint(Color.secondary)
                 }
@@ -381,15 +392,17 @@ struct SettingsView: View {
                            ])) {
                     Toggle("Chords must sound together", isOn: settings.strictChords).labelsHidden()
                 }
-                SettingRow(title: "Metronome in time mode") {
-                    Toggle("Metronome in time mode", isOn: settings.metronomeOn).labelsHidden()
+                SettingRow(title: "Metronome", detail: "Clicks the beat while you play In time.") {
+                    Toggle("Metronome", isOn: settings.metronomeOn).labelsHidden()
                 }
-                SettingRow(title: "Play the other hand when practising one hand") {
-                    Toggle("Play the other hand when practising one hand", isOn: settings.accompanyOtherHand).labelsHidden()
+                SettingRow(title: "Hear the other hand", detail: "While you practise one hand, the app plays the other.") {
+                    Toggle("Hear the other hand", isOn: settings.accompanyOtherHand).labelsHidden()
                 }
                 SettingRow(title: "Say each step aloud", detail: "In a lesson, before each turn. Never while music plays.") {
                     Toggle("Say each step aloud", isOn: settings.saysSteps).labelsHidden()
                 }
+            } header: { Text("While you practise") } footer: {
+                Text("Hints and Hands are buttons on the practice screen too. There, \u{201C}My settings\u{201D} means the ones chosen here. Until January 2027 they were called \u{201C}Help while finding notes\u{201D} and \u{201C}Hand guide\u{201D} here.")
             }
             Section("On the screen") {
                 SettingRow(title: "Music size", detail: current.musicSize.shortExplanation,
@@ -402,18 +415,18 @@ struct SettingsView: View {
                     }
                     .labelsHidden().tint(Color.secondary)
                 }
-                SettingRow(title: "Show chord names above the music") {
-                    Toggle("Show chord names above the music", isOn: settings.showChordNames).labelsHidden()
+                SettingRow(title: "Chord names above the music") {
+                    Toggle("Chord names above the music", isOn: settings.showChordNames).labelsHidden()
                 }
-                SettingRow(title: "Show the hint box (chords and fingering) while practising",
-                           detail: "Worked out by the app from the notes, not checked by a teacher.") {
-                    Toggle("Show the hint box (chords and fingering) while practising", isOn: settings.showChordHints).labelsHidden()
+                SettingRow(title: "Hint box under the music",
+                           detail: "The chord, its place in the key, and a fingering tip. Worked out by the app, not checked by a teacher.") {
+                    Toggle("Hint box under the music", isOn: settings.showChordHints).labelsHidden()
                 }
-                SettingRow(title: "Always show note names on the keyboard") {
-                    Toggle("Always show note names on the keyboard", isOn: settings.showNoteNames).labelsHidden()
+                SettingRow(title: "Note names on the keys", detail: "Always, not only as a hint.") {
+                    Toggle("Note names on the keys", isOn: settings.showNoteNames).labelsHidden()
                 }
             }
-            Section("More settings") {
+            Section {
                 ForEach(SettingsMore.allCases, id: \.self) { page in
                     NavigationLink { page.destination } label: { SettingsMoreRow(page: page) }
                 }
@@ -436,13 +449,12 @@ struct SettingsView: View {
 
 /// The pages behind Settings' "More settings" rows: things chosen once, or needed now and then.
 enum SettingsMore: String, CaseIterable {
-    case piano, hands, songs, noted, backup, about
+    case piano, hands, noted, backup, about
 
     var title: String {
         switch self {
         case .piano: return "Piano sound and timing"
-        case .hands: return "Your hands"
-        case .songs: return "Starting point and easier versions"
+        case .hands: return "Your hands and your level"
         case .noted: return "Things you noted"
         case .backup: return "Backup and reset"
         case .about: return "About and diagnostics"
@@ -453,8 +465,7 @@ enum SettingsMore: String, CaseIterable {
     var detail: String {
         switch self {
         case .piano: return "Key Touch, demonstrations on the piano, timing correction"
-        case .hands: return "Hand size, and how the hand hints are written"
-        case .songs: return "Find your starting point again, melody first"
+        case .hands: return "Hand size, find your starting point again, easier versions"
         case .noted: return "Spots you marked with the flag, to open again or send"
         case .backup: return "Save, restore or clear your progress"
         case .about: return "Where the music comes from, and a file for tuning the grading"
@@ -465,7 +476,6 @@ enum SettingsMore: String, CaseIterable {
         switch self {
         case .piano: return "pianokeys"
         case .hands: return "hand.raised"
-        case .songs: return "flag"
         case .noted: return "list.bullet.clipboard"
         case .backup: return "externaldrive"
         case .about: return "info.circle"
@@ -476,7 +486,6 @@ enum SettingsMore: String, CaseIterable {
         switch self {
         case .piano: PianoSettings()
         case .hands: HandSettings()
-        case .songs: SongSettings()
         case .noted: NotedSpotsPage()
         case .backup: BackupSettings()
         case .about: AboutSettings()
@@ -551,14 +560,16 @@ private struct PianoSettings: View {
     }
 }
 
+/// What the app knows about the learner: the size of the hands, and where to start. Two pages until 1 January 2027.
 private struct HandSettings: View {
     @EnvironmentObject private var app: AppModel
+    @State private var showPlacement = false
 
     var body: some View {
         let settings = $app.progress.settings
         let current = app.progress.settings
         SettingsPage(title: SettingsMore.hands.title) {
-            Section {
+            Section("Your hands") {
                 SettingRow(title: "Hand size", detail: current.handSize.shortExplanation,
                            info: SettingInfo(title: "Hand size",
                                              choices: HandSize.allCases.map { .init(name: $0.title, text: $0.explanation, chosen: $0 == current.handSize) }),
@@ -568,32 +579,8 @@ private struct HandSettings: View {
                     }
                     .labelsHidden().tint(Color.secondary)
                 }
-                SettingRow(title: "Hand hints", detail: current.handHints.shortExplanation,
-                           info: SettingInfo(title: "Hand hints",
-                                             choices: HandHintStyle.allCases.map { .init(name: $0.title, text: $0.explanation, chosen: $0 == current.handHints) },
-                                             note: "The line under the message on the practice screen: where each hand goes, and when to move it. Shown when the hand guide is on."),
-                           stacksWhenNarrow: true) {
-                    Picker("Hand hints", selection: settings.handHints) {
-                        ForEach(HandHintStyle.allCases, id: \.self) { Text($0.title).tag($0) }
-                    }
-                    .labelsHidden().tint(Color.secondary)
-                }
-            } footer: {
-                Text("The hand guide itself (off, light or full) is on the main Settings page, and behind the Hands button while you practise.")
             }
-        }
-        .navigationBarTitleDisplayMode(.inline)
-    }
-}
-
-private struct SongSettings: View {
-    @EnvironmentObject private var app: AppModel
-    @State private var showPlacement = false
-
-    var body: some View {
-        let settings = $app.progress.settings
-        SettingsPage(title: SettingsMore.songs.title) {
-            Section("Starting point") {
+            Section("Your level") {
                 Button("Find my starting point again") { showPlacement = true }
             }
             Section("Easier versions") {
