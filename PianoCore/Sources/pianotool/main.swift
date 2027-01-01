@@ -135,6 +135,7 @@ case "export-comparisons":
     print("wrote \(written) comparison pages to \(folder.path)")
 case "teach":
     if args.contains("-notes") { for s in pack.songs where args.contains(s.id) { Teach.printNotes(s) } }
+    else if args.contains("-places") { for s in pack.songs where args.contains(s.id) { print(TeachPlan.places(s)) } }
     else {
         // Songs named are printed; all of them are only checked, unless -v asks for both.
         let files = args.dropFirst().filter { $0.hasSuffix(".txt") }, all = files.isEmpty && !pack.songs.contains { args.contains($0.id) }

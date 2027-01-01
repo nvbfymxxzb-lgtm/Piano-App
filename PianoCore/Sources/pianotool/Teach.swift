@@ -65,6 +65,7 @@ extension Teach {
                     print("       \(c.hand.map { $0 == .left ? "Left hand" : "Right hand" } ?? "Both hands"): \(c.title.text)")
                     for l in c.lines { print("       \(l.text)") }
                     if let t = c.trick { print("       The trick: \(t.text)") }
+                    if let t = c.move { print("       The way: \(t.text)") }
                     print("       [\(strip(c.strip, song))]")
                 }
                 if let l = s.line { print("       \(l.text)") }

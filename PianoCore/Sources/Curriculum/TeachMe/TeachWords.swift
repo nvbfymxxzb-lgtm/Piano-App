@@ -79,6 +79,9 @@ struct TeachWords: Sendable {
         case .stepsBut(let skips): return skips.isEmpty ? "A tune that only steps" : "Nearly all steps"
         case .byStep: return "One note at a time, step by step"
         case .octaves: return "Octaves all the way"
+        case .zigzag(_, let a, let b, let rounds, _):
+            func one(_ n: Int, _ first: Bool) -> String { "\(n > 0 ? "up" : "down") \(TeachWords.number(abs(n)))\(first ? (abs(n) == 1 ? " step" : " steps") : "")" }
+            return TeachWords.capital("\(one(a, true)), \(one(b, false)), \(rounds == 2 ? "and again" : TeachWords.times(rounds))")
         case .oneKeyChanges: return "One key changes at a time"
         case .bassWalks(_, let down): return "The lowest note walks \(down ? "down" : "up")"
         case .chain(_, true): return "One shape, \(TeachWords.times(f.bars.count))"
@@ -220,6 +223,9 @@ struct TeachWords: Sendable {
         case .octavePairs(let keys, let up):
             return "\(TeachWords.capital(bars(f.bars))) \(keys.count == 1 ? "ends" : "end") with a note and its octave \(up ? "above" : "below"): \(TeachWords.path(keys.map(\.name)))."
         case .pairs(let low): return "In \(bars(f.bars)): two notes in each bar, \(low ? "low, then higher" : "high, then lower")."
+        case .zigzag(let keys, _, _, _, let rest):
+            let names = keys.map(\.name).joined(separator: ", ")
+            return rest.isEmpty || rest.count > 4 ? "It goes \(names)." : "It goes \(names). Then \(rest.count == 1 ? "comes" : "come") \(TeachWords.list(rest.map(\.name)))."
         case .octaves(false): return nil
         case .octaves(true): return "Thumb and little finger always play the same note, an octave apart."
         case .oneKeyChanges: return "From each chord to the next, only one key changes."

@@ -4,7 +4,11 @@ import PracticeEngine
 
 /// One sentence or heading of a lesson, with what it is about, so that it can be checked against the notes.
 public struct TeachLine: Hashable, Sendable {
-    public enum Kind: String, Hashable, Sendable { case title, line, trick }
+    public enum Kind: String, Hashable, Sendable {
+        case title, line, trick
+        /// How the hand gets along the keys, and why that way.
+        case move
+    }
     public var kind: Kind
     public var text: String
     /// The hand it speaks of; nil for both.
@@ -28,6 +32,9 @@ public struct TeachCard: Hashable, Sendable {
     public var title: TeachLine
     public var lines: [TeachLine]
     public var trick: TeachLine?
+    /// The one thing to remember about the hand's moves, and where it goes, for the picture (`TeachMoves`).
+    public var move: TeachLine?
+    public var route: TeachRoute?
     /// Each different shape once, in the order they come, for the pictures of the keys.
     public var shapes: [TeachShape]
     /// One box for each shape, over all the card's bars.
@@ -35,7 +42,7 @@ public struct TeachCard: Hashable, Sendable {
     /// No pattern was found, and the card says so.
     public var isHonest = false
 
-    public var allLines: [TeachLine] { [title] + lines + (trick.map { [$0] } ?? []) }
+    public var allLines: [TeachLine] { [title] + lines + [trick, move].compactMap { $0 } }
 }
 
 public struct TeachStep: Hashable, Sendable, Identifiable {
@@ -135,6 +142,7 @@ struct TeachMaker {
     let words: TeachWords
     let outline: PieceOutline
     let handSize: HandSize
+    let moves: TeachMovesFinder
 
     init(_ song: SongEntry, handSize: HandSize) {
         self.song = song; self.handSize = handSize
@@ -144,6 +152,8 @@ struct TeachMaker {
         finder = TeachFinder(score: score, right: TeachHand(.right, score: score, names: names), left: TeachHand(.left, score: score, names: names))
         words = TeachWords(score: score)
         outline = PieceOutline.make(song)
+        // From the score as it is: the app's numbers for chords are told apart from the music's there.
+        moves = TeachMovesFinder(score: song.score, moments: TeachHand.moments(song, score: song.score, handSize: handSize), finder: finder)
     }
 
     static func name(_ h: HarmonyLabel) -> String {
@@ -237,8 +247,8 @@ struct TeachMaker {
     func shapeStory(_ hand: Hand, _ r: ClosedRange<Int>) -> TeachStory? {
         let bars = finder.playing(hand, r)
         guard let order = finder.cycle(hand, r) ?? finder.order(hand, r), let shapes = finder.shapes(hand, bars) else { return nil }
-        // Long notes side by side are a line, not places to go to.
-        if shapes.noun == .key, finder.byStep(hand, r) != nil { return nil }
+        // Long notes side by side are a line, not places to go to; so are notes that go by two moves in turn.
+        if shapes.noun == .key, finder.byStep(hand, r) != nil || finder.zigzag(hand, r) != nil { return nil }
         let move = finder.movement(hand, r)
         var named: TeachMove?, n = 0
         if let move, case .movement(let m, let i, _) = move.what { named = m; n = i }
@@ -301,7 +311,7 @@ struct TeachMaker {
         let unlike = r.filter { b in !told.contains { $0.kind == .same && $0.here.contains(b) } }
         // What the hand has to hold on to for the whole stretch, the most helpful first; then what is true of a part of it.
         let strong: [TeachFinding?] = [
-            finder.byStep(hand, r), finder.neighbours(hand, r), contourOfSteps, finder.again(hand, r), strict, finder.oneKeyChanges(hand, r),
+            finder.byStep(hand, r), finder.zigzag(hand, r), finder.neighbours(hand, r), contourOfSteps, finder.again(hand, r), strict, finder.oneKeyChanges(hand, r),
             finder.bassWalks(hand, r), isWhole ? chain : nil, isHalf ? some : nil, finder.chordTones(hand, r), finder.octaves(hand, r)
         ]
         let weak: [TeachFinding?] = [
@@ -426,7 +436,27 @@ struct TeachMaker {
     func strip(_ hand: Hand, _ r: ClosedRange<Int>) -> [TeachCell] { r.flatMap { finder.part(hand).cells[$0] } }
 
     func card(_ s: TeachStory, _ hand: Hand, _ r: ClosedRange<Int>) -> TeachCard {
-        TeachCard(hand: hand, title: s.title, lines: s.lines, trick: s.trick, shapes: s.shapes, strip: strip(hand, r), isHonest: s.isHonest)
+        var card = TeachCard(hand: hand, title: s.title, lines: s.lines, trick: s.trick, shapes: s.shapes, strip: strip(hand, r), isHonest: s.isHonest)
+        addMove(&card, hand, r)
+        return card
+    }
+
+    /// How the hand gets along here, where there is something to remember about it and the trick does not say it already.
+    func addMove(_ card: inout TeachCard, _ hand: Hand, _ r: ClosedRange<Int>) {
+        guard let route = moves.route(hand, r), let text = words.line(route) else { return }
+        if let trick = card.trick {
+            let isList: Bool, isJump: Bool
+            if case .leads = route.pattern { isList = true } else { isList = false }
+            if case .jumps = route.pattern { isJump = true } else { isJump = false }
+            // Fingers that stay on their keys are the better help. A list of where the hand goes takes in one change of it.
+            let gap = trick.text.contains("between your two fingers"), one = trick.text.contains("the whole hand moves") || trick.text.contains("note stays,")
+            guard isList && (gap || one) || isJump else { return }
+            if !gap { card.trick = nil }
+        }
+        // The boxes have the names, and a card is no page to read.
+        card.lines.removeAll { l in ["In order: ", "The chords in order: ", "The places in order: "].contains { l.text.hasPrefix($0) } || l.text.contains(": two notes in each bar, ") }
+        card.move = line(.move, text, hand, r)
+        card.route = route
     }
 
     func songStep(_ r: ClosedRange<Int>, _ hand: HandSelection, _ mode: PracticeMode, _ percent: Int) -> LearningStep? {
