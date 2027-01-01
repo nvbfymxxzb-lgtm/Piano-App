@@ -24,7 +24,7 @@ final class LessonPlaceTests: XCTestCase {
     func testTheCountFollowsTheTheoryListNotTheIds() throws {
         XCTAssertEqual(try place("m4.5").number, 4)
         XCTAssertEqual(try place("m4.4").number, 5)
-        XCTAssertEqual(try place("p2.3").line, "Lesson 4 of 5 in Scales and fingering")
+        XCTAssertEqual(try place("p2.3").line, "Lesson 4 of 8 in Scales and fingering")
     }
 
     /// "How to practise" stands first in "Setting up", as on the path. It keeps the id it had in "Touch, balance and pedal".

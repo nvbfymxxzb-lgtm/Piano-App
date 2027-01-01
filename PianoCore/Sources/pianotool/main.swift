@@ -10,6 +10,7 @@ import TheoryKit
 //   pianotool rank                 list bundled songs in learning order with their difficulty
 //   pianotool export-xml <folder>  write each bundled song as MusicXML, as the practice screen draws it
 //   pianotool export-xml <folder> <lesson-id>  the same for a lesson's own exercises (p7.5#1, p7.5#2, …)
+//   pianotool export-questions <folder>  the bars the lessons ask about, without their finger numbers and with them
 //   pianotool export-xml <folder> rungs        the same for the warm-ups that grow (rung13#1, in every key they come in)
 //   pianotool hand-svg <file.svg>  draw the suggested hands over a keyboard, as the app does
 //   pianotool hand-svg-song <file.svg> <song-id> <first bar> [last bar]  the hands a song's bars show, one row per change
@@ -53,9 +54,10 @@ if args.first == "from-chords" { exit(try FromChords.run(Array(args.dropFirst())
 let pack = ContentPack.loadBundled()
 if args.first == "touch" { exit(try Touch.run(Array(args.dropFirst()), pack: pack) ? 0 : 1) }   // the touch lessons (Touch.swift)
 
-/// A lesson's own exercises as pieces, named after it: `p7.6#1` is the first one in p7.6.
+/// A lesson's own exercises as pieces, named after it: `p7.6#1` is the first one in p7.6. The lines it asks about are not
+/// exercises (`export-questions`).
 func exercises(_ lesson: Lesson) -> [SongEntry] {
-    lesson.blocks.compactMap(\.inlineSong).enumerated().map { i, song in var s = song; s.id = "\(lesson.id)#\(i + 1)"; return s }
+    lesson.blocks.filter { $0.type != .exercise }.compactMap(\.inlineSong).enumerated().map { i, song in var s = song; s.id = "\(lesson.id)#\(i + 1)"; return s }
 }
 /// The warm-ups that grow, in every key they come in without a song and in a song's: `rung13#1` is the first one of warm-up 13.
 func rungs() -> [SongEntry] {
@@ -98,6 +100,24 @@ case "export-xml":
         }
     }
     print("wrote \(pieces.count) \(args.count > 2 ? "exercises" : "songs") to \(folder.path)")
+case "export-questions":
+    // The bars the lessons ask about, as the question draws them: without finger numbers, and with them once answered.
+    guard args.count > 1 else { print("usage: pianotool export-questions <folder>"); exit(2) }
+    let folder = URL(fileURLWithPath: args[1])
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    var asked = 0
+    for l in pack.lessons {
+        for (i, block) in l.blocks.enumerated() {
+            guard let music = QuestionMusic(block, song: { id in pack.songs.first { $0.id == id } }) else { continue }
+            asked += 1
+            for (name, numbered) in [("before", false), ("after", true)] {
+                try Data(music.xml(numbered: numbered, handSize: .average).utf8).write(to: folder.appendingPathComponent("\(l.id)-\(i).\(name).musicxml"))
+            }
+            try JSONEncoder().encode(music.excerpt(handSize: .average).notes.filter(\.isAttack).map(\.matchKey)).write(to: folder.appendingPathComponent("\(l.id)-\(i).keys.json"))
+            print("\(l.id)-\(i) \(music.spoken(numbered: true, handSize: .average))")
+        }
+    }
+    print("wrote \(asked) questions to \(folder.path)")
 case "export-comparisons":
     // A run with one missed note, near the start, in the middle and at the end of each song, for each hand: the page of
     // the bar and its neighbours, with the notes the page must find and what the app marks on it.

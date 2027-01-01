@@ -521,7 +521,7 @@
         },
         {
           "type": "text",
-          "text": "The hint strip above the music shows each bar's chord on a small keyboard, the chord's fingers, the next chord and the notes to keep, so you can see the change coming without reading."
+          "text": "The hint strip under the music shows each bar's chord on a small keyboard, the chord's fingers, the next chord and the notes to keep, so you can see the change coming without reading."
         }
       ]
     }

@@ -427,7 +427,7 @@
         },
         {
           "type": "text",
-          "text": "4. The thumb is the pivot. To go further than five keys without jumping, the thumb passes under the hand (right hand going up, left hand going down), or finger 3 or 4 crosses over the thumb the other way. The thumb lands on a white key whenever it can. The hint box over the music says where a pass comes."
+          "text": "4. The thumb is the pivot. To go further than five keys without jumping, the thumb passes under the hand (right hand going up, left hand going down), or finger 3 or 4 crosses over the thumb the other way. The thumb lands on a white key whenever it can. The hint box under the music says where a pass comes."
         },
         {
           "type": "text",
@@ -501,6 +501,710 @@
         "J.-J. Eigeldinger, Chopin: Pianist and Teacher (the natural hand position E, F♯, G♯, A♯, B).",
         "G. Fitch, Practising the Piano: Top Tips for Choosing Piano Fingering.",
         "The app's rules and sources are listed in docs/FINGERING.md."
+      ]
+    },
+    {
+      "id": "p2.6",
+      "title": "Stay, open, move or pass?",
+      "summary": "Four questions that tell your hand what to do next.",
+      "minutes": 10,
+      "skillIds": [
+        "p.handPositions",
+        "p.scales"
+      ],
+      "reviewState": "draft",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Level 2 · Draft, not reviewed by a piano teacher. Try this after “Moving to a new position” and “C major and the thumb crossing”."
+        },
+        {
+          "type": "text",
+          "text": "You know how to move your hand, and how to pass the thumb under. This lesson is about when to do which."
+        },
+        {
+          "type": "text",
+          "text": "Look along the line as far as the next gap. A gap is a rest, a long note or the end of a curve. Then ask these four questions, in this order. Stop at the first yes."
+        },
+        {
+          "type": "text",
+          "text": "1. Do all the keys lie under my five fingers? Then stay."
+        },
+        {
+          "type": "text",
+          "text": "2. Does only a key or two lie outside? Then open the hand a little. If that pulls, go on to the next question."
+        },
+        {
+          "type": "text",
+          "text": "3. Is there a gap, or a big jump? Then move the whole hand."
+        },
+        {
+          "type": "text",
+          "text": "4. Three times no? Then the line runs on without a gap. Pass the thumb under, or cross a finger over it. That gives you a new set of fingers."
+        },
+        {
+          "type": "text",
+          "text": "In four words: stay, open, move, pass."
+        },
+        {
+          "type": "text",
+          "text": "Teachers and method books teach all four. The order of the questions is this app's own. It is a good first choice, not a law."
+        },
+        {
+          "type": "text",
+          "text": "Now try them. Put your right thumb on middle C. Play each exercise at your own pace. The app listens to which keys you press, how hard and when. It cannot see your hands, so the points in this lesson are for you to check yourself."
+        },
+        {
+          "type": "text",
+          "text": "1. Stay, then open. In bars 1 and 2 every key is under a finger, so your hand stays. In bar 3 the A is one key outside. Open your hand a little until finger 5 reaches it, then let it close again."
+        },
+        {
+          "type": "phrase",
+          "measures": [
+            0,
+            3
+          ],
+          "phraseMode": "wait",
+          "hand": "right",
+          "notation": {
+            "title": "Stay, then open",
+            "composer": "Original exercise written for this lesson",
+            "keyFifths": 0,
+            "minor": false,
+            "time": "4/4",
+            "tempo": 60,
+            "pickup": false,
+            "rh": "C4:q/1 D4/2 E4/3 F4/4 | G4:q/5 E4/3 C4:h/1 | C4:q/1 E4/2 G4/4 A4/5 | G4:q/4 E4/2 C4:h/1",
+            "lh": "r:w | r:w | r:w | r:w"
+          },
+          "patternLevel": 2,
+          "patternIntent": {}
+        },
+        {
+          "type": "text",
+          "text": "2. Eight keys with a gap. The five keys from C to G are under your hand. Then there is a rest. Use it: lift your hand and set it down with the thumb on A. On the way back, use the rest in bar 4 in the same way."
+        },
+        {
+          "type": "phrase",
+          "measures": [
+            0,
+            5
+          ],
+          "phraseMode": "wait",
+          "hand": "right",
+          "notation": {
+            "title": "Eight keys with a gap",
+            "composer": "Original exercise written for this lesson",
+            "keyFifths": 0,
+            "minor": false,
+            "time": "4/4",
+            "tempo": 60,
+            "pickup": false,
+            "rh": "C4:q/1 D4/2 E4/3 F4/4 | G4:h/5 r:h | A4:q/1 B4/2 C5:h/3 | B4:q/2 A4/1 r:h | G4:q/5 F4/4 E4/3 D4/2 | C4:w/1",
+            "lh": "r:w | r:w | r:w | r:w | r:w | r:w"
+          },
+          "patternLevel": 2,
+          "patternIntent": {}
+        },
+        {
+          "type": "text",
+          "text": "3. The same eight keys without a gap. Now there is no time to lift your hand. After finger 3, pass the thumb under to F. On the way back, cross finger 3 over the thumb to E."
+        },
+        {
+          "type": "phrase",
+          "measures": [
+            0,
+            3
+          ],
+          "phraseMode": "wait",
+          "hand": "right",
+          "notation": {
+            "title": "Eight keys without a gap",
+            "composer": "Original exercise written for this lesson",
+            "keyFifths": 0,
+            "minor": false,
+            "time": "4/4",
+            "tempo": 60,
+            "pickup": false,
+            "rh": "C4:q/1 D4/2 E4/3 F4/1 | G4:q/2 A4/3 B4/4 C5/5 | B4:q/4 A4/3 G4/2 F4/1 | E4:q/3 D4/2 C4:h/1",
+            "lh": "r:w | r:w | r:w | r:w"
+          },
+          "patternLevel": 2,
+          "patternIntent": {}
+        },
+        {
+          "type": "text",
+          "text": "Play exercises 2 and 3 again, one after the other, and listen. In exercise 2 the sound stops, and your hand travels in the silence. In exercise 3 the eight notes can sound like one line. The keys are the same. The gap decides what your hand does."
+        },
+        {
+          "type": "text",
+          "text": "Stop right away for pain, numbness, tingling or growing stiffness, and rest your hands in your lap. If pain, numbness or tingling stays or comes back, ask a doctor soon."
+        },
+        {
+          "type": "text",
+          "text": "Now four short lines for the right hand, without finger numbers. Look along each line, ask the questions, and choose. “Listen” plays the line. The numbers appear when you have answered."
+        },
+        {
+          "type": "exercise",
+          "exercise": {
+            "id": "ex74",
+            "kind": "choice",
+            "prompt": "Line 1 starts with the thumb on D. What does your hand do on the way to the last note?",
+            "options": [
+              "Stay: every key is under a finger",
+              "Open the hand a little",
+              "Move the whole hand",
+              "Pass the thumb under"
+            ],
+            "answer": 3,
+            "explanation": "From D to D there are eight keys, and there is no gap. So three times no, and the thumb passes under. Here it takes G, after finger 3."
+          },
+          "measures": [
+            0,
+            1
+          ],
+          "hand": "right",
+          "notation": {
+            "title": "Which move, line 1",
+            "composer": "A line for this lesson",
+            "keyFifths": 0,
+            "minor": false,
+            "time": "4/4",
+            "tempo": 72,
+            "pickup": false,
+            "rh": "D4:q/1 E4/2 F4/3 G4/1 | A4:q/2 B4/3 C5/4 D5/5",
+            "lh": "r:w | r:w"
+          }
+        },
+        {
+          "type": "exercise",
+          "exercise": {
+            "id": "ex75",
+            "kind": "choice",
+            "prompt": "Line 2 starts with the thumb on C. What does your hand do?",
+            "options": [
+              "Stay: every key is under a finger",
+              "Open the hand a little",
+              "Move the whole hand",
+              "Pass the thumb under"
+            ],
+            "answer": 0,
+            "explanation": "From C to G there are five keys, one for each finger. The notes skip, but your hand does not need to go anywhere."
+          },
+          "measures": [
+            0,
+            1
+          ],
+          "hand": "right",
+          "notation": {
+            "title": "Which move, line 2",
+            "composer": "A line for this lesson",
+            "keyFifths": 0,
+            "minor": false,
+            "time": "4/4",
+            "tempo": 72,
+            "pickup": false,
+            "rh": "C4:q/1 D4/2 E4/3 G4/5 | F4:q/4 D4/2 C4:h/1",
+            "lh": "r:w | r:w"
+          }
+        },
+        {
+          "type": "exercise",
+          "exercise": {
+            "id": "ex76",
+            "kind": "choice",
+            "prompt": "Line 3 starts on E with finger 3. What does your hand do before the A?",
+            "options": [
+              "Stay: every key is under a finger",
+              "Open the hand a little",
+              "Move the whole hand",
+              "Pass the thumb under"
+            ],
+            "answer": 2,
+            "explanation": "From C to C there are eight keys, too many for your hand. But the low C is long, and a rest follows. That is a gap, so lift your hand and set it down with finger 3 on A."
+          },
+          "measures": [
+            0,
+            2
+          ],
+          "hand": "right",
+          "notation": {
+            "title": "Which move, line 3",
+            "composer": "A line for this lesson",
+            "keyFifths": 0,
+            "minor": false,
+            "time": "4/4",
+            "tempo": 72,
+            "pickup": false,
+            "rh": "E4:q/3 D4/2 C4:h/1 | r:h A4:q/3 B4/4 | C5:w/5",
+            "lh": "r:w | r:w | r:w"
+          }
+        },
+        {
+          "type": "exercise",
+          "exercise": {
+            "id": "ex77",
+            "kind": "choice",
+            "prompt": "Line 4 starts with the thumb on G. What does your hand do?",
+            "options": [
+              "Stay: every key is under a finger",
+              "Open the hand a little",
+              "Move the whole hand",
+              "Pass the thumb under"
+            ],
+            "answer": 1,
+            "explanation": "From G to E there are six keys. Only the E is outside your hand, by one key, and the line comes straight back. So open your hand a little: fingers 1, 2, 4 and 5."
+          },
+          "measures": [
+            0,
+            1
+          ],
+          "hand": "right",
+          "notation": {
+            "title": "Which move, line 4",
+            "composer": "A line for this lesson",
+            "keyFifths": 0,
+            "minor": false,
+            "time": "4/4",
+            "tempo": 72,
+            "pickup": false,
+            "rh": "G4:q/1 B4/2 D5/4 E5/5 | D5:q/4 B4/2 G4:h/1",
+            "lh": "r:w | r:w"
+          }
+        },
+        {
+          "type": "text",
+          "text": "The next lesson on this, “Which finger before the thumb?”, is about the fourth question."
+        }
+      ],
+      "sources": [
+        "Original exercises and lines written for this app; the other bars are from songs in the app.",
+        "The four moves and the thumb crossing: M. Clementi, Introduction to the Art of Playing on the Piano Forte, 1801; ABRSM, Piano Star Skills Builder, sample pages.",
+        "How often pianists agree: E. Nakamura, Y. Saito, K. Yoshii, Statistical Learning and Estimation of Piano Fingering, 2019.",
+        "The order of the four questions and the counting back are this app's own, and a draft."
+      ]
+    },
+    {
+      "id": "p2.7",
+      "title": "Which finger before the thumb?",
+      "summary": "Look at where the run ends, and count back.",
+      "minutes": 10,
+      "skillIds": [
+        "p.scales"
+      ],
+      "reviewState": "draft",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Level 3 · Draft, not reviewed by a piano teacher. Try this after “Stay, open, move or pass?” and “G, D and F major”."
+        },
+        {
+          "type": "text",
+          "text": "You want to pass the thumb under. After which finger? If you pass too early, you run out of fingers before the run ends, and have to pass again."
+        },
+        {
+          "type": "text",
+          "text": "So look at the end first. Think of your little finger on the last key. Count five keys back, and count the last key as one. Your thumb can land there. The finger just before it is the one you are looking for. Mostly it is finger 3 or 4."
+        },
+        {
+          "type": "text",
+          "text": "Then check the colour of that key. The thumb is short, so in a run it is best on a white key. If you landed on a black key, take the next white key towards the end of the run. The fingers that are left are still enough."
+        },
+        {
+          "type": "text",
+          "text": "That the end of the run decides is old advice: in a piano book from 1801, a long C major scale keeps the little finger for the very last key. Counting five back is this app's way to find the place."
+        },
+        {
+          "type": "text",
+          "text": "Put your right thumb on middle C. Play each exercise at your own pace. The app listens to which keys you press, how hard and when. It cannot see your hands, so the points in this lesson are for you to check yourself."
+        },
+        {
+          "type": "text",
+          "text": "1. Nine keys, from C up to D. Count five back from D: D, C, B, A, G. So the thumb lands on G, and finger 4 plays F just before it. In the C major scale the thumb passes after finger 3. This run is one key longer, so it passes one finger later."
+        },
+        {
+          "type": "phrase",
+          "measures": [
+            0,
+            4
+          ],
+          "phraseMode": "wait",
+          "hand": "right",
+          "notation": {
+            "title": "Nine keys, one pass",
+            "composer": "Original exercise written for this lesson",
+            "keyFifths": 0,
+            "minor": false,
+            "time": "4/4",
+            "tempo": 60,
+            "pickup": false,
+            "rh": "C4:q/1 D4/2 E4/3 F4/4 | G4:q/1 A4/2 B4/3 C5/4 | D5:h/5 C5:q/4 B4/3 | A4:q/2 G4/1 F4/4 E4/3 | D4:q/2 C4:h./1",
+            "lh": "r:w | r:w | r:w | r:w | r:w"
+          },
+          "patternLevel": 3,
+          "patternIntent": {}
+        },
+        {
+          "type": "text",
+          "text": "You could also keep the scale's fingers and pass the thumb twice. That works too. One pass is less to do."
+        },
+        {
+          "type": "text",
+          "text": "2. Now with a black key. Move your thumb to the F above middle C. From F up to F there are eight keys, and B is flat. Count five back from F: F, E, D, C, B♭. That key is black, so the thumb takes the next white key, C. Finger 4 plays B♭ just before it. At the top, finger 4 is enough."
+        },
+        {
+          "type": "phrase",
+          "measures": [
+            0,
+            3
+          ],
+          "phraseMode": "wait",
+          "hand": "right",
+          "notation": {
+            "title": "Around the black key",
+            "composer": "Original exercise written for this lesson",
+            "keyFifths": -1,
+            "minor": false,
+            "time": "4/4",
+            "tempo": 60,
+            "pickup": false,
+            "rh": "F4:q/1 G4/2 A4/3 Bb4/4 | C5:q/1 D5/2 E5/3 F5/4 | E5:q/3 D5/2 C5/1 Bb4/4 | A4:q/3 G4/2 F4:h/1",
+            "lh": "r:w | r:w | r:w | r:w"
+          },
+          "patternLevel": 3,
+          "patternIntent": {}
+        },
+        {
+          "type": "text",
+          "text": "3. The left hand is a mirror. To the left it passes the thumb under, and you count in the same way. To the right it crosses a finger over the thumb. Then count the keys that are still to come. Three keys: cross finger 3 over. Four keys: cross finger 4 over. Here are nine keys, from the C below middle C up to D. After the thumb on G there are four more, so finger 4 crosses over."
+        },
+        {
+          "type": "phrase",
+          "measures": [
+            0,
+            4
+          ],
+          "phraseMode": "wait",
+          "hand": "left",
+          "notation": {
+            "title": "Nine keys, lower down",
+            "composer": "Original exercise written for this lesson",
+            "keyFifths": 0,
+            "minor": false,
+            "time": "4/4",
+            "tempo": 60,
+            "pickup": false,
+            "rh": "r:w | r:w | r:w | r:w | r:w",
+            "lh": "C3:q/5 D3/4 E3/3 F3/2 | G3:q/1 A3/4 B3/3 C4/2 | D4:h/1 C4:q/2 B3/3 | A3:q/4 G3/1 F3/2 E3/3 | D3:q/4 C3:h./5"
+          },
+          "patternLevel": 3,
+          "patternIntent": {}
+        },
+        {
+          "type": "text",
+          "text": "Stop right away for pain, numbness, tingling or growing stiffness, and rest your hands in your lap. If pain, numbness or tingling stays or comes back, ask a doctor soon."
+        },
+        {
+          "type": "text",
+          "text": "Three questions. Look at the end of the run first."
+        },
+        {
+          "type": "exercise",
+          "exercise": {
+            "id": "ex78",
+            "kind": "choice",
+            "prompt": "This line has nine keys, and you want to pass the thumb only once. The thumb plays the first G. Which finger plays C, just before the thumb passes?",
+            "options": [
+              "Finger 2",
+              "Finger 3",
+              "Finger 4",
+              "Finger 5"
+            ],
+            "answer": 2,
+            "explanation": "Count five back from the last A: A, G, F, E, D. The thumb lands on D, and finger 4 plays C just before it. After finger 3 you would have no finger left for the last A."
+          },
+          "measures": [
+            0,
+            2
+          ],
+          "hand": "right",
+          "notation": {
+            "title": "Nine keys from G",
+            "composer": "A line for this lesson",
+            "keyFifths": 0,
+            "minor": false,
+            "time": "4/4",
+            "tempo": 72,
+            "pickup": false,
+            "rh": "G4:q/1 A4/2 B4/3 C5/4 | D5:q/1 E5/2 F5/3 G5/4 | A5:w/5",
+            "lh": "r:w | r:w | r:w"
+          }
+        },
+        {
+          "type": "exercise",
+          "exercise": {
+            "id": "ex79",
+            "kind": "choice",
+            "prompt": "Minuet in G (complete), bars 29 and 30. The run starts on D with the thumb and goes up to C. Count five back from C, and check the colour. Which key does the thumb take?",
+            "options": [
+              "E",
+              "F♯",
+              "G",
+              "B"
+            ],
+            "answer": 2,
+            "explanation": "Five back from C is F♯, a black key. So the thumb takes the next white key, G, after finger 3 on F♯. Finger 4 is there for the C."
+          },
+          "songId": "minuet-in-g-complete",
+          "measures": [
+            28,
+            29
+          ],
+          "hand": "right"
+        },
+        {
+          "type": "exercise",
+          "exercise": {
+            "id": "ex80",
+            "kind": "choice",
+            "prompt": "You passed the thumb after finger 3, and now there is no finger left for the last key. What do you try next?",
+            "options": [
+              "Stretch the little finger further",
+              "Pass one finger later, after finger 4",
+              "Play the last key a little late",
+              "Start the run with finger 2"
+            ],
+            "answer": 1,
+            "explanation": "One finger later gives you one more key at the end. If that puts the thumb on a black key, go one more key, or pass twice."
+          }
+        },
+        {
+          "type": "text",
+          "text": "Teachers differ here. Some pass the thumb under the hand. Others let the whole hand glide across and set the thumb down. The finger numbers are the same, so use the way that feels comfortable."
+        },
+        {
+          "type": "text",
+          "text": "The thumb is not forbidden on black keys. In an arpeggio with only black keys it has to play one. In a run, a white key is the first choice."
+        }
+      ],
+      "sources": [
+        "Original exercises and lines written for this app; the other bars are from songs in the app.",
+        "The four moves and the thumb crossing: M. Clementi, Introduction to the Art of Playing on the Piano Forte, 1801; ABRSM, Piano Star Skills Builder, sample pages.",
+        "How often pianists agree: E. Nakamura, Y. Saito, K. Yoshii, Statistical Learning and Estimation of Piano Fingering, 2019.",
+        "The order of the four questions and the counting back are this app's own, and a draft."
+      ]
+    },
+    {
+      "id": "p2.8",
+      "title": "Which would you do here?",
+      "summary": "Bars from songs in the app. You choose, and then the song shows its fingers.",
+      "minutes": 9,
+      "skillIds": [
+        "p.handPositions",
+        "p.scales"
+      ],
+      "reviewState": "draft",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Level 2 · Draft, not reviewed by a piano teacher. Try this after “Stay, open, move or pass?”."
+        },
+        {
+          "type": "text",
+          "text": "These bars come from songs in the app, here without their finger numbers. Look along them, ask the four questions, and choose. “Listen” plays them. Then the song's numbers appear."
+        },
+        {
+          "type": "text",
+          "text": "Do all the keys lie under my five fingers? Stay. Only a key or two outside? Open. A gap or a big jump? Move. Three times no? Pass."
+        },
+        {
+          "type": "text",
+          "text": "After most of them you play the bars. The app listens to which keys you press, how hard and when. It cannot see your hands, so the points in this lesson are for you to check yourself."
+        },
+        {
+          "type": "exercise",
+          "exercise": {
+            "id": "ex81",
+            "kind": "choice",
+            "prompt": "Letters on the Stairs, bars 2 and 3, right hand. What does your hand do before the G?",
+            "options": [
+              "Stay: every key is under a finger",
+              "Open the hand a little",
+              "Move the whole hand",
+              "Pass the thumb under"
+            ],
+            "answer": 2,
+            "explanation": "From the high D to the low D there are eight keys. But the last note of bar 2 is long, and a rest follows. That is a gap, so lift your hand and set it down with finger 3 on G."
+          },
+          "songId": "letters-on-the-stairs",
+          "measures": [
+            1,
+            2
+          ],
+          "hand": "right"
+        },
+        {
+          "type": "text",
+          "text": "Play these bars. Let your hand travel in the rest."
+        },
+        {
+          "type": "phrase",
+          "songId": "letters-on-the-stairs",
+          "measures": [
+            1,
+            2
+          ],
+          "phraseMode": "wait",
+          "hand": "right"
+        },
+        {
+          "type": "exercise",
+          "exercise": {
+            "id": "ex82",
+            "kind": "choice",
+            "prompt": "Ode to Joy, bars 1 and 2, right hand, with finger 3 on the first E. What does your hand do?",
+            "options": [
+              "Stay: every key is under a finger",
+              "Open the hand a little",
+              "Move the whole hand",
+              "Pass the thumb under"
+            ],
+            "answer": 0,
+            "explanation": "The lowest key is D and the highest is G. Both are under your hand, and so is every key between them."
+          },
+          "songId": "ode-to-joy",
+          "measures": [
+            0,
+            1
+          ],
+          "hand": "right"
+        },
+        {
+          "type": "exercise",
+          "exercise": {
+            "id": "ex83",
+            "kind": "choice",
+            "prompt": "Hatikvah, bars 1 and 2, right hand, with the thumb on the first D. What does your hand do on the way to the high D?",
+            "options": [
+              "Stay: every key is under a finger",
+              "Open the hand a little",
+              "Move the whole hand",
+              "Pass the thumb under"
+            ],
+            "answer": 3,
+            "explanation": "From D to D there are eight keys, and there is no rest or long note on the way. So the thumb passes under. Count five back from the high D: D, C, B♭, A, G. The thumb takes G, after finger 3."
+          },
+          "songId": "hatikvah",
+          "measures": [
+            0,
+            1
+          ],
+          "hand": "right"
+        },
+        {
+          "type": "text",
+          "text": "Play these bars. Start to bring your thumb along while fingers 2 and 3 are playing."
+        },
+        {
+          "type": "phrase",
+          "songId": "hatikvah",
+          "measures": [
+            0,
+            1
+          ],
+          "phraseMode": "wait",
+          "hand": "right"
+        },
+        {
+          "type": "exercise",
+          "exercise": {
+            "id": "ex84",
+            "kind": "choice",
+            "prompt": "Auld Lang Syne, bars 3 and 4, right hand, with the thumb on the first F. What does your hand do?",
+            "options": [
+              "Stay: every key is under a finger",
+              "Open the hand a little",
+              "Move the whole hand",
+              "Pass the thumb under"
+            ],
+            "answer": 1,
+            "explanation": "From F to D there are six keys. Only the D is outside your hand, by one key. So open your hand a little: fingers 1, 2, 4 and 5."
+          },
+          "songId": "auld-lang-syne",
+          "measures": [
+            3,
+            4
+          ],
+          "hand": "right"
+        },
+        {
+          "type": "text",
+          "text": "Play these bars. Open only as far as feels easy, and let your arm go along with your hand."
+        },
+        {
+          "type": "phrase",
+          "songId": "auld-lang-syne",
+          "measures": [
+            3,
+            4
+          ],
+          "phraseMode": "wait",
+          "hand": "right"
+        },
+        {
+          "type": "exercise",
+          "exercise": {
+            "id": "ex85",
+            "kind": "choice",
+            "prompt": "Letters on the Stairs, bars 1 and 2, left hand. What does your hand do between the two bars?",
+            "options": [
+              "Stay: every key is under a finger",
+              "Open the hand a little",
+              "Move the whole hand",
+              "Pass the thumb under"
+            ],
+            "answer": 2,
+            "explanation": "There is no rest here, but the low G is far outside your hand. That is a big jump, so the whole hand goes, with finger 5 to G. Look at the G before you leave the C."
+          },
+          "songId": "letters-on-the-stairs",
+          "measures": [
+            0,
+            1
+          ],
+          "hand": "left"
+        },
+        {
+          "type": "text",
+          "text": "Play these bars with your left hand. Look first, then go."
+        },
+        {
+          "type": "phrase",
+          "songId": "letters-on-the-stairs",
+          "measures": [
+            0,
+            1
+          ],
+          "phraseMode": "wait",
+          "hand": "left"
+        },
+        {
+          "type": "text",
+          "text": "Stop right away for pain, numbness, tingling or growing stiffness, and rest your hands in your lap. If pain, numbness or tingling stays or comes back, ask a doctor soon."
+        },
+        {
+          "type": "text",
+          "text": "Now do it with a song of your own. Take two bars, and choose before you look at the numbers. Is your choice different? If it feels easy and sounds right, it can be just as good. In one large collection, two pianists chose the same finger for only 60 to 80 of every 100 notes."
+        },
+        {
+          "type": "text",
+          "text": "When you have chosen, write it down and use the same fingers every time."
+        }
+      ],
+      "sources": [
+        "Original exercises and lines written for this app; the other bars are from songs in the app.",
+        "The four moves and the thumb crossing: M. Clementi, Introduction to the Art of Playing on the Piano Forte, 1801; ABRSM, Piano Star Skills Builder, sample pages.",
+        "How often pianists agree: E. Nakamura, Y. Saito, K. Yoshii, Statistical Learning and Estimation of Piano Fingering, 2019.",
+        "The order of the four questions and the counting back are this app's own, and a draft."
       ]
     }
   ]

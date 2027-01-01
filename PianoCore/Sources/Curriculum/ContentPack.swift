@@ -187,6 +187,11 @@ public struct ContentPack: Sendable {
                     case .exercise:
                         guard let e = block.exercise else { problems.append(ContentProblem(file: place, message: "missing exercise")); continue }
                         problems.append(contentsOf: ContentPack.check(e).map { ContentProblem(file: place, message: $0) })
+                        // A question about some bars: they have to be there, with something to show.
+                        if block.songId != nil || block.notation != nil {
+                            let music = QuestionMusic(block) { id in songs.first { $0.id == id } }
+                            if music?.excerpt(handSize: .average).notes.isEmpty ?? true { problems.append(ContentProblem(file: place, message: "a question's music needs bars of a song or a line, and one hand")) }
+                        }
                     case .generated:
                         guard let g = block.generator else { problems.append(ContentProblem(file: place, message: "missing generator")); continue }
                         let made = ExerciseGenerator.make(g, seed: 1)

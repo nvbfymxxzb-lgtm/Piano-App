@@ -49,6 +49,10 @@ public struct OnePath: Sendable {
             Step("p2.3", song: "greensleeves"),
             // Its third rule, long fingers on black keys, is what the warm-up plays.
             Step("p2.5", warmUps: [10]),
+            // When to do which: after the move (p6.2), the thumb (p2.1) and F major (p2.2).
+            Step("p2.6"),
+            Step("p2.7"),
+            Step("p2.8", song: "letters-on-the-stairs"),
         ]),
         Stage(name: "Chords", levels: 2...3, steps: [
             Step("p3.1", song: "gravel-road"),

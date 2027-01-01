@@ -58,6 +58,7 @@ Read this file and `docs/STATUS.md` first. Together they are enough to start; op
 - Learn it by heart's hidden bars (every song drawn in a browser: nothing left of a hidden bar, nothing lost beside it): `node ../tools/notation-test/by-heart.js /tmp/xml`.
 - Faded bars outside the passage (every song drawn in a browser: everything of a faded bar is pale, nothing of the others): `node ../tools/notation-test/faded-bars.js /tmp/xml`.
 - Hear the difference's pages (every song, each hand, drawn in a browser): `.build/debug/pianotool export-comparisons /tmp/cmp && node ../tools/notation-test/comparison.js /tmp/cmp`.
+- The bars a lesson asks about, drawn in a browser (no finger number before the answer, one for every note after it, notes not pushed together): `.build/debug/pianotool export-questions /tmp/q && node ../tools/notation-test/questions.js /tmp/q`.
 - Check a score: `swift run pianotool check file.musicxml`
 - A lesson's own exercises: `pianotool export-xml <folder> p7.5` writes them as the practice screen draws them; `p7.5#1` is the first one, for `captions` and `hand-svg-song`. `export-xml <folder> rungs` does the same for the warm-ups that grow, in every key they come in (`rung13#1`).
 - A song from its chords: `swift run pianotool from-chords ../tools/chord-songs/slow-ballad.txt [folder] [--beats 6/8]` prints each way's level and writes its MusicXML (`docs/PLAY-FROM-CHORDS.md`).

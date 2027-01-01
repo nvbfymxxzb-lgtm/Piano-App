@@ -71,6 +71,16 @@ A minor
 
 Choosing fingers
     Next on this path: the warm-up “The scale with every key”
+    Next on this path: the lesson “Stay, open, move or pass?”
+
+Stay, open, move or pass?
+    Next on this path: the lesson “Which finger before the thumb?”
+
+Which finger before the thumb?
+    Next on this path: the lesson “Which would you do here?”
+
+Which would you do here?
+    Next on this path: the song “Letters on the Stairs”
     Next on this path: the lesson “Triad shapes”
 
 --- Chords ---

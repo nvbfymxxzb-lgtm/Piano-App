@@ -26,7 +26,7 @@ How to read the notes: `C4:q/1` is the C in the middle of the piano, a quarter n
 
 > In four words: stay, open, move, pass.
 
-> Teachers and method books teach all four. The order of the questions is this app's own. It gives you a good first choice, and no law.
+> Teachers and method books teach all four. The order of the questions is this app's own. It is a good first choice, not a law.
 
 > Now try them. Put your right thumb on middle C. Play each exercise at your own pace. The app listens to which keys you press, how hard and when. It cannot see your hands, so the points in this lesson are for you to check yourself.
 

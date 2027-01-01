@@ -153,7 +153,7 @@ struct LessonView: View {
 
     init(lesson: Lesson) { _now = State(initialValue: lesson) }
 
-    var body: some View { LessonPage(lesson: now) { now = $0 }.id(now.id) }
+    var body: some View { LessonPage(lesson: now) { now = $0 }.id(now.id).atBlockForPicture() }
 }
 
 struct LessonPage: View {
@@ -383,7 +383,7 @@ struct BlockView: View {
             if let exercise = block.exercise {
                 VStack(alignment: .leading, spacing: 6) {
                     if let saved { SavedAnswerBadge(result: saved) }
-                    ExerciseCard(exercise: exercise, isActive: isActive) { firstTry, assisted in
+                    ExerciseCard(exercise: exercise, music: QuestionMusic(block) { app.song($0) }, isActive: isActive) { firstTry, assisted in
                         onResult(.task(TaskResult(score: firstTry ? 1 : 0, assisted: assisted)))
                     }
                 }
@@ -482,6 +482,8 @@ struct ExerciseCard: View {
     @EnvironmentObject private var app: AppModel
     @EnvironmentObject private var keys: HeldKeys
     let exercise: Exercise
+    /// The bars it asks about, for a question that has some.
+    var music: QuestionMusic? = nil
     let isActive: Bool
     /// Called once when the question is answered: whether the first answer was right, and whether the answer was revealed.
     let onSolved: (_ firstTry: Bool, _ assisted: Bool) -> Void
@@ -502,6 +504,7 @@ struct ExerciseCard: View {
                 Text(promptText).font(.headline).fixedSize(horizontal: false, vertical: true)
             }
             if let notes = exercise.staffNotes, !notes.isEmpty { StaffQuestionPicture(notes: notes, clef: exercise.clef) }
+            if let music { QuestionMusicView(music: music, answered: solved).onAppear { if LaunchScreen.questionsAnswered { finish() } } }
             content
             if solved, let explanation = exercise.explanation {
                 Label {

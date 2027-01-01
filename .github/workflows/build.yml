@@ -76,6 +76,7 @@ jobs:
         run: |
           .build/debug/pianotool export-xml ../notation-xml
           .build/debug/pianotool export-comparisons ../notation-xml/comparisons
+          .build/debug/pianotool export-questions ../notation-xml/questions
           .build/debug/pianotool from-chords ../tools/chord-songs/heavy.txt ../notation-xml/own-songs
           .build/debug/pianotool from-chords ../tools/chord-songs/slow-ballad.txt ../notation-xml/own-songs --beats 6/8
           .build/debug/pianotool from-chords ../tools/chord-songs/every-kind.txt ../notation-xml/own-songs --beats 3/4
@@ -107,6 +108,8 @@ jobs:
         run: node tools/notation-test/test.js notation-xml
       - name: Draw the Hear the difference pages in the browser
         run: node tools/notation-test/comparison.js notation-xml/comparisons
+      - name: Draw the bars the lessons ask about, without their finger numbers and with them
+        run: node tools/notation-test/questions.js notation-xml/questions
       - name: Draw songs made from their chords in the browser
         run: node tools/notation-test/own-songs.js notation-xml/own-songs
       - name: Hide bars learned by heart in the browser
@@ -228,6 +231,17 @@ jobs:
           shoot 06i-lesson-even-then-faster lesson:p9.5
           # The end of a lesson, with the path's line (docs/technique/ONE-PATH.md).
           shoot 06j-lesson-end lesson:p4.1@end
+          # When to stay, open, move or pass the thumb (docs/technique/MOVING-LESSONS.md): the start, a question before and
+          # after its answer, sideways, and at one-third width.
+          shoot 84a-moving-four-questions lesson:p2.6
+          shoot 84b-moving-exercises lesson:p2.6 -uiLessonBlock 10
+          WAIT=14 shoot 84c-moving-question lesson:p2.8 -uiLessonBlock 4
+          WAIT=16 shoot 84d-moving-question-answered lesson:p2.8 -uiLessonBlock 4 -uiQuestionsAnswered
+          WAIT=16 shoot 84e-moving-pass-answered lesson:p2.8 -uiLessonBlock 8 -uiQuestionsAnswered
+          WAIT=14 shoot 84f-moving-question-sideways-11in lesson:p2.8 -uiLessonBlock 4 -uiPreviewSize 1180x820
+          WAIT=16 shoot 84g-moving-thumb-answered-sideways-11in lesson:p2.7 -uiLessonBlock 15 -uiQuestionsAnswered -uiPreviewSize 1180x820
+          WAIT=16 shoot 84h-moving-question-answered-narrow lesson:p2.8 -uiLessonBlock 8 -uiQuestionsAnswered -uiNarrow
+          shoot 84i-moving-end lesson:p2.8@end
           shoot 07-lesson-scales lesson:p2.1
           shoot 08-lesson-theory lesson:m4.2
           shoot 09-progress progress -uiSampleProgress
@@ -597,6 +611,7 @@ jobs:
           # and the picture; no pedal heard; a whole lesson, then two bars of the song; the hint's button after a clean run.
           lead 80h-touch-large-text-narrow touch:pedal touch-slip-result-2 -uiNarrow
           shoot 06k-lesson-end-large-text-narrow lesson:p4.1@end -uiNarrow
+          WAIT=16 shoot 84j-moving-question-answered-large-text lesson:p2.8 -uiLessonBlock 4 -uiQuestionsAnswered
           lead 81h-lesson-large-text-narrow whole:20 whole-right-warmup -uiNarrow
           lead 81q-lesson-end-rest-large-text-narrow whole:20 whole-right-end-1-at.minute -uiNarrow -uiLongAtPiano
           lead 81i-lesson-stayed-large-text-narrow whole:20@3 whole-right-stayed-1-at.stayed -uiNarrow

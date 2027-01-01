@@ -1,5 +1,7 @@
 # Moving along the keys: when to stay, open, move, or pass the thumb
 
+The lessons made from this table are p2.6, p2.7 and p2.8: every word of them is in `MOVING-LESSONS.md`.
+
 **A draft, 1 January 2027.** No teacher has checked it and nobody has tried it at a piano. Part 1 is for every chat that explains a hand move: use these reasons, so that the whole app says one thing. Part 2 is how a learner decides. Parts 3 to 5 say what stands behind it.
 
 ## 1. Why, in one sentence each
