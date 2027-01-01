@@ -104,11 +104,8 @@ struct TeachWayToFind: View {
     let step: TeachStep
 
     var body: some View {
-        if let route = step.route {
-            Text("Say or think the finger and the key, then play it. One key for each place, in order.").font(.title3)
-                .fixedSize(horizontal: false, vertical: true)
-            TeachRouteView(route: route, names: [:], showsBars: false)
-        }
+        // What to do stands in the line over the keys (`PracticeLead`).
+        if let route = step.route { TeachRouteView(route: route, names: [:], showsBars: false) }
     }
 }
 
