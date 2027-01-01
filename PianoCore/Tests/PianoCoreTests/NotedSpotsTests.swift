@@ -302,9 +302,31 @@ final class NotedSpotsTests: XCTestCase {
         XCTAssertNil(NotedCheck(lost, songs: songs))
     }
 
+    func testTheDayOfTheVersion() throws {
+        // Nine in the evening in New York on 1 January is already 2 January in the file's own day.
+        let file = "abc1234 2027-01-02\n1798855200\n"
+        func day(_ date: Date?, in zone: String) throws -> DateComponents {
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = try XCTUnwrap(TimeZone(identifier: zone))
+            return calendar.dateComponents([.year, .month, .day], from: try XCTUnwrap(date))
+        }
+        XCTAssertEqual(try day(NotedSpot.versionDate(file), in: "America/New_York"), DateComponents(year: 2027, month: 1, day: 1))
+        XCTAssertEqual(try day(NotedSpot.versionDate(file), in: "UTC"), DateComponents(year: 2027, month: 1, day: 2))
+        // Only the first line, as before 1 January 2027: that day, in New York and in Sydney.
+        for zone in ["America/New_York", "Australia/Sydney"] {
+            XCTAssertEqual(try day(NotedSpot.versionDate("abc1234 2026-12-25\n"), in: zone), DateComponents(year: 2026, month: 12, day: 25))
+        }
+        for file in [nil, "", "$Format:%h %cs$\n$Format:%ct$\n", "abc1234", "abc1234 2026-13-45", "abc1234 today\nsoon", "abc1234 1970-01-01\n12", "abc1234 2027-01-02\n99999999999"] {
+            XCTAssertNil(NotedSpot.versionDate(file), file ?? "no file")
+        }
+    }
+
     func testTheVersionAndTheHintsOfASpot() throws {
         XCTAssertEqual(NotedSpot.version("abc1234 2026-12-25\n"), "abc1234 2026-12-25")
         for file in [nil, "", "$Format:%h %cs$\n"] { XCTAssertEqual(NotedSpot.version(file), "unknown") }
+        // The second line, for Settings, changes nothing in a note.
+        XCTAssertEqual(NotedSpot.version("abc1234 2026-12-25\n1766707200\n"), "abc1234 2026-12-25")
+        XCTAssertEqual(NotedSpot.version("$Format:%h %cs$\n$Format:%ct$\n"), "unknown")
         var then = AppSettings(); then.helpLevel = .little; then.handGuide = .off; then.showChordNames = true; then.showNoteNames = true
         let screen = NotedSpot.Screen(width: 1, height: 1, textSize: "L", hints: "My settings", shown: then, hands: .full)
         var now = AppSettings(); now.metronomeOn.toggle(); now.helpLevel = .lots

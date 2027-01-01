@@ -36,7 +36,7 @@ The choices, one tap each, none ticked at first: **The line above the keys · Fi
 
 **No picture in this first version.** A screenshot would cost time during a run, and the parts above are enough to draw the spot again. "Open this spot" lets the owner take one by hand.
 
-**Which version.** The app always says "0.1 (1)" today, so a note could not say whether its fault is already mended. The installer uses GitHub's ZIP of `main`, which carries no Git history. GitHub fills in `$Format:%h %cs$` in a file marked `export-subst` in `.gitattributes`: use that in one small bundled text file, check it on a real ZIP of your pushed branch, and fall back to "unknown" when it is not filled in. If this turns out to need a change to the installer, leave it out and tell the coordinator.
+**Which version.** The app always says "0.1 (1)" today, so a note could not say whether its fault is already mended. The installer uses GitHub's ZIP of `main`, which carries no Git history. GitHub fills in `$Format:%h %cs$` in a file marked `export-subst` in `.gitattributes`: use that in one small bundled text file, check it on a real ZIP of your pushed branch, and fall back to "unknown" when it is not filled in. If this turns out to need a change to the installer, leave it out and tell the coordinator. (Since 1 January 2027 a second line in the file, `$Format:%ct$`, gives the moment in seconds, for "This version: …" at the bottom of Settings. Notes keep only the first line.)
 
 "This grade seems wrong" on the result card stays as it is; it keeps the run's recording. The list may show those grades too if that is simple; if not, leave it.
 

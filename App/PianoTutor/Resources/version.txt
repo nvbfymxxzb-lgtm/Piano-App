@@ -1,1 +1,2 @@
 $Format:%h %cs$
+$Format:%ct$

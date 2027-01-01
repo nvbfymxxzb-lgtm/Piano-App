@@ -333,13 +333,22 @@ struct NumberTileView: View {
 /// (`SettingsMore`). Before 23 December 2026 all of it, some 24 rows, was one long list.
 struct SettingsView: View {
     @EnvironmentObject private var app: AppModel
-    /// For the cloud build's screenshots only: `info` opens the Hand guide ⓘ.
+    /// For the cloud build's screenshots only: `info` opens the ⓘ of Hands, `end` scrolls to the last line.
     var launchOption: String? = nil
 
     var body: some View {
+        ScrollViewReader { proxy in
+            page.onAppear {
+                guard launchOption == "end" else { return }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { proxy.scrollTo(SettingsMore.about, anchor: .top) }
+            }
+        }
+    }
+
+    private var page: some View {
         let settings = $app.progress.settings
         let current = app.progress.settings
-        SettingsPage(title: "Settings") {
+        return SettingsPage(title: "Settings") {
             Section {
                 NavigationLink { ConnectionView() } label: {
                     LabeledContent("Piano", value: app.isPianoConnected ? "Connected" : "Not connected")
@@ -408,8 +417,20 @@ struct SettingsView: View {
                 ForEach(SettingsMore.allCases, id: \.self) { page in
                     NavigationLink { page.destination } label: { SettingsMoreRow(page: page) }
                 }
+            } header: { Text("More settings") } footer: {
+                if let line = Self.versionLine {
+                    Text(line)
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 20)
+                }
             }
         }
+    }
+
+    /// Says whether the newest version is on the iPad: the day is that of the code, which the installer downloads.
+    /// Without that day, or with an impossible one, nothing rather than a wrong date.
+    private static let versionLine: String? = AppModel.versionDate.map {
+        "This version: \($0.formatted(date: .long, time: .omitted)), the day of its newest change."
     }
 }
 
