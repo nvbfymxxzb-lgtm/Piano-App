@@ -65,6 +65,8 @@ jobs:
         run: python3 -B -m unittest tools/perf/test_check.py
       - name: Automatic restart unit tests
         run: python3 -B -m unittest tools/ci/test_retry_no_mac.py
+      - name: A packed copy of the code says which version it is
+        run: python3 -B -m unittest tools/ci/test_version_file.py
       - name: Mac core test step unit tests
         run: python3 -B -m unittest tools/ci/test_mac_core_tests.py
       - name: Fingering search matches trying every fingering
@@ -148,6 +150,9 @@ jobs:
         continue-on-error: true
         working-directory: PianoCore
         run: ../tools/ci/mac_core_tests.sh
+      - name: Write the version as GitHub does in a download
+        # A checkout has the file unfilled. The Linux job checks that a packed copy has just these two lines.
+        run: git log -1 --format='%h %cs%n%ct' > App/PianoTutor/Resources/version.txt && cat App/PianoTutor/Resources/version.txt
       - name: Install XcodeGen
         run: brew install xcodegen
       - name: Generate Xcode project
@@ -264,10 +269,9 @@ jobs:
           songs songs-search 02g-songs-search -uiSampleProgress -uiSongsSearch moon
           shoot 02h-songs-shelves-narrow songs -uiSampleProgress -uiNarrow -uiSongsShelf classical
           shoot 12-settings settings
-          # Settings: the pages behind "More settings" (its Hands page is 55i), the Hand guide ⓘ opened, and a one-third width.
+          # Settings: the pages behind "More settings" (the page of the hands and the level is 55i), the ⓘ of Hands opened, and a one-third width.
           shoot 12b-settings-backup settings:backup
           shoot 12e-settings-piano settings:piano
-          shoot 12f-settings-songs settings:songs
           shoot 12g-settings-about settings:about
           shoot 12c-settings-info settings:info
           # 12d came out blank (UX plan 7.8): a longer wait, so a slow launch is not mistaken for a fault.
@@ -665,6 +669,19 @@ jobs:
           shoot 62j-rhythm-practice-exercise-sideways-11in rhythm-practice:eighths -uiPreviewSize 1180x820
           shoot 62c-rhythm-practice-narrow rhythm-practice:eighths -uiNarrow
           shoot 05d-theory-results theory -uiRhythmSample
+          # Easier screens (docs/UX-PLAN.md), series 87: the last line of Settings with the version, a lesson found by a word
+          # on Theory and on Songs, the warm-ups as a page of their own and one opened from it, and the song page's one fold.
+          shoot 87a-settings-version settings:end
+          shoot 87b-settings-version-narrow settings:end -uiNarrow
+          shoot 87c-settings-sideways-11in settings $SIDE
+          shoot 87d-find-a-lesson theory -uiLessonSearch pedal
+          shoot 87e-find-a-lesson-narrow theory -uiLessonSearch scale -uiNarrow
+          shoot 87f-find-nothing-sideways-11in theory -uiLessonSearch zebra $SIDE
+          shoot 87g-songs-find-a-lesson songs -uiSampleProgress -uiSongsSearch legato
+          shoot 87h-warm-ups warm-ups
+          shoot 87i-warm-ups-narrow warm-ups -uiNarrow
+          WAIT=14 shoot 87j-warm-up-opened warm-ups -uiWarmUpRow play:scale
+          WAIT=12 shoot 87k-song-about song:ode-to-joy@about -uiSampleProgress
           shoot 10-connection connection
           shoot 11-practice-scale lesson:p2.4
           # Review batch 3 screens: inspected by eye, not pass/fail evidence on their own.
@@ -809,6 +826,12 @@ jobs:
           shoot 26d-large-text-settings settings
           shoot 27-large-text-lesson lesson:b1.1
           shoot 27b-large-text-theory theory
+          shoot 87l-large-text-settings-version settings:end
+          shoot 87m-large-text-warm-ups-narrow warm-ups -uiNarrow
+          shoot 87n-large-text-find-a-lesson theory -uiLessonSearch pedal
+          shoot 87o-large-text-settings-narrow settings -uiNarrow
+          shoot 87p-large-text-songs-narrow songs -uiSampleProgress -uiNarrow
+          shoot 87q-large-text-settings-version-narrow settings:end -uiNarrow
           shoot 27d-large-text-rhythm-exercise rhythm-practice:eighths
           shoot 28-large-text-practice practice:ode-to-joy -uiLandscape
           shoot 61c-teach-large practice:ode-to-joy -uiLandscape -uiTeach

@@ -518,8 +518,32 @@ extension NotedSpot {
     /// The app's version from its bundled file, which GitHub fills in when it packs a copy of the code (`.gitattributes`).
     /// "unknown" in a copy it did not pack.
     public static func version(_ file: String?) -> String {
-        let text = (file ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let text = versionLines(file).first ?? ""
         return text.isEmpty || text.contains("$") ? "unknown" : text
+    }
+
+    /// When the app's code was finished, from the same file; nil in a copy GitHub did not pack. The file's second line is
+    /// the moment in seconds. A file with only the first line has the day, which then stands at noon, so that it is the
+    /// same day almost everywhere.
+    public static func versionDate(_ file: String?) -> Date? {
+        // From December 2025, before which there was no app, to the year 2100: anything else is no day of a version.
+        rawVersionDate(file).flatMap { (1_764_547_200...4_102_444_800).contains($0.timeIntervalSince1970) ? $0 : nil }
+    }
+
+    private static func rawVersionDate(_ file: String?) -> Date? {
+        let lines = versionLines(file)
+        if lines.count > 1, let seconds = TimeInterval(lines[1]), seconds > 0 { return Date(timeIntervalSince1970: seconds) }
+        guard version(file) != "unknown", let day = lines.first?.split(separator: " ").last else { return nil }
+        let parts = day.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3 else { return nil }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC") ?? calendar.timeZone
+        let noon = DateComponents(calendar: calendar, year: parts[0], month: parts[1], day: parts[2], hour: 12)
+        return noon.isValidDate ? noon.date : nil
+    }
+
+    private static func versionLines(_ file: String?) -> [String] {
+        (file ?? "").split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
     }
 
     /// Three made-up notes, for the cloud build's pictures of the list.

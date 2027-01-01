@@ -16,9 +16,9 @@ final class SettingsTextTests: XCTestCase {
     }
 
     func testEachChoiceHasOneSentence() {
-        check(HelpLevel.allCases.map { ($0.shortExplanation, $0.explanation) }, "Help while finding notes")
+        check(HelpLevel.allCases.map { ($0.shortExplanation, $0.explanation) }, "Hints")
         check(MusicSize.allCases.map { ($0.shortExplanation, $0.explanation) }, "Music size")
-        check(HandGuideLevel.allCases.map { ($0.shortExplanation, $0.explanation) }, "Hand guide")
+        check(HandGuideLevel.allCases.map { ($0.shortExplanation, $0.explanation) }, "Hands")
         check(HandSize.allCases.map { ($0.shortExplanation, $0.explanation) }, "Hand size")
     }
 }

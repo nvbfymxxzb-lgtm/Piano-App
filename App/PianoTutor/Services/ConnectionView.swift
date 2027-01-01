@@ -142,7 +142,7 @@ struct PianoChoiceSection: View {
                     }
                 }
             } header: { Text("Which one is your piano?") } footer: {
-                Text(midi.choice.needsChoice
+                SettingsFooter(midi.choice.needsChoice
                      ? "More than one MIDI input is available, for example the piano over both USB and Bluetooth. Choose one, so no note is counted twice."
                      : "The app listens only to the input you choose. If it disappears, practice pauses even if other MIDI devices are still there.")
             }

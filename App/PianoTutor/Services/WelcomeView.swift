@@ -105,7 +105,7 @@ struct WelcomeView: View {
     }
 
     /// The headline and picture on the app's blue, then three promises in plain words (UX plan 8.5). What the app cannot
-    /// see is said where the drawn hands are turned on (Settings, Hand guide), when it matters.
+    /// see is said where the drawn hands are turned on (Settings, Hands), when it matters.
     private var aboutPage: some View {
         VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 18) {

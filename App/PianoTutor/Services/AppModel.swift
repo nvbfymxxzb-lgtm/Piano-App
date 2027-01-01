@@ -524,7 +524,10 @@ final class AppModel: ObservableObject {
     }
 
     /// Which copy of the code this app was made from, for the notes.
-    static let version = NotedSpot.version(Bundle.main.url(forResource: "version", withExtension: "txt").flatMap { try? String(contentsOf: $0, encoding: .utf8) })
+    static let version = NotedSpot.version(versionFile)
+    /// When that code was finished, for the last line of Settings; nil in a copy GitHub did not pack.
+    static let versionDate = NotedSpot.versionDate(versionFile)
+    private static let versionFile = Bundle.main.url(forResource: "version", withExtension: "txt").flatMap { try? String(contentsOf: $0, encoding: .utf8) }
 
     /// What a scripted run says of the flag it tapped (`-uiFlag run`): in which phase, and what the note holds.
     var flagTappedIn = ""

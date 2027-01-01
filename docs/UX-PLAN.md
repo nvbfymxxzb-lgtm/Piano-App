@@ -2,6 +2,61 @@
 
 **Where this stands (23 December 2026):** phases 0 to 8 are built and on `main`, checked in the cloud simulator only (summary under "Built so far"; Phase 8's changes are written up below); dark mode was dropped at the owner's request. **Phase 9**, next, is the Progress page. Every change must keep the **Speed budget** further down.
 
+## Easier screens: a walk through the app (1 January 2027)
+
+**What the owner asked for:** "My focus really is on user interface, usability …". **How it was done:** nine real errands, walked as the learner through the pictures of 31 December (all the sizes: upright, sideways, narrow, large text) and the code. No one tried it on the real iPad for this; the owner's own walk may rank things differently.
+
+**The errands, with the taps they took**
+
+| The errand | Taps | What got in the way |
+|---|---|---|
+| Open the app and begin today's practice | 2 | Nothing much: one large card at the top, then one blue button. |
+| Go on with yesterday's song | 1 | The same song was offered twice on one screen when it is not today's song. |
+| Find something new at my level | 1 | Nothing: "Good next pieces". |
+| Find the lesson I was told about | many | No search. 53 lessons and 7 touch lessons in two lists, about eight screens of scrolling; typing a lesson's name on Songs ended in "No songs match". |
+| Find one warm-up again | 3 | The list was only inside Today's lesson, and its rows did not look as if they could be tapped. |
+| Change how much the hints say | 2 to 3 | One setting had different names in Settings and on the practice screen, and its value was grey, as if switched off. |
+| See whether I am getting better | 1 | The top of Progress is clear. Lower down there are long lines and other names than on the Theory page. |
+| Stop in the middle and come back | 2 | Works. The place is kept, and both pages say so. |
+| Find out which version is installed | – | It was nowhere. |
+
+**What was found, ranked by how much it hurts.** *Hurts*: 3 = stops or misleads the learner, 2 = slows them each time, 1 = a small thing seen often.
+
+| # | Where | What | Hurts | What to do |
+|---|---|---|---|---|
+| 1 | Theory | No way to find a lesson by its name or by what it is about | 3 | A search on the page, over lessons, touch lessons and warm-ups. **Built.** |
+| 2 | Settings and practice | Two names for one thing: "Hand guide: Light" is "Hands: Numbers" when practising, "Help while finding notes: Some help" is "Hints: Some". "My settings" in the Hints menu never said which settings | 3 | One set of names, the practice screen's. **Built on the Settings side**; the menu is sent to the chat that owns the practice screen. |
+| 3 | Today's lesson → All the warm-ups | Three taps away, and only the small link to another page was blue; the warm-up itself looked like plain text | 3 | One tap from Theory; each row with a play sign. **Built.** |
+| 4 | Settings | No version, so nobody can say whether the one-click install worked | 3 | One quiet line at the bottom. **Built, on its own.** |
+| 5 | Settings | Chosen values in pale grey look switched off; the small print is the hardest to read on the page | 2 | Blue for what can be tapped, darker small print. **Built.** |
+| 6 | Songs | One song with two doors side by side: "Just carry on with When the Saints …" in another song's card, and its own play button under it | 2 | One door for each song. **Built.** |
+| 7 | Songs, the search | A lesson's name ends in "No songs match" | 2 | Show the lessons that match. **Built.** |
+| 8 | A song's page | "About this piece" and "About this arrangement", two folds that both repeat the level and the key from the top | 2 | One fold, without the repeats. **Built.** |
+| 9 | A song's page | "More ways to practise" promises other names than the cards inside have: "the map of the song" is "Mastery map", "All the lessons" is "Teach me this song" | 2 | The same names. **Built** for this page. |
+| 10 | Progress | "Piano technique & theory" here is "At the piano" on Theory; "Not started (15)" counts skills beside "of 53 lessons" and does not say so | 2 | The same names, and say "skills". **Built.** |
+| 11 | Progress | The charts' captions are long and pale | 1 | Fewer words. **Built.** |
+| 12 | Today's lesson, narrow with large text | The title is cut: "Today's les…" | 1 | A shorter title where the long one does not fit. **Built.** |
+| 13 | Theory (the tab) | The name promises theory, and two thirds of the page is playing. "Lesson" means four things: a page to read, a touch lesson, Today's lesson, and lesson 2 of a song | 2 | A matter of taste: drawn for the owner (`docs/design/easier-screens/`). |
+| 14 | Songs, sideways | Today's lesson, a review, sight-reading, the music stand and the good next pieces come before any song to browse: five ways in on one screen | 2 | A matter of taste: drawn for the owner. |
+| 15 | Songs | Filter has the kinds again that the page already has as rows with "See all" | 1 | Left: it does no harm, and the two are used in different moods. |
+| 16 | Everywhere | "Go on", "carry on", "continue" for one thing | 1 | Left: each reads well where it is. One word for all would touch every chat's files. |
+| 17 | Everywhere | "Bars 0–3" for a song that starts with a pickup | 1 | Left: it is the number printed on the music's first full bar that counts, and the words are checked by many tests. Worth doing alone. |
+
+**Sent to the chats that own the files:** the practice screen's header in a lesson says its bars twice; "My settings" in the Hints menu; "Hand positions" very small sideways; "Teach me this song", "See all the lessons" and a page called "Teach me" for one thing.
+
+**As built, and what was decided** (checked by tests and, for the looks, the cloud simulator only; never on the real iPad):
+- **Find a lesson** (Theory, "Find a lesson" in the search field): every word has to be found at the start of a word. A match in the name comes first, then the group and its skills, then the summary, then the lesson's own text. A few lessons answer to a teacher's word as well ("staccato" finds "Short and light"). Each row says what it is and where it lives. `LessonFinder` in the core does the finding, `FoundLessons` draws the rows; the index is made at the first search, not when the page opens.
+- **Warm-ups** is the fourth short exercise on Theory. The list in Today's lesson is the same list, and is still there. Each row has a play sign; the small link under it says which lesson it comes from.
+- **Theory** shows the next lesson of the chosen half as a link, in place of a sentence that said what the half is about.
+- **Songs:** the button "Just carry on" is left out only when the music stand beside it opens the same song; with the song not on the stand, or today's own song, it stays.
+- **Settings:** the names are the practice screen's: Hints, Hands, The line above the keys, Metronome, Hear the other hand, and so on. "Your hands" and "Starting point and easier versions" are one page, "Your hands and your level". No setting was removed and no saved setting changed.
+- **The version** is the day of the newest change in the copy GitHub packed for the installer, not the day it was installed. It is said from that copy alone; without that day, or with an impossible one, the line is left out.
+- **The song page** has one fold, "About this piece", with where it comes from and what is still to check.
+- **Progress** says "At the piano" and "Music theory", as Theory does; the longer explanations moved behind the ⓘ.
+- **Songs, the search:** lessons stand under the songs with their own heading, from the third letter on, six at most.
+- **Contrast, worked out from the colours:** the chosen values were the system's grey, about 3.4 : 1 on white (under the 4.5 : 1 that small text needs); the app's blue is 7.3 : 1. The small print was the same grey on the page's paper, 3.3 : 1; it is now the app's darker grey, 6.8 : 1.
+- **Speed:** nothing here is on screen during a run, and nothing new happens per key.
+
 ## Just play (23 December 2026, the owner's request)
 
 **What the owner said:** "I just want to play, I don't want to be taught … make the option to just play the song more accessible", and: "let's say I want to play the first 4 bars, I'll play the first bar, and then it'll kind of stop guiding me, and then it'll score me … I just want to be able to play … with some guidance, but without … having feedback interrupt." They asked for the concern to be met broadly, not to the letter.
@@ -56,7 +111,7 @@ Saved checks has the song's name first in each row, and a green tick or an orang
 **Runners-up, for a later night:**
 - **The practice plan** (**built 24 December 2026**, see above) (21, 21b): today's song is named twice, the lesson's length comes before what the lesson is, and the steps' pictures and words do not line up.
 - **Rhythm practice** (**built 24 December 2026**, see above) (05, 62b): its way in on Theory is a grey bar unlike the cards around it, and its own page is four lines on an empty screen with no sign of what is finished.
-- **Settings** (12, 12b): 20 or so rows in one long list, with everyday choices beside ones needed once. **Built, 23 December 2026 (the owner's choice):** one page holds what changes from day to day: the piano's connection, "While you practise" (help, hand guide, chords together, metronome, the other hand) and "On the screen" (music size, chord names, hint box, note names). Under "More settings" five rows, each saying what is inside, open the rest: piano sound and timing, your hands, starting point and easier versions, backup and reset, about and diagnostics. Every setting, sentence and ⓘ is still there. `SettingsView`, `SettingsMore` and `SettingsPage` in `Services/ProgressAndSettings.swift`. Not on screen during a run.
+- **Settings** (12, 12b; the names and the rows under "More settings" changed on 1 January 2027, see the top of this file): 20 or so rows in one long list, with everyday choices beside ones needed once. **Built, 23 December 2026 (the owner's choice):** one page holds what changes from day to day: the piano's connection, "While you practise" (help, hand guide, chords together, metronome, the other hand) and "On the screen" (music size, chord names, hint box, note names). Under "More settings" five rows, each saying what is inside, open the rest: piano sound and timing, your hands, starting point and easier versions, backup and reset, about and diagnostics. Every setting, sentence and ⓘ is still there. `SettingsView`, `SettingsMore` and `SettingsPage` in `Services/ProgressAndSettings.swift`. Not on screen during a run.
 
 ## Phase 8: one designed product (review of 14 December 2026)
 

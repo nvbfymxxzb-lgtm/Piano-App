@@ -251,12 +251,12 @@ struct PracticeCalendarView: View, Equatable {
     private var legend: some View {
         VStack(alignment: .leading, spacing: 6) {
             legendRow(CalendarSwatch(level: 2, mark: "12", today: false, notKnown: false),
-                      "The number is the minutes you practised that day (<1 means under a minute). Stronger colour means more minutes.")
+                      "The minutes you practised that day. A stronger colour is more.")
             if calendar.hasDaysWithoutMinutes {
                 legendRow(CalendarSwatch(level: 1, mark: "•", today: false, notKnown: false), "Practised, minutes not known.")
             }
             legendRow(CalendarSwatch(level: 0, mark: nil, today: false, notKnown: false), "Nothing recorded.")
-            legendRow(CalendarSwatch(level: 0, mark: nil, today: true, notKnown: false), "Today has a thick outline.")
+            legendRow(CalendarSwatch(level: 0, mark: nil, today: true, notKnown: false), "Today.")
             if calendar.hasUnknownDays {
                 legendRow(CalendarSwatch(level: 0, mark: nil, today: false, notKnown: true), "Dashed: not known, because older runs are no longer kept.")
             }
@@ -267,7 +267,7 @@ struct PracticeCalendarView: View, Equatable {
     private func legendRow(_ swatch: CalendarSwatch, _ text: String) -> some View {
         HStack(alignment: .center, spacing: 8) {
             swatch.frame(width: swatchSize, height: swatchSize)
-            Text(text).font(.footnote).foregroundStyle(Color.readableSecondary).fixedSize(horizontal: false, vertical: true)
+            Text(text).font(.subheadline).foregroundStyle(Color.readableSecondary).fixedSize(horizontal: false, vertical: true)
         }
     }
 }
@@ -348,9 +348,8 @@ struct LaterChecksChartView: View, Equatable {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             if !data.weeks.isEmpty {
-                Text(showsLabels ? "Later checks by week. The filled part of each bar held up; the label says how many of that week's checks did."
-                                 : "Later checks by week. The filled part of each bar held up.")
-                    .font(.footnote).foregroundStyle(Color.readableSecondary).fixedSize(horizontal: false, vertical: true)
+                Text("Later checks by week. The filled part of each bar held up.")
+                    .font(.subheadline).foregroundStyle(Color.readableSecondary).fixedSize(horizontal: false, vertical: true)
                 Chart(data.weeks) { week in
                     BarMark(x: .value("Week", week.weekStart, unit: .weekOfYear),
                             yStart: .value("Checks", 0), yEnd: .value("Checks", week.checks))

@@ -1,3 +1,4 @@
 # GitHub fills in the commit and its day in this one file when it packs the code (a ZIP or tar.gz), so that a note made in
-# the app can say which version it was made in (docs/SOMETHING-OFF.md).
+# the app can say which version it was made in (docs/SOMETHING-OFF.md), and Settings which one is on the iPad. The second
+# line is the moment in seconds, for the day where the iPad is.
 App/PianoTutor/Resources/version.txt export-subst

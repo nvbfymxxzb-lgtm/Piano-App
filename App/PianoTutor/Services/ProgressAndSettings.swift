@@ -168,6 +168,7 @@ struct ProgressScreen: View {
                                 "A check is your first run of a passage without help on a new day, at least as fast as on an earlier day. A slower warm-up first does not stop it counting.",
                                 "Practice runs mix easy and hard passages, so compare the runs of one song under Your songs instead.",
                                 "Runs stopped by a disconnect, or that could not be graded, are not counted.",
+                                "Playing a passage correctly several times tends to stick better than playing it many times with mistakes.",
                             ]))
             if p.totalGradedRuns > 0 {
                 VStack(alignment: .leading, spacing: Space.xs) {
@@ -197,7 +198,7 @@ struct ProgressScreen: View {
                     .buttonStyle(.plain)
                 }
             } else {
-                Text("Once you have played a few graded runs, this shows how many had no mistakes. Playing a passage correctly several times tends to stick better than playing it many times with mistakes.")
+                Text("After a few graded runs, this shows how many had no mistakes.")
                     .foregroundStyle(Color.readableSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -222,14 +223,15 @@ struct ProgressScreen: View {
 
     private func trackCard(_ group: ProgressChartsCache.TrackSkills) -> some View {
         VStack(alignment: .leading, spacing: Space.s) {
-            SongCardHeading(title: group.track.title, systemImage: LessonTrackLook(group.track).symbol,
-                            color: LessonTrackLook(group.track).color)
+            // The Theory page's names for its two halves.
+            SongCardHeading(title: group.track.tabTitle, systemImage: LessonTrackLook(group.track).symbol,
+                            color: LessonTrackLook(group.track).color, line: "The skills its lessons teach")
             CardRows(group.started) { skillRow($0, progress.skills[$0.id]) }
             if !group.waiting.isEmpty {
                 DisclosureGroup {
                     CardRows(group.waiting) { skillRow($0, nil) }
                 } label: {
-                    Text("Not started (\(group.waiting.count))").frame(minHeight: 44)
+                    Text("\(group.waiting.count) skill\(group.waiting.count == 1 ? "" : "s") not started").frame(minHeight: 44)
                 }
             }
         }
@@ -248,8 +250,8 @@ struct ProgressScreen: View {
 
     private func evennessCard(_ summary: ProgressChartsCache.Summary) -> some View {
         VStack(alignment: .leading, spacing: Space.s) {
-            SongCardHeading(title: "Recent clean runs: evenness", systemImage: "metronome", color: Color.ink,
-                            line: "Lower timing spread means more even playing. Compare the same piece at the same speed.")
+            SongCardHeading(title: "How evenly you play", systemImage: "metronome", color: Color.ink,
+                            line: "Your last clean runs. A smaller number is more even; compare runs of one song at one speed.")
             CardRows(summary.technique) { line in
                 HStack {
                     Text(line.title).lineLimit(1)
@@ -333,37 +335,57 @@ struct NumberTileView: View {
 /// (`SettingsMore`). Before 23 December 2026 all of it, some 24 rows, was one long list.
 struct SettingsView: View {
     @EnvironmentObject private var app: AppModel
-    /// For the cloud build's screenshots only: `info` opens the Hand guide ⓘ.
+    /// For the cloud build's screenshots only: `info` opens the ⓘ of Hands, `end` scrolls to the last line.
     var launchOption: String? = nil
 
     var body: some View {
+        ScrollViewReader { proxy in
+            page.onAppear {
+                guard launchOption == "end" else { return }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { proxy.scrollTo(SettingsMore.about, anchor: .top) }
+            }
+        }
+    }
+
+    private var page: some View {
         let settings = $app.progress.settings
         let current = app.progress.settings
-        SettingsPage(title: "Settings") {
+        return SettingsPage(title: "Settings") {
             Section {
                 NavigationLink { ConnectionView() } label: {
                     LabeledContent("Piano", value: app.isPianoConnected ? "Connected" : "Not connected")
                 }
             }
-            Section("While you practise") {
-                SettingRow(title: "Help while finding notes", detail: current.helpLevel.shortExplanation,
-                           info: SettingInfo(title: "Help while finding notes",
-                                             choices: HelpLevel.allCases.map { .init(name: $0.title, text: $0.explanation, chosen: $0 == current.helpLevel) },
+            Section {
+                // The practice screen's names and words for the same two settings: one thing, one name.
+                SettingRow(title: "Hints", detail: current.helpLevel.shortExplanation,
+                           info: SettingInfo(title: "Hints",
+                                             choices: HelpLevel.allCases.map { .init(name: $0.shortTitle, text: $0.explanation, chosen: $0 == current.helpLevel) },
                                              note: "Used in Wait for me. In time does not show note names while you play."),
                            stacksWhenNarrow: true) {
-                    Picker("Help while finding notes", selection: settings.helpLevel) {
-                        ForEach(HelpLevel.allCases, id: \.self) { Text($0.title).tag($0) }
+                    Picker("Hints", selection: settings.helpLevel) {
+                        ForEach(HelpLevel.allCases, id: \.self) { Text($0.shortTitle).tag($0) }
                     }
-                    .labelsHidden().tint(Color.secondary)
+                    .settingPicker()
                 }
-                SettingRow(title: "Hand guide", detail: current.handGuide.shortExplanation,
-                           info: SettingInfo(title: "Hand guide",
-                                             choices: HandGuideLevel.allCases.map { .init(name: $0.title, text: $0.explanation, chosen: $0 == current.handGuide) }),
+                SettingRow(title: "Hands", detail: current.handGuide.shortExplanation,
+                           info: SettingInfo(title: "Hands",
+                                             choices: HandGuideLevel.allCases.map { .init(name: $0.practiceTitle, text: $0.explanation, chosen: $0 == current.handGuide) }),
                            openInfoAtLaunch: launchOption == "info", stacksWhenNarrow: true) {
-                    Picker("Hand guide", selection: settings.handGuide) {
-                        ForEach(HandGuideLevel.allCases, id: \.self) { Text($0.title).tag($0) }
+                    Picker("Hands", selection: settings.handGuide) {
+                        ForEach(HandGuideLevel.allCases, id: \.self) { Text($0.practiceTitle).tag($0) }
                     }
-                    .labelsHidden().tint(Color.secondary)
+                    .settingPicker()
+                }
+                SettingRow(title: "The line above the keys", detail: current.handHints.shortExplanation,
+                           info: SettingInfo(title: "The line above the keys",
+                                             choices: HandHintStyle.allCases.map { .init(name: $0.title, text: $0.explanation, chosen: $0 == current.handHints) },
+                                             note: "It says where each hand goes, and when to move it. It does not show when Hands is off."),
+                           stacksWhenNarrow: true) {
+                    Picker("The line above the keys", selection: settings.handHints) {
+                        ForEach(HandHintStyle.allCases, id: \.self) { Text($0.title).tag($0) }
+                    }
+                    .settingPicker()
                 }
                 SettingRow(title: "Chords must sound together",
                            detail: "Off lets a chord's notes come in any order, which is easier while it is new.",
@@ -372,15 +394,17 @@ struct SettingsView: View {
                            ])) {
                     Toggle("Chords must sound together", isOn: settings.strictChords).labelsHidden()
                 }
-                SettingRow(title: "Metronome in time mode") {
-                    Toggle("Metronome in time mode", isOn: settings.metronomeOn).labelsHidden()
+                SettingRow(title: "Metronome", detail: "Clicks the beat while you play In time.") {
+                    Toggle("Metronome", isOn: settings.metronomeOn).labelsHidden()
                 }
-                SettingRow(title: "Play the other hand when practising one hand") {
-                    Toggle("Play the other hand when practising one hand", isOn: settings.accompanyOtherHand).labelsHidden()
+                SettingRow(title: "Hear the other hand", detail: "While you practise one hand, the app plays the other.") {
+                    Toggle("Hear the other hand", isOn: settings.accompanyOtherHand).labelsHidden()
                 }
                 SettingRow(title: "Say each step aloud", detail: "In a lesson, before each turn. Never while music plays.") {
                     Toggle("Say each step aloud", isOn: settings.saysSteps).labelsHidden()
                 }
+            } header: { Text("While you practise") } footer: {
+                SettingsFooter("Hints and Hands are buttons on the practice screen too. There, \u{201C}My settings\u{201D} means the ones chosen here. Until January 2027 they were called \u{201C}Help while finding notes\u{201D} and \u{201C}Hand guide\u{201D} here.")
             }
             Section("On the screen") {
                 SettingRow(title: "Music size", detail: current.musicSize.shortExplanation,
@@ -391,37 +415,48 @@ struct SettingsView: View {
                     Picker("Music size", selection: settings.musicSize) {
                         ForEach(MusicSize.allCases, id: \.self) { Text($0.title).tag($0) }
                     }
-                    .labelsHidden().tint(Color.secondary)
+                    .settingPicker()
                 }
-                SettingRow(title: "Show chord names above the music") {
-                    Toggle("Show chord names above the music", isOn: settings.showChordNames).labelsHidden()
+                SettingRow(title: "Chord names above the music") {
+                    Toggle("Chord names above the music", isOn: settings.showChordNames).labelsHidden()
                 }
-                SettingRow(title: "Show the hint box (chords and fingering) while practising",
-                           detail: "Worked out by the app from the notes, not checked by a teacher.") {
-                    Toggle("Show the hint box (chords and fingering) while practising", isOn: settings.showChordHints).labelsHidden()
+                SettingRow(title: "Hint box under the music",
+                           detail: "The chord, its place in the key, and a fingering tip. Worked out by the app, not checked by a teacher.") {
+                    Toggle("Hint box under the music", isOn: settings.showChordHints).labelsHidden()
                 }
-                SettingRow(title: "Always show note names on the keyboard") {
-                    Toggle("Always show note names on the keyboard", isOn: settings.showNoteNames).labelsHidden()
+                SettingRow(title: "Note names on the keys", detail: "Always, not only as a hint.") {
+                    Toggle("Note names on the keys", isOn: settings.showNoteNames).labelsHidden()
                 }
             }
-            Section("More settings") {
+            Section {
                 ForEach(SettingsMore.allCases, id: \.self) { page in
                     NavigationLink { page.destination } label: { SettingsMoreRow(page: page) }
                 }
+            } header: { Text("More settings") } footer: {
+                if let line = Self.versionLine {
+                    SettingsFooter(line)
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 20)
+                }
             }
         }
+    }
+
+    /// Says whether the newest version is on the iPad: the day is that of the code, which the installer downloads.
+    /// Without that day, or with an impossible one, nothing rather than a wrong date.
+    private static let versionLine: String? = AppModel.versionDate.map {
+        "This version: \($0.formatted(date: .long, time: .omitted)), the day of its newest change."
     }
 }
 
 /// The pages behind Settings' "More settings" rows: things chosen once, or needed now and then.
 enum SettingsMore: String, CaseIterable {
-    case piano, hands, songs, noted, backup, about
+    case piano, hands, noted, backup, about
 
     var title: String {
         switch self {
         case .piano: return "Piano sound and timing"
-        case .hands: return "Your hands"
-        case .songs: return "Starting point and easier versions"
+        case .hands: return "Your hands and your level"
         case .noted: return "Things you noted"
         case .backup: return "Backup and reset"
         case .about: return "About and diagnostics"
@@ -432,8 +467,7 @@ enum SettingsMore: String, CaseIterable {
     var detail: String {
         switch self {
         case .piano: return "Key Touch, demonstrations on the piano, timing correction"
-        case .hands: return "Hand size, and how the hand hints are written"
-        case .songs: return "Find your starting point again, melody first"
+        case .hands: return "Hand size, find your starting point again, easier versions"
         case .noted: return "Spots you marked with the flag, to open again or send"
         case .backup: return "Save, restore or clear your progress"
         case .about: return "Where the music comes from, and a file for tuning the grading"
@@ -444,7 +478,6 @@ enum SettingsMore: String, CaseIterable {
         switch self {
         case .piano: return "pianokeys"
         case .hands: return "hand.raised"
-        case .songs: return "flag"
         case .noted: return "list.bullet.clipboard"
         case .backup: return "externaldrive"
         case .about: return "info.circle"
@@ -455,7 +488,6 @@ enum SettingsMore: String, CaseIterable {
         switch self {
         case .piano: PianoSettings()
         case .hands: HandSettings()
-        case .songs: SongSettings()
         case .noted: NotedSpotsPage()
         case .backup: BackupSettings()
         case .about: AboutSettings()
@@ -498,6 +530,22 @@ struct SettingsPage<Content: View>: View {
     }
 }
 
+/// The words under a group of settings, in a size and a colour to read at arm's length: the system's own are the
+/// smallest and palest on the page.
+struct SettingsFooter: View {
+    let words: String
+    init(_ words: String) { self.words = words }
+
+    var body: some View {
+        Text(words).font(.subheadline).foregroundStyle(Color.readableSecondary)
+    }
+}
+
+private extension View {
+    /// The chosen value in the app's blue, like everything that can be tapped: in grey it looked switched off.
+    func settingPicker() -> some View { labelsHidden().tint(Color.brand) }
+}
+
 private struct PianoSettings: View {
     @EnvironmentObject private var app: AppModel
     @State private var calibrating = false
@@ -522,7 +570,7 @@ private struct PianoSettings: View {
                 Stepper("Timing correction: \(app.progress.settings.calibrationOffsetMs) ms", value: settings.calibrationOffsetMs, in: -150...150, step: 5)
                 Button("Measure it") { calibrating = true }
             } header: { Text("Timing") } footer: {
-                Text("If the app keeps saying you are late when you feel on time, measure the delay: tap along with the clicks and the app sets the correction.")
+                SettingsFooter("If the app keeps saying you are late when you feel on time, measure the delay: tap along with the clicks and the app sets the correction.")
             }
         }
         .navigationBarTitleDisplayMode(.inline)
@@ -530,14 +578,16 @@ private struct PianoSettings: View {
     }
 }
 
+/// What the app knows about the learner: the size of the hands, and where to start. Two pages until 1 January 2027.
 private struct HandSettings: View {
     @EnvironmentObject private var app: AppModel
+    @State private var showPlacement = false
 
     var body: some View {
         let settings = $app.progress.settings
         let current = app.progress.settings
         SettingsPage(title: SettingsMore.hands.title) {
-            Section {
+            Section("Your hands") {
                 SettingRow(title: "Hand size", detail: current.handSize.shortExplanation,
                            info: SettingInfo(title: "Hand size",
                                              choices: HandSize.allCases.map { .init(name: $0.title, text: $0.explanation, chosen: $0 == current.handSize) }),
@@ -545,34 +595,10 @@ private struct HandSettings: View {
                     Picker("Hand size", selection: settings.handSize) {
                         ForEach(HandSize.allCases, id: \.self) { Text($0.title).tag($0) }
                     }
-                    .labelsHidden().tint(Color.secondary)
+                    .settingPicker()
                 }
-                SettingRow(title: "Hand hints", detail: current.handHints.shortExplanation,
-                           info: SettingInfo(title: "Hand hints",
-                                             choices: HandHintStyle.allCases.map { .init(name: $0.title, text: $0.explanation, chosen: $0 == current.handHints) },
-                                             note: "The line under the message on the practice screen: where each hand goes, and when to move it. Shown when the hand guide is on."),
-                           stacksWhenNarrow: true) {
-                    Picker("Hand hints", selection: settings.handHints) {
-                        ForEach(HandHintStyle.allCases, id: \.self) { Text($0.title).tag($0) }
-                    }
-                    .labelsHidden().tint(Color.secondary)
-                }
-            } footer: {
-                Text("The hand guide itself (off, light or full) is on the main Settings page, and behind the Hands button while you practise.")
             }
-        }
-        .navigationBarTitleDisplayMode(.inline)
-    }
-}
-
-private struct SongSettings: View {
-    @EnvironmentObject private var app: AppModel
-    @State private var showPlacement = false
-
-    var body: some View {
-        let settings = $app.progress.settings
-        SettingsPage(title: SettingsMore.songs.title) {
-            Section("Starting point") {
+            Section("Your level") {
                 Button("Find my starting point again") { showPlacement = true }
             }
             Section("Easier versions") {
@@ -615,7 +641,7 @@ private struct BackupSettings: View {
                 Button("Restore progress from a backup") { showRestorePicker = true }
                 Button("Reset all progress", role: .destructive) { confirmReset = true }
             } header: { Text("Your progress") } footer: {
-                Text("Progress is stored only on this iPad, and deleting the app deletes it, so save a backup to Files or iCloud Drive now and then.")
+                SettingsFooter("Progress is stored only on this iPad, and deleting the app deletes it, so save a backup to Files or iCloud Drive now and then.")
             }
         }
         .navigationBarTitleDisplayMode(.inline)
@@ -669,7 +695,7 @@ private struct AboutSettings: View {
                 Button("Export diagnostics (\(app.recordingCount) recordings)") { confirmDiagnostics = true }
                     .disabled(app.recordingCount == 0)
             } header: { Text("Diagnostics") } footer: {
-                Text("A file with your recent runs so the grading can be tuned to your piano. You choose where it goes; the app never sends it anywhere by itself.")
+                SettingsFooter("A file with your recent runs so the grading can be tuned to your piano. You choose where it goes; the app never sends it anywhere by itself.")
             }
         }
         .navigationBarTitleDisplayMode(.inline)

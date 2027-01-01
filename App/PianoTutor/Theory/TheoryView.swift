@@ -1,8 +1,9 @@
 import SwiftUI
 import PianoCore
 
-/// The Theory section: three short exercises as cards of one kind (docs/design/practice-pages), then two tracks, each a set of units shown as cards (docs/UX-PLAN.md 7.5), like the Songs page.
-/// Every lesson opens from its unit's card; the first unfinished one in the track is marked "Next", as a suggestion.
+/// The Theory section: four short exercises as cards of one kind (docs/design/practice-pages), then two tracks, each a set of units shown as cards (docs/UX-PLAN.md 7.5), like the Songs page.
+/// Every lesson opens from its unit's card; the first unfinished one in the track is marked "Next", as a suggestion, and
+/// stands above the cards too. The search finds a lesson, a touch lesson or a warm-up by its words.
 struct TheoryView: View {
     @EnvironmentObject private var app: AppModel
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -10,6 +11,8 @@ struct TheoryView: View {
     /// Measured from the page itself (as on the Songs page); the common width until then.
     @State private var pageWidth: CGFloat = 820
     private var narrow: Bool { pageWidth < 600 }
+    @State private var searchText = ""
+    private var query: String { searchText.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     /// Two columns where they fit (an iPad held either way), one at one-third width and with the largest text.
     private var columns: [GridItem] {
@@ -31,22 +34,32 @@ struct TheoryView: View {
         let next = app.pack.nextLesson(in: track) { app.progress.lessons[$0]?.completed == true }
         return NavigationStack {
             ScrollViewReader { scroll in ScrollView {
-                VStack(alignment: .leading, spacing: CardStyle.spacing) {
+                VStack(alignment: .leading, spacing: CardStyle.spacing) { if !query.isEmpty { matches } else {
                     heading("Short exercises")
                     ShortExercises(compact: narrow || typeSize.isAccessibilitySize)
                     heading("Lessons").padding(.top, Space.s)
                     TrackSwitch(track: $track, stacked: narrow)
-                    Text(track == .pianoTechnique
-                         ? "Skills at the keyboard: scales and fingering, chords under the hand, touch, balance and pedal."
-                         : "How music is put together: rhythm, intervals, keys and chords.")
-                        .font(.body).foregroundStyle(Color.readableSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
+                    if let next {
+                        // The same lesson as the one marked below, which may be some screens down.
+                        NavigationLink { LessonView(lesson: next) } label: {
+                            HStack(alignment: .firstTextBaseline, spacing: Space.s) {
+                                Text("Next: \(next.title) \u{00B7} \(next.minutes) min").multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).accessibilityHidden(true)
+                            }
+                            .font(.headline).foregroundStyle(Color.brand).frame(minHeight: 44).contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Next lesson: \(next.title), \(next.minutes) minutes")
+                    } else {
+                        Text("You have finished every lesson here. Open any of them again.").foregroundStyle(Color.readableSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                     LazyVGrid(columns: columns, alignment: .leading, spacing: CardStyle.spacing) {
                         ForEach(units) { unit in UnitCard(unit: unit, nextLessonId: next?.id) }
                     }
                     if track == .pianoTechnique { TouchLessonsCard().id("touch") }
                     CardFootnote("These lessons were written for this app and have not been reviewed by a piano teacher. The musical facts and every exercise answer are checked by the app's own tests. Treat the technique advice as a starting point, and have a teacher look at your playing when you can.")
-                }
+                } }
                 .padding(16)
                 // At most two columns: a wide iPad held sideways keeps two wider cards rather than three narrow ones.
                 .frame(maxWidth: 1000)
@@ -67,6 +80,10 @@ struct TheoryView: View {
                 }
             }
             .navigationTitle("Theory")
+            // As on the Songs page: in a narrow window the field has a line of its own.
+            .searchable(text: $searchText, placement: narrow ? .navigationBarDrawer(displayMode: .always) : .automatic, prompt: "Find a lesson")
+            // For the cloud build's pictures only: `-uiLessonSearch <words>`.
+            .onAppear { if let words = LaunchScreen.lessonSearch, searchText.isEmpty { searchText = words } }
             .onAppear { RhythmSample.apply(to: app) }
             .toolbar { ToolbarItem(placement: .topBarTrailing) { ConnectionBadge() } }
         }
@@ -74,6 +91,23 @@ struct TheoryView: View {
 }
 
 extension TheoryView {
+    /// What the search finds, in place of the page.
+    @ViewBuilder private var matches: some View {
+        let found = app.lessonFinder.find(query)
+        if found.isEmpty {
+            VStack(alignment: .leading, spacing: Space.s) {
+                Text("Nothing here is called \u{201C}\(query)\u{201D}, or is about it.")
+                Text("Try one word, such as pedal, scale or chord. Songs are on the Songs page.").foregroundStyle(Color.readableSecondary)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .pageCard()
+        } else {
+            heading(found.count == 1 ? "1 found" : "\(found.count) found")
+            FoundLessons(found: found)
+        }
+    }
+
     private func heading(_ words: String) -> some View {
         Text(words).font(.serifTitle(.title2)).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
     }

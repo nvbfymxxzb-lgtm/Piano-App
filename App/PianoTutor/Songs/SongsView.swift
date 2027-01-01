@@ -39,11 +39,13 @@ struct SongDetailView: View {
     @State private var openGroups: Set<Int> = []
     /// "Part by part" under "How this piece is built" opened (closed normally; open for the `@parts` screenshot).
     @State private var partsOpen: Bool
+    @State private var aboutOpen: Bool
 
     init(song: SongEntry, scrollTarget: String? = nil) {
         given = song
         self.scrollTarget = scrollTarget
         _partsOpen = State(initialValue: scrollTarget == "outline.parts")
+        _aboutOpen = State(initialValue: scrollTarget == "about")
     }
 
     static func draftNote(_ song: SongEntry) -> String {
@@ -57,7 +59,7 @@ struct SongDetailView: View {
             page(proxy: proxy)
                 .onAppear {
                     loadEasier()
-                    if let scrollTarget, !scrollTarget.hasPrefix("outline"), scrollTarget != "new" {
+                    if let scrollTarget, !scrollTarget.hasPrefix("outline"), !["new", "about"].contains(scrollTarget) {
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { proxy.scrollTo(scrollTarget, anchor: .top) }
                     }
                 }
@@ -82,6 +84,10 @@ struct SongDetailView: View {
                     if scrollTarget?.hasPrefix("outline") == true {
                         try? await Task.sleep(for: .milliseconds(500))
                         proxy.scrollTo("outline", anchor: .top)
+                    }
+                    if scrollTarget == "about" {
+                        try? await Task.sleep(for: .milliseconds(500))
+                        proxy.scrollTo("about", anchor: .top)
                     }
                 }
         }
@@ -177,9 +183,8 @@ struct SongDetailView: View {
             ratingSection(progress: progress)
             chordsSection
             warningsSection
-            aboutSection
-            arrangementSection
             lessonsSection
+            aboutSection
             if song.origin == .chords {
                 Section { Button("Delete this song", systemImage: "trash", role: .destructive) { pendingDelete = song }.frame(minHeight: 44) }
             }
@@ -217,13 +222,14 @@ struct SongDetailView: View {
         }
     }
 
-    /// What is in it for this song: "All the lessons, listen, warm up, by heart, hard parts and every step".
+    /// What is in it for this song, by the names on the cards inside: "Teach me this song, listen, warm up, by heart, hard
+    /// parts and every step".
     private var waysNamed: String {
-        var names = ["All the lessons", "listen", "warm up", byHeartLine.map { $0.prefix(1).lowercased() + $0.dropFirst() } ?? "by heart"]
+        var names = ["Teach me this song", "listen", "warm up", byHeartLine.map { $0.prefix(1).lowercased() + $0.dropFirst() } ?? "by heart"]
         if app.songProgress(song.id).focusWindow(measureCount: song.score.measures.count) != nil { names.append("today\u{2019}s focus") }
         if hardParts?.parts.isEmpty == false { names.append("hard parts") }
         if easier != nil { names.append("melody first") }
-        if !song.phrases.isEmpty { names.append("the map of the song") }
+        if !song.phrases.isEmpty { names.append("mastery map") }
         return names.joined(separator: ", ") + " and every step"
     }
 
@@ -593,7 +599,7 @@ struct SongDetailView: View {
                                 Text(bars(part.measures)).font(.headline)
                             }
                             Text(partLine(part, in: outline).barsTogether).font(.subheadline)
-                                .foregroundStyle(part.kind == .new ? Color.primary : Color.secondary)
+                                .foregroundStyle(part.kind == .new ? Color.primary : Color.readableSecondary)
                             if !part.chords.isEmpty {
                                 Text(part.chords.joined(separator: "  ·  ")).font(.subheadline).foregroundStyle(Color.readableSecondary)
                             }
@@ -643,25 +649,55 @@ struct SongDetailView: View {
         }
     }
 
+    /// What makes it hard, in sight; then one fold with everything about the piece and this arrangement of it. Its level,
+    /// key and time are in the page's header, and whether it is a draft is the header's tag (UX plan 8.7). Review T13: where
+    /// the arrangement comes from and what a musician has checked; a badge only with a sign-off.
     private var aboutSection: some View {
-        Section {
+        let draft = song.reviewState == .draft && song.origin == .bundled
+        return Section {
             // The full "What makes it hard" line stays visible; the song list shows only two short tags.
             if !song.difficulty.topReasons.isEmpty {
+                let reasons = song.difficulty.topReasons.joined(separator: "; ")
                 VStack(alignment: .leading, spacing: 4) {
                     Text("What makes it hard").font(.subheadline).foregroundStyle(Color.readableSecondary)
-                    Text(song.difficulty.topReasons.joined(separator: "; "))
+                    Text(reasons.prefix(1).uppercased() + reasons.dropFirst())
                 }
                 .padding(.vertical, 2)
                 .accessibilityElement(children: .combine)
             }
-            DisclosureGroup {
+            DisclosureGroup(isExpanded: $aboutOpen) {
                 if !song.about.isEmpty { Text(song.about) }
-                LabeledContent("Level", value: "\(song.level)\(song.levelIsEstimated ? " (estimated from the notes)" : "")")
-                LabeledContent("Key", value: Theory.keyName(fifths: song.score.measures.first?.keyFifths ?? 0, minor: song.score.measures.first?.minor ?? false))
                 LabeledContent("Tempo", value: song.score.tempoText)
+                if song.provenance != nil || draft { arrangement(draft: draft) }
             } label: {
-                Text("About this piece").frame(minHeight: 44, alignment: .leading)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("About this piece")
+                    if song.provenance != nil || draft {
+                        Text(draft || !(song.provenance?.isChecked ?? true) ? "Where it comes from, and what is still to check" : "Where it comes from, and who checked it")
+                            .font(.subheadline).foregroundStyle(Color.readableSecondary)
+                    }
+                }
+                .frame(minHeight: 44, alignment: .leading)
             }
+            .id("about")
+        }
+    }
+
+    @ViewBuilder private func arrangement(draft: Bool) -> some View {
+        if let p = song.provenance {
+            if p.isChecked, let who = p.signedOffBy {
+                Label("Checked against \(p.referenceEdition ?? "a printed edition") by \(who)\(p.signedOffOn.map { " on \($0)" } ?? "").", systemImage: "checkmark.seal.fill")
+            }
+            Text(p.melodySource)
+            ForEach(p.arrangementChanges, id: \.self) { Text($0).font(.subheadline) }
+            if !song.rights.isEmpty { Text(song.rights).font(.footnote).foregroundStyle(Color.readableSecondary) }
+            if !p.isChecked {
+                Text("Not yet checked by a musician: \(p.pendingChecks.map(SongsView.checkTitle).joined(separator: ", ")).")
+                    .font(.footnote).foregroundStyle(Color.readableSecondary)
+            }
+        }
+        if draft {
+            Text(SongDetailView.draftNote(song)).font(.footnote).foregroundStyle(Color.readableSecondary)
         }
     }
 
@@ -717,42 +753,6 @@ struct SongDetailView: View {
             HardPartsSection(song: song, plan: plan, done: app.progress.hardPartsDone[song.id] ?? [],
                              skills: app.pack.skillsToLearn(in: song, progress: app.progress), color: cardColor,
                              openPart: { headerTarget = .hardPart($0.id) }, openLesson: { headerTarget = .lesson($0) })
-        }
-    }
-
-    /// Review T13: where the arrangement comes from and what a musician has checked, folded closed.
-    /// A badge only with a sign-off. The label says when it is an unchecked draft, so that stays visible when folded.
-    @ViewBuilder private var arrangementSection: some View {
-        let draft = song.reviewState == .draft && song.origin == .bundled
-        if song.provenance != nil || draft {
-            let unchecked = draft || !(song.provenance?.isChecked ?? true)
-            Section {
-                DisclosureGroup {
-                    if let p = song.provenance {
-                        if p.isChecked, let who = p.signedOffBy {
-                            Label("Checked against \(p.referenceEdition ?? "a printed edition") by \(who)\(p.signedOffOn.map { " on \($0)" } ?? "").", systemImage: "checkmark.seal.fill")
-                        }
-                        Text(p.melodySource)
-                        ForEach(p.arrangementChanges, id: \.self) { Text($0).font(.subheadline) }
-                        if !song.rights.isEmpty { Text(song.rights).font(.footnote).foregroundStyle(Color.readableSecondary) }
-                        if !p.isChecked {
-                            Text("Not yet checked by a musician: \(p.pendingChecks.map(SongsView.checkTitle).joined(separator: ", ")).")
-                                .font(.footnote).foregroundStyle(Color.readableSecondary)
-                        }
-                    }
-                    if draft {
-                        Text(SongDetailView.draftNote(song)).font(.footnote).foregroundStyle(Color.readableSecondary)
-                    }
-                } label: {
-                    // Whether it is a draft is the header's "Draft" tag (UX plan 8.7); here, where it comes from.
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("About this arrangement")
-                        Text(unchecked ? "Where it comes from, and what is still to check" : "Where it comes from, and who checked it")
-                            .font(.subheadline).foregroundStyle(Color.readableSecondary)
-                    }
-                    .frame(minHeight: 44, alignment: .leading)
-                }
-            }
         }
     }
 }

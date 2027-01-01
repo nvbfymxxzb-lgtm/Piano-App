@@ -72,6 +72,12 @@ enum LaunchScreen {
     /// Opens the practice screen's hand, mode and speed panel (narrow and large-text layouts), or the list of warm-ups on
     /// the lesson's opening page, for a screenshot.
     static var openChoices: Bool { ProcessInfo.processInfo.arguments.contains("-uiOpenChoices") }
+    /// `-uiLessonSearch <words>`: the Theory page opens with this search, for its picture.
+    static var lessonSearch: String? {
+        let args = ProcessInfo.processInfo.arguments
+        guard let i = args.firstIndex(of: "-uiLessonSearch"), i + 1 < args.count else { return nil }
+        return args[i + 1]
+    }
     /// `-uiWarmUpRow <id>`: the list of warm-ups scrolls to this one, for its picture.
     static var warmUpRow: String? {
         let args = ProcessInfo.processInfo.arguments
@@ -103,7 +109,7 @@ enum LaunchScreen {
         return HandGuideLevel(rawValue: args[i + 1])
     }
 
-    /// `-uiHandHints short` (or `sentences`) sets Settings' "Hand hints" before the first screen, for the screenshots.
+    /// `-uiHandHints short` (or `sentences`) sets Settings' "The line above the keys" before the first screen, for the screenshots.
     static var handHints: HandHintStyle? {
         let args = ProcessInfo.processInfo.arguments
         guard let i = args.firstIndex(of: "-uiHandHints"), i + 1 < args.count else { return nil }
@@ -256,6 +262,7 @@ struct DirectScreen: View {
             case "lesson":
                 if let lesson = app.pack.lesson(id.replacingOccurrences(of: "@end", with: "")) { NavigationStack { LessonView(lesson: lesson) } }
             case "theory": TheoryView()
+            case "warm-ups": NavigationStack { WarmUpsPage() }
             // progress:checks opens "Saved checks", progress:misses the same filtered to checks that did not pass,
             // progress:practise the coach's "Practise this now" passage.
             case "progress": ProgressScreen(launchOption: id.isEmpty ? nil : id)
@@ -265,7 +272,7 @@ struct DirectScreen: View {
                 if let i = Int(id), app.progress.notedSpots.indices.contains(i) {
                     NavigationStack { NotedSpotScreen(spot: app.progress.notedSpots[i].spot) }
                 }
-            // settings:piano, hands, songs, noted, backup and about open the page behind that row; settings:info opens the Hand guide ⓘ.
+            // settings:piano, hands, noted, backup and about open the page behind that row; settings:info opens the ⓘ of Hands, settings:end shows the last line.
             case "settings":
                 NavigationStack {
                     if let page = SettingsMore(rawValue: id) { page.destination } else { SettingsView(launchOption: id.isEmpty ? nil : id) }
