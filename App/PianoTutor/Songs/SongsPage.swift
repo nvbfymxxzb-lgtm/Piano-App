@@ -310,6 +310,14 @@ struct SongsView: View {
                 SongRows(songs: shown, columns: narrow || typeSize.isAccessibilitySize ? 1 : 2, delete: { pendingDelete = $0 })
             }
         }
+        // Under the songs, the lessons with these words, rather than sending the learner to look on another page.
+        let lessons = query.count < 3 ? [] : Array(app.lessonFinder.find(query).prefix(6))
+        if !lessons.isEmpty {
+            VStack(alignment: .leading, spacing: Space.m) {
+                SectionHeading("Lessons", line: "From the Theory page")
+                FoundLessons(found: lessons)
+            }
+        }
     }
 
     // MARK: The page
