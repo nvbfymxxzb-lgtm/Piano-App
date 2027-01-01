@@ -23,7 +23,12 @@ extension TeachWords {
         case .rocks(let a, let b):
             return "Your \(TeachWords.finger(a.finger!)) goes back and forth between \(a.name) and \(b.name)."
         case .leads(let path, let steps, let unit, let rounds, let isPart, let isLow):
-            let one = isLow ? "the low note" : "your \(TeachWords.finger(path[0].finger!))"
+            if steps.count >= 3, Set(path.map(\.midi)).count == 2 {
+                let one = isLow ? "the low note" : "your \(TeachWords.finger(path[0].finger!))"
+                return "\(isPart && rounds == 1 ? "From the \(path[0].name) on, \(one)" : TeachWords.capital(one)) goes back and forth between \(path[0].name) and \(path[1].name)\(rounds > 1 ? ", \(TeachWords.times(rounds))" : "")."
+            }
+            let isList = rounds == 1 && !steps.allSatisfy { abs($0) == 1 }
+            let one = isLow ? isList ? "the low notes are" : "the low note" : "your \(TeachWords.finger(path[0].finger!))\(isList ? " lands on" : "")"
             let who = isPart && rounds == 1 ? "From the \(path[0].name) on, \(one)" : TeachWords.capital(one), names = path.map(\.name).joined(separator: ", ")
             if steps.allSatisfy({ abs($0) == 1 }) { return "\(who) moves only one key at a time: \(names)." }
             if rounds > 1 {
@@ -35,7 +40,8 @@ extension TeachWords {
                 i == 0 ? TeachWords.far(abs(s), s > 0) : (s > 0) == (steps[i - 1] > 0) ? "\(TeachWords.number(abs(s))) more" : "\(TeachWords.number(abs(s))) \(TeachWords.side(s > 0))"
             }
             let last = said.removeLast()
-            let first = "\(who) goes \(said.joined(separator: ", ")), then \(last)\(home ? ", and is home again" : ""): \(names)."
+            // The keys first: they are easier to keep than how far each move goes.
+            let first = "\(who) \(names): \(said.joined(separator: ", ")), then \(last)\(home ? ", and it is home again" : "")."
             guard let t = r.takesOver else { return first }
             return "\(first) In \(bars([t.bar])) your \(TeachWords.finger(t.key.finger!)) takes the \(t.key.name) your \(TeachWords.finger(t.before)) just had."
         case .jumps(let thumb):
@@ -73,8 +79,9 @@ extension TeachWords {
         let time: String
         switch (s.time, s.why) {
         case (.rest?, _): time = " The rest before it gives you time: lift the hand and set it down."
-        case (.long?, _): time = " The long note before it gives you time: lift the hand and set it down."
-        case (nil, .tooFar?): time = " That is too far to reach: look early, go early."
+        case (.long?, _): time = isSmall(s, after: after) ? " The long note before it gives you time." : " The long note before it gives you time: lift the hand and set it down."
+        // "Three keys to the left … too far to reach": the little finger's key may be, but nobody reads it so.
+        case (nil, .tooFar?): if case .moves(let keys?, _) = s.how, keys < 5 { time = "" } else { time = " That is too far to reach: look early, go early." }
         case (nil, .underFingers?): time = " There the next keys are all under your fingers."
         default: time = ""
         }
@@ -88,6 +95,26 @@ extension TeachWords {
             return at + "the thumb goes \(TeachWords.far(a.whites(to: b).map(abs), right)), from \(a.name) to \(b.name)." + time
         default: return nil
         }
+    }
+}
+
+extension TeachWords {
+    /// A move of one or two keys: the hand slides there.
+    private func isSmall(_ s: TeachStop, after: TeachStop) -> Bool {
+        if case .moves(let keys?, _) = s.how { return keys <= 2 }
+        if case .shifts = s.how, let a = after.thumb, let b = s.thumb { return a.whites(to: b).map { abs($0) <= 2 } ?? (abs(a.midi - b.midi) <= 4) }
+        return abs(s.under - after.under) <= 5
+    }
+
+    static let nextKeys = [(" There the next keys are all under your fingers.", ""), (": each time the next keys are under your fingers.", ".")]
+    /// That the next keys lie under the fingers is so after most moves. Said once, at the first, it is worth reading.
+    static func sayOnce(_ text: String, _ isSaid: inout Bool) -> String {
+        var out = text
+        for (said, without) in nextKeys where out.hasSuffix(said) {
+            if isSaid { out = out.dropLast(said.count) + without }
+            isSaid = true
+        }
+        return out
     }
 }
 

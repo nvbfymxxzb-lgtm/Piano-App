@@ -451,6 +451,14 @@ struct TeachMaker {
     /// How the hand gets along here, where there is something to remember about it and the trick does not say it already.
     func addMove(_ card: inout TeachCard, _ hand: Hand, _ r: ClosedRange<Int>) {
         guard let route = moves.route(hand, r), let text = words.line(route) else { return }
+        // "One chord all the way", "Five keys, one finger each": that the hand stays is said already.
+        let title = card.title.text
+        if title.hasSuffix("all the way") || title.hasSuffix(", one finger each") || title.hasSuffix(" side by side") {
+            switch route.pattern {
+            case .still, .onePlace: if route.stops.allSatisfy(\.dips.isEmpty) { return }
+            default: break
+            }
+        }
         if let trick = card.trick {
             let isList: Bool, isJump: Bool
             if case .leads = route.pattern { isList = true } else if case .rocks = route.pattern { isList = true } else { isList = false }
@@ -460,8 +468,10 @@ struct TeachMaker {
             guard isList && (gap || one) || isJump else { return }
             if !gap { card.trick = nil }
         }
-        // The boxes have the names, and a card is no page to read.
-        card.lines.removeAll { l in ["In order: ", "The chords in order: ", "The places in order: "].contains { l.text.hasPrefix($0) } || l.text.contains(": two notes in each bar, ") }
+        // Two lists of keys on one card are one too many; the boxes have the chords' names.
+        let isList: Bool
+        switch route.pattern { case .leads, .rocks: isList = true; default: isList = false }
+        if isList { card.lines.removeAll { l in ["In order: ", "The chords in order: ", "The places in order: "].contains { l.text.hasPrefix($0) } || l.text.contains(": two notes in each bar, ") } }
         card.move = line(.move, text, hand, r)
         card.route = route
     }
@@ -633,9 +643,13 @@ struct TeachMaker {
         let map = self.map()
         let repeats = outline.parts.contains { $0.kind != .new } || !map.isEmpty
         let n = score.measures.filter { !$0.isPickup }.count
+        var isSaid = false
+        for l in lessons.indices { for s in lessons[l].steps.indices { if let move = lessons[l].steps[s].card?.move { lessons[l].steps[s].card?.move?.text = TeachWords.sayOnce(move.text, &isSaid) } } }
         let parts = outline.parts.map(\.measures)
         var ways: [Hand: [TeachWayPart]] = [:]
         for h in [Hand.left, .right] { ways[h] = moves.whole(h, parts, words: words) { tricks[h]?[$0] } }
+        isSaid = false
+        for h in [Hand.left, .right] { for i in ways[h]!.indices { ways[h]![i].line.text = TeachWords.sayOnce(ways[h]![i].line.text, &isSaid) } }
         return TeachPlan(songId: song.id, intro: repeats ? "It is \(n) bars long, but there is less to learn than that:" : "It is \(n) bars long.", map: map, headline: map.first, lessons: lessons,
                         cells: [.left: finder.left.cells.flatMap { $0 }, .right: finder.right.cells.flatMap { $0 }], ways: ways)
     }

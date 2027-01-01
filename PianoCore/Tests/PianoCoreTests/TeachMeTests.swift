@@ -19,10 +19,10 @@ final class TeachMeTests: XCTestCase {
         XCTAssertEqual(TeachCheck.faults(plan, song), [], "\(rh) / \(lh)", line: line)
         return (song, plan)
     }
-    /// What the first card for this hand says.
+    /// What the first card for this hand says of the notes; "The way" has tests of its own (`TeachMovesTests`).
     func card(_ rh: String, _ lh: String, _ hand: Hand, line: UInt = #line) throws -> [String] {
         let plan = try made(rh, lh, line: line).1
-        return try XCTUnwrap(plan.lessons.flatMap(\.steps).first { $0.card?.hand == hand || $0.card?.isHonest == true && $0.card?.hand == nil }?.card, line: line).allLines.map(\.text)
+        return try XCTUnwrap(plan.lessons.flatMap(\.steps).first { $0.card?.hand == hand || $0.card?.isHonest == true && $0.card?.hand == nil }?.card, line: line).allLines.filter { $0.kind != .move }.map(\.text)
     }
     static let tune = "E4:h G4 | D4:q F4 A4:h | C5:q G4 E4 D4 | C4:w"
     func left(_ lh: String, line: UInt = #line) throws -> [String] { try card(Self.tune, lh, .left, line: line) }
@@ -105,7 +105,7 @@ final class TeachMeTests: XCTestCase {
     func testLikenessesAcrossTheWholeSongAreSaid() throws {
         func said(_ id: String, _ hand: Hand, _ first: Int) throws -> [String] {
             let plan = try XCTUnwrap(Self.plans.first { $0.song.id == id }).plan
-            return try XCTUnwrap(plan.lessons.flatMap(\.steps).compactMap(\.card).first { $0.hand == hand && $0.title.bars.lowerBound == first }, "\(id) \(first)").allLines.map(\.text)
+            return try XCTUnwrap(plan.lessons.flatMap(\.steps).compactMap(\.card).first { $0.hand == hand && $0.title.bars.lowerBound == first }, "\(id) \(first)").allLines.filter { $0.kind != .move }.map(\.text)
         }
         XCTAssertEqual(try said("the-entertainer", .right, 0).first, "Bar 2 is bar 1 again, with only the lower note of each octave")
         XCTAssertEqual(try said("the-entertainer", .right, 4).first, "Bar 5: E and C, back and forth")
@@ -426,7 +426,7 @@ final class TeachMeTests: XCTestCase {
                 guard let c = s.card else { continue }
                 for l in c.allLines {
                     let about = TeachCheck.About(hand: l.hand, bars: l.bars, strip: c.strip, others: [c.title.text] + c.allLines.map(\.text).filter { $0 != l.text && $0 != c.title.text })
-                    expectCaught(l) { l.kind == .trick ? !check.trick($0, about) : check.judge($0, l.kind == .title ? TeachCheck.titles : TeachCheck.lines, about) != nil }
+                    expectCaught(l) { l.kind == .move ? check.judgeMove($0, about) != nil : l.kind == .trick ? !check.trick($0, about) : check.judge($0, l.kind == .title ? TeachCheck.titles : TeachCheck.lines, about) != nil }
                 }
             }
         }

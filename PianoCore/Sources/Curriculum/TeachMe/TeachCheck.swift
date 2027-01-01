@@ -1167,9 +1167,15 @@ public struct TeachCheck {
         for l in plan.map + [plan.headline].compactMap({ $0 }) { if let why = c.shown(l.full, l.hand == nil ? whole : l.bars) { out.append(.init(lesson: nil, text: l.full, why: why)) } }
         let bars = song.score.measures.filter { !$0.isPickup }.count
         if ![ "It is \(bars) bars long.", "It is \(bars) bars long, but there is less to learn than that:"].contains(plan.intro) { out.append(.init(lesson: nil, text: plan.intro, why: "not so")) }
-        for p in [Hand.left, .right].flatMap({ plan.ways[$0] ?? [] }) {
-            if let why = c.judgePart(p, plan) { out.append(.init(lesson: nil, text: p.line.full, why: why)) }
-            if let r = p.route, !c.marksAreReal(r) { out.append(.init(lesson: nil, text: p.line.full, why: "the picture is not so")) }
+        let parts = [Hand.left, .right].flatMap { plan.ways[$0] ?? [] }
+        for said in [parts.map(\.line), plan.lessons.flatMap { $0.steps.compactMap { $0.card?.move } }] {
+            for l in said.filter({ $0.text.contains("the next keys are") }).dropFirst() { out.append(.init(lesson: nil, text: l.full, why: "said before")) }
+        }
+        // Of a song that was imported, the music shows no numbers the app has added, but the drawn hands use them.
+        let moving = song.origin == .imported ? TeachCheck(score: ChordFingers.filled(song.score, size: handSize), printed: song.printedNames) : c
+        for p in parts {
+            if let why = moving.judgePart(p, plan) { out.append(.init(lesson: nil, text: p.line.full, why: why)) }
+            if let r = p.route, !moving.marksAreReal(r) { out.append(.init(lesson: nil, text: p.line.full, why: "the picture is not so")) }
         }
         for lesson in plan.lessons {
             func bad(_ text: String, _ why: String) { out.append(.init(lesson: lesson.number, text: text, why: why)) }
@@ -1178,11 +1184,11 @@ public struct TeachCheck {
                     let shown = card.hand ?? .left
                     if let why = c.strip(card.strip, shown, step.bars) { bad(card.title.text, why) }
                     let all = card.allLines.map(\.text)
-                    if let r = card.route, !c.marksAreReal(r) { bad(card.move?.text ?? card.title.text, "the picture is not so") }
+                    if let r = card.route, !moving.marksAreReal(r) { bad(card.move?.text ?? card.title.text, "the picture is not so") }
                     for l in card.allLines {
                         let about = About(hand: l.hand, bars: l.bars, strip: card.strip, others: [card.title.text] + all.filter { $0 != l.text && $0 != card.title.text })
                         if card.hand == nil, let why = TeachCheck.unsaid(l.hand, l.text) { bad(l.text, why) }
-                        if l.kind == .move { if let why = c.judgeMove(l.text, about) { bad(l.text, why) } }
+                        if l.kind == .move { if let why = moving.judgeMove(l.text, about) { bad(l.text, why) } }
                         else if l.kind == .trick { if !c.trick(l.text, about) { bad(l.text, "the trick is not so") } }
                         else if let why = c.judge(l.text, l.kind == .title ? titles : lines, about) { bad(l.text, why) }
                     }
@@ -1197,7 +1203,7 @@ public struct TeachCheck {
                     let hand: Hand = step.hand == .right ? .right : .left
                     guard step.drill.count == step.drillBox.count, step.drillBox.allSatisfy(step.drillCells.indices.contains) else { bad(step.title, "keys without a box"); continue }
                     for (keys, i) in zip(step.drill, step.drillBox) {
-                        let box = step.drillCells[i], k = c.held(hand, box, chordOnly: false)
+                        let box = step.drillCells[i], k = (step.route == nil ? c : moving).held(hand, box, chordOnly: false)
                         if !keys.allSatisfy({ x in k[x.midi].map { $0.finger == x.finger } ?? false }) { bad(step.title, "a key or finger that is not in bar \(song.score.measures[box.bar].number)") }
                     }
                 }

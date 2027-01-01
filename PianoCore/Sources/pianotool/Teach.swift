@@ -98,6 +98,7 @@ extension Teach {
                 for t in pic.threads { out += "<line x1='\(t.x1)' y1='\(t.y1)' x2='\(t.x2)' y2='\(t.y2)' stroke='\(color)' stroke-dasharray='2 4' opacity='0.5'/>" }
                 for b in pic.whites { out += box(b, "white") }
                 for b in pic.blacks { out += box(b, "#222") }
+                for b in pic.whites + pic.blacks where !b.fingers.isEmpty { out += "<text x='\(b.x + b.width / 2)' y='\(pic.height - 4)' font-size='15' font-weight='700' fill='\(color)' text-anchor='middle'>\(b.fingers)</text>" }
                 for a in pic.arrows {
                     let d = ((a.x2 - a.x1) * (a.x2 - a.x1) + (a.y2 - a.y1) * (a.y2 - a.y1)).squareRoot(), ux = (a.x2 - a.x1) / d, uy = (a.y2 - a.y1) / d
                     out += "<path d='M\(a.x1) \(a.y1)L\(a.x2) \(a.y2)M\(a.x2 - 7 * ux - 4 * uy) \(a.y2 - 7 * uy + 4 * ux)L\(a.x2) \(a.y2)L\(a.x2 - 7 * ux + 4 * uy) \(a.y2 - 7 * uy - 4 * ux)' stroke='\(color)' stroke-width='2' fill='none'/>"

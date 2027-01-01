@@ -245,6 +245,9 @@ struct TeachMovesFinder {
         if stops.count == 1, stops[0].dips.isEmpty {
             if isOneEach(keys), Set(keys.map(\.midi)).count >= 2 { return .still }
         }
+        // The drawn thumb leans over a key or two, no line above the keys calls it a move, and each finger has one key all along.
+        let called = stops.dropFirst().contains { if case .shifts = $0.how { return false } else { return true } }
+        if !called, isOneEach(keys), Set(keys.map(\.midi)).count >= 2, isQuiet(hand, mine, Array(stops.prefix(1))), keys.map(\.midi).max()! - keys.map(\.midi).min()! <= 12 { return .still }
         if stops.count == 1, let t = stops[0].thumb, keys.allSatisfy({ k in k.finger != 1 || k.midi == t.midi }) {
             let far = keys.map { hand == .right ? $0.midi - t.midi : t.midi - $0.midi }
             if far.min()! >= (stops[0].dips.isEmpty ? 0 : -3), far.max()! <= 12 { return .onePlace(t) }
@@ -367,8 +370,11 @@ struct TeachMovesFinder {
         let after = stops.filter { $0.time == .rest }
         guard (2...4).contains(after.count), after.allSatisfy({ $0.landing.count == 1 }), Set(after.map { $0.landing[0].finger }).count == 1,
               Set(after.map(\.bar)).count == after.count, Set(after.map { $0.landing[0].midi }).count > 1 else { return nil }
+        // The same finger on the same key again after the next rest counts too, or "twice" would not be so.
         let all = mine.dropFirst().filter { $0.timeUs - $0.silentUs >= TeachMovesFinder.restUs(score, $0.bar) }
-        return .afterRests(after.map { TeachDip(bar: $0.bar, key: $0.landing[0]) }, each: all.count == after.count)
+        let same = all.filter { $0.keys.count == 1 && $0.keys[0].finger == after[0].landing[0].finger }
+        guard same.count <= 4, Set(same.map(\.bar)).count == same.count else { return nil }
+        return .afterRests(same.map { TeachDip(bar: $0.bar, key: $0.keys[0]) }, each: all.count == same.count)
     }
 
     /// Two places in turn, ending where it began, with one finger that plays in both.
@@ -489,7 +495,9 @@ struct TeachMovesFinder {
                let both = self.route(hand, all), case .still = both.pattern, let text = words.line(both) { out[out.count - 1] = .init(kind: .way, bars: Array(all), line: line(text, all), route: both); continue }
             if let t = trick(r) { out.append(.init(kind: .way, bars: Array(r), line: t, route: nil)) }
             else if let route, let text = words.line(route) { out.append(.init(kind: .way, bars: Array(r), line: line(text, r), route: route)) }
-            else { add(.none, r) }
+            // One key for each finger, and yet the lines above the keys call a move (an odd chord in an imported song): neither
+            // is said.
+            else if !isOneEach(mine.flatMap(\.keys)) { add(.none, r) }
         }
         return out + rest
     }

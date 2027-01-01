@@ -56,6 +56,7 @@ struct TeachTurnView: View {
         if turn.isFinished { return "" }
         if !message.isEmpty { return message }
         if turn.at > 0 { return "" }
+        if turn.step.route != nil { return app.isPianoConnected ? "Think of the finger too, then play the key." : "Think of the finger too, then tap the key." }
         return app.isPianoConnected ? "Play it on the piano." : "Tap the keys, or connect the piano."
     }
 

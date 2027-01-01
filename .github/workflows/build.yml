@@ -602,7 +602,18 @@ jobs:
           lead 81i-lesson-stayed-large-text-narrow whole:20@3 whole-right-stayed-1-at.stayed -uiNarrow
           lead 81j-lesson-open-large-text-narrow whole:10 whole-right-open -uiNarrow
           lead 81k-lesson-reading-large-text-narrow whole:10 whole-right-reading-1-at.reading -uiNarrow
+          shoot 85h-way-long-card-large-text-sideways-11in lead:corner-shop-sunshine@4 $SIDE
+          shoot 85i-way-card-large-text-narrow lead:canon-in-d -uiNarrow
+          shoot 85j-moves-large-text-narrow lead:canon-in-d@moves -uiNarrow
           xcrun simctl ui "$DEVICE" content_size large || true
+          # How the hands move (docs/TEACH-ME.md), series 85: on a card, as something to find and to remember, for the whole song.
+          shoot 85a-way-card-sideways-11in lead:canon-in-d $SIDE
+          shoot 85b-way-card-upright lead:minuet-in-g@1.3
+          shoot 85c-way-long-card-sideways-11in lead:corner-shop-sunshine@4 $SIDE
+          lead 85d-way-find-sideways-11in lead:canon-in-d lead-right-find-1 $SIDE
+          lead 85e-way-memory-sideways-11in lead:canon-in-d lead-right-memory-1 $SIDE
+          shoot 85f-moves-sideways-11in lead:night-drive@moves $SIDE
+          shoot 85g-moves-upright lead:velvet-hour@moves
           lead 80a-touch-listen-sideways-11in touch:joined touch-good-listen $SIDE
           lead 80b-touch-play-sideways-11in touch:together touch-good-play $SIDE
           lead 80c-touch-gap-sideways-11in touch:joined touch-slip-result $SIDE
@@ -944,6 +955,9 @@ jobs:
             "whole-right-end-1-at.song-to.minute": {"late": False, "leaks": [], "sameSaved": True, "songsSaved": 1, "ticks": ["p0.lh"]},
             "whole-right-warmup-1-rung.brokenChord": {"leaks": [], "sameSaved": True, "songsSaved": 0},
             "whole-right-end-1-at.minute": {"late": False, "leaks": [], "sameSaved": True, "songsSaved": 0, "rest": "More than twenty minutes at the piano without a break. Rest your hands for about five before you play more."},
+            # The hand's places found and then played from memory, one key for each.
+            "lead-right-find-1":     {"leaks": [], "songsSaved": 0},
+            "lead-right-memory-1":   {"leaks": []},
             "tap-in-time":           {"result": "pass", "headline": "Every tap in time."},
             "tap-one-late":          {"result": "pass", "headline": "Passed, with some taps early, late or missing."},
             "tap-disconnect-half":   {"result": "interrupted", "graded": False, "headline": "interrupted"},

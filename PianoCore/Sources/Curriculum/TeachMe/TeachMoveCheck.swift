@@ -81,15 +81,25 @@ extension TeachCheck {
         return way(i) != 0 && (way(i - 1) == way(i) || way(i + 1) == way(i))
     }
 
+    /// Some finger, or the hand by the order of its fingers, goes three white keys or more.
+    private func isFar(_ t: [Touch], _ i: Int, _ h: Hand) -> Bool {
+        let sign = h == .right ? 1 : -1
+        func thumb(_ x: Touch) -> Int? { x.notes.compactMap { n in n.finger.map { TeachCheck.place(n) - sign * ($0 - 1) } }.first }
+        if i > 0, let a = thumb(t[i - 1]), let b = thumb(t[i]), abs(a - b) > 2 { return true }
+        return t[i].notes.contains { n in t[..<i].last { $0.notes.contains { $0.finger == n.finger } }?.notes.contains { $0.finger == n.finger && abs(TeachCheck.place($0) - TeachCheck.place(n)) > 2 } ?? false }
+    }
+
     /// Why there is time, or the move has to be made, as the card says it after the move.
-    private func reason(_ text: String, _ t: [Touch], _ i: Int) -> Bool {
+    private func reason(_ text: String, _ t: [Touch], _ i: Int, _ h: Hand) -> Bool {
         switch text {
         case "": return true
         case " The rest before it gives you time: lift the hand and set it down.": return t[i].silence >= TeachCheck.sixteenth
-        case " The long note before it gives you time: lift the hand and set it down.":
+        case " The long note before it gives you time: lift the hand and set it down.", " The long note before it gives you time.":
             var often: [Rational: Int] = [:]
             for x in t.dropFirst() { often[x.wait, default: 0] += 1 }
             let most = often.values.max() ?? 0, usual = often.filter { $0.value == most }.keys.min() ?? .zero
+            // Nobody lifts the hand for a key or two.
+            guard text.hasSuffix(" time.") || isFar(t, i, h) else { return false }
             return t[i].silence < TeachCheck.sixteenth && t[i].wait >= Rational(1, 4) && t[i].wait >= usual + usual
         case " That is too far to reach: look early, go early.":
             guard i > 0 else { return false }
@@ -202,6 +212,13 @@ extension TeachCheck {
             let p = path(TeachCheck.finger(g[1]))
             return no(p.count >= 4 && p.indices.allSatisfy { p[$0].note.midi == p[$0 % 2].note.midi && p[$0].note.pitch.name == g[2 + $0 % 2] })
         }
+        // After a first key of another name, or so often and then something else.
+        if let g = TeachCheck.match("^(?:From the ([A-G][♯♭]*) on, )?([Yy]our (?:thumb|little finger|finger [2-4])|[Tt]he low note) goes back and forth between ([A-G][♯♭]*) and ([A-G][♯♭]*)(?:, (twice|\\w+ times))?\\.$", text) {
+            guard let p = way(g[2]), g[1].isEmpty || g[5].isEmpty, g[1].isEmpty || g[1] == g[3], let start = g[1].isEmpty ? 0 : p.firstIndex(where: { $0.note.pitch.name == g[1] }) else { return "not so" }
+            let n = g[5].isEmpty ? p.count - start : TeachCheck.times(g[5]) * 2 + 1
+            guard n >= 4, p.count >= start + n else { return "not so often" }
+            return no((0..<n).allSatisfy { p[start + $0].note.midi == p[start + $0 % 2].note.midi && p[start + $0].note.pitch.name == g[3 + $0 % 2] })
+        }
         let who = "([Yy]our (?:thumb|little finger|finger [2-4])|[Tt]he low note)"
         if let g = TeachCheck.match("^(?:From the ([A-G][♯♭]*) on, )?\(who) moves only one key at a time: (.+)\\.$", text) {
             guard let p = way(g[2]) else { return "no low note" }
@@ -210,7 +227,13 @@ extension TeachCheck {
             return no(zip(p, p.dropFirst()).allSatisfy { abs(TeachCheck.place($0.note) - TeachCheck.place($1.note)) == 1 && TeachCheck.isWhite($0.note.midi) && TeachCheck.isWhite($1.note.midi) })
         }
 
-        if let g = TeachCheck.match("^(?:From the ([A-G][♯♭]*) on, )?\(who) goes (.+): ([^:.]+)\\.(?: In (bar [^ ]+) your (thumb|little finger|finger [2-4]) takes the ([A-G][♯♭]*) your (thumb|little finger|finger [2-4]) just had\\.)?$", text) {
+        // "Your thumb lands on E, C, G, D: two keys to the left, …" has the same parts as "Your thumb goes two keys …: E, C, G, D".
+        let takes = "(?: In (bar [^ ]+) your (thumb|little finger|finger [2-4]) takes the ([A-G][♯♭]*) your (thumb|little finger|finger [2-4]) just had\\.)?$"
+        let list = TeachCheck.match("^(?:From the ([A-G][♯♭]*) on, )?([Yy]our (?:thumb|little finger|finger [2-4]) lands on|[Tt]he low notes are) ([^:.]+): (.+?)\\." + takes, text)
+            .map { g in [g[0], g[1], g[2].replacingOccurrences(of: " lands on", with: "").replacingOccurrences(of: "low notes are", with: "low note"), g[4].replacingOccurrences(of: ", and it is home again", with: ", and is home again"), g[3]] + g[5...] }
+        if let g = list ?? TeachCheck.match("^(?:From the ([A-G][♯♭]*) on, )?\(who) goes (.+): ([^:.]+)\\." + takes, text) {
+            // Three moves are as many as a sentence holds.
+            guard list == nil || g[4].components(separatedBy: ", ").count <= 4 else { return "too long a list" }
             guard let p = way(g[2]) else { return "no low note" }
             let names = g[4].components(separatedBy: ", ")
             var words = g[3], rounds = 1, isHome = false
@@ -266,8 +289,9 @@ extension TeachCheck {
             let f = TeachCheck.fingerNumber(g[2])
             guard let said = spots(g[3]), g[1].hasPrefix("After") || TeachCheck.times(g[1].lowercased()) == said.count, text.contains("after a rest") != g[1].hasPrefix("After") else { return "cannot be read" }
             let after = t.indices.dropFirst().filter { t[$0].silence >= TeachCheck.sixteenth }
+            guard Set(said.map(\.bar)).count == said.count else { return "a bar twice" }
             guard said.allSatisfy({ s in after.contains { t[$0].bar == s.bar && t[$0].single?.finger == f && t[$0].single?.pitch.name == s.key } }), Set(said.map(\.key)).count > 1 else { return "not so" }
-            return no(!g[1].hasPrefix("After") || after.count == said.count)
+            return no(after.filter { t[$0].single?.finger == f }.count == said.count && (!g[1].hasPrefix("After") || after.count == said.count))
         }
 
         // Bars with the same fingers.
@@ -287,7 +311,7 @@ extension TeachCheck {
             let f = g[1].isEmpty ? TeachCheck.finger(g[2]) : 1
             guard let said = spots(g[4].replacingOccurrences(of: ", to ", with: ", ").replacingOccurrences(of: " and to ", with: ", ")), said.count == TeachCheck.times(g[3]) else { return "cannot be read" }
             let all = t.indices.filter { passes(t, $0, h, f) }, mine = said.compactMap { s in all.first { t[$0].bar == s.bar && t[$0].single!.pitch.name == s.key } }
-            return no(mine.count == said.count && mine.allSatisfy { reason(g[5], t, $0) })
+            return no(mine.count == said.count && mine.allSatisfy { reason(g[5], t, $0, h) })
         }
         if let g = TeachCheck.match("^The thumb begins each new place: (.+)\\.$", text) {
             guard let said = spots(g[1]) else { return "cannot be read" }
@@ -305,19 +329,19 @@ extension TeachCheck {
         if let g = TeachCheck.match(place + "(?:the (thumb) passes under|(finger [2-5]) crosses over the thumb) to ([A-G][♯♭]*)\\.( .+)?$", one) {
             guard let b = barList(g[1]).first else { return "not so" }
             let f = g[2].isEmpty ? TeachCheck.finger(g[3]) : 1
-            return no(t.indices.contains { t[$0].bar == b && passes(t, $0, h, f) && t[$0].single!.pitch.name == g[4] && reason(g[5], t, $0) && only($0) })
+            return no(t.indices.contains { t[$0].bar == b && passes(t, $0, h, f) && t[$0].single!.pitch.name == g[4] && reason(g[5], t, $0, h) && only($0) })
         }
         if let g = TeachCheck.match(place + "the hand moves (more than an octave )?\(far), and (the thumb|the little finger|finger [2-4]) lands on ([A-G][♯♭]*)\\.( .+)?$", one) {
             guard let b = barList(g[1]).first else { return "not so" }
             return no(t.indices.contains { i in
-                t[i].bar == b && t[i].notes.contains { $0.finger == TeachCheck.fingerNumber(g[5]) && $0.pitch.name == g[6] } && goes(t, i, h, keys: g[3].isEmpty ? nil : TeachCheck.number(g[3]), more: !g[2].isEmpty, right: g[4] == "right") && reason(g[7], t, i) && only(i)
+                t[i].bar == b && t[i].notes.contains { $0.finger == TeachCheck.fingerNumber(g[5]) && $0.pitch.name == g[6] } && goes(t, i, h, keys: g[3].isEmpty ? nil : TeachCheck.number(g[3]), more: !g[2].isEmpty, right: g[4] == "right") && reason(g[7], t, i, h) && !(g[7].contains("too far") && TeachCheck.number(g[3]) < 5 && !g[3].isEmpty) && only(i)
             })
         }
         if let g = TeachCheck.match(place + "the thumb goes \(far), from ([A-G][♯♭]*) to ([A-G][♯♭]*)\\.( .+)?$", one) {
             guard let b = barList(g[1]).first, let i = t.firstIndex(where: { x in x.bar == b && x.notes.contains { $0.finger == 1 && $0.pitch.name == g[5] } }), i > 0,
                   let now = t[i].notes.first(where: { $0.finger == 1 }), let was = t[..<i].last(where: { x in x.notes.contains { $0.finger == 1 } })?.notes.first(where: { $0.finger == 1 }) else { return "not so" }
             let by = TeachCheck.place(now) - TeachCheck.place(was)
-            return no(was.pitch.name == g[4] && (now.midi > was.midi) == (g[3] == "right") && (g[2].isEmpty || abs(by) == TeachCheck.number(g[2]) && TeachCheck.isWhite(was.midi) && TeachCheck.isWhite(now.midi)) && reason(g[6], t, i) && only(i))
+            return no(was.pitch.name == g[4] && (now.midi > was.midi) == (g[3] == "right") && (g[2].isEmpty || abs(by) == TeachCheck.number(g[2]) && TeachCheck.isWhite(was.midi) && TeachCheck.isWhite(now.midi)) && reason(g[6], t, i, h) && only(i))
         }
         return "cannot be read"
     }
