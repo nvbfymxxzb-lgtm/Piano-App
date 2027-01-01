@@ -91,6 +91,7 @@ extension TeachStep {
         }
         switch kind {
         case .look: return ""
+        case .find where route != nil: return "Only one key for each place, in the order your hand goes there. The app waits for you."
         case .find: return "Each one as a single chord, in the order they come in the song. The app waits for you."
         case .turn: return "The same order, from memory. Play each one; nothing is marked."
         case .piece, .play: return "Only \(bars.count == 1 ? "this bar" : "these bars"), as slowly as you like. The app waits for you."

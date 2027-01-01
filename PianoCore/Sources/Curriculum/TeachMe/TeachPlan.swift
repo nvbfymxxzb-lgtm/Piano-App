@@ -71,6 +71,8 @@ public struct TeachStep: Hashable, Sendable, Identifiable {
     public var drill: [[TeachKey]] = []
     public var drillCells: [TeachCell] = []
     public var drillBox: [Int] = []
+    /// Find and turn: not shapes, but one key for each place the hand goes to, and the way from one to the next.
+    public var route: TeachRoute?
 }
 
 public struct TeachLesson: Hashable, Sendable, Identifiable {
@@ -101,9 +103,14 @@ public struct TeachPlan: Sendable {
     public var lessons: [TeachLesson]
     /// Each hand's boxes, bar by bar.
     public var cells: [Hand: [TeachCell]]
+    /// How each hand moves, through the whole song.
+    public var ways: [Hand: [TeachWayPart]] = [:]
     /// Every sentence, for the checker.
     public var lines: [TeachLine] {
-        map + lessons.flatMap { l in l.steps.flatMap { ($0.card?.allLines ?? []) + ($0.line.map { [$0] } ?? []) } }
+        var out = map
+        for h in [Hand.left, .right] { out += (ways[h] ?? []).map(\.line) }
+        for l in lessons { for s in l.steps { out += (s.card?.allLines ?? []) + (s.line.map { [$0] } ?? []) } }
+        return out
     }
 
     /// "12", and "X1" or "12a" as some programs number the bars they put in between.
@@ -529,6 +536,7 @@ struct TeachMaker {
     }
 
     func plan() -> TeachPlan {
+        var tricks: [Hand: [ClosedRange<Int>: TeachLine]] = [:]
         var lessons: [TeachLesson] = [], joins = song.steps.filter { $0.kind == .join }
         var saidOfHands: Set<String> = []
         func add(_ r: ClosedRange<Int>, _ title: String, _ summary: String, _ steps: [TeachStep]) {
@@ -579,11 +587,27 @@ struct TeachMaker {
             if let t = turn, let d = t.drill, d.cells.count >= 3 {
                 steps.append(TeachStep(id: id(.turn, r, turnHand), kind: .turn, title: "From memory", bars: r, hand: TeachMaker.select(turnHand), mode: .wait, tempoPercent: 100, drill: d.keys, drillCells: d.cells, drillBox: d.box))
             }
+            for c in steps.compactMap(\.card) { if let h = c.hand, let t = c.trick, c.move == nil { tricks[h, default: [:]][r] = t } }
+            // Where no shapes are found on the keys, the places the hand goes to are.
+            var way: (at: Int, find: TeachStep, turn: TeachStep)?
+            if turn == nil, !steps.contains(where: { $0.kind == .find }) {
+                for (i, s) in steps.enumerated() where s.kind == .look && way == nil {
+                    guard let route = s.card?.route, let h = s.card?.hand, let d = moves.drill(route) else { continue }
+                    func step(_ kind: TeachStep.Kind, _ title: String) -> TeachStep {
+                        TeachStep(id: id(kind, r, h), kind: kind, title: title, bars: r, hand: TeachMaker.select(h), mode: .wait, tempoPercent: 100, drill: d.keys, drillCells: d.cells, drillBox: d.box, route: route)
+                    }
+                    way = (i + 1, step(.find, "Find the places"), step(.turn, "From memory"))
+                }
+            }
+            let beforeSlow = steps.count
             if let slow = songStep(r, .both, .rhythm, 60) { steps.append(play(slow, "In time, slowly")) }
             let next = outline.parts.first { $0.measures.lowerBound > r.upperBound && { if case .same = $0.kind { return false }; return true }($0) }
             let upTo = next.map { $0.measures.lowerBound - 1 } ?? score.measures.count - 1
             // Two at most; what is left waits for the next lesson.
             for _ in 0..<2 { if let j = joins.first, j.lastMeasure <= upTo { steps.append(play(j, joinTitle(j))); joins.removeFirst() } }
+
+            // A lesson that two more steps would cut in two is long enough.
+            if let way, steps.count <= 7 { steps.insert(way.turn, at: beforeSlow); steps.insert(way.find, at: way.at) }
 
             if steps.count > 9, let cut = steps.firstIndex(where: { $0.kind == .play && $0.hand == .both }), cut > 2 {
                 add(r, title + ", one hand at a time", summary, Array(steps[..<cut]))
@@ -609,8 +633,11 @@ struct TeachMaker {
         let map = self.map()
         let repeats = outline.parts.contains { $0.kind != .new } || !map.isEmpty
         let n = score.measures.filter { !$0.isPickup }.count
+        let parts = outline.parts.map(\.measures)
+        var ways: [Hand: [TeachWayPart]] = [:]
+        for h in [Hand.left, .right] { ways[h] = moves.whole(h, parts, words: words) { tricks[h]?[$0] } }
         return TeachPlan(songId: song.id, intro: repeats ? "It is \(n) bars long, but there is less to learn than that:" : "It is \(n) bars long.", map: map, headline: map.first, lessons: lessons,
-                        cells: [.left: finder.left.cells.flatMap { $0 }, .right: finder.right.cells.flatMap { $0 }])
+                        cells: [.left: finder.left.cells.flatMap { $0 }, .right: finder.right.cells.flatMap { $0 }], ways: ways)
     }
 
     /// "Bars 13–16 are bars 5–8 again."

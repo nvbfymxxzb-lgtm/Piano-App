@@ -11,7 +11,8 @@ extension TeachWords {
     func line(_ r: TeachRoute) -> String? {
         switch r.pattern {
         case .still: return "Your hand never has to move here: the keys are under your fingers already."
-        case .onePlace(let thumb):
+        case .onePlace(nil): return "Your hand stays in one place."
+        case .onePlace(let thumb?):
             let first = "Your hand stays in one place, with the thumb on \(thumb.name)."
             guard let d = r.stops[0].dips.first, Set(r.stops[0].dips.map(\.key.midi)).count == 1 else { return r.stops[0].dips.isEmpty ? first : nil }
             return "\(first) Only for \(d.key.name) in \(bars(Array(Set(r.stops[0].dips.map(\.bar))))), \(TeachWords.finger(d.key.finger!)) crosses over it."
@@ -93,4 +94,10 @@ extension TeachWords {
 private extension TeachKey {
     /// It goes down first in this place.
     func bar(in s: TeachStop) -> Bool { s.landing.contains { $0.midi == midi } }
+}
+
+/// Names of bars for the screens and the command line.
+public enum TeachMeWords {
+    /// "bars 5–8", "the opening notes".
+    public static func names(_ song: SongEntry) -> ([Int]) -> String { let w = TeachWords(score: song.score); return { w.bars($0) } }
 }

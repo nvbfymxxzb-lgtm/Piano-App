@@ -115,6 +115,34 @@ extension TeachCheck {
         return out
     }
 
+    /// What "How the hands move" says of a part: a sentence about the moves, a trick, music that came before, or that there is
+    /// nothing simple to say.
+    func judgePart(_ p: TeachWayPart, _ plan: TeachPlan) -> String? {
+        let l = p.line
+        guard let h = l.hand, !p.bars.isEmpty, zip(p.bars, p.bars.dropFirst()).allSatisfy(<) else { return "no hand or no bars" }
+        func part(_ b: [Int]) -> [Touch] { touches(h, b[0]...b.last!).filter { b.contains($0.bar) } }
+        if l.text == "The music has too few finger numbers here to say how the hand moves." { return part(p.bars).contains { $0.notes.contains { $0.finger == nil } } ? nil : "it has them all" }
+        // Not true of a hand that has one key for each finger.
+        if l.text == "The moves have no simple pattern here. The lines above the keys show each one." { return TeachCheck.oneEach(part(p.bars)) ? "the hand does not move" : nil }
+        if let g = TeachCheck.match("^The same notes as (.+)\\.$", l.text) {
+            let there = barList(g[1])
+            return there.count == p.bars.count && zip(there, p.bars).allSatisfy { $0 < $1 && same(h, $0, $1) } ? nil : "not the same"
+        }
+        // What is said of the first bars holds where they come back.
+        let n = l.bars.count
+        guard p.bars.count % n == 0, p.bars.prefix(n) == ArraySlice(l.bars), p.bars.indices.allSatisfy({ same(h, p.bars[$0], p.bars[$0 % n]) }) else { return "those bars do not come back there" }
+        // A trick is the card's own, and checked there.
+        if l.kind == .trick { return plan.lessons.contains { $0.steps.contains { $0.card?.trick == l } } ? nil : "no card has that trick" }
+        return judgeMove(l.text, About(hand: h, bars: l.bars, strip: (plan.cells[h] ?? []).filter { l.bars.contains($0.bar) }))
+    }
+
+    /// The keys of the picture and of the exercise are played when it says, with that finger, one after the other.
+    func marksAreReal(_ r: TeachRoute) -> Bool {
+        zip(r.marks, r.marks.dropFirst()).allSatisfy { ($0.bar, $0.onset) < ($1.bar, $1.onset) } && r.marks.allSatisfy { m in
+            r.bars.contains(m.bar) && struck[r.hand]![m.bar].contains { s in s.onset == m.onset && s.notes.contains { $0.midi == m.key.midi && $0.finger == m.key.finger } }
+        }
+    }
+
     /// Nil when the sentence is true of this hand in these bars, else what is wrong with it.
     func judgeMove(_ text: String, _ a: About) -> String? {
         guard let h = a.hand else { return "no hand" }
@@ -143,6 +171,8 @@ extension TeachCheck {
             let rest = t.indices.filter { !over.contains($0) }.map { t[$0] }, keys = rest.flatMap(\.notes).map { TeachCheck.out($0, h) - TeachCheck.out(thumbs[0].note, h) }
             return no(keys.min()! >= 0 && keys.max()! <= 12)
         }
+
+        if text == "Your hand stays in one place." { return no(TeachCheck.steady(t, h) && notes.map(\.midi).max()! - notes.map(\.midi).min()! <= 12 && !notes.contains { $0.finger == 1 }) }
 
         if let g = TeachCheck.match("^Home is the thumb on ([A-G][♯♭]*)\\. In (.+) it goes \(far), to ([A-G][♯♭]*), and in (.+) it is home again(: each time the next keys are under your fingers)?\\.$", text) {
             let p = path(1), out = barList(g[2]), back = barList(g[6])

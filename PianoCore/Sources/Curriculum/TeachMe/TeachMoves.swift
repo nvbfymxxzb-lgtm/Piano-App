@@ -47,7 +47,7 @@ public enum TeachRoutePattern: Hashable, Sendable {
     /// Every finger has one key, all the way.
     case still
     /// The thumb keeps its key and nothing is farther than an octave from it.
-    case onePlace(TeachKey)
+    case onePlace(TeachKey?)
     /// Two places, out and home again. `isEasy`: in each of them every finger has one key.
     case home(at: TeachKey, away: TeachKey, out: [Int], back: [Int], isEasy: Bool)
     /// One finger shows the way from shape to shape: how many white keys each time, more to the right, less to the left.
@@ -76,6 +76,31 @@ public enum TeachRoutePattern: Hashable, Sendable {
     case none
 }
 
+/// One place on the way, in the picture and in the exercise: a key, and when it is played first.
+public struct TeachMark: Hashable, Sendable {
+    public var bar: Int
+    public var onset: Rational
+    public var key: TeachKey
+}
+
+/// What "How the hands move" says of one part of the song.
+public struct TeachWayPart: Hashable, Sendable {
+    public enum Kind: Hashable, Sendable {
+        case way
+        /// Bars of it came before, as part of a longer stretch.
+        case same
+        /// No pattern to remember, and it says so.
+        case none
+        /// The notes have no finger numbers.
+        case unknown
+    }
+    public var kind: Kind
+    /// Everywhere it is so: music that comes back is said once, and so is everything with no pattern.
+    public var bars: [Int]
+    public var line: TeachLine
+    public var route: TeachRoute?
+}
+
 /// A hand's way through some bars.
 public struct TeachRoute: Hashable, Sendable {
     public var hand: Hand
@@ -85,8 +110,7 @@ public struct TeachRoute: Hashable, Sendable {
     /// The little finger, say, takes the key the thumb just had: a place to find without looking.
     public var takesOver: (Takes)?
     public struct Takes: Hashable, Sendable { public var key: TeachKey; public var before: Int; public var bar: Int }
-    /// What the card says of it: one or two sentences.
-    public var line: TeachLine?
+    public var marks: [TeachMark] = []
 
     /// How often the hand goes to another place.
     public var changes: Int { max(0, stops.count - 1) }
@@ -204,6 +228,7 @@ struct TeachMovesFinder {
         var route = TeachRoute(hand: hand, bars: r, stops: stops, pattern: .none)
         route.pattern = pattern(hand, r, stops)
         route.takesOver = takesOver(hand, r)
+        route.marks = marks(route)
         return route
     }
 
@@ -224,6 +249,7 @@ struct TeachMovesFinder {
             let far = keys.map { hand == .right ? $0.midi - t.midi : t.midi - $0.midi }
             if far.min()! >= (stops[0].dips.isEmpty ? 0 : -3), far.max()! <= 12 { return .onePlace(t) }
         }
+        if stops.count == 1, stops[0].dips.isEmpty, !keys.contains(where: { $0.finger == 1 }), isQuiet(hand, mine, stops), keys.map(\.midi).max()! - keys.map(\.midi).min()! <= 12 { return .onePlace(nil) }
         if let l = leads(hand, r) { return l }
         if let t = ragtime(hand, r) { return t }
         if let h = home(hand, stops, mine) { return h }
@@ -380,22 +406,91 @@ struct TeachMovesFinder {
         return nil
     }
 
-    // MARK: The places as something to play
+    // MARK: The places one after the other
 
-    /// What goes down first in each place, for a hand that goes to three to six of them: a small thing to find, and then
-    /// to play from memory. Nil where a place begins with more than a hand can hold, or nothing is worth the trouble.
-    func landings(_ route: TeachRoute) -> (keys: [[TeachKey]], cells: [TeachCell], box: [Int])? {
-        guard (3...6).contains(route.stops.count), route.stops.dropFirst().contains(where: { s in
-            switch s.how { case .thumbUnder, .crossOver: return true; case .moves(let n, _): return n ?? 3 >= 2; default: return false }
-        }) else { return nil }
-        var cells: [TeachCell] = []
-        for s in route.stops {
-            let bar = finder.part(route.hand).bars[s.bar]
-            guard let i = bar.firstIndex(where: { $0.onset == s.onset }), bar[i].keys.last!.midi - bar[i].keys[0].midi <= 12, let shape = TeachHand.shape([bar[i]], name: nil) else { return nil }
-            cells.append(TeachCell(bar: s.bar, onset: s.onset, end: i + 1 < bar.count ? bar[i + 1].onset : score.measures[s.bar].length, shape: shape, label: shape.label, isRest: false))
+    /// One key for each place the sentence is about, in order: the finger that shows the way, or the one that lands first.
+    /// None where there is nothing to draw, or more than a picture holds.
+    private func marks(_ route: TeachRoute) -> [TeachMark] {
+        let hand = route.hand, mine = (moments[hand] ?? []).filter { route.bars.contains($0.bar) }, stops = route.stops
+        func walk(_ finger: Int) -> [TeachMark] {
+            mine.reduce(into: []) { l, m in if let k = m.keys.first(where: { $0.finger == finger }), l.last?.key.midi != k.midi { l.append(TeachMark(bar: m.bar, onset: m.onset, key: k)) } }
         }
-        // The same key again and again is nothing to find.
-        guard Set(cells.map { $0.shape!.midis }).count >= 2, cells.allSatisfy({ $0.shape!.keys.count <= 4 }) else { return nil }
-        return (cells.map { $0.shape!.keys }, cells, Array(cells.indices))
+        func landing(_ s: TeachStop) -> TeachMark? {
+            (s.landing.count == 1 ? s.landing[0] : s.landing.first { $0.finger == 5 } ?? s.landing.first { $0.finger == 1 }).map { TeachMark(bar: s.bar, onset: s.onset, key: $0) }
+        }
+        func all(_ s: some Sequence<TeachStop>) -> [TeachMark] { let m = s.map(landing); return m.contains { $0 == nil } ? [] : m.compactMap { $0 }.reduce(into: []) { if $0.last?.key.midi != $1.key.midi { $0.append($1) } } }
+        let out: [TeachMark]
+        switch route.pattern {
+        case .still, .onePlace, .again, .stride, .none: out = []
+        case .home: out = walk(1)
+        case .rocks(let a, _): out = Array(walk(a.finger!).prefix(4))
+        case .leads(let path, _, _, _, let isPart, let isLow):
+            var way = walk(path[0].finger ?? 0)
+            if isLow {
+                way = route.bars.flatMap { finder.part(hand).cells[$0] }.compactMap { c in finder.part(hand).bars[c.bar].first { $0.onset == c.onset }.map { TeachMark(bar: c.bar, onset: c.onset, key: $0.keys[0]) } }
+                    .reduce(into: []) { if $0.last?.key.midi != $1.key.midi { $0.append($1) } }
+            }
+            // The stretch of the way the sentence names.
+            let at = isPart && way.first?.key.midi != path[0].midi ? 1 : 0
+            out = way.count >= at + path.count && zip(way[at...], path).allSatisfy({ $0.key.midi == $1.midi }) ? Array(way[at..<(at + path.count)]) : []
+        case .jumps:
+            out = mine.prefix(4).compactMap { m in (m.keys.count == 1 ? m.keys[0] : m.keys.first { $0.finger == 1 } ?? m.keys.last).map { TeachMark(bar: m.bar, onset: m.onset, key: $0) } }
+        case .afterRests(let named, _): out = stops.count <= 6 ? all(stops) : all(stops.filter { s in named.contains { $0.bar == s.bar && s.landing == [$0.key] } })
+        case .passes, .thumbBegins: out = all(stops)
+        case .once: out = all(stops)
+        case .main(let i): out = stops.count <= 6 ? all(stops) : all(stops[(i - 1)...i])
+        }
+        guard (2...7).contains(out.count), Set(out.map(\.key.midi)).count > 1, out.allSatisfy({ $0.key.finger != nil }) else { return [] }
+        return out
+    }
+
+    /// The places as something to play: one key for each, in order, then again from memory. Only where the hand really goes
+    /// from place to place, three times to six, and a pattern holds them together.
+    func drill(_ route: TeachRoute) -> (keys: [[TeachKey]], cells: [TeachCell], box: [Int])? {
+        switch route.pattern { case .home, .afterRests, .passes, .thumbBegins: break; default: return nil }
+        let marks = route.marks
+        guard (3...6).contains(marks.count) else { return nil }
+        let cells = marks.map { m -> TeachCell in
+            let next = finder.part(route.hand).bars[m.bar].first { $0.onset > m.onset }?.onset
+            return TeachCell(bar: m.bar, onset: m.onset, end: next ?? score.measures[m.bar].length, shape: TeachShape(kind: .key, label: m.key.name, keys: [m.key], strikes: [[m.key.midi]]), label: m.key.name, isRest: false)
+        }
+        return (marks.map { [$0.key] }, cells, Array(cells.indices))
+    }
+
+    // MARK: The whole song
+
+    /// How a hand gets along from the first bar to the last, part by part: what it says of each, music that comes back once.
+    func whole(_ hand: Hand, _ parts: [ClosedRange<Int>], words: TeachWords, trick: (ClosedRange<Int>) -> TeachLine?) -> [TeachWayPart] {
+        var out: [TeachWayPart] = [], rest: [TeachWayPart] = []
+        func line(_ text: String, _ r: ClosedRange<Int>) -> TeachLine { TeachLine(kind: .move, text: text, hand: hand, bars: r) }
+        /// One line for all of a kind, after the others.
+        func add(_ kind: TeachWayPart.Kind, _ r: ClosedRange<Int>) {
+            if let i = rest.firstIndex(where: { $0.kind == kind }) {
+                rest[i].bars += r; rest[i].line.bars = rest[i].line.bars.lowerBound...r.upperBound
+            } else {
+                rest.append(.init(kind: kind, bars: Array(r), line: line(kind == .none ? "The moves have no simple pattern here. The lines above the keys show each one." : "The music has too few finger numbers here to say how the hand moves.", r)))
+            }
+        }
+        for r in parts {
+            let mine = (moments[hand] ?? []).filter { r.contains($0.bar) }
+            guard mine.count >= 3, Set(mine.flatMap(\.keys).map(\.midi)).count > 1 else { continue }
+            let known = finder.known(hand, r)
+            if known.count == 1, known[0].here == r {
+                let there = known[0].there
+                if let i = out.firstIndex(where: { $0.line.bars == there && $0.kind == .way }) { out[i].bars += r }
+                else if let p = rest.first(where: { $0.bars.contains(there.lowerBound) }) { add(p.kind, r) }
+                else { out.append(.init(kind: .same, bars: Array(r), line: line("The same notes as \(words.bars(there)).", r))) }
+                continue
+            }
+            if !numbered(hand, r) { add(.unknown, r); continue }
+            let route = self.route(hand, r)
+            // Nothing to move in this part and the one before: said once.
+            if let last = out.last, case .still? = last.route?.pattern, last.bars == Array(last.line.bars), last.line.bars.upperBound + 1 == r.lowerBound, case let all = last.line.bars.lowerBound...r.upperBound,
+               let both = self.route(hand, all), case .still = both.pattern, let text = words.line(both) { out[out.count - 1] = .init(kind: .way, bars: Array(all), line: line(text, all), route: both); continue }
+            if let t = trick(r) { out.append(.init(kind: .way, bars: Array(r), line: t, route: nil)) }
+            else if let route, let text = words.line(route) { out.append(.init(kind: .way, bars: Array(r), line: line(text, r), route: route)) }
+            else { add(.none, r) }
+        }
+        return out + rest
     }
 }

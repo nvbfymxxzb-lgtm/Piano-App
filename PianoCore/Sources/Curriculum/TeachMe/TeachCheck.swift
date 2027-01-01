@@ -1167,6 +1167,10 @@ public struct TeachCheck {
         for l in plan.map + [plan.headline].compactMap({ $0 }) { if let why = c.shown(l.full, l.hand == nil ? whole : l.bars) { out.append(.init(lesson: nil, text: l.full, why: why)) } }
         let bars = song.score.measures.filter { !$0.isPickup }.count
         if ![ "It is \(bars) bars long.", "It is \(bars) bars long, but there is less to learn than that:"].contains(plan.intro) { out.append(.init(lesson: nil, text: plan.intro, why: "not so")) }
+        for p in [Hand.left, .right].flatMap({ plan.ways[$0] ?? [] }) {
+            if let why = c.judgePart(p, plan) { out.append(.init(lesson: nil, text: p.line.full, why: why)) }
+            if let r = p.route, !c.marksAreReal(r) { out.append(.init(lesson: nil, text: p.line.full, why: "the picture is not so")) }
+        }
         for lesson in plan.lessons {
             func bad(_ text: String, _ why: String) { out.append(.init(lesson: lesson.number, text: text, why: why)) }
             for step in lesson.steps {
@@ -1174,6 +1178,7 @@ public struct TeachCheck {
                     let shown = card.hand ?? .left
                     if let why = c.strip(card.strip, shown, step.bars) { bad(card.title.text, why) }
                     let all = card.allLines.map(\.text)
+                    if let r = card.route, !c.marksAreReal(r) { bad(card.move?.text ?? card.title.text, "the picture is not so") }
                     for l in card.allLines {
                         let about = About(hand: l.hand, bars: l.bars, strip: card.strip, others: [card.title.text] + all.filter { $0 != l.text && $0 != card.title.text })
                         if card.hand == nil, let why = TeachCheck.unsaid(l.hand, l.text) { bad(l.text, why) }
