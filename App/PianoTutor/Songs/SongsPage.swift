@@ -326,7 +326,7 @@ struct SongsView: View {
                                           : AnyLayout(VStackLayout(alignment: .leading, spacing: Space.xl))
         layout {
             VStack(alignment: .leading, spacing: Space.s) {
-                todayCard(choice, daily: daily, offer: offer).songsProbe { $0.todayCard = $1 }
+                todayCard(choice, daily: daily, offer: offer, stand: underway.prefix(2).map(\.id)).songsProbe { $0.todayCard = $1 }
                     .task(id: "\(([todaysSong].compactMap { $0 } + underway.prefix(2).map(\.id)).joined(separator: " ")) \(app.progress.settings.handSize.rawValue)") {
                         for song in [todaysSong.flatMap(app.song)].compactMap({ $0 }) + underway.prefix(2) {
                             guard let plan = await LeadPlans.plan(for: song, handSize: app.progress.settings.handSize), !Task.isCancelled else { continue }
@@ -377,7 +377,7 @@ struct SongsView: View {
 
     /// Today on the brand's blue: the song's cover, its title in the serif, what to play and why, the lesson's button and
     /// one to go straight on with the song, and the last seven days in gold.
-    private func todayCard(_ choice: TodayChoice?, daily: TodayLesson?, offer: WholeOffer) -> some View {
+    private func todayCard(_ choice: TodayChoice?, daily: TodayLesson?, offer: WholeOffer, stand: [String]) -> some View {
         let song = offer.songId.flatMap(app.song)
         let wide = wideToday
         return HStack(alignment: .top, spacing: Space.l + 4) {
@@ -401,7 +401,7 @@ struct SongsView: View {
                         .accessibilityAddTraits(.isHeader)
                 }
                 lessonWords(offer)
-                todayButtons(choice, daily: daily, offer: offer)
+                todayButtons(SongShelves.carryOn(choice: choice, lesson: daily, today: offer.songId, stand: stand), offer: offer)
                 if !wide { weekDots.padding(.top, Space.xs) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -422,13 +422,13 @@ struct SongsView: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
-    /// The lesson and, for a song already started, straight on with it.
-    @ViewBuilder private func todayButtons(_ choice: TodayChoice?, daily: TodayLesson?, offer: WholeOffer) -> some View {
+    /// The lesson and, for a song already started, straight on with it: unless the music stand beside it does just that.
+    @ViewBuilder private func todayButtons(_ carryOn: SongShelves.CarryOn?, offer: WholeOffer) -> some View {
         SideBySideOrUnder(spacing: Space.s + 2, lineSpacing: Space.s + 2) {
             Button { opensLesson = true } label: { Label(offer.button, systemImage: "play.fill") }
                 .buttonStyle(OnBrandButtonStyle())
                 .accessibilityHint("Opens today\u{2019}s lesson. There you can choose 5, 10 or 20 minutes, or another song.")
-            if let carry = SongShelves.carryOn(choice: choice, lesson: daily) {
+            if let carry = carryOn {
                 Button {
                     if let item = carry.continuation { activeContinuation = item }
                     else { todayTarget = .lead(songId: carry.songId, step: carry.step) }

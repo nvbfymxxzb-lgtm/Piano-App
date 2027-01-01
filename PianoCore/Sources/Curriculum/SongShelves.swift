@@ -179,6 +179,13 @@ public enum SongShelves {
         return nil
     }
 
+    /// The same, and one door for each song: nil for a song that is not today's and has its own play button on the music
+    /// stand just beside. `stand` are the songs shown there. A saved passage keeps its button: only it opens those bars.
+    public static func carryOn(choice: TodayChoice?, lesson: TodayLesson?, today: String?, stand: [String]) -> CarryOn? {
+        guard let carry = carryOn(choice: choice, lesson: lesson) else { return nil }
+        return carry.continuation == nil && carry.songId != today && stand.contains(carry.songId) ? nil : carry
+    }
+
     /// A step's title inside a sentence: "Phrase 2: left hand" as "phrase 2, left hand".
     public static func spoken(_ step: LearningStep) -> String {
         (step.title.prefix(1).lowercased() + step.title.dropFirst()).replacingOccurrences(of: ": ", with: ", ")

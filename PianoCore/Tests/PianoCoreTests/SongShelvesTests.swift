@@ -305,6 +305,23 @@ final class SongShelvesTests: XCTestCase {
         XCTAssertNil(SongShelves.carryOn(choice: choice, lesson: lesson))
     }
 
+    func testASongHasOneDoorOnThePage() throws {
+        var progress = AppProgress()
+        start(songs[1], steps: 3, in: &progress)
+        let (choice, lesson) = choose(progress), song = songs[1].id
+        let carry = try XCTUnwrap(SongShelves.carryOn(choice: choice, lesson: lesson))
+        XCTAssertEqual(carry.songId, song)
+        // Today's song keeps its button, and so does a song that the music stand does not show.
+        XCTAssertEqual(SongShelves.carryOn(choice: choice, lesson: lesson, today: song, stand: [song]), carry)
+        XCTAssertEqual(SongShelves.carryOn(choice: choice, lesson: lesson, today: songs[0].id, stand: [songs[2].id]), carry)
+        // Another song, with its own play button on the stand: no second one.
+        XCTAssertNil(SongShelves.carryOn(choice: choice, lesson: lesson, today: songs[0].id, stand: [songs[2].id, song]))
+        // Only this button opens a saved passage.
+        var saved = try XCTUnwrap(choice)
+        saved.continuation = SessionPlan.Item(kind: .focus, songId: song, step: songs[1].steps[2], minutes: 5, title: "", detail: "", unassisted: false)
+        XCTAssertNotNil(SongShelves.carryOn(choice: saved, lesson: lesson, today: songs[0].id, stand: [song])?.continuation)
+    }
+
     func testCarryOnWaitsUntilTheSongIsStarted() {
         var progress = AppProgress()
         var (choice, lesson) = choose(progress)
