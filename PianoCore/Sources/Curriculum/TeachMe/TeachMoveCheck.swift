@@ -138,6 +138,13 @@ extension TeachCheck {
             let there = barList(g[1])
             return there.count == p.bars.count && zip(there, p.bars).allSatisfy { $0 < $1 && same(h, $0, $1) } ? nil : "not the same"
         }
+        // One place with the thumb on one key: so in every stretch of bars, and the same key in all.
+        if l.text.range(of: "^Your hand stays in one place, with the thumb on [^.]+\\.$", options: .regularExpression) != nil {
+            var runs: [ClosedRange<Int>] = []
+            for b in p.bars { if let r = runs.last, r.upperBound + 1 == b { runs[runs.count - 1] = r.lowerBound...b } else { runs.append(b...b) } }
+            guard Set(part(p.bars).flatMap(\.notes).filter { $0.finger == 1 }.map(\.midi)).count == 1, p.bars.contains(l.bars.lowerBound) else { return "another place" }
+            return runs.lazy.compactMap { judgeMove(l.text, About(hand: h, bars: $0, strip: [])) }.first
+        }
         // What is said of the first bars holds where they come back.
         let n = l.bars.count
         guard p.bars.count % n == 0, p.bars.prefix(n) == ArraySlice(l.bars), p.bars.indices.allSatisfy({ same(h, p.bars[$0], p.bars[$0 % n]) }) else { return "those bars do not come back there" }
@@ -147,8 +154,13 @@ extension TeachCheck {
     }
 
     /// The keys of the picture and of the exercise are played when it says, with that finger, one after the other.
-    func marksAreReal(_ r: TeachRoute) -> Bool {
-        zip(r.marks, r.marks.dropFirst()).allSatisfy { ($0.bar, $0.onset) < ($1.bar, $1.onset) } && r.marks.allSatisfy { m in
+    func marksAreReal(_ r: TeachRoute, _ text: String) -> Bool {
+        // The one move of the sentence goes as far as it says, and that way.
+        if r.marks.count == 2, let g = TeachCheck.match("^.*? (?:moves|goes) (?:(one|two|three|four|five|six|seven) keys? |more than an octave )?to the (right|left).*$", text) {
+            let by = r.marks[1].key.letter - r.marks[0].key.letter
+            if (r.marks[1].key.midi > r.marks[0].key.midi) != (g[2] == "right") || !g[1].isEmpty && abs(by) != TeachCheck.number(g[1]) { return false }
+        }
+        return zip(r.marks, r.marks.dropFirst()).allSatisfy { ($0.bar, $0.onset) < ($1.bar, $1.onset) } && r.marks.allSatisfy { m in
             r.bars.contains(m.bar) && struck[r.hand]![m.bar].contains { s in s.onset == m.onset && s.notes.contains { $0.midi == m.key.midi && $0.finger == m.key.finger } }
         }
     }

@@ -160,6 +160,32 @@ final class TeachMovesTests: XCTestCase {
         }
     }
 
+    /// Beside "one key to the left" stands no arrow over four keys: the picture of one move is that move.
+    func testThePictureOfOneMoveIsThatMove() throws {
+        let canon = try XCTUnwrap(plan("canon-in-d").plan.ways[.right]![0].route)
+        XCTAssertEqual(canon.marks.map { "\($0.key.name)\($0.key.finger!)" }, ["D1", "C♯3"])
+        let (song, good) = try plan("prelude-in-c")
+        let i = try XCTUnwrap(good.ways[.left]!.firstIndex { $0.line.text.contains("moves two keys to the left") && $0.route?.marks.count == 2 })
+        var p = good
+        p.ways[.left]![i].line.text = p.ways[.left]![i].line.text.replacingOccurrences(of: "two keys", with: "three keys")
+        XCTAssertTrue(TeachCheck.faults(p, song).contains { $0.why == "the picture is not so" })
+    }
+
+    func testOnePlaceIsSaidOnce() throws {
+        let ode = try plan("ode-to-joy"), stays = ode.plan.ways[.left]!.filter { $0.line.text.hasPrefix("Your hand stays in one place") }
+        XCTAssertEqual(stays.map(\.bars), [Array(4...15)])
+        var p = ode.plan
+        let i = try XCTUnwrap(p.ways[.left]!.firstIndex { $0.line == stays[0].line })
+        p.ways[.left]![i].line.text = "Your hand stays in one place, with the thumb on A."
+        XCTAssertFalse(TeachCheck.faults(p, ode.song).isEmpty, "Another key")
+        // The same words of two places are not one place: Hatikvah's left hand has its thumb on F in bars 9 to 12 only.
+        let hatikvah = try plan("hatikvah")
+        p = hatikvah.plan
+        let f = try XCTUnwrap(p.ways[.left]!.firstIndex { $0.line.text == "Your hand stays in one place, with the thumb on F." })
+        p.ways[.left]![f].bars = Array(0...11)
+        XCTAssertFalse(TeachCheck.faults(p, hatikvah.song).isEmpty, "Bars with the hand elsewhere")
+    }
+
     /// The exercise: one key for each place, three to six of them, in the order of the song, and again from memory. No lesson
     /// grew past nine steps for it, no shape drill made way for it, and no step of the song changed.
     func testThePlacesAsSomethingToPlay() throws {

@@ -1175,7 +1175,7 @@ public struct TeachCheck {
         let moving = song.origin == .imported ? TeachCheck(score: ChordFingers.filled(song.score, size: handSize), printed: song.printedNames) : c
         for p in parts {
             if let why = moving.judgePart(p, plan) { out.append(.init(lesson: nil, text: p.line.full, why: why)) }
-            if let r = p.route, !moving.marksAreReal(r) { out.append(.init(lesson: nil, text: p.line.full, why: "the picture is not so")) }
+            if let r = p.route, !moving.marksAreReal(r, p.line.text) { out.append(.init(lesson: nil, text: p.line.full, why: "the picture is not so")) }
         }
         for lesson in plan.lessons {
             func bad(_ text: String, _ why: String) { out.append(.init(lesson: lesson.number, text: text, why: why)) }
@@ -1184,7 +1184,7 @@ public struct TeachCheck {
                     let shown = card.hand ?? .left
                     if let why = c.strip(card.strip, shown, step.bars) { bad(card.title.text, why) }
                     let all = card.allLines.map(\.text)
-                    if let r = card.route, !moving.marksAreReal(r) { bad(card.move?.text ?? card.title.text, "the picture is not so") }
+                    if let r = card.route, !moving.marksAreReal(r, card.move?.text ?? "") { bad(card.move?.text ?? card.title.text, "the picture is not so") }
                     for l in card.allLines {
                         let about = About(hand: l.hand, bars: l.bars, strip: card.strip, others: [card.title.text] + all.filter { $0 != l.text && $0 != card.title.text })
                         if card.hand == nil, let why = TeachCheck.unsaid(l.hand, l.text) { bad(l.text, why) }

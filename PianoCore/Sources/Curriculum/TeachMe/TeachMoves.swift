@@ -425,6 +425,27 @@ struct TeachMovesFinder {
             (s.landing.count == 1 ? s.landing[0] : s.landing.first { $0.finger == 5 } ?? s.landing.first { $0.finger == 1 }).map { TeachMark(bar: s.bar, onset: s.onset, key: $0) }
         }
         func all(_ s: some Sequence<TeachStop>) -> [TeachMark] { let m = s.map(landing); return m.contains { $0 == nil } ? [] : m.compactMap { $0 }.reduce(into: []) { if $0.last?.key.midi != $1.key.midi { $0.append($1) } } }
+        /// The one move the sentence is about, from key to key: the note before a pass and the one it lands on, else one finger
+        /// before and after, as far as the sentence says.
+        func pair(_ i: Int) -> [TeachMark] {
+            let s = stops[i]
+            guard let at = mine.firstIndex(where: { $0.bar == s.bar && $0.onset == s.onset }), at > 0 else { return [] }
+            if s.how.isPass { return [mine[at - 1], mine[at]].compactMap { m in m.keys.count == 1 ? TeachMark(bar: m.bar, onset: m.onset, key: m.keys[0]) : nil } }
+            func first(_ m: some Sequence<TeachMoment>, _ f: Int) -> TeachMark? { for m in m { if let k = m.keys.first(where: { $0.finger == f }) { return TeachMark(bar: m.bar, onset: m.onset, key: k) } }; return nil }
+            let before = mine[..<at].filter { m in i < 2 || m.bar > stops[i - 1].bar || m.bar == stops[i - 1].bar && m.onset >= stops[i - 1].onset }.reversed()
+            let after = mine[at...].prefix { m in i + 1 >= stops.count || m.bar < stops[i + 1].bar || m.bar == stops[i + 1].bar && m.onset < stops[i + 1].onset }
+            var fingers = [1], far: Int?, right: Bool
+            switch s.how {
+            case .moves(let keys, let way): fingers = s.landing.compactMap(\.finger) + [1, 5, 2, 3, 4]; far = (keys ?? 8) > 7 ? nil : keys; right = way
+            case .shifts(let way): right = way
+            default: return []
+            }
+            for f in fingers {
+                guard let a = first(before, f), let b = first(after, f), b.bar == s.bar, a.key.midi != b.key.midi, (b.key.midi > a.key.midi) == right else { continue }
+                if far == nil || a.key.whites(to: b.key).map(abs) == far { return [a, b] }
+            }
+            return []
+        }
         let out: [TeachMark]
         switch route.pattern {
         case .still, .onePlace, .again, .stride, .none: out = []
@@ -443,8 +464,7 @@ struct TeachMovesFinder {
             out = mine.prefix(4).compactMap { m in (m.keys.count == 1 ? m.keys[0] : m.keys.first { $0.finger == 1 } ?? m.keys.last).map { TeachMark(bar: m.bar, onset: m.onset, key: $0) } }
         case .afterRests(let named, _): out = stops.count <= 6 ? all(stops) : all(stops.filter { s in named.contains { $0.bar == s.bar && s.landing == [$0.key] } })
         case .passes, .thumbBegins: out = all(stops)
-        case .once: out = all(stops)
-        case .main(let i): out = stops.count <= 6 ? all(stops) : all(stops[(i - 1)...i])
+        case .once(let i), .main(let i): out = pair(i)
         }
         guard (2...7).contains(out.count), Set(out.map(\.key.midi)).count > 1, out.allSatisfy({ $0.key.finger != nil }) else { return [] }
         return out
@@ -494,7 +514,13 @@ struct TeachMovesFinder {
             if let last = out.last, case .still? = last.route?.pattern, last.bars == Array(last.line.bars), last.line.bars.upperBound + 1 == r.lowerBound, case let all = last.line.bars.lowerBound...r.upperBound,
                let both = self.route(hand, all), case .still = both.pattern, let text = words.line(both) { out[out.count - 1] = .init(kind: .way, bars: Array(all), line: line(text, all), route: both); continue }
             if let t = trick(r) { out.append(.init(kind: .way, bars: Array(r), line: t, route: nil)) }
-            else if let route, let text = words.line(route) { out.append(.init(kind: .way, bars: Array(r), line: line(text, r), route: route)) }
+            else if let route, let text = words.line(route) {
+                // The thumb over the same key in another part too, and nothing else to say: one line for both.
+                if case .onePlace(let t?) = route.pattern, route.stops[0].dips.isEmpty, let i = out.firstIndex(where: { p in
+                    if case .onePlace(let o?)? = p.route?.pattern { return o.midi == t.midi && p.route!.stops[0].dips.isEmpty && p.line.text == text } else { return false }
+                }) { out[i].bars = (out[i].bars + r).sorted(); continue }
+                out.append(.init(kind: .way, bars: Array(r), line: line(text, r), route: route))
+            }
             // One key for each finger, and yet the lines above the keys call a move (an odd chord in an imported song): neither
             // is said.
             else if !isOneEach(mine.flatMap(\.keys)) { add(.none, r) }

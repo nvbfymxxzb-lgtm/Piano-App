@@ -124,7 +124,7 @@ struct TeachWholeWay: View {
         if !hands.isEmpty {
             VStack(alignment: .leading, spacing: 14) {
                 Text("How the hands move").font(.title3.weight(.bold)).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
-                Text("Where each hand stays and where it goes, through the whole song.").font(.body).fixedSize(horizontal: false, vertical: true)
+                Text("Where each hand stays and where it goes, part by part. From one part to the next it can begin in a new place.").font(.body).fixedSize(horizontal: false, vertical: true)
                 Button { isOpen.toggle() } label: {
                     Label(isOpen ? "Hide the moves" : "Show the moves", systemImage: isOpen ? "chevron.up" : "chevron.down").font(.headline).frame(minHeight: 44)
                 }
