@@ -40,8 +40,11 @@ struct WholeOpening: View {
         }
         .navigationTitle("Today\u{2019}s lesson")
         .toolbar {
-            // Smaller rather than cut off, in a narrow window.
-            ToolbarItem(placement: .principal) { Text("Today\u{2019}s lesson").font(.headline).lineLimit(1).minimumScaleFactor(0.7).accessibilityAddTraits(.isHeader) }
+            // In fewer words rather than cut off, in a narrow window with large text.
+            ToolbarItem(placement: .principal) {
+                Text(narrow && typeSize > .xLarge ? "Today" : "Today\u{2019}s lesson").font(.headline).lineLimit(1).minimumScaleFactor(0.7)
+                    .accessibilityLabel("Today\u{2019}s lesson").accessibilityAddTraits(.isHeader)
+            }
             ToolbarItem(placement: .topBarTrailing) { ConnectionBadge() }
         }
         // For the cloud build's picture of the list; no effect in normal use.
