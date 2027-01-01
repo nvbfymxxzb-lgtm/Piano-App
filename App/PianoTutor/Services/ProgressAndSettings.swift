@@ -168,6 +168,7 @@ struct ProgressScreen: View {
                                 "A check is your first run of a passage without help on a new day, at least as fast as on an earlier day. A slower warm-up first does not stop it counting.",
                                 "Practice runs mix easy and hard passages, so compare the runs of one song under Your songs instead.",
                                 "Runs stopped by a disconnect, or that could not be graded, are not counted.",
+                                "Playing a passage correctly several times tends to stick better than playing it many times with mistakes.",
                             ]))
             if p.totalGradedRuns > 0 {
                 VStack(alignment: .leading, spacing: Space.xs) {
@@ -197,7 +198,7 @@ struct ProgressScreen: View {
                     .buttonStyle(.plain)
                 }
             } else {
-                Text("Once you have played a few graded runs, this shows how many had no mistakes. Playing a passage correctly several times tends to stick better than playing it many times with mistakes.")
+                Text("After a few graded runs, this shows how many had no mistakes.")
                     .foregroundStyle(Color.readableSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -222,14 +223,15 @@ struct ProgressScreen: View {
 
     private func trackCard(_ group: ProgressChartsCache.TrackSkills) -> some View {
         VStack(alignment: .leading, spacing: Space.s) {
-            SongCardHeading(title: group.track.title, systemImage: LessonTrackLook(group.track).symbol,
-                            color: LessonTrackLook(group.track).color)
+            // The Theory page's names for its two halves.
+            SongCardHeading(title: group.track.tabTitle, systemImage: LessonTrackLook(group.track).symbol,
+                            color: LessonTrackLook(group.track).color, line: "The skills its lessons teach")
             CardRows(group.started) { skillRow($0, progress.skills[$0.id]) }
             if !group.waiting.isEmpty {
                 DisclosureGroup {
                     CardRows(group.waiting) { skillRow($0, nil) }
                 } label: {
-                    Text("Not started (\(group.waiting.count))").frame(minHeight: 44)
+                    Text("\(group.waiting.count) skill\(group.waiting.count == 1 ? "" : "s") not started").frame(minHeight: 44)
                 }
             }
         }
@@ -248,8 +250,8 @@ struct ProgressScreen: View {
 
     private func evennessCard(_ summary: ProgressChartsCache.Summary) -> some View {
         VStack(alignment: .leading, spacing: Space.s) {
-            SongCardHeading(title: "Recent clean runs: evenness", systemImage: "metronome", color: Color.ink,
-                            line: "Lower timing spread means more even playing. Compare the same piece at the same speed.")
+            SongCardHeading(title: "How evenly you play", systemImage: "metronome", color: Color.ink,
+                            line: "Your last clean runs. A smaller number is more even; compare runs of one song at one speed.")
             CardRows(summary.technique) { line in
                 HStack {
                     Text(line.title).lineLimit(1)
