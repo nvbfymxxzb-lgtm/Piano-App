@@ -218,7 +218,7 @@ struct SavedChecksView: View {
             Section {
                 Toggle("Only show checks that didn’t pass", isOn: $onlyMisses)
             } footer: {
-                Text("\(checks.count) of your \(total) \(total == 1 ? "check is" : "checks are") still in the saved history (the last \(SongProgress.historyLength) runs of each song). Tap one to play that passage with your current help settings.")
+                SettingsFooter("\(checks.count) of your \(total) \(total == 1 ? "check is" : "checks are") still in the saved history (the last \(SongProgress.historyLength) runs of each song). Tap one to play that passage with your current help settings.")
             }
             Section {
                 let shown = onlyMisses ? checks.filter { !$0.passed } : checks

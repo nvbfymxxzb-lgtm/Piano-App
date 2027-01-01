@@ -44,7 +44,7 @@ struct NotedSpotsPage: View {
                 .disabled(count == 0)
                 .opacity(count == 0 ? 0.4 : 1)   // the list's own colours leave a disabled row looking ready to press
                 Button { writing = Writing() } label: { Label("Add a note", systemImage: "square.and.pencil") }
-            } footer: { Text(footer(count)) }
+            } footer: { SettingsFooter(footer(count)) }
             if count == 0 {
                 Section {
                     Text("Nothing noted yet. When something looks or sounds wrong while you practise, tap the flag at the top of the screen. The music goes on, and the spot is kept here.")

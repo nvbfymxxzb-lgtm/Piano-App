@@ -364,7 +364,7 @@ struct SettingsView: View {
                     Picker("Hints", selection: settings.helpLevel) {
                         ForEach(HelpLevel.allCases, id: \.self) { Text($0.shortTitle).tag($0) }
                     }
-                    .labelsHidden().tint(Color.secondary)
+                    .settingPicker()
                 }
                 SettingRow(title: "Hands", detail: current.handGuide.shortExplanation,
                            info: SettingInfo(title: "Hands",
@@ -373,7 +373,7 @@ struct SettingsView: View {
                     Picker("Hands", selection: settings.handGuide) {
                         ForEach(HandGuideLevel.allCases, id: \.self) { Text($0.practiceTitle).tag($0) }
                     }
-                    .labelsHidden().tint(Color.secondary)
+                    .settingPicker()
                 }
                 SettingRow(title: "The line above the keys", detail: current.handHints.shortExplanation,
                            info: SettingInfo(title: "The line above the keys",
@@ -383,7 +383,7 @@ struct SettingsView: View {
                     Picker("The line above the keys", selection: settings.handHints) {
                         ForEach(HandHintStyle.allCases, id: \.self) { Text($0.title).tag($0) }
                     }
-                    .labelsHidden().tint(Color.secondary)
+                    .settingPicker()
                 }
                 SettingRow(title: "Chords must sound together",
                            detail: "Off lets a chord's notes come in any order, which is easier while it is new.",
@@ -402,7 +402,7 @@ struct SettingsView: View {
                     Toggle("Say each step aloud", isOn: settings.saysSteps).labelsHidden()
                 }
             } header: { Text("While you practise") } footer: {
-                Text("Hints and Hands are buttons on the practice screen too. There, \u{201C}My settings\u{201D} means the ones chosen here. Until January 2027 they were called \u{201C}Help while finding notes\u{201D} and \u{201C}Hand guide\u{201D} here.")
+                SettingsFooter("Hints and Hands are buttons on the practice screen too. There, \u{201C}My settings\u{201D} means the ones chosen here. Until January 2027 they were called \u{201C}Help while finding notes\u{201D} and \u{201C}Hand guide\u{201D} here.")
             }
             Section("On the screen") {
                 SettingRow(title: "Music size", detail: current.musicSize.shortExplanation,
@@ -413,7 +413,7 @@ struct SettingsView: View {
                     Picker("Music size", selection: settings.musicSize) {
                         ForEach(MusicSize.allCases, id: \.self) { Text($0.title).tag($0) }
                     }
-                    .labelsHidden().tint(Color.secondary)
+                    .settingPicker()
                 }
                 SettingRow(title: "Chord names above the music") {
                     Toggle("Chord names above the music", isOn: settings.showChordNames).labelsHidden()
@@ -432,7 +432,7 @@ struct SettingsView: View {
                 }
             } header: { Text("More settings") } footer: {
                 if let line = Self.versionLine {
-                    Text(line)
+                    SettingsFooter(line)
                         .frame(maxWidth: .infinity)
                         .padding(.top, 20)
                 }
@@ -528,6 +528,22 @@ struct SettingsPage<Content: View>: View {
     }
 }
 
+/// The words under a group of settings, in a size and a colour to read at arm's length: the system's own are the
+/// smallest and palest on the page.
+struct SettingsFooter: View {
+    let words: String
+    init(_ words: String) { self.words = words }
+
+    var body: some View {
+        Text(words).font(.subheadline).foregroundStyle(Color.readableSecondary)
+    }
+}
+
+private extension View {
+    /// The chosen value in the app's blue, like everything that can be tapped: in grey it looked switched off.
+    func settingPicker() -> some View { labelsHidden().tint(Color.brand) }
+}
+
 private struct PianoSettings: View {
     @EnvironmentObject private var app: AppModel
     @State private var calibrating = false
@@ -552,7 +568,7 @@ private struct PianoSettings: View {
                 Stepper("Timing correction: \(app.progress.settings.calibrationOffsetMs) ms", value: settings.calibrationOffsetMs, in: -150...150, step: 5)
                 Button("Measure it") { calibrating = true }
             } header: { Text("Timing") } footer: {
-                Text("If the app keeps saying you are late when you feel on time, measure the delay: tap along with the clicks and the app sets the correction.")
+                SettingsFooter("If the app keeps saying you are late when you feel on time, measure the delay: tap along with the clicks and the app sets the correction.")
             }
         }
         .navigationBarTitleDisplayMode(.inline)
@@ -577,7 +593,7 @@ private struct HandSettings: View {
                     Picker("Hand size", selection: settings.handSize) {
                         ForEach(HandSize.allCases, id: \.self) { Text($0.title).tag($0) }
                     }
-                    .labelsHidden().tint(Color.secondary)
+                    .settingPicker()
                 }
             }
             Section("Your level") {
@@ -623,7 +639,7 @@ private struct BackupSettings: View {
                 Button("Restore progress from a backup") { showRestorePicker = true }
                 Button("Reset all progress", role: .destructive) { confirmReset = true }
             } header: { Text("Your progress") } footer: {
-                Text("Progress is stored only on this iPad, and deleting the app deletes it, so save a backup to Files or iCloud Drive now and then.")
+                SettingsFooter("Progress is stored only on this iPad, and deleting the app deletes it, so save a backup to Files or iCloud Drive now and then.")
             }
         }
         .navigationBarTitleDisplayMode(.inline)
@@ -677,7 +693,7 @@ private struct AboutSettings: View {
                 Button("Export diagnostics (\(app.recordingCount) recordings)") { confirmDiagnostics = true }
                     .disabled(app.recordingCount == 0)
             } header: { Text("Diagnostics") } footer: {
-                Text("A file with your recent runs so the grading can be tuned to your piano. You choose where it goes; the app never sends it anywhere by itself.")
+                SettingsFooter("A file with your recent runs so the grading can be tuned to your piano. You choose where it goes; the app never sends it anywhere by itself.")
             }
         }
         .navigationBarTitleDisplayMode(.inline)
