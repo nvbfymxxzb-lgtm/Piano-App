@@ -652,6 +652,19 @@ jobs:
           shoot 62j-rhythm-practice-exercise-sideways-11in rhythm-practice:eighths -uiPreviewSize 1180x820
           shoot 62c-rhythm-practice-narrow rhythm-practice:eighths -uiNarrow
           shoot 05d-theory-results theory -uiRhythmSample
+          # Easier screens (docs/UX-PLAN.md), series 87: the last line of Settings with the version, a lesson found by a word
+          # on Theory and on Songs, the warm-ups as a page of their own and one opened from it, and the song page's one fold.
+          shoot 87a-settings-version settings:end
+          shoot 87b-settings-version-narrow settings:end -uiNarrow
+          shoot 87c-settings-sideways-11in settings $SIDE
+          shoot 87d-find-a-lesson theory -uiLessonSearch pedal
+          shoot 87e-find-a-lesson-narrow theory -uiLessonSearch scale -uiNarrow
+          shoot 87f-find-nothing-sideways-11in theory -uiLessonSearch zebra $SIDE
+          shoot 87g-songs-find-a-lesson songs -uiSampleProgress -uiSongsSearch legato
+          shoot 87h-warm-ups warm-ups
+          shoot 87i-warm-ups-narrow warm-ups -uiNarrow
+          WAIT=14 shoot 87j-warm-up-opened warm-ups -uiWarmUpRow play:scale
+          WAIT=12 shoot 87k-song-about song:ode-to-joy@about -uiSampleProgress
           shoot 10-connection connection
           shoot 11-practice-scale lesson:p2.4
           # Review batch 3 screens: inspected by eye, not pass/fail evidence on their own.
@@ -782,6 +795,9 @@ jobs:
           shoot 26d-large-text-settings settings
           shoot 27-large-text-lesson lesson:b1.1
           shoot 27b-large-text-theory theory
+          shoot 87l-large-text-settings-version settings:end
+          shoot 87m-large-text-warm-ups-narrow warm-ups -uiNarrow
+          shoot 87n-large-text-find-a-lesson theory -uiLessonSearch pedal
           shoot 27d-large-text-rhythm-exercise rhythm-practice:eighths
           shoot 28-large-text-practice practice:ode-to-joy -uiLandscape
           shoot 61c-teach-large practice:ode-to-joy -uiLandscape -uiTeach
