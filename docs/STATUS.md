@@ -1,6 +1,6 @@
 # Status
 
-Replace each section when it changes; keep this file short (about 100 lines). Last updated 31 December 2026.
+Replace each section when it changes; keep this file short (about 100 lines). Last updated 1 January 2027.
 Finished work, word for word: `docs/archive/STATUS-2026-12-24.md` (to 24 December) and `STATUS-2026-12-10.md` beside it, with each change's files, checks and speed numbers. Read-only audits for Claude: `docs/audits/README.md`.
 
 ## Where things stand
@@ -146,6 +146,11 @@ If an item's build still has no Mac runner after its automatic restarts, or its 
 - **Coordinator** (owner's request, 11 December): the "Main piano chat" session (find it with list_sessions). Before starting work, check this section and send it one line; it sets the merge order when two chats touch the same files. Check with it before editing `App/PianoTutor`.
 
 - (A chat asks the coordinator before touching another's files, and only the coordinator merges and edits this file.)
+- **In work, 1 January 2027 (the owner's request): moving the hands, and a clearer screen.** Nothing of it goes into `main` before the owner has seen it and said yes; each part has its own branch, so the owner can take one and leave another. The coordinator joins them on `claude/new-year-set` for one last build.
+  - `claude/cross-or-slide`: lessons on when to pass the thumb, when to move the whole hand, and when to open it. Owns `tools/build_lessons.py` and the lesson files made from it, `Theory/PathLines.swift`, `docs/technique/`.
+  - `claude/remember-moves`: each song's hand moves as something to remember, in "Teach me". Owns `Curriculum/TeachMe/`, `App/PianoTutor/TeachMe/`, `docs/TEACH-ME.md`.
+  - `claude/better-hints`: where, when and how the hints come while playing. Owns `PracticeEngine/`, `App/PianoTutor/Practice/`, `Resources/notation/`, `FingeringTips.swift`, `docs/CAPTION-AUDIT.md`, `docs/FINGERING.md`.
+  - `claude/easier-screens`: how easy the other screens are to use. Owns `App/PianoTutor/Songs/`, `Services/`, `WholeLesson/`, `ChordSongs/`, `Theory/` (not the lessons' words, not `PathLines.swift`), `docs/UX-PLAN.md`.
 - **Waiting for the owner: the limits of the touch lessons.** What counts as joined, even or louder is a guess until the owner has played for about ten minutes (`docs/touch-test/touch-test.musicxml`, steps in `docs/TOUCH-LESSONS.md`, "The owner's ten minutes"; `swift run pianotool touch read <file>` reads the result). The recording never goes into the repository.
 - **The drawn hands no longer vanish** (merged 29 December, `claude/hands-stay`, tested commit 127d86d4; owner's clip of 28 December): both hands show at every moment of all 69 songs; before, one or both were missing at 1,078 of 13,561 moments in 26 songs. 85 new pictures bent from the first ones, looked at by an agent only (`docs/FINGERING.md`, "The drawn hands"). Checked by tests and the simulator; not yet seen on the owner's iPad.
 - **Four technique lessons under Theory** (merged 29 December, ChatGPT's PR #156, tested commit e3eba217): the unit "Independent hands, leaps and speed" at the end of "At the piano": one hand holds while the other moves; one hand short, the other joined; a left-hand leap, prepared early; getting faster. Three exercises each, newly written. The app checks notes and time; the learner listens for the touch. Drafts: no teacher has reviewed them and nobody has tried them on the real piano. Sheets, rules and research: `docs/technique/LESSON-SHEETS.md`. The new wordings for older lessons in part 4 wait for the owner.
