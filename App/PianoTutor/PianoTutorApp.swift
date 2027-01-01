@@ -72,6 +72,12 @@ enum LaunchScreen {
     /// Opens the practice screen's hand, mode and speed panel (narrow and large-text layouts), or the list of warm-ups on
     /// the lesson's opening page, for a screenshot.
     static var openChoices: Bool { ProcessInfo.processInfo.arguments.contains("-uiOpenChoices") }
+    /// `-uiLessonSearch <words>`: the Theory page opens with this search, for its picture.
+    static var lessonSearch: String? {
+        let args = ProcessInfo.processInfo.arguments
+        guard let i = args.firstIndex(of: "-uiLessonSearch"), i + 1 < args.count else { return nil }
+        return args[i + 1]
+    }
     /// `-uiWarmUpRow <id>`: the list of warm-ups scrolls to this one, for its picture.
     static var warmUpRow: String? {
         let args = ProcessInfo.processInfo.arguments
