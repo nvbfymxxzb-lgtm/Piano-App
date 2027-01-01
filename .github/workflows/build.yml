@@ -798,6 +798,9 @@ jobs:
           shoot 87l-large-text-settings-version settings:end
           shoot 87m-large-text-warm-ups-narrow warm-ups -uiNarrow
           shoot 87n-large-text-find-a-lesson theory -uiLessonSearch pedal
+          shoot 87o-large-text-settings-narrow settings -uiNarrow
+          shoot 87p-large-text-songs-narrow songs -uiSampleProgress -uiNarrow
+          shoot 87q-large-text-settings-version-narrow settings:end -uiNarrow
           shoot 27d-large-text-rhythm-exercise rhythm-practice:eighths
           shoot 28-large-text-practice practice:ode-to-joy -uiLandscape
           shoot 61c-teach-large practice:ode-to-joy -uiLandscape -uiTeach
