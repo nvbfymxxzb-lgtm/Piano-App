@@ -262,6 +262,7 @@ struct DirectScreen: View {
             case "lesson":
                 if let lesson = app.pack.lesson(id.replacingOccurrences(of: "@end", with: "")) { NavigationStack { LessonView(lesson: lesson) } }
             case "theory": TheoryView()
+            case "warm-ups": NavigationStack { WarmUpsPage() }
             // progress:checks opens "Saved checks", progress:misses the same filtered to checks that did not pass,
             // progress:practise the coach's "Practise this now" passage.
             case "progress": ProgressScreen(launchOption: id.isEmpty ? nil : id)

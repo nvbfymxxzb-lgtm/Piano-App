@@ -134,53 +134,20 @@ struct WholeOpening: View {
     }
 }
 
-/// The warm-ups that grow, one after the other over the weeks. Any of them can be opened now. Under each a quiet line says
-/// which lesson it comes from, and opens it.
+/// The list of the warm-ups over the opening page of today's lesson.
 struct WarmUpList: View {
     @EnvironmentObject private var app: AppModel
     @Environment(\.dismiss) private var dismiss
-    /// Worked out once, when the list opens.
-    @State private var from: [String: (line: String, lesson: Lesson)] = [:]
     @State private var opened: Lesson?
     let session: WholeLessonSession
     let open: (WarmUpRung) -> Void
 
     var body: some View {
         NavigationStack {
-            ScrollViewReader { reader in
-                ScrollView {
-                    VStack(alignment: .leading, spacing: Space.m) {
-                        CardRows(WarmUpRung.all) { rung in
-                            VStack(alignment: .leading, spacing: 0) {
-                                row(rung)
-                                // Under the title, past the number.
-                                if let from = from[rung.id] { PathLine(text: from.line) { opened = from.lesson }.font(.subheadline).padding(.leading, 28 + Space.l) }
-                            }
-                            .id(rung.id)
-                        }
-                            .padding(.horizontal, 20).padding(.vertical, Space.xs)
-                            .pageCard(padding: 0)
-                        CardFootnote("A draft: the order and the speeds are our choice. Not checked by a teacher.")
-                    }
-                    .padding(Space.l)
-                }
-                // Only for the cloud build's picture of one row.
-                .onAppear {
-                    guard let id = LaunchScreen.warmUpRow else { return }
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 1) { reader.scrollTo(id, anchor: .center) }
-                }
-            }
-            .background(Color.paper)
-            .navigationTitle("Warm-ups")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
-        }
-        .onAppear {
-            guard from.isEmpty else { return }
-            let path = app.path
-            for r in WarmUpRung.all {
-                if let id = path.lesson(of: r), let lesson = app.pack.lesson(id) { from[r.id] = (path.line(from: id), lesson) }
-            }
+            WarmUpRows(saved: session.saved, line: "Tap a warm-up to begin the lesson with it.", play: { dismiss(); open($0) }, read: { opened = $0 })
+                .navigationTitle("Warm-ups")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
         }
         // Over the whole screen, as a lesson is elsewhere. A warm-up its last line names is played in the lesson under the list.
         .fullScreenCover(item: $opened) { lesson in
@@ -192,12 +159,84 @@ struct WarmUpList: View {
             .environmentObject(app)
         }
     }
+}
+
+/// The warm-ups as a page of their own, one tap from Theory. One of them is played in today's lesson, which begins with it
+/// and goes on from there.
+struct WarmUpsPage: View {
+    @EnvironmentObject private var app: AppModel
+    @State private var opened: Lesson?
+    @State private var warmUp: WarmUpRung?
+
+    var body: some View {
+        WarmUpRows(saved: app.progress.wholeLesson, line: "Tap one to play it. Today\u{2019}s lesson goes on from there; you can leave it when you like.",
+                   play: { warmUp = $0 }, read: { opened = $0 })
+            .navigationTitle("Warm-ups")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { ConnectionBadge() } }
+            .navigationDestination(item: $opened) { LessonView(lesson: $0) }
+            .fullScreenCover(item: $warmUp) { WholeLessonView(app: app, warmUp: $0) }
+            // For the cloud build's picture of a warm-up opened from here: `-uiWarmUpRow play:<id>`.
+            .onAppear {
+                guard let row = LaunchScreen.warmUpRow, row.hasPrefix("play:"), warmUp == nil else { return }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { warmUp = WarmUpRung.of(String(row.dropFirst(5))) }
+            }
+    }
+}
+
+/// The warm-ups that grow, one after the other over the weeks. Any of them can be played now: the row with its play sign.
+/// Under each, smaller, the lesson it comes from, to read.
+struct WarmUpRows: View {
+    @EnvironmentObject private var app: AppModel
+    /// Worked out once, when the list opens.
+    @State private var from: [String: Lesson] = [:]
+    let saved: WholeLessonProgress
+    let line: String
+    let play: (WarmUpRung) -> Void
+    let read: (Lesson) -> Void
+
+    var body: some View {
+        ScrollViewReader { reader in
+            ScrollView {
+                VStack(alignment: .leading, spacing: Space.m) {
+                    Text(line).foregroundStyle(Color.readableSecondary).fixedSize(horizontal: false, vertical: true).padding(.horizontal, Space.xs)
+                    CardRows(WarmUpRung.all) { rung in
+                        VStack(alignment: .leading, spacing: 0) {
+                            row(rung)
+                            // Under the title, past the number.
+                            if let lesson = from[rung.id] {
+                                PathLine(text: "Lesson: \(lesson.title)") { read(lesson) }.font(.subheadline).padding(.leading, 28 + Space.l)
+                                    .accessibilityHint("The lesson this warm-up comes from.")
+                            }
+                        }
+                        .id(rung.id)
+                    }
+                    .padding(.horizontal, 20).padding(.vertical, Space.xs)
+                    .pageCard(padding: 0)
+                    CardFootnote("A draft: the order and the speeds are our choice. Not checked by a teacher.")
+                }
+                .padding(Space.l)
+                .frame(maxWidth: 860).frame(maxWidth: .infinity)
+            }
+            // Only for the cloud build's picture of one row.
+            .onAppear {
+                guard let id = LaunchScreen.warmUpRow else { return }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1) { reader.scrollTo(id, anchor: .center) }
+            }
+        }
+        .background(Color.paper)
+        .onAppear {
+            guard from.isEmpty else { return }
+            let path = app.path
+            for r in WarmUpRung.all { from[r.id] = path.lesson(of: r).flatMap { app.pack.lesson($0) } }
+        }
+    }
 
     private func said(_ r: WarmUpRung) -> String {
-        if session.saved.isInTime(r) { return "Done, in time" }
-        if session.saved.isSure(r) { return "The notes are sure" }
-        if session.saved.rungs[r.id]?.isSkipped == true { return "Passed over" }
-        return session.saved.nextRung(touch: true) == r ? "Next" : ""
+        if saved.isInTime(r) { return "Done, in time" }
+        if saved.isSure(r) { return "The notes are sure" }
+        if saved.rungs[r.id]?.isSkipped == true { return "Passed over" }
+        return saved.nextRung(touch: true) == r ? "Next" : ""
     }
 
     /// Its number in a circle. The system has a picture for each whole number, and none for 6b.
@@ -208,16 +247,18 @@ struct WarmUpList: View {
     }
 
     private func row(_ r: WarmUpRung) -> some View {
-        let state = said(r), done = session.saved.isDone(r)
-        return Button { dismiss(); open(r) } label: {
+        let state = said(r), done = saved.isDone(r)
+        return Button { play(r) } label: {
             HStack(spacing: Space.l) {
-                mark(r, done: done).font(.title2).foregroundStyle(done ? Color.correct : Color.brand).accessibilityHidden(true)
+                // Not blue: the play sign says what a tap does.
+                mark(r, done: done).font(.title2).foregroundStyle(done ? Color.correct : Color.readableSecondary).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(r.title).font(.headline).foregroundStyle(Color.ink)
                     if !state.isEmpty { Text(state).foregroundStyle(Color.readableSecondary) }
                 }
                 .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
+                Image(systemName: "play.circle.fill").font(.title).foregroundStyle(Color.brand).accessibilityHidden(true)
             }
             .padding(.top, 10).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle())
         }

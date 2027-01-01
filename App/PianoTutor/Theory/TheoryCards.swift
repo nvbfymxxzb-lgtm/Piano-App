@@ -100,7 +100,7 @@ struct UnitCard: View {
     }
 }
 
-/// The Theory page's three short exercises, in one treatment (docs/design/practice-pages): a small picture of what is
+/// The Theory page's four short exercises, in one treatment (docs/design/practice-pages): a small picture of what is
 /// practised, the name, and where the learner is. In a narrow window or with large text, rows in one card.
 struct ShortExercises: View {
     @EnvironmentObject private var app: AppModel
@@ -110,10 +110,11 @@ struct ShortExercises: View {
 
     var body: some View {
         if compact {
-            CardRows([0, 1, 2], id: \.self) { i in link(i) { row(i) } }.pageCard(padding: Space.m)
+            CardRows(Array(0..<4), id: \.self) { i in link(i) { row(i) } }.pageCard(padding: Space.m)
         } else {
-            BalancedCards(minWidth: 210, spacing: CardStyle.spacing) {
-                ForEach(0..<3, id: \.self) { i in link(i) { card(i) } }
+            // All four in one row on an iPad held either way, so that the lessons stay as near the top as they were.
+            BalancedCards(minWidth: 180, spacing: CardStyle.spacing) {
+                ForEach(0..<4, id: \.self) { i in link(i) { card(i) } }
             }
         }
     }
@@ -124,7 +125,7 @@ struct ShortExercises: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("\(name(i)). \(line(i).replacingOccurrences(of: "↔", with: "to"))")
             .accessibilityHint(["Hear and tap short patterns on the iPad or piano.", "Listen to a melody, then play it back on the piano or iPad.",
-                                "Learn which keys to keep, then change chords on the beat."][i])
+                                "Learn which keys to keep, then change chords on the beat.", "All the warm-ups, to play again or to begin with."][i])
             .accessibilityAddTraits(.isButton)
     }
 
@@ -132,12 +133,13 @@ struct ShortExercises: View {
         switch i {
         case 0: RhythmPracticeView()
         case 1: PlayByEarView(app: app)
-        default: ChordChangeView(app: app)
+        case 2: ChordChangeView(app: app)
+        default: WarmUpsPage()
         }
     }
 
-    private func name(_ i: Int) -> String { ["Rhythm practice", "Play by ear", "Chord changes"][i] }
-    private func symbol(_ i: Int) -> String { ["metronome", "ear", "pianokeys"][i] }
+    private func name(_ i: Int) -> String { ["Rhythm practice", "Play by ear", "Chord changes", "Warm-ups"][i] }
+    private func symbol(_ i: Int) -> String { ["metronome", "ear", "pianokeys", "list.number"][i] }
 
     private func card(_ i: Int) -> some View {
         VStack(alignment: .leading, spacing: Space.xs) {
@@ -145,7 +147,8 @@ struct ShortExercises: View {
                 switch i {
                 case 0: RhythmPictureView(nextRhythm.picture, look: .init(counts: false, onlyBar: 1, scale: 0.8)).padding(.horizontal, Space.xs)
                 case 1: EarPicture()
-                default: ChordChangePicture()
+                case 2: ChordChangePicture()
+                default: WarmUpPicture()
                 }
             }
             .frame(maxWidth: .infinity)
@@ -153,7 +156,7 @@ struct ShortExercises: View {
             .background(Color.paper, in: RoundedRectangle(cornerRadius: Corner.button, style: .continuous))
             .padding(.bottom, Space.s)
             HStack {
-                Text(name(i)).font(.title3.weight(.semibold)).foregroundStyle(Color.ink)
+                Text(name(i)).font(.headline).foregroundStyle(Color.ink)
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.right").font(.headline).foregroundStyle(Color.brand)
             }
@@ -193,12 +196,14 @@ struct ShortExercises: View {
             let ear = app.progress.ear
             guard ear.elapsed > 0, ear.day == PracticeLog.dayKey(Date(), calendar: .autoupdatingCurrent) else { return "Listen, then play it back" }
             return ear.elapsed >= 300 ? "Today’s 5 minutes are done" : "Today: \(max(1, ear.elapsed / 60)) of 5 minutes"
-        default:
+        case 2:
             let changes = app.progress.chordChanges, drills = ChordChangeDrill.library(right: changes.options.right)
             guard let best = changes.bestTempo(strict: app.tolerances.strictChords), drills.indices.contains(changes.options.drill) else {
                 return "Change chords on the beat"
             }
             return "\(drills[changes.options.drill].title), best \(best) BPM"
+        default:
+            return app.progress.wholeLesson.nextRung(touch: TouchLessons.pack != nil).map { "Next: \($0.title)" } ?? "Any of them, to play again"
         }
     }
 }
@@ -213,6 +218,20 @@ private struct EarPicture: View {
                 let dot = Path(ellipseIn: CGRect(x: x - r, y: size.height * height - r, width: 2 * r, height: 2 * r))
                 if i == 0 { context.fill(dot, with: .color(.ink)) }
                 else { context.stroke(dot, with: .color(Color.ink.opacity(0.5)), style: StrokeStyle(lineWidth: 1.6, dash: [3.5, 2.5])) }
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// Warm-ups: the five fingers, thumb to little finger, each a step higher.
+private struct WarmUpPicture: View {
+    var body: some View {
+        Canvas { context, size in
+            for i in 0..<5 {
+                let r: CGFloat = 9, x = size.width * (0.14 + 0.18 * CGFloat(i)), y = size.height * (0.72 - 0.11 * CGFloat(i))
+                context.stroke(Path(ellipseIn: CGRect(x: x - r, y: y - r, width: 2 * r, height: 2 * r)), with: .color(.ink), lineWidth: 1.6)
+                context.draw(Text("\(i + 1)").font(.system(size: 11, weight: .bold)).foregroundColor(Color.ink), at: CGPoint(x: x, y: y))
             }
         }
         .accessibilityHidden(true)
