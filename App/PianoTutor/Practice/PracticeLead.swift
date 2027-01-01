@@ -41,6 +41,11 @@ struct LeadLook: Equatable {
     var title = "", under = ""
     /// "Lesson 1", where a narrow window has no room for the bars twice.
     var shortTitle = ""
+    /// `under` below the whole title: the bars are not said twice.
+    var underWide: String {
+        guard let said = title.components(separatedBy: " \u{00B7} ").dropFirst().last, under.hasPrefix(said + " \u{00B7} ") else { return under }
+        return String(under.dropFirst(said.count + 3))
+    }
     /// What to do, and why, before and between runs.
     var line = "", why = ""
     /// Under "My turn" and "Your turn".

@@ -1273,6 +1273,9 @@ public enum PracticePreset: String, Sendable, CaseIterable {
     /// Not "Let me play" as it was: that read like Just play, which keeps the hints and the keyboard.
     case play = "Score only"
 
+    /// What the menu says. The name itself is saved with things the learner noted, so it stays.
+    public var title: String { self == .custom ? "As in Settings" : rawValue }
+
     public func applying(to saved: AppSettings) -> AppSettings {
         guard self != .custom else { return saved }
         var settings = saved

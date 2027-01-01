@@ -109,6 +109,7 @@ public struct CaptionAudit {
                 }
                 moments.append(.init(bar: score.measures[due[0].measureIndex].number, timeUs: t, barUs: barUs(bar, timeline),
                                      notes: notes, thumb: part?.thumb, tips: part?.tips, line: line.sentence))
+                moments[moments.count - 1].at = due[0].position.doubleValue
                 lines.append(line)
             }
             let end = captions.endLines[h]

@@ -544,8 +544,9 @@
       for (var p = 0; p < parts.length; p++) {
         var r = parts[p].getBoundingClientRect();
         if (r.width === 0 && r.height === 0) { continue; }
+        if (slur && parts[p].getPointAtLength) { curvePieces(parts[p], origin, out); continue; }
         var text = parts[p].tagName.toLowerCase() === "text";
-        var bad = slur ? 1 : !shapes[i].music && r.height < 3 ? 0.1 : text || parts[p].closest(".vf-notehead, .vf-modifiers") ? 12 : 6;
+        var bad = !shapes[i].music && r.height < 3 ? 0.1 : text || parts[p].closest(".vf-notehead, .vf-modifiers") ? 12 : 6;
         out.push({ x0: r.left - origin.left, x1: r.right - origin.left, y0: r.top - origin.top, y1: r.bottom - origin.top, bad: bad,
                    digit: text && /^[1-5]$/.test(parts[p].textContent.trim()) });
       }
@@ -553,8 +554,18 @@
     return (taken[m] = out);
   }
 
+  // A slur or tie as small pieces along its line: the box round a whole one holds the music under it too.
+  function curvePieces(path, origin, out) {
+    var long = path.getTotalLength(), to = path.getScreenCTM(), n = Math.max(4, Math.ceil(long / 4));
+    for (var i = 0; i <= n; i++) {
+      var q = path.getPointAtLength(long * i / n).matrixTransform(to), x = q.x - origin.left, y = q.y - origin.top;
+      out.push({ x0: x - 2, x1: x + 2, y0: y - 2, y1: y + 2, bad: 12, digit: false });
+    }
+  }
+
   // Where an arrow of this size goes for the note `el` of bar m: as near as it can to the note's finger number, or to the
-  // note, over nothing that is drawn, and never outside what is drawn on its line, which is all the window may show.
+  // note, over nothing that is drawn but the lines of the staff, and never outside what is drawn on its line, which is all the
+  // window may show. Nothing where there is no such place: no arrow is better than one over a number or a slur.
   function freePlace(el, m, right, w, h, unit, other) {
     var origin = document.getElementById("score").getBoundingClientRect(), r = el.getBoundingClientRect();
     var all = takenIn(m).concat(other || []), line = lines[lineOfMeasure[m]], top = line ? line.top - origin.top - window.scrollY : 0;
@@ -567,12 +578,13 @@
     }
     var by = number || head, best = null, gap = 3;
     function tryAt(x0, y0, cost) {
+      var clear = true;
       if (x0 < 2 || y0 < Math.max(2, top) || y0 + h > bottom) { return; }
       for (var k = 0; k < all.length; k++) {
         var o = all[k], ox = Math.min(o.x1, x0 + w + 1) - Math.max(o.x0, x0 - 1), oy = Math.min(o.y1, y0 + h + 1) - Math.max(o.y0, y0 - 1);
-        if (ox > 0 && oy > 0) { cost += o.bad * Math.max(ox * oy / unit, 1); }
+        if (ox > 0 && oy > 0) { cost += o.bad * Math.max(ox * oy / unit, 1); clear = clear && o.bad < 1; }
       }
-      if (!best || cost < best.cost) { best = { x: x0, y: y0, cost: cost }; }
+      if (clear && (!best || cost < best.cost)) { best = { x: x0, y: y0, cost: cost }; }
     }
     // Left of the number first, where the eye comes from; then above it for the right hand, below for the left; then the right.
     var mid = (by.y0 + by.y1 - h) / 2, over = by.y0 - h - gap, under = by.y1 + gap, centre = (by.x0 + by.x1 - w) / 2;

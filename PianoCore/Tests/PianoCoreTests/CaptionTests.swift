@@ -463,6 +463,11 @@ final class CaptionTests: XCTestCase {
         XCTAssertEqual(try why("C4:q D4 E4 C6 | D6 E6 C6:h", [1, 2, 3, 1, 2, 3, 1], on: 3), "Too far for the right hand to reach: look early, go early.")
         XCTAssertEqual(try why("C4:q D4 E4:h | A4:q B4 C5:h", [1, 2, 3, 1, 2, 3], on: 3), "There is time here: lift the right hand and set it down.")
         XCTAssertNil(try why("C4:q D4 E4 A4 | B4 C5 A4:h", [1, 2, 3, 1, 2, 3, 1], on: 3), "no gap, and in reach")
+        // (The coordinator's doubts, 1 January.) An octave is in reach of most hands, so it is not too far; where there is
+        // a gap, the gap is the reason, however far the hand goes; and a key along needs no lifting, unless in a rest.
+        XCTAssertNil(try why("C4:q D4 E4 E5 | D5 C5 E5:h", [1, 2, 3, 3, 2, 1, 3], on: 3), "an octave, and no gap")
+        XCTAssertEqual(try why("C4:q D4 E4:h | C6:q D6 E6:h", [1, 2, 3, 1, 2, 3], on: 3), "There is time here: lift the right hand and set it down.")
+        XCTAssertNil(try why("C4:q D4 E4:h | D4:q E4 F4:h", [1, 2, 3, 1, 2, 3], on: 3), "one key along")
     }
 
     /// Each kind of reason once, and again after a slip on such a move.
@@ -516,9 +521,9 @@ final class CaptionTests: XCTestCase {
                     return c.faults
                 }
                 XCTAssertEqual(faults(shown), [:], id)
-                // Every reason about the other hand, and as each of the other three: a pass is never a move. A leap after a
-                // long note has time too, so between those two not every one is wrong.
-                for (i, kind) in HandWhy.Kind.allCases.enumerated() {
+                // Every reason said as each of the other three: a pass is never a move, and where there is time, the time is
+                // the reason.
+                for kind in HandWhy.Kind.allCases {
                     func said(_ new: HandWhy) -> (wrong: Int, found: Int) {
                         var s = shown, n = 0
                         s.whys = s.whys.map { $0.compactMap { why in
@@ -529,9 +534,9 @@ final class CaptionTests: XCTestCase {
                         // (Read by the same hand's check: its own reasons are those that name it.)
                         return (n, faults(s)[.why] ?? 0)
                     }
-                    for (j, other) in HandWhy.Kind.allCases.enumerated() where other != kind {
+                    for other in HandWhy.Kind.allCases where other != kind {
                         let r = said(HandWhy(kind: other, hand: one.hand))
-                        if i < 2 && j < 2 { seen["leap or time", default: 0] += r.found } else { XCTAssertEqual(r.found, r.wrong, "\(id): \(kind) said as \(other)") }
+                        XCTAssertEqual(r.found, r.wrong, "\(id): \(kind) said as \(other)")
                         seen["reason \(kind)", default: 0] += r.wrong
                     }
                 }
@@ -547,7 +552,6 @@ final class CaptionTests: XCTestCase {
         print("spoiled warnings:", seen.sorted { $0.key < $1.key })
         for (name, _) in ways { XCTAssertGreaterThan(seen[name] ?? 0, 40, name) }
         for kind in HandWhy.Kind.allCases { XCTAssertGreaterThan(seen["reason \(kind)"] ?? 0, 5, "\(kind)") }
-        XCTAssertGreaterThan(seen["leap or time"] ?? 0, 5)
         XCTAssertFalse(CaptionCheck.isTrue("The notes are far away, so the right hand moves.", of: .right, [], at: 0))
     }
 

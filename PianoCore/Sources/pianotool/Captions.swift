@@ -7,8 +7,10 @@ import Curriculum
 /// moment of a passage, beside its notes and fingers and the drawn hand (docs/CAPTION-AUDIT.md). `p7.6#1`: a lesson's exercise.
 /// `pianotool captions [-every] [-show=20] [song-id]`: the checker's counts, over whole songs (`-every`: every stretch of
 /// 1, 2 and 4 bars, going back to each bar, in time, both hand sizes, warm-ups, drills and easier versions too).
+/// `pianotool captions -reasons`: how often each reason for a move is given in levels 1 to 5, and ten examples.
 enum Captions {
     static func run(_ args: [String], pack: ContentPack) {
+        if args.contains("-reasons") { return reasons(pack.songs) }
         let plain = args.filter { !$0.hasPrefix("-") }
         let tempo = args.first { $0.hasPrefix("-in-time") }.map { Int($0.dropFirst(9)) ?? 100 }
         if let song = pack.songs.first(where: { $0.id == plain.first }) ?? plain.first.flatMap(exercise), !args.contains(where: { $0 == "-every" || $0.hasPrefix("-show") }) {
@@ -49,6 +51,32 @@ enum Captions {
     /// The key a drawn fingertip is on.
     private static func key(_ tip: Double) -> String {
         MIDINote.name((21...108).min { abs(HandShape.centre(of: $0) - tip) < abs(HandShape.centre(of: $1) - tip) }!)
+    }
+
+    /// `captions -reasons`: how often each reason for a move could be said in the songs of levels 1 to 5, and ten of them,
+    /// taken as if by chance but the same each time.
+    static func reasons(_ songs: [SongEntry]) {
+        var all: [(kind: HandWhy.Kind, text: String)] = [], moves = 0, first = 0
+        let some = songs.filter { $0.level <= 5 }
+        for song in some {
+            let shown = CaptionAudit(piece: song).shown(.init(measures: 0...(song.score.measures.count - 1)))
+            var said = HandWhy.Said()
+            for (i, whys) in shown.whys.enumerated() {
+                moves += shown.hands.filter { $0.lines[i].then != nil }.count
+                if said.say(whys) != nil { first += 1 }
+                for why in whys {
+                    let line = shown.hands.first { $0.hand == why.hand }!.moments[i].line
+                    all.append((why.kind, "\(song.id), bar \(shown.groups[i].value[0].measureIndex + 1): \(line)\n      \(why.words)"))
+                }
+            }
+        }
+        print("\(some.count) songs, levels 1 to 5: \(moves) lines with “Then”, \(all.count) of them with a reason; \(first) said when each song is played once")
+        for kind in HandWhy.Kind.allCases { print("  \(kind): \(all.filter { $0.kind == kind }.count)") }
+        var x: UInt64 = 86
+        for _ in 0..<min(10, all.count) {
+            x = x &* 6364136223846793005 &+ 1442695040888963407
+            print("  " + all[Int((x >> 33) % UInt64(all.count))].text)
+        }
     }
 
     static func counts(_ songs: [SongEntry], lessons: [Lesson], every: Bool, show: Int) {

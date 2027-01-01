@@ -187,11 +187,13 @@ Parts 1 to 9 made every hand line true. This part asks whether the lines help so
 1. **"Then" says where to:** the finger and the key, and the distance where there is a true one (rule 7). Full size, in the line that was already there.
 2. **The coming move is drawn where the eyes are.** In the music a small dashed arrow, → or ←, in the hand's colour stands beside the finger number of the note the hand moves to: one for each hand, for its next move only, there as soon as the move before is done, so usually bars ahead. On the keys, while the line says "Then", the next key has a dashed ring with the finger's number. Dashes mean "not yet" in all three places. The music never moves for it.
 3. **"stay." and no more, and paler,** so a line that stands out is a line that asks for something. After a wrong key the finger and the key come back for the notes that are due (rule 4): the help steps back while it goes well and returns after a slip.
-4. **The reason, in one short sentence** in the place of "Good.", while the line says "Then", in Wait for me only. Each of four kinds is said once while the screen is open, and again after a slip on such a move. Where the notes do not show one of the four, nothing is said:
-   - "Too far for the right hand to reach: look early, go early." (a fifth or more, and out of reach)
-   - "There is time here: lift the left hand and set it down." (a rest of a third of a second, or a note held for a second)
+4. **The reason, in one short sentence** in the place of "Good.", while the line says "Then", in Wait for me only. It stays for about three seconds, as the next key often comes at once. Each of four kinds is said once while the screen is open, and again after a slip on such a move. Not with the hand guide Off, by heart, or (outside a lesson) with the least help. Where the notes do not show one of the four, nothing is said. **The gap is asked first**, as in `MOVING-ALONG.md`: where there is time, the time is the reason, however far the hand goes.
+   - "There is time here: lift the left hand and set it down." Only after **a gap**, at the written speed: a rest of 0.3 seconds or more; or a wait of a second or more that is a half note or longer, or twice as long as the hand's wait before it, and then only for a move of three white keys or more. A key or two along needs no lifting. Not while the hand holds a key on.
+   - "Too far for the right hand to reach: look early, go early." Only with no such gap, where the last keys and the next ones are further apart than thumb and little finger go (15 semitones, `FingeringRules.spans`), and every finger goes a fifth or more. An octave is in reach of most adult hands, so it is not "too far".
    - "The run goes on: the thumb gives the right hand new fingers." (more notes that way than fingers left)
    - "The run goes on past the right thumb: a finger steps over."
+
+   At levels 1 to 5, 377 of the 1,111 lines with "Then" have a reason: time 221, too far 67, a finger over 63, the thumb under 26. Played once each, the 65 songs say 84 between them (`pianotool captions -reasons`, which prints ten examples too).
 5. **The strip of hints leaves the hands' moves to the hand row** with Short too, as it did with Full sentences.
 
 ### Before and after, word for word
@@ -201,16 +203,26 @@ Parts 1 to 9 made every hand line true. This part asks whether the lines help so
 | Minuet in G, 2, right | stay. Then move to the right. | stay. Then to the right, finger 4 on E. |
 | Minuet in G, 4, right | stay. Then move 3 white keys to the left. | stay. Then 3 white keys to the left, thumb (1) on G. |
 | Minuet in G, 6, right | stay. Then cross finger 2 over the thumb. | stay. Then cross finger 2 over the thumb to F♯. *Message:* The run goes on past the right thumb: a finger steps over. |
-| Canon in D, 1, left | stay. Then move 2 white keys to the left. | stay. Then 2 white keys to the left, thumb (1) on B. *Message:* There is time here: lift the left hand and set it down. |
-| Canon in D, 8, right | stay. Then move to the right. | stay. Then to the right, finger 5 on F♯. *Message:* Too far for the right hand to reach: look early, go early. |
+| Canon in D, 1, left | stay. Then move 2 white keys to the left. | stay. Then 2 white keys to the left, thumb (1) on B. |
+| October Steps, 10, left | stay. Then move 4 white keys to the left. | stay. Then 4 white keys to the left, finger 2 on D. *Message:* There is time here: lift the left hand and set it down. |
+| Canon in D, 8, right | stay. Then move to the right. | stay. Then to the right, finger 5 on F♯. |
 | Canon in D, 11, right | stay. Then pass the thumb (1) under. | stay. Then pass the thumb (1) under to G. |
-| Für Elise (theme), 2, right | stay. Then move to the left. | stay. Then to the left, thumb (1) on C. *Message:* Too far for the right hand to reach: look early, go early. |
+| Für Elise (theme), 2, right | stay. Then move to the left. | stay. Then to the left, thumb (1) on C. |
 | Für Elise (theme), 7, right | stay. Then move 2 white keys to the right. | stay. Then 2 white keys to the right, thumb (1) on E. |
 | anywhere, while a hand stays | stay, finger 2 on A. | stay. (after a wrong key: stay, finger 2 on A.) |
 
+### Settled lines changed on purpose, and why
+
+| The line or rule | Before | Now | Why |
+|---|---|---|---|
+| A hand that stays (rule 4) | stay, finger 2 on A. | stay. | It said a third time what the music and the lit key show, at seven moments in ten. The finger and key come back after a wrong key. At the start, after going back and after a rest of a bar or more the position is said in full, as before. VoiceOver says the finger with each lit key, as it cannot see one. |
+| Behind "Then" (rule 7) | Then move to the right. | Then to the right, finger 4 on E. | A warning without a place to go to cannot be acted on. The word "move" went to make room. |
+| What the keys show (rule 13) | nothing of the next notes | a dashed ring on the next key, a dashed arrow in the music | The same answer in every place, now the next one too; dashes mean "not yet". |
+| After a right note that comes before a move | Good. | the reason, each kind once | The best line on the screen said nothing of use there. |
+
 ### How it is checked
 
-`CaptionCheck` reads the finger and key behind "Then" and refuses a warning without them; it checks the lines after a wrong key, the four reasons from their words, and that every arrow belongs to the move the line will tell of and points the same way. Its own test spoils each of these in six songs and wants every one found.
+`CaptionCheck` reads the finger and key behind "Then" and refuses a warning without them; it checks the lines after a wrong key, the four reasons from their words, and that every arrow belongs to the move the line will tell of and points the same way. Its own test spoils each of these in six songs and wants every one found; each reason said as any of the other three is a fault. `tools/notation-test/move-arrows.js` draws every song at the size of an 11-inch iPad, upright and sideways, and puts up all 15,346 arrows: none touches a number, chord name, note or tie, or the other hand's arrow. (The app draws no slurs.) Where there is no free place the arrow is left out; today that happens nowhere. An arrow planted on a tie is found.
 
 ### Left out on purpose
 
@@ -221,4 +233,4 @@ Parts 1 to 9 made every hand line true. This part asks whether the lines help so
 
 ### What is still a guess
 
-That the dashed arrow explains itself. That one step early is the right moment for the words. That "stay." alone is enough for somebody in their first weeks. The limits for "there is time here". The size of it all as seen from the bench.
+That the dashed arrow explains itself. That one step early is the right moment for the words. That "stay." alone is enough for somebody in their first weeks. The limits for "there is time here": the 0.3 seconds, the half note and the three white keys are ours. The size of it all as seen from the bench.

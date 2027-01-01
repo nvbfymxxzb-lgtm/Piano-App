@@ -37,7 +37,7 @@ struct PracticeView: View {
                     inspectHands = true
                 } label: {
                     Label("Hand positions", systemImage: "hand.raised")
-                        .font(.footnote.weight(.semibold))
+                        .font(.subheadline.weight(.semibold))
                 }
                 .disabled(model.fromMemory || model.isBusy && model.phase != .paused && !(model.mode == .wait && model.phase == .playing))
                 Spacer()
@@ -52,7 +52,7 @@ struct PracticeView: View {
             }
         } else {
             KeyboardView(lowest: range.lowerBound, highest: range.upperBound, marks: model.keyMarks,
-                         labels: model.keyLabels, keyHands: model.keyHands, handCues: model.handCues)
+                         labels: model.keyLabels, keyHands: model.keyHands, keyFingers: model.keyFingers, handCues: model.handCues)
                 .frame(height: height)
                 .padding(.horizontal, 6)
         }
@@ -252,7 +252,7 @@ struct PracticeView: View {
         // The top bar from its own Equatable view, so it is built again only when the passage changes, not on every
         // update of this screen during a run (speed budget).
         .background(PracticeTopBar(title: ((narrow ? model.leadLook?.shortTitle : model.leadLook?.title) ?? model.song.title).barsTogether,
-                                   passage: (model.leadLook?.under ?? passageAndKey).barsTogether, narrow: narrow,
+                                   passage: (model.leadLook.map { narrow ? $0.under : $0.underWide } ?? passageAndKey).barsTogether, narrow: narrow,
                                    tools: (model.leadLook != nil ? !narrow : toolsUp) && model.byHeart == nil
                                        ? PracticeTools(model: model, app: app, inTopBar: true, loops: model.leadLook == nil) : nil,
                                    flag: SpotFlagButton(model: model, app: app, words: flagWords && model.leadLook == nil)).equatable())
@@ -2308,9 +2308,9 @@ struct PracticeTools: View, Equatable {
 
     private func hintsMenu(_ words: Words) -> some View {
         Menu {
-            Picker("Practice help", selection: Binding(get: { preset }, set: { model.selectPreset($0) })) {
+            Picker("Hints", selection: Binding(get: { preset }, set: { model.selectPreset($0) })) {
                 ForEach(PracticePreset.allCases, id: \.self) { value in
-                    Text(value.rawValue).tag(value)
+                    Text(value.title).tag(value)
                 }
             }
             switch preset {
@@ -2318,7 +2318,7 @@ struct PracticeTools: View, Equatable {
             case .guide: Text("Finger numbers and hand moves.")
             case .play: Text("More room for the score: no keyboard and no hints.")
             case .custom:
-                Picker("Help while finding notes",
+                Picker("Hints",
                        selection: Binding(get: { helpLevel }, set: { model.hintsChosen(); app.progress.settings.helpLevel = $0 })) {
                     ForEach(HelpLevel.allCases, id: \.self) { level in
                         Text(level.title).tag(level)
@@ -2341,19 +2341,19 @@ struct PracticeTools: View, Equatable {
             }
         } label: {
             // "Hints: Some", not "Some help": as a button title, "Some help" read like a request for help.
-            face(preset == .custom ? (words == .full ? "Hints: \(helpLevel.shortTitle)" : "Hints") : preset.rawValue, "lightbulb", words)
+            face(preset == .custom ? (words == .full ? "Hints: \(helpLevel.shortTitle)" : "Hints") : preset.title, "lightbulb", words)
         }
         .modifier(ToolButtonLook(inTopBar: inTopBar))
         .disabled(isBusy)
-        .accessibilityLabel("Practice help, \(preset.rawValue)")
-        .accessibilityHint("Switch guidance for this screen or restore My settings.")
+        .accessibilityLabel("Hints, \(preset.title)")
+        .accessibilityHint("Choose the hints for this screen, or those in Settings.")
     }
 
     // The hand guide used to be only in Settings, nine rows down. Same setting, one tap away.
     private func handsMenu(_ words: Words) -> some View {
         Menu {
-            Picker("Hand guide", selection: Binding(get: { handGuide },
-                                                    set: { model.hintsChosen(); app.progress.settings.handGuide = $0 })) {
+            Picker("Hands", selection: Binding(get: { handGuide },
+                                               set: { model.hintsChosen(); app.progress.settings.handGuide = $0 })) {
                 ForEach(HandGuideLevel.allCases, id: \.self) { level in Text(level.practiceTitle).tag(level) }
             }
             Text(handGuide.explanation)
@@ -2362,7 +2362,7 @@ struct PracticeTools: View, Equatable {
         }
         .modifier(ToolButtonLook(inTopBar: inTopBar))
         .disabled(isBusy)
-        .accessibilityLabel("Hand guide: \(handGuide.practiceTitle)")
+        .accessibilityLabel("Hands: \(handGuide.practiceTitle)")
     }
 
     private func loopButton(_ words: Words) -> some View {

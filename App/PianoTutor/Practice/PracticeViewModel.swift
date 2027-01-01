@@ -126,6 +126,8 @@ final class PracticeViewModel: ObservableObject {
     private var hintMeasure: Int?
     /// The hand of each dotted key (right wins a key both hands play).
     @Published private(set) var keyHands: [Int: Hand] = [:]
+    /// The finger of each dotted key, the one the music shows; empty with the hand guide off.
+    @Published private(set) var keyFingers: [Int: Int] = [:]
     @Published private(set) var keyLabels: [Int: String] = [:]
     @Published var feedback = ""
     @Published private(set) var countInText: String?
@@ -234,6 +236,7 @@ final class PracticeViewModel: ObservableObject {
     private var expectedNow: Set<Int> = []
     /// Which hand plays each key of the current step, for the dot colours.
     private var expectedHands: [Int: Hand] = [:]
+    private var expectedFingers: [Int: Int] = [:]
     private var litAttacks: Set<String> = []
     /// In time: which notes are due now (`DueNow.Cursor`), built once per run. Wait for me uses `wait.currentGroup`.
     private var dueCursor: DueNow.Cursor?
@@ -1754,6 +1757,7 @@ final class PracticeViewModel: ObservableObject {
         refreshHandPosition(atUs: nil)
         expectedNow = Set(due.map(\.midi))
         expectedHands = Self.hands(of: due)
+        expectedFingers = fingers(of: due)
         refreshKeyboard()
     }
     /// The keys asked for now.
@@ -1767,6 +1771,7 @@ final class PracticeViewModel: ObservableObject {
         hideHands()
         expectedNow = Set(keys)
         expectedHands = Dictionary(uniqueKeysWithValues: expectedNow.map { ($0, hand) })
+        expectedFingers = [:]
         correctHeld = found.intersection(held)
         refreshKeyboard()
     }
@@ -2140,6 +2145,7 @@ final class PracticeViewModel: ObservableObject {
             expectedNow = wait.keysToPlay
             setPedalCue(fromMemory ? nil : pedalCues.cue(at: wait.index, pedalDown: app.pedalIsDown))
             expectedHands = Self.hands(of: group.attacks)
+            expectedFingers = fingers(of: group.attacks)
             progressFraction = wait.groups.isEmpty ? 0 : Double(wait.index) / Double(wait.groups.count)
         } else {
             expectedNow = []
@@ -2237,6 +2243,7 @@ final class PracticeViewModel: ObservableObject {
         showDue(due, nextAtUs: cursor.index + 1 < cursor.groups.count ? cursor.groups[cursor.index + 1].timeUs : nil, scroll: scroll)
         expectedNow = Set(due.map(\.midi))
         expectedHands = Self.hands(of: due)
+        expectedFingers = fingers(of: due)
         if let at = cursor.current?.timeUs, t.totalUs > 0 { progressFraction = max(0, Double(at) / Double(t.totalUs)) }
         refreshKeyboard()
     }
@@ -3039,11 +3046,21 @@ final class PracticeViewModel: ObservableObject {
             else if correctHeld.contains(note) { marks[note] = .correct }
             else if marks[note] == nil { marks[note] = .neutral }
         }
-        var hands: [Int: Hand] = [:]
-        for (note, mark) in marks where mark == .expected { hands[note] = expectedHands[note] }
+        var hands: [Int: Hand] = [:], fingers: [Int: Int] = [:]
+        for (note, mark) in marks where mark == .expected { hands[note] = expectedHands[note]; fingers[note] = expectedFingers[note] }
         if keyMarks != marks { keyMarks = marks }
         if keyLabels != labels { keyLabels = labels }
         if keyHands != hands { keyHands = hands }
+        if keyFingers != fingers { keyFingers = fingers }
+    }
+
+    /// The finger numbers the music shows for these notes; none with the hand guide off.
+    private func fingers(of attacks: [ExpectedAttack]) -> [Int: Int] {
+        guard handGuideLevel != .off else { return [:] }
+        let chords = notationFingers()
+        var out: [Int: Int] = [:]
+        for a in attacks { if let f = a.finger ?? chords[a.noteId] { out[a.midi] = f } }
+        return out
     }
 
     private static func hands(of attacks: [ExpectedAttack]) -> [Int: Hand] {

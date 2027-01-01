@@ -119,9 +119,9 @@ public struct HandMove: Equatable, Hashable, Sendable {
 /// move makes sense too. The reasons and when each may be said are those of `docs/technique/MOVING-ALONG.md`, part 1.
 public struct HandWhy: Equatable, Hashable, Sendable {
     public enum Kind: Hashable, Sendable, CaseIterable {
-        /// A fifth or more away, and no finger reaches it from here.
+        /// No gap before it, and further than a hand opens from thumb to little finger, a fifth or more for every finger.
         case leap
-        /// A rest or a long note comes just before.
+        /// A gap comes just before (`HandLines.gap`): a rest; or a long note, and then only for three white keys or more.
         case time
         /// Joined notes run on one way, more of them than there are fingers left.
         case thumbUnder
@@ -835,11 +835,25 @@ private struct HandLines: Sendable {
         return steps[s].index == i ? why(s) : nil
     }
 
+    private enum Gap { case rest, longNote }
+    /// Time to move in, just before step `s`, at the written speed: a silence of 0.3 seconds or more; or a wait of a second
+    /// or more that is a half note or longer, or twice as long as the hand's wait before it. So a slow piece in quarter notes
+    /// is not all gaps. The numbers are ours: a draft.
+    private func gap(_ s: Int) -> Gap? {
+        let last = steps[s - 1], now = steps[s], wait = now.timeUs - last.timeUs
+        if now.timeUs - last.endUs >= HandLines.restUs { return .rest }
+        guard wait >= 1_000_000 else { return nil }
+        let written = notes.attacks[notes.starts[now.index]].position - notes.attacks[notes.starts[last.index]].position
+        return written >= Rational(1, 2) || s > 1 && wait >= 2 * (last.timeUs - steps[s - 2].timeUs) ? .longNote : nil
+    }
+    /// As far as thumb and little finger go apart, in semitones: further is out of a hand's reach.
+    private static let widest = FingeringRules.spans(1, 5)?.maxPrac ?? 15
+
     /// The reason for the change at step `s`, read from the notes alone.
     private func why(_ s: Int) -> HandWhy? {
         guard !inTime, steps.indices.contains(s), s > 0, !steps[s].isEntry, let direction = way(s), let verb = openings[s]?.verb else { return nil }
         let last = steps[s - 1], now = steps[s]
-        let rest = now.timeUs - last.endUs >= HandLines.restUs, long = now.timeUs - last.timeUs >= HandLines.readableUs
+        let gap = gap(s)
         /// The single note of step `k` lies a step or a third from the one before, this way.
         func runs(_ k: Int) -> Bool {
             guard k > 0, k < steps.count, steps[k].bare.isEmpty, steps[k - 1].bare.isEmpty, steps[k].fingers.count == 1, steps[k - 1].fingers.count == 1 else { return false }
@@ -847,21 +861,25 @@ private struct HandLines: Sendable {
         }
         switch verb {
         case .crossOver:
-            return !rest && !long && runs(s) && (runs(s - 1) || runs(s + 1)) ? HandWhy(kind: .crossOver, hand: hand) : nil
+            return gap == nil && runs(s) && (runs(s - 1) || runs(s + 1)) ? HandWhy(kind: .crossOver, hand: hand) : nil
         case .thumbUnder:
-            guard !rest, !long, runs(s) else { return nil }
+            guard gap == nil, runs(s) else { return nil }
             var k = s
             while runs(k + 1) { k += 1 }
             return k - s + 1 > 5 - last.fingers[0].finger ? HandWhy(kind: .thumbUnder, hand: hand) : nil
         default:
-            let old = stays[last.stay], keys = (1...5).compactMap { old[$0]?.midi }
-            // Out of reach: further past the keys the hand has than it opens at ease, thumb to little finger.
-            let widest = HandLines.reach[1 * 6 + 5]
-            if let low = keys.min(), let high = keys.max(), now.fingers.contains(where: { direction > 0 ? $0.midi - low > widest : high - $0.midi > widest }),
-               now.fingers.allSatisfy({ n in last.fingers.allSatisfy { abs($0.midi - n.midi) >= 7 } }) { return HandWhy(kind: .leap, hand: hand) }
-            // A key held on from before keeps the hand down.
-            let held = steps[max(0, s - 12)..<s].contains { $0.endUs > now.timeUs + 20_000 }
-            return (rest || long) && !held ? HandWhy(kind: .time, hand: hand) : nil
+            // The gap is asked first: where there is time, the time is the reason, however far the hand goes.
+            if let gap {
+                // A key held on from before keeps the hand down, and a key or two along needs no lifting, unless in a rest.
+                guard case let .move(whiteKeys, _) = verb, gap == .rest || (whiteKeys ?? 0) >= 3,
+                      !steps[max(0, s - 12)..<s].contains(where: { $0.endUs > now.timeUs + 20_000 }) else { return nil }
+                return HandWhy(kind: .time, hand: hand)
+            }
+            func all(_ step: Step) -> [Int] { (step.fingers + step.bare).map(\.midi) }
+            let from = all(last), to = all(now), both = from + to
+            guard let low = both.min(), let high = both.max(), high - low > HandLines.widest,
+                  to.allSatisfy({ n in from.allSatisfy { abs($0 - n) >= 7 } }) else { return nil }
+            return HandWhy(kind: .leap, hand: hand)
         }
     }
 

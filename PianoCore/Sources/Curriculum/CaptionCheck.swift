@@ -34,6 +34,8 @@ public struct CaptionCheck {
         public var thumb: Int?
         public var tips: [Double]?
         public var line: String
+        /// Where in the music, in whole notes from its start; nil where that is not known.
+        public var at: Double?
 
         public init(bar: String, timeUs: Int64, barUs: Int64, notes: [Note], thumb: Int?, tips: [Double]?, line: String) {
             self.bar = bar; self.timeUs = timeUs; self.barUs = barUs; self.notes = notes
@@ -480,8 +482,10 @@ public struct CaptionCheck {
     static func isTrue(_ why: String, of hand: Hand, _ steps: [Moment], at s: Int) -> Bool {
         guard s > 0, s < steps.count else { return false }
         let side = hand == .right ? "right" : "left", now = steps[s].notes, last = steps[s - 1].notes
-        // A third of a second's silence or so, or a note held for a second.
-        let gap = steps[s].timeUs - (last.map(\.endUs).max() ?? 0) >= 300_000 || steps[s].timeUs - steps[s - 1].timeUs >= 1_000_000
+        // A third of a second's silence or so; or a wait of a second that is a half note, or twice the one before.
+        let wait = steps[s].timeUs - steps[s - 1].timeUs, rest = steps[s].timeUs - (last.map(\.endUs).max() ?? 0) >= 300_000
+        let half = (steps[s].at ?? 0) - (steps[s - 1].at ?? .infinity) > 0.499
+        let gap = rest || wait >= 1_000_000 && (half || s > 1 && wait >= 2 * (steps[s - 1].timeUs - steps[s - 2].timeUs))
         func isOne(_ k: Int) -> Int? { steps.indices.contains(k) && steps[k].notes.count == 1 ? steps[k].notes[0].midi : nil }
         func goes(_ k: Int, _ direction: Int) -> Bool {
             guard let a = isOne(k - 1), let b = isOne(k) else { return false }
@@ -489,18 +493,12 @@ public struct CaptionCheck {
         }
         switch why {
         case "Too far for the \(side) hand to reach: look early, go early.":
-            // Further from the notes just played than a hand opens at ease, or from those of the same place before them.
-            let widest = FingeringRules.spans(1, 5)!.maxComf
-            var held = last.map(\.midi)
-            for k in steps[..<(s - 1)].reversed() {
-                let all = held + k.notes.map(\.midi)
-                guard all.max()! - all.min()! <= widest, k.thumb == steps[s - 1].thumb else { break }
-                held = all
-            }
-            return now.contains { max($0.midi, held.max()!) - min($0.midi, held.min()!) > widest }
+            // No time before it, no one hand could hold both, and every finger leaves its key by a fifth or more.
+            let keys = (last + now).map(\.midi)
+            return !gap && keys.max()! - keys.min()! > FingeringRules.spans(1, 5)!.maxPrac
                 && now.allSatisfy { n in last.allSatisfy { abs($0.midi - n.midi) >= 7 } }
         case "There is time here: lift the \(side) hand and set it down.":
-            return gap && steps[s].line.contains(": move ") && !steps[max(0, s - 8)..<s].contains { $0.notes.contains { $0.endUs > steps[s].timeUs + 20_000 } }
+            return gap && steps[s].line.range(of: rest ? ": move " : ": move ([3-9] white|an octave|far )", options: .regularExpression) != nil && !steps[max(0, s - 8)..<s].contains { $0.notes.contains { $0.endUs > steps[s].timeUs + 20_000 } }
         case "The run goes on: the thumb gives the \(side) hand new fingers.":
             let way = hand == .right ? 1 : -1
             guard !gap, goes(s, way), now[0].finger == 1, let f = last[0].finger, f != 1 else { return false }

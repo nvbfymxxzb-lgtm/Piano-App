@@ -17,6 +17,9 @@ struct KeyboardView: View {
     var labels: [Int: String] = [:]
     /// The hand that plays each dotted key. A dot with a hand takes that hand's colour and letter.
     var keyHands: [Int: Hand] = [:]
+    /// The finger for each dotted key, for VoiceOver only: the hand's line says just "stay." where the key that lights up
+    /// shows the rest.
+    var keyFingers: [Int: Int] = [:]
     /// The hand-position hints (`HandPlaces`): a bar over the keys each hand covers and a "1" on the thumb's key; while a
     /// line says "Then", a dashed ring with the finger's number on the key the hand goes to.
     var handCues: [HandCueLine] = []
@@ -123,7 +126,7 @@ struct KeyboardView: View {
         var parts: [String] = ["Piano keyboard."]
         if !expected.isEmpty {
             let named = marks.filter { $0.value == .expected || $0.value == .shown }.keys.sorted().map { note in
-                keyHands[note].map { "\(MIDINote.name(note)) (\($0 == .right ? "right" : "left") hand)" } ?? MIDINote.name(note)
+                keyHands[note].map { "\(MIDINote.name(note)) (\($0 == .right ? "right" : "left") hand\(keyFingers[note].map { ", finger \($0)" } ?? ""))" } ?? MIDINote.name(note)
             }
             parts.append("Highlighted: \(named.joined(separator: ", ")).")
         }
