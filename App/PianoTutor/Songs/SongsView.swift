@@ -222,13 +222,14 @@ struct SongDetailView: View {
         }
     }
 
-    /// What is in it for this song: "All the lessons, listen, warm up, by heart, hard parts and every step".
+    /// What is in it for this song, by the names on the cards inside: "Teach me this song, listen, warm up, by heart, hard
+    /// parts and every step".
     private var waysNamed: String {
-        var names = ["All the lessons", "listen", "warm up", byHeartLine.map { $0.prefix(1).lowercased() + $0.dropFirst() } ?? "by heart"]
+        var names = ["Teach me this song", "listen", "warm up", byHeartLine.map { $0.prefix(1).lowercased() + $0.dropFirst() } ?? "by heart"]
         if app.songProgress(song.id).focusWindow(measureCount: song.score.measures.count) != nil { names.append("today\u{2019}s focus") }
         if hardParts?.parts.isEmpty == false { names.append("hard parts") }
         if easier != nil { names.append("melody first") }
-        if !song.phrases.isEmpty { names.append("the map of the song") }
+        if !song.phrases.isEmpty { names.append("mastery map") }
         return names.joined(separator: ", ") + " and every step"
     }
 
