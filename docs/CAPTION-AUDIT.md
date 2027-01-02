@@ -222,7 +222,9 @@ Parts 1 to 9 made every hand line true. This part asks whether the lines help so
 
 ### How it is checked
 
-`CaptionCheck` reads the finger and key behind "Then" and refuses a warning without them; it checks the lines after a wrong key, the four reasons from their words, and that every arrow belongs to the move the line will tell of and points the same way. Its own test spoils each of these in six songs and wants every one found; each reason said as any of the other three is a fault. `tools/notation-test/move-arrows.js` draws every song at the size of an 11-inch iPad, upright and sideways, and puts up all 15,346 arrows: none touches a number, chord name, note or tie, or the other hand's arrow. (The app draws no slurs.) Where there is no free place the arrow is left out; today that happens nowhere. An arrow planted on a tie is found.
+`CaptionCheck` reads the finger and key behind "Then" and refuses a warning without them; it checks the lines after a wrong key, the four reasons from their words, and that every arrow belongs to the move the line will tell of and points the same way. Its own test spoils each of these in six songs and wants every one found; each reason said as any of the other three is a fault. `tools/notation-test/move-arrows.js` draws every song at the size of an 11-inch iPad, upright, sideways and at one-third width, and puts up every arrow: none touches a number, chord name, note or tie, or the other hand's arrow, and the note or number nearest to each is one of its own. (The app draws no slurs.) Where there is no such place the arrow is left out: 23 of 15,346 upright and sideways, 279 of 7,673 at one-third width, where a bar can be squeezed until its notes touch. An arrow planted on a tie is found, and so is one beside a neighbour's number, as the first cloud pictures had it in the narrow window.
+
+Also mended after looking at those pictures: in a narrow window with large text the words behind "Then" were cut ("1 whi…"; they were before this part too). There the whole sentence now runs on over two lines, drawn smaller where it must be, with "Then" underlined in dashes. No picture of that yet.
 
 ### Left out on purpose
 
