@@ -404,7 +404,7 @@ struct SettingsView: View {
                     Toggle("Say each step aloud", isOn: settings.saysSteps).labelsHidden()
                 }
             } header: { SettingsHeading("While you practise") } footer: {
-                SettingsFooter("Hints and Hands are buttons on the practice screen too. There, \u{201C}My settings\u{201D} means the ones chosen here. Until January 2027 they were called \u{201C}Help while finding notes\u{201D} and \u{201C}Hand guide\u{201D} here.")
+                SettingsFooter("Hints and Hands are buttons on the practice screen too. Until January 2027 they were called \u{201C}Help while finding notes\u{201D} and \u{201C}Hand guide\u{201D} here.")
             }
             Section {
                 SettingRow(title: "Music size", detail: current.musicSize.shortExplanation,
