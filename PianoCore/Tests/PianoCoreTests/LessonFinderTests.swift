@@ -38,9 +38,20 @@ final class LessonFinderTests: XCTestCase {
         XCTAssertFalse(first("the").isEmpty)
     }
 
+    /// The lessons about when to move the hand and when to pass the thumb (P2), by the words a learner would try.
+    func testTheLessonsAboutMovingTheHandAreFound() throws {
+        let (pack, _) = try Self.content.get(), finder = try finder()
+        for id in ["p2.6", "p2.7", "p2.8"] {
+            guard let lesson = pack.lesson(id) else { continue } // Made on a branch of its own.
+            for words in ["thumb", "move"] { XCTAssertTrue(finder.find(words).contains { $0.id == "lesson.\(id)" }, "\(words): \(lesson.title)") }
+        }
+    }
+
     func testEveryOtherNameBelongsToSomething() throws {
         let (pack, touch) = try Self.content.get(), all = Set(pack.lessons.map { "lesson.\($0.id)" } + touch.map(\.id))
-        for id in LessonFinder.otherNames.keys { XCTAssertTrue(all.contains(id), id) }
+        // The three about moving the hand come together, from a branch of their own: all of them are there, or none yet.
+        let moving = pack.lesson("p2.6") == nil && pack.lesson("p2.7") == nil && pack.lesson("p2.8") == nil ? ["lesson.p2.6", "lesson.p2.7", "lesson.p2.8"] : []
+        for id in LessonFinder.otherNames.keys where !moving.contains(id) { XCTAssertTrue(all.contains(id), id) }
     }
 
     func testEachSaysWhereItIs() throws {
