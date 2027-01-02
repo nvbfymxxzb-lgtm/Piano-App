@@ -1,6 +1,6 @@
 # Easier screens: two ideas to choose from (1 January 2027)
 
-**These are drawings, not the app.** On 2 January ideas 1 and 2a were built for a yes or no; what was done differently is in `docs/UX-PLAN.md` ("The Learn page", and 8.3, "A calmer Songs page"). The songs, lessons and warm-ups are the app's own; the progress shown is made up. Each one is drawn upright and sideways. `make.js` draws them.
+**These are drawings, not the app.** On 2 January idea 1 was built (`docs/UX-PLAN.md`, "The Learn page"). Idea 2a was built and pictured too (commit 5f9b64c2, build 644) and taken out again: it saved no room, and a due review lost its "Due today". The songs, lessons and warm-ups are the app's own; the progress shown is made up. Each one is drawn upright and sideways. `make.js` draws them.
 
 They are two separate questions. "Leave it as it is" is a good answer to each.
 

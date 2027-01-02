@@ -37,7 +37,7 @@
 | 11 | Progress | The charts' captions are long and pale | 1 | Fewer words. **Built.** |
 | 12 | Today's lesson, narrow with large text | The title is cut: "Today's les…" | 1 | A shorter title where the long one does not fit. **Built.** |
 | 13 | Theory (the tab) | The name promises theory, and two thirds of the page is playing. "Lesson" means four things: a page to read, a touch lesson, Today's lesson, and lesson 2 of a song | 2 | A matter of taste: drawn for the owner (`docs/design/easier-screens/`), then **built for a yes or no** ("The Learn page" below). |
-| 14 | Songs, sideways | Today's lesson, a review, sight-reading, the music stand and the good next pieces come before any song to browse: five ways in on one screen | 2 | A matter of taste: drawn for the owner, then **built for a yes or no** (8.3, "A calmer Songs page"). |
+| 14 | Songs, sideways | Today's lesson, a review, sight-reading, the music stand and the good next pieces come before any song to browse: five ways in on one screen | 2 | A matter of taste: drawn for the owner, then built (commit 5f9b64c2) and taken out again: it saved no room and lost "Due today". |
 | 15 | Songs | Filter has the kinds again that the page already has as rows with "See all" | 1 | Left: it does no harm, and the two are used in different moods. |
 | 16 | Everywhere | "Go on", "carry on", "continue" for one thing | 1 | Left: each reads well where it is. One word for all would touch every chat's files. |
 | 17 | Everywhere | "Bars 0–3" for a song that starts with a pickup | 1 | Left: it is the number printed on the music's first full bar that counts, and the words are checked by many tests. Worth doing alone. |
@@ -236,25 +236,6 @@ The rules, tested in `PianoCore` (`SongShelves`):
 **Risk: none.** Not on screen during a run; worked out once in the model, not in `body`; plain rows of fixed-size cards, no lazy grid inside a list row (see "Lessons kept").
 
 **As built (December 2026):** the Songs page is a scroll view of cards on the paper, no longer a list. At the top, one "today" card on the brand's blue (shading to a deeper blue): the song's cover with a light edge (a book for a lesson to start with), a small line saying what kind of practice it is, the title in the serif, what to play and why, one white button, and the last seven days in gold (filled for a day with practice, an outline for a day without; VoiceOver reads the count). Any other review due follows as a slim link on the card. Under it, the smaller ways in as small cards side by side where they fit (three upright on the 11-inch iPad): the piece to continue (or one at your level), the lesson "Where to start" suggests, the practice plan (5, 10 or 20 minutes) and today's sight-reading; nothing the old Review, Continue and Start here sections offered is out of reach. The style chips are plain (white with a faint edge, blue when chosen). The library keeps its order, search and filters: each level's name as a heading in the serif, then its songs as cards (cover, title, composer, steps done), four to a row on the 11-inch iPad upright and more sideways; at the accessibility text sizes, one to a row with the cover beside the words. The difficulty tags, your rating and import notes are on the song's page; an imported song is deleted from its card's menu (touch and hold) or with the VoiceOver action, as the list's swipe did. Speed: the page is never on screen during a run; the cards are fixed-size, in a lazy grid in a scroll view, never in a list row. Screenshots: `02c-songs-sideways-11in` and `02d-songs-first-day` (a first day, with no progress yet); the existing `02`, `02b` and `26` show it upright, narrow and with large text.
-
-#### A calmer Songs page (2 January 2027, built for the owner's yes or no)
-
-Drawn first as idea 2a in `docs/design/easier-screens/`: five things stood between today's lesson and the first song to browse.
-
-**As built.** Under today's card one white line, "Also today", names what else there is: "Review First Spark", "Sight-read 8 bars", "Another". Where they do not fit side by side they go on to a second line. The two songs on the music stand stand straight under it, without a heading; VoiceOver still says "On your music stand". "2 more under way" and "3 finished" are small links under the cards. With no song under way, only the link to the finished songs is left.
-
-**Different from the drawing, on purpose.** The drawing folded the review and the sight-reading behind "A review and 8 bars to sight-read", one tap further. A review that is due would have been easier to miss: no title, and a tap more. So nothing is folded: the line gives the names, and each opens with one tap. Every due review is named, or counted from the fourth on, as before. The line never goes, because there is always another sight-reading to ask for; once it is done, it has a tick.
-
-| To get to | Taps before | Taps now |
-|---|---|---|
-| A review that is due | 1 | 1 |
-| The third and later reviews, with more than three due | 2 | 2 |
-| Today's sight-reading, and another one | 1 | 1 |
-| The lesson "Where to start" suggests | 1 | 1 |
-| A song on the music stand, its page or its lesson | 1 | 1 |
-| All songs under way, all finished songs | 1 | 1 |
-
-**No longer written on the page:** "Due today. Once through, full speed." and the key and time of the eight bars. VoiceOver still says both. **Not tried** on the real iPad. Pictures of the cloud simulator: 02, 02b to 02d, 02i, 26, 87p, 88g to 88i.
 
 ### 8.4 Celebrate real progress, in kind words (S–M)
 
