@@ -54,7 +54,8 @@
 - **The song page** has one fold, "About this piece", with where it comes from and what is still to check.
 - **Progress** says "At the piano" and "Music theory", as Theory does; the longer explanations moved behind the ⓘ.
 - **Songs, the search:** lessons stand under the songs with their own heading, from the third letter on, six at most.
-- **Contrast, worked out from the colours:** the chosen values were the system's grey, about 3.4 : 1 on white (under the 4.5 : 1 that small text needs); the app's blue is 7.3 : 1. The small print was the same grey on the page's paper, 3.3 : 1; it is now the app's darker grey, 6.8 : 1.
+- **Contrast, worked out from the colours:** the chosen values were the system's grey, about 3.4 : 1 on white (under the 4.5 : 1 that small text needs); the app's blue is 7.3 : 1. The small print was the same grey on the page's paper, 3.3 : 1; it is now the app's darker grey, 6.8 : 1. The headings over the groups measured 3.9 : 1 in the pictures; they have the same darker grey now.
+- **Found in the first build's pictures, and mended:** with large text in a narrow window the chosen values in Settings were cut ("Nu…ers"), and "Another" left the sight-reading line on Songs a few letters wide; the lesson links under the warm-ups did not line up with the titles. The next build's pictures 87m, 87o and 87p show whether the mending worked.
 - **Speed:** nothing here is on screen during a run, and nothing new happens per key.
 
 ## Just play (23 December 2026, the owner's request)

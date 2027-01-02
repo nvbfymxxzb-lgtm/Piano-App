@@ -79,7 +79,9 @@ public struct LessonFinder: Sendable {
 
     /// What a teacher or a book may call it, where the lesson's own name is plainer.
     static let otherNames = ["touch.joined": "legato", "touch.short": "staccato", "touch.louder": "crescendo diminuendo dynamics", "touch.tune": "voicing balance melody",
-                             "touch.even": "evenness", "lesson.p8.2": "crescendo diminuendo", "lesson.p1.1": "posture bench", "lesson.p4.5": "repeated notes"]
+                             "touch.even": "evenness", "lesson.p8.2": "crescendo diminuendo", "lesson.p1.1": "posture bench", "lesson.p4.5": "repeated notes",
+                             // Moving the hand or passing the thumb: a learner may type either word.
+                             "lesson.p2.6": "move hand pass thumb crossing", "lesson.p2.7": "move hand pass thumb crossing", "lesson.p2.8": "move hand pass thumb crossing"]
 
     /// Words that say nothing about what is looked for.
     private static let idle: Set<String> = ["a", "an", "the", "of", "in", "on", "to", "and", "with", "for", "about", "how", "lesson", "lessons"]

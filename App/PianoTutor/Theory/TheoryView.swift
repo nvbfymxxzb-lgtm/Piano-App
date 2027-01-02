@@ -264,7 +264,8 @@ struct LessonPage: View {
                 }
                 let o = outcome
                 VStack(alignment: .leading, spacing: 6) {
-                    if o.required > 0 { Text("Questions answered: \(o.answered) of \(o.required)").font(.subheadline) }
+                    // Questions and exercises to play are counted together, so the words name neither.
+                    if o.required > 0 { Text("Done: \(o.answered) of \(o.required)").font(.subheadline) }
                     if o.selfChecks > 0 { Text("Checklists ticked: \(o.selfChecksDone) of \(o.selfChecks)").font(.subheadline) }
                 }
                 .foregroundStyle(Color.readableSecondary)
@@ -278,7 +279,7 @@ struct LessonPage: View {
                 .buttonStyle(.borderedProminent)
                 .padding(.top, 4)
                 if !o.isComplete {
-                    Text("Your answers so far are kept. The lesson counts as done once every question is answered and every checklist ticked.")
+                    Text("Your answers so far are kept. The lesson counts as done once every question is answered, every exercise is played and every checklist is ticked.")
                         .font(.footnote).foregroundStyle(Color.readableSecondary)
                 }
                 PathNextLine(lesson: lesson, keep: keep, goOn: goOn)

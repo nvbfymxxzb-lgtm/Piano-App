@@ -208,8 +208,12 @@ struct WarmUpRows: View {
                             row(rung)
                             // Under the title, past the number.
                             if let lesson = from[rung.id] {
-                                PathLine(text: "Lesson: \(lesson.title)") { read(lesson) }.font(.subheadline).padding(.leading, 28 + Space.l)
-                                    .accessibilityHint("The lesson this warm-up comes from.")
+                                HStack(spacing: Space.l) {
+                                    // The number's own width, at every text size.
+                                    Image(systemName: "1.circle").font(.title2).hidden()
+                                    PathLine(text: "Lesson: \(lesson.title)") { read(lesson) }.font(.subheadline)
+                                        .accessibilityHint("The lesson this warm-up comes from.")
+                                }
                             }
                         }
                         .id(rung.id)

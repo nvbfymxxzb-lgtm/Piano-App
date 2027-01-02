@@ -568,7 +568,10 @@ struct SongsView: View {
     private var sightLine: some View {
         let done = app.progress.sightReadingDays.contains(today)
         let words = sight.map { "\($0.keyName), \($0.time) time, made for your level." } ?? "Made for your level."
-        return HStack(spacing: Space.s) {
+        // Large text in a narrow window: "Another" goes under the words, which need the whole line.
+        let under = narrow && typeSize.isAccessibilitySize
+        let layout = under ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(spacing: Space.s))
+        return layout {
             Button { todayTarget = .sightReading } label: {
                 LineLabel(icon: done ? "checkmark.circle.fill" : "eye", iconColor: done ? Color.correct : Color.brand,
                           title: done ? "Sight-reading done today" : "Sight-read 8 new bars", line: words, chevron: false)
@@ -582,6 +585,7 @@ struct SongsView: View {
                     .lineLimit(1)
                     .fixedSize()
                     .frame(minHeight: 44)
+                    .padding(.leading, under ? Space.xs : 0)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -1153,11 +1157,13 @@ private struct LineLabel: View {
     let title: String
     let line: String
     let chevron: Bool
+    /// As wide as the widest of the pictures, so the words of the lines start at the same place at every text size.
+    @ScaledMetric(relativeTo: .body) private var iconWidth: CGFloat = 24
 
     var body: some View {
         HStack(spacing: Space.m) {
             Image(systemName: icon).font(.body.weight(.semibold)).foregroundStyle(iconColor)
-                .frame(minWidth: 24)
+                .frame(minWidth: iconWidth)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
                 Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink)
