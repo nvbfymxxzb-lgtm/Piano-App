@@ -73,7 +73,7 @@ extension TeachWords {
     /// "in bar 2 finger 3 crosses over the thumb to C♯. The run goes on past the thumb, so a finger steps over."
     private func move(_ s: TeachStop, after: TeachStop, _ r: TeachRoute) -> String? {
         // Of a chord, the finger at the outside of the hand.
-        guard let k = s.landing.count == 1 ? s.landing[0] : s.landing.first(where: { $0.finger == 5 }) ?? s.landing.first(where: { $0.finger == 1 }), let f = k.finger else { return nil }
+        guard let k = s.named, let f = k.finger else { return nil }
         let at = "in \(bars([s.bar])) "
         let who = f == 1 ? "the thumb" : f == 5 ? "the little finger" : "finger \(f)"
         let time: String

@@ -172,7 +172,8 @@ Reading the cards aloud; asking the app free questions; theory lessons inside a 
 - One thing to remember on a card: the trick or the way. Both only where fingers that stay "between your two fingers" help with a list of places.
 - The exercise comes only where the lesson has no chords or shapes to find and has room for two more steps. No lesson was cut in two for it, and the song's own steps, their bars and what they tick are as they were.
 - In the picture a place has its key's name, not a number: a number on a key is a finger here. The arrows, the names and the order show the way without the colour.
-- The picture beside a sentence about one move shows that move and nothing else: the note before a pass and the one it lands on, or one finger before and after. The checker holds its arrow against the number of keys in the sentence.
+- The picture beside a sentence about one move shows that move and nothing else: the note before a pass and the one it lands on, or one finger before and after. The checker holds its arrow against the number of keys in the sentence. It ends on the key the sentence says a finger lands on; where it cannot, the sentence stands without a picture.
+- "Go on" stays in sight on an 11-inch iPad held sideways at normal text size: the chord pictures stand in one row, smaller the more keys there are, and the trick and the way share one box with the picture beside them. Estimated from the length of every text, not measured: 53 of 831 cards hid the button before, none should now; where a line stands above the card, the button's lower edge is cut off on 11. Large text has to be scrolled.
 - The finger numbers decide. If a song's fingers are changed, the sentences follow by themselves; the tests hold exact words only for songs whose numbers nobody doubts.
 
 **Counted on 1 January:** 73 songs, 3,183 sentences, 0 faults. In 14 lessons the places are an exercise.

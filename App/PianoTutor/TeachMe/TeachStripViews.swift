@@ -131,24 +131,52 @@ enum TeachStripWords {
     }
 }
 
-/// Each shape on a few keys with its fingers, side by side where they fit.
+/// Each shape on a few keys with its fingers, side by side. All in one row wherever that can be read, smaller the more keys
+/// there are, so that the button to go on is not pushed out of sight (picture 85c of build 641); in a narrow window under
+/// each other.
 struct TeachShapes: View {
     let shapes: [TeachShape]
     let hand: Hand
 
+    private struct Size: Hashable { var white, height, finger: CGFloat }
+    private static let large = Size(white: 34, height: 110, finger: 20), middle = Size(white: 26, height: 84, finger: 20), small = Size(white: 20, height: 74, finger: 16)
+    private var first: Size { shapes.count > 2 ? Self.middle : Self.large }
+
+    /// The sizes for one row, the largest first. The two smallest only for many keys: in a narrow window three chords are
+    /// better under each other than tiny.
+    private var sizes: [Size] {
+        let keys = shapes.reduce(0) { $0 + Self.whites($1.keys.map(\.midi)) }
+        return [Self.large, Self.middle, Self.small].filter { $0.white <= first.white }
+            + (keys > 30 ? [Size(white: 16, height: 66, finger: 15), Size(white: 14, height: 62, finger: 14)] : [])
+    }
+
+    /// About how many white keys `KeysPicture` draws for these.
+    private static func whites(_ keys: [Int]) -> Int { max(8, ((keys.max() ?? 0) - (keys.min() ?? 0) + 5) * 7 / 12 + 1) }
+
     var body: some View {
-        SideBySideOrUnder(spacing: 28, lineSpacing: 16) {
-            ForEach(shapes, id: \.label) { shape in
-                let keys = shape.keys.map { DrillKey(pitch: $0.pitch, finger: $0.finger) }
-                VStack(spacing: 6) {
-                    Text(shape.label).font(.title3.weight(.bold)).foregroundStyle(hand.teachColor)
-                    ViewThatFits(in: .horizontal) {
-                        KeysPicture(keys: keys, hand: hand, whiteWidth: shapes.count > 2 ? 26 : 34, height: shapes.count > 2 ? 84 : 110, fingerSize: 20)
-                        KeysPicture(keys: keys, hand: hand, whiteWidth: 20, height: 74, fingerSize: 16)
-                    }
+        ViewThatFits(in: .horizontal) {
+            ForEach(sizes, id: \.self) { size in
+                HStack(alignment: .top, spacing: 28) {
+                    ForEach(shapes, id: \.label) { shape in named(shape) { keys(shape, size) } }
+                }
+            }
+            SideBySideOrUnder(spacing: 28, lineSpacing: 16) {
+                ForEach(shapes, id: \.label) { shape in
+                    named(shape) { ViewThatFits(in: .horizontal) { keys(shape, first); keys(shape, Self.small) } }
                 }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func named<Picture: View>(_ shape: TeachShape, @ViewBuilder _ picture: () -> Picture) -> some View {
+        VStack(spacing: 6) {
+            Text(shape.label).font(.title3.weight(.bold)).foregroundStyle(hand.teachColor)
+            picture()
+        }
+    }
+
+    private func keys(_ shape: TeachShape, _ size: Size) -> some View {
+        KeysPicture(keys: shape.keys.map { DrillKey(pitch: $0.pitch, finger: $0.finger) }, hand: hand, whiteWidth: size.white, height: size.height, fingerSize: size.finger)
     }
 }

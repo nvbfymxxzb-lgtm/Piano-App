@@ -263,14 +263,7 @@ struct LeadCard: View {
             }
         }
         if !card.shapes.isEmpty { TeachShapes(shapes: card.shapes, hand: hand) }
-        if let trick = card.trick {
-            (Text("The trick: ").fontWeight(.bold) + Text(trick.text.barsTogether)).font(.title3)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(16)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color.paper, in: RoundedRectangle(cornerRadius: Corner.button, style: .continuous))
-        }
-        if let move = card.move { TeachWay(line: move, route: card.route, names: song.barNames) }
+        if card.trick != nil || card.move != nil { TeachTrickAndWay(card: card, names: song.barNames) }
         SideBySideOrUnder(spacing: 12, lineSpacing: 12) {
             goOnButton("Go on") { ear.stop(app); model.leadWent() }
             Button { ear.isPlaying ? ear.stop(app) : ear.play(step, strip, of: song, on: app) } label: {
@@ -310,6 +303,8 @@ struct LeadFind: View, Equatable {
     let why: String
     /// The shapes with their fingers, from the card before.
     let shapes: [TeachShape]
+    /// What the song calls its bars.
+    let names: [Int: String]
 
     static func == (a: LeadFind, b: LeadFind) -> Bool { a.item == b.item && a.why == b.why }
 
@@ -319,7 +314,7 @@ struct LeadFind: View, Equatable {
                 if !why.isEmpty { Text(why.barsTogether).font(.headline).foregroundStyle(Color.readableSecondary).fixedSize(horizontal: false, vertical: true) }
                 Text(item.teach?.title ?? "Find the keys").font(.serifTitle(.title)).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
                 if !shapes.isEmpty { TeachShapes(shapes: shapes, hand: item.hand == .left ? .left : .right) }
-                if let step = item.teach { TeachWayToFind(step: step) }
+                if let step = item.teach { TeachWayToFind(step: step, names: names) }
             }
             .padding(20)
             .frame(maxWidth: 860, alignment: .leading)

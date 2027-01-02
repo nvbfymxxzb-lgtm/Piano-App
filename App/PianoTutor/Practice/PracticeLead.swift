@@ -285,7 +285,7 @@ extension PracticeViewModel {
             look.over = .find(i, why); look.skipsThis = true
             look.line = "Hold each shape down, one after the other."; look.why = "A shape lights up. When all its keys are down, the next one comes."
             if i.teach?.route != nil { look.line = "Play one key for each place, in order."; look.why = "Say or think the finger and the key first. When the key is down, the next one lights up." }
-            look.mine = "Tap to hear these bars"; look.yours = canStart ? "Hold the keys that light up" : "Connect your piano to take your turn"
+            look.mine = "Tap to hear these bars"; look.yours = canStart ? (i.teach?.route != nil ? "Play the key that lights up" : "Hold the keys that light up") : "Connect your piano to take your turn"
             look.under = "\(capital(plan.bars(i.bars))) · \(words(i.hand))"
             look.needsPiano = !canStart
             look.showsBoxes = true

@@ -8,15 +8,16 @@ import PianoCore
 struct TeachRouteView: View {
     let route: TeachRoute
     let names: [Int: String]
-    /// "bar 3" beside the places. Not where they are only to be found on the keys.
-    var showsBars = true
     /// The most room it takes.
     var widest = 460.0
+    /// Larger than on a card, where it stands alone.
+    var large = 1.0
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         if !route.marks.isEmpty {
             ViewThatFits(in: .horizontal) {
+                picture(widest * large, large)
                 picture(widest)
                 picture(min(widest, 340))
                 picture(250)
@@ -24,9 +25,10 @@ struct TeachRouteView: View {
         }
     }
 
-    @ViewBuilder private func picture(_ room: Double) -> some View {
-        let scale = typeSize.isAccessibilitySize ? 1.35 : 1.0
-        if let p = TeachRoutePicture(route, room: room, line: 34 * scale, keyHeight: 64, barRoom: showsBars ? 54 * scale : 0, fingerLine: 22 * scale) {
+    @ViewBuilder private func picture(_ room: Double, _ large: Double = 1) -> some View {
+        let scale = max(large, typeSize.isAccessibilitySize ? 1.35 : 1.0)
+        // Many places stand a little closer together.
+        if let p = TeachRoutePicture(route, room: room, line: (route.marks.count > 4 ? 28 : 34) * scale, keyHeight: 64 * large, barRoom: 54 * scale, widest: 30 * large, fingerLine: 22 * scale) {
             Canvas { context, _ in draw(p, in: &context, scale) }
                 .frame(width: p.width + 1, height: p.height)
                 .accessibilityElement()
@@ -63,10 +65,52 @@ struct TeachRouteView: View {
         for (i, d) in p.discs.enumerated() {
             context.fill(Path(ellipseIn: CGRect(x: d.x - d.radius, y: d.y - d.radius, width: d.radius * 2, height: d.radius * 2)), with: .color(color))
             context.draw(Text(d.name).font(.system(size: 14 * scale, weight: .bold)).foregroundColor(.white), at: CGPoint(x: d.x, y: d.y))
-            if showsBars, p.isNamed(i) {
+            if p.isNamed(i) {
                 context.draw(Text(TeachStripWords.bar(d.bar, names)).font(.system(size: 13 * scale)).foregroundColor(Color.readableSecondary), at: CGPoint(x: 0, y: d.y), anchor: .leading)
             }
         }
+    }
+}
+
+/// On a lesson's card: the trick and the way. In one box, with the picture beside both, where there is room.
+struct TeachTrickAndWay: View {
+    let card: TeachCard
+    let names: [Int: String]
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        if let trick = card.trick, let move = card.move, let route = card.route, !route.marks.isEmpty, !typeSize.isAccessibilitySize {
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .center, spacing: 24) {
+                    VStack(alignment: .leading, spacing: 14) { words("The trick: ", trick); words("The way: ", move) }
+                        .frame(minWidth: 300, idealWidth: 340, maxWidth: .infinity, alignment: .leading)
+                    TeachRouteView(route: route, names: names, widest: 380)
+                }
+                .cardBox()
+                VStack(alignment: .leading, spacing: 18) {
+                    words("The trick: ", trick).cardBox()
+                    TeachWay(line: move, route: route, names: names)
+                }
+            }
+        } else {
+            VStack(alignment: .leading, spacing: 18) {
+                if let trick = card.trick { words("The trick: ", trick).cardBox() }
+                if let move = card.move { TeachWay(line: move, route: card.route, names: names) }
+            }
+        }
+    }
+
+    private func words(_ name: String, _ line: TeachLine) -> some View {
+        (Text(name).fontWeight(.bold) + Text(line.text.barsTogether)).font(.title3)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+private extension View {
+    func cardBox() -> some View {
+        padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color.paper, in: RoundedRectangle(cornerRadius: Corner.button, style: .continuous))
     }
 }
 
@@ -88,9 +132,7 @@ struct TeachWay: View {
                 if let route { TeachRouteView(route: route, names: names) }
             }
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.paper, in: RoundedRectangle(cornerRadius: Corner.button, style: .continuous))
+        .cardBox()
     }
 
     private var words: some View {
@@ -99,13 +141,15 @@ struct TeachWay: View {
     }
 }
 
-/// "Find the places": the same picture once more, while the keys are found. Nothing where chords and shapes are asked for.
+/// "Find the places": the same picture once more, larger, while the keys are found. Nothing where chords and shapes are asked for.
 struct TeachWayToFind: View {
     let step: TeachStep
+    let names: [Int: String]
 
     var body: some View {
         // What to do stands in the line over the keys (`PracticeLead`).
-        if let route = step.route { TeachRouteView(route: route, names: [:], showsBars: false) }
+        // As large as the room over the keys holds without scrolling on the 11-inch iPad held sideways.
+        if let route = step.route { TeachRouteView(route: route, names: names, large: [1.6, 1.6, 1.6, 1.6, 1.35, 1.3, 1.15][min(route.marks.count, 6)]) }
     }
 }
 
@@ -145,10 +189,27 @@ struct TeachWholeWay: View {
         VStack(alignment: .leading, spacing: 6) {
             Text((bars.prefix(1).uppercased() + bars.dropFirst()).barsTogether).font(.subheadline.weight(.semibold)).foregroundStyle(Color.readableSecondary)
                 .fixedSize(horizontal: false, vertical: true)
-            Text(part.line.text.barsTogether).font(.body).fixedSize(horizontal: false, vertical: true)
-            if let route = part.route { TeachRouteView(route: route, names: names).padding(.top, 6) }
+            if let route = part.route, !route.marks.isEmpty {
+                // Side by side where there is room, as on a card: the whole song is a long list.
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .center, spacing: 24) {
+                        sentence(part).frame(minWidth: 300, idealWidth: 340, maxWidth: .infinity, alignment: .leading)
+                        TeachRouteView(route: route, names: names, widest: 380)
+                    }
+                    VStack(alignment: .leading, spacing: 12) {
+                        sentence(part)
+                        TeachRouteView(route: route, names: names)
+                    }
+                }
+            } else {
+                sentence(part)
+            }
         }
         .padding(.vertical, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func sentence(_ part: TeachWayPart) -> some View {
+        Text(part.line.text.barsTogether).font(.body).fixedSize(horizontal: false, vertical: true)
     }
 }

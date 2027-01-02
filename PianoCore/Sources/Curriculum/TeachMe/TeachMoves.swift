@@ -21,6 +21,8 @@ public struct TeachStop: Hashable, Sendable {
     /// Why there is time to get here, if there is.
     public var time: TeachTime?
     public var why: TeachWhy?
+    /// The key a sentence says the hand lands on: of a chord, the one of the finger at the outside of the hand.
+    public var named: TeachKey? { landing.count == 1 ? landing[0] : landing.first { $0.finger == 5 } ?? landing.first { $0.finger == 1 } }
     /// Keys outside the place for which a finger only crosses over and comes back.
     public var dips: [TeachDip] = []
     /// The key under the thumb, played or not.
@@ -422,7 +424,7 @@ struct TeachMovesFinder {
             mine.reduce(into: []) { l, m in if let k = m.keys.first(where: { $0.finger == finger }), l.last?.key.midi != k.midi { l.append(TeachMark(bar: m.bar, onset: m.onset, key: k)) } }
         }
         func landing(_ s: TeachStop) -> TeachMark? {
-            (s.landing.count == 1 ? s.landing[0] : s.landing.first { $0.finger == 5 } ?? s.landing.first { $0.finger == 1 }).map { TeachMark(bar: s.bar, onset: s.onset, key: $0) }
+            s.named.map { TeachMark(bar: s.bar, onset: s.onset, key: $0) }
         }
         func all(_ s: some Sequence<TeachStop>) -> [TeachMark] { let m = s.map(landing); return m.contains { $0 == nil } ? [] : m.compactMap { $0 }.reduce(into: []) { if $0.last?.key.midi != $1.key.midi { $0.append($1) } } }
         /// The one move the sentence is about, from key to key: the note before a pass and the one it lands on, else one finger
@@ -434,17 +436,15 @@ struct TeachMovesFinder {
             func first(_ m: some Sequence<TeachMoment>, _ f: Int) -> TeachMark? { for m in m { if let k = m.keys.first(where: { $0.finger == f }) { return TeachMark(bar: m.bar, onset: m.onset, key: k) } }; return nil }
             let before = mine[..<at].filter { m in i < 2 || m.bar > stops[i - 1].bar || m.bar == stops[i - 1].bar && m.onset >= stops[i - 1].onset }.reversed()
             let after = mine[at...].prefix { m in i + 1 >= stops.count || m.bar < stops[i + 1].bar || m.bar == stops[i + 1].bar && m.onset < stops[i + 1].onset }
-            var fingers = [1], far: Int?, right: Bool
+            // The finger the sentence names, and for a landing its very key.
+            var finger = 1, far: Int?, right: Bool, key: Int?
             switch s.how {
-            case .moves(let keys, let way): fingers = s.landing.compactMap(\.finger) + [1, 5, 2, 3, 4]; far = (keys ?? 8) > 7 ? nil : keys; right = way
-            case .shifts(let way): right = way
+            case .moves(let keys, let way): finger = s.named?.finger ?? 0; key = s.named?.midi; far = (keys ?? 8) > 7 ? nil : keys; right = way
+            case .shifts(let way): right = way; key = s.thumb?.midi
             default: return []
             }
-            for f in fingers {
-                guard let a = first(before, f), let b = first(after, f), b.bar == s.bar, a.key.midi != b.key.midi, (b.key.midi > a.key.midi) == right else { continue }
-                if far == nil || a.key.whites(to: b.key).map(abs) == far { return [a, b] }
-            }
-            return []
+            guard let a = first(before, finger), let b = first(after, finger), b.bar == s.bar, b.key.midi == key, a.key.midi != b.key.midi, (b.key.midi > a.key.midi) == right else { return [] }
+            return far == nil || a.key.whites(to: b.key).map(abs) == far ? [a, b] : []
         }
         let out: [TeachMark]
         switch route.pattern {

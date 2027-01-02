@@ -104,7 +104,11 @@ struct TeachMePage: View {
         .background(Color.paper)
         .navigationTitle("Teach me this song")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .topBarTrailing) { ConnectionBadge() } }
+        .toolbar {
+            // A narrow window cut the last word off (picture 85j of build 641).
+            ToolbarItem(placement: .principal) { Text("Teach me this song").font(.headline).lineLimit(1).minimumScaleFactor(0.7).accessibilityAddTraits(.isHeader) }
+            ToolbarItem(placement: .topBarTrailing) { ConnectionBadge() }
+        }
         .task(id: "\(song.id) \(app.progress.settings.handSize.rawValue)") {
             plan = await TeachPlans.plan(for: song, handSize: app.progress.settings.handSize)
             lead = await LeadPlans.plan(for: song, handSize: app.progress.settings.handSize)
