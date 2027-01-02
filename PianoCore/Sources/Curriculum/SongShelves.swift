@@ -142,6 +142,19 @@ public enum SongShelves {
         return ((choice.kind == .review ? choice.songId.map { [$0] } ?? [] : []) + choice.alsoDue).filter { $0 != offer.review }
     }
 
+    /// The reviews on the line "Also today": by name, and with more than three of them the first two and how many more.
+    /// Every one that is due is named or counted.
+    public struct AlsoToday: Hashable, Sendable {
+        public var named: [String]
+        /// "3 more reviews", or nil when all are named.
+        public var more: String?
+
+        public init(due: [String], showAll: Bool = false) {
+            named = showAll || due.count <= 3 ? due : Array(due.prefix(2))
+            more = named.count < due.count ? "\(due.count - named.count) more reviews" : nil
+        }
+    }
+
     /// The lesson the saved starting point suggests, when today's card is about something else.
     public static func startHere(choice: TodayChoice?, lesson: TodayLesson?, hasLesson: Bool = false) -> TodayChoice.StartHere? {
         guard let choice else { return nil }

@@ -215,6 +215,9 @@ jobs:
           # opened at level 3, and an imported song on its own shelf.
           songs songs-full 02i-songs-full -uiSongsFull
           shoot 02j-songs-full-shelves songs -uiSongsFull -uiSongsShelf imported
+          # "Also today" on one line (docs/UX-PLAN.md 8.3): two reviews due, on the 11-inch iPad held sideways and narrow.
+          shoot 88g-songs-full-sideways-11in songs -uiSongsFull -uiPreviewSize 1180x820
+          shoot 88h-songs-full-narrow songs -uiSongsFull -uiNarrow
           # The Songs page (UX plan 8.3) on the owner's 11-inch iPad held sideways.
           songs songs-sideways 02c-songs-sideways-11in -uiSampleProgress -uiPreviewSize 1180x820
           shoot 03b-mastery mastery:ode-to-joy -uiSampleProgress -uiPreviewSize 1180x820
@@ -851,6 +854,7 @@ jobs:
           shoot 87n-large-text-find-a-lesson theory -uiLessonSearch pedal
           shoot 87o-large-text-settings-narrow settings -uiNarrow
           shoot 87p-large-text-songs-narrow songs -uiSampleProgress -uiNarrow
+          shoot 88i-large-text-songs-full-narrow songs -uiSongsFull -uiNarrow
           shoot 87q-large-text-settings-version-narrow settings:end -uiNarrow
           shoot 27d-large-text-rhythm-exercise rhythm-practice:eighths
           shoot 28-large-text-practice practice:ode-to-joy -uiLandscape
