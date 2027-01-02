@@ -36,8 +36,8 @@
 | 10 | Progress | "Piano technique & theory" here is "At the piano" on Theory; "Not started (15)" counts skills beside "of 53 lessons" and does not say so | 2 | The same names, and say "skills". **Built.** |
 | 11 | Progress | The charts' captions are long and pale | 1 | Fewer words. **Built.** |
 | 12 | Today's lesson, narrow with large text | The title is cut: "Today's les…" | 1 | A shorter title where the long one does not fit. **Built.** |
-| 13 | Theory (the tab) | The name promises theory, and two thirds of the page is playing. "Lesson" means four things: a page to read, a touch lesson, Today's lesson, and lesson 2 of a song | 2 | A matter of taste: drawn for the owner (`docs/design/easier-screens/`). |
-| 14 | Songs, sideways | Today's lesson, a review, sight-reading, the music stand and the good next pieces come before any song to browse: five ways in on one screen | 2 | A matter of taste: drawn for the owner. |
+| 13 | Theory (the tab) | The name promises theory, and two thirds of the page is playing. "Lesson" means four things: a page to read, a touch lesson, Today's lesson, and lesson 2 of a song | 2 | A matter of taste: drawn for the owner (`docs/design/easier-screens/`), then **built for a yes or no** ("The Learn page" below). |
+| 14 | Songs, sideways | Today's lesson, a review, sight-reading, the music stand and the good next pieces come before any song to browse: five ways in on one screen | 2 | A matter of taste: drawn for the owner, then **built for a yes or no** (8.3, "A calmer Songs page"). |
 | 15 | Songs | Filter has the kinds again that the page already has as rows with "See all" | 1 | Left: it does no harm, and the two are used in different moods. |
 | 16 | Everywhere | "Go on", "carry on", "continue" for one thing | 1 | Left: each reads well where it is. One word for all would touch every chat's files. |
 | 17 | Everywhere | "Bars 0–3" for a song that starts with a pickup | 1 | Left: it is the number printed on the music's first full bar that counts, and the words are checked by many tests. Worth doing alone. |
