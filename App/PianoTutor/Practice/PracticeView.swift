@@ -186,7 +186,7 @@ struct PracticeView: View {
                         .accessibilityLabel("Count in \(count)")
                 }
                 if case .find(let item, let why)? = model.leadLook?.over, model.leadLook?.stage != .mine {
-                    LeadFind(item: item, why: why, shapes: model.leadShapes(of: item)).equatable()
+                    LeadFind(item: item, why: why, shapes: model.leadShapes(of: item), names: model.song.barNames).equatable()
                 }
             }
             // Not on a test or a "no hand guide" step: the strip names chords and fingers, which those steps leave out.
