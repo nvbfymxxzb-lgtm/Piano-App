@@ -145,10 +145,27 @@ struct TeachWholeWay: View {
         VStack(alignment: .leading, spacing: 6) {
             Text((bars.prefix(1).uppercased() + bars.dropFirst()).barsTogether).font(.subheadline.weight(.semibold)).foregroundStyle(Color.readableSecondary)
                 .fixedSize(horizontal: false, vertical: true)
-            Text(part.line.text.barsTogether).font(.body).fixedSize(horizontal: false, vertical: true)
-            if let route = part.route { TeachRouteView(route: route, names: names).padding(.top, 6) }
+            if let route = part.route, !route.marks.isEmpty {
+                // Side by side where there is room, as on a card: the whole song is a long list.
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .center, spacing: 24) {
+                        sentence(part).frame(minWidth: 300, idealWidth: 340, maxWidth: .infinity, alignment: .leading)
+                        TeachRouteView(route: route, names: names, widest: 380)
+                    }
+                    VStack(alignment: .leading, spacing: 12) {
+                        sentence(part)
+                        TeachRouteView(route: route, names: names)
+                    }
+                }
+            } else {
+                sentence(part)
+            }
         }
         .padding(.vertical, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func sentence(_ part: TeachWayPart) -> some View {
+        Text(part.line.text.barsTogether).font(.body).fixedSize(horizontal: false, vertical: true)
     }
 }

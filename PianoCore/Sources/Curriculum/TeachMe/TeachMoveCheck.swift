@@ -160,6 +160,8 @@ extension TeachCheck {
             let by = r.marks[1].key.letter - r.marks[0].key.letter
             if (r.marks[1].key.midi > r.marks[0].key.midi) != (g[2] == "right") || !g[1].isEmpty && abs(by) != TeachCheck.number(g[1]) { return false }
         }
+        // And it ends on the key the sentence says a finger lands on.
+        if r.marks.count == 2, let g = TeachCheck.match("lands on ([A-G][♯♭]?)\\.", text), r.marks[1].key.name != g[1] { return false }
         return zip(r.marks, r.marks.dropFirst()).allSatisfy { ($0.bar, $0.onset) < ($1.bar, $1.onset) } && r.marks.allSatisfy { m in
             r.bars.contains(m.bar) && struck[r.hand]![m.bar].contains { s in s.onset == m.onset && s.notes.contains { $0.midi == m.key.midi && $0.finger == m.key.finger } }
         }

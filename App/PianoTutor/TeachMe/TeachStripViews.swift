@@ -142,8 +142,10 @@ struct TeachShapes: View {
                 let keys = shape.keys.map { DrillKey(pitch: $0.pitch, finger: $0.finger) }
                 VStack(spacing: 6) {
                     Text(shape.label).font(.title3.weight(.bold)).foregroundStyle(hand.teachColor)
+                    // Four or more are small from the start, so that four stand in one row and what comes after them is not
+                    // pushed out of sight (picture 85c of build 641).
                     ViewThatFits(in: .horizontal) {
-                        KeysPicture(keys: keys, hand: hand, whiteWidth: shapes.count > 2 ? 26 : 34, height: shapes.count > 2 ? 84 : 110, fingerSize: 20)
+                        KeysPicture(keys: keys, hand: hand, whiteWidth: shapes.count > 3 ? 20 : shapes.count > 2 ? 26 : 34, height: shapes.count > 3 ? 74 : shapes.count > 2 ? 84 : 110, fingerSize: shapes.count > 3 ? 16 : 20)
                         KeysPicture(keys: keys, hand: hand, whiteWidth: 20, height: 74, fingerSize: 16)
                     }
                 }

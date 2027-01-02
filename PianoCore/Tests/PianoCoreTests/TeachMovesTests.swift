@@ -171,6 +171,24 @@ final class TeachMovesTests: XCTestCase {
         XCTAssertTrue(TeachCheck.faults(p, song).contains { $0.why == "the picture is not so" })
     }
 
+    /// "The little finger lands on F" has a picture that ends on F, in every song: not another finger's keys.
+    func testThePictureOfOneMoveEndsWhereTheSentenceLands() throws {
+        var seen = 0
+        for id in ["lamplight-waltz", "minuet-in-g", "fur-elise", "prelude-in-c", "canon-in-d"] {
+            for part in try plan(id).plan.ways.values.joined() where part.route?.marks.count == 2 {
+                guard let r = part.line.text.range(of: "lands on [A-G][♯♭]?\\.", options: .regularExpression) else { continue }
+                seen += 1
+                XCTAssertEqual("lands on \(part.route!.marks[1].key.name).", String(part.line.text[r]), "\(id): \(part.line.text)")
+            }
+        }
+        XCTAssertGreaterThan(seen, 2)
+        let (song, good) = try plan("prelude-in-c")
+        let i = try XCTUnwrap(good.ways[.left]!.firstIndex { $0.route?.marks.count == 2 && $0.line.text.contains("lands on") })
+        var p = good
+        p.ways[.left]![i].route!.marks.swapAt(0, 1)
+        XCTAssertFalse(TeachCheck.faults(p, song).isEmpty)
+    }
+
     func testOnePlaceIsSaidOnce() throws {
         let ode = try plan("ode-to-joy"), stays = ode.plan.ways[.left]!.filter { $0.line.text.hasPrefix("Your hand stays in one place") }
         XCTAssertEqual(stays.map(\.bars), [Array(4...15)])

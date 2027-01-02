@@ -436,8 +436,8 @@ struct TeachMovesFinder {
             let after = mine[at...].prefix { m in i + 1 >= stops.count || m.bar < stops[i + 1].bar || m.bar == stops[i + 1].bar && m.onset < stops[i + 1].onset }
             var fingers = [1], far: Int?, right: Bool
             switch s.how {
-            case .moves(let keys, let way): fingers = s.landing.compactMap(\.finger) + [1, 5, 2, 3, 4]; far = (keys ?? 8) > 7 ? nil : keys; right = way
-            case .shifts(let way): right = way
+            case .moves(let keys, let way): fingers = s.landing.compactMap(\.finger); far = (keys ?? 8) > 7 ? nil : keys; right = way
+            case .shifts(let way): right = way; if !s.landing.isEmpty { fingers = s.landing.compactMap(\.finger) }
             default: return []
             }
             for f in fingers {
