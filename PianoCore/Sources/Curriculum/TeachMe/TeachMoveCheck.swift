@@ -162,6 +162,7 @@ extension TeachCheck {
         }
         // And it ends on the key the sentence says a finger lands on.
         if r.marks.count == 2, let g = TeachCheck.match("lands on ([A-G][♯♭]?)\\.", text), r.marks[1].key.name != g[1] { return false }
+        if r.marks.count == 2, let g = TeachCheck.match("the thumb goes .*, from ([A-G][♯♭]?) to ([A-G][♯♭]?)\\.", text), r.marks.map(\.key.name) != [g[1], g[2]] { return false }
         return zip(r.marks, r.marks.dropFirst()).allSatisfy { ($0.bar, $0.onset) < ($1.bar, $1.onset) } && r.marks.allSatisfy { m in
             r.bars.contains(m.bar) && struck[r.hand]![m.bar].contains { s in s.onset == m.onset && s.notes.contains { $0.midi == m.key.midi && $0.finger == m.key.finger } }
         }
