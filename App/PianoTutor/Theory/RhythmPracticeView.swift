@@ -158,7 +158,7 @@ extension RhythmExercise {
     static func after(_ id: String) -> RhythmExercise? { all.drop { $0.id != id }.dropFirst().first }
 }
 
-/// `-uiRhythmSample`: made-up results for the cloud build's pictures of the list and of the Theory page.
+/// `-uiRhythmSample`: made-up results for the cloud build's pictures of the list and of the Learn page.
 @MainActor
 enum RhythmSample {
     static func apply(to app: AppModel) {

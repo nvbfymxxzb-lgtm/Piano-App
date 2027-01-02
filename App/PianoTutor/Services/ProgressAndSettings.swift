@@ -69,7 +69,7 @@ struct ProgressScreen: View {
                         if !summary.technique.isEmpty { evennessCard(summary) }
                     }
                     .padding(CardStyle.padding)
-                    // As wide as the Theory page's cards.
+                    // As wide as a lesson group's page.
                     .frame(maxWidth: 1000)
                     .frame(maxWidth: .infinity)
                 }
@@ -119,7 +119,7 @@ struct ProgressScreen: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { proxy.scrollTo("calendar", anchor: .top) }
     }
 
-    /// Two columns where they fit, as on the Theory page; one with the largest text. `minimum` must stay under the width
+    /// Two columns where they fit, as on the Learn page; one with the largest text. `minimum` must stay under the width
     /// a one-third window leaves (368 for a card, 336 inside one) and over a third of the page's 1,000 points.
     private func columns(minimum: CGFloat) -> [GridItem] {
         typeSize.isAccessibilitySize
@@ -223,7 +223,7 @@ struct ProgressScreen: View {
 
     private func trackCard(_ group: ProgressChartsCache.TrackSkills) -> some View {
         VStack(alignment: .leading, spacing: Space.s) {
-            // The Theory page's names for its two halves.
+            // The Learn page's names for its two halves.
             SongCardHeading(title: group.track.tabTitle, systemImage: LessonTrackLook(group.track).symbol,
                             color: LessonTrackLook(group.track).color, line: "The skills its lessons teach")
             CardRows(group.started) { skillRow($0, progress.skills[$0.id]) }

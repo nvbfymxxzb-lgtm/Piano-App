@@ -1,7 +1,7 @@
 import Foundation
 
-/// Where a lesson sits on the Theory page, for the lesson page's heading (docs/UX-PLAN.md 6.3): its track, its unit,
-/// and its place in that unit, counted in the order the Theory page lists them (not by id: m4.5 comes before m4.4).
+/// Where a lesson sits on the Learn page, for the lesson page's heading (docs/UX-PLAN.md 6.3): its track, its unit,
+/// and its place in that unit, counted in the order the Learn page lists them (not by id: m4.5 comes before m4.4).
 public struct LessonPlace: Hashable, Sendable {
     public let track: Track
     public let unitTitle: String
@@ -23,7 +23,7 @@ public struct LessonPlace: Hashable, Sendable {
 }
 
 extension Track {
-    /// The track's name on the Theory page's switch: "At the piano" or "Music theory" (`title` is the longer name).
+    /// The track's name on the Learn page: "At the piano" or "Music theory" (`title` is the longer name).
     public var tabTitle: String { self == .pianoTechnique ? "At the piano" : "Music theory" }
 }
 

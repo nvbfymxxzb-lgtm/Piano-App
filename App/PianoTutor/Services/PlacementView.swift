@@ -27,7 +27,7 @@ struct PlacementView: View {
 
     var body: some View {
         NavigationStack {
-            // Cards like the Theory page (docs/UX-PLAN.md 7.5): one per area, then the suggestion and the short check.
+            // Cards like the Learn page (docs/UX-PLAN.md 7.5): one per area, then the suggestion and the short check.
             ScrollView {
                 VStack(alignment: .leading, spacing: CardStyle.spacing) {
                     Text("Switch on what you can already do. The app suggests a place to start from your answers.")

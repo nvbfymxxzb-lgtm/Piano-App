@@ -314,7 +314,7 @@ struct SongsView: View {
         let lessons = query.count < 3 ? [] : Array(app.lessonFinder.find(query).prefix(6))
         if !lessons.isEmpty {
             VStack(alignment: .leading, spacing: Space.m) {
-                SectionHeading("Lessons", line: "From the Theory page")
+                SectionHeading("Lessons", line: "From the Learn page")
                 FoundLessons(found: lessons)
             }
         }

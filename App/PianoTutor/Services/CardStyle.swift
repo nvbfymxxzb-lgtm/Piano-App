@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The card look of the Theory page, "Where to start" and the practice plan (docs/UX-PLAN.md 7.5): white boxes on the
+/// The card look of the Learn page, "Where to start" and the practice plan (docs/UX-PLAN.md 7.5): white boxes on the
 /// grouped grey page, like the Progress tiles and the list's own boxes. Plain shapes; none of these screens is on
 /// screen during a run.
 enum CardStyle {

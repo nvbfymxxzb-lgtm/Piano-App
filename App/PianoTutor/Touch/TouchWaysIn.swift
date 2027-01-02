@@ -1,7 +1,7 @@
 import SwiftUI
 import PianoCore
 
-/// The touch lessons under Theory, At the piano: a card like a unit's, each lesson a row.
+/// The touch lessons, on their page under Learn: a card like a unit's, each lesson a row.
 struct TouchLessonsCard: View {
     @EnvironmentObject private var app: AppModel
 

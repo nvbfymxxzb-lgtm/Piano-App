@@ -58,6 +58,35 @@
 - **Found in the first build's pictures, and mended:** with large text in a narrow window the chosen values in Settings were cut ("Nu…ers"), and "Another" left the sight-reading line on Songs a few letters wide; the lesson links under the warm-ups did not line up with the titles. The next build's pictures 87m, 87o and 87p show whether the mending worked.
 - **Speed:** nothing here is on screen during a run, and nothing new happens per key.
 
+## The Learn page (2 January 2027, built for the owner's yes or no)
+
+"Theory" became **"Learn"**: most of the page is playing, not theory. Drawn first as idea 1 in `docs/design/easier-screens/`. Nothing saved changed: no lesson, id, answer or tick.
+
+**As built.** `LearnView` draws it, `LearnPage` in the core decides what it says.
+- **One blue card on top, "Next for you":** the next lesson to read, the next touch lesson to feel, the next warm-up. Each opens with one tap. With every lesson at the piano finished, the one to read comes from Music theory. A touch lesson that is the next warm-up anyway is said once. With nothing left of a kind its box goes, and with nothing left at all the card.
+- **Under it one line for each group of lessons,** with the next one named: "5 of 8 finished · next: Stay, open, move or pass?". A group opens as a page with the card it had before. The touch lessons have a page too.
+- **Upright two columns, sideways three,** one in a narrow window and with large text. VoiceOver reads one part to its end before the next.
+- **The name:** every sentence that sent the learner to "Theory" says "Learn", and a test reads every text of the app for it (`LearnPageTests`). "Music theory" stays the name of its twelve lessons. The page's small print says once that Learn was called Theory until January 2027.
+
+**Taps, counted from the Songs page**
+
+| To get to | Theory | Learn |
+|---|---|---|
+| The next lesson at the piano | 2 | 2 |
+| The next lesson of Music theory | 3 | 3 |
+| Another lesson at the piano | 2, after up to eight screens of scrolling | 3 |
+| Another lesson of Music theory | 3 | 3 |
+| The next touch lesson | 2, at the very bottom | 2, at the top |
+| Another touch lesson | 2, at the very bottom | 3 |
+| The next warm-up | 3 | 2 |
+| Another warm-up | 3 | 3 |
+| Rhythm practice, Play by ear, Chord changes | 2 | 2, further down in a narrow window |
+| A lesson by its name (the search) | 2 and the word | 2 and the word |
+
+**Given up:** the four small pictures of the short exercises, the switch between the two halves, and the one tap to a lesson that is not next. The links that led straight to a lesson, a warm-up or a song ("next on this path", a touch lesson's own lesson, the search on Songs) still do.
+
+**Not tried:** on the real iPad. Pictures of the cloud simulator: 05 to 05d, 27b, 87d to 87f, 88a to 88f.
+
 ## Just play (23 December 2026, the owner's request)
 
 **What the owner said:** "I just want to play, I don't want to be taught … make the option to just play the song more accessible", and: "let's say I want to play the first 4 bars, I'll play the first bar, and then it'll kind of stop guiding me, and then it'll score me … I just want to be able to play … with some guidance, but without … having feedback interrupt." They asked for the concern to be met broadly, not to the letter.

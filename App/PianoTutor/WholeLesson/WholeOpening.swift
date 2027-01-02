@@ -164,7 +164,7 @@ struct WarmUpList: View {
     }
 }
 
-/// The warm-ups as a page of their own, one tap from Theory. One of them is played in today's lesson, which begins with it
+/// The warm-ups as a page of their own, one tap from Learn. One of them is played in today's lesson, which begins with it
 /// and goes on from there.
 struct WarmUpsPage: View {
     @EnvironmentObject private var app: AppModel

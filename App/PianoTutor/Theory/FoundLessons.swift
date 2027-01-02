@@ -13,7 +13,7 @@ extension AppModel {
     }
 }
 
-/// What a search for a lesson found, as rows that open it: on the Theory page, and on Songs when no song matches.
+/// What a search for a lesson found, as rows that open it: on the Learn page, and on Songs when no song matches.
 struct FoundLessons: View {
     @EnvironmentObject private var app: AppModel
     let found: [LessonFinder.Found]

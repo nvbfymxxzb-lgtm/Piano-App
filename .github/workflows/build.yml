@@ -224,9 +224,17 @@ jobs:
           shoot 05-theory theory
           # "How to practise" is the first lesson of "Setting up".
           WAIT=12 shoot 05b-theory-setting-up theory:P1
-          # The Theory page as cards (UX plan 7.5): at one-third width, and on the owner's 11-inch iPad held sideways.
+          # The Learn page, called Theory until January 2027 (docs/UX-PLAN.md; its launch name stays `theory`): at one-third
+          # width, and on the owner's 11-inch iPad held sideways.
           shoot 05b-theory-narrow theory -uiNarrow
           shoot 05c-theory-sideways-11in theory -uiPreviewSize 1180x820
+          # The same for a learner well under way (-uiLearnSample, made up and not saved), a group of lessons on its own
+          # page, and the touch lessons on theirs. 05 above is a first day.
+          shoot 88a-learn-under-way theory -uiLearnSample
+          shoot 88b-learn-under-way-sideways-11in theory -uiLearnSample -uiPreviewSize 1180x820
+          shoot 88c-learn-under-way-narrow theory -uiLearnSample -uiNarrow
+          shoot 88d-learn-group theory:P2 -uiLearnSample
+          shoot 88e-learn-touch-lessons theory:touch -uiLearnSample
           shoot 06-lesson-chords lesson:p3.2
           shoot 06b-lesson-independent-hands lesson:p7.1
           shoot 06c-lesson-getting-faster lesson:p7.4
@@ -681,7 +689,7 @@ jobs:
           shoot 62c-rhythm-practice-narrow rhythm-practice:eighths -uiNarrow
           shoot 05d-theory-results theory -uiRhythmSample
           # Easier screens (docs/UX-PLAN.md), series 87: the last line of Settings with the version, a lesson found by a word
-          # on Theory and on Songs, the warm-ups as a page of their own and one opened from it, and the song page's one fold.
+          # on Learn and on Songs, the warm-ups as a page of their own and one opened from it, and the song page's one fold.
           shoot 87a-settings-version settings:end
           shoot 87b-settings-version-narrow settings:end -uiNarrow
           shoot 87c-settings-sideways-11in settings $SIDE
@@ -837,6 +845,7 @@ jobs:
           shoot 26d-large-text-settings settings
           shoot 27-large-text-lesson lesson:b1.1
           shoot 27b-large-text-theory theory
+          shoot 88f-large-text-learn-narrow theory -uiLearnSample -uiNarrow
           shoot 87l-large-text-settings-version settings:end
           shoot 87m-large-text-warm-ups-narrow warm-ups -uiNarrow
           shoot 87n-large-text-find-a-lesson theory -uiLessonSearch pedal

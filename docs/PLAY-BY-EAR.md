@@ -1,6 +1,6 @@
 # Play by ear
 
-In Theory, choose Play by ear. Start today's five minutes or pick a level in Free practice. Play from the key shown, including that first note. On the piano, lift the keys and pedal before listening. Without a piano, use the iPad keys.
+On Learn, choose Play by ear. Start today's five minutes or pick a level in Free practice. Play from the key shown, including that first note. On the piano, lift the keys and pedal before listening. Without a piano, use the iPad keys.
 
 The 40 short right-hand melodies in EarMelody.swift were written for this app. They use steps, skips, repeated notes, new keys and varied rhythms. The first pass checks pitches in order, including octave. After success on a piano you can repeat with four clicks at 80 BPM. The timing report is separate.
 
