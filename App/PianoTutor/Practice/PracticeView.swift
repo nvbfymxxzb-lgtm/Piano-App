@@ -2917,6 +2917,17 @@ struct HandCueSentence: View {
                 sentence(line.rest + " " + short, type: .subheadline.weight(.semibold), whole: true)
                 sentence(start)
             }
+        } else if wraps, let then = line.thenRest {
+            // What comes next says where to go: never cut. Beside "Then" where it fits in two lines; in the tightest room (a
+            // narrow window with large text) the whole sentence runs on over both, "Then" underlined with dashes.
+            ViewThatFits(in: .vertical) {
+                sentence(line.rest, whole: true)
+                (Text(line.lead + " ").fontWeight(.heavy).foregroundColor(HandsLayer.textColour(line.hand))
+                    + Text(line.rest + " ").fontWeight(.regular).foregroundColor(Color.readableSecondary)
+                    + Text("Then").fontWeight(.heavy).underline(true, pattern: .dash).foregroundColor(HandsLayer.textColour(line.hand))
+                    + Text(" " + then).foregroundColor(Color.ink))
+                    .font(compact ? .headline : .title3.weight(.semibold)).lineLimit(2).minimumScaleFactor(0.5)
+            }
         } else {
             sentence(line.rest)
         }
@@ -2936,7 +2947,7 @@ struct HandCueSentence: View {
             if let then = line.thenRest {
                 ThenMark(font: type.weight(.heavy), ink: ink)
                 Text(then).font(type)
-                    .lineLimit(wraps ? 2 : 1).minimumScaleFactor(0.7)
+                    .lineLimit(wraps ? (whole ? nil : 2) : 1).minimumScaleFactor(whole ? 1 : 0.7)
             }
         }
     }

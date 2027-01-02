@@ -548,7 +548,7 @@
         var text = parts[p].tagName.toLowerCase() === "text";
         var bad = !shapes[i].music && r.height < 3 ? 0.1 : text || parts[p].closest(".vf-notehead, .vf-modifiers") ? 12 : 6;
         out.push({ x0: r.left - origin.left, x1: r.right - origin.left, y0: r.top - origin.top, y1: r.bottom - origin.top, bad: bad,
-                   digit: text && /^[1-5]$/.test(parts[p].textContent.trim()) });
+                   digit: text && /^[1-5]$/.test(parts[p].textContent.trim()), head: !text && !!parts[p].closest(".vf-notehead") });
       }
     }
     return (taken[m] = out);
@@ -565,26 +565,56 @@
 
   // Where an arrow of this size goes for the note `el` of bar m: as near as it can to the note's finger number, or to the
   // note, over nothing that is drawn but the lines of the staff, and never outside what is drawn on its line, which is all the
-  // window may show. Nothing where there is no such place: no arrow is better than one over a number or a slur.
+  // window may show. Nothing where there is no such place: no arrow is better than one over a number or a slur, or by the wrong note.
   function freePlace(el, m, right, w, h, unit, other) {
     var origin = document.getElementById("score").getBoundingClientRect(), r = el.getBoundingClientRect();
     var all = takenIn(m).concat(other || []), line = lines[lineOfMeasure[m]], top = line ? line.top - origin.top - window.scrollY : 0;
     var bottom = line ? line.bottom - origin.top - window.scrollY : Infinity;
     var head = { x0: r.left - origin.left, x1: r.right - origin.left, y0: r.top - origin.top, y1: r.bottom - origin.top };
-    var x = (head.x0 + head.x1) / 2, number = null, far = 6 * unit, i;
-    for (i = 0; i < all.length; i++) {
-      var a = all[i], d = Math.abs((a.y0 + a.y1) / 2 - (head.y0 + head.y1) / 2);
-      if (a.digit && Math.abs((a.x0 + a.x1) / 2 - x) < 1.3 * unit && d < far) { far = d; number = a; }
+    function inHead(o) { return o.x1 > head.x0 + 1 && o.x0 < head.x1 - 1 && o.y1 > head.y0 && o.y0 < head.y1; }
+    // Whether a note beside this one, on the same staff, is more in line with the number.
+    function isNeighbours(a, aside) {
+      for (var k = 0; k < all.length; k++) {
+        var o = all[k];
+        if (o.head && !inHead(o) && Math.abs(o.y0 - head.y0) < 8 * unit && Math.abs((a.x0 + a.x1 - o.x0 - o.x1) / 2) < aside - 1) { return true; }
+      }
+      return false;
     }
-    var by = number || head, best = null, gap = 3;
+    var x = (head.x0 + head.x1) / 2, number = null, far = Infinity, i;
+    for (i = 0; i < all.length; i++) {
+      // The number most in line with the note: in a squeezed bar a neighbour's stands at the same height.
+      var a = all[i], up = Math.abs((a.y0 + a.y1) / 2 - (head.y0 + head.y1) / 2), aside = Math.abs((a.x0 + a.x1) / 2 - x);
+      if (a.digit && aside < 1.3 * unit && up < 6 * unit && up + 8 * aside < far && !isNeighbours(a, aside)) { far = up + 8 * aside; number = a; }
+    }
+    var by = number || head, best = null, gap = 3, wide = window.innerWidth - origin.left - 2;
+    // The numbers and notes of its own, and every other: an arrow nearer to another one would point out the wrong note, as
+    // in a bar squeezed into a narrow window. Its notes with their sharps and flats, but without the stem.
+    var others = [], own = number ? [number] : [], keys = { x0: head.x0, x1: head.x1, y0: Infinity, y1: -Infinity };
+    for (i = 0; i < all.length; i++) {
+      var mark = all[i];
+      if (!mark.digit && !mark.head) { continue; }
+      var mine = mark.digit ? number && Math.abs((mark.x0 + mark.x1 - by.x0 - by.x1) / 2) < 0.6 * unit
+        : inHead(mark);
+      if (!mine) { others.push(mark); } else if (mark.digit) { own.push(mark); }
+      else { keys.y0 = Math.min(keys.y0, mark.y0); keys.y1 = Math.max(keys.y1, mark.y1); }
+    }
+    own.push(keys.y1 > keys.y0 ? keys : head);
+    function nearest(list, x0, y0) {
+      var least = Infinity;
+      for (var k = 0; k < list.length; k++) {
+        var o = list[k], dx = Math.max(0, o.x0 - x0 - w, x0 - o.x1), dy = Math.max(0, o.y0 - y0 - h, y0 - o.y1);
+        least = Math.min(least, Math.hypot(dx, dy));
+      }
+      return least;
+    }
     function tryAt(x0, y0, cost) {
       var clear = true;
-      if (x0 < 2 || y0 < Math.max(2, top) || y0 + h > bottom) { return; }
+      if (x0 < 2 || x0 + w > wide || y0 < Math.max(2, top) || y0 + h > bottom) { return; }
       for (var k = 0; k < all.length; k++) {
         var o = all[k], ox = Math.min(o.x1, x0 + w + 1) - Math.max(o.x0, x0 - 1), oy = Math.min(o.y1, y0 + h + 1) - Math.max(o.y0, y0 - 1);
         if (ox > 0 && oy > 0) { cost += o.bad * Math.max(ox * oy / unit, 1); clear = clear && o.bad < 1; }
       }
-      if (clear && (!best || cost < best.cost)) { best = { x: x0, y: y0, cost: cost }; }
+      if (clear && (!best || cost < best.cost) && nearest(own, x0, y0) + 0.15 * unit < nearest(others, x0, y0)) { best = { x: x0, y: y0, cost: cost }; }
     }
     // Left of the number first, where the eye comes from; then above it for the right hand, below for the left; then the right.
     var mid = (by.y0 + by.y1 - h) / 2, over = by.y0 - h - gap, under = by.y1 + gap, centre = (by.x0 + by.x1 - w) / 2;

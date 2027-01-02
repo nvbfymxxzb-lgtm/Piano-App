@@ -8,7 +8,8 @@ const fs = require('fs');
 const path = require('path');
 
 const ZOOM = 1.5, FIT = 0.75;   // As in test.js.
-const WINDOWS = [{ name: '11-inch sideways', width: 1180, height: 333 }, { name: '11-inch upright', width: 834, height: 560 }];
+const WINDOWS = [{ name: '11-inch sideways', width: 1180, height: 333 }, { name: '11-inch upright', width: 834, height: 560 },
+  { name: 'one-third width', width: 323, height: 410 }];
 
 // Run inside the page.
 function arrows(states) {
@@ -40,6 +41,17 @@ function arrows(states) {
       const heads = n.keyElements(key).map(e => e.getBoundingClientRect()), away = Math.min(...heads.map(h => near(r, h)));
       far = Math.max(far, away / unit);
       if (!(away < 9 * unit)) bad.push(`bar ${bar}: ${Math.round(away / unit)} staff spaces from its note`);
+      // The note or number nearest to it is one of its own: a note of the key's, with its sharp or flat, or a number in line
+      // with one. (Not the stem, which reaches the neighbours' numbers.)
+      const marks = words.filter(w => w.what === 'note' || /^[1-5]$/.test(w.what.trim())), middle = r => (r.left + r.right) / 2;
+      const notes = marks.filter(w => w.what === 'note' && heads.some(h => w.r.right > h.left + 1 && w.r.left < h.right - 1 && w.r.bottom > h.top && w.r.top < h.bottom));
+      const aside = (w, n) => Math.abs(middle(w.r) - middle(n.r)), staff = marks.filter(n => n.what === 'note' && Math.abs(n.r.top - notes[0].r.top) < 7 * unit);
+      // (A neighbour's number is nearer, sideways, to the neighbour.)
+      const isOwn = w => notes.includes(w) || w.what !== 'note' && notes.some(n => aside(w, n) < 1.3 * unit && !staff.some(o => !notes.includes(o) && aside(w, o) < aside(w, n) - 2));
+      const close = test => Math.min(...marks.filter(test).map(w => near(r, w.r)));
+      const whole = { left: Math.min(...heads.map(h => h.left)), right: Math.max(...heads.map(h => h.right)), top: Math.min(...notes.map(n => n.r.top)), bottom: Math.max(...notes.map(n => n.r.bottom)) };
+      const own = Math.min(close(isOwn), near(r, whole)), other = close(w => !isOwn(w));
+      if (!(own < other)) bad.push(`bar ${bar} ${key}: nearer to another ${marks.find(w => !isOwn(w) && near(r, w.r) === other).what} (${other.toFixed(1)}) than to its own (${own.toFixed(1)})`);
       const hit = words.filter(w => over(r, w.r));
       if (hit.length) bad.push(`bar ${bar} ${key}: on ${hit.map(w => w.what).join(' ')}`);
       if (curves.some(c => over(r, c.r) && c.points.some(q => q.x > r.left && q.x < r.right && q.y > r.top && q.y < r.bottom))) bad.push(`bar ${bar} ${key}: on a slur or tie`);
@@ -74,6 +86,7 @@ function arrows(states) {
   if (!files.length) { console.log('usage: node move-arrows.js <folder of exported xml>'); process.exit(2); }
   const page = path.resolve(__dirname, '../../App/PianoTutor/Resources/notation/notation.html');
   const browser = await chromium.launch();
+  const left = Object.fromEntries(WINDOWS.map(w => [w.name, [0, 0]]));
   let failed = 0, count = 0, none = 0, far = 0, slowest = 0, first = 0;
   await Promise.all(WINDOWS.flatMap(win => [0, 1].map(half => [win, files.filter((_, i) => i % 2 === half)])).map(async ([win, files]) => {
     const p = await browser.newPage({ viewport: { width: win.width, height: win.height }, deviceScaleFactor: 1 });
@@ -83,7 +96,7 @@ function arrows(states) {
     for (const f of files) {
       const info = await p.evaluate(async ([xml, z, f]) => { const i = await window.notation.load(xml, z, f); window.zoomDrawn = i.zoom; return i; }, [fs.readFileSync(path.join(dir, f), 'utf8'), ZOOM, FIT]);
       const got = await p.evaluate(arrows, JSON.parse(fs.readFileSync(path.join(dir, f.replace('.musicxml', '.moves.json')), 'utf8')));
-      count += got.count; none += got.none; far = Math.max(far, got.far); slowest = Math.max(slowest, got.slowest); first = Math.max(first, got.first);
+      count += got.count; none += got.none; left[win.name][0] += got.count; left[win.name][1] += got.none; far = Math.max(far, got.far); slowest = Math.max(slowest, got.slowest); first = Math.max(first, got.first);
       if (loud) console.log(`${win.name} ${f}: ${got.count} arrows, ${got.none} left out, ${got.far.toFixed(1)} away, ${got.slowest.toFixed(1)} ms`);
       if (info.type !== 'loaded' || got.bad.length) { failed++; console.log(`FAIL ${win.name} ${path.basename(f, '.musicxml')}: ${got.bad.length} of ${got.count}, ${got.bad.slice(0, 4).join(' | ')}`); }
     }
@@ -91,7 +104,10 @@ function arrows(states) {
   }));
   await browser.close();
   // A page that lost its arrows would otherwise pass.
-  if (none > 0.05 * (count + none)) { failed++; console.log(`FAIL too many left out`); }
+  for (const win of WINDOWS) {
+    console.log(`${win.name}: ${left[win.name][0]} arrows, ${left[win.name][1]} left out`);
+    if (left[win.name][1] > (win.width < 400 ? 0.25 : 0.05) * (left[win.name][0] + left[win.name][1])) { failed++; console.log(`FAIL too many left out`); }
+  }
   console.log(failed ? `${failed} failed` : `all ${files.length} drawings have every arrow beside its note and on nothing else, in ${WINDOWS.length} windows`);
   // (Four pages share the computer here, so the times are longer than one page takes on its own.)
   console.log(`${count} arrows, ${none} left out for want of a free place, the furthest ${far.toFixed(1)} staff spaces from its note` + (loud ? `; the slowest pair ${slowest.toFixed(1)} ms, a song's first ${first.toFixed(1)} ms` : ''));
