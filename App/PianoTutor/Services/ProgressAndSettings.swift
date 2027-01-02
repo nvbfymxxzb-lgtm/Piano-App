@@ -403,10 +403,10 @@ struct SettingsView: View {
                 SettingRow(title: "Say each step aloud", detail: "In a lesson, before each turn. Never while music plays.") {
                     Toggle("Say each step aloud", isOn: settings.saysSteps).labelsHidden()
                 }
-            } header: { Text("While you practise") } footer: {
+            } header: { SettingsHeading("While you practise") } footer: {
                 SettingsFooter("Hints and Hands are buttons on the practice screen too. There, \u{201C}My settings\u{201D} means the ones chosen here. Until January 2027 they were called \u{201C}Help while finding notes\u{201D} and \u{201C}Hand guide\u{201D} here.")
             }
-            Section("On the screen") {
+            Section {
                 SettingRow(title: "Music size", detail: current.musicSize.shortExplanation,
                            info: SettingInfo(title: "Music size",
                                              choices: MusicSize.allCases.map { .init(name: $0.title, text: $0.explanation, chosen: $0 == current.musicSize) },
@@ -427,12 +427,12 @@ struct SettingsView: View {
                 SettingRow(title: "Note names on the keys", detail: "Always, not only as a hint.") {
                     Toggle("Note names on the keys", isOn: settings.showNoteNames).labelsHidden()
                 }
-            }
+            } header: { SettingsHeading("On the screen") }
             Section {
                 ForEach(SettingsMore.allCases, id: \.self) { page in
                     NavigationLink { page.destination } label: { SettingsMoreRow(page: page) }
                 }
-            } header: { Text("More settings") } footer: {
+            } header: { SettingsHeading("More settings") } footer: {
                 if let line = Self.versionLine {
                     SettingsFooter(line)
                         .frame(maxWidth: .infinity)
@@ -541,9 +541,30 @@ struct SettingsFooter: View {
     }
 }
 
+/// The name over a group of settings, as dark as the small print under it: the system's own grey is too pale to read.
+struct SettingsHeading: View {
+    let words: String
+    init(_ words: String) { self.words = words }
+
+    var body: some View { Text(words).foregroundStyle(Color.readableSecondary) }
+}
+
+/// The chosen value in the app's blue, like everything that can be tapped: in grey it looked switched off.
+private struct SettingPicker: ViewModifier {
+    @Environment(\.settingsAreNarrow) private var narrow
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    func body(content: Content) -> some View {
+        content.labelsHidden().tint(Color.brand)
+            // All of the word: with large text in a narrow window the system cut "Numbers" down to "Nu…ers".
+            .fixedSize()
+            // There the longest value and its ⓘ just fit in the row at this size; the sentence above grows further.
+            .dynamicTypeSize(narrow ? min(typeSize, .accessibility1) : typeSize)
+    }
+}
+
 private extension View {
-    /// The chosen value in the app's blue, like everything that can be tapped: in grey it looked switched off.
-    func settingPicker() -> some View { labelsHidden().tint(Color.brand) }
+    func settingPicker() -> some View { modifier(SettingPicker()) }
 }
 
 private struct PianoSettings: View {
@@ -553,7 +574,7 @@ private struct PianoSettings: View {
     var body: some View {
         let settings = $app.progress.settings
         SettingsPage(title: SettingsMore.piano.title) {
-            Section("Sound") {
+            Section {
                 SettingRow(title: "Play demonstrations on the piano") {
                     Toggle("Play demonstrations on the piano", isOn: settings.demoThroughPiano).labelsHidden()
                 }
@@ -565,11 +586,11 @@ private struct PianoSettings: View {
                         .frame(width: 240)
                         .accessibilityLabel("Key Touch setting on the piano, for your notes")
                 }
-            }
+            } header: { SettingsHeading("Sound") }
             Section {
                 Stepper("Timing correction: \(app.progress.settings.calibrationOffsetMs) ms", value: settings.calibrationOffsetMs, in: -150...150, step: 5)
                 Button("Measure it") { calibrating = true }
-            } header: { Text("Timing") } footer: {
+            } header: { SettingsHeading("Timing") } footer: {
                 SettingsFooter("If the app keeps saying you are late when you feel on time, measure the delay: tap along with the clicks and the app sets the correction.")
             }
         }
@@ -587,7 +608,7 @@ private struct HandSettings: View {
         let settings = $app.progress.settings
         let current = app.progress.settings
         SettingsPage(title: SettingsMore.hands.title) {
-            Section("Your hands") {
+            Section {
                 SettingRow(title: "Hand size", detail: current.handSize.shortExplanation,
                            info: SettingInfo(title: "Hand size",
                                              choices: HandSize.allCases.map { .init(name: $0.title, text: $0.explanation, chosen: $0 == current.handSize) }),
@@ -597,11 +618,11 @@ private struct HandSettings: View {
                     }
                     .settingPicker()
                 }
-            }
-            Section("Your level") {
+            } header: { SettingsHeading("Your hands") }
+            Section {
                 Button("Find my starting point again") { showPlacement = true }
-            }
-            Section("Easier versions") {
+            } header: { SettingsHeading("Your level") }
+            Section {
                 SettingRow(title: "Melody first (easier versions)",
                            detail: "Song pages offer the melody alone, then with one bass note per bar, before the full piece.",
                            info: SettingInfo(title: "Melody first (easier versions)", lines: [
@@ -609,7 +630,7 @@ private struct HandSettings: View {
                            ])) {
                     Toggle("Melody first (easier versions)", isOn: settings.easierWaysIn).labelsHidden()
                 }
-            }
+            } header: { SettingsHeading("Easier versions") }
         }
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showPlacement) { PlacementView() }
@@ -640,7 +661,7 @@ private struct BackupSettings: View {
                 }
                 Button("Restore progress from a backup") { showRestorePicker = true }
                 Button("Reset all progress", role: .destructive) { confirmReset = true }
-            } header: { Text("Your progress") } footer: {
+            } header: { SettingsHeading("Your progress") } footer: {
                 SettingsFooter("Progress is stored only on this iPad, and deleting the app deletes it, so save a backup to Files or iCloud Drive now and then.")
             }
         }
@@ -687,14 +708,14 @@ private struct AboutSettings: View {
 
     var body: some View {
         SettingsPage(title: SettingsMore.about.title) {
-            Section("About") {
+            Section {
                 Text("Sheet music is drawn with OpenSheetMusicDisplay (BSD 3-Clause licence). Songs are public-domain compositions arranged for this app. Lessons are drafts that have not been reviewed by a teacher.")
                     .font(.footnote).foregroundStyle(Color.readableSecondary)
-            }
+            } header: { SettingsHeading("About") }
             Section {
                 Button("Export diagnostics (\(app.recordingCount) recordings)") { confirmDiagnostics = true }
                     .disabled(app.recordingCount == 0)
-            } header: { Text("Diagnostics") } footer: {
+            } header: { SettingsHeading("Diagnostics") } footer: {
                 SettingsFooter("A file with your recent runs so the grading can be tuned to your piano. You choose where it goes; the app never sends it anywhere by itself.")
             }
         }
