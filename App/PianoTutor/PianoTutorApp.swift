@@ -72,7 +72,7 @@ enum LaunchScreen {
     /// Opens the practice screen's hand, mode and speed panel (narrow and large-text layouts), or the list of warm-ups on
     /// the lesson's opening page, for a screenshot.
     static var openChoices: Bool { ProcessInfo.processInfo.arguments.contains("-uiOpenChoices") }
-    /// `-uiLessonSearch <words>`: the Theory page opens with this search, for its picture.
+    /// `-uiLessonSearch <words>`: the Learn page opens with this search, for its picture.
     static var lessonSearch: String? {
         let args = ProcessInfo.processInfo.arguments
         guard let i = args.firstIndex(of: "-uiLessonSearch"), i + 1 < args.count else { return nil }
@@ -120,6 +120,24 @@ enum LaunchScreen {
     /// review, and an imported song. Set before the first screen, as saved progress is, and never saved
     /// (`AppModel.saveNow`). It needs `-uiScreen songs` too, which only the cloud build passes.
     static var songsFull: Bool { requested == "songs" && ProcessInfo.processInfo.arguments.contains("-uiSongsFull") }
+
+    /// `-uiLearnSample` shows the Learn page to a learner well under way: some groups finished, some begun. Like
+    /// `-uiSongsFull`, made up, set before the first screen and never saved, and only with `-uiScreen theory`.
+    static var learnSample: Bool { requested?.hasPrefix("theory") == true && ProcessInfo.processInfo.arguments.contains("-uiLearnSample") }
+
+    static func learnProgress(_ pack: ContentPack) -> AppProgress {
+        var p = AppProgress()
+        for (unit, count) in [("P0", 9), ("P1", 9), ("P6", 9), ("P2", 5), ("M1", 9), ("M2", 1)] {
+            for lesson in pack.units.first(where: { $0.id == unit })?.lessons.prefix(count) ?? [] {
+                p.lessons[lesson.id, default: LessonProgress()].completed = true
+            }
+        }
+        for lesson in TouchLessons.pack?.lessons.prefix(2) ?? [] { p.touch[lesson.id] = TouchProgress(times: 1) }
+        for rung in WarmUpRung.all.prefix(3) {
+            p.wholeLesson.rungs[rung.id, default: .init()].days = (0..<rung.days).map { "2026-12-0\($0 + 1)" }
+        }
+        return p
+    }
 
     static func fullSongs(_ bundled: [SongEntry]) -> (songs: [SongEntry], progress: AppProgress) {
         var p = AppProgress()
@@ -261,7 +279,11 @@ struct DirectScreen: View {
                 }
             case "lesson":
                 if let lesson = app.pack.lesson(id.replacingOccurrences(of: "@end", with: "")) { NavigationStack { LessonView(lesson: lesson) } }
-            case "theory": TheoryView()
+            // theory, the Learn page; theory:touch, the touch lessons; theory:<group>, a group of lessons (theory:P1).
+            case "theory":
+                if id == "touch" { NavigationStack { TouchLessonsPage() } }
+                else if let unit = app.pack.units.first(where: { $0.id == id }) { NavigationStack { UnitPage(unit: unit) } }
+                else { LearnView() }
             case "warm-ups": NavigationStack { WarmUpsPage() }
             // progress:checks opens "Saved checks", progress:misses the same filtered to checks that did not pass,
             // progress:practise the coach's "Practise this now" passage.
@@ -352,7 +374,7 @@ struct RootView: View {
     private var tabs: some View {
         TabView {
             SongsView().tabItem { Label("Songs", systemImage: "music.note.list") }
-            TheoryView().tabItem { Label("Theory", systemImage: "book") }
+            LearnView().tabItem { Label("Learn", systemImage: "book") }
             ProgressScreen().tabItem { Label("Progress", systemImage: "chart.line.uptrend.xyaxis") }
             NavigationStack { SettingsView() }.tabItem { Label("Settings", systemImage: "gearshape") }
         }

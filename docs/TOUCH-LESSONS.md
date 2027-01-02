@@ -142,7 +142,7 @@ The price: a pair of keys up to 65 ms apart, or a gap up to 45 ms, passes withou
 - **The two bars at the end** come from the song the learner came from, otherwise from the song practised last that has bars for this touch. With none, or for short and light, the lesson ends without them. They can be read and heard there, or played with nothing marked.
 - **The button in the hint** is in the result's Details, where the hint is, only after a passed run and never in a lesson of The app leads. Uneven timing opens Even notes, hands apart opens Hands together, a covered tune opens The tune on top, gaps in joined notes open Joined notes. "Let the long notes ring for their full length" opens nothing, because it is about counting. The pedal's lines open The pedal when a change was not clean and the hint has no button of its own. At most one button.
 - **The hint's words are unchanged,** so they do not name a bar as the example on this page does ("There were gaps in bar 5"): the saved figures have no gaps by bar.
-- **Under Theory** the seven lessons are one card, "Touch lessons", below the units of At the piano.
+- **On the Learn page** (called Theory until January 2027) the next one is on the blue card at the top, and all seven are a page of their own, one line under "Touch and warm-ups".
 
 **Left out:** the place in the warm-ups (another piece of work has them), and louder, softer and short as a hint after a run, which the app does not measure there.
 

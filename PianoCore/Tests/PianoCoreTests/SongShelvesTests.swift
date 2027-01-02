@@ -294,6 +294,17 @@ final class SongShelvesTests: XCTestCase {
         XCTAssertEqual(carry.step, songs[1].steps[3])
     }
 
+    func testEveryDueReviewIsNamedOrCountedOnTheLineAlsoToday() {
+        for count in 0...6 {
+            let due = (0..<count).map { "song\($0)" }
+            XCTAssertEqual(SongShelves.AlsoToday(due: due, showAll: true).named, due)
+            XCTAssertNil(SongShelves.AlsoToday(due: due, showAll: true).more)
+            let also = SongShelves.AlsoToday(due: due)
+            XCTAssertEqual(also.named, count <= 3 ? due : ["song0", "song1"])
+            XCTAssertEqual(also.more, count <= 3 ? nil : "\(count - 2) more reviews")
+        }
+    }
+
     func testADueReviewOfTheLessonsOwnSongKeepsItsLine() {
         // Everything finished, one due: the lesson is about that same song and has no review of it.
         var progress = AppProgress()

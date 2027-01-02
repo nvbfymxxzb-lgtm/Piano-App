@@ -1,7 +1,7 @@
 import Foundation
 
 /// Finds a lesson at the piano or of music theory, a touch lesson or a warm-up by words of its name or of what it is about
-/// (docs/UX-PLAN.md, "Easier screens"). For the search on the Theory page, and for a search on Songs that no song matches.
+/// (docs/UX-PLAN.md, "Easier screens"). For the search on the Learn page, and for a search on Songs that no song matches.
 ///
 /// Every word has to be there, each as the beginning of a word, in any order, in capitals or not. A name counts most, then
 /// what the lesson is filed under, then its one-sentence summary. Only when none of those has all the words is the text of

@@ -314,7 +314,7 @@ struct SongsView: View {
         let lessons = query.count < 3 ? [] : Array(app.lessonFinder.find(query).prefix(6))
         if !lessons.isEmpty {
             VStack(alignment: .leading, spacing: Space.m) {
-                SectionHeading("Lessons", line: "From the Theory page")
+                SectionHeading("Lessons", line: "From the Learn page")
                 FoundLessons(found: lessons)
             }
         }
@@ -329,11 +329,10 @@ struct SongsView: View {
         let todaysSong = offer.songId
         let underway = SongShelves.underway(songs: app.songs, progress: app.progress, excluding: todaysSong)
         let finished = SongShelves.finished(songs: app.songs, progress: app.progress).count
-        let hasStand = !underway.isEmpty || finished > 0
-        let layout = sideways && hasStand ? AnyLayout(HStackLayout(alignment: .top, spacing: 26))
+        let layout = sideways && !underway.isEmpty ? AnyLayout(HStackLayout(alignment: .top, spacing: 26))
                                           : AnyLayout(VStackLayout(alignment: .leading, spacing: Space.xl))
         layout {
-            VStack(alignment: .leading, spacing: Space.s) {
+            VStack(alignment: .leading, spacing: Space.m) {
                 todayCard(choice, daily: daily, offer: offer, stand: underway.prefix(2).map(\.id)).songsProbe { $0.todayCard = $1 }
                     .task(id: "\(([todaysSong].compactMap { $0 } + underway.prefix(2).map(\.id)).joined(separator: " ")) \(app.progress.settings.handSize.rawValue)") {
                         for song in [todaysSong.flatMap(app.song)].compactMap({ $0 }) + underway.prefix(2) {
@@ -341,9 +340,13 @@ struct SongsView: View {
                             leads[song.id] = plan
                         }
                     }
-                todayLines(choice, daily: daily, offer: offer)
+                alsoToday(choice, daily: daily, offer: offer)
+                if underway.isEmpty, finished > 0 {
+                    NavigationLink(value: SongListPage.finished) { MoreLabel(finished == 1 ? "1 finished song" : "\(finished) finished songs") }
+                        .buttonStyle(.plain)
+                }
             }
-            if hasStand {
+            if !underway.isEmpty {
                 musicStand(underway, finished: finished)
                     .frame(width: sideways ? 350 : nil)
             }
@@ -503,80 +506,62 @@ struct SongsView: View {
         .accessibilityLabel(count == 1 ? "This week: practised on 1 of the last 7 days" : "This week: practised on \(count) of the last 7 days")
     }
 
-    // MARK: The lines under today's card
+    // MARK: Also today
 
-    private enum TodayLine: Hashable {
-        case review(String)
-        case moreReviews(Int)
-        case startHere(TodayChoice.StartHere)
-        case sight
-    }
-
-    /// Slim lines: a review today's lesson does not already include, the lesson "Where to start" suggests, and
-    /// today's sight-reading. Two to a row where there is room.
-    private func todayLines(_ choice: TodayChoice?, daily: TodayLesson?, offer: WholeOffer) -> some View {
-        let due = SongShelves.reviews(choice: choice, offer: offer).filter { app.song($0) != nil }
-        let shownDue = showAllReviews || due.count <= 3 ? due : Array(due.prefix(2))
-        var lines = shownDue.map(TodayLine.review)
-        if shownDue.count < due.count { lines.append(.moreReviews(due.count - shownDue.count)) }
-        if let start = SongShelves.startHere(choice: choice, lesson: daily, hasLesson: true) { lines.append(.startHere(start)) }
-        lines.append(.sight)
-        let perRow = wideToday ? 2 : 1
-        let rows = stride(from: 0, to: lines.count, by: perRow).map { Array(lines[$0..<min($0 + perRow, lines.count)]) }
-        return VStack(spacing: 0) {
-            ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
-                if index > 0 { Hairline() }
-                HStack(spacing: Space.m) {
-                    ForEach(Array(row.enumerated()), id: \.element) { place, line in
-                        if place > 0 { Hairline(vertical: true) }
-                        todayLine(line).frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                }
-                .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-    }
-
-    @ViewBuilder private func todayLine(_ line: TodayLine) -> some View {
-        switch line {
-        case .review(let id):
-            if let song = app.song(id) {
-                Button { todayTarget = .practice(songId: id, step: song.steps.first { $0.kind == .wholeFull }) } label: {
-                    LineLabel(icon: "arrow.clockwise", title: "Review \(song.title)", line: "Due today. Once through, full speed.", chevron: true)
+    /// What else today has, by name on one line (two, where there is not room for one): each review today's lesson does not
+    /// already include, and today's sight-reading. Nothing is folded away, so a review that is due is as near as it was and
+    /// everything opens with one tap. Above it, with a line of its own, the lesson "Where to start" suggests.
+    private func alsoToday(_ choice: TodayChoice?, daily: TodayLesson?, offer: WholeOffer) -> some View {
+        let also = SongShelves.AlsoToday(due: SongShelves.reviews(choice: choice, offer: offer).filter { app.song($0) != nil }, showAll: showAllReviews)
+        return VStack(alignment: .leading, spacing: 0) {
+            if let start = SongShelves.startHere(choice: choice, lesson: daily, hasLesson: true) {
+                Button { todayTarget = .lesson(start.lessonId) } label: {
+                    LineLabel(icon: "book", title: "Start here: \(start.title)", line: start.reason, chevron: true)
                 }
                 .buttonStyle(.plain)
-                .accessibilityHint("Opens the practice screen.")
+                .accessibilityHint("Opens the lesson your answers on Where to start suggest. Every song and lesson stays open if you would rather choose.")
+                Hairline()
             }
-        case .moreReviews(let count):
-            Button { showAllReviews = true } label: {
-                LineLabel(icon: "arrow.clockwise", title: "\(count) more reviews due", line: "Show them all.", chevron: true)
+            SideBySideOrUnder(spacing: Space.l + 4, lineSpacing: 0) {
+                Text("Also today").font(.headline).foregroundStyle(Color.ink).frame(minHeight: 44)
+                    .accessibilityAddTraits(.isHeader)
+                ForEach(also.named.compactMap(app.song)) { song in
+                    Button { todayTarget = .practice(songId: song.id, step: song.steps.first { $0.kind == .wholeFull }) } label: {
+                        AlsoLabel(icon: "arrow.clockwise", words: "Review \(song.title)")
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Review \(song.title). Due today. Once through, full speed.")
+                    .accessibilityHint("Opens the practice screen.")
+                }
+                if let more = also.more {
+                    Button { showAllReviews = true } label: { AlsoLabel(icon: "arrow.clockwise", words: more) }
+                        .buttonStyle(.plain)
+                        .accessibilityHint("Shows them all.")
+                }
+                sightReading
             }
-            .buttonStyle(.plain)
-        case .startHere(let start):
-            Button { todayTarget = .lesson(start.lessonId) } label: {
-                LineLabel(icon: "book", title: "Start here: \(start.title)", line: start.reason, chevron: true)
-            }
-            .buttonStyle(.plain)
-            .accessibilityHint("Opens the lesson your answers on Where to start suggest. Every song and lesson stays open if you would rather choose.")
-        case .sight:
-            sightLine
         }
+        .padding(.horizontal, Space.l)
+        .padding(.vertical, Space.xs)
+        .pageCard(padding: 0)
+        .accessibilityElement(children: .contain)
     }
 
-    /// Today's sight-reading: the line plays it, "Another" makes a different one. The line keeps its place while the
-    /// piece is being made, so nothing under it moves.
-    private var sightLine: some View {
+    /// Today's sight-reading: the words play it, "Another" makes a different one. They keep their place while the piece is
+    /// being made, so nothing under them moves.
+    private var sightReading: some View {
         let done = app.progress.sightReadingDays.contains(today)
-        let words = sight.map { "\($0.keyName), \($0.time) time, made for your level." } ?? "Made for your level."
+        let about = sight.map { "\($0.keyName), \($0.time) time, made for your level." } ?? "Made for your level."
         // Large text in a narrow window: "Another" goes under the words, which need the whole line.
         let under = narrow && typeSize.isAccessibilitySize
-        let layout = under ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(spacing: Space.s))
+        let layout = under ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(spacing: Space.l))
         return layout {
             Button { todayTarget = .sightReading } label: {
-                LineLabel(icon: done ? "checkmark.circle.fill" : "eye", iconColor: done ? Color.correct : Color.brand,
-                          title: done ? "Sight-reading done today" : "Sight-read 8 new bars", line: words, chevron: false)
+                AlsoLabel(icon: done ? "checkmark.circle.fill" : "eye", iconColor: done ? Color.correct : Color.brand,
+                          words: done ? "Sight-reading done" : "Sight-read 8 bars")
             }
             .buttonStyle(.plain)
+            .accessibilityLabel("\(done ? "Sight-reading done today" : "Sight-read 8 new bars"). \(about)")
             .accessibilityHint("Opens a short new piece to play once at sight. What is saved is a tick for the day and how hard the next bars should be.")
             Button { sightVariant += 1 } label: {
                 Label("Another", systemImage: "arrow.triangle.2.circlepath")
@@ -585,7 +570,6 @@ struct SongsView: View {
                     .lineLimit(1)
                     .fixedSize()
                     .frame(minHeight: 44)
-                    .padding(.leading, under ? Space.xs : 0)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -601,29 +585,33 @@ struct SongsView: View {
     private func musicStand(_ songs: [SongEntry], finished: Int) -> some View {
         let columns = sideways || narrow || typeSize.isAccessibilitySize ? 1 : 2
         return VStack(alignment: .leading, spacing: Space.m) {
-            SectionHeading("On your music stand", link: finished > 0 ? ("\(finished) finished", .finished) : nil)
-            if songs.isEmpty {
-                Text("Nothing else is under way. The pieces below are ready when you are.")
-                    .font(.subheadline).foregroundStyle(Color.readableSecondary)
-            } else {
-                Grid(horizontalSpacing: Space.m + 2, verticalSpacing: Space.m + 2) {
-                    let shown = Array(songs.prefix(2))
-                    if columns == 2 {
-                        GridRow {
-                            ForEach(shown) { standCard($0, columns: columns) }
-                            // One song keeps half the row, as two would.
-                            if shown.count == 1 { Color.clear.frame(height: 1) }
-                        }
-                    } else {
-                        ForEach(shown) { song in GridRow { standCard(song, columns: columns) } }
+            Grid(horizontalSpacing: Space.m + 2, verticalSpacing: Space.m + 2) {
+                let shown = Array(songs.prefix(2))
+                if columns == 2 {
+                    GridRow {
+                        ForEach(shown) { standCard($0, columns: columns) }
+                        // One song keeps half the row, as two would.
+                        if shown.count == 1 { Color.clear.frame(height: 1) }
                     }
+                } else {
+                    ForEach(shown) { song in GridRow { standCard(song, columns: columns) } }
                 }
-                if songs.count > 2 {
-                    NavigationLink(value: SongListPage.underway) { MoreLabel("\(songs.count - 2) more under way") }
-                        .buttonStyle(.plain)
+            }
+            if songs.count > 2 || finished > 0 {
+                SideBySideOrUnder(spacing: Space.xl, lineSpacing: Space.m) {
+                    if songs.count > 2 {
+                        NavigationLink(value: SongListPage.underway) { MoreLabel("\(songs.count - 2) more under way") }.buttonStyle(.plain)
+                    }
+                    if finished > 0 {
+                        NavigationLink(value: SongListPage.finished) { MoreLabel("\(finished) finished") }.buttonStyle(.plain)
+                            .accessibilityLabel(finished == 1 ? "1 finished song" : "\(finished) finished songs")
+                    }
                 }
             }
         }
+        // The cards say what they are; the name is for VoiceOver.
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("On your music stand")
     }
 
     /// A song under way: the card opens its page, the round button its lesson.
@@ -1184,13 +1172,29 @@ private struct LineLabel: View {
     }
 }
 
-/// A thin line between rows, or between two things side by side.
+/// One thing on the line "Also today": its picture and its words, in the blue of what can be tapped.
+private struct AlsoLabel: View {
+    let icon: String
+    var iconColor = Color.brand
+    let words: String
+
+    var body: some View {
+        HStack(spacing: Space.s) {
+            Image(systemName: icon).font(.subheadline.weight(.semibold)).foregroundStyle(iconColor).accessibilityHidden(true)
+            Text(words).font(.subheadline.weight(.semibold)).foregroundStyle(Color.brand)
+                .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
+    }
+}
+
+/// A thin line between rows.
 private struct Hairline: View {
-    var vertical = false
 
     var body: some View {
         Rectangle().fill(Color.primary.opacity(0.14))
-            .frame(width: vertical ? 1 : nil, height: vertical ? nil : 1)
+            .frame(height: 1)
             .accessibilityHidden(true)
     }
 }

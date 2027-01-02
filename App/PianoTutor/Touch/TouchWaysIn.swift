@@ -1,13 +1,14 @@
 import SwiftUI
 import PianoCore
 
-/// The touch lessons under Theory, At the piano: a card like a unit's, each lesson a row.
+/// The touch lessons, on their page under Learn: a card like a unit's, each lesson a row, "Next" on the first not finished.
 struct TouchLessonsCard: View {
     @EnvironmentObject private var app: AppModel
 
     var body: some View {
         if let pack = TouchLessons.pack {
             let finished = pack.lessons.filter { app.progress.touch[$0.id] != nil }.count
+            let nextId = pack.lessons.first { app.progress.touch[$0.id] == nil }?.id
             let line = "\(pack.lessons.count) lessons" + (finished > 0 ? " · \(finished) finished" : "")
             VStack(alignment: .leading, spacing: 12) {
                 VStack(alignment: .leading, spacing: 10) {
@@ -21,20 +22,21 @@ struct TouchLessonsCard: View {
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isHeader)
                 CardRows(pack.lessons) { lesson in
-                    NavigationLink { TouchLessonView(app: app, pack: pack, lesson: lesson) } label: { row(lesson) }.buttonStyle(.plain)
+                    NavigationLink { TouchLessonView(app: app, pack: pack, lesson: lesson) } label: { row(lesson, isNext: lesson.id == nextId) }.buttonStyle(.plain)
                 }
             }
             .pageCard()
         }
     }
 
-    private func row(_ lesson: TouchLesson) -> some View {
+    private func row(_ lesson: TouchLesson, isNext: Bool) -> some View {
         let saved = app.progress.touch[lesson.id]
         let times = saved.map { $0.times < 2 ? "Finished once" : "Finished \($0.times) times" }
         return HStack(alignment: .top, spacing: 12) {
-            Image(systemName: saved != nil ? "checkmark.circle.fill" : "circle").font(.title3)
-                .foregroundStyle(saved != nil ? Color.correct : Color.secondary).accessibilityHidden(true)
+            Image(systemName: saved != nil ? "checkmark.circle.fill" : (isNext ? "arrow.right.circle.fill" : "circle")).font(.title3)
+                .foregroundStyle(saved != nil ? Color.correct : (isNext ? Color.brand : Color.secondary)).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
+                if isNext { Text("Next").font(.caption.weight(.semibold)).foregroundStyle(Color.brand) }
                 Text(lesson.title).font(.headline)
                 Text(lesson.line).font(.subheadline).foregroundStyle(Color.readableSecondary)
                 if let times { Text(times).font(.subheadline) }
@@ -48,7 +50,7 @@ struct TouchLessonsCard: View {
         .frame(minHeight: 44)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(lesson.title). \(lesson.line) \(times ?? "Not finished"). \(lesson.minutes) minutes.")
+        .accessibilityLabel("\(isNext ? "Next. " : "")\(lesson.title). \(lesson.line) \(times ?? "Not finished"). \(lesson.minutes) minutes.")
     }
 }
 

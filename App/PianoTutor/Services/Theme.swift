@@ -121,7 +121,7 @@ extension View {
     }
 }
 
-/// Large screen titles ("Songs", "Theory", "Progress", "Settings") in the iPad's serif, bold, as in the brochure. Set
+/// Large screen titles ("Songs", "Learn", "Progress", "Settings") in the iPad's serif, bold, as in the brochure. Set
 /// once at launch, at the size the iPad's text setting gives a large title then (a change of text size while the app
 /// runs applies from the next launch). Inline titles keep the system font.
 enum NavigationTitleLook {

@@ -1,6 +1,6 @@
 # Chord changes
 
-Open Theory → Chord changes. Hear the movement or try it without a beat. Tap keys on the iPad to toggle notes or play the connected piano. The hand choice changes the octave. MIDI cannot identify the hand or fingers.
+Open Learn → Chord changes. Hear the movement or try it without a beat. Tap keys on the iPad to toggle notes or play the connected piano. The hand choice changes the octave. MIDI cannot identify the hand or fingers.
 
 Start with C to F/C. Keep C down and move E and G to F and A. The slash means C is the lowest note. Five pairs lead into a cadence and four-chord loops in C, G and F.
 

@@ -1,4 +1,4 @@
-/// What a unit's card on the Theory page says about it (docs/UX-PLAN.md 7.5): "3 lessons · 1 finished" and how far
+/// What a unit's card on the Learn page says about it (docs/UX-PLAN.md 7.5): "3 lessons · 1 finished" and how far
 /// the thin bar under it is filled.
 public struct UnitOverview: Hashable, Sendable {
     public let count: Int
@@ -28,7 +28,7 @@ extension ContentPack {
         UnitOverview(count: unit.lessons.count, finished: unit.lessons.filter { finished($0.id) }.count)
     }
 
-    /// The lesson marked "Next" on the Theory page: the first one not finished, in the order the page lists the
+    /// The lesson marked "Next" on the Learn page: the first one not finished, in the order the page lists the
     /// track's units and lessons. Nil when every lesson in the track is finished. Only a suggestion: every lesson
     /// stays open.
     public func nextLesson(in track: Track, finished: (String) -> Bool) -> Lesson? {

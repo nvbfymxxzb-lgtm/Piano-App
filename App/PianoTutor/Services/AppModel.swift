@@ -88,6 +88,7 @@ final class AppModel: ObservableObject {
             songs = ContentPack.ranked(sample.songs)
             progress = sample.progress
         }
+        if LaunchScreen.learnSample { progress = LaunchScreen.learnProgress(pack) }
         UIApplication.shared.isIdleTimerDisabled = isPianoConnected   // didSet does not run inside init
         if LaunchScreen.longAtPiano { for minutes in stride(from: 24.0, through: 0, by: -4) { atPiano.played(at: Date().addingTimeInterval(-60 * minutes)) } }
         if let guide = LaunchScreen.handGuide {
@@ -588,13 +589,13 @@ final class AppModel: ObservableObject {
     func saveNow() {
         recordings.flush()
         keepNotes()
-        guard !LaunchScreen.songsFull else { return }   // Made-up progress for a screenshot is never saved.
+        guard !LaunchScreen.songsFull, !LaunchScreen.learnSample else { return }   // Made-up progress for a screenshot is never saved.
         do { try ProgressStore.save(progress, to: progressURL) }
         catch { saveProblem = "Your progress could not be saved just now (\(error.localizedDescription)). The app will try again after your next change." }
     }
 
     private func saveSoon() {
-        guard !saveScheduled, !LaunchScreen.songsFull else { return }
+        guard !saveScheduled, !LaunchScreen.songsFull, !LaunchScreen.learnSample else { return }
         saveScheduled = true
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
             guard let self else { return }

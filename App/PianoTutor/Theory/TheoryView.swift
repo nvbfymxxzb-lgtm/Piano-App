@@ -1,118 +1,6 @@
 import SwiftUI
 import PianoCore
 
-/// The Theory section: four short exercises as cards of one kind (docs/design/practice-pages), then two tracks, each a set of units shown as cards (docs/UX-PLAN.md 7.5), like the Songs page.
-/// Every lesson opens from its unit's card; the first unfinished one in the track is marked "Next", as a suggestion, and
-/// stands above the cards too. The search finds a lesson, a touch lesson or a warm-up by its words.
-struct TheoryView: View {
-    @EnvironmentObject private var app: AppModel
-    @Environment(\.dynamicTypeSize) private var typeSize
-    @State private var track: Track = .pianoTechnique
-    /// Measured from the page itself (as on the Songs page); the common width until then.
-    @State private var pageWidth: CGFloat = 820
-    private var narrow: Bool { pageWidth < 600 }
-    @State private var searchText = ""
-    private var query: String { searchText.trimmingCharacters(in: .whitespacesAndNewlines) }
-
-    /// Two columns where they fit (an iPad held either way), one at one-third width and with the largest text.
-    private var columns: [GridItem] {
-        typeSize.isAccessibilitySize
-            ? [GridItem(.flexible(), spacing: CardStyle.spacing, alignment: .top)]
-            : [GridItem(.adaptive(minimum: 340), spacing: CardStyle.spacing, alignment: .top)]
-    }
-
-    var body: some View {
-        if LaunchScreen.autoPlay == "ear-test" {
-            NavigationStack { PlayByEarView(app: app) }
-        } else if LaunchScreen.autoPlay?.hasPrefix("changes-") == true {
-            NavigationStack { ChordChangeView(app: app) }
-        } else { library }
-    }
-
-    private var library: some View {
-        let units = app.pack.units(in: track)
-        let next = app.pack.nextLesson(in: track) { app.progress.lessons[$0]?.completed == true }
-        return NavigationStack {
-            ScrollViewReader { scroll in ScrollView {
-                VStack(alignment: .leading, spacing: CardStyle.spacing) { if !query.isEmpty { matches } else {
-                    heading("Short exercises")
-                    ShortExercises(compact: narrow || typeSize.isAccessibilitySize)
-                    heading("Lessons").padding(.top, Space.s)
-                    TrackSwitch(track: $track, stacked: narrow)
-                    if let next {
-                        // The same lesson as the one marked below, which may be some screens down.
-                        NavigationLink { LessonView(lesson: next) } label: {
-                            HStack(alignment: .firstTextBaseline, spacing: Space.s) {
-                                Text("Next: \(next.title) \u{00B7} \(next.minutes) min").multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
-                                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).accessibilityHidden(true)
-                            }
-                            .font(.headline).foregroundStyle(Color.brand).frame(minHeight: 44).contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Next lesson: \(next.title), \(next.minutes) minutes")
-                    } else {
-                        Text("You have finished every lesson here. Open any of them again.").foregroundStyle(Color.readableSecondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    LazyVGrid(columns: columns, alignment: .leading, spacing: CardStyle.spacing) {
-                        ForEach(units) { unit in UnitCard(unit: unit, nextLessonId: next?.id) }
-                    }
-                    if track == .pianoTechnique { TouchLessonsCard().id("touch") }
-                    CardFootnote("These lessons were written for this app and have not been reviewed by a piano teacher. The musical facts and every exercise answer are checked by the app's own tests. Treat the technique advice as a starting point, and have a teacher look at your playing when you can.")
-                } }
-                .padding(16)
-                // At most two columns: a wide iPad held sideways keeps two wider cards rather than three narrow ones.
-                .frame(maxWidth: 1000)
-                .frame(maxWidth: .infinity)
-                // For the cloud build's pictures only: `theory:touch`, or a group of lessons, `theory:P1`.
-                .task {
-                    guard let page = LaunchScreen.requested, page.hasPrefix("theory:") else { return }
-                    let card = String(page.dropFirst(7))
-                    try? await Task.sleep(for: .seconds(1)); scroll.scrollTo(card, anchor: card == "touch" ? .center : .top)
-                }
-            } }
-            .background(CardStyle.page)
-            .background {
-                GeometryReader { proxy in
-                    Color.clear
-                        .onAppear { pageWidth = proxy.size.width }
-                        .onChange(of: proxy.size.width) { _, width in pageWidth = width }
-                }
-            }
-            .navigationTitle("Theory")
-            // As on the Songs page: in a narrow window the field has a line of its own.
-            .searchable(text: $searchText, placement: narrow ? .navigationBarDrawer(displayMode: .always) : .automatic, prompt: "Find a lesson")
-            // For the cloud build's pictures only: `-uiLessonSearch <words>`.
-            .onAppear { if let words = LaunchScreen.lessonSearch, searchText.isEmpty { searchText = words } }
-            .onAppear { RhythmSample.apply(to: app) }
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { ConnectionBadge() } }
-        }
-    }
-}
-
-extension TheoryView {
-    /// What the search finds, in place of the page.
-    @ViewBuilder private var matches: some View {
-        let found = app.lessonFinder.find(query)
-        if found.isEmpty {
-            VStack(alignment: .leading, spacing: Space.s) {
-                Text("Nothing here is called \u{201C}\(query)\u{201D}, or is about it.")
-                Text("Try one word, such as pedal, scale or chord. Songs are on the Songs page.").foregroundStyle(Color.readableSecondary)
-            }
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .pageCard()
-        } else {
-            heading(found.count == 1 ? "1 found" : "\(found.count) found")
-            FoundLessons(found: found)
-        }
-    }
-
-    private func heading(_ words: String) -> some View {
-        Text(words).font(.serifTitle(.title2)).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
-    }
-}
-
 /// A lesson's row in its unit's card: a tick once finished, an arrow and "Next" on the suggested one, the title and
 /// summary, "In progress" or what it builds on, and the minutes.
 struct LessonRow: View {
@@ -125,7 +13,7 @@ struct LessonRow: View {
         self.isNext = isNext
     }
 
-    /// ", in Music theory" when the skill is taught on the other tab of the Theory page.
+    /// ", in Music theory" when the skill is taught in the other half of the Learn page.
     static func tab(_ track: Track?, besides lesson: Lesson, in pack: ContentPack) -> String {
         guard let track, let home = pack.units.first(where: { $0.lessons.contains { $0.id == lesson.id } })?.track,
               track != home else { return "" }

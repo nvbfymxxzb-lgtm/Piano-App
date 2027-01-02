@@ -19,7 +19,7 @@ public struct RhythmPicture: Hashable, Sendable {
         public var counts = true
         /// One bar under the other, where two do not fit side by side.
         public var stacked = false
-        /// Only this bar, without the time signature (the small picture on the Theory page).
+        /// Only this bar, without the time signature (the small picture on the Learn page).
         public var onlyBar: Int?
         public var scale = 1.0
         public init(counts: Bool = true, stacked: Bool = false, onlyBar: Int? = nil, scale: Double = 1) {
